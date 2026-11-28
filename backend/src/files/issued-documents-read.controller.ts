@@ -91,7 +91,10 @@ export class IssuedDocumentsReadController {
     summary: 'Issued bytes, re-verified against digest and issuer signature',
   })
   @ApiProduces('application/pdf')
-  @ApiOkResponse({ description: 'Issued artifact bytes' })
+  @ApiOkResponse({
+    schema: { type: 'string', format: 'binary' },
+    description: 'Issued artifact bytes',
+  })
   async content(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Query() query: FileIssuanceSchoolScopeDto,

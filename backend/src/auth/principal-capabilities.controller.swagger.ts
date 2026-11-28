@@ -3,6 +3,7 @@ import {
   PrincipalDelegableSetView,
   PrincipalGrantDeliveriesView,
   PrincipalGrantPageView,
+  PrincipalGrantRowView,
   PrincipalIssuedGrantView,
 } from './dto/principal-access-response.dto';
 
@@ -46,11 +47,12 @@ export const REVOKE_OPERATION: ApiOperationOptions = {
 };
 /*
  * The three grant transitions (revocation, reinstatement, narrowing) answer
- * 201 without creating a resource of their own, so they publish no 2xx type
- * yet (gate [56] follow-up: a status decision comes first).
+ * 201 (status unchanged) with the whole `access_grants` row the transition
+ * helper re-reads or creates, or the earlier row on an intent replay.
  */
 export const REVOKE_201: ApiResponseOptions = {
   status: 201,
+  type: PrincipalGrantRowView,
   description: 'Revoked grant version',
 };
 export const REVOKE_404: ApiResponseOptions = {
@@ -67,6 +69,7 @@ export const REINSTATE_OPERATION: ApiOperationOptions = {
 };
 export const REINSTATE_201: ApiResponseOptions = {
   status: 201,
+  type: PrincipalGrantRowView,
   description: 'Reinstated grant version',
 };
 export const REINSTATE_409: ApiResponseOptions = {
@@ -78,6 +81,7 @@ export const NARROW_OPERATION: ApiOperationOptions = {
 };
 export const NARROW_201: ApiResponseOptions = {
   status: 201,
+  type: PrincipalGrantRowView,
   description: 'Narrower grant version; history kept',
 };
 export const NARROW_404: ApiResponseOptions = {

@@ -32,7 +32,9 @@ import {
 } from './dto/activity-records.dto';
 import {
   ApiMediaPublishedCreated,
+  ApiMediaWithdrawnCreated,
   ApiRecognitionPublishedCreated,
+  ApiRecognitionWithdrawnCreated,
 } from './activities-publications-docs.helper';
 
 /**
@@ -86,7 +88,7 @@ export class ActivitiesPublicationsController {
     summary: 'Withdraw a published recognition (result row unchanged)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Recognition withdrawn' })
+  @ApiRecognitionWithdrawnCreated()
   @ApiResponse({ status: 409, description: 'Recognition is not published' })
   async withdrawRecognition(
     @Param('id', ParseUUIDPipe) id: string,
@@ -129,7 +131,7 @@ export class ActivitiesPublicationsController {
     summary: 'Withdraw a media publication (private evidence retained)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Media publication withdrawn' })
+  @ApiMediaWithdrawnCreated()
   async withdrawMedia(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: WithdrawPublicationDto,

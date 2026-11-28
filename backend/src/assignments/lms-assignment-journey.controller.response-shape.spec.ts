@@ -1,10 +1,12 @@
 import { selectHonouringPrisma } from '../common/testing/prisma-select.spec-helper';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { LmsAssignmentJourneyController } from './lms-assignment-journey.controller';
+import { LmsAssignmentLatenessReviewService } from './journey/lms-assignment-lateness-review.service';
 import { LmsAssignmentPublicationService } from './journey/lms-assignment-publication.service';
 import { statusResponseMismatches } from './journey/lms-assignment-journey-shape.spec-helper';
 import {
   ASSIGNMENT,
+  ATTEMPT,
   INTENT,
   LEARNER,
   ORG,
@@ -16,6 +18,7 @@ import {
   asPrisma,
   journeyPrismaMock,
   withAssignment,
+  withScopedAttempt,
   withStaffAssignment,
 } from './journey/lms-assignment-journey.spec-helper';
 
@@ -30,7 +33,7 @@ jest.mock('../common/capabilities/lms-assignment-journey.capabilities', () => {
   };
 });
 
-/** INV-CONTRACT-023: publication and delivery reads publish what their services return. */
+/** INV-CONTRACT-023: publication, delivery reads and lateness review publish what their services return. */
 const DELIVERY = '00000000-0000-4000-8000-0000000000c1';
 const SECOND_DELIVERY = '00000000-0000-4000-8000-0000000000c2';
 
@@ -75,6 +78,58 @@ describe('INV-CONTRACT-023 assignment journey staff responses match their publis
       ...statusResponseMismatches(
         LmsAssignmentJourneyController,
         'publish',
+        200,
+        replayed.body,
+      ),
+    ]).toEqual([]);
+  });
+
+  it('reviewLateness: the appended REVIEWED fact (201) and its replay (200)', async () => {
+    const { mock } = setup();
+    withScopedAttempt(mock);
+    const open = {
+      id: '00000000-0000-4000-8000-0000000000f1',
+      fact_version: 1,
+      receipt_at: new Date('2026-11-05T08:00:00Z'),
+      school_local_receipt: '2026-11-05 10:00',
+      version_id: VERSION,
+      extension_version: null,
+      classification: 'LATE',
+      review_state: 'OPEN',
+      review_outcome: null,
+      reason_code: null,
+      decided_by: null,
+    };
+    mock.assignment_lateness_facts.findFirst.mockResolvedValue(open);
+    mock.assignment_lateness_facts.create.mockImplementation(
+      ({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          id: '00000000-0000-4000-8000-0000000000f2',
+          ...data,
+        }),
+    );
+    const service = new LmsAssignmentLatenessReviewService(asPrisma(mock));
+    const dto = {
+      factVersion: 1,
+      outcome: 'ACCEPT' as const,
+      reasonCode: 'transport-strike',
+    };
+    const created = await service.review(TENANT, TEACHER, ATTEMPT, dto);
+    const stored = mock.assignment_lateness_facts.create.mock.calls[0][0].data;
+    mock.assignment_lateness_facts.findFirst.mockResolvedValue(stored);
+    const replayed = await service.review(TENANT, TEACHER, ATTEMPT, dto);
+    expect(created.replayed).toBe(false);
+    expect(replayed).toEqual({ replayed: true, body: created.body });
+    expect([
+      ...statusResponseMismatches(
+        LmsAssignmentJourneyController,
+        'reviewLateness',
+        201,
+        created.body,
+      ),
+      ...statusResponseMismatches(
+        LmsAssignmentJourneyController,
+        'reviewLateness',
         200,
         replayed.body,
       ),

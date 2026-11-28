@@ -125,10 +125,7 @@ export class AlumniServiceContributionsController {
     summary:
       'Record independent completion evidence (alumni.contribution.verify)',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Evidence recorded; only PERFORMED completes',
-  })
+  @ApiResponse(docs.COMPLETE_RESPONSE)
   async complete(
     @Param() params: AlumniServiceContributionIdParamDto,
     @Body() body: AlumniServiceContributionCompleteDto,

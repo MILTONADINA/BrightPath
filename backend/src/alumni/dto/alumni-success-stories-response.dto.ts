@@ -51,6 +51,14 @@ export class AlumniStorySubjectAuthorityResponseDto {
   revoked_at!: Date | null;
 }
 
+/** withdrawStoryPublications: the story id, the kind and how many publications closed. */
+export class AlumniStoryWithdrawalResponseDto {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, enum: ['WITHDRAWN', 'CORRECTED'] })
+  kind!: 'WITHDRAWN' | 'CORRECTED';
+  @ApiProperty({ type: 'integer' }) publications_closed!: number;
+}
+
 /** alumni_story_publications row. */
 export class AlumniStoryPublicationResponseDto {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;

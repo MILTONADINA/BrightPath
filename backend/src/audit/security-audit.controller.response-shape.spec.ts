@@ -1,15 +1,18 @@
+import { publishedBinarySuccess } from '../common/testing/binary-response.spec-helper';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { writeAuditCheckpoint } from './audit-chain.helper';
 import { AuditExportService } from './audit-export.service';
 import type { AuditExportActor } from './audit-export.helper';
 import { captureAuditCohort } from './security-audit.helper';
 import { SecurityAuditController } from './security-audit.controller';
+import { streamAuditExportDownload } from './security-audit-routes.helper';
 
 /**
  * INV-CONTRACT-023: snapshot create (first write and replay) and read publish
  * what `snapshotView` returns on rows shaped like `audit_export_snapshots`.
- * Sealing, checkpoint custody, cohort capture and receipts are stubbed; the
- * download route streams NDJSON and is not part of this proof.
+ * Sealing, checkpoint custody, cohort capture and receipts are stubbed. The
+ * download route streams NDJSON bytes: its proof binds the published binary
+ * 200 to the media type the StreamableFile really carries.
  */
 jest.mock('./audit-chain.helper', () => ({
   ...jest.requireActual<object>('./audit-chain.helper'),
@@ -140,5 +143,28 @@ describe('INV-CONTRACT-023 audit export snapshot responses match the published D
       ),
     ];
     expect(mismatches).toEqual([]);
+  });
+
+  it('download: a binary 200 under the exact media type the stream sends', async () => {
+    const exports = {
+      openDownload: jest.fn(async () => ({
+        body: ['{"kind":"manifest"}\n', '{"kind":"end"}\n'],
+        filename: 'audit-export.ndjson',
+      })),
+    };
+    const res = { setHeader: jest.fn() };
+    const file = await streamAuditExportDownload(
+      exports as never,
+      actor,
+      'b0000000-0000-4000-8000-000000000001',
+      res as never,
+    );
+    const published = publishedBinarySuccess(
+      SecurityAuditController,
+      'download',
+    );
+    expect(published.binary).toBe(true);
+    expect(published.produces).toEqual([file.getHeaders().type]);
+    expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
   });
 });

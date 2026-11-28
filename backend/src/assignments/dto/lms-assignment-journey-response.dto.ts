@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   LMS_JOURNEY_LATENESS_CLASSIFICATIONS,
+  LMS_JOURNEY_REVIEW_OUTCOMES,
   LmsAssignmentJourneyGraderAttemptFileDto,
 } from './lms-assignment-journey.dto';
 
@@ -29,6 +30,24 @@ export class LmsAssignmentJourneyPublicationViewDto {
 
   @ApiProperty({ type: 'integer' })
   audienceCount!: number;
+}
+
+/**
+ * POST /assignments/lateness/:attemptId/review: `factBody` of the appended
+ * REVIEWED fact version (201), or of that same version on a replay (200).
+ */
+export class LmsAssignmentJourneyLatenessReviewViewDto {
+  @ApiProperty({ type: 'integer', minimum: 1 })
+  factVersion!: number;
+
+  @ApiProperty({ type: String, enum: LMS_JOURNEY_LATENESS_CLASSIFICATIONS })
+  classification!: string;
+
+  @ApiProperty({ type: String, enum: ['REVIEWED'] })
+  reviewState!: string;
+
+  @ApiProperty({ type: String, enum: LMS_JOURNEY_REVIEW_OUTCOMES })
+  reviewOutcome!: string;
 }
 
 /** One recipient's delivery state; the recipient is an opaque principal ref. */

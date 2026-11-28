@@ -126,6 +126,7 @@ export class LmsAssignmentJourneyController {
   @ApiHeader(doc.IDEMPOTENCY_HEADER)
   @ApiOperation(doc.REVIEW_LATENESS_OPERATION)
   @ApiResponse(doc.REVIEW_LATENESS_201)
+  @ApiResponse(doc.REVIEW_LATENESS_200)
   @ApiResponse(doc.CAPABILITY_403)
   @ApiResponse(doc.REVIEW_LATENESS_409)
   async reviewLateness(

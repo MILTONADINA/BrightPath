@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { PrincipalAccessAdminService } from './principal-access-admin.service';
 import {
@@ -11,15 +12,18 @@ import {
   SCHOOL_A,
   TEACHER,
   actor,
+  adminGrant,
   issueDto,
 } from './principal-capabilities.spec-helper';
+import { PrincipalGrantTransitionsService } from './principal-grant-transitions.service';
 import { type GrantStore } from './principal-grant.store';
 
 /**
  * INV-CONTRACT-023: delegable set, grant issue, grant list and delivery facts
  * publish what the services return over whole `access_grants` and
  * `access_grant_deliveries` rows. Revocation, reinstatement and narrowing
- * answer 201 for a transition and publish no type yet, so they are not here.
+ * answer 201 (unchanged) with the whole `access_grants` row they re-read,
+ * create or replay.
  */
 let mockStore: GrantStore | undefined;
 jest.mock('./principal-grant.store', () => ({
@@ -110,6 +114,75 @@ describe('INV-CONTRACT-023 access grant responses match their published DTOs', (
         PrincipalCapabilitiesController,
         'deliveries',
         deliveries,
+      ),
+    ];
+    expect(mismatches).toEqual([]);
+  });
+
+  it('revoke (and its replay), reinstate and narrow return whole grant rows', async () => {
+    const revokeTarget = grantRow({
+      principal_id: TEACHER,
+      operations: ['access.grant.read'],
+    });
+    const narrowTarget = grantRow({
+      principal_id: TEACHER,
+      operations: ['access.grant.read', 'access.exit.fence'],
+    });
+    const store = new PrismaShapedGrantStore([
+      grantRow(adminGrant()),
+      revokeTarget,
+      narrowTarget,
+    ]);
+    mockStore = store;
+    const service = new PrincipalCapabilitiesService(
+      accessPrisma(store) as never,
+      { channel: 'test', notifyGrantIssued: jest.fn(async () => undefined) },
+    );
+    const transitions = new PrincipalGrantTransitionsService(service);
+    const revokeDto = { intent_id: randomUUID(), expected_version: 1 };
+    // The in-memory store hands out its live row: judge each body as sent.
+    const sent = <T>(body: T): T => JSON.parse(JSON.stringify(body)) as T;
+    const revoked = sent(
+      await transitions.revoke(actor(), revokeTarget.id, revokeDto),
+    );
+    const revokeReplay = sent(
+      await transitions.revoke(actor(), revokeTarget.id, revokeDto),
+    );
+    const stamp = (await service.delegableSet(actor(), 'SCHOOL', SCHOOL_A))
+      .authorityStamp;
+    const reinstated = await transitions.reinstate(actor(), revokeTarget.id, {
+      intent_id: randomUUID(),
+      expected_version: 2,
+      grantor_authority_stamp: stamp,
+    });
+    const narrowed = await transitions.narrow(actor(), narrowTarget.id, {
+      intent_id: randomUUID(),
+      expected_version: 1,
+      operations: ['access.grant.read'],
+    });
+    expect([revoked?.status, reinstated?.status]).toEqual([
+      'REVOKED',
+      'ACTIVE',
+    ]);
+    expect(revokeReplay?.id).toBe(revokeTarget.id);
+    expect(narrowed.parent_grant_id).toBe(narrowTarget.id);
+    const mismatches = [
+      ...[revoked, revokeReplay].flatMap((body) =>
+        routeResponseMismatches(
+          PrincipalCapabilitiesController,
+          'revoke',
+          body,
+        ),
+      ),
+      ...routeResponseMismatches(
+        PrincipalCapabilitiesController,
+        'reinstate',
+        reinstated,
+      ),
+      ...routeResponseMismatches(
+        PrincipalCapabilitiesController,
+        'narrow',
+        narrowed,
       ),
     ];
     expect(mismatches).toEqual([]);

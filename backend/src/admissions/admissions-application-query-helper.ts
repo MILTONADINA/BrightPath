@@ -241,7 +241,7 @@ export function evidenceChangedSinceReview(
 
 function numericKey(value: Prisma.JsonValue, key: string): number | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const found = (value as Prisma.JsonObject)[key];
+  const found = value[key];
   return typeof found === 'number' && Number.isFinite(found) ? found : null;
 }
 

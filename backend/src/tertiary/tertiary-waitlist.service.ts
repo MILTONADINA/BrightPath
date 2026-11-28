@@ -1,43 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { isUniqueViolation } from '../attendance/attendance-intent.helper';
-import {
-  TertiaryJoinWaitlistDto,
-  TertiaryReleasePlaceDto,
-} from './dto/tertiary-waitlist.dto';
-import {
-  nextWaitlistPosition,
-  waitlistOfferCount,
-} from './tertiary-admission-rules.helper';
-import { addMinutes, loadCase } from './tertiary-case.helper';
+import { TertiaryJoinWaitlistDto } from './dto/tertiary-waitlist.dto';
+import { loadCase } from './tertiary-case.helper';
 import {
   auditTertiary,
   createIdempotent,
-  intentConflict,
-  intentMatches,
   stateConflict,
-  tertiaryClock,
 } from './tertiary-db.helper';
 import { requireTransitionPolicies } from './tertiary-policy-store.helper';
 import {
   resolveTertiaryCtx,
   scopeWhere,
-  tertiaryNotFound,
   type TertiaryActor,
   type TertiaryCtx,
 } from './tertiary-scope.helper';
-
-const OFFER_SELECT = {
-  id: true,
-  offering_id: true,
-  position_id: true,
-  release_ref: true,
-  state: true,
-  expires_at: true,
-} as const;
 
 const POSITION_SELECT = {
   id: true,

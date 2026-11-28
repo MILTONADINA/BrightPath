@@ -248,7 +248,6 @@ describe('OnboardingController', () => {
     });
   });
 
-
   describe('getProfileStatus — edge cases', () => {
     it('should return nulls when profile not found', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
@@ -275,7 +274,6 @@ describe('OnboardingController', () => {
       expect(controller).toBeDefined();
     });
   });
-
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
@@ -308,7 +306,6 @@ describe('OnboardingController', () => {
       );
     } catch (_) {}
   });
-
 
   it('getProfileStatus — falsy tenant/sub', async () => {
     try {

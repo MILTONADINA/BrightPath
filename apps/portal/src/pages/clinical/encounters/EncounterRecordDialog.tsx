@@ -54,7 +54,7 @@ const EMPTY: FormState = {
 
 const optional = (value: string) => (value.trim() === '' ? undefined : value.trim());
 
-export function toRecordEncounterInput(form: FormState): RecordEncounterInput | null {
+function toRecordEncounterInput(form: FormState): RecordEncounterInput | null {
   if (!isUuid(form.student_id) || form.visit_date === '' || form.status === '') return null;
   if (form.complaint.trim() === '') return null;
   return {

@@ -38,8 +38,8 @@ import {
   ErrorStateBox,
   LoadingState,
   OfflineBanner,
-  TOUCH_TARGET,
 } from '@/components/communication-safety/SafetyStates';
+import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 
 const ICONS: Record<DeliveryLabel, JSX.Element> = {
   Read: <DoneAllIcon aria-hidden="true" />,

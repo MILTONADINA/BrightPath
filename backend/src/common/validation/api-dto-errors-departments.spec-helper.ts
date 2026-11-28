@@ -44,7 +44,7 @@ export function departmentsServiceSpies(): DepartmentsServiceSpies {
 
 /** Every service call the harness could observe, summed. */
 export function serviceCallCount(spies: DepartmentsServiceSpies): number {
-  return Object.values(spies).reduce(
+  return Object.values(spies).reduce<number>(
     (total: number, spy: jest.Mock) => total + spy.mock.calls.length,
     0,
   );

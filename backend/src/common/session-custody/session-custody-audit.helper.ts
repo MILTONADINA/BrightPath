@@ -59,7 +59,7 @@ export function writeCustodyAuditEvent(
       actor_id: audit.actorId,
       receipt_id: receipt.id,
       receipt_digest: receipt.evidence_digest,
-      facts: audit.facts as Prisma.InputJsonObject,
+      facts: audit.facts,
     },
   });
 }

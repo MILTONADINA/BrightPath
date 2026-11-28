@@ -17,12 +17,10 @@ import {
   publishGradeVersion,
   type GradeVersionView,
 } from '@/lib/api/academic-publication/grade-publication';
-import { formatGradeValue, LifecycleErrorAlert } from './LifecycleAlerts';
+import { LifecycleErrorAlert } from './LifecycleAlerts';
+import { formatGradeValue } from './LifecycleAlerts.helpers';
 import { useIntentAction } from './useIntentAction';
-
-export const AUDIENCE_LABEL: Record<(typeof GRADE_PUBLICATION_AUDIENCES)[number], string> = {
-  AUTHORIZED_STAFF: "This school's authorized staff only",
-};
+import { AUDIENCE_LABEL } from './PublishGradeDialog.helpers';
 
 interface Props {
   open: boolean;

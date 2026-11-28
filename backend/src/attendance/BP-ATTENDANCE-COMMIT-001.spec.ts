@@ -10,7 +10,6 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { AttendanceConfiguredCommitService } from './attendance-configured-commit.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';

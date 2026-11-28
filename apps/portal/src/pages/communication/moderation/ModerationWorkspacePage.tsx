@@ -25,8 +25,8 @@ import {
   ErrorStateBox,
   LoadingState,
   OfflineBanner,
-  TOUCH_TARGET,
 } from '@/components/communication-safety/SafetyStates';
+import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 import { ModerationCaseDetail } from './ModerationCaseDetail';
 import { MODERATION_TABS, STATE_LABELS, humanize } from './moderationLabels';
 

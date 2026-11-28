@@ -3,7 +3,6 @@ import { BoardingApiController } from './boarding-api-controller.decorator';
 import {
   ApiOperation,
   ApiResponse,
-  ApiParam,
   ApiConflictResponse,
 } from '@nestjs/swagger';
 import { BoardingExeatService } from './boarding-exeat.service';

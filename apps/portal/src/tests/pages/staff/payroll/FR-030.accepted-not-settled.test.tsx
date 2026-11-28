@@ -13,7 +13,8 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('react-i18next', async () => (await import('./payrollTestUtils')).i18nMock());
 
-import { PayrollPaymentBoard, paymentStateLabelKey } from '@/pages/staff/payroll/components/PayrollPaymentBoard';
+import { PayrollPaymentBoard } from '@/pages/staff/payroll/components/PayrollPaymentBoard';
+import { paymentStateLabelKey } from '@/pages/staff/payroll/components/PayrollPaymentBoard.helpers';
 import { ReconcileStep } from '@/pages/staff/payroll/components/PayrollWorkspaceSteps';
 import type { PayrollPaymentSummary } from '@/pages/staff/payroll/payrollTypes';
 

@@ -35,7 +35,7 @@ const CONFLICT_CODES = new Set(["ASSET.CUSTODY.STALE", "ASSET.HANDOVER.CONFLICT"
 const staffName = (s: Staff) =>
   s.profiles?.full_name || [s.users?.first_name, s.users?.last_name].filter(Boolean).join(" ") || s.staff_number;
 
-export const TRANSITION_OUTCOME_COPY: Record<NonNullable<AsjTransition["outcome"]>, string> = {
+const TRANSITION_OUTCOME_COPY: Record<NonNullable<AsjTransition["outcome"]>, string> = {
   APPLIED: "Recorded. The asset's custody was updated.",
   PENDING: "Recorded as pending: the handover is still awaiting acknowledgement. Nothing changed yet.",
   CONFLICT: "This asset changed hands since you loaded it. The attempt was recorded as a conflict; nothing changed.",

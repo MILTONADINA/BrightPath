@@ -31,7 +31,8 @@ import {
   messageForCode,
   type CodedMessage,
 } from './community-copy';
-import { StatusNotice, TARGET_SX, useIntent } from './community-ui';
+import { StatusNotice } from './community-ui';
+import { TARGET_SX, useIntent } from './community-ui.helpers';
 
 const MAX_BLOCKS = 50;
 const MAX_BODY = 5000;

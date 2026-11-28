@@ -14,10 +14,7 @@ import {
   policyUnusable,
 } from './tertiary-policy-narrow.helper';
 import { requireTransitionPolicies } from './tertiary-policy-store.helper';
-import {
-  classifyAward,
-  type AwardPolicyBody,
-} from './tertiary-progression-rules.helper';
+import { classifyAward } from './tertiary-progression-rules.helper';
 import {
   resolveTertiaryCtx,
   scopeWhere,

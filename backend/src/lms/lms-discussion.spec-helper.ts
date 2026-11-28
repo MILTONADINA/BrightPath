@@ -103,38 +103,42 @@ export class MemoryDb {
   model(name: string) {
     const rows = () => this.tables[name];
     return {
-      findFirst: async (q: { where?: Where; orderBy?: unknown }) =>
-        order(
-          rows().filter((r) => matches(r, q.where ?? {}, this)),
-          q.orderBy,
-        )[0] ?? null,
-      findMany: async (q: {
-        where?: Where;
-        orderBy?: unknown;
-        take?: number;
-      }) =>
-        order(
-          rows().filter((r) => matches(r, q.where ?? {}, this)),
-          q.orderBy,
-        ).slice(0, q.take ?? 10_000),
-      count: async (q: { where?: Where }) =>
-        rows().filter((r) => matches(r, q.where ?? {}, this)).length,
-      create: async (q: { data: Row }) => {
-        const row: Row = {
-          id: randomUUID(),
-          created_at: new Date(clock++),
-          ...q.data,
-        };
-        const clash = UNIQUE[name];
-        if (clash && rows().some((r) => clash(r, row)))
-          unique(`${name} unique`);
-        rows().push(row);
-        return row;
-      },
-      updateMany: async (q: { where: Where; data: Row }) => {
+      findFirst: (q: { where?: Where; orderBy?: unknown }) =>
+        Promise.resolve(
+          order(
+            rows().filter((r) => matches(r, q.where ?? {}, this)),
+            q.orderBy,
+          )[0] ?? null,
+        ),
+      findMany: (q: { where?: Where; orderBy?: unknown; take?: number }) =>
+        Promise.resolve(
+          order(
+            rows().filter((r) => matches(r, q.where ?? {}, this)),
+            q.orderBy,
+          ).slice(0, q.take ?? 10_000),
+        ),
+      count: (q: { where?: Where }) =>
+        Promise.resolve(
+          rows().filter((r) => matches(r, q.where ?? {}, this)).length,
+        ),
+      // unique() throws inside the executor, so a clash rejects.
+      create: (q: { data: Row }) =>
+        new Promise<Row>((resolve) => {
+          const row: Row = {
+            id: randomUUID(),
+            created_at: new Date(clock++),
+            ...q.data,
+          };
+          const clash = UNIQUE[name];
+          if (clash && rows().some((r) => clash(r, row)))
+            unique(`${name} unique`);
+          rows().push(row);
+          resolve(row);
+        }),
+      updateMany: (q: { where: Where; data: Row }) => {
         const hit = rows().filter((r) => matches(r, q.where, this));
         hit.forEach((r) => Object.assign(r, q.data));
-        return { count: hit.length };
+        return Promise.resolve({ count: hit.length });
       },
     };
   }
@@ -176,50 +180,53 @@ export class MemoryPort implements LmsDiscussionContributionPort {
   redacted: string[] = [];
   forumSchool = SCHOOL;
 
-  async findForum(
+  findForum(
     _tx: LmsTx,
     _t: string,
     orgs: readonly string[],
     id: string,
   ): Promise<LmsForumRef | null> {
-    if (id !== FORUM || !orgs.includes(this.forumSchool)) return null;
-    return {
+    if (id !== FORUM || !orgs.includes(this.forumSchool))
+      return Promise.resolve(null);
+    return Promise.resolve({
       id,
       organizationId: this.forumSchool,
       classId: CLASS,
       forumLocked: false,
-    };
+    });
   }
 
-  async findContribution(
+  findContribution(
     _tx: LmsTx,
     _t: string,
     orgs: readonly string[],
     id: string,
   ) {
     const p = this.posts.get(id);
-    return p && orgs.includes(p.organizationId) ? p : null;
+    return Promise.resolve(p && orgs.includes(p.organizationId) ? p : null);
   }
 
-  async lockThread(_tx: LmsTx, _t: string, topicId: string) {
+  lockThread(_tx: LmsTx, _t: string, topicId: string) {
     this.threadLocks.push(topicId);
+
+    return Promise.resolve();
   }
 
-  async isCurrentAudience(
+  isCurrentAudience(
     _tx: LmsTx,
     _t: string,
     _o: string,
     _c: string,
     actor: string,
   ) {
-    return this.audience.has(actor);
+    return Promise.resolve(this.audience.has(actor));
   }
 
-  async currentAudience() {
-    return [...this.audience].sort();
+  currentAudience() {
+    return Promise.resolve([...this.audience].sort());
   }
 
-  async insertContribution(_tx: LmsTx, row: LmsNewContribution) {
+  insertContribution(_tx: LmsTx, row: LmsNewContribution) {
     const id = randomUUID();
     const parent = row.parentId ? this.posts.get(row.parentId) : undefined;
     this.posts.set(id, {
@@ -234,19 +241,16 @@ export class MemoryPort implements LmsDiscussionContributionPort {
       createdAt: new Date(clock++),
       body: row.body,
     });
-    return id;
+    return Promise.resolve(id);
   }
 
-  async listThread(_tx: LmsTx, _t: string, _o: string, topicId: string) {
-    return [...this.posts.values()].filter((p) => p.topicId === topicId);
+  listThread(_tx: LmsTx, _t: string, _o: string, topicId: string) {
+    return Promise.resolve(
+      [...this.posts.values()].filter((p) => p.topicId === topicId),
+    );
   }
 
-  async descendantsOf(
-    _tx: LmsTx,
-    _t: string,
-    _o: string,
-    ids: readonly string[],
-  ) {
+  descendantsOf(_tx: LmsTx, _t: string, _o: string, ids: readonly string[]) {
     const out: string[] = [];
     let frontier = [...ids];
     while (frontier.length) {
@@ -256,15 +260,15 @@ export class MemoryPort implements LmsDiscussionContributionPort {
       out.push(...next);
       frontier = next;
     }
-    return out;
+    return Promise.resolve(out);
   }
 
-  async redactContribution(_tx: LmsTx, _t: string, _o: string, id: string) {
+  redactContribution(_tx: LmsTx, _t: string, _o: string, id: string) {
     const p = this.posts.get(id);
-    if (!p) return false;
+    if (!p) return Promise.resolve(false);
     p.body = '[removed]';
     this.redacted.push(id);
-    return true;
+    return Promise.resolve(true);
   }
 
   /** Seed a legacy (published) contribution directly. */

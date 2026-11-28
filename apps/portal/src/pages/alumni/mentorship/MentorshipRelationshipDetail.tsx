@@ -24,11 +24,8 @@ import { MENTORSHIP_ERROR_TEXT, type MentorshipError } from './mentorship-errors
 import {
   OfflineNotice,
   ReleaseDisabledNotice,
-  TARGET_SX,
-  formatDate,
-  isUuid,
-  useFocusReturn,
 } from './mentorship-ui';
+import { TARGET_SX, formatDate, isUuid, useFocusReturn } from './mentorship-ui.helpers';
 
 const STATE_TEXT: Record<string, string> = {
   ACTIVE: 'Active',

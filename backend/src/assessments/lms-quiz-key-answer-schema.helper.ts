@@ -13,6 +13,7 @@ import {
   type SchemaVerdict,
   templateBlankIds,
 } from './lms-quiz-question-schema.helper';
+import { scalarText } from '../common/scalar-text.helper';
 
 /** Provisional answer-entry bounds (O-71-1): essay text 64 KB, others 4 KB. */
 export const LMS_ANSWER_ESSAY_MAX_BYTES = 64 * 1024;
@@ -142,7 +143,7 @@ export function validateKeyPayload(
       const shape = onlyKeys(key, ['blanks'], 'key_payload');
       if (!shape.ok) return shape;
       if (!isObject(key.blanks)) return fail('key_payload.blanks', 'MISSING');
-      const declared = templateBlankIds(String(question.template ?? ''));
+      const declared = templateBlankIds(scalarText(question.template));
       const provided = Object.keys(key.blanks);
       const missing = declared.find((id) => !provided.includes(id));
       if (missing) return fail(`key_payload.blanks.${missing}`, 'MISSING');
@@ -224,9 +225,7 @@ export function validateAnswerResponse(
       const shape = onlyKeys(response, ['blanks'], 'response');
       if (!shape.ok) return shape;
       if (!isObject(response.blanks)) return fail('response.blanks', 'MISSING');
-      const declared = new Set(
-        templateBlankIds(String(question.template ?? '')),
-      );
+      const declared = new Set(templateBlankIds(scalarText(question.template)));
       const blanks = response.blanks;
       const bad = Object.keys(blanks).find(
         (id) => !declared.has(id) || typeof blanks[id] !== 'string',

@@ -14,6 +14,7 @@ import {
   isNonEmptyString,
   parseInstant,
 } from './release-recovery.types';
+import { isReadonlyArray } from '../readonly-array.helper';
 
 export const RECOVERY_EXERCISE_PHASES = [
   'DETECTION',
@@ -102,10 +103,10 @@ export function validateProfileRecoveryExercise(
     !isNonEmptyString(exercise.exercise_id) ||
     !isNonEmptyString(exercise.profile_id) ||
     !Array.isArray(exercise.failures_introduced) ||
-    !Array.isArray(exercise.approved_operations) ||
-    !Array.isArray(exercise.operations_enabled_during) ||
-    !Array.isArray(exercise.operations_enabled_after) ||
-    !Array.isArray(exercise.control_plane_observations) ||
+    !isReadonlyArray(exercise.approved_operations) ||
+    !isReadonlyArray(exercise.operations_enabled_during) ||
+    !isReadonlyArray(exercise.operations_enabled_after) ||
+    !isReadonlyArray(exercise.control_plane_observations) ||
     typeof exercise.phases !== 'object' ||
     exercise.phases === null
   ) {

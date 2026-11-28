@@ -53,7 +53,6 @@ const termRows = [
     ends_on: new Date('2027-04-02T00:00:00Z'),
   },
 ];
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const m = (p: unknown, model: string): any => (p as any)[model];
 
 describe('AcademicCalendarVersionService.createDraft', () => {

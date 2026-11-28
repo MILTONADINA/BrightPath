@@ -1,5 +1,20 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from './supabase.guard';
 import { RecentReauthGuard } from './recent-reauth.guard';
@@ -12,14 +27,8 @@ import {
 import { PrincipalCapabilitiesService } from './principal-capabilities.service';
 import { PrincipalGrantTransitionsService } from './principal-grant-transitions.service';
 import { PrincipalAccessAdminService } from './principal-access-admin.service';
-import {
-  PrincipalCapabilitiesDelegableQueryDto,
-  PrincipalCapabilitiesGrantListQueryDto,
-  PrincipalCapabilitiesIssueGrantDto,
-  PrincipalCapabilitiesNarrowGrantDto,
-  PrincipalCapabilitiesReinstateGrantDto,
-  PrincipalCapabilitiesRevokeGrantDto,
-} from './dto/principal-capabilities.dto';
+import * as Dto from './dto/principal-capabilities.dto';
+import * as S from './principal-capabilities.controller.swagger';
 
 const GRANT_WRITE_LIMIT = { long: { limit: 20, ttl: 60_000 } };
 
@@ -40,29 +49,42 @@ export class PrincipalCapabilitiesController {
 
   @Get('delegable')
   @PrincipalOperation('access.grant.issue', 'self')
-  @ApiOperation({ summary: 'Operations the caller may delegate at one scope, with the authority stamp' })
-  @ApiResponse({ status: 200, description: 'Delegable set; empty when the caller cannot issue' })
-  delegable(@Req() req: PrincipalActorRequest, @Query() query: PrincipalCapabilitiesDelegableQueryDto) {
-    return this.grants.delegableSet(principalActorOf(req), query.scope_kind, query.organization_id ?? null);
+  @ApiOperation(S.DELEGABLE_OPERATION)
+  @ApiResponse(S.DELEGABLE_200)
+  delegable(
+    @Req() req: PrincipalActorRequest,
+    @Query() query: Dto.PrincipalCapabilitiesDelegableQueryDto,
+  ) {
+    return this.grants.delegableSet(
+      principalActorOf(req),
+      query.scope_kind,
+      query.organization_id ?? null,
+    );
   }
 
   @Post()
   @PrincipalOperation('access.grant.issue', 'service')
   @UseGuards(RecentReauthGuard)
   @Throttle(GRANT_WRITE_LIMIT)
-  @ApiOperation({ summary: 'Issue one effective-dated grant within the caller ceiling' })
-  @ApiResponse({ status: 201, description: 'Grant with provenance and a separate delivery state' })
-  @ApiResponse({ status: 403, description: 'Ceiling exceeded or self-escalation' })
-  @ApiResponse({ status: 409, description: 'Duplicate, conflicting duty, stale grantor or intent reuse' })
-  issue(@Req() req: PrincipalActorRequest, @Body() dto: PrincipalCapabilitiesIssueGrantDto) {
+  @ApiOperation(S.ISSUE_OPERATION)
+  @ApiResponse(S.ISSUE_201)
+  @ApiResponse(S.ISSUE_403)
+  @ApiResponse(S.ISSUE_409)
+  issue(
+    @Req() req: PrincipalActorRequest,
+    @Body() dto: Dto.PrincipalCapabilitiesIssueGrantDto,
+  ) {
     return this.grants.issue(principalActorOf(req), dto);
   }
 
   @Get()
   @PrincipalOperation('access.grant.read', 'query')
-  @ApiOperation({ summary: 'List grants at one school (keyset, at most 100)' })
-  @ApiResponse({ status: 200, description: 'One page of grants' })
-  list(@Req() req: PrincipalActorRequest, @Query() query: PrincipalCapabilitiesGrantListQueryDto) {
+  @ApiOperation(S.LIST_OPERATION)
+  @ApiResponse(S.LIST_200)
+  list(
+    @Req() req: PrincipalActorRequest,
+    @Query() query: Dto.PrincipalCapabilitiesGrantListQueryDto,
+  ) {
     return this.admin.list(principalActorOf(req), query);
   }
 
@@ -70,14 +92,14 @@ export class PrincipalCapabilitiesController {
   @PrincipalOperation('access.grant.revoke', 'service')
   @UseGuards(RecentReauthGuard)
   @Throttle(GRANT_WRITE_LIMIT)
-  @ApiOperation({ summary: 'Revoke one grant at a boundary; the principal and other grants stay' })
-  @ApiResponse({ status: 201, description: 'Revoked grant version' })
-  @ApiResponse({ status: 404, description: 'Not found in the caller scope' })
-  @ApiResponse({ status: 409, description: 'Version conflict' })
+  @ApiOperation(S.REVOKE_OPERATION)
+  @ApiResponse(S.REVOKE_201)
+  @ApiResponse(S.REVOKE_404)
+  @ApiResponse(S.REVOKE_409)
   revoke(
     @Req() req: PrincipalActorRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() dto: PrincipalCapabilitiesRevokeGrantDto,
+    @Body() dto: Dto.PrincipalCapabilitiesRevokeGrantDto,
   ) {
     return this.transitions.revoke(principalActorOf(req), id, dto);
   }
@@ -86,13 +108,13 @@ export class PrincipalCapabilitiesController {
   @PrincipalOperation('access.grant.reinstate', 'service')
   @UseGuards(RecentReauthGuard)
   @Throttle(GRANT_WRITE_LIMIT)
-  @ApiOperation({ summary: 'Reinstate a revoked grant; a racing revocation gets a typed conflict' })
-  @ApiResponse({ status: 201, description: 'Reinstated grant version' })
-  @ApiResponse({ status: 409, description: 'Version conflict or stale grantor' })
+  @ApiOperation(S.REINSTATE_OPERATION)
+  @ApiResponse(S.REINSTATE_201)
+  @ApiResponse(S.REINSTATE_409)
   reinstate(
     @Req() req: PrincipalActorRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() dto: PrincipalCapabilitiesReinstateGrantDto,
+    @Body() dto: Dto.PrincipalCapabilitiesReinstateGrantDto,
   ) {
     return this.transitions.reinstate(principalActorOf(req), id, dto);
   }
@@ -101,22 +123,25 @@ export class PrincipalCapabilitiesController {
   @PrincipalOperation('access.grant.narrow', 'service')
   @UseGuards(RecentReauthGuard)
   @Throttle(GRANT_WRITE_LIMIT)
-  @ApiOperation({ summary: 'Narrow one live grant at an effective boundary (disabled in V1)' })
-  @ApiResponse({ status: 201, description: 'Narrower grant version; history kept' })
-  @ApiResponse({ status: 404, description: 'Operation disabled or grant not found' })
+  @ApiOperation(S.NARROW_OPERATION)
+  @ApiResponse(S.NARROW_201)
+  @ApiResponse(S.NARROW_404)
   narrow(
     @Req() req: PrincipalActorRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() dto: PrincipalCapabilitiesNarrowGrantDto,
+    @Body() dto: Dto.PrincipalCapabilitiesNarrowGrantDto,
   ) {
     return this.transitions.narrow(principalActorOf(req), id, dto);
   }
 
   @Get(':id/deliveries')
   @PrincipalOperation('access.grant.read', 'service')
-  @ApiOperation({ summary: 'Notification delivery facts for one grant (never acceptance)' })
-  @ApiResponse({ status: 200, description: 'Grant status and delivery states' })
-  deliveries(@Req() req: PrincipalActorRequest, @Param('id', new ParseUUIDPipe()) id: string) {
+  @ApiOperation(S.DELIVERIES_OPERATION)
+  @ApiResponse(S.DELIVERIES_200)
+  deliveries(
+    @Req() req: PrincipalActorRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
     return this.admin.deliveries(principalActorOf(req), id);
   }
 }

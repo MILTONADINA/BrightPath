@@ -7,9 +7,14 @@ import { useState, type FormEvent } from 'react';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { caseworkApi, type CaseworkNoticeView } from '@/lib/api/tertiary-attendance-casework-api';
 import {
-  CaseworkEmpty, CaseworkError, LiveRegion, PanelSection, StatusLabel, isUuid,
-  useCaseworkAction, useCaseworkIntent, type StatusTone,
+  CaseworkEmpty,
+  CaseworkError,
+  LiveRegion,
+  PanelSection,
+  StatusLabel,
+  type StatusTone,
 } from './CaseworkStates';
+import { isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates.helpers';
 import { NoticeDeliveries } from './NoticeDeliveries';
 import { NoticeIssueForm } from './NoticeIssueForm';
 import { t } from './casework-messages';

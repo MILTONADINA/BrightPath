@@ -39,7 +39,7 @@ export function canonicalFilters(
     const value = input[key];
     if (typeof value === 'string' && value.length > 0) out[key] = value;
   }
-  return out as AuditSearchFilters;
+  return out;
 }
 
 /** Scope digest: who may see which slice. A change means a typed restart. */

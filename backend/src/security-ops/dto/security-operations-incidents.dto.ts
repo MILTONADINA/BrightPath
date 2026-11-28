@@ -57,7 +57,7 @@ export class PrivacyIncidentTransitionDto {
   intent_id!: string;
 
   @ApiProperty({ enum: INCIDENT_STATES })
-  @IsIn(INCIDENT_STATES as unknown as string[])
+  @IsIn(INCIDENT_STATES)
   to!: IncidentState;
 
   @ApiProperty({
@@ -100,11 +100,11 @@ export class PrivacyIncidentItemDto {
   intent_id!: string;
 
   @ApiProperty({ enum: TRACKED_ITEMS })
-  @IsIn(TRACKED_ITEMS as unknown as string[])
+  @IsIn(TRACKED_ITEMS)
   item!: TrackedItem;
 
   @ApiProperty({ enum: PRIVACY_INCIDENT_ITEM_STATUSES })
-  @IsIn(PRIVACY_INCIDENT_ITEM_STATUSES as unknown as string[])
+  @IsIn(PRIVACY_INCIDENT_ITEM_STATUSES)
   status!: (typeof PRIVACY_INCIDENT_ITEM_STATUSES)[number];
 
   @ApiPropertyOptional({
@@ -145,7 +145,7 @@ export class PrivacyIncidentGrantDto {
   @ArrayMinSize(1)
   @ArrayMaxSize(3)
   @ArrayUnique()
-  @IsIn(PRIVACY_INCIDENT_GRANT_PURPOSES as unknown as string[], { each: true })
+  @IsIn(PRIVACY_INCIDENT_GRANT_PURPOSES, { each: true })
   purposes!: (typeof PRIVACY_INCIDENT_GRANT_PURPOSES)[number][];
 
   @ApiProperty({

@@ -104,7 +104,7 @@ export async function scheduleFromPolicy(
     reactivationEligibleUntil: new Date(
       effectiveAt.getTime() + policy.reactivation_window_days * DAY_MS,
     ),
-    retainedPaths: retained as LifecycleRetainedPath[],
+    retainedPaths: retained,
   };
 }
 

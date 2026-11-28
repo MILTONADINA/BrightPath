@@ -20,7 +20,7 @@ export const ASSET_JOURNEY_OPERATION_KEY = 'asset_journey_operation';
 
 /** Operations admitted by the signed profile. Empty: nothing is signed. */
 export const ASSET_JOURNEY_ADMITTED_OPERATIONS: ReadonlySet<string> =
-  Object.freeze(new Set<string>()) as ReadonlySet<string>;
+  Object.freeze(new Set<string>());
 
 export const ASSET_JOURNEY_OPERATIONS = [
   'procurement.commitment.record',

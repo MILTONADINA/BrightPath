@@ -119,7 +119,7 @@ export async function retractMessage(
             kind: 'RETRACTION',
             content: null,
             content_digest: messageContentDigest('RETRACTION', null),
-            attachments: (latest.attachments ?? []) as Prisma.InputJsonValue,
+            attachments: latest.attachments ?? [],
             audience_user_ids: latest.audience_user_ids,
             editor_id: input.actorId,
             intent_id: input.intentId ?? null,

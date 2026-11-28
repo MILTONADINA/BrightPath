@@ -29,7 +29,6 @@ jest.mock('./principal-grant.store', () => ({
 jest.mock('./session-tracking.helper', () => ({
   revokeAllUserSessions: jest.fn().mockResolvedValue({ count: 1 }),
 }));
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { revokeAllUserSessions } = require('./session-tracking.helper') as {
   revokeAllUserSessions: jest.Mock;
 };

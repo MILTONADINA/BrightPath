@@ -256,7 +256,7 @@ export async function appendPlatformOperatorAuditFact(
         // Platform scope has no school: never caller-supplied (op-rls; DB CHECK platform_audit_log_no_school).
         school_id: null,
         status: input.status,
-        changes: (input.changes ?? {}) as Prisma.InputJsonValue,
+        changes: input.changes ?? {},
         fact_class: 'AUTHORITATIVE',
         catalogue_operation_id: input.catalogueOperationId ?? null,
         intent_id: input.intentId ?? null,
@@ -287,7 +287,7 @@ export async function appendPlatformOperatorAuditFact(
       },
     });
     const fields = chainFields(
-      { ...created, tenant_id: null } as RawAuditFactRow,
+      { ...created, tenant_id: null },
       sequence,
       head.last_hash,
     );

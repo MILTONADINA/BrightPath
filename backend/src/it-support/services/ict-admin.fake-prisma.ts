@@ -64,7 +64,7 @@ class FakeModel {
   private set rows(value: Row[]) {
     (this.store as unknown as Record<string, Row[]>)[this.name] = value;
   }
-  findMany = async (
+  findMany = (
     args: {
       where?: Where;
       select?: Record<string, boolean>;
@@ -74,17 +74,17 @@ class FakeModel {
     const rows = this.rows
       .filter((r) => matches(r, args.where))
       .sort((a, b) => String(b.id).localeCompare(String(a.id)));
-    return rows
-      .slice(0, args.take ?? rows.length)
-      .map((r) => pick(r, args.select));
+    return Promise.resolve(
+      rows.slice(0, args.take ?? rows.length).map((r) => pick(r, args.select)),
+    );
   };
-  count = async (args: { where?: Where } = {}) =>
-    this.rows.filter((r) => matches(r, args.where)).length;
-  findFirst = async (
+  count = (args: { where?: Where } = {}) =>
+    Promise.resolve(this.rows.filter((r) => matches(r, args.where)).length);
+  findFirst = (
     args: { where?: Where; select?: Record<string, boolean> } = {},
   ) => {
     const row = this.rows.find((r) => matches(r, args.where));
-    return row ? pick(row, args.select) : null;
+    return Promise.resolve(row ? pick(row, args.select) : null);
   };
   findFirstOrThrow = async (
     args: { where?: Where; select?: Record<string, boolean> } = {},
@@ -93,41 +93,44 @@ class FakeModel {
     if (!row) throw new Error(`${this.name} not found`);
     return row;
   };
-  create = async (args: { data: Row; select?: Record<string, boolean> }) => {
-    const row: Row = { ...this.defaults(), ...args.data };
-    this.check(row);
-    if (this.name === 'ict_admin_intents') {
-      const dup = this.rows.some(
-        (r) => r.tenant_id === row.tenant_id && r.intent_id === row.intent_id,
-      );
-      if (dup) throw uniqueViolation(['tenant_id', 'intent_id']);
-    }
-    this.rows = [...this.rows, row];
-    this.store.touched.add(this.name);
-    return pick(row, args.select);
-  };
-  updateMany = async (args: { where: Where; data: Row }) => {
-    let count = 0;
-    for (const row of this.rows.filter((r) => matches(r, args.where))) {
-      const next = { ...row };
-      applyData(next, args.data);
-      this.check(next);
-      Object.assign(row, next);
-      count += 1;
-    }
-    if (count) this.store.touched.add(this.name);
-    return { count };
-  };
-  update = async (args: {
+  // The injected check throws inside each executor, so a refusal rejects.
+  create = (args: { data: Row; select?: Record<string, boolean> }) =>
+    new Promise<Row>((resolve) => {
+      const row: Row = { ...this.defaults(), ...args.data };
+      this.check(row);
+      if (this.name === 'ict_admin_intents') {
+        const dup = this.rows.some(
+          (r) => r.tenant_id === row.tenant_id && r.intent_id === row.intent_id,
+        );
+        if (dup) throw uniqueViolation(['tenant_id', 'intent_id']);
+      }
+      this.rows = [...this.rows, row];
+      this.store.touched.add(this.name);
+      resolve(pick(row, args.select));
+    });
+  updateMany = (args: { where: Where; data: Row }) =>
+    new Promise<{ count: number }>((resolve) => {
+      let count = 0;
+      for (const row of this.rows.filter((r) => matches(r, args.where))) {
+        const next = { ...row };
+        applyData(next, args.data);
+        this.check(next);
+        Object.assign(row, next);
+        count += 1;
+      }
+      if (count) this.store.touched.add(this.name);
+      resolve({ count });
+    });
+  update = (args: {
     where: Where;
     data: Row;
     select?: Record<string, boolean>;
   }) => {
     const row = this.rows.find((r) => matches(r, args.where));
-    if (!row) throw new Error(`${this.name} not found`);
+    if (!row) return Promise.reject(new Error(`${this.name} not found`));
     applyData(row, args.data);
     this.store.touched.add(this.name);
-    return pick(row, args.select);
+    return Promise.resolve(pick(row, args.select));
   };
 }
 
@@ -141,7 +144,7 @@ export function createIctAdminFakePrisma() {
     name: string,
     defaults: () => Row,
     check?: (row: Row) => void,
-  ) => new FakeModel(name, store as never, defaults, check);
+  ) => new FakeModel(name, store, defaults, check);
   const prisma = {
     ict_service_records: model('ict_service_records', () => ({
       id: randomUUID(),

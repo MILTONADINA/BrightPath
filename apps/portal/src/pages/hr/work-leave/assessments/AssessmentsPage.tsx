@@ -16,7 +16,8 @@ import Typography from '@mui/material/Typography';
 import AssessmentAssessorView from './AssessmentAssessorView';
 import AssessmentLookup from './AssessmentLookup';
 import type { WorkLeaveError } from './workLeaveErrors';
-import { DeniedState, OfflineBanner, useOnlineStatus } from './WorkLeaveStatus';
+import { DeniedState, OfflineBanner } from './WorkLeaveStatus';
+import { useOnlineStatus } from './WorkLeaveStatus.helpers';
 
 type View = 'employee' | 'assessor';
 

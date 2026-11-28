@@ -10,7 +10,8 @@ import Button from '@mui/material/Button';
 import { listCaseEvidence } from '../../employmentApi';
 import { classifyEmploymentError } from '../../employmentErrors';
 import { ErrorState, LoadingState, OfflineState } from '../PageStates';
-import { RecordListTab, field, humanize } from './RecordListTab';
+import { RecordListTab } from './RecordListTab';
+import { field, humanize } from './RecordListTab.helpers';
 import { dateOf, type WorkspaceRecord } from './workspaceModel';
 
 export function EvidenceTab({ caseId, online }: { caseId: string; online: boolean }) {

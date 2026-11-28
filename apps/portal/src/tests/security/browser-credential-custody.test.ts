@@ -37,8 +37,9 @@ const GENERATED_PROVIDER_CLIENT = 'integrations/supabase/client.ts';
 const PERSISTED_SESSION_ALLOWLIST = [GENERATED_PROVIDER_CLIENT];
 const TOKEN_STORAGE_ALLOWLIST = [
   // Support-elevation token for platform staff impersonation, not a provider
-  // session token; transitional until moved server-side.
-  'components/platform/SupportElevationBanner.tsx',
+  // session token; transitional until moved server-side. The writer
+  // (storeSupportElevation) moved verbatim out of the banner component module.
+  'components/platform/SupportElevationBanner.helpers.ts',
 ];
 
 describe('BP-BLUEPRINT-0381-BFF-001 FR-004 no direct Supabase business call from the browser', () => {

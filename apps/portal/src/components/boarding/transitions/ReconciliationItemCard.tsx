@@ -33,7 +33,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 /** Turn a closed server value (e.g. CONFIRMED_PRESENT) into readable words without inventing meaning. */
-export function resolutionLabel(value: string): string {
+function resolutionLabel(value: string): string {
   const words = value.toLowerCase().split(/[_\s]+/).filter(Boolean).join(' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

@@ -80,7 +80,7 @@ export function parseRichText(input: unknown): RichTextNode {
           refuse('Invalid mark');
         if (typeof mark.type !== 'string' || !MARKS.has(mark.type))
           refuse('Mark not allowed');
-        return { type: mark.type as string };
+        return { type: mark.type };
       });
       return clean.length
         ? { type, text: node.text, marks: clean }

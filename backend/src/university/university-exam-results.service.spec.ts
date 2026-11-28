@@ -28,7 +28,6 @@ describe('FR-017 moderated immutable results and separate decisions', () => {
   const INTENT_DECIDE = '00000000-0000-0000-0000-0000000000b4';
   const INTENT_MODERATE = '00000000-0000-0000-0000-0000000000b5';
   const INTENT_BOARD = '00000000-0000-0000-0000-0000000000b6';
-  const INTENT_POLICY = '00000000-0000-0000-0000-0000000000b7';
 
   const policy = (overrides: Record<string, unknown> = {}) => ({
     policy_version: 1,

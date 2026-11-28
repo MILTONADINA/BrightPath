@@ -37,7 +37,7 @@ import {
 } from '@/lib/api/transport/custody-actions';
 import { TransportManualProcedureNotice } from './TransportManualProcedureNotice';
 
-export const INCIDENT_COPY = {
+const INCIDENT_COPY = {
   physicalProcess: "In an emergency, follow the school's physical emergency process first. This list does not replace it.",
   humanAct: 'Escalating records a human act: who escalated, to which authority and why. BrightPath contacts no one automatically; make any call yourself.',
   escalated: 'Escalation recorded. BrightPath contacted no one.',

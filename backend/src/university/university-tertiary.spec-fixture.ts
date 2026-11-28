@@ -97,8 +97,9 @@ export const allowAllGrants = (): TertiaryCapabilityGrantSource => ({
 
 /** Assert a DomainException-style rejection by its registered code string. */
 export async function expectCode(promise: Promise<unknown>, code: string) {
+  // toMatchObject matches nested objects as subsets, so `response` may carry more.
   await expect(promise).rejects.toMatchObject({
-    response: expect.objectContaining({ code }),
+    response: { code },
   });
 }
 

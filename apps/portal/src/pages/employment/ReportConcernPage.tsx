@@ -26,7 +26,8 @@ import {
   type SafeguardingUrgency,
 } from './employmentApi';
 import { classifyEmploymentError, type EmploymentErrorKind } from './employmentErrors';
-import { ConcernForm, EMPTY_DRAFT, validateDraft, type ConcernDraft, type FieldError } from './components/ConcernForm';
+import { ConcernForm, type ConcernDraft, type FieldError } from './components/ConcernForm';
+import { EMPTY_DRAFT, validateDraft } from './components/ConcernForm.helpers';
 import { ConfidentialityNotice, RetaliationNotice } from './components/ConcernNotices';
 import {
   DeniedState,
@@ -36,8 +37,8 @@ import {
   LoadingState,
   OfflineState,
   StatusChip,
-  useOnline,
 } from './components/PageStates';
+import { useOnline } from './components/PageStates.helpers';
 
 type Phase =
   | { name: 'editing' }

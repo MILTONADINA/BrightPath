@@ -38,7 +38,7 @@ export function offerRow(
     request_digest: 'x',
     created_at: new Date('2026-11-01T00:00:00Z'),
     ...over,
-  } as CommercialOfferRow;
+  };
 }
 
 export function presented(offer: CommercialOfferRow, intent = 'intent-1') {
@@ -51,24 +51,36 @@ export function presented(offer: CommercialOfferRow, intent = 'intent-1') {
 }
 
 /** In-memory double of the tables the offer, activation and trial services touch. */
+type Row = Record<string, unknown>;
+
+/** The where-filters the offer, activation and trial services send. */
+interface Where extends Row {
+  state?: string | { in: unknown[] };
+  authored_by?: { not?: unknown };
+  tenant_id_intent_id?: { tenant_id?: unknown; intent_id?: unknown };
+}
+type ByWhere = { where: Where };
+type WithData = { data: Row };
+
 export function makeOfferDb(offers: CommercialOfferRow[] = []) {
-  const terms: any[] = [];
-  const trials: any[] = [];
-  const audits: any[] = [];
+  const terms: Row[] = [];
+  const trials: Row[] = [];
+  const audits: Row[] = [];
   const subscriptionWrites = jest.fn();
-  const tx: any = {
+  const tx = {
     $queryRaw: jest.fn().mockResolvedValue([{ id: TENANT_A }]),
     tenants: {
-      findUnique: jest.fn(({ where }) =>
+      findUnique: jest.fn(({ where }: ByWhere) =>
         Promise.resolve(
-          [TENANT_A, TENANT_B].includes(where.id)
+          typeof where.id === 'string' &&
+            [TENANT_A, TENANT_B].includes(where.id)
             ? { country_code: 'KE', currency: 'KES' }
             : null,
         ),
       ),
     },
     commercial_offers: {
-      findUnique: jest.fn(({ where }) =>
+      findUnique: jest.fn(({ where }: ByWhere) =>
         Promise.resolve(
           offers.find(
             (o) =>
@@ -78,7 +90,7 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
           ) ?? null,
         ),
       ),
-      findFirst: jest.fn(({ where }) => {
+      findFirst: jest.fn(({ where }: ByWhere) => {
         const rows = offers
           .filter(
             (o) =>
@@ -90,7 +102,7 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
           .sort((a, b) => b.version - a.version);
         return Promise.resolve(rows[0] ?? null);
       }),
-      findMany: jest.fn(({ where }) =>
+      findMany: jest.fn(({ where }: ByWhere) =>
         Promise.resolve(
           offers
             .filter(
@@ -106,43 +118,43 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
             ),
         ),
       ),
-      create: jest.fn(({ data }) => {
+      create: jest.fn(({ data }: WithData) => {
         const row = {
           id: `offer-${offers.length + 1}`,
           cohort: null,
           approved_by: null,
           approved_at: null,
           ...data,
-        };
+        } as CommercialOfferRow;
         offers.push(row);
         return Promise.resolve(row);
       }),
-      updateMany: jest.fn(({ where, data }) => {
+      updateMany: jest.fn(({ where, data }: ByWhere & WithData) => {
         const row = offers.find(
           (o) =>
             o.id === where.id &&
             o.state === where.state &&
-            o.authored_by !== where.authored_by.not,
+            o.authored_by !== where.authored_by?.not,
         );
         if (!row) return Promise.resolve({ count: 0 });
         Object.assign(row, data);
         return Promise.resolve({ count: 1 });
       }),
-      findUniqueOrThrow: jest.fn(({ where }) =>
+      findUniqueOrThrow: jest.fn(({ where }: ByWhere) =>
         Promise.resolve(offers.find((o) => o.id === where.id)),
       ),
     },
     tenant_subscription_terms: {
-      findUnique: jest.fn(({ where }) =>
+      findUnique: jest.fn(({ where }: ByWhere) =>
         Promise.resolve(
           terms.find(
             (t) =>
-              t.tenant_id === where.tenant_id_intent_id.tenant_id &&
-              t.intent_id === where.tenant_id_intent_id.intent_id,
+              t.tenant_id === where.tenant_id_intent_id?.tenant_id &&
+              t.intent_id === where.tenant_id_intent_id?.intent_id,
           ) ?? null,
         ),
       ),
-      findFirst: jest.fn(({ where }) =>
+      findFirst: jest.fn(({ where }: ByWhere) =>
         Promise.resolve(
           terms.find(
             (t) =>
@@ -150,16 +162,16 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
               (where.effect_id ? t.effect_id === where.effect_id : true) &&
               (typeof where.state === 'string'
                 ? t.state === where.state
-                : where.state.in.includes(t.state)),
+                : where.state?.in.includes(t.state)),
           ) ?? null,
         ),
       ),
-      create: jest.fn(({ data }) => {
+      create: jest.fn(({ data }: WithData) => {
         const row = { id: `terms-${terms.length + 1}`, ...data };
         terms.push(row);
         return Promise.resolve(row);
       }),
-      updateMany: jest.fn(({ where, data }) => {
+      updateMany: jest.fn(({ where, data }: ByWhere & WithData) => {
         const row = terms.find(
           (t) =>
             t.id === where.id &&
@@ -172,12 +184,12 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
       }),
     },
     tenant_trials: {
-      findUnique: jest.fn(({ where }) =>
+      findUnique: jest.fn(({ where }: ByWhere) =>
         Promise.resolve(
           trials.find((t) => t.tenant_id === where.tenant_id) ?? null,
         ),
       ),
-      create: jest.fn(({ data }) => {
+      create: jest.fn(({ data }: WithData) => {
         const row = { id: `trial-${trials.length + 1}`, ...data };
         trials.push(row);
         return Promise.resolve(row);
@@ -189,12 +201,15 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
       update: subscriptionWrites,
     },
     audit_logs: {
-      create: jest.fn(({ data }) => {
+      create: jest.fn(({ data }: WithData) => {
         audits.push(data);
         return Promise.resolve(data);
       }),
     },
   };
-  const prisma: any = { ...tx, $transaction: (fn: any) => fn(tx) };
+  const prisma = {
+    ...tx,
+    $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+  };
   return { prisma, tx, offers, terms, trials, audits, subscriptionWrites };
 }

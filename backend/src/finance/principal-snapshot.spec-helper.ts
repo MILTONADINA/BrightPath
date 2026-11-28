@@ -9,38 +9,44 @@
 export function livePrincipalSnapshotReads(tenantId: string) {
   return {
     profiles: {
-      findUnique: jest.fn(async () => ({
-        tenant_id: tenantId,
-        organization_id: null,
-        status: 'active',
-        updated_at: new Date('2026-11-01T00:00:00Z'),
-        must_change_password: false,
-      })),
+      findUnique: jest.fn(() =>
+        Promise.resolve({
+          tenant_id: tenantId,
+          organization_id: null,
+          status: 'active',
+          updated_at: new Date('2026-11-01T00:00:00Z'),
+          must_change_password: false,
+        }),
+      ),
     },
     tenants: {
-      findUnique: jest.fn(async () => ({
-        status: 'active',
-        is_active: true,
-        subscription_status: 'active',
-      })),
+      findUnique: jest.fn(() =>
+        Promise.resolve({
+          status: 'active',
+          is_active: true,
+          subscription_status: 'active',
+        }),
+      ),
     },
     // OWNER-IDENTITY-001: role grants read for the MFA population; none by default.
-    access_grants: { findMany: jest.fn(async () => []) },
-    access_grant_revocations: { findMany: jest.fn(async () => []) },
+    access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
+    access_grant_revocations: { findMany: jest.fn(() => Promise.resolve([])) },
     tenant_security_settings: {
-      findUnique: jest.fn(async () => ({ require_mfa: false })),
+      findUnique: jest.fn(() => Promise.resolve({ require_mfa: false })),
     },
-    user_mfa: { findFirst: jest.fn(async () => null) },
+    user_mfa: { findFirst: jest.fn(() => Promise.resolve(null)) },
     user_sessions: {
-      findMany: jest.fn(async () => []),
-      findFirst: jest.fn(async () => null),
+      findMany: jest.fn(() => Promise.resolve([])),
+      findFirst: jest.fn(() => Promise.resolve(null)),
     },
     public_users: {
-      findFirst: jest.fn(async () => ({
-        status: 'active',
-        deleted_at: null,
-        tenant_id: tenantId,
-      })),
+      findFirst: jest.fn(() =>
+        Promise.resolve({
+          status: 'active',
+          deleted_at: null,
+          tenant_id: tenantId,
+        }),
+      ),
     },
   };
 }

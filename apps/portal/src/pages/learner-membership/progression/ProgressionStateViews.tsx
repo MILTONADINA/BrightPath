@@ -15,11 +15,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { OFFLINE_NOTICE, UNSAVED_INPUT_NOTICE } from '../progression-copy';
 import type { ProgressionFailure, ProgressionFailureKind } from '../progression-errors';
+import { WRAP_SX, TARGET_SX } from './ProgressionStateViews.helpers';
 
 /** Long references and names in any script wrap instead of being cut. */
-export const WRAP_SX = { overflowWrap: 'anywhere', wordBreak: 'break-word' } as const;
-/** WCAG 2.2 target size, UX_SPEC section 7: at least 48 x 48 CSS px. */
-export const TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
 
 type Severity = 'info' | 'warning' | 'error';
 const SEVERITY: Record<ProgressionFailureKind, Severity> = {
@@ -115,11 +113,6 @@ export function ProgressionFailureView({ failure, onRetry, retryLabel, onDiscard
       ) : null}
     </Alert>
   );
-}
-
-/** A failure on the screen's main read: a disabled operation hides the whole screen body. */
-export function isScreenBlocking(failure: ProgressionFailure | null): boolean {
-  return failure !== null && failure.kind !== 'conflict' && failure.kind !== 'invalid';
 }
 
 /** Explains a locked form: the held request is resent unchanged until the server answers. */

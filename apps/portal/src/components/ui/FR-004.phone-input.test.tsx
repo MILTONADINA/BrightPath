@@ -9,7 +9,8 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import { lightTheme } from "@/theme/muiTheme";
-import { PhoneInput, dialCodeForCountry } from "@/components/ui/phone-input";
+import { PhoneInput } from "@/components/ui/phone-input";
+import { dialCodeForCountry } from "@/components/ui/phone-input.helpers";
 
 const { COUNTRIES, profileHook } = vi.hoisted(() => ({
   COUNTRIES: [

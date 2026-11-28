@@ -52,7 +52,6 @@ const valid = (over: Record<string, Record<string, jest.Mock>> = {}) =>
     staff: { findFirst: jest.fn().mockResolvedValue(staffRow()) },
     ...over,
   });
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const m = (p: unknown, model: string): any => (p as any)[model];
 const svc = (p: unknown) => new AcademicAssignmentVersionService(p as never);
 

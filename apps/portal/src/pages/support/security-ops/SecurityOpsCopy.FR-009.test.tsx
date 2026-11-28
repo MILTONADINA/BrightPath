@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
 import { COMPLETION_LANGUAGE, keyset, renderSecurityOps } from './security-ops-test-utils';
 import { SECURITY_OPS_UI_COPY } from './security-ops-shared';
-import { containsSecurityCompletionClaim } from '@/components/security/SecurityManualProcedurePanel';
+import { containsSecurityCompletionClaim } from '@/components/security/SecurityManualProcedurePanel.helpers';
 
 const mockGet = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
@@ -18,9 +18,11 @@ vi.mock('@/lib/backend-api', () => ({
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 
 import SecurityVisitorRegister from './SecurityVisitorRegister';
-import SecurityRoundsOverview, { ROUND_STATE_COPY } from './SecurityRoundsOverview';
+import SecurityRoundsOverview from './SecurityRoundsOverview';
+import { ROUND_STATE_COPY } from './SecurityRoundsOverview.helpers';
 import SecurityIncidentReview from './SecurityIncidentReview';
-import SecurityWorkOrders, { SITE_SAFETY_COPY, WORK_ORDER_STATUS_COPY } from './SecurityWorkOrders';
+import SecurityWorkOrders from './SecurityWorkOrders';
+import { SITE_SAFETY_COPY, WORK_ORDER_STATUS_COPY } from './SecurityWorkOrders.helpers';
 
 const NOT_AN_EMERGENCY_CONTROL =
   "BrightPath records what staff did. It does not open doors, control access, run an evacuation or replace your school's physical entry, evacuation and emergency procedures.";

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { neutralizeSpreadsheetValue } from './spreadsheet-injection.util';
+import { displayText } from '../common/scalar-text.helper';
 
 /**
  * BPB-API-COHORT-EXPORT FR-006, FR-007, FR-008: frozen cohort, source-change detection,
@@ -113,9 +114,7 @@ export function checkSourceAgainstSnapshot(
 /** Quote a CSV cell after formula neutralisation (FR-006 injection outcome). */
 export function csvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
-  const neutral = neutralizeSpreadsheetValue(
-    typeof value === 'string' ? value : String(value),
-  );
+  const neutral = neutralizeSpreadsheetValue(displayText(value));
   const text = String(neutral).replace(/\r\n|\r|\n/g, ' ');
   return `"${text.replace(/"/g, '""')}"`;
 }

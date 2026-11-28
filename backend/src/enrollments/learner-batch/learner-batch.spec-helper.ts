@@ -149,5 +149,5 @@ export function itemTx(opts: ItemTxOptions = {}) {
 
 /** Recursively collect every string value written to an audit row. */
 export function auditStrings(auditCreate: jest.Mock): string {
-  return JSON.stringify(auditCreate.mock.calls.map((c) => c[0]));
+  return JSON.stringify(auditCreate.mock.calls.map((c: unknown[]) => c[0]));
 }

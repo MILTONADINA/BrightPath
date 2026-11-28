@@ -22,7 +22,8 @@ import {
   type CorrectApplicationBody,
 } from '@/lib/api/admissions-api';
 import { ADMISSIONS_MESSAGES } from './admissions-messages';
-import { MutationOutcome, admissionsTargetSx } from './AdmissionsStatus';
+import { MutationOutcome } from './AdmissionsStatus';
+import { admissionsTargetSx } from './AdmissionsStatus.helpers';
 import { useAdmissionsIntent } from './useAdmissionsIntent';
 
 type Kind = CorrectApplicationBody['correction_kind'];

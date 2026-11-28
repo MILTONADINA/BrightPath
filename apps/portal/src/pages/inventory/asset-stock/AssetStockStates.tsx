@@ -4,7 +4,7 @@ import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
-import { errorCode } from "@/lib/api/assetStockModel";
+import { deniedKind } from "./AssetStockStates.helpers";
 
 /**
  * Shared UX states for the feature 59 asset/stock pages (UX_SPEC states:
@@ -14,27 +14,6 @@ import { errorCode } from "@/lib/api/assetStockModel";
  */
 
 export type DeniedKind = "class" | "grant" | "notFound";
-
-/** Maps a backend error to the state the page shows, or null for a generic error. */
-export function deniedKind(error: unknown): DeniedKind | null {
-  const code = errorCode(error);
-  if (code === "ASSET.CLASS.NOT_ENABLED") return "class";
-  if (
-    code === "AUTH.ROLE.INSUFFICIENT" ||
-    code === "ASSET.SCOPE.LEAF_GRANT_REQUIRED" ||
-    code === "RELEASE_AUTHORITY_UNAVAILABLE"
-  ) {
-    return "grant";
-  }
-  if (
-    code === "ASSET.REGISTER.NOT_FOUND" ||
-    code === "STOCK.ITEM.NOT_FOUND" ||
-    code === "ASSET.CUSTODY.HANDOVER_NOT_FOUND"
-  ) {
-    return "notFound";
-  }
-  return null;
-}
 
 export function OnlineOnlyBanner() {
   return (

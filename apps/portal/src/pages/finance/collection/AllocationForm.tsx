@@ -17,7 +17,8 @@ import Typography from '@mui/material/Typography';
 import { allocateSettlement } from './collection-api';
 import { isExactDecimal } from './collection-money';
 import type { AllocationResult, Settlement, SettlementSummary } from './collection-types';
-import { CollectionFailureNotice, TARGET_SX } from './CollectionStates';
+import { CollectionFailureNotice } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { ObligationPicker } from './ObligationPicker';
 import { useCollectionAction } from './use-collection-action';
 

@@ -8,7 +8,7 @@ import {
 /** Path parameter for GET /offline/boundaries/:surface (feature 27). */
 export class OfflineBoundariesSurfaceParamDto {
   @ApiProperty({ enum: OFFLINE_SURFACES })
-  @IsIn(OFFLINE_SURFACES as unknown as string[])
+  @IsIn(OFFLINE_SURFACES)
   surface!: OfflineSurface;
 }
 

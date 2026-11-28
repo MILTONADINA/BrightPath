@@ -421,7 +421,7 @@ export function resolveBoundaryPrincipal(
   const memo = request as MemoRequest;
   if (!memo[PRINCIPAL_MEMO])
     memo[PRINCIPAL_MEMO] = loadBoundaryPrincipal(db, request);
-  return memo[PRINCIPAL_MEMO] as Promise<BoundaryPrincipal | null>;
+  return memo[PRINCIPAL_MEMO];
 }
 
 async function loadBoundaryPrincipal(

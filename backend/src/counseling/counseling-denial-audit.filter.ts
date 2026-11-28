@@ -8,6 +8,7 @@ import {
 import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import { routeTemplateOf } from '../common/route-template.helper';
 import {
   categoryOfRoute,
   COUNSELING_AUDIT_PURPOSE,
@@ -59,6 +60,5 @@ export class CounselingDenialAuditFilter implements ExceptionFilter {
 }
 
 function templateOf(req: Request): string {
-  const route = (req as Request & { route?: { path?: unknown } }).route;
-  return typeof route?.path === 'string' ? route.path : 'unmatched';
+  return routeTemplateOf(req) ?? 'unmatched';
 }

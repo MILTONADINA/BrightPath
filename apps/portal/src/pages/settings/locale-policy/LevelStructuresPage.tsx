@@ -21,7 +21,8 @@ import {
   localePolicyErrorKind,
   newLocalePolicyIntentId,
 } from '@/lib/api/locale-policy';
-import { EmptyState, FailureState, LoadingState, OfflineBanner, useOnline } from './LocalePolicyScreenState';
+import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
+import { useOnline } from './LocalePolicyScreenState.helpers';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 

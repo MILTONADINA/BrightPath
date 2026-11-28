@@ -13,7 +13,8 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import { publishFeeDraft } from './collection-api';
 import type { FeePolicyVersion } from './collection-types';
-import { CollectionFailureNotice, TARGET_SX } from './CollectionStates';
+import { CollectionFailureNotice } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
 
 export function FeePublishDialog({

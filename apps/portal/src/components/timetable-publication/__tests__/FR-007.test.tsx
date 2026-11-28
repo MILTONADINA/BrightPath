@@ -11,7 +11,8 @@ const get = vi.fn();
 vi.mock("@/lib/api/backendApi", () => ({ backendApi: { get: (...a: unknown[]) => get(...a), post: vi.fn() } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ profile: { id: "u1", tenant_id: "t1" } }) }));
 
-import { CompletenessBanner, UtilizationReport, isReportComplete } from "../UtilizationReport";
+import { CompletenessBanner, UtilizationReport } from "../UtilizationReport";
+import { isReportComplete } from "../UtilizationReport.helpers";
 import type { UtilizationReport as Report } from "@/hooks/useTimetablePublication";
 import { renderWithClient, UUID } from "./publication-test-utils";
 

@@ -9,7 +9,9 @@ export const PAGE_SIZE = 25;
 
 export function usePagedRows<T>(rows: T[] | undefined) {
   const [page, setPage] = useState(0);
-  const all = rows ?? [];
+  // One stable empty list while the read is pending, so `visible` is not
+  // recomputed (and handed out as a new array) on every render.
+  const all = useMemo(() => rows ?? [], [rows]);
   const pageCount = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
   useEffect(() => {
     if (page > pageCount - 1) setPage(0);

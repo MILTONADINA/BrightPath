@@ -4,7 +4,6 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LmsUnlockingGraphDto } from './dto/lms-discussion-unlocking.dto';
-import type { LmsTx } from './lms-discussion-contribution.port';
 import {
   type LmsDiscussionActor,
   assertLmsSchoolInScope,

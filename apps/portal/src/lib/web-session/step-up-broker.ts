@@ -4,7 +4,7 @@
  * `withStepUp(purpose, run)` runs one backend call. When the backend answers
  * with the registered code `AUTH.ELEVATION.REQUIRED` (backend
  * ceremony-errors.helper.ts elevationRequired()), the mounted StepUpProvider
- * (components/web-session/useStepUp.tsx) opens the step-up dialog for that
+ * (components/web-session/StepUpProvider.tsx) opens the step-up dialog for that
  * purpose, and the call is retried ONCE, only after the server granted
  * elevation for that same purpose (POST /auth/web-session/elevate answered
  * 200 with the same purpose). Cancel, denial or any other failure rethrows the

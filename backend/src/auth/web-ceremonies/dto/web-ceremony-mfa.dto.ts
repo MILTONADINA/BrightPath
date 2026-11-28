@@ -79,7 +79,7 @@ export class WebCeremonyMfaVerifyResultDto {
 
 export class WebCeremonyElevateDto {
   @ApiProperty({ enum: ELEVATION_PURPOSES })
-  @IsIn(ELEVATION_PURPOSES as unknown as string[])
+  @IsIn(ELEVATION_PURPOSES)
   purpose!: ElevationPurpose;
 
   @ApiProperty({ minLength: 1, maxLength: 1024 })

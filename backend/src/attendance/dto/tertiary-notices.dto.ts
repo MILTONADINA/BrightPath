@@ -53,7 +53,7 @@ export class TertiaryIssueNoticeDto {
   @ArrayMinSize(1)
   @ArrayMaxSize(2)
   @ArrayUnique()
-  @IsIn(TERTIARY_NOTICE_AUDIENCES as unknown as string[], { each: true })
+  @IsIn(TERTIARY_NOTICE_AUDIENCES, { each: true })
   audiences!: (typeof TERTIARY_NOTICE_AUDIENCES)[number][];
 
   @ApiProperty({ enum: TERTIARY_NOTICE_CHANNELS, isArray: true })
@@ -61,7 +61,7 @@ export class TertiaryIssueNoticeDto {
   @ArrayMinSize(1)
   @ArrayMaxSize(3)
   @ArrayUnique()
-  @IsIn(TERTIARY_NOTICE_CHANNELS as unknown as string[], { each: true })
+  @IsIn(TERTIARY_NOTICE_CHANNELS, { each: true })
   channels!: (typeof TERTIARY_NOTICE_CHANNELS)[number][];
 
   @ApiProperty({

@@ -27,17 +27,13 @@ import {
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
-import { requireActorId } from '../../common/require-actor-id';
-import { requireTenantId } from '../../common/require-tenant-id';
 import {
   DurableProcessAdmissionGuard,
   DurableProcessOperation,
 } from '../../common/durable-process/durable-process-admission.guard';
 import { DurableMutation } from '../../common/durable-process/durable-mutation.decorator';
-import {
-  AnnouncementVersionsService,
-  type AnnouncementActor,
-} from './announcement-versions.service';
+import { AnnouncementVersionsService } from './announcement-versions.service';
+import { actorOf } from './announcement-versions-actor.helper';
 import {
   DurableProcessAnnouncementHistoryDto,
   DurableProcessAnnouncementHistoryQueryDto,
@@ -47,21 +43,14 @@ import {
   DurableProcessPublishAnnouncementDto,
 } from './dto/announcement-versions.dto';
 
-function actorOf(req: RoleScopedRequest): AnnouncementActor {
-  return {
-    id: requireActorId(req.user?.sub ?? req.user?.userId),
-    tenantId: requireTenantId(req.user?.tenant_id),
-    roles: req.userRoles ?? [],
-    roleRows: req.authorizedRoleRows ?? [],
-  };
-}
-
 /** Versioned announcements (BP-ANNOUNCEMENT-001). Disabled by LB-07-COMMS. */
 @ApiTags('Announcements')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Missing capability' })
-@ApiNotFoundResponse({ description: 'Operation disabled or announcement not found' })
+@ApiNotFoundResponse({
+  description: 'Operation disabled or announcement not found',
+})
 @Controller('announcements')
 @UseGuards(DurableProcessAdmissionGuard, SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
@@ -71,10 +60,14 @@ export class AnnouncementVersionsController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Publish one ordinary announcement (idempotent on intent_id)' })
+  @ApiOperation({
+    summary: 'Publish one ordinary announcement (idempotent on intent_id)',
+  })
   @DurableMutation('announcement.publish')
   @ApiCreatedResponse({ type: DurableProcessAnnouncementVersionDto })
-  @ApiConflictResponse({ description: 'Intent reused for a different announcement' })
+  @ApiConflictResponse({
+    description: 'Intent reused for a different announcement',
+  })
   publish(
     @Body() dto: DurableProcessPublishAnnouncementDto,
     @Request() req: RoleScopedRequest,
@@ -100,11 +93,15 @@ export class AnnouncementVersionsController {
 
   @Post(':id/withdraw')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Withdraw an announcement (new WITHDRAWAL version)' })
+  @ApiOperation({
+    summary: 'Withdraw an announcement (new WITHDRAWAL version)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @DurableMutation('announcement.withdraw')
   @ApiOkResponse({ type: DurableProcessAnnouncementVersionDto })
-  @ApiConflictResponse({ description: 'Stale base version or already withdrawn' })
+  @ApiConflictResponse({
+    description: 'Stale base version or already withdrawn',
+  })
   withdraw(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DurableProcessAnnouncementLifecycleDto,
@@ -130,7 +127,9 @@ export class AnnouncementVersionsController {
 
   @Get(':id/versions')
   @DurableProcessOperation('announcement.history.read')
-  @ApiOperation({ summary: 'Edit history of an announcement (newest first, max 100)' })
+  @ApiOperation({
+    summary: 'Edit history of an announcement (newest first, max 100)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: DurableProcessAnnouncementHistoryDto })
   history(

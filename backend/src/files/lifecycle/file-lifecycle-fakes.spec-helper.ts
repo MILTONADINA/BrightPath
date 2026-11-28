@@ -10,13 +10,16 @@ import type {
 } from './file-object-store';
 import { PROVIDER_SIGNED_UPLOAD_LIFETIME_SECONDS } from './file-lifecycle-policy';
 
-type Row = Record<string, any>;
+type Row = Record<string, unknown>;
 
-function matchValue(actual: any, cond: any): boolean {
+/** Range predicates compare numbers, strings, bigints or dates. */
+const rangeKey = (value: unknown) => value as number | string | bigint | Date;
+
+function matchValue(actual: unknown, cond: unknown): boolean {
   if (cond !== null && typeof cond === 'object' && !(cond instanceof Date)) {
-    if ('gt' in cond) return actual > cond.gt;
-    if ('lte' in cond) return actual <= cond.lte;
-    if ('in' in cond) return cond.in.includes(actual);
+    if ('gt' in cond) return rangeKey(actual) > rangeKey(cond.gt);
+    if ('lte' in cond) return rangeKey(actual) <= rangeKey(cond.lte);
+    if ('in' in cond) return (cond.in as unknown[]).includes(actual);
     throw new Error(`unsupported filter ${JSON.stringify(Object.keys(cond))}`);
   }
   return actual === cond;
@@ -34,7 +37,9 @@ export class FakeLifecycleDb {
     Object.entries(where).every(([key, cond]) => {
       if (key === 'file_reservations') {
         return this.reservations.some(
-          (r) => r.object_id === row.id && this.matchReservation(r, cond.some),
+          (r) =>
+            r.object_id === row.id &&
+            this.matchReservation(r, (cond as { some: Row }).some),
         );
       }
       return matchValue(row[key], cond);
@@ -44,7 +49,7 @@ export class FakeLifecycleDb {
     Object.entries(where).every(([key, cond]) => {
       if (key === 'file_objects') {
         const object = this.objects.find((o) => o.id === row.object_id);
-        return Boolean(object && this.matchObject(object, cond));
+        return Boolean(object && this.matchObject(object, cond as Row));
       }
       return matchValue(row[key], cond);
     });

@@ -16,7 +16,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import { CONNECTION_NEEDED } from './contribution-labels';
-import { TARGET_SX } from './ContributionDialogShell';
+import { TARGET_SX } from './ContributionDialogShell.helpers';
 
 export function ContributionListLoading() {
   return (

@@ -23,7 +23,6 @@ import {
   roundNotAssigned,
   roundTimeAhead,
   roundView,
-  type RoundAssignmentRow,
   type RoundObservationRow,
 } from './security-round-observations.helper';
 import type {
@@ -119,10 +118,7 @@ export class SecurityRoundObservationsService {
         take: ROUND_OBSERVATION_READ_CAP,
       },
     );
-    return roundView(
-      assignment as RoundAssignmentRow,
-      observations as RoundObservationRow[],
-    );
+    return roundView(assignment, observations);
   }
 
   /** The caller's own assignments (preload authority = own window only). */

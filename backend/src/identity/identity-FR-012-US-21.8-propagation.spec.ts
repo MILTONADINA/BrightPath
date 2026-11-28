@@ -76,7 +76,6 @@ function link(learner: string) {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Args = { where?: any };
 
 function harness(relationships: Rel[]) {

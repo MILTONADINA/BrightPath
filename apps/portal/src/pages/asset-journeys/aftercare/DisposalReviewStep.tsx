@@ -16,7 +16,8 @@ import {
   type DisposalMethod,
   type DisposalRecord,
 } from '@/lib/api/asset-journeys-aftercare';
-import { MutationOutcome, useStableIntent } from './AftercareStates';
+import { MutationOutcome } from './AftercareStates';
+import { useStableIntent } from './AftercareStates.helpers';
 import { DISPOSAL_METHOD_LABEL } from './disposal-context';
 
 export function DisposalReviewStep({

@@ -62,7 +62,7 @@ export class FakeTable {
   rows: Row[] = [];
   constructor(private readonly defaults: () => Row = () => ({})) {}
 
-  async findFirst(
+  findFirst(
     args: {
       where?: Where;
       orderBy?: unknown;
@@ -73,10 +73,10 @@ export class FakeTable {
       this.rows.filter((r) => matches(r, args.where)),
       args.orderBy,
     )[0];
-    return found ? pick(found, args.select) : null;
+    return Promise.resolve(found ? pick(found, args.select) : null);
   }
 
-  async findMany(
+  findMany(
     args: {
       where?: Where;
       orderBy?: unknown;
@@ -99,21 +99,23 @@ export class FakeTable {
       });
     }
     if (args.take !== undefined) rows = rows.slice(0, args.take);
-    return rows.map((r) => pick(r, args.select));
+    return Promise.resolve(rows.map((r) => pick(r, args.select)));
   }
 
-  async count(args: { where?: Where } = {}) {
-    return this.rows.filter((r) => matches(r, args.where)).length;
+  count(args: { where?: Where } = {}) {
+    return Promise.resolve(
+      this.rows.filter((r) => matches(r, args.where)).length,
+    );
   }
 
-  async create(args: { data: Row; select?: Record<string, boolean> }) {
+  create(args: { data: Row; select?: Record<string, boolean> }) {
     const row = {
       id: `id-${++seq}`,
       ...this.defaults(),
       ...args.data,
     };
     this.rows.push(row);
-    return pick(row, args.select);
+    return Promise.resolve(pick(row, args.select));
   }
 
   async createMany(args: { data: Row[] }) {
@@ -121,10 +123,10 @@ export class FakeTable {
     return { count: args.data.length };
   }
 
-  async updateMany(args: { where?: Where; data: Row }) {
+  updateMany(args: { where?: Where; data: Row }) {
     const hits = this.rows.filter((r) => matches(r, args.where));
     for (const r of hits) Object.assign(r, args.data);
-    return { count: hits.length };
+    return Promise.resolve({ count: hits.length });
   }
 }
 
@@ -156,7 +158,7 @@ export function makeFakePrisma(): FakePrisma {
     );
   }
   db.$transaction = (fn) => fn(db);
-  db.$executeRaw = async () => 0;
+  db.$executeRaw = () => Promise.resolve(0);
   return db;
 }
 

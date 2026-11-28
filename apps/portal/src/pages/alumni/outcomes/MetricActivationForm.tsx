@@ -22,7 +22,7 @@ import {
   type MetricActivation,
   type MetricDefinitionElement,
 } from '@/lib/api/alumni-outcomes';
-import { ELEMENT_LABELS, nameElements } from './OutcomeStates';
+import { ELEMENT_LABELS, nameElements } from './OutcomeStates.helpers';
 
 type Fields = Record<MetricDefinitionElement | 'name', string>;
 const EMPTY = Object.fromEntries(['name', ...METRIC_DEFINITION_ELEMENTS].map((k) => [k, ''])) as Fields;

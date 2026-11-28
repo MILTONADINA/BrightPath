@@ -65,7 +65,7 @@ export function requestDigest(value: unknown): string {
     if (Array.isArray(v)) return v.map(canon);
     if (v instanceof Date) return v.toISOString();
     if (v && typeof v === 'object') {
-      return Object.keys(v as Record<string, unknown>)
+      return Object.keys(v)
         .sort()
         .reduce<Record<string, unknown>>((acc, k) => {
           acc[k] = canon((v as Record<string, unknown>)[k]);

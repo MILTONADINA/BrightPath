@@ -63,7 +63,7 @@ export class TertiaryDecideExcuseDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
 
   @ApiProperty({ enum: TERTIARY_EXCUSE_OUTCOMES })
-  @IsIn(TERTIARY_EXCUSE_OUTCOMES as unknown as string[])
+  @IsIn(TERTIARY_EXCUSE_OUTCOMES)
   outcome!: (typeof TERTIARY_EXCUSE_OUTCOMES)[number];
 
   @ApiPropertyOptional({

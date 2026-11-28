@@ -51,18 +51,17 @@ export class FakeIctPrisma {
   audits: Row[] = [];
   staffRows: Row[] = [];
   wheres: Where[] = [];
-  $queryRaw: (...args: unknown[]) => Promise<unknown> = async () => [
-    { count: 0n },
-  ];
+  $queryRaw: (...args: unknown[]) => Promise<unknown> = () =>
+    Promise.resolve([{ count: 0n }]);
   private clock = Date.UTC(2026, 10, 1);
 
   staff = {
-    findFirst: async ({ where }: { where: Where }) =>
-      this.staffRows.find((r) => matches(r, where)) ?? null,
+    findFirst: ({ where }: { where: Where }) =>
+      Promise.resolve(this.staffRows.find((r) => matches(r, where)) ?? null),
   };
 
   ict_support_tickets = {
-    findFirst: async ({
+    findFirst: ({
       where,
       select,
     }: {
@@ -71,9 +70,9 @@ export class FakeIctPrisma {
     }) => {
       this.wheres.push(where);
       const row = this.tickets.find((r) => matches(r, where));
-      return row ? pick(row, select) : null;
+      return Promise.resolve(row ? pick(row, select) : null);
     },
-    findMany: async (args: {
+    findMany: (args: {
       where: Where;
       take: number;
       select?: Record<string, boolean>;
@@ -93,15 +92,17 @@ export class FakeIctPrisma {
       if (args.cursor)
         start =
           sorted.findIndex((r) => r.id === args.cursor?.id) + (args.skip ?? 0);
-      return sorted
-        .slice(start, start + args.take)
-        .map((r) => pick(r, args.select));
+      return Promise.resolve(
+        sorted.slice(start, start + args.take).map((r) => pick(r, args.select)),
+      );
     },
-    count: async ({ where }: { where: Where }) => {
+    count: ({ where }: { where: Where }) => {
       this.wheres.push(where);
-      return this.tickets.filter((r) => matches(r, where)).length;
+      return Promise.resolve(
+        this.tickets.filter((r) => matches(r, where)).length,
+      );
     },
-    create: async ({
+    create: ({
       data,
       select,
     }: {
@@ -114,7 +115,9 @@ export class FakeIctPrisma {
             t.tenant_id === data.tenant_id && t.intent_id === data.intent_id,
         )
       ) {
-        throw Object.assign(new Error('unique'), { code: 'P2002' });
+        return Promise.reject(
+          Object.assign(new Error('unique'), { code: 'P2002' }),
+        );
       }
       const now = new Date((this.clock += 1000));
       const row: Row = {
@@ -129,9 +132,9 @@ export class FakeIctPrisma {
         ...data,
       };
       this.tickets.push(row);
-      return pick(row, select);
+      return Promise.resolve(pick(row, select));
     },
-    updateMany: async ({ where, data }: { where: Where; data: Row }) => {
+    updateMany: ({ where, data }: { where: Where; data: Row }) => {
       this.wheres.push(where);
       const rows = this.tickets.filter((r) => matches(r, where));
       for (const row of rows) {
@@ -142,31 +145,33 @@ export class FakeIctPrisma {
           } else row[k] = v;
         }
       }
-      return { count: rows.length };
+      return Promise.resolve({ count: rows.length });
     },
   };
 
   ict_support_ticket_intents = {
-    findFirst: async ({ where }: { where: Where }) =>
-      this.intents.find((r) => matches(r, where)) ?? null,
-    create: async ({ data }: { data: Row }) => {
+    findFirst: ({ where }: { where: Where }) =>
+      Promise.resolve(this.intents.find((r) => matches(r, where)) ?? null),
+    create: ({ data }: { data: Row }) => {
       if (
         this.intents.some(
           (i) =>
             i.tenant_id === data.tenant_id && i.intent_id === data.intent_id,
         )
       ) {
-        throw Object.assign(new Error('unique'), { code: 'P2002' });
+        return Promise.reject(
+          Object.assign(new Error('unique'), { code: 'P2002' }),
+        );
       }
       this.intents.push({ ...data });
-      return data;
+      return Promise.resolve(data);
     },
   };
 
   audit_logs = {
-    create: async ({ data }: { data: Row }) => {
+    create: ({ data }: { data: Row }) => {
       this.audits.push({ ...data });
-      return data;
+      return Promise.resolve(data);
     },
   };
 
@@ -224,7 +229,9 @@ export function grantRows(
 export function staticGrantSource(
   byActor: Record<string, IctGrantRow[]>,
 ): IctGrantSource {
-  return { listGrants: async (_tenant, actor) => byActor[actor] ?? [] };
+  return {
+    listGrants: (_tenant, actor) => Promise.resolve(byActor[actor] ?? []),
+  };
 }
 
 export function ctxFor(

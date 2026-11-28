@@ -57,7 +57,7 @@ export async function assembleOfflinePack(
     // SECURITY (sync-push-authz): gate roster tables (students/staff) to the
     // same roles the online list endpoints allow. A caller without the role
     // gets the table omitted (no roster, no directory) rather than a dump.
-    if (!canReadOfflineTable(table, userRoles as AppRole[])) {
+    if (!canReadOfflineTable(table, userRoles)) {
       continue;
     }
     try {

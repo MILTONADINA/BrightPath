@@ -62,4 +62,6 @@ export function CeremonyAlert({ failure, message }: AlertProps) {
   );
 }
 
-export const CEREMONY_BUTTON_SX = { minHeight: 48, textTransform: "none", fontWeight: 600 } as const;
+// StepUpDialog.tsx (outside this change's lane) still imports the button style from
+// here; new code imports it from ./CeremonyShell.helpers.
+export { CEREMONY_BUTTON_SX } from "./CeremonyShell.helpers";

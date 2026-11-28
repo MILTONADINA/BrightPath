@@ -1,4 +1,3 @@
-import { ForbiddenException } from '@nestjs/common';
 import {
   assertCanApproveAttendanceInSchool,
   assertCanApproveAttendanceRecord,

@@ -102,11 +102,12 @@ export class GradeAppealService {
       },
       async (id) =>
         toGradeAppealView(await loadScopedAppeal(this.prisma, actor, id)),
-      () => {
-        assertWithinDeadline(deadline);
-        assertEvidenceMinimum(dto.evidence_refs, procedure.evidenceMinimum);
-        return Promise.resolve();
-      },
+      () =>
+        new Promise<void>((resolve) => {
+          assertWithinDeadline(deadline);
+          assertEvidenceMinimum(dto.evidence_refs, procedure.evidenceMinimum);
+          resolve();
+        }),
     );
   }
 

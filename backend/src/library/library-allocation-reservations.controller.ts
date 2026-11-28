@@ -30,6 +30,10 @@ import {
 import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import {
+  LibraryReservationPolicyVersionView,
+  LibraryReservationView,
+} from './dto/library-write-response.dto';
 
 /**
  * US-23.4 / FR-019. The allocation reservation routes sit behind the library
@@ -54,7 +58,11 @@ export class LibraryAllocationReservationsController {
   @ApiOperation({
     summary: 'Reserve one copy or licence allocation without a handover',
   })
-  @ApiResponse({ status: 201, description: 'Reservation created' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryReservationView,
+    description: 'Reservation created',
+  })
   @ApiResponse({
     status: 409,
     description:
@@ -79,7 +87,11 @@ export class LibraryAllocationReservationsController {
   @ApiOperation({
     summary: 'Publish the next reservation hold policy version of a school',
   })
-  @ApiResponse({ status: 201, description: 'Policy version published' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryReservationPolicyVersionView,
+    description: 'Policy version published',
+  })
   @ApiResponse({
     status: 409,
     description: 'Concurrent publish or intent reused',

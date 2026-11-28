@@ -17,6 +17,8 @@ import {
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { BoardingDepartureView } from './dto/boarding-custody-response.dto';
+import { LeaveRequestResponseDto } from './dto/boarding-leave-response.dto';
 
 /** Custody transitions at the gate (BP-BOARDING-DEPART-001). Approval never implies departure. */
 @BoardingApiController()
@@ -31,7 +33,11 @@ export class BoardingExeatCustodyController {
     summary:
       'Record the actual departure of a learner on an approved leave (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Departure recorded' })
+  @ApiResponse({
+    status: 201,
+    type: BoardingDepartureView,
+    description: 'Departure recorded',
+  })
   @ApiConflictResponse({
     description:
       'TRANSITION_OUT_OF_ORDER, ALREADY_DEPARTED, INTENT_CONFLICT or CUSTODY_CHANGED',
@@ -57,7 +63,11 @@ export class BoardingExeatCustodyController {
     summary:
       'Record the observed return of a departed learner (idempotent by intent_id; the arrival time is observed, not expected)',
   })
-  @ApiResponse({ status: 200, description: 'Return recorded' })
+  @ApiResponse({
+    status: 200,
+    type: LeaveRequestResponseDto,
+    description: 'Return recorded',
+  })
   @ApiConflictResponse({
     description:
       'TRANSITION_OUT_OF_ORDER or ALREADY_RETURNED; the discrepancy is kept for reconciliation',

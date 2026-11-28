@@ -256,3 +256,167 @@ stay disabled; LB-08-RIGHTS-MANUAL).
 
   Each file was restored with `git show HEAD:path > path`, and the suites pass
   again.
+
+## Follow-up (2026-11-28)
+
+The changes this verification required, made on the same branch after merging
+`origin/dev` `40d739f0a0` (merge `e979d1c464`). The owner decision is unchanged:
+erasure completes, guarded clinic visits are restricted, not deleted, and the
+append-only guards are not weakened. Nothing here is a legal conclusion.
+
+Commits: `3e41733386` (C2), `0e1836ab02` (gate [73]), `98ff180020` (C1),
+`0900e6dd3c` (export receipt), `491fa712ac` (school predicate, record only),
+`23ea4fb23d` (tenancy citations kept exact), and this record.
+
+### C1: a re-run of a fulfilled case tells the same truth
+
+Spec basis, `features/feature-83-security-privacy-telemetry.md` Failure Modes:
+"Lost response on decision | Idempotent replay | Same decision | None." and
+"Partial write across stores | ... | Resume from work items; no double delete".
+Security, Privacy & Offline: "Audit writes are atomic with the mutation
+(`BP-AUDIT-ATOMICITY-001`)". The option implemented: a fulfilled case is not
+re-run and returns its recorded outcome.
+
+- `backend/src/gdpr/gdpr-erasure-case-outcome.helper.ts`: `admitErasureCase`
+  locks the `rights_cases` row `FOR UPDATE`, then runs
+  `assertApprovedErasureCase`, then reads the `data_erasure_completed` row whose
+  `metadata.rights_case_id` is the case. If that row exists, its recorded counts
+  are returned and the service erases, counts and writes nothing.
+  `recordErasureCompletion` writes the row INSIDE the erasure transaction with
+  `metadata = { rights_case_id, erasure_counts }`. Before, it was written after
+  commit. An unreadable record fails closed ("The recorded erasure outcome is
+  unreadable"). It is never replaced by a recount.
+- A completion row written before this change has no metadata, so a re-run of
+  such a case still recounts. The restriction itself is unreleased, so no such
+  row can describe restricted visits.
+- Proof on a whole-chain PGlite database, with the shipped `GdprErasureService`:
+  `backend/src/gdpr/gdpr-erasure-case-replay.repo-contract.test.ts`. Before the
+  fix the second outcome differed: `clinicVisitsRestricted` went from 1 to 0 and
+  the restriction clause was dropped. After the fix the two outcomes are equal,
+  there is one audit row, it is unchanged, and the restricted count is 1 both
+  times.
+
+### C2: a restricted visit is frozen fully
+
+New migration `supabase/migrations/20261128160000_clinic_visit_restriction_full_freeze.sql`.
+The applied `20261128103000` is not edited.
+
+- `clinic_visits_restriction_freeze()` refuses every UPDATE of a restricted
+  visit except the `ON DELETE SET NULL` of `attended_by`. That case is allowed
+  only when `attended_by` goes to NULL, no other column changes, and the `users`
+  row no longer exists. A no-op UPDATE, and setting `attended_by` to another user
+  (as owner or as `service_role`), are refused with 23514.
+- `trigger_set_updated_at_clinic_visits` is recreated with
+  `WHEN (OLD.restricted_at IS NULL)`, so `updated_at` of a restricted visit
+  never moves, not even on the foreign-key SET NULL.
+- `clinic_visit_restricted_child_guard()` refuses new `clinic_visit_versions`,
+  `clinic_visit_intents` and `clinic_visit_items` rows for a restricted visit. It
+  also refuses item UPDATE and DELETE, including moving an item onto a restricted
+  visit. It reads the visit `FOR SHARE` and tests `restriction_reason`, which
+  `clinic_visits_restriction_pair` makes non-null exactly when `restricted_at` is
+  set. So this verification's "no public function names `restricted_at`"
+  assertion still holds unchanged.
+- Proof: `supabase/migrations/tests/clinic_visit_restriction_full_freeze.test.mjs`,
+  whole-chain PGlite, 7 tests. With the migration moved out of the chain, 6 fail.
+  With it, 7/7 pass. That includes deleting the attending user: it completes,
+  `attended_by` becomes NULL, `updated_at` is unchanged and the history is
+  intact. The builder's restriction tests and this verification's still pass.
+
+### Gate [73]
+
+`check-restore-note-dependencies.mjs --write --check` regenerated three
+revert-first lists:
+
+- `20261110124007` and `20261110124247` now name `20261128103000` and
+  `20261128160000`;
+- `20261110124115` (`clinic_visit_items`) now names `20261128160000`, which also
+  depends on it. Its note used to say no later migration mentions its objects.
+
+`add-migration-review-declarations.mjs` then rewrote the three headers, comment
+lines only. Results:
+
+- restore-note check PASS (286 notes, 0 problems);
+- declarations `--check` PASS (287 files);
+- `check-migration-rls` PASS;
+- the gate [73] block PASS (review selftest and check, 39/39, 5/5, 21/21).
+
+### Access export (FR-015 / US-83.8)
+
+The spec requires a receipt. FR-015: "the verified subject with a legal hold
+MUST receive a copy-by-copy completed or lawful-restriction receipt". US-83.8:
+"receipt lists completed and restricted copies". UX, Receipts: "done,
+restricted (with lawful basis), failed".
+
+- `requestDataExport` now returns `restricted: [{ dataClass: 'clinical_history',
+  records, reason }]`: the count and the reason, with no content
+  (`backend/src/gdpr/gdpr-export-restriction.helper.ts`). After an erasure the
+  learner rows are anonymised. So the count comes from the completion records of
+  this subject's fulfilled cases (the same durable record as C1), plus any
+  restricted visit of a current learner row. The export audit fact names the
+  class and the count.
+- Proof: the same repo-contract file erases the learner, then exports with the
+  shipped `GdprDataService`. Before the fix `data.restricted` was undefined.
+  After it, the export lists `clinical_history` 1 and contains neither the visit
+  id nor a `complaint` field.
+- Gaps kept:
+  - The reason is the engineering reason (`CLINICAL_HISTORY_RESTRICTION_REASON`),
+    not a lawful basis. The lawful basis is for counsel (LB-08), so the text
+    makes no legal claim.
+  - The export is still returned inline, not as the single-use capability FR-015
+    describes. This is unchanged: BP-RIGHTS-* stay disabled
+    (LB-08-RIGHTS-MANUAL).
+
+### School predicate on erasure statements (O1): the documents do not decide
+
+- Feature 83, Data Ownership & Isolation: "A case belongs to one tenant (and school leaf where
+  applicable), derived server-side from the authorised requester's
+  relationship". US-83.11 is titled "across the whole inventory" and asks for "an
+  erasure plan to cover database, Auth, storage, ... with retry and visible
+  partial failure". Assumptions: "the school is controller and BrightPath acts on
+  the school's written instruction".
+- ADR-006 decision 5 makes the leaf `organization_id` the scope of school-scoped
+  data. SCHOOL-SCOPE-AC-008 says a tenant-wide actor "still cannot read or mutate
+  school-confidential data without the operation's separately required
+  school/resource relationship". The ADR says nothing about rights cases, or
+  about a learner's records under a school they have left.
+- So today's behaviour is kept. The tenant predicate is always applied, along
+  with the subject's learner ids. There is no school predicate, and authority is
+  checked before the transaction. The question is recorded at
+  `backend/src/gdpr/gdpr-clinical-erasure.helper.ts`. The exact question: a
+  learner has clinic visits recorded under another school of the same tenant,
+  possibly one they have left. When one school's approved ERASURE case, or a
+  tenant-level case, is fulfilled for that learner, does that case's controller
+  authority cover those visits? Or may each school's records be erased or
+  restricted only under that school's own case?
+
+### Found on the way
+
+`check-tenancy-invariants` was already failing on this branch before this batch.
+Its triage row cites `gdpr-erasure.service.ts:144` for `tenant_settings.update`
+(span 3), and the builder's change had moved that call to line 149. This batch
+moves it back to line 147 without editing a pin or a citation (`23ea4fb23d`).
+The check now passes.
+
+### Mutation proofs
+
+Each file was restored with `git show HEAD:path > path` afterwards.
+
+- C1: `if (recorded) return recorded;` removed. The replay test fails:
+  `clinicVisitsRestricted` expected 1, received 0.
+- C2: `WHEN (OLD.restricted_at IS NULL)` removed from the updated_at trigger. The
+  user-deletion test fails because `updated_at` moved.
+- C2: the "users row is gone" condition removed from the freeze. The ordinary
+  `SET attended_by = NULL` is no longer refused.
+- C2: the `clinic_visit_items` guard trigger removed. The new-item insert is no
+  longer refused.
+- Export: the recorded restricted count no longer added. The export test fails,
+  and so do 2 of the 4 helper unit tests.
+
+### Still open
+
+- O2 (the dead `sync-clinic.runner.ts` `upsertClinicVisit` has no restricted
+  predicate) and O3 are unchanged. The database now also refuses item, intent
+  and version writes for a restricted visit.
+- The `POST /gdpr/data-erasure` Swagger summary still names only the retained
+  classes. The OpenAPI regeneration was not done here.
+- The O1 question above.

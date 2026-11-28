@@ -15,6 +15,8 @@ const { NativeSessionService } = require('./native-session.service');
 const { NativeOnlineProviderRevoker } = require('./native-provider-revocation-helper');
 const { WebNativeSessionService } = require('./web-native-credentials.helper');
 const { sessionRevokeRef } = require('./web-credentials/session-facts.helper');
+const { SecurityWriteService } = require('../security/security-write.service');
+const { SecuritySessionsService } = require('../security/security-sessions.service');
 
 const root = resolve(__dirname, '../../..');
 const TENANT = '10000000-0000-4000-8000-0000000000f1';
@@ -153,7 +155,12 @@ async function main() {
   let providerStatus = 204;
   const transport = async () => new Response(null, { status: providerStatus });
   const native = new NativeSessionService(db, new NativeOnlineProviderRevoker('https://identity.example.test', 'fixture-public-key', transport));
-  const scopeOf = (tenantId = TENANT) => ({ userId: USER, tenantId, providerSessionId: randomUUID() });
+  // Every provider session id is a secret too: no row has a column for it.
+  const scopeOf = (tenantId = TENANT) => {
+    const providerSessionId = randomUUID();
+    secrets.push(providerSessionId);
+    return { userId: USER, tenantId, providerSessionId };
+  };
   const expires = () => new Date(Date.now() + 3600000);
   const secrets = [ACCESS_TOKEN];
   const remember = (bound) => {
@@ -292,6 +299,59 @@ async function main() {
     inject = (sql) => CUSTODY.test(sql);
     const failed = await outcome(web.revokeOne(caller, otherRef));
     out.scenarios.deviceRollback = { failed, added: (await count()) - m4, state: await sessionState(other) };
+  }
+
+  // ------------------------------- ADMIN AND SELF-SERVICE DEVICE-SESSION REVOKE
+  // Independent verifier, 2026-11-28: the security console routes that end a
+  // user's device session (user_sessions row, the same row native bind writes).
+  // POST security/sessions/:userId/delete (SecurityWriteService.deleteSessions,
+  // tenant admins) and DELETE security/sessions/:sessionId
+  // (SecuritySessionsService.executeTerminateSession, self-service). The shim
+  // sends the SQL these Prisma calls emit.
+  {
+    const ADMIN = '20000000-0000-4000-8000-0000000000f3';
+    await pg.exec(`
+      INSERT INTO auth.users (id, email) VALUES ('${ADMIN}', 'f18-admin@example.test');
+      INSERT INTO public.profiles (id, tenant_id) VALUES ('${ADMIN}', '${TENANT}'), ('${USER}', '${TENANT}');`);
+    const securityDb = {
+      ...db,
+      profiles: {
+        findUnique: async ({ where: w }) =>
+          (await pg.query('SELECT tenant_id FROM public.profiles WHERE id = $1', [w.id])).rows[0] ?? null,
+        findFirst: async ({ where: w }) =>
+          (await pg.query('SELECT organization_id FROM public.profiles WHERE id = $1 AND tenant_id = $2', [w.id, w.tenant_id])).rows[0] ?? null,
+      },
+      user_sessions: {
+        findFirst: async ({ where: w }) =>
+          (await pg.query('SELECT * FROM public.user_sessions WHERE id = $1 AND user_id = $2', [w.id, w.user_id])).rows[0] ?? null,
+        updateMany: async ({ where: w, data }) => {
+          const values = [data.is_active, data.ended_at, w.user_id];
+          let sql = 'UPDATE public.user_sessions SET is_active = $1, ended_at = $2 WHERE user_id = $3';
+          if (w.tenant_id) sql += ` AND tenant_id = $${values.push(w.tenant_id)}`;
+          if (w.id?.in) sql += ` AND id = ANY($${values.push(w.id.in)}::uuid[])`;
+          if (w.session_token) sql += ` AND session_token = $${values.push(w.session_token)}`;
+          if (w.is_active === true) sql += ' AND is_active = true';
+          return { count: (await pg.query(sql, values)).affectedRows ?? 0 };
+        },
+      },
+    };
+    const routes = {
+      adminDeviceRevoke: (sessionId) =>
+        new SecurityWriteService(securityDb).deleteSessions(ADMIN, USER, [sessionId], { tenantWide: true, organizationIds: [] }),
+      selfDeviceRevoke: (sessionId) =>
+        new SecuritySessionsService(securityDb).executeTerminateSession(sessionId, USER),
+    };
+    for (const [name, revoke] of Object.entries(routes)) {
+      const bound = remember(await native.bind(scopeOf(), expires()));
+      const m = await count();
+      const done = await outcome(revoke(bound.sessionId));
+      out.scenarios[name] = {
+        done: { error: done.error ?? null },
+        added: (await count()) - m,
+        rows: (await rows(bound.sessionId)).filter((r) => r.event === 'DEVICE_SESSION_REVOKE'),
+        state: await sessionState(bound.sessionId),
+      };
+    }
   }
 
   // --------------------------------------------------------- APPEND-ONLY

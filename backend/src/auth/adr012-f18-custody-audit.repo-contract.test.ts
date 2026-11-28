@@ -344,6 +344,25 @@ describe('ADR-012 F18: every custody event writes exactly one append-only audit 
     });
   });
 
+  // Independent verifier, 2026-11-28. ADR-012 7.5 and Amendment A1 name
+  // "admin or user device-session revoke"; these existing routes end the same
+  // user_sessions row native bind writes, so each must leave one row.
+  describe('admin and self-service device-session revoke (security console routes)', () => {
+    it.each([
+      ['adminDeviceRevoke', 'POST security/sessions/:userId/delete'],
+      ['selfDeviceRevoke', 'DELETE security/sessions/:sessionId'],
+    ])(
+      '%s (%s) ends the native-bound session and writes one DEVICE_SESSION_REVOKE row',
+      (name) => {
+        const s = scenario(name);
+        expect(outcomeOf(s, 'done').error).toBeNull();
+        expect(s.state).toMatchObject({ is_active: false, ended: true });
+        expect(s.added).toBe(1);
+        expect(s.rows).toHaveLength(1);
+      },
+    );
+  });
+
   describe('append-only', () => {
     it.each(['update', 'delete', 'truncate'])(
       '%s of custody rows is refused and changes nothing',
@@ -391,6 +410,43 @@ describe('ADR-012 F18: every custody event writes exactly one append-only audit 
       expect(observed.secrets.some((secret) => CAPABILITY.test(secret))).toBe(
         true,
       );
+    });
+
+    // Independent verifier, 2026-11-28: shapes beyond the exact fixtures.
+    const JWT_SHAPED =
+      /[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/;
+    const CAPABILITY_SECRET =
+      /(^|[^A-Za-z0-9_-])[A-Za-z0-9_-]{43}([^A-Za-z0-9_-]|$)/;
+    const LONG_HEX = /[0-9a-f]{32,}/i;
+    const CREDENTIAL_WORD =
+      /(access|refresh)[_-]?token|password|authorization|cookie|capability_hash|session_token/i;
+
+    it('the verifier shapes match the real fixtures they stand for', () => {
+      const capability = observed.secrets.find((secret) =>
+        CAPABILITY.test(secret),
+      );
+      expect(capability).toBeDefined();
+      expect(CAPABILITY_SECRET.test(` ${capability?.split('.')[3]} `)).toBe(
+        true,
+      );
+      expect(observed.secrets.some((secret) => JWT_SHAPED.test(secret))).toBe(
+        true,
+      );
+      expect(observed.secrets.some((secret) => LONG_HEX.test(secret))).toBe(
+        true,
+      );
+    });
+
+    it('no row or log line holds a JWT-shaped, capability-shaped, long-hex or credential-named value', () => {
+      const texts = [...observed.allRows, ...observed.logLines];
+      const leaks = texts.filter(
+        (text) =>
+          JWT_SHAPED.test(text) ||
+          CAPABILITY_SECRET.test(text) ||
+          LONG_HEX.test(text) ||
+          CREDENTIAL_WORD.test(text),
+      );
+      expect(leaks).toEqual([]);
     });
 
     it('every written row and every log line of these paths is clean', () => {

@@ -1081,7 +1081,6 @@ for PORTAL_SHARD_INDEX in $(seq 1 "$PORTAL_SHARDS"); do
     FORCE_COLOR=0 \
     VITE_SUPABASE_URL=http://localhost:54321 \
     VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
-    VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
     VITE_SUPABASE_PROJECT_ID=test-project \
     VITE_ENABLE_PWA=false \
     VITE_SANDBOX=1 \
@@ -1499,11 +1498,10 @@ PORTAL_SECURITY_BUILD_OUT=$(env \
   VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
   VITE_SUPABASE_URL=http://127.0.0.1:54321 \
   VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
-  VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
   VITE_SUPABASE_PROJECT_ID=test-project \
   VITE_SENTRY_DSN= \
   VITE_POSTHOG_KEY= \
-  VITE_RECAPTCHA_SITE_KEY= \
+  VITE_RECAPTCHA_SITE_PUBLIC_KEY= \
   VITE_ENABLE_ANALYTICS=false \
   VITE_ENABLE_PWA=false \
   VITE_ENV=production \
@@ -1549,11 +1547,10 @@ else
       VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
       VITE_SUPABASE_URL=http://127.0.0.1:54321 \
       VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
-      VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
       VITE_SUPABASE_PROJECT_ID=test-project \
       VITE_SENTRY_DSN= \
       VITE_POSTHOG_KEY= \
-      VITE_RECAPTCHA_SITE_KEY= \
+      VITE_RECAPTCHA_SITE_PUBLIC_KEY= \
       VITE_ENABLE_ANALYTICS=false \
       VITE_ENABLE_PWA=false \
       VITE_ENV=production \
@@ -1879,8 +1876,12 @@ echo "     INV-CONC-005: auth-js and functions-js resolve ordinary failures as"
 echo "     { error }; rejection-only catch blocks cannot see them. The detector"
 echo "     parses every Portal and marketing production source, rejects unknown"
 echo "     SDK spellings and corpus shrinkage, and ratchets unchecked sites at zero."
+echo "     The recorded population is zero since ADR-005, so an independent text"
+echo "     witness fails if it finds an Auth/Functions call or client import there."
 node scripts/check-browser-supabase-resolved-errors.mjs --selftest \
-  && node scripts/check-browser-supabase-resolved-errors.mjs
+  && node scripts/check-browser-supabase-resolved-errors.mjs \
+  && node scripts/check-browser-supabase-zero-witness.mjs --selftest \
+  && node scripts/check-browser-supabase-zero-witness.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[46] Whole Nest request objects use runtime-validatable DTO classes."
@@ -2079,7 +2080,18 @@ node scripts/check-gate-floors.mjs
 hr; echo "[60] Migrations rebuild the schema from empty and match Prisma (INV-DATA-001)."
 # First the Docker-free specs: the drift diff (every mutation kind incl. @ignore) and
 # the replay script's fail-closed paths (dead daemon, failed stop, empty/partial log).
-node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs scripts/check-migration-replay.test.mjs scripts/migration-replay-known-lists.test.mjs
+# scripts/pglite-whole-chain-replay.test.mjs proves the PGlite-tier replay's corpus floor (gate [35]).
+# Each spec runs under its own test-count floor: `node --test` silently skips a path
+# that no longer exists, so a deleted spec must fail here rather than shrink the total.
+node_test_floor 'Prisma schema drift diff' scripts/prisma-schema-drift.test.mjs 41
+[ $? -ne 0 ] && fail=1
+node_test_floor 'Prisma schema drift attributes' scripts/prisma-schema-drift-attrs.test.mjs 62
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration replay fail-closed paths' scripts/check-migration-replay.test.mjs 15
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration replay known lists' scripts/migration-replay-known-lists.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'PGlite whole-chain replay corpus floor' scripts/pglite-whole-chain-replay.test.mjs 5
 [ $? -ne 0 ] && fail=1
 # Then the real replay. Needs a running Docker daemon + backend deps. A dead daemon
 # exits 2 and FAILS the gate: an empty replay log must never read as green. Leaves
@@ -2192,16 +2204,19 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/synthetic-seed.test.mjs) ;; # run by regression.sh (test_synthetic_seed_contract)
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
     deploy/selfhost/tests/backup-restore.test.mjs) ;; # P6 restore proof, disposable db container below
+    deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
 done
 node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/crontab-example.test.mjs 3
 [ $? -ne 0 ] && fail=1
-node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 5
+node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 7
 [ $? -ne 0 ] && fail=1
 node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost/tests/staging-release-root.test.mjs 3
 [ $? -ne 0 ] && fail=1
 node_test_floor 'release-authority read-only preflight refuses without boot material (ADR-007 AC-012)' deploy/selfhost/tests/release-authority-preflight.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'optional edge runtime profile: off by default, internal network only, pinned, read-only' deploy/selfhost/tests/edge-functions-profile.test.mjs 6
 [ $? -ne 0 ] && fail=1
 # The backup -> fresh-restore proof needs a database container and SKIPS without one; a skip is
 # not an executed test (INV-VERIFY-086). The runner owns a disposable container of the pinned
@@ -2515,11 +2530,14 @@ node scripts/check-override-consistency.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[79] Every deployable surface yields a CycloneDX 1.5 SBOM bound to its lockfile (INV-SEC-068)."
-echo "     FR-022/O-80-6: the exact pinned @cyclonedx/cyclonedx-npm generates one SBOM"
-echo "     per surface; verify fails on a missing SBOM, wrong format, zero components"
-echo "     or a lockfile digest different from the committed lockfile."
-node_test_floor 'FR-022 SBOM evaluation, lockfile binding and surface floor' \
-  scripts/feature-80-fr-022-sbom.test.mjs 7
+echo "     FR-022/O-80-6: one SBOM per surface from its committed lockfile only: backend"
+echo "     by the exact pinned @cyclonedx/cyclonedx-npm (--package-lock-only), portal and"
+echo "     marketing by the exact, integrity-pinned pnpm sbom (--lockfile-only --prod)."
+echo "     verify fails on a missing SBOM, wrong format, zero components, a lockfile"
+echo "     digest different from the committed lockfile, or components that do not"
+echo "     cover the surface's production closure in that lockfile."
+node_test_floor 'FR-022 SBOM evaluation, lockfile binding, closure coverage and surface floor' \
+  scripts/feature-80-fr-022-sbom.test.mjs 13
 [ $? -ne 0 ] && fail=1
 SC_SBOM_DIR=$(sc_scratch sbom)
 if [ -z "$SC_SBOM_DIR" ]; then
@@ -2551,7 +2569,7 @@ echo "     population, a missing/empty report, a scanner error, an uncovered HIG
 echo "     an expired exception fails. A missing or wrong-version scanner FAILS; it is"
 echo "     never read as a pass."
 node_test_floor 'FR-012/US-80.3 container and IaC scan rules' \
-  scripts/feature-80-fr-012-container-iac-scan.test.mjs 10
+  scripts/feature-80-fr-012-container-iac-scan.test.mjs 15
 [ $? -ne 0 ] && fail=1
 echo "     SEC-F7/F17/F23/F10/F11: monitoring and data ports bind 127.0.0.1, no secret has a compose default,"
 echo "     monitoring .env is mode 600, and the DB backup workflow uploads only age ciphertext."

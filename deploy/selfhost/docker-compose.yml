@@ -3,8 +3,10 @@
 # Supabase core services follow the official self-hosting compose at
 # https://github.com/supabase/supabase/blob/1fcd420530924ac653816f5a5211085e67959f5d/docker/docker-compose.yml
 # (fetched 2026-11-05). Omitted by design: studio, realtime, analytics (logflare/vector),
-# supavisor, postgres-meta, edge-runtime, imgproxy. Studio and analytics are optional
-# profiles only if added later. Vendored files are listed in volumes/VENDORED.md.
+# supavisor, postgres-meta, imgproxy. Studio and analytics are optional profiles only if
+# added later. The edge runtime (upstream service `functions`) is the OPTIONAL `functions`
+# profile below, off by default; see README.md "Edge Functions (optional profile)".
+# Vendored files are listed in volumes/VENDORED.md.
 #
 # Every image below is published for linux/arm64 (checked with `docker manifest inspect`).
 # No host ports are published: Cloudflare Tunnel is the only ingress.
@@ -187,7 +189,9 @@ services:
     # supabase/docker uses Envoy as the API gateway: envoyproxy/envoy:v1.39.6 (volumes/api/envoy, vendored).
     # Reached only inside the compose network as http://api-gw:8000.
     image: envoyproxy/envoy:v1.39.6
-    networks: [app]
+    # `functions` is internal and empty unless the optional `functions` profile runs: it is how the
+    # gateway reaches the edge runtime for /functions/v1/* (route functions-v1-all in lds.template.yaml).
+    networks: [app, functions]
     restart: unless-stopped
     logging: *default-logging
     security_opt: ["no-new-privileges:true"]
@@ -309,6 +313,78 @@ services:
       # Unset here; the staging overlay sets it (and a release runtime refuses it).
       MAIL_SINK_ENABLED:
 
+  # Optional edge runtime: `docker compose --profile functions up -d functions`. Off by default.
+  # Follows upstream service `functions` (supabase/edge-runtime:v1.77.9 at the pinned commit), with three
+  # differences, each for a stated reason:
+  # 1. No internet. The runtime shares the network namespace of functions-loopback, which joins only the
+  #    internal `functions` network. Remote imports (npm:, https:, jsr:) are served from the
+  #    functions-deno-cache volume, filled beforehand by functions-warm-cache.sh (profile functions-warm).
+  # 2. SUPABASE_URL is loopback (http://127.0.0.1:8000, forwarded to api-gw:8000 by the sidecar), because
+  #    _shared/release-contained-serve.ts refuses every request with 503 for a non-loopback URL.
+  # 3. The repository's supabase/functions is mounted read-only as the function tree; the vendored `main`
+  #    router is mounted separately at /home/deno/main, so nothing is written into the function tree.
+  # VERIFY_JWT defaults to false: each function authenticates its caller itself (the property under test),
+  # and stripe-webhook receives no JWT. Set FUNCTIONS_VERIFY_JWT=true to add the router's own JWT check.
+  functions-loopback:
+    image: envoyproxy/envoy:v1.39.6@sha256:1fde8efee875e4e4f6a39a90fe49d9338e1caacce5762034ef9fb4bbb9ad6aed
+    profiles: [functions]
+    networks:
+      functions:
+        # The gateway's `functions` cluster (cds.yaml) resolves this name; the runtime listens on :9000 here.
+        aliases: [functions]
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    command: ["envoy", "-c", "/etc/envoy/loopback.yaml", "--log-level", "warn"]
+    volumes:
+      - ./volumes/functions/loopback-envoy.yaml:/etc/envoy/loopback.yaml:ro
+
+  functions:
+    # supabase/docker: supabase/edge-runtime:v1.77.9 (index digest; linux/arm64 manifest
+    # sha256:37da62f867b8d7e636e9d62c65497ecaa9f05bfa37bc70c2dc9ccb06461ff982, checked with `docker manifest inspect`).
+    image: supabase/edge-runtime:v1.77.9@sha256:6b850a2ccf0bf50ecac9accff8098095cd191c389c2a53c59b857aa0f53a8343
+    profiles: [functions]
+    network_mode: service:functions-loopback
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${FUNCTIONS_MEMORY_LIMIT:-1g}
+    depends_on:
+      functions-loopback:
+        condition: service_started
+    volumes:
+      - ../../supabase/functions:/home/deno/functions:ro
+      - ./volumes/functions/main:/home/deno/main:ro
+      - functions-deno-cache:/root/.cache/deno
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-}
+      SUPABASE_URL: http://127.0.0.1:8000
+      SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL:-}
+      SUPABASE_ANON_KEY: ${ANON_KEY:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:-}
+      VERIFY_JWT: ${FUNCTIONS_VERIFY_JWT:-false}
+    command: ["start", "--user-worker-request-idle-timeout", "150000", "--main-service", "/home/deno/main"]
+
+  # One-shot cache fill for the profile above, run only by functions-warm-cache.sh. It is on the egress
+  # network so the runtime can download the functions' remote imports, and it gets NO secret and NO
+  # SUPABASE_URL: release-contained-serve.ts then answers 503 before any handler runs, while the worker
+  # still loads (and caches) the module graph.
+  functions-warm:
+    image: supabase/edge-runtime:v1.77.9@sha256:6b850a2ccf0bf50ecac9accff8098095cd191c389c2a53c59b857aa0f53a8343
+    profiles: [functions-warm]
+    networks: [app]
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    volumes:
+      - ../../supabase/functions:/home/deno/functions:ro
+      - ./volumes/functions/main:/home/deno/main:ro
+      - functions-deno-cache:/root/.cache/deno
+    environment:
+      VERIFY_JWT: "false"
+    command: ["start", "--main-service", "/home/deno/main"]
+
   caddy:
     # Reverse proxy, portal static host and security headers. The header set mirrors backend/src/app-setup.ts (Helmet).
     # Serves the portal SPA from ./portal-dist (built on the Mac, README "Portal build"), same origin as /api.
@@ -345,6 +421,8 @@ services:
 
 volumes:
   db-config:
+  # Remote-import cache of the optional edge runtime (profiles functions / functions-warm).
+  functions-deno-cache:
 
 networks:
   # Egress network: services that reach the internet or each other across tiers (SMTP, R2, Cloudflare).
@@ -353,4 +431,7 @@ networks:
   edge:
   # Data network: no route out and not shared with the edge. Only the services that touch Postgres join it.
   data:
+    internal: true
+  # Functions network: the gateway and the optional edge runtime's sidecar only. No route out, no database.
+  functions:
     internal: true

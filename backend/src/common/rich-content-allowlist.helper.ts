@@ -113,6 +113,23 @@ export function sanitizeRichContent(
   content: string,
   surface: RichContentSurface,
 ): string {
+  return sanitizeAllowlisted(content, surface).slice(0, MAX_RICH_CONTENT_CHARS);
+}
+
+/**
+ * Stored communication rich content (announcements, compose drafts, templates,
+ * legacy messages): the in-app allowlist under the same rules and version, but
+ * never truncated. The request DTO bounds the input, so a long body is stored
+ * whole and sanitized rather than silently cut.
+ */
+export function sanitizeStoredRichContent(content: string): string {
+  return sanitizeAllowlisted(content, 'in_app');
+}
+
+function sanitizeAllowlisted(
+  content: string,
+  surface: RichContentSurface,
+): string {
   const allowed = ALLOWED_TAGS[surface];
   // Control characters go first, so no input can forge a placeholder below.
   let text = content.replace(CONTROL_CHARS, '').replace(BIDI_CONTROLS, '');
@@ -142,5 +159,5 @@ export function sanitizeRichContent(
     /\cA(\d+)\cB/g,
     (_m, index: string) => kept[Number(index)],
   );
-  return text.trim().slice(0, MAX_RICH_CONTENT_CHARS);
+  return text.trim();
 }

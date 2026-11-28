@@ -225,10 +225,15 @@ It does not grant or do any of the following:
 
 ## 8. Not ready for signature until
 
-1. An independent reviewer accepts or redoes the two unreviewed deltas, R3
-   `84aafa96…` → `da27cf79…` and R4 `35b9d7a6…` → `79a75083…`
-   (`docs/evidence/profile-r2-packet-20261128.md`, "For the independent delta
-   reviewer").
+1. (Done 2026-11-28.) The two deltas have an independent review:
+   `docs/product/receipts/profile-r1/PROFILE_R2_DELTA_REVIEW_20261128.md`
+   (R3 `84aafa96…` → `da27cf79…`: VERDICT_AFFECTED for rows 50 and 51 by
+   construction, their 26 cells classified identically by A2 and B; R4
+   `35b9d7a6…` → `79a75083…`: NO_VERDICT_AFFECTED). The same review found that
+   `reconcile.py` still labels those 26 cells "NOT IN REGISTER" (its row
+   groups are hard-coded) although the register now holds rows 50 and 51;
+   `--check` cannot detect this. It is corrected with the amendment set of
+   item 3, never by hand.
 2. Branch `docs/profile-r2-packet-20261128` is merged to dev at the section 5
    digests.
 3. The amendment set lands in the profile and PRODUCT_SPEC: rows 50 and 51

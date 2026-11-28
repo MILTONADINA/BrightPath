@@ -291,3 +291,52 @@ No backend change. No list-A file was edited.
   answer; the next reseed names assessment (21, 8) for another run on a less loaded host.
 - The other undeclared list-A journeys (HR admitted journeys, withdrawal, single learner onboarding, operator
   signals, P3 G-10) are unchanged from run 4 and were not part of this task.
+
+## Independent verification (2026-11-27, separate clone, no journey run, neither stack touched)
+
+Recount from the raw logs (`✓`/`✘`/`-` result lines and Playwright summary lines; a scratch parser, not committed):
+
+- Final run per file, as the results table names them: 55 passed, 15 failed, 0 skipped, 5 did not run. Confirmed.
+- Run 4's eleven final logs in `evidence/listA-20261123/`: 107 passed, 16 failed, 2 did not run (125 executed). Confirmed.
+- The 36 never-run journeys: 33 have a `✓` line in a named stack B run (finance 10 in run-174903/175639,
+  grades 4 in run-192644, attendance 5 in run-180627, platform 5 in run-182740, identity 3 in run-183657, finance
+  reports 3 in run-184238, operator 2 in run-191450, statement 1 in run-184546). Confirmed; none is missing a line.
+- 142 of 161: run 4's 107, the 33, the stock count journey (run-185054) and the generic-label tertiary journey
+  (run-190802). Confirmed. The 133 gate [32] tests were reproduced file by file from `--list` in this clone; the
+  total of 294 was not (without the seeded credentials and fixtures, which this clone does not hold, `--list`
+  declares 135 tests in 31 files).
+- Not in the record: `run-163143.log` (an earlier stack B run at `f75ac4bce6`, 12 passed) holds a pass of
+  `BP-PROGRESSION-WITHDRAW-001`, which the list above calls undeclared. It is outside the 294 listed (its fixture
+  was consumed), so it does not change 142 of 161.
+- The five reseeds ("fixtures unchanged by reseed3/5", the row counts) have no retained log in the evidence
+  directory; they are the builder's statement only.
+
+Corrections to the reading above:
+
+1. Report-only gate failures (conduct, transport, ICT, report card). These are not backend defects of the release
+   artifact. `ReleaseOperationGuard` is report-only by design when `NODE_ENV` is development or test
+   (`backend/src/common/guards/release-operation.guard.ts:37-39`, `:114`), and the staging compose file sets
+   `NODE_ENV: development` (`deploy/selfhost/docker-compose.staging.yml:61`); in a release runtime
+   `ReleaseAdmissionGuard` refuses every unadmitted product route. So feature 60 (Release Status, Release-profile
+   gating), feature 20 FR-005, feature 38 and OWNER-EXPORT-001 (`BP-REPORT-CARD-ISSUE-001`) are not shown violated by
+   these runs; this stack cannot prove the server half of those NOT_PROVEN titles at all. The conduct case list also
+   returns rows only from purpose grants (`conduct-case-list.controller.ts`), so its 200 discloses no case.
+2. Audit search. Real: `AttendancePolicyService.createDraft` (`backend/src/attendance/attendance-policy.service.ts`)
+   inserts the draft row and writes no audit fact. `BP-AUDIT-WRITE-001` is list A (feature 78) and sibling features
+   state it as "Every protected mutation MUST write its audit fact atomically" (e.g. feature 19 FR-004), but feature
+   31, which owns `BP-ATTENDANCE-POLICY-001`, carries no `BP-AUDIT-WRITE-001` clause, and no spec found says whether a
+   policy draft is a protected mutation. Open, as the builder recorded.
+3. Feature 41 FR-010 reaches further than the label fix. FR-010 says tertiary/TVET prototype screens "MUST stay
+   unavailable at every authoritative boundary (UI, API, jobs)" and appear only when admitted for the profile; it
+   does not define "generic role label". After this commit `exam_officer` (`roles-academic.ts:38`) and
+   `university_bursar` still own `/tertiary/graduation`, the tertiary labels own the tertiary screens, and
+   `release-profile-routes.ts` lists no tertiary path ABSENT. The unit test's second case asserts that the registrar
+   keeps those screens, which FR-010 does not require for `FIRST_SCHOOL_PORTAL_V1`. Open question for the owner.
+4. Stock count NOT_PROVEN. The title is honest about what is proven. The refusal shown is the per-class gate
+   (`ASSET.CLASS.NOT_ENABLED`, because the seeded item has no class), not the release-status denial feature 59
+   names ("Disabled; routes absent or denied"); the stock screen itself is still mounted for the `admin` label.
+5. Spec assertions weaker than their titles: `BP-PAYMENT-REVERSAL-001` (request) does not assert that "nothing
+   changes until it is decided" (no balance read); `BP-STATEMENT-VIEW-001` asserts the summary labels, not an
+   amount. Both still read server state; neither is a render-only pass.
+
+Verifier's numbers: 33 of the 36 never-run journeys and 142 of the 161 staging journeys have a recorded pass.

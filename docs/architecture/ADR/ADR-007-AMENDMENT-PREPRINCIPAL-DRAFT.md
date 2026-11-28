@@ -1,6 +1,6 @@
 # ADR-007 amendment: sign-in, refresh and logout before a principal exists
 
-Version 5: single path; review 4's fixes applied. UNSIGNED.
+Version 6: single path; review 4's fixes and check 5's one sentence applied. UNSIGNED.
 
 - Proposes only. It changes no ADR, receipt, key, profile, catalogue entry or code. The owner's
   acceptance is a signed commit the owner makes later; no agent signs.
@@ -255,11 +255,15 @@ Anchor: "AC-012 trust ("no key is treated as trusted") refers to production boot
   with "Separately" are not among them. Even after those decisions have their
   receipts, no manifest reaches `ENABLED` in any environment (production, pilot, staging or
   practice) without that manifest's own written live-activation receipt from
-  the owner, and staging transitions are receipted as rehearsals.
+  the owner, and staging transitions are receipted as rehearsals. For this file
+  as amended to admit sign-in, refresh and logout, TRUST-R2 acceptance is the
+  receipt `docs/product/owner-decisions/ADR007_TRUST_R2_RECEIPT.md` together
+  with the owner's signed commit that made that amendment, which supersedes
+  that receipt's digest binding for this file only.
 ```
 
-Points the sheet did not settle (D-2, D-3 and D-5 stay open, none designed here; D-1 and D-4 are
-settled in version 5 as stated; repeated in section 5 and in the notes):
+Points the sheet did not settle, and where each is now settled (D-1 by T4; D-2, D-3 and D-5 by the
+CTO's engineering choices 3, 5 and 6 in the build list; D-4 by its choice 4):
 
 - D-1. ADR:708 requires "the operation's declared credential channel matches the derived channel".
   A sign-in request presents no credential yet. Today the guard lets such a request pass untouched
@@ -336,9 +340,9 @@ manifest's own live-activation receipt and none exists for any practice manifest
 - Portal compares the subject reference where it now compares `userId`:
   `apps/portal/src/lib/web-session/bff-session-client.ts:75`.
 - Order check at a cohort's `DISABLED → STAGED` (T3 iii) and the baseline `ENABLED` refusal (T2):
-  `backend/src/release-authority/release-authority-transition.helper.ts`; T2's proof is open (D-2).
+  `backend/src/release-authority/release-authority-transition.helper.ts`; T2's proof is the evidence binding of choice 3 in the build list.
 - Containment at cohort admission (T3 iii): `backend/src/release-authority/manifest-admission.helper.ts`;
-  the no-baseline case is open (D-3).
+  with no admitted baseline the cohort is refused (choice 5 in the build list).
 - Fixed label for the three ids (T4): `backend/src/release-authority/release-authority-execution-registry.helper.ts`.
 - Channel refusal fix: a Bearer-alone request to a portal-only operation answers the registered
   503; today it answers 403 `AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED`
@@ -365,10 +369,10 @@ The owner accepts by one signed commit that pastes T1 to T5 into
 `docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md`. The edited bytes become the
 owner-accepted text and replace the TRUST-R2 digest binding for that file
 (`ADR007_TRUST_R2_RECEIPT.md:15`). This draft file is withdrawn in the same commit. Every rule the
-amendment relies on is in T1 to T5. The reasons for the readings stay in the unsigned sheet, and the
-build list (section 5) and D-2, D-3 and D-5 live only here and in the notes until they are moved
-(review 4, section 5). Before that commit, D-2, D-3 and D-5 and the points the v5 notes list under
-"left for the CTO" need an owner or CTO answer.
+amendment relies on is in T1 to T5, the supersession of the TRUST-R2 digest binding included (last
+sentence of T5). The reasons for the readings stay in the answer sheet, and the build list with the
+CTO's engineering choices (which answer D-2, D-3 and D-5 and the v5 notes' "left for the CTO"
+items) stays in its own record; both are kept, as the next paragraph says.
 
 
 Records that are NOT withdrawn with this draft (they are kept beside the owner decisions and are not part of the ADR's accepted bytes): `docs/product/owner-decisions/ADR007_PREPRINCIPAL_ANSWER_SHEET_20261128.md` (the readings and their reasons) and `docs/product/owner-decisions/ADR007_PREPRINCIPAL_BUILD_LIST_20261128.md` (what has to be built, with the engineering choices the text leaves to the builder).

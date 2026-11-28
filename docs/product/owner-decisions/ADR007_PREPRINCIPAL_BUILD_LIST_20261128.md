@@ -25,9 +25,9 @@
 - Portal compares the subject reference where it now compares `userId`:
   `apps/portal/src/lib/web-session/bff-session-client.ts:75`.
 - Order check at a cohort's `DISABLED → STAGED` (T3 iii) and the baseline `ENABLED` refusal (T2):
-  `backend/src/release-authority/release-authority-transition.helper.ts`; T2's proof is open (D-2).
+  `backend/src/release-authority/release-authority-transition.helper.ts`; T2's proof is the evidence binding of choice 3.
 - Containment at cohort admission (T3 iii): `backend/src/release-authority/manifest-admission.helper.ts`;
-  the no-baseline case is open (D-3).
+  with no admitted baseline the cohort is refused (choice 5).
 - Fixed label for the three ids (T4): `backend/src/release-authority/release-authority-execution-registry.helper.ts`.
 - Channel refusal fix: a Bearer-alone request to a portal-only operation answers the registered
   503; today it answers 403 `AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED`

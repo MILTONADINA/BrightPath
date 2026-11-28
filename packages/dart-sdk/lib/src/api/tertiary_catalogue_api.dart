@@ -11,6 +11,9 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/model/create_course_draft_version_dto.dart';
 import 'package:brightpath_api/src/model/create_programme_draft_version_dto.dart';
 import 'package:brightpath_api/src/model/publish_catalogue_closure_dto.dart';
+import 'package:brightpath_api/src/model/tertiary_catalogue_publication_controller_publish200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_course_draft_controller_create_version200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_programme_draft_controller_create_version200_response.dart';
 
 class TertiaryCatalogueApi {
   final Dio _dio;
@@ -31,9 +34,10 @@ class TertiaryCatalogueApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryCataloguePublicationControllerPublish200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryCataloguePublicationControllerPublish({
+  Future<Response<TertiaryCataloguePublicationControllerPublish200Response>>
+  tertiaryCataloguePublicationControllerPublish({
     required PublishCatalogueClosureDto publishCatalogueClosureDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -82,7 +86,38 @@ class TertiaryCatalogueApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryCataloguePublicationControllerPublish200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryCataloguePublicationControllerPublish200Response,
+              ),
+            ) as TertiaryCataloguePublicationControllerPublish200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryCataloguePublicationControllerPublish200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create or supersede one immutable same-leaf course draft version (FR-020)
@@ -97,9 +132,10 @@ class TertiaryCatalogueApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryCourseDraftControllerCreateVersion200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryCourseDraftControllerCreateVersion({
+  Future<Response<TertiaryCourseDraftControllerCreateVersion200Response>>
+  tertiaryCourseDraftControllerCreateVersion({
     required CreateCourseDraftVersionDto createCourseDraftVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -148,7 +184,38 @@ class TertiaryCatalogueApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryCourseDraftControllerCreateVersion200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryCourseDraftControllerCreateVersion200Response,
+              ),
+            ) as TertiaryCourseDraftControllerCreateVersion200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryCourseDraftControllerCreateVersion200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create or supersede one immutable same-leaf programme draft version (FR-019)
@@ -163,9 +230,10 @@ class TertiaryCatalogueApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryProgrammeDraftControllerCreateVersion200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryProgrammeDraftControllerCreateVersion({
+  Future<Response<TertiaryProgrammeDraftControllerCreateVersion200Response>>
+  tertiaryProgrammeDraftControllerCreateVersion({
     required CreateProgrammeDraftVersionDto createProgrammeDraftVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -214,6 +282,37 @@ class TertiaryCatalogueApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryProgrammeDraftControllerCreateVersion200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryProgrammeDraftControllerCreateVersion200Response,
+              ),
+            ) as TertiaryProgrammeDraftControllerCreateVersion200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryProgrammeDraftControllerCreateVersion200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

@@ -224,6 +224,10 @@ export async function principalHoldsMfaRequiredRole(
     orderBy: { id: 'asc' },
     take: LIVE_ROLE_GRANT_MAX,
   })) as RoleGrantRow[];
+  // A read that hit its cap cannot prove "no current administrator grant"
+  // (revocations are filtered after the cap): the MFA requirement fails
+  // closed, and needs no revocation read.
+  if (rows.length >= LIVE_ROLE_GRANT_MAX) return true;
   return (await withoutRevoked(client, rows, tenantId)).length > 0;
 }
 

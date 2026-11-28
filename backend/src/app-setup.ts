@@ -17,6 +17,7 @@ import {
 } from './common/api-authority-cors-policy.helper';
 import { LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES } from './integrations/lms-video-webhook.helper';
 import { SENSITIVE_NO_STORE_CACHE_CONTROL } from './common/interceptors/response.interceptor';
+import { answerUnregisteredRoutesAsDisabled } from './release-catalogue/adr007-unregistered-route.helper';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -149,6 +150,10 @@ export function configureApp(
 
   // API versioning — all endpoints prefixed with /api/v1
   app.setGlobalPrefix('api/v1');
+
+  // O-53-4: in a release-restricted runtime a path no mounted handler matches
+  // (build-absent or never existing) answers 404 RELEASE.OPERATION.DISABLED.
+  answerUnregisteredRoutesAsDisabled(app);
 
   // Body parsing
   // Feature 55 FR-002: provider callbacks are verified over their exact raw

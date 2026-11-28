@@ -174,8 +174,31 @@ function strictArrayPipeNames(files: readonly string[]): Set<string> {
   return out;
 }
 
-function bindingTypeName(typeText: string): string {
-  return typeText.replace(/\s+/g, '').replace(/\|(undefined|null)/g, '');
+function bindingTypeName(
+  typeText: string,
+  namespaces: ReadonlySet<string> = new Set(),
+): string {
+  const type = typeText.replace(/\s+/g, '').replace(/\|(undefined|null)/g, '');
+  // `dtos.FooDto` names class FooDto only when `dtos` is this file's
+  // `import * as dtos from ...`; any other qualifier stays unresolved.
+  const qualified = /^([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)(\[\])?$/.exec(
+    type,
+  );
+  return qualified && namespaces.has(qualified[1])
+    ? `${qualified[2]}${qualified[3] ?? ''}`
+    : type;
+}
+
+/** Local names bound by `import * as name from '...'` in one file. */
+function namespaceImports(source: ts.SourceFile): Set<string> {
+  const out = new Set<string>();
+  source.forEachChild((node) => {
+    const bindings = ts.isImportDeclaration(node)
+      ? node.importClause?.namedBindings
+      : undefined;
+    if (bindings && ts.isNamespaceImport(bindings)) out.add(bindings.name.text);
+  });
+  return out;
 }
 
 /** FR-001 / FR-005 per-handler binding findings. */
@@ -188,7 +211,9 @@ function bindingFindings(
   const findings: Finding[] = [];
   for (const file of controllerFiles) {
     const rel = path.relative(root, file);
-    parseFile(file).forEachChild((node) => {
+    const source = parseFile(file);
+    const namespaces = namespaceImports(source);
+    source.forEachChild((node) => {
       if (!ts.isClassDeclaration(node) || !node.name) return;
       if (!decoratorsOf(node).some((d) => decoratorName(d) === 'Controller'))
         return;
@@ -216,7 +241,10 @@ function bindingFindings(
               });
               continue;
             }
-            const type = bindingTypeName(p.type ? p.type.getText() : '');
+            const type = bindingTypeName(
+              p.type ? p.type.getText() : '',
+              namespaces,
+            );
             const element = type.endsWith('[]') ? type.slice(0, -2) : null;
             const strictArrayPipe =
               element !== null &&
@@ -535,6 +563,50 @@ describe('FR-005 conformance scanner (mutation proof on fixtures)', () => {
       expect(GOOD_CONTROLLER.includes(from)).toBe(true);
       expect(scan(GOOD_CONTROLLER.replace(from, to))).toEqual([expected]);
       expect(scan(GOOD_CONTROLLER)).toEqual([]);
+    },
+  );
+
+  const NAMESPACED_CONTROLLER = `import * as dtos from './things.dto';
+  @Controller('things')
+  export class ThingsController {
+    @Post() create(@Body() dto: dtos.GoodDto) {}
+    @Get() list(@Query() q: dtos.UpdateGoodDto) {}
+    @Post('bulk2') bulk2(@Body(StrictGoodArrayPipe) items: dtos.GoodDto[]) {}
+  }`;
+
+  it('a namespace-imported DTO (`import * as dtos`) is resolved like a named one', () => {
+    expect(scan(NAMESPACED_CONTROLLER)).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a namespace-qualified class with no validators',
+      '@Body() dto: dtos.GoodDto)',
+      '@Body() dto: dtos.LooseDto)',
+      'unvalidated_binding|things.controller.ts|ThingsController.create.Body',
+    ],
+    [
+      'a qualifier that is not a namespace import',
+      '@Body() dto: dtos.GoodDto)',
+      '@Body() dto: other.GoodDto)',
+      'unvalidated_binding|things.controller.ts|ThingsController.create.Body',
+    ],
+    [
+      'a dropped namespace import',
+      "import * as dtos from './things.dto';",
+      "import { GoodDto } from './things.dto';",
+      'unvalidated_binding|things.controller.ts|ThingsController.create.Body',
+    ],
+  ])(
+    'mutation: %s is named, restore clears it',
+    (_label, from, to, expected) => {
+      expect(NAMESPACED_CONTROLLER.includes(from)).toBe(true);
+      expect(
+        scan(NAMESPACED_CONTROLLER.replace(from, to)).filter((f) =>
+          f.endsWith('.create.Body'),
+        ),
+      ).toEqual([expected]);
+      expect(scan(NAMESPACED_CONTROLLER)).toEqual([]);
     },
   );
 

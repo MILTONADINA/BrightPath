@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { extractMobileOpenApi } from './extract-mobile-openapi.mjs';
+import { extractMobileOpenApi, normalizeNumericEnums } from './extract-mobile-openapi.mjs';
 
 const canonical = JSON.parse(
   readFileSync(new URL('../../backend/openapi.json', import.meta.url), 'utf8'),
@@ -178,4 +178,48 @@ test('ADR-012 7.1 mobile slice rejects a revoke without the receipt envelope', (
   post.responses['200'].content['application/json'].schema.properties.data.$ref =
     '#/components/schemas/PageMetaDto';
   assert.throws(() => extractMobileOpenApi(mutated), /NativeRevocationResponseDto envelope/);
+});
+
+test('INV-VERIFY-013 a numeric enum reaches the generator as an integer enum', () => {
+  const mobile = extractMobileOpenApi(canonical);
+  const field = mobile.components.schemas.NativeBindDto.properties.protocolVersion;
+  assert.equal(field.type, 'integer');
+  assert.deepEqual(field.enum, [1]);
+  // The canonical document is not mutated: the backend still publishes number.
+  assert.equal(
+    canonical.components.schemas.NativeBindDto.properties.protocolVersion.type,
+    'number',
+  );
+  // No `number` enum survives anywhere in the mobile slice.
+  JSON.stringify(mobile, (key, value) => {
+    assert.ok(!(value?.type === 'number' && Array.isArray(value.enum)), key);
+    return value;
+  });
+});
+
+test('INV-VERIFY-013 a non-integer numeric enum fails closed', () => {
+  for (const values of [[1.5], [null], [], [1, 2 ** 53]]) {
+    assert.throws(
+      () => normalizeNumericEnums({ type: 'number', enum: values }, 'X.p'),
+      /cannot serialise as a number/,
+    );
+  }
+  assert.deepEqual(normalizeNumericEnums({ type: 'number', enum: [-7, -257] }, 'X'),
+    { type: 'integer', enum: [-7, -257] });
+  assert.deepEqual(normalizeNumericEnums({ type: 'number', minimum: 0 }, 'X'),
+    { type: 'number', minimum: 0 });
+});
+
+test('INV-VERIFY-013 a mobile DTO with a fractional numeric enum fails closed', () => {
+  const mutated = structuredClone(canonical);
+  mutated.components.schemas.NativeBindDto.properties.protocolVersion.enum = [1.5];
+  assert.throws(() => extractMobileOpenApi(mutated), /NativeBindDto\.properties\.protocolVersion/);
+});
+
+test('INV-VERIFY-013 an inline numeric enum on a mobile operation fails closed', () => {
+  const mutated = structuredClone(canonical);
+  mutated.paths['/api/v1/events'].get.parameters.push({
+    name: 'v', in: 'query', schema: { type: 'number', enum: [1] },
+  });
+  assert.throws(() => extractMobileOpenApi(mutated), /inline numeric enum/);
 });

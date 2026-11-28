@@ -6,14 +6,15 @@ part of 'native_bind_dto.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
-const NativeBindDtoProtocolVersionEnum _$nativeBindDtoProtocolVersionEnum_n1 =
-    const NativeBindDtoProtocolVersionEnum._('n1');
+const NativeBindDtoProtocolVersionEnum
+    _$nativeBindDtoProtocolVersionEnum_number1 =
+    const NativeBindDtoProtocolVersionEnum._('number1');
 
 NativeBindDtoProtocolVersionEnum _$nativeBindDtoProtocolVersionEnumValueOf(
     String name) {
   switch (name) {
-    case 'n1':
-      return _$nativeBindDtoProtocolVersionEnum_n1;
+    case 'number1':
+      return _$nativeBindDtoProtocolVersionEnum_number1;
     default:
       throw ArgumentError(name);
   }
@@ -22,7 +23,7 @@ NativeBindDtoProtocolVersionEnum _$nativeBindDtoProtocolVersionEnumValueOf(
 final BuiltSet<NativeBindDtoProtocolVersionEnum>
     _$nativeBindDtoProtocolVersionEnumValues = BuiltSet<
         NativeBindDtoProtocolVersionEnum>(const <NativeBindDtoProtocolVersionEnum>[
-  _$nativeBindDtoProtocolVersionEnum_n1,
+  _$nativeBindDtoProtocolVersionEnum_number1,
 ]);
 
 Serializer<NativeBindDtoProtocolVersionEnum>
@@ -32,10 +33,10 @@ Serializer<NativeBindDtoProtocolVersionEnum>
 class _$NativeBindDtoProtocolVersionEnumSerializer
     implements PrimitiveSerializer<NativeBindDtoProtocolVersionEnum> {
   static const Map<String, Object> _toWire = const <String, Object>{
-    'n1': '1',
+    'number1': 1,
   };
   static const Map<Object, String> _fromWire = const <Object, String>{
-    '1': 'n1',
+    1: 'number1',
   };
 
   @override

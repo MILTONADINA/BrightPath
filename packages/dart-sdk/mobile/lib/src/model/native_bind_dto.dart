@@ -138,9 +138,9 @@ class _$NativeBindDtoSerializer implements PrimitiveSerializer<NativeBindDto> {
 }
 
 class NativeBindDtoProtocolVersionEnum extends EnumClass {
-  @BuiltValueEnumConst(wireName: r'1')
-  static const NativeBindDtoProtocolVersionEnum n1 =
-      _$nativeBindDtoProtocolVersionEnum_n1;
+  @BuiltValueEnumConst(wireNumber: 1)
+  static const NativeBindDtoProtocolVersionEnum number1 =
+      _$nativeBindDtoProtocolVersionEnum_number1;
 
   static Serializer<NativeBindDtoProtocolVersionEnum> get serializer =>
       _$nativeBindDtoProtocolVersionEnumSerializer;

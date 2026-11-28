@@ -153,6 +153,35 @@ function schemaNameFromRef(ref) {
   return decodeURIComponent(ref.slice(prefix.length));
 }
 
+// OpenAPI Generator 7.20.0 dart-dio quotes every enum value whose schema type
+// is `number` (AbstractDartCodegen.toEnumValue only leaves `int` unquoted), so
+// built_value emits `wireName: r'1'` and a numeric enum goes on the wire as the
+// STRING "1". Its built_value enum template already emits `wireNumber:` for
+// `integer` enums. A `number` enum whose every value is a safe integer admits
+// exactly the same JSON values as the `integer` enum with that list, so it is
+// published to the generator as `integer`. Any other numeric enum (a fraction,
+// null or an empty list) cannot be serialised as a number and fails closed.
+export function normalizeNumericEnums(value, path) {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => normalizeNumericEnums(item, `${path}[${index}]`));
+    return value;
+  }
+  if (!value || typeof value !== 'object') return value;
+  if (value.type === 'number' && Array.isArray(value.enum)) {
+    if (value.enum.length === 0 || !value.enum.every(Number.isSafeInteger)) {
+      throw new Error(
+        `${path} is a numeric enum the mobile generator cannot serialise as a number: ` +
+          JSON.stringify(value.enum),
+      );
+    }
+    value.type = 'integer';
+  }
+  for (const [key, child] of Object.entries(value)) {
+    normalizeNumericEnums(child, `${path}.${key}`);
+  }
+  return value;
+}
+
 export function extractMobileOpenApi(source) {
   const grade = validateGradeOperation(source);
   const events = validateEventOperation(source);
@@ -168,6 +197,14 @@ export function extractMobileOpenApi(source) {
     ]),
   );
   const operations = [grade, events, attendance, commitRead, ...Object.values(native)];
+  // Operations are published verbatim, so an inline numeric enum there would
+  // reach the generator un-normalised; refuse it instead.
+  JSON.stringify(operations, (key, value) => {
+    if (value?.type === 'number' && Array.isArray(value.enum)) {
+      throw new Error(`Mobile operation declares an inline numeric enum: ${JSON.stringify(value.enum)}`);
+    }
+    return value;
+  });
   const schemaNames = new Set();
   const pending = [];
 
@@ -207,7 +244,10 @@ export function extractMobileOpenApi(source) {
     }),
   );
   const schemas = Object.fromEntries(
-    [...schemaNames].sort().map((name) => [name, source.components.schemas[name]]),
+    [...schemaNames].sort().map((name) => [
+      name,
+      normalizeNumericEnums(structuredClone(source.components.schemas[name]), name),
+    ]),
   );
   const tagNames = new Set(operations.flatMap((operation) => operation.tags ?? []));
   const tags = (source.tags ?? []).filter((tag) => tagNames.has(tag.name));

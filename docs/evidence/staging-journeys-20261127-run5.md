@@ -232,3 +232,35 @@ No failing test in the final runs. Findings:
   which was not re-checked.
 - Rows 1 and 3 were not rerun; rows 4 and 54 were inherited from the dead job's review and re-read on dev, not
   driven.
+
+## Run 5b: the same journeys on the final batch head (2026-11-27, 20:45 to 21:02 CST)
+
+After run 5 an independent verifier found that the session fixes of this branch let a FAILED sign-in in flight
+swallow a revocation (a refresh shared the failed sign-in's outcome; the terminal 401 handler then ignored the
+answer). The CTO changed the session code (`6442d13362`, `1e5ec979f4`: the sign-in generation counts only
+sign-ins that replaced the session; a failed or rejected sign-in hands over to the real refresh; the handler and
+its cleanup wait for a sign-in in flight). Run 5 was recorded on the code before that change, so the journeys it
+is about were run again on the changed code.
+
+- **Portal under test:** built from the batch clone at `3e48ae8edb` (`dirty files: 0`, first line of each
+  `build-<id>.log`), which contains the session change and dev `ece696d166`.
+- **Backend and data:** unchanged from run 5 (staging tree `f75ac4bce6`); nothing was rebuilt, migrated or
+  seeded. The portal is therefore three dev merges ahead of the backend; these journeys exercise sign-in,
+  invitation, recovery and refresh only.
+- **Runner:** `run-listA-dev-v2.sh` as in run 5, one spec file per run, one worker, starts at least 240 s apart.
+
+| Run | Spec file | Result |
+| --- | --- | --- |
+| run-204556 | `e2e/list-a-recovery-acceptance` | 2 passed, 1 skipped (`BP-INVITATION-ISSUE-001` and `BP-INVITATION-ACCEPT-001`; `BP-IDENTITY-RECOVERY-001`) |
+| run-205121 | `e2e/list-a-recovery-acceptance` | 2 passed, 1 skipped |
+| run-205651 | `e2e/list-a-recovery-acceptance` | 2 passed, 1 skipped |
+| run-210222 | `e2e/list-a-session` | 3 passed (`BP-IDENTITY-PASSWORD-001`, `BP-SESSION-CREATE-001`, `BP-SESSION-REFRESH-001`) |
+
+The skipped test in each acceptance run is the existing `NOT_PROVEN: OQ-96-MASK` placeholder (an open owner
+question), as in run 5. Logs: `~/Projects/BrightPath-runtime/evidence/listA-20261123/run-<id>.log`; the combined
+console output is `~/Projects/BrightPath-runtime/evidence/batch16/staging-rerun-3e48ae8edb.txt`.
+
+What this does not show: the other list A files of run 5 were not run again on this head (their code paths do not
+include the changed session files beyond ordinary sign-in, which the four runs above exercise); the new behaviour
+itself (a revocation arriving while a sign-in fails) is proved by unit tests and six mutations
+(`~/Projects/BrightPath-runtime/evidence/batch16/session-fix-mutations-6442d13362.txt`), not by a staging journey.

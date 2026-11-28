@@ -16,6 +16,10 @@ import {
   apiAuthorityBffCorsBinding,
 } from './common/api-authority-cors-policy.helper';
 import { LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES } from './integrations/lms-video-webhook.helper';
+import {
+  COMM_PROVIDER_CALLBACK_PATH,
+  commProviderCallbackRawParser,
+} from './communication/provider-callback/comm-provider-callback-raw-parser.helper';
 import { SENSITIVE_NO_STORE_CACHE_CONTROL } from './common/interceptors/response.interceptor';
 
 // Single source of truth for runtime app configuration, shared by the
@@ -174,11 +178,9 @@ export function configureApp(
   );
   // Feature 09 FR-013 / feature 55 FR-002: the communication status callback is
   // verified over its exact raw bytes before anything parses them, so a
-  // malformed body never meets the JSON parser ahead of the signature check.
-  app.use(
-    '/api/v1/internal/communication/provider-callback',
-    express.raw({ type: () => true, limit: '64kb' }),
-  );
+  // malformed body never meets the JSON parser ahead of the signature check;
+  // no Content-Encoding is decoded and a parser failure gets the same refusal.
+  app.use(COMM_PROVIDER_CALLBACK_PATH, commProviderCallbackRawParser());
   // Feature 72 FR-003: the video provider webhook must see the exact signed
   // bytes, so its path gets a capped raw parser before the global JSON parser.
   app.use(

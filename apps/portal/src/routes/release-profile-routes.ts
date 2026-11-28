@@ -92,6 +92,11 @@ const NON_RELEASE_BUILD_MODES: ReadonlySet<string> = new Set([
   "test",
 ]);
 
+/** True only for an explicit development or test build; anything else is a release build. */
+export function isNonReleaseBuildMode(mode: string = currentBuildMode()): boolean {
+  return NON_RELEASE_BUILD_MODES.has(mode);
+}
+
 /** The Vite build mode of this bundle (`production` for a release build). */
 export function currentBuildMode(): string {
   return import.meta.env.MODE;

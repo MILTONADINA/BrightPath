@@ -33,6 +33,18 @@ import { Security2faService } from './security-2fa.service';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { ClientClaimsService } from './client-claims.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { familyControllersInBuild } from '../common/department-family-release.helper';
+
+/**
+ * Feature 13 FR-003 (LB-06-F15): the visitor and campus-incident prototypes
+ * are security-family inventory (feature 33), absent from
+ * FIRST_SCHOOL_PORTAL_V1, so a release-restricted runtime registers neither.
+ * The account-security controllers above them are not family operations.
+ */
+export const SECURITY_FAMILY_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-SECURITY-001',
+  [SecurityIncidentsController, SecurityVisitorsController],
+);
 
 @Module({
   controllers: [
@@ -49,8 +61,7 @@ import { PrismaService } from '../prisma/prisma.service';
     Security2faController,
     SecurityLoginAttemptsController,
     SecurityMfaBackupCodesController,
-    SecurityIncidentsController,
-    SecurityVisitorsController,
+    ...SECURITY_FAMILY_CONTROLLERS,
   ],
   providers: [
     SecurityService,

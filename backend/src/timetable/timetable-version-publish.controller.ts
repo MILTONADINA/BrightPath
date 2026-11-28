@@ -27,6 +27,7 @@ import {
   TimetableVersionApi,
 } from './timetable-version-api.decorator';
 import { TimetableVersionPublishService } from './timetable-version-publish.service';
+import { TimetableDeliveryPageDto } from './dto/timetable-version-read-response.dto';
 
 /**
  * Publish operation (BP-TIMETABLE-PUBLISH-001): the only way a version becomes
@@ -73,7 +74,10 @@ export class TimetableVersionPublishController {
     summary:
       'Per-recipient delivery states of a published version (max 100 per page)',
   })
-  @ApiOkResponse({ description: 'Cursor page of delivery states' })
+  @ApiOkResponse({
+    type: TimetableDeliveryPageDto,
+    description: 'Cursor page of delivery states',
+  })
   deliveries(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

@@ -28,6 +28,7 @@ import {
   ActivityCorrectResultDto,
   RecordResultDto,
 } from './dto/activity-records.dto';
+import { ActivityResultRecordViewDto } from './dto/activity-records-response.dto';
 
 /** BP-ACTIVITY-ACHIEVEMENT-RECORD-001 routes (FR-004). Recording a result publishes nothing. */
 @ApiTags('Activities')
@@ -51,7 +52,11 @@ export class ActivitiesResultsController {
     summary: 'Record a private result (recognition stays WITHHELD)',
   })
   @ApiParam({ name: 'eventId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Result recorded at version 1' })
+  @ApiResponse({
+    status: 201,
+    type: ActivityResultRecordViewDto,
+    description: 'Result recorded at version 1',
+  })
   @ApiResponse({ status: 422, description: 'ACTIVITY.RESULT.NOT_PARTICIPANT' })
   async recordResult(
     @Param('eventId', ParseUUIDPipe) eventId: string,

@@ -4,6 +4,7 @@ import type {
   ApiResponseOptions,
 } from '@nestjs/swagger';
 import { RecordBoundaryAssignmentViewDto } from './dto/record-boundary-assignment.dto';
+import { RecordBoundaryAssignmentPageDto } from './dto/academic-version-page-response.dto';
 
 /** Swagger decorator arguments of AcademicAssignmentVersionController. */
 const CONFLICTS =
@@ -58,6 +59,7 @@ export const LIST_OPERATION: ApiOperationOptions = {
   summary: 'Current assignments of this school (max 100 per page)',
 };
 export const LIST_OK: ApiResponseNoStatusOptions = {
+  type: RecordBoundaryAssignmentPageDto,
   description: 'Cursor page of published assignment versions',
 };
 

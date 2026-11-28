@@ -27,6 +27,7 @@ import { AttendanceConfiguredCommitService } from './attendance-configured-commi
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
 import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
 import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
+import { AttendanceCommitViewDto } from './dto/attendance-commit-response.dto';
 
 /**
  * Commits of configured sessions (BP-ATTENDANCE-COMMIT-001). The commit is the
@@ -58,6 +59,7 @@ export class AttendanceConfiguredCommitController {
   })
   @ApiResponse({
     status: 201,
+    type: AttendanceCommitViewDto,
     description: 'Commit recorded (or replayed) with its effect_id',
   })
   @ApiResponse({

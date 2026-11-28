@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { STEP_UP_PURPOSE_LABELS } from "@/components/web-session/StepUpDialog";
+import { STEP_UP_PURPOSE_LABELS } from "@/components/web-session/step-up-purpose-labels";
 import { BFF_ELEVATION_PURPOSES, isBffElevationInput } from "./bff-elevation";
 
 const stepUp = vi.hoisted(() => ({ purposes: [] as string[] }));

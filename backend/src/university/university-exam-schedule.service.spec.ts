@@ -32,7 +32,7 @@ describe('FR-007 exam schedule provenance and publication', () => {
       updateMany: jest.fn(),
     },
     university_exam_venues: { findFirst: jest.fn() },
-    university_exam_venue_evidence: { findMany: jest.fn() },
+    university_exam_venue_evidence: { groupBy: jest.fn() },
     university_exam_invigilators: { findMany: jest.fn() },
     staff: { findMany: jest.fn() },
     $transaction: jest.fn(),
@@ -232,7 +232,7 @@ describe('FR-007 exam schedule provenance and publication', () => {
         capacity: 30,
         is_active: true,
       });
-      prisma.university_exam_venue_evidence.findMany.mockResolvedValue([]);
+      prisma.university_exam_venue_evidence.groupBy.mockResolvedValue([]);
 
       await expect(
         scheduleService.publishSlot(context, SLOT_ID),

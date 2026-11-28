@@ -110,7 +110,7 @@ describe('FinanceExportsService', () => {
     expect(tx.ledger_settlements.findMany).toHaveBeenCalledWith({
       where: { tenant_id: 'ten-1' },
       orderBy: { id: 'asc' },
-      take: FINANCE_EXPORT_MAX_ROWS,
+      take: FINANCE_EXPORT_MAX_ROWS + 1,
     });
     const data = tx.finance_exports.create.mock.calls[0][0].data;
     expect(data).toEqual(

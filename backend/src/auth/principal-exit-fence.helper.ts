@@ -112,6 +112,36 @@ export async function fenceGrants(
   return fenced;
 }
 
+/**
+ * Live, unrevoked grants the principal still holds anywhere in the tenant,
+ * counted by the database over the whole set (INV-TRUTH-004): a capped read
+ * could revoke sessions while a grant past the cap is still live. A missing
+ * aggregate row throws, so the item fails and retries rather than deciding.
+ */
+export async function countUnrevokedLiveGrants(
+  tx: Prisma.TransactionClient,
+  fence: { tenant_id: string; principal_id: string },
+  now: Date,
+): Promise<number> {
+  const rows = await tx.$queryRaw<Array<{ remaining: bigint }>>`
+    SELECT count(*)::bigint AS remaining
+      FROM public.access_grants g
+     WHERE g.tenant_id = ${fence.tenant_id}::uuid
+       AND g.principal_id = ${fence.principal_id}::uuid
+       AND g.status = 'ACTIVE'
+       AND (g.effective_to IS NULL OR g.effective_to > ${now})
+       AND NOT EXISTS (
+             SELECT 1
+               FROM public.access_grant_revocations r
+              WHERE r.tenant_id = ${fence.tenant_id}::uuid
+                AND r.grant_id = g.id
+           )`;
+  if (rows.length !== 1) {
+    throw new Error('live grant count unavailable');
+  }
+  return Number(rows[0].remaining);
+}
+
 async function setItem(
   client: Prisma.TransactionClient,
   fence: { id: string; tenant_id: string; organization_id: string },
@@ -191,31 +221,11 @@ export async function runExitFence(
       await run(async (tx) => {
         // A role grant revoked by BP-GRANT-REVOKE-001 keeps status ACTIVE (its
         // revocation is an append-only fact), so it must not keep sessions alive.
-        const live = await tx.access_grants.findMany({
-          where: {
-            tenant_id: fence.tenant_id,
-            principal_id: fence.principal_id,
-            status: 'ACTIVE',
-            OR: [{ effective_to: null }, { effective_to: { gt: now } }],
-          },
-          select: { id: true },
-          take: 1000, // one principal's grants in one tenant; bounded
-        });
-        const revoked = live.length
-          ? await tx.access_grant_revocations.findMany({
-              where: {
-                tenant_id: fence.tenant_id,
-                grant_id: { in: live.map((g) => g.id) },
-              },
-              select: { grant_id: true },
-              take: live.length, // at most one revocation fact per live grant (unique grant_id)
-            })
-          : [];
-        const remaining = live.length - revoked.length;
+        const remaining = await countUnrevokedLiveGrants(tx, fence, now);
         // Sessions are tenant-wide; another school's live grant keeps them, and
         // the fenced grants already deny at this school's next boundary.
         if (remaining === 0) {
-          await revokeAllUserSessions(tx as never, fence.principal_id, {
+          await revokeAllUserSessions(tx, fence.principal_id, {
             tenantId: fence.tenant_id,
             now,
             transactionClient: true,

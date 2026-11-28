@@ -63,8 +63,17 @@ export class FinanceExportsService {
           const rows = await tx.ledger_settlements.findMany({
             where: settlementCohortWhere(p, filter),
             orderBy: { id: 'asc' },
-            take: FINANCE_EXPORT_MAX_ROWS,
+            take: FINANCE_EXPORT_MAX_ROWS + 1,
           });
+          // The projection's count is a separate statement; this read must
+          // never snapshot a prefix, so a row past the limit refuses instead.
+          if (rows.length >= FINANCE_EXPORT_MAX_ROWS + 1) {
+            throw new DomainException(
+              ErrorCode.FINANCE_EXPORT_TOO_LARGE,
+              'Cohort exceeds the export limit',
+            );
+          }
+          const rowCount = rows.length;
           const snapshot = { projection, rows: rows.map(toReportRow) };
           const row = await tx.finance_exports.create({
             data: {
@@ -72,7 +81,7 @@ export class FinanceExportsService {
               kind: dto.kind,
               as_of: asOf,
               cohort_digest: projection.cohort_digest,
-              row_count: rows.length,
+              row_count: rowCount,
               purpose: dto.purpose,
               snapshot: snapshot as unknown as Prisma.InputJsonValue,
               download_expires_at: new Date(

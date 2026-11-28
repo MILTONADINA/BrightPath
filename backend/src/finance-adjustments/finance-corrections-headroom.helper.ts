@@ -18,20 +18,26 @@ export async function approvedCorrections(
   p: FinanceAdjustmentsPrincipal,
   sourceId: string,
 ): Promise<{ count: number; total: bigint }> {
-  const rows = await db.ledger_corrections.findMany({
+  // One database aggregate over every approved correction, inside the
+  // caller's transaction and lock: a capped read summed only a prefix, and a
+  // prefix total would let a new correction exceed the shared headroom.
+  const approved = await db.ledger_corrections.aggregate({
     where: {
       ...leafWhere(p),
       source_kind: 'settlement',
       source_id: sourceId,
       decision: { is: { decision: 'approved' } },
     },
-    select: { amount_minor: true },
-    take: 1000,
+    _count: { _all: true },
+    _sum: { amount_minor: true },
   });
-  return {
-    count: rows.length,
-    total: rows.reduce((acc, r) => acc + r.amount_minor, 0n),
-  };
+  // amount_minor is a non-null BigInt, so the sum is null only over no rows;
+  // a null sum over counted rows is never read as zero.
+  const total = approved._sum.amount_minor;
+  if (total === null && approved._count._all > 0) {
+    throw new Error('approved correction total unavailable');
+  }
+  return { count: approved._count._all, total: total ?? 0n };
 }
 
 /**

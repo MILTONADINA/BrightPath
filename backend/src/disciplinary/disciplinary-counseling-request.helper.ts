@@ -1,34 +1,16 @@
 import { BadRequestException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 import { toValidDate } from '../common/date-query.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  type DisciplineActor,
+  disciplineActorOf,
+} from './disciplinary-sanction-update.helper';
 
 /**
  * Request-shaping helpers for DisciplinaryCounselingController. Extracted to
  * keep that file under the 150-line controller cap; the route decorators,
- * @Roles and DTOs stay in the controller (they are its contract).
+ * guards and DTOs stay in the controller (they are its contract).
  */
-
-/**
- * counselor_id is an FK to staff.id (nullable), NOT the auth-user id. Resolve
- * the caller's staff row from their JWT sub; stamping sub directly violated
- * the FK and 409'd every create. Falls back to null when the caller has no
- * staff row (e.g. platform admin).
- */
-export async function resolveCounselorStaffId(
-  prisma: PrismaService,
-  tenantId: string,
-  userSub: string,
-): Promise<string | null> {
-  const staff = await prisma.staff.findFirst({
-    where: {
-      user_id: userSub,
-      tenant_id: tenantId,
-      deleted_at: null,
-    },
-    select: { id: true },
-  });
-  return staff?.id ?? null;
-}
 
 /**
  * Validate + normalise the disciplinary-stats date range. A half-open range
@@ -48,4 +30,39 @@ export function resolveStatsDateRange(
     );
   }
   return from && to ? { from, to } : undefined;
+}
+
+/**
+ * The verified caller of a legacy counseling route (feature 10 FR-007): the
+ * actor from the verified JWT and the school scope CounselingCapabilityGuard
+ * set from the schools where the declared counseling capability is held. No
+ * role-derived scope is read.
+ */
+export interface CounselingCaller {
+  actor: DisciplineActor;
+  scope: ActorOrganizationScope | undefined;
+}
+
+export function counselingCallerOf(req: {
+  user?: { tenant_id?: string | null; sub?: string | null };
+  organizationScope?: ActorOrganizationScope;
+}): CounselingCaller {
+  return { actor: disciplineActorOf(req), scope: req.organizationScope };
+}
+
+/** The list filters of GET /disciplinary/counseling (dates validated, 400). */
+export function sessionListFilters(query: {
+  studentId?: string;
+  counselorId?: string;
+  type?: string;
+  fromDate?: string;
+  toDate?: string;
+}) {
+  return {
+    studentId: query.studentId,
+    counselorId: query.counselorId,
+    type: query.type,
+    fromDate: toValidDate(query.fromDate, 'fromDate'),
+    toDate: toValidDate(query.toDate, 'toDate'),
+  };
 }

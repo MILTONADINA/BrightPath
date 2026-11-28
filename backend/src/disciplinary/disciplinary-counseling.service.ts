@@ -1,14 +1,15 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertStudentInSchoolScope } from '../counseling/counseling.helpers';
-import { COUNSELING_ROLES } from '../counseling/counseling.access';
-import { resolveCounselorStaffId } from './disciplinary-counseling-request.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { CounselingLegacyAccessService } from '../counseling/counseling-legacy-access.service';
+import {
+  assertCounselingStudentInScope,
+  counselingSessionScopeWhere,
+} from '../counseling/counseling-organization-scope.helper';
 import {
   type DisciplineActor,
   auditDiscipline,
-  resolveDisciplineScope,
-  studentLeafWhere,
 } from './disciplinary-sanction-update.helper';
 import {
   CreateCounselingSessionDto,
@@ -18,36 +19,40 @@ import {
 const toDate = (v?: string) => (v ? new Date(v) : undefined);
 
 /**
- * Legacy counseling sessions under the discipline routes. FR-020: every read
- * and write predicates tenant AND the school leaf (the session's student); a
- * foreign-school session is the same 404 as a missing one. Rows are built from
- * the validated DTO plus server-derived tenant and counselor, never passed
- * through, and each write carries an in-transaction audit row.
+ * Legacy counseling sessions under the discipline routes. Feature 10 FR-007:
+ * authorized exactly as the counseling module's own session routes. The school
+ * scope is the set of schools where CounselingCapabilityGuard found the
+ * declared capability (never a role list), and the assignment predicate is the
+ * caller's own counselor staff row (CounselingLegacyAccessService): a session
+ * is created assigned to the caller, and only the caller's own sessions are
+ * listed or updated. Every read and write predicates tenant AND the school
+ * leaf (the session's student); a foreign-school or foreign-counselor session
+ * is the same 404 as a missing one. Rows are built from the validated DTO plus
+ * server-derived tenant and counselor, and each write carries an
+ * in-transaction audit row.
  */
 @Injectable()
 export class DisciplinaryCounselingService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private access: CounselingLegacyAccessService,
+  ) {}
 
   async createCounselingSession(
     actor: DisciplineActor,
+    actorScope: ActorOrganizationScope | undefined,
     dto: CreateCounselingSessionDto,
   ) {
-    const scope = await resolveDisciplineScope(
-      this.prisma,
-      actor,
-      COUNSELING_ROLES,
+    // counselor_id is an FK to staff.id: the caller's own live staff row.
+    const counselorId = await this.access.ownCounselor(
+      actor.tenantId,
+      actor.actorId,
     );
-    await assertStudentInSchoolScope(
+    await assertCounselingStudentInScope(
       this.prisma,
       actor.tenantId,
       dto.student_id,
-      scope,
-    );
-    // counselor_id is an FK to staff.id (nullable), NOT the auth-user id.
-    const counselorId = await resolveCounselorStaffId(
-      this.prisma,
-      actor.tenantId,
-      actor.actorId,
+      actorScope,
     );
     return this.prisma.$transaction(async (tx) => {
       const session = await tx.counseling_sessions.create({
@@ -76,6 +81,7 @@ export class DisciplinaryCounselingService {
 
   async findCounselingSessions(
     actor: DisciplineActor,
+    actorScope: ActorOrganizationScope | undefined,
     filters?: {
       studentId?: string;
       counselorId?: string;
@@ -84,17 +90,17 @@ export class DisciplinaryCounselingService {
       toDate?: Date;
     },
   ) {
-    const scope = await resolveDisciplineScope(
-      this.prisma,
-      actor,
-      COUNSELING_ROLES,
+    // A counselorId naming anyone but the caller is refused (403).
+    const counselorId = await this.access.ownCounselor(
+      actor.tenantId,
+      actor.actorId,
+      filters?.counselorId,
     );
     const where: Prisma.counseling_sessionsWhereInput = {
-      tenant_id: actor.tenantId,
-      students: studentLeafWhere(actor.tenantId, scope),
+      ...counselingSessionScopeWhere(actor.tenantId, actorScope),
+      counselor_id: counselorId,
     };
     if (filters?.studentId) where.student_id = filters.studentId;
-    if (filters?.counselorId) where.counselor_id = filters.counselorId;
     if (filters?.type) where.session_type = filters.type;
     if (filters?.fromDate || filters?.toDate) {
       where.session_date = {};
@@ -121,17 +127,24 @@ export class DisciplinaryCounselingService {
   async updateCounselingSession(
     id: string,
     actor: DisciplineActor,
+    actorScope: ActorOrganizationScope | undefined,
     dto: UpdateCounselingSessionDto,
   ) {
-    const scope = await resolveDisciplineScope(
-      this.prisma,
-      actor,
-      COUNSELING_ROLES,
+    // Not the caller's own session in a school of the scope: audited 404.
+    await this.access.requireOwnSession(
+      actor.tenantId,
+      actorScope,
+      actor.actorId,
+      id,
+    );
+    const counselorId = await this.access.ownCounselor(
+      actor.tenantId,
+      actor.actorId,
     );
     const where: Prisma.counseling_sessionsWhereInput = {
+      ...counselingSessionScopeWhere(actor.tenantId, actorScope),
       id,
-      tenant_id: actor.tenantId,
-      students: studentLeafWhere(actor.tenantId, scope),
+      counselor_id: counselorId,
     };
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.counseling_sessions.updateMany({

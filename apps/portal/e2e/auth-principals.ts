@@ -57,9 +57,18 @@ export const FRESH_SIGN_IN_PRINCIPALS: ReadonlySet<AuthPrincipal> = new Set<Auth
  * option: a journey that tests signing in, MFA, a step-up, a session revocation the principal suffers or a
  * sign-out must never take the shared session, because the session it ends would be the one the next journey
  * tries to restore.
+ *
+ * `readOnlyJourneys` is the fixture option of a describe whose journeys only read: they never elevate and never
+ * end the session, so a FRESH_SIGN_IN_PRINCIPALS principal may reuse its session there too (the operator's
+ * read-only console journeys in full-commercial-platform.spec.ts). It never overrides `journeySignsInFresh`.
  */
-export function usesSharedSession(principal: AuthPrincipal, journeySignsInFresh: boolean): boolean {
-  return !journeySignsInFresh && !FRESH_SIGN_IN_PRINCIPALS.has(principal);
+export function usesSharedSession(
+  principal: AuthPrincipal,
+  journeySignsInFresh: boolean,
+  readOnlyJourneys = false,
+): boolean {
+  if (journeySignsInFresh) return false;
+  return readOnlyJourneys || !FRESH_SIGN_IN_PRINCIPALS.has(principal);
 }
 
 /**

@@ -75,6 +75,29 @@ function buildHarness() {
             )
             .map((t) => ({ template_key: t.template_key })),
       ),
+      groupBy: jest.fn(
+        async (args: {
+          where: {
+            tenant_id: string;
+            language_code: string;
+            template_key: { in: string[] };
+          };
+        }) =>
+          [
+            ...new Set(
+              templates
+                .filter(
+                  (t) =>
+                    t.tenant_id === args.where.tenant_id &&
+                    t.language_code === args.where.language_code &&
+                    args.where.template_key.in.includes(
+                      t.template_key as string,
+                    ),
+                )
+                .map((t) => t.template_key as string),
+            ),
+          ].map((template_key) => ({ template_key })),
+      ),
       findFirst: jest.fn(
         async (args: {
           where: {

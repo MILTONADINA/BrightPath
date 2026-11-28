@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { CounselingLegacyAccessService } from '../counseling/counseling-legacy-access.service';
 
 /**
  * FR-020 (feature 60): every read takes the server-derived actor and predicates
@@ -10,6 +12,10 @@ import { PrismaService } from '../prisma/prisma.service';
  * FR-020.legacy-school-scope.spec.
  */
 const actor = (tenantId: string) => ({ tenantId, actorId: 'actor-1' });
+// Feature 10 FR-007: the behaviour summary is a counseling read. Its school
+// scope is the one CounselingCapabilityGuard set; a tenant-wide scope keeps the
+// school part of the leaf equal to the tenant in these tests.
+const ALL_SCHOOLS = { tenantWide: true, organizationIds: [] };
 const studentsOf = (tenantId: string) => ({ tenant_id: tenantId });
 const leafOf = (tenantId: string) => ({
   tenant_id: tenantId,
@@ -44,12 +50,18 @@ describe('DisciplinaryStatsService', () => {
     counseling_sessions: {
       count: jest.fn(),
     },
+    // The caller's own counselor staff row (the assignment predicate).
+    staff: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+    },
   };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DisciplinaryStatsService,
+        CounselingLegacyAccessService,
+        { provide: AuditService, useValue: { log: jest.fn() } },
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -69,6 +81,50 @@ describe('DisciplinaryStatsService', () => {
   });
 
   describe('getStudentBehaviorSummary', () => {
+    it('counts only the sessions assigned to the caller, within the capability schools', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([]);
+      mockPrismaService.counseling_sessions.count.mockResolvedValue(1);
+      mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
+
+      await service.getStudentBehaviorSummary('s-2', actor('tenant-2'), {
+        tenantWide: false,
+        organizationIds: ['school-2'],
+      });
+
+      expect(mockPrismaService.counseling_sessions.count).toHaveBeenCalledWith({
+        where: {
+          student_id: 's-2',
+          tenant_id: 'tenant-2',
+          students: {
+            tenant_id: 'tenant-2',
+            organization_id: { in: ['school-2'] },
+          },
+          counselor_id: 'staff-1',
+        },
+      });
+    });
+
+    it('refuses a caller with no counseling scope or no staff row before any read', async () => {
+      await expect(
+        service.getStudentBehaviorSummary('s-3', actor('tenant-3'), undefined),
+      ).rejects.toThrow('Counseling school scope is required');
+      mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.getStudentBehaviorSummary(
+          's-3',
+          actor('tenant-3'),
+          ALL_SCHOOLS,
+        ),
+      ).rejects.toThrow('assigned to their own counselor');
+      expect(
+        mockPrismaService.behavior_incidents.findMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.counseling_sessions.count,
+      ).not.toHaveBeenCalled();
+    });
+
     it('should return a behavior summary for a student', async () => {
       // recentIncidents is capped at take:10 (2 rows here); totalIncidents must
       // come from the UNCAPPED count (15), not incidents.length.
@@ -88,6 +144,7 @@ describe('DisciplinaryStatsService', () => {
       const result = await service.getStudentBehaviorSummary(
         's-1',
         actor('tenant-1'),
+        ALL_SCHOOLS,
       );
 
       expect(result.totalIncidents).toBe(15);
@@ -104,7 +161,11 @@ describe('DisciplinaryStatsService', () => {
       mockPrismaService.counseling_sessions.count.mockResolvedValue(0);
       mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
 
-      await service.getStudentBehaviorSummary('s-9', actor('tenant-9'));
+      await service.getStudentBehaviorSummary(
+        's-9',
+        actor('tenant-9'),
+        ALL_SCHOOLS,
+      );
 
       expect(
         mockPrismaService.disciplinary_sanctions.findMany,
@@ -130,7 +191,11 @@ describe('DisciplinaryStatsService', () => {
       mockPrismaService.counseling_sessions.count.mockResolvedValue(0);
       mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
 
-      await service.getStudentBehaviorSummary('s-5', actor('tenant-5'));
+      await service.getStudentBehaviorSummary(
+        's-5',
+        actor('tenant-5'),
+        ALL_SCHOOLS,
+      );
 
       const where =
         mockPrismaService.disciplinary_sanctions.findMany.mock.calls[0][0]
@@ -147,7 +212,11 @@ describe('DisciplinaryStatsService', () => {
       mockPrismaService.counseling_sessions.count.mockResolvedValue(0);
       mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
 
-      await service.getStudentBehaviorSummary('s-7', actor('tenant-7'));
+      await service.getStudentBehaviorSummary(
+        's-7',
+        actor('tenant-7'),
+        ALL_SCHOOLS,
+      );
 
       expect(
         mockPrismaService.behavior_incidents.findMany,

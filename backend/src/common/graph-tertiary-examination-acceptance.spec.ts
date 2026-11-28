@@ -19,7 +19,6 @@ import { UniversityExamInvigilatorLifecycleService } from '../university/univers
 import { UniversityExamInvigilatorReplaceService } from '../university/university-exam-invigilator-replace.service';
 import { UniversityExamSlipsService } from '../university/university-exam-slips.service';
 import { UniversityExamArrangementsService } from '../university/university-exam-arrangements.service';
-import { UniversityExamEligibilityPolicyService } from '../university/university-exam-eligibility-policy.service';
 import { UniversityExamEligibilityService } from '../university/university-exam-eligibility.service';
 import { UniversityExamSeatPlansService } from '../university/university-exam-seat-plans.service';
 import { UniversityExamModeCustodyService } from '../university/university-exam-mode-custody.service';
@@ -156,16 +155,22 @@ function scheduleWorld(slots: Row[], opts: ScheduleOptions = {}) {
       findFirst: jest.fn().mockResolvedValue(opts.venue ?? null),
     },
     university_exam_venue_evidence: {
-      findMany: jest.fn(({ where }: { where: Row }) =>
+      groupBy: jest.fn(({ where }: { where: Row }) =>
         Promise.resolve(
-          (opts.evidence ?? [])
-            .filter(
-              (e) =>
-                e.withdrawn_at === null &&
-                e.valid_from.getTime() <= where.valid_from.lte.getTime() &&
-                e.valid_until.getTime() >= where.valid_until.gte.getTime(),
-            )
-            .map((e) => ({ evidence_kind: e.evidence_kind })),
+          [
+            ...new Set(
+              (opts.evidence ?? [])
+                .filter(
+                  (e) =>
+                    e.withdrawn_at === null &&
+                    e.valid_from.getTime() <= where.valid_from.lte.getTime() &&
+                    e.valid_until.getTime() >=
+                      where.valid_until.gte.getTime() &&
+                    where.evidence_kind.in.includes(e.evidence_kind),
+                )
+                .map((e) => e.evidence_kind),
+            ),
+          ].map((evidence_kind) => ({ evidence_kind })),
         ),
       ),
     },

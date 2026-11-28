@@ -7,7 +7,9 @@ import {
   loadSignedAcademicPolicy,
   requiredText,
 } from './academic-publication-policy.helper';
+import { refuseOnHistoryGuard } from '../common/history-guard-refusal.helper';
 import {
+  appealAlreadyDecided,
   appealDeadline,
   assertEvidenceMinimum,
   assertImpartialReviewer,
@@ -100,9 +102,10 @@ export class GradeAppealService {
       },
       async (id) =>
         toGradeAppealView(await loadScopedAppeal(this.prisma, actor, id)),
-      async () => {
+      () => {
         assertWithinDeadline(deadline);
         assertEvidenceMinimum(dto.evidence_refs, procedure.evidenceMinimum);
+        return Promise.resolve();
       },
     );
   }
@@ -147,7 +150,9 @@ export class GradeAppealService {
           });
           correctionId = correction.id;
         }
-        const decided = await tx.grade_appeals.updateMany({
+        // The database guard (gate [73]) refuses any change to a decision already
+        // recorded; that refusal is this route's declared duplicate-decision error.
+        const decision = tx.grade_appeals.updateMany({
           where: {
             ...versionScope(actor),
             id: appealId,
@@ -163,11 +168,13 @@ export class GradeAppealService {
             decided_at: new Date(),
           },
         });
+        const decided = await refuseOnHistoryGuard(
+          decision,
+          'grade_appeals',
+          appealAlreadyDecided,
+        );
         if (decided.count !== 1) {
-          throw new DomainException(
-            ErrorCode.GRADE_DECISION_DUPLICATE,
-            'This appeal is already decided',
-          );
+          throw appealAlreadyDecided();
         }
         return appealId;
       },
@@ -175,10 +182,7 @@ export class GradeAppealService {
         toGradeAppealView(await loadScopedAppeal(this.prisma, actor, id)),
       async () => {
         if (appeal.status !== GRADE_APPEAL_STATUSES.FILED) {
-          throw new DomainException(
-            ErrorCode.GRADE_DECISION_DUPLICATE,
-            'This appeal is already decided',
-          );
+          throw appealAlreadyDecided();
         }
         await assertImpartialReviewer(
           this.prisma,

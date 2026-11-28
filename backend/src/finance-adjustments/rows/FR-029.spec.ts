@@ -197,9 +197,10 @@ describe('FR-029 the seven refund writers have the specified disposition', () =>
 // disabled delete keeps the released string type on its {id} parameter.
 describe('FR-029 refund writers keep the released error and parameter contract', () => {
   it('each DELEGATED refund writer documents its 400 response', () => {
-    for (const row of REFUND_ROWS.filter(
-      (r) => r.disposition === 'DELEGATED',
-    )) {
+    const delegated = REFUND_ROWS.filter((r) => r.disposition === 'DELEGATED');
+    // The loop below proves nothing if no writer is delegated.
+    expect(delegated.length).toBeGreaterThan(0);
+    for (const row of delegated) {
       const responses = Reflect.getMetadata(
         DECORATORS.API_RESPONSE,
         row.handler,

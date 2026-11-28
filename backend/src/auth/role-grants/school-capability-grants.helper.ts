@@ -51,32 +51,62 @@ export async function activeLeafSchools(
   );
 }
 
-export async function schoolCapabilityGrants(
-  client: SchoolCapabilityClient,
-  input: {
-    tenantId: string;
-    principalId: string;
-    capabilities: readonly RoleCapability[];
-    now?: Date;
-  },
-): Promise<SchoolCapabilityGrant[]> {
-  const now = input.now ?? new Date();
-  if (!input.tenantId || !input.principalId) return [];
+/** One live SCHOOL grant row at an active leaf school (no capability expansion). */
+export interface LiveSchoolGrantRow {
+  readonly organizationId: string;
+  readonly role: FirstSchoolRole;
+}
+
+/**
+ * The result of ONE current-grant read for a set of roles. `complete` is
+ * false when the row cap was reached, so a narrower role set could see rows
+ * this read did not return; such a read is never reused.
+ */
+export interface SchoolGrantRead {
+  readonly roles: readonly FirstSchoolRole[];
+  readonly rows: readonly LiveSchoolGrantRow[];
+  readonly complete: boolean;
+}
+
+function capabilityHolders(
+  capabilities: readonly RoleCapability[],
+): Map<RoleCapability, FirstSchoolRole[]> {
   const rolesByCapability = new Map<RoleCapability, FirstSchoolRole[]>();
-  for (const capability of input.capabilities) {
+  for (const capability of capabilities) {
     const roles = rolesHolding(capability).filter(
       (r) => r !== 'platform_operator',
     );
     if (roles.length > 0) rolesByCapability.set(capability, roles);
   }
-  const roles = [...new Set([...rolesByCapability.values()].flat())];
-  if (roles.length === 0) return [];
+  return rolesByCapability;
+}
+
+function holderRoles(
+  rolesByCapability: Map<RoleCapability, FirstSchoolRole[]>,
+): FirstSchoolRole[] {
+  return [...new Set([...rolesByCapability.values()].flat())];
+}
+
+/** The current-grant read itself: grants, revocation facts, leaf schools. */
+export async function liveSchoolGrantRows(
+  client: SchoolCapabilityClient,
+  input: {
+    tenantId: string;
+    principalId: string;
+    roles: readonly FirstSchoolRole[];
+    now?: Date;
+  },
+): Promise<SchoolGrantRead> {
+  const now = input.now ?? new Date();
+  const empty = { roles: [...input.roles], rows: [], complete: true };
+  if (!input.tenantId || !input.principalId || input.roles.length === 0)
+    return empty;
   const rows = (await client.access_grants.findMany({
     where: {
       tenant_id: input.tenantId,
       scope_kind: 'SCHOOL',
       principal_id: input.principalId,
-      role: { in: roles },
+      role: { in: [...input.roles] },
       status: 'ACTIVE',
       effective_from: { lte: now },
       OR: [{ effective_to: null }, { effective_to: { gt: now } }],
@@ -85,7 +115,7 @@ export async function schoolCapabilityGrants(
     orderBy: { id: 'asc' },
     take: SCHOOL_GRANT_MAX,
   })) as Pick<RoleGrantRow, 'id' | 'organization_id' | 'role'>[];
-  if (rows.length === 0) return [];
+  if (rows.length === 0) return empty;
   const revoked = await client.access_grant_revocations.findMany({
     where: {
       tenant_id: input.tenantId,
@@ -99,20 +129,72 @@ export async function schoolCapabilityGrants(
   const leaves = await activeLeafSchools(client, input.tenantId, [
     ...new Set(live.map((r) => r.organization_id as string)),
   ]);
+  return {
+    roles: [...input.roles],
+    rows: live
+      .filter((r) => !!r.organization_id && leaves.has(r.organization_id))
+      .map((r) => ({
+        organizationId: r.organization_id as string,
+        role: r.role as FirstSchoolRole,
+      })),
+    complete: rows.length < SCHOOL_GRANT_MAX,
+  };
+}
+
+function expandGrants(
+  rows: readonly LiveSchoolGrantRow[],
+  rolesByCapability: Map<RoleCapability, FirstSchoolRole[]>,
+): SchoolCapabilityGrant[] {
   const out: SchoolCapabilityGrant[] = [];
-  for (const row of live) {
-    if (!row.organization_id || !leaves.has(row.organization_id)) continue;
+  for (const row of rows) {
     for (const [capability, holders] of rolesByCapability) {
-      if (holders.includes(row.role as FirstSchoolRole)) {
+      if (holders.includes(row.role)) {
         out.push({
-          organizationId: row.organization_id,
-          role: row.role as FirstSchoolRole,
+          organizationId: row.organizationId,
+          role: row.role,
           capability,
         });
       }
     }
   }
   return out;
+}
+
+export async function schoolCapabilityGrants(
+  client: SchoolCapabilityClient,
+  input: {
+    tenantId: string;
+    principalId: string;
+    capabilities: readonly RoleCapability[];
+    now?: Date;
+  },
+): Promise<SchoolCapabilityGrant[]> {
+  if (!input.tenantId || !input.principalId) return [];
+  const rolesByCapability = capabilityHolders(input.capabilities);
+  const roles = holderRoles(rolesByCapability);
+  if (roles.length === 0) return [];
+  const read = await liveSchoolGrantRows(client, { ...input, roles });
+  return expandGrants(read.rows, rolesByCapability);
+}
+
+/**
+ * INV-SCALE-001 request-scoped reuse: the grants `schoolCapabilityGrants`
+ * would answer for `capabilities`, derived from an earlier read of the SAME
+ * principal and tenant in the SAME request. Null (read live instead) unless
+ * that read was complete and covered every role holding a capability.
+ */
+export function schoolCapabilityGrantsFrom(
+  read: SchoolGrantRead,
+  capabilities: readonly RoleCapability[],
+): SchoolCapabilityGrant[] | null {
+  const rolesByCapability = capabilityHolders(capabilities);
+  const roles = holderRoles(rolesByCapability);
+  if (!read.complete || !roles.every((r) => read.roles.includes(r)))
+    return null;
+  return expandGrants(
+    read.rows.filter((r) => roles.includes(r.role)),
+    rolesByCapability,
+  );
 }
 
 /** The distinct leaf schools a grant list covers, in stable order. */

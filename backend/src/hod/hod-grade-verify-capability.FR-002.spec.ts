@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { HodDelegationsController } from './hod-delegations.controller';
@@ -327,6 +327,59 @@ describe('Feature 13 FR-002/FR-004 grade verification needs the BP-GRADE-APPROVE
         service.verifyGrades(['g-A'], 'hod-user', T, ['hod'], HOD_A),
       );
       expect(db.grades.updateMany).not.toHaveBeenCalled();
+    }
+  });
+
+  it('BP-BLUEPRINT-0160-001 FR-002: a current grant of a role that does not hold BP-GRADE-APPROVE-001 is refused', async () => {
+    for (const role of ['teacher', 'finance_approver', 'platform_operator']) {
+      const { db, service } = world({
+        grants: [grant('hod-user', ORG_A, { role })],
+      });
+      await refusedNotPermitted(
+        service.verifyGrades(['g-A'], 'hod-user', T, ['hod'], HOD_A),
+      );
+      expect(db.grades.updateMany).not.toHaveBeenCalled();
+    }
+  });
+
+  it('BP-BLUEPRINT-0160-001 FR-002: every capability refusal is logged by reason with no protected identifier', async () => {
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    try {
+      await refusedNotPermitted(
+        world({}).service.verifyGrades(['g-A'], 'hod-user', T, ['hod'], HOD_A),
+      );
+      await refusedNotPermitted(
+        world({ grants: [grant('hod-user', ORG_A)] }).service.verifyGrades(
+          ['g-B'],
+          'hod-user',
+          T,
+          ['hod'],
+          HOD_AB,
+        ),
+      );
+      expect(() =>
+        new HodDelegationsController({} as never).verifyGrades(
+          { gradeIds: ['g-A'] } as never,
+          {
+            user: { sub: 'hod-user', tenant_id: T, actorSub: 'operator-user' },
+          } as never,
+        ),
+      ).toThrow(DomainException);
+      const lines = warn.mock.calls.map((call) => String(call[0]));
+      expect(lines).toEqual(
+        expect.arrayContaining([
+          'hod_grade_verify_denied_total{reason=no_grant}',
+          'hod_grade_verify_denied_total{reason=uncovered_department}',
+          'hod_grade_verify_denied_total{reason=impersonated}',
+        ]),
+      );
+      expect(lines.join('\n')).not.toMatch(
+        /tenant-|hod-user|operator-user|dept-|org-|grant-|g-[ABNT]/,
+      );
+    } finally {
+      warn.mockRestore();
     }
   });
 

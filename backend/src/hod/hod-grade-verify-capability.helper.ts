@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -20,7 +21,14 @@ import {
  */
 export const GRADE_VERIFY_CAPABILITY: RoleCapability = 'BP-GRADE-APPROVE-001';
 
-function refusal(): DomainException {
+const logger = new Logger('HodGradeVerifyCapability');
+
+type DenialReason = 'impersonated' | 'no_grant' | 'uncovered_department';
+
+function refusal(reason: DenialReason): DomainException {
+  // Rule 8: log the denial as a reason counter only, never a tenant, user,
+  // department, grade or grant identifier.
+  logger.warn(`hod_grade_verify_denied_total{reason=${reason}}`);
   // INV-AUTHZ-048: the registered refusal code; the body names no role.
   return new DomainException(
     ErrorCode.OPERATION_NOT_PERMITTED,
@@ -40,7 +48,7 @@ export function gradeVerifierPrincipalId(req: {
     impersonationSessionId?: string | null;
   };
 }): string {
-  if (isImpersonatedRequest(req)) throw refusal();
+  if (isImpersonatedRequest(req)) throw refusal('impersonated');
   return requireActorId(req.user?.sub);
 }
 
@@ -62,7 +70,7 @@ export async function assertGradeVerifyCapability(
     capabilities: [GRADE_VERIFY_CAPABILITY],
   });
   const granted = new Set(grantSchools(grants));
-  if (granted.size === 0) throw refusal();
+  if (granted.size === 0) throw refusal('no_grant');
   const departments = await prisma.departments.findMany({
     where: { tenant_id: tenantId, id: { in: [...departmentIds] } },
     select: { id: true, organization_id: true },
@@ -76,5 +84,6 @@ export async function assertGradeVerifyCapability(
       )
       .map(({ id }) => id),
   );
-  if (departmentIds.some((id) => !covered.has(id))) throw refusal();
+  if (departmentIds.some((id) => !covered.has(id)))
+    throw refusal('uncovered_department');
 }

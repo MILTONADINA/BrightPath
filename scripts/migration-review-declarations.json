@@ -883,7 +883,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261110124241_research_results, 20261110124256_research_examiner_appointments, 20261126235000_scoped_access_path_indexes).",
+        "Revert first the later migrations that mention these objects (20261110124241_research_results, 20261110124256_research_examiner_appointments, 20261126235000_scoped_access_path_indexes, 20261128110000_research_grant_issue_capability).",
         "Before the reversal: rows written since apply with state suspended make the earlier research_ethics_approvals_state_check (active, revoked) fail, and those rows and active rows reinstated after a suspension (state_changed_at set) make the re-added research_ethics_approvals_state_change_check and research_ethics_approvals_state_intent_check fail. Export those rows and resolve each one with the research ethics owner (revoked, or active with its change fields cleared) before the restore, or keep the widened checks.",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove constraint research_ethics_approvals_transition_check from research_ethics_approvals, put back the earlier definition of constraint research_ethics_approvals_state_check on research_ethics_approvals (last written in 20261110124130_research_ethics_approvals), re-add constraint research_ethics_approvals_state_change_check on research_ethics_approvals as defined in 20261110124130_research_ethics_approvals, re-add constraint research_ethics_approvals_state_intent_check on research_ethics_approvals as defined in 20261110124130_research_ethics_approvals.",
@@ -1208,7 +1208,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261127010300_gate73_research_results_survive_project_delete, 20261126235000_scoped_access_path_indexes, 20261118200000_align_bounded_text_columns_to_prisma, 20261110124256_research_examiner_appointments).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261128110000_research_grant_issue_capability, 20261127010300_gate73_research_results_survive_project_delete, 20261126235000_scoped_access_path_indexes, 20261118200000_align_bounded_text_columns_to_prisma, 20261110124256_research_examiner_appointments).",
         "Before the reversal (after 20261110124256_research_examiner_appointments is reverted): the earlier research_capability_grants_capability_check allows only research.ethics.approve, so grant rows written since apply with capability research.supervisor.assign or research.result.issue make it fail. Export and remove those grants first, or keep the widened check.",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: put back the earlier definition of constraint research_capability_grants_capability_check on research_capability_grants (last written in 20261110124152_research_ethics_suspension_and_capability).",
@@ -1342,7 +1342,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261110124350_research_review_receipts, 20261118200000_align_bounded_text_columns_to_prisma, 20261126235000_scoped_access_path_indexes, 20261127010300_gate73_research_results_survive_project_delete).",
+        "Revert first the later migrations that mention these objects (20261110124350_research_review_receipts, 20261118200000_align_bounded_text_columns_to_prisma, 20261126235000_scoped_access_path_indexes, 20261127010300_gate73_research_results_survive_project_delete, 20261128110000_research_grant_issue_capability).",
         "Before the reversal: this file creates no grant, but any research_capability_grants row with capability research.examiner.appoint written since apply makes the restore of research_capability_grants_capability_check fail, so export and remove those rows first, or keep the widened check.",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: put back the earlier definition of constraint research_capability_grants_capability_check on research_capability_grants (last written in 20261110124241_research_results).",

@@ -180,6 +180,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/recruitment_schema.test.mjs
   supabase/migrations/tests/release_authority_boot_installations.test.mjs
   supabase/migrations/tests/report_projection_attendance_daily_version.test.mjs
+  supabase/migrations/tests/research_grant_issue_capability.test.mjs
   supabase/migrations/tests/restore_note_dependencies.test.mjs
   supabase/migrations/tests/scoped_access_path_indexes.test.mjs
   supabase/migrations/tests/stock_ledger.test.mjs

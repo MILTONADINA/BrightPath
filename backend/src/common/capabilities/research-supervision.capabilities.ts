@@ -13,10 +13,8 @@ export const RESEARCH_CAPABILITY_IDS = [
   'research.supervisor.assign',
   'research.result.issue',
   'research.examiner.appoint',
-  // Feature 77 FR-002 / FR-010 / FR-022: issuing a research data purpose grant.
-  // Not yet in the database CHECK constraint: the widening migration waits on
-  // its gate [73] restore-note declarations, so until it lands no row can hold
-  // this capability and every grant issuance is refused (fail closed).
+  // Feature 77 FR-024 / FR-022: issuing or revoking a research data purpose
+  // grant. Admitted by the CHECK in 20261128110000_research_grant_issue_capability.
   'research.grant.issue',
 ] as const;
 

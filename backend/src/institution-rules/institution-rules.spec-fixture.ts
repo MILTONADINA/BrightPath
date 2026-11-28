@@ -216,8 +216,9 @@ export async function expectCode(
   code: string,
   status: number,
 ): Promise<void> {
+  // toMatchObject matches nested objects as subsets, so `response` may carry more.
   await expect(promise).rejects.toMatchObject({
-    response: expect.objectContaining({ code }),
+    response: { code },
     status,
   });
 }

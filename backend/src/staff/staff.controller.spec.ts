@@ -558,7 +558,6 @@ describe('StaffController', () => {
 
 // feature-17 D3 anchors (features/feature-17-employment-relationships.md Test Coverage Map).
 describe('EmploymentRelationships D3 server primitive', () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
   const {
     GUARDS_METADATA,
     PATH_METADATA,
@@ -573,7 +572,6 @@ describe('EmploymentRelationships D3 server primitive', () => {
     EmploymentAdmissionGuard,
     EmploymentCapabilityGuard,
   } = require('./employment-relationships-capability.guard');
-  /* eslint-enable @typescript-eslint/no-require-imports */
   const controllers = [
     EmploymentRelationshipsController,
     EmploymentRelationshipsBoundaryController,

@@ -27,7 +27,6 @@ import {
   World,
 } from './tvet-placement-adversarial.spec-helper';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 
 /** Primitive and `in` predicates, as the evidence count sends them. */

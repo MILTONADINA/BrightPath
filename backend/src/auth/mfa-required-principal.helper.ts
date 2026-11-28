@@ -1,4 +1,5 @@
 import type { SnapshotRoleRow } from './request-authorization-snapshot.helper';
+import { isReadonlyArray } from '../common/readonly-array.helper';
 
 /**
  * OWNER-IDENTITY-001 Option A (DECIDED 2026-11-17) and
@@ -54,7 +55,7 @@ function normalise(label: unknown): string {
 export function principalRequiresMfa(
   roleRows: readonly Pick<SnapshotRoleRow, 'role'>[] | null | undefined,
 ): boolean {
-  if (!Array.isArray(roleRows)) return false;
+  if (!isReadonlyArray(roleRows)) return false;
   return roleRows.some((row) =>
     MFA_REQUIRED_PRINCIPAL_ROLES.has(normalise(row?.role)),
   );

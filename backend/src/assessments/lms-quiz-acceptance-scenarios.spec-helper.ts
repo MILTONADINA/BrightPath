@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * BPB-LMS-QUIZ-MODEL acceptance scenarios, one runner per AC of
  * features/feature-71-lms-quiz-model.md (US-71.1..US-71.5). Each runner
@@ -11,6 +10,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { HEADERS_METADATA } from '@nestjs/common/constants';
+import { Prisma, type lms_quiz_attempts } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import { payloadContainsCanary } from '../common/graph-lms-quiz-model-policy-helper';
 import { attemptView } from './lms-quiz-attempt.helper';
@@ -64,8 +64,8 @@ function handlerOf(proto: object, name: string): object {
 
 export type DriverFactory = (world: QuizWorld) => QuizDriver;
 
-/** In-memory world rows stand in for Prisma model rows. */
-type WorldRow = any;
+/** What a learner's allocation answers with. */
+type Allocated = Awaited<ReturnType<QuizDriver['allocate']>>;
 
 export const KEY_CANARY = 'CANARY-KEY-7d1e';
 export const RUBRIC_CANARY = 'CANARY-RUBRIC-55';
@@ -101,9 +101,10 @@ async function inWorld(
 // A read returns a COPY, as Prisma does: handing the live table row to a
 // transition would let the fake's in-place CAS update move the caller's
 // `row_version` too, so the next compare-and-set would compare a stale value.
-const storedAttempt = (world: QuizWorld, id: string): WorldRow => {
+const storedAttempt = (world: QuizWorld, id: string): lms_quiz_attempts => {
   const row = world.tables.lms_quiz_attempts.find((a) => a.id === id);
-  return row ? { ...row } : row;
+  if (!row) throw new Error(`attempt ${id} is not stored`);
+  return { ...row } as lms_quiz_attempts;
 };
 
 // ------------------------------------------------------------------ 0642
@@ -571,10 +572,7 @@ export function ac0645(makeDriver: DriverFactory): Promise<void> {
     // Then zero canary content is found anywhere learner-reachable.
     for (const payload of [attempt, saved, view])
       expect(payloadContainsCanary(payload, canaries)).toBe(false);
-    expect(view.questions.map((q: WorldRow) => q.id)).toEqual([
-      shortId,
-      essayId,
-    ]);
+    expect(view.questions.map((q) => q.id)).toEqual([shortId, essayId]);
     for (const q of view.questions)
       expect(Object.keys(q).sort()).toEqual([
         'accessibility',
@@ -721,7 +719,7 @@ export function ac0646(makeDriver: DriverFactory): Promise<void> {
     // When the learner submits successfully (the submit route is BPB-LMS-QUIZ-JOURNEY;
     // it records SUBMITTED through this feature's lifecycle primitive).
     const learner = await world.learner();
-    const submitted = await world.prisma.$transaction((tx: WorldRow) =>
+    const submitted = await world.prisma.$transaction((tx) =>
       transitionAttemptTx(tx, learner, storedAttempt(world, attempt.id), {
         to: 'SUBMITTED',
         source: 'server.submission',
@@ -812,7 +810,7 @@ export function ac0647(makeDriver: DriverFactory): Promise<void> {
       version_no: 1,
       attempt: { quiz_version_id: v1.id },
     });
-    expect(onV1.questions.map((q: WorldRow) => q.id)).toEqual([q1, q2, q3]);
+    expect(onV1.questions.map((q) => q.id)).toEqual([q1, q2, q3]);
     expect(onV1.answers).toEqual([
       expect.objectContaining({ question_id: q2, sequence_no: 1 }),
     ]);
@@ -822,10 +820,10 @@ export function ac0647(makeDriver: DriverFactory): Promise<void> {
     });
     expect(second).toMatchObject({
       attempt_no: 2,
-      quiz_version_id: reordered.version.id,
+      quiz_version_id: reordered.version?.id,
     });
     const onV2 = await drive.getAttempt(USER_LEARNER, second.id);
-    expect(onV2.questions.map((q: WorldRow) => q.id)).toEqual([q3, q1, q2]);
+    expect(onV2.questions.map((q) => q.id)).toEqual([q3, q1, q2]);
     expect(storedAttempt(world, first.id).quiz_version_id).toBe(v1.id);
   });
 }
@@ -851,7 +849,7 @@ export function ac0648(makeDriver: DriverFactory): Promise<void> {
     const attempt = await drive.allocate(USER_LEARNER, quizId, {
       intent_id: world.nextId(),
     });
-    const deadline = attempt.deadline_at as string;
+    const deadline = attempt.deadline_at;
     const save = (
       d: QuizDriver,
       qid: string,
@@ -894,7 +892,11 @@ export function ac0648(makeDriver: DriverFactory): Promise<void> {
       world
         .rows('lms_answer_entries')
         .map((e) => [e.question_id, e.sequence_no, e.state, e.question_version])
-        .sort((a, b) => `${a[0]}:${a[1]}`.localeCompare(`${b[0]}:${b[1]}`));
+        .sort((a, b) =>
+          `${String(a[0])}:${String(a[1])}`.localeCompare(
+            `${String(b[0])}:${String(b[1])}`,
+          ),
+        );
     const durable = [
       [q1, 1, 'SAVED', 1],
       [q1, 2, 'SAVED', 1],
@@ -923,7 +925,7 @@ export function ac0648(makeDriver: DriverFactory): Promise<void> {
     // And the final status is explicit with exact learner, quiz, start, deadline and receipt
     // provenance: the server marks the raced attempt conflicted, then records its expiry.
     const learner = await world.learner();
-    const tx = (fn: (t: WorldRow) => Promise<WorldRow>) =>
+    const tx = <R>(fn: (t: Prisma.TransactionClient) => Promise<R>) =>
       world.prisma.$transaction(fn);
     const conflicted = await tx((t) =>
       markAttemptConflictedTx(
@@ -1052,7 +1054,7 @@ export function ac0649(makeDriver: DriverFactory): Promise<void> {
     ]);
     // Then exactly one new scoped identity (attempt 2) exists and the allowance holds.
     const won = race.filter(
-      (r): r is PromiseFulfilledResult<WorldRow> => r.status === 'fulfilled',
+      (r): r is PromiseFulfilledResult<Allocated> => r.status === 'fulfilled',
     );
     const lost = race.filter(
       (r): r is PromiseRejectedResult => r.status === 'rejected',
@@ -1073,7 +1075,8 @@ export function ac0649(makeDriver: DriverFactory): Promise<void> {
     // And the caller-chosen number is ignored...
     expect(rows.some((a) => a.attempt_no === 7)).toBe(false);
     // ...and a replay of the same idempotency key returns the same attempt.
-    const winner: WorldRow = rows.find((a) => a.attempt_no === 2);
+    const winner = rows.find((a) => a.attempt_no === 2);
+    if (!winner) throw new Error('attempt 2 was not allocated');
     await expect(
       drive.allocate(USER_LEARNER, quizId, {
         intent_id: winner.intent_id,

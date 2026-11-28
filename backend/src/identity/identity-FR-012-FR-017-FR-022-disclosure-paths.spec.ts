@@ -77,7 +77,6 @@ function rel(learner: string, purpose: string, over: Partial<Rel> = {}): Rel {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Args = { where?: any };
 
 function inList(filter: unknown, value: string): boolean {

@@ -5,12 +5,25 @@
  * missing tenant or leaf predicate in the service shows up as a leaked row.
  */
 import { randomUUID } from 'node:crypto';
+import { HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
-type Row = Record<string, any>;
-type Where = Record<string, any>;
+type Row = Record<string, unknown>;
+type Where = Record<string, unknown>;
 
-function matchValue(value: any, cond: any): boolean {
+/** The delegate arguments the authority services send. */
+interface Args {
+  where?: Where;
+  orderBy?: { id?: string };
+  distinct?: string[];
+  take?: number;
+  select?: Record<string, boolean>;
+}
+
+/** Range predicates compare strings, numbers or dates. */
+const rangeKey = (value: unknown) => value as string | number | Date;
+
+function matchValue(value: unknown, cond: unknown): boolean {
   if (cond === null) return value === null || value === undefined;
   if (cond instanceof Date)
     return value instanceof Date && value.getTime() === cond.getTime();
@@ -22,20 +35,32 @@ function matchValue(value: any, cond: any): boolean {
         : value !== cond.not)
     )
       return false;
-    if ('in' in cond && !cond.in.includes(value)) return false;
+    if ('in' in cond && !(cond.in as unknown[]).includes(value)) return false;
     if (
       'gt' in cond &&
-      !(value !== null && value !== undefined && value > cond.gt)
+      !(
+        value !== null &&
+        value !== undefined &&
+        rangeKey(value) > rangeKey(cond.gt)
+      )
     )
       return false;
     if (
       'lt' in cond &&
-      !(value !== null && value !== undefined && value < cond.lt)
+      !(
+        value !== null &&
+        value !== undefined &&
+        rangeKey(value) < rangeKey(cond.lt)
+      )
     )
       return false;
     if (
       'lte' in cond &&
-      !(value !== null && value !== undefined && value <= cond.lte)
+      !(
+        value !== null &&
+        value !== undefined &&
+        rangeKey(value) <= rangeKey(cond.lte)
+      )
     )
       return false;
     return true;
@@ -62,14 +87,15 @@ function pick(row: Row, select?: Record<string, boolean>): Row {
 }
 
 function table(rows: Row[], defaults: () => Row = () => ({})) {
-  const ordered = (args: any) => {
+  const ordered = (args?: Args) => {
     let out = rows.filter((r) => matches(r, args?.where));
     if (args?.orderBy?.id === 'asc')
-      out = [...out].sort((a, b) => (a.id < b.id ? -1 : 1));
-    if (args?.distinct) {
+      out = [...out].sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1));
+    const distinct = args?.distinct;
+    if (distinct) {
       const seen = new Set<string>();
       out = out.filter((r) => {
-        const key = args.distinct.map((k: string) => String(r[k])).join('|');
+        const key = distinct.map((k) => String(r[k])).join('|');
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -79,17 +105,17 @@ function table(rows: Row[], defaults: () => Row = () => ({})) {
   };
   return {
     rows,
-    findFirst: jest.fn((args: any) => {
+    findFirst: jest.fn((args?: Args) => {
       const row = ordered({ ...args, take: 1 })[0];
       return Promise.resolve(row ? pick(row, args?.select) : null);
     }),
-    findMany: jest.fn((args: any) =>
+    findMany: jest.fn((args?: Args) =>
       Promise.resolve(ordered(args).map((r) => pick(r, args?.select))),
     ),
-    count: jest.fn((args: any) =>
+    count: jest.fn((args?: Args) =>
       Promise.resolve(rows.filter((r) => matches(r, args?.where)).length),
     ),
-    create: jest.fn((args: any) => {
+    create: jest.fn((args: Args & { data: Row }) => {
       const row = {
         id: randomUUID(),
         created_at: new Date(),
@@ -99,7 +125,7 @@ function table(rows: Row[], defaults: () => Row = () => ({})) {
       rows.push(row);
       return Promise.resolve(pick(row, args?.select));
     }),
-    createMany: jest.fn((args: any) => {
+    createMany: jest.fn((args: { data: Row[] }) => {
       for (const data of args.data)
         rows.push({
           id: randomUUID(),
@@ -109,7 +135,7 @@ function table(rows: Row[], defaults: () => Row = () => ({})) {
         });
       return Promise.resolve({ count: args.data.length });
     }),
-    updateMany: jest.fn((args: any) => {
+    updateMany: jest.fn((args: { where?: Where; data: Row }) => {
       const hit = rows.filter((r) => matches(r, args.where));
       for (const r of hit) Object.assign(r, args.data);
       return Promise.resolve({ count: hit.length });
@@ -138,7 +164,7 @@ export function createAuthorityPrisma() {
       type: 'school',
     },
   ]);
-  const prisma: any = {
+  const tables = {
     organizations,
     user_roles: table([]),
     staff: table([]),
@@ -173,14 +199,18 @@ export function createAuthorityPrisma() {
     audit_logs: table([]),
     invoices: { groupBy: jest.fn(() => Promise.resolve([])) },
   };
-  prisma.$transaction = jest.fn((fn: (tx: any) => unknown) =>
-    Promise.resolve(fn(prisma)),
-  );
-  return prisma;
+  // The transaction client is the same object, $transaction included.
+  return Object.assign(tables, {
+    $transaction: jest.fn((fn: (tx: typeof tables) => unknown) =>
+      Promise.resolve(fn(tables)),
+    ),
+  });
 }
 
+export type AuthorityPrisma = ReturnType<typeof createAuthorityPrisma>;
+
 export function grantRole(
-  prisma: any,
+  prisma: AuthorityPrisma,
   userId: string,
   organizationId: string | null,
   role: string,
@@ -195,7 +225,7 @@ export function grantRole(
   });
 }
 
-export function assignment(prisma: any, row: Row) {
+export function assignment(prisma: AuthorityPrisma, row: Row) {
   prisma.staff_leaf_assignments.rows.push({
     id: randomUUID(),
     tenant_id: TENANT,
@@ -225,12 +255,18 @@ export async function statusOf(
   try {
     await promise;
     return { status: 200 };
-  } catch (error: any) {
-    const body =
-      typeof error?.getResponse === 'function' ? error.getResponse() : {};
+  } catch (error) {
+    if (!(error instanceof HttpException))
+      return { status: 500, code: undefined };
+    const body = error.getResponse();
     return {
-      status: typeof error?.getStatus === 'function' ? error.getStatus() : 500,
-      code: body?.code,
+      status: error.getStatus(),
+      code:
+        typeof body === 'object' &&
+        'code' in body &&
+        typeof body.code === 'string'
+          ? body.code
+          : undefined,
     };
   }
 }

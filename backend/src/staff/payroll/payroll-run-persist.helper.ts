@@ -240,7 +240,7 @@ async function writeCalculation(
   audit: PayrollAuditEntry[],
 ): Promise<string | null> {
   const before = prev?.calculation ?? null;
-  const known = (prevRows?.calculation as Row | null)?.id ?? null;
+  const known = prevRows?.calculation?.id ?? null;
   if (!next.calculation) {
     if (before) throw payrollStoreIntegrity();
     return known;
@@ -329,7 +329,7 @@ async function writeApprovals(
       if (old.status !== 'APPROVED' || approval.status !== 'INVALIDATED') {
         throw payrollStoreIntegrity();
       }
-      const id = (prevRows?.approvals[index] as Row | undefined)?.id;
+      const id = prevRows?.approvals[index]?.id;
       if (!id) throw payrollStoreIntegrity();
       // FR-002: invalidation is a new fact; the approval row is never edited.
       await db.payroll_approval_invalidations.create({

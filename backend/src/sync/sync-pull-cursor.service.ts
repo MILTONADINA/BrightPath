@@ -140,9 +140,13 @@ export class SyncPullCursorService {
     if (!encoded || !mac || extra !== undefined) return null;
     if (!constantTimeEqual(mac, this.sign(encoded, PRELOAD_LABEL))) return null;
     try {
-      const p = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+      const parsed: unknown = JSON.parse(
+        Buffer.from(encoded, 'base64url').toString('utf8'),
+      );
+      const p: Partial<Record<keyof SyncPullBinding | 'v' | 'body', unknown>> =
+        typeof parsed === 'object' && parsed !== null ? parsed : {};
       const bound =
-        p?.v === 1 &&
+        p.v === 1 &&
         p.principal === expected.principal &&
         p.tenant === expected.tenant &&
         p.school === expected.school &&

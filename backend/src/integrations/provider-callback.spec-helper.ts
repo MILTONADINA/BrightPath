@@ -107,7 +107,7 @@ export function signPayment(
   };
 }
 
-type Row = Record<string, any>;
+type Row = Record<string, unknown>;
 
 /**
  * Minimal in-memory double for the feature-55 tables with transaction
@@ -132,17 +132,17 @@ export class CallbackTablesDouble {
           : row[k] === v,
       );
     return {
-      findFirst: ({ where }: Row) =>
+      findFirst: ({ where }: { where?: Row }) =>
         Promise.resolve(rows().find((r) => match(r, where)) ?? null),
-      findMany: ({ where, take }: Row) =>
+      findMany: ({ where, take }: { where?: Row; take?: number }) =>
         Promise.resolve(
           rows()
             .filter((r) => match(r, where))
             .slice(0, take ?? 1000),
         ),
-      count: ({ where }: Row) =>
+      count: ({ where }: { where?: Row }) =>
         Promise.resolve(rows().filter((r) => match(r, where)).length),
-      create: ({ data }: Row) => {
+      create: ({ data }: { data: Row }) => {
         const row = {
           id: `id-${++this.seq}`,
           version: 1,
@@ -153,7 +153,7 @@ export class CallbackTablesDouble {
         set([...rows(), row]);
         return Promise.resolve(row);
       },
-      updateMany: ({ where, data }: Row) => {
+      updateMany: ({ where, data }: { where?: Row; data: Row }) => {
         let count = 0;
         set(
           rows().map((r) => {
@@ -163,7 +163,7 @@ export class CallbackTablesDouble {
             for (const [k, v] of Object.entries(data)) {
               next[k] =
                 v && typeof v === 'object' && 'increment' in (v as Row)
-                  ? (r[k] ?? 0) + (v as Row).increment
+                  ? ((r[k] ?? 0) as number) + ((v as Row).increment as number)
                   : v;
             }
             return next;
@@ -174,7 +174,7 @@ export class CallbackTablesDouble {
     };
   }
 
-  client(): any {
+  client() {
     const tx = {
       provider_callback_receipts: this.table(
         () => this.receipts,
@@ -196,7 +196,16 @@ export class CallbackTablesDouble {
     return {
       ...tx,
       provider_operation_contracts: {
-        findUnique: ({ where }: Row) =>
+        findUnique: ({
+          where,
+        }: {
+          where: {
+            provider_operation_contract_version: {
+              provider_operation: unknown;
+              contract_version: unknown;
+            };
+          };
+        }) =>
           Promise.resolve(
             this.contracts.find(
               (c) =>
@@ -250,7 +259,7 @@ export function callbackHarness(op: string) {
   });
   const signals = new ProductionSignalService();
   const service = new ProviderCallbackService(
-    db.client(),
+    db.client() as never,
     signals,
     enabledCatalogue(),
     { resolveKeys: () => Promise.resolve([key]) },

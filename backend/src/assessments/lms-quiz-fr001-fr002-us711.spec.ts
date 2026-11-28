@@ -22,7 +22,6 @@ const CLASS = '00000000-0000-4000-8000-000000000021';
 const SUBJECT = '00000000-0000-4000-8000-000000000031';
 const INTENT = '00000000-0000-4000-8000-000000000041';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 function fakePrisma(): any {
   const prisma: any = {
     profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },

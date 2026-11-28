@@ -27,9 +27,9 @@ export const GRANTED_ROLE = 'admin';
 
 /** Capability module with the four transfer grants given and no profile denial. */
 export function grantedCapabilitiesModule() {
-  const actual = jest.requireActual(
-    '../../common/capabilities/record-boundaries.capabilities',
-  );
+  const actual = jest.requireActual<
+    typeof import('../../common/capabilities/record-boundaries.capabilities')
+  >('../../common/capabilities/record-boundaries.capabilities');
   const grants: Record<string, string[]> = {};
   for (const op of Object.values(
     actual.RECORD_BOUNDARY_OPERATIONS as Record<string, string>,

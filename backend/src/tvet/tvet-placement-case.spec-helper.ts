@@ -50,7 +50,7 @@ export function harness(status = 'ongoing') {
       }),
     },
     placement_cases: {
-      create: jest.fn(({ data }) => {
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         const row = {
           id: CASE,
           case_version: 1,
@@ -61,7 +61,7 @@ export function harness(status = 'ongoing') {
         cases.push(row);
         return Promise.resolve(row);
       }),
-      updateMany: jest.fn(({ data }) => {
+      updateMany: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         Object.assign(cases[0], {
           state: data.state,
           case_version: (cases[0].case_version as number) + 1,
@@ -70,7 +70,7 @@ export function harness(status = 'ongoing') {
       }),
     },
     placement_case_routes: {
-      create: jest.fn(({ data }) => {
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         const row = {
           id: `route-${routes.length}`,
           created_at: new Date(),
@@ -97,7 +97,7 @@ export function harness(status = 'ongoing') {
       findFirst: jest.fn(() => Promise.resolve({ outcome_kind: 'incomplete' })),
     },
     placement_cases: {
-      findFirst: jest.fn(({ where }) =>
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
         Promise.resolve(
           cases.find(
             (c) =>
@@ -111,7 +111,7 @@ export function harness(status = 'ongoing') {
       ),
     },
     placement_case_routes: {
-      findFirst: jest.fn(({ where }) =>
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
         Promise.resolve(
           routes.find((r) => r.intent_id === where.intent_id) ?? null,
         ),

@@ -10,7 +10,6 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 jest.mock('./employment-decision-gates.helper', () => ({
   deciderAuthorityCurrent: jest.fn().mockResolvedValue(true),
 }));
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const gates = require('./employment-decision-gates.helper') as {
   deciderAuthorityCurrent: jest.Mock;
 };

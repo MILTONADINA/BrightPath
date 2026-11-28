@@ -50,7 +50,6 @@ const row = (over: Record<string, unknown> = {}) => ({
   intent_digest: academicIntentDigest(dto),
   ...over,
 });
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const m = (p: unknown, model: string): any => (p as any)[model];
 const unique = () =>
   new Prisma.PrismaClientKnownRequestError('dup', {

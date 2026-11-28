@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ErrorCode } from '../../common/errors/error-codes';
 import { WebNativeCredentialsController } from '../web-native-credentials.controller';
 import {

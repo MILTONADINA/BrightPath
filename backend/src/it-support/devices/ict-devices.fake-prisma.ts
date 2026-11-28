@@ -9,7 +9,11 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 
-type Row = Record<string, any>;
+type Row = Record<string, unknown>;
+
+/** Range and sort columns are numbers, strings or dates (dates by instant). */
+const sortKey = (value: unknown) =>
+  (value instanceof Date ? value.getTime() : value) as number | string;
 
 function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
@@ -18,7 +22,7 @@ function matches(row: Row, where: Row = {}): boolean {
     if (cond !== null && typeof cond === 'object' && !(cond instanceof Date)) {
       if ('in' in cond) return (cond.in as unknown[]).includes(row[key]);
       if ('notIn' in cond) return !(cond.notIn as unknown[]).includes(row[key]);
-      if ('gt' in cond) return row[key] > cond.gt;
+      if ('gt' in cond) return sortKey(row[key]) > sortKey(cond.gt);
       return false;
     }
     return row[key] === cond;
@@ -71,8 +75,8 @@ function table(rows: Row[], uniques: string[][], defaults: () => Row) {
       out = [...out].sort((a, b) => {
         for (const o of order) {
           const [k, dir] = Object.entries(o)[0] as [string, 'asc' | 'desc'];
-          const av = a[k] instanceof Date ? a[k].getTime() : a[k];
-          const bv = b[k] instanceof Date ? b[k].getTime() : b[k];
+          const av = sortKey(a[k]);
+          const bv = sortKey(b[k]);
           if (av < bv) return dir === 'asc' ? -1 : 1;
           if (av > bv) return dir === 'asc' ? 1 : -1;
         }
@@ -116,7 +120,19 @@ export function createFakeIctPrisma() {
     organizations: [] as Row[],
     user_roles: [] as Row[],
   };
-  const prisma: Row = {
+  const custodyEvents = table(
+    state.ict_device_custody_events,
+    [
+      ['tenant_id', 'intent_id'],
+      ['device_id', 'sequence_no'],
+    ],
+    () => ({ id: randomUUID(), effective_at: now(), created_at: now() }),
+  );
+  // Custody events are append-only: the double refuses UPDATE like the trigger.
+  custodyEvents.updateMany = () => {
+    return Promise.reject(new Error('ict.device_custody_append_only'));
+  };
+  const models = {
     ict_devices: table(
       state.ict_devices,
       [
@@ -129,23 +145,13 @@ export function createFakeIctPrisma() {
         updated_at: now(),
       }),
     ),
-    ict_device_custody_events: table(
-      state.ict_device_custody_events,
-      [
-        ['tenant_id', 'intent_id'],
-        ['device_id', 'sequence_no'],
-      ],
-      () => ({ id: randomUUID(), effective_at: now(), created_at: now() }),
-    ),
+    ict_device_custody_events: custodyEvents,
     audit_logs: table(state.audit_logs, [], () => ({ id: randomUUID() })),
     organizations: table(state.organizations, [], () => ({ id: randomUUID() })),
     user_roles: table(state.user_roles, [], () => ({ id: randomUUID() })),
   };
-  // Custody events are append-only: the double refuses UPDATE like the trigger.
-  prisma.ict_device_custody_events.updateMany = () => {
-    return Promise.reject(new Error('ict.device_custody_append_only'));
-  };
-  prisma.$transaction = async (fn: (tx: Row) => Promise<unknown>) => {
+  // The transaction client is the same object, $transaction included.
+  const transaction = async (fn: (tx: typeof models) => Promise<unknown>) => {
     const snapshot = Object.fromEntries(
       Object.entries(state).map(([k, rows]) => [
         k,
@@ -153,7 +159,7 @@ export function createFakeIctPrisma() {
       ]),
     );
     try {
-      return await fn(prisma);
+      return await fn(models);
     } catch (error) {
       for (const [k, rows] of Object.entries(snapshot)) {
         state[k as keyof typeof state].splice(0, Infinity, ...rows);
@@ -161,13 +167,19 @@ export function createFakeIctPrisma() {
       throw error;
     }
   };
+  const prisma = Object.assign(models, { $transaction: transaction });
   return { prisma, state };
 }
 
 /** Minimal AuditService double writing through the transaction client it is given. */
 export function createFakeAudit() {
   return {
-    async logAwait(params: Row, opts: { tx?: Row } = {}) {
+    async logAwait(
+      params: Row,
+      opts: {
+        tx?: { audit_logs: { create(args: { data: Row }): Promise<unknown> } };
+      } = {},
+    ) {
       if (!opts.tx) throw new Error('device audit must be transactional');
       await opts.tx.audit_logs.create({
         data: {

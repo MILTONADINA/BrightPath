@@ -249,7 +249,7 @@ function matches(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
-    const value = row[key];
+    const value: unknown = row[key];
     if (cond === null) return value === null || value === undefined;
     if (
       typeof cond === 'object' &&
@@ -258,8 +258,8 @@ function matches(row: Row, where: Row | undefined): boolean {
     ) {
       const c = cond as Row;
       if ('in' in c) return (c.in as unknown[]).some((v) => same(v, value));
-      if ('lt' in c) return value !== undefined && value < c.lt;
-      if ('gt' in c) return value !== undefined && value > c.gt;
+      if ('lt' in c) return value !== undefined && row[key] < c.lt;
+      if ('gt' in c) return value !== undefined && row[key] > c.gt;
       if ('equals' in c) return same(c.equals, value);
     }
     return same(cond, value);
@@ -286,7 +286,7 @@ function cursorMatches(row: Row, cursor: Row): boolean {
 
 function ordered(rows: Row[], orderBy: Row | Row[] | undefined): Row[] {
   if (!orderBy) return rows;
-  const specs = Array.isArray(orderBy) ? orderBy : [orderBy];
+  const specs = ([] as Row[]).concat(orderBy);
   return [...rows].sort((a, b) => {
     for (const spec of specs) {
       for (const [key, dir] of Object.entries(spec)) {

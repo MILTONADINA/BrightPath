@@ -2017,7 +2017,12 @@ fixed; the identity must be absent) and `IDENTITY_LIFECYCLE` (must also be a
 sanctioned allowlist entry). The triage is content-addressed
 (`TRIAGE_SIZE`/`TRIAGE_SHA256`), a `BASELINE` row that stops occurring fails, and
 a `FIX` row that comes back fails — that is what keeps the record from becoming a
-wildcard. The enrollment update
+wildcard. Each row's first `file:line` citation must also name the query it
+justifies (`triageCitationProblems`): the citation must be in the identity's own
+file and the cited line, or one of the three after it, must hold the
+`model.method` call on the AST (a `FIX` row may instead cite the predicate it
+added, inside that now-scoped call; a `TENANCY-003` row must cite its
+declaration), so a citation left behind when code moves fails the gate. The enrollment update
 write keyed by tenant and id is
 proven by `backend/src/grades/grades-enrollments-tenancy.spec.ts`; the
 soft-delete write carries the tenant and live-row predicates and is covered by

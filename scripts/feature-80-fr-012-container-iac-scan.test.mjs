@@ -210,3 +210,11 @@ test('US-80.3 a removed exception register fails the gate', () => {
   const root = fixture({ register: false });
   assertFails(scan(root, trivyReport(root)), 'register .* missing or malformed');
 });
+
+test('FR-012 a BuildKit <Dockerfile>.dockerignore is not a Dockerfile target; the Dockerfile beside it still is', () => {
+  assert.equal(classify('apps/portal/Dockerfile.e2e.dockerignore'), null);
+  assert.equal(classify('Dockerfile.dockerignore'), null);
+  assert.equal(classify('apps/portal/Dockerfile.e2e'), 'dockerfile');
+  assert.equal(classify('scripts/ge-images/python.Dockerfile'), 'dockerfile');
+  assert.equal(classify('Containerfile.prod'), 'dockerfile');
+});

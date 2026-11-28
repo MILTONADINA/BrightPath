@@ -80,6 +80,9 @@ export const CLASSES = ['dockerfile', 'compose', 'workflow'];
 export function classify(file) {
   const base = file.split('/').pop();
   if (/^\.github\/workflows\/[^/]+\.ya?ml$/.test(file)) return 'workflow';
+  // BuildKit's per-Dockerfile ignore file (<Dockerfile>.dockerignore) is a path
+  // list, not a Dockerfile; Trivy has nothing to evaluate in it.
+  if (/\.dockerignore$/i.test(base)) return null;
   if (/^(Dockerfile|Containerfile)(\..+)?$/.test(base) || /\.(dockerfile|containerfile)$/i.test(base)) return 'dockerfile';
   if (/^(docker-)?compose([.-][^/]*)?\.ya?ml$/.test(base)) return 'compose';
   return null;

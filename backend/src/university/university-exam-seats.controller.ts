@@ -25,6 +25,10 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamSeatsService } from './university-exam-seats.service';
 import { ReserveExamSeatDto } from './dto/university-exam-seat.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamSeatListView,
+  UniversityExamSeatReservationView,
+} from './dto/university-exam-schedule-response.dto';
 
 /** FR-010 per-candidate seat reservations for a timetable slot. */
 @ApiTags('University')
@@ -40,7 +44,11 @@ export class UniversityExamSeatsController {
     summary:
       'List exact seat reservations for a slot (max 100) with the allocated-count projection',
   })
-  @ApiResponse({ status: 200, description: 'Seats returned' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityExamSeatListView,
+    description: 'Seats returned',
+  })
   listSeats(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
@@ -53,7 +61,11 @@ export class UniversityExamSeatsController {
   @RequiresExamCapability('EXAM_SEAT_RESERVE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Reserve one exact seat for an approved candidate' })
-  @ApiResponse({ status: 201, description: 'Seat reserved' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamSeatReservationView,
+    description: 'Seat reserved',
+  })
   @ApiResponse({
     status: 409,
     description: 'Seat, candidate or slot conflicts',

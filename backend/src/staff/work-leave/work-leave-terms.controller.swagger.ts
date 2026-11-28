@@ -10,6 +10,7 @@ import type {
   ApiResponseOptions,
 } from '@nestjs/swagger';
 import * as WLRes from './dto/work-leave-route-response.dto';
+import * as WLCmd from './dto/work-leave-command-response.dto';
 
 export const CONTROLLER_UNAUTHORIZED: ApiResponseNoStatusOptions = {
   description: 'Unauthorized',
@@ -28,6 +29,7 @@ export const RECORD_RELATIONSHIP_CONFLICT: ApiResponseNoStatusOptions = {
 };
 export const RECORD_RELATIONSHIP_RESPONSE_201: ApiResponseOptions = {
   status: 201,
+  type: WLCmd.StaffWorkLeaveRelationshipRowDto,
   description: 'Created',
 };
 export const CHANGE_TERMS_OPERATION: ApiOperationOptions = {
@@ -39,6 +41,7 @@ export const CHANGE_TERMS_CONFLICT: ApiResponseNoStatusOptions = {
 };
 export const CHANGE_TERMS_RESPONSE_201: ApiResponseOptions = {
   status: 201,
+  type: WLRes.StaffWorkLeaveTermVersionDto,
   description: 'Created',
 };
 export const LIST_TERMS_OPERATION: ApiOperationOptions = {
@@ -63,6 +66,7 @@ export const DRAFT_SCHEDULE_CONFLICT: ApiResponseNoStatusOptions = {
 };
 export const DRAFT_SCHEDULE_RESPONSE_201: ApiResponseOptions = {
   status: 201,
+  type: WLRes.StaffWorkLeaveScheduleVersionResponseDto,
   description: 'Created',
 };
 export const PUBLISH_SCHEDULE_OPERATION: ApiOperationOptions = {

@@ -37,9 +37,15 @@ import {
   TertiaryRecordDecisionDto,
   TertiarySubmitApplicationDto,
 } from './dto/tertiary-admission.dto';
+import { ApiAdmissionDecisionCreated } from './tertiary-admission-docs.helper';
 import { TertiaryAdmissionDecisionService } from './tertiary-admission-decision.service';
 import { TertiaryAdmissionService } from './tertiary-admission.service';
 import { TertiaryOfferResponseService } from './tertiary-offer-response.service';
+import {
+  TertiaryAdmissionCaseCommandView,
+  TertiaryOfferResponseRecordView,
+  TertiaryReviewerPacketView,
+} from './dto/tertiary-admission-response.dto';
 
 /** Tertiary admission: cases, reviewer packet, decisions, offer responses, equivalency. */
 @ApiTags('Tertiary')
@@ -63,6 +69,7 @@ export class TertiaryAdmissionController {
     summary: 'Record a tertiary application (idempotent by intent_id)',
   })
   @ApiCreatedResponse({
+    type: TertiaryAdmissionCaseCommandView,
     description: 'Application case recorded (or replayed)',
   })
   submit(
@@ -78,7 +85,10 @@ export class TertiaryAdmissionController {
   @ApiOperation({
     summary: 'Reviewer packet: allowlisted evidence fields only',
   })
-  @ApiOkResponse({ description: 'Reviewer packet' })
+  @ApiOkResponse({
+    type: TertiaryReviewerPacketView,
+    description: 'Reviewer packet',
+  })
   packet(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -94,20 +104,7 @@ export class TertiaryAdmissionController {
   @ApiOperation({
     summary: 'Record a conflict-checked, reasoned admission decision',
   })
-  @ApiCreatedResponse({ description: 'Decision recorded (or replayed)' })
-  @ApiResponse({
-    status: 403,
-    description: 'TERTIARY.REVIEWER.CONFLICT_OF_INTEREST',
-  })
-  @ApiResponse({
-    status: 409,
-    description:
-      'TERTIARY.POLICY.MISSING, TERTIARY.POLICY.STALE or TERTIARY.STATE.CONFLICT',
-  })
-  @ApiResponse({
-    status: 422,
-    description: 'TERTIARY.DECISION.SCORE_ONLY or TERTIARY.EVIDENCE.INVALID',
-  })
+  @ApiAdmissionDecisionCreated()
   decide(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -123,7 +120,10 @@ export class TertiaryAdmissionController {
   @ApiOperation({
     summary: 'Respond to an exact offer version (idempotent; 409 when expired)',
   })
-  @ApiCreatedResponse({ description: 'Response recorded (or replayed)' })
+  @ApiCreatedResponse({
+    type: TertiaryOfferResponseRecordView,
+    description: 'Response recorded (or replayed)',
+  })
   @ApiResponse({
     status: 409,
     description: 'TERTIARY.OFFER.EXPIRED or TERTIARY.STATE.CONFLICT',

@@ -25,6 +25,10 @@ import {
   CreateProgressRuleDto,
 } from './dto/university-research-progress.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  UniversityResearchProgressRecordView,
+  UniversityResearchProgressRuleView,
+} from './dto/university-research-schedule-response.dto';
 
 const PROGRAMME_ROLES = [
   UserRole.ADMIN,
@@ -61,7 +65,11 @@ export class UniversityResearchProgressController {
     summary:
       'Approve a programme progress rule (frequency and minimum audience)',
   })
-  @ApiResponse({ status: 201, description: 'Progress rule version recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchProgressRuleView,
+    description: 'Progress rule version recorded',
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 404, description: 'Programme not found' })
   @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
@@ -81,6 +89,7 @@ export class UniversityResearchProgressController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: UniversityResearchProgressRecordView,
     description: 'Check-in recorded with next due date',
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })

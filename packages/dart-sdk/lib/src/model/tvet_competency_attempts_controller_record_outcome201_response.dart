@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/staff_work_leave_schedule_version_response_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_component_outcome_view.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'work_leave_terms_controller_publish_schedule200_response.g.dart';
+part 'tvet_competency_attempts_controller_record_outcome201_response.g.dart';
 
-/// WorkLeaveTermsControllerPublishSchedule200Response
+/// TvetCompetencyAttemptsControllerRecordOutcome201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'work_leave_terms_controller_publish_schedule200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class WorkLeaveTermsControllerPublishSchedule200Response
+abstract class TvetCompetencyAttemptsControllerRecordOutcome201Response
     implements
         Built<
-          WorkLeaveTermsControllerPublishSchedule200Response,
-          WorkLeaveTermsControllerPublishSchedule200ResponseBuilder
+          TvetCompetencyAttemptsControllerRecordOutcome201Response,
+          TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  StaffWorkLeaveScheduleVersionResponseDto get data;
+  TvetCompetencyComponentOutcomeView get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,40 +36,43 @@ abstract class WorkLeaveTermsControllerPublishSchedule200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  WorkLeaveTermsControllerPublishSchedule200Response._();
+  TvetCompetencyAttemptsControllerRecordOutcome201Response._();
 
-  factory WorkLeaveTermsControllerPublishSchedule200Response([
-    void updates(WorkLeaveTermsControllerPublishSchedule200ResponseBuilder b),
-  ]) = _$WorkLeaveTermsControllerPublishSchedule200Response;
+  factory TvetCompetencyAttemptsControllerRecordOutcome201Response([
+    void updates(
+      TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder b,
+    ),
+  ]) = _$TvetCompetencyAttemptsControllerRecordOutcome201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveTermsControllerPublishSchedule200ResponseBuilder b,
+    TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<WorkLeaveTermsControllerPublishSchedule200Response>
+  static Serializer<TvetCompetencyAttemptsControllerRecordOutcome201Response>
   get serializer =>
-      _$WorkLeaveTermsControllerPublishSchedule200ResponseSerializer();
+      _$TvetCompetencyAttemptsControllerRecordOutcome201ResponseSerializer();
 }
 
-class _$WorkLeaveTermsControllerPublishSchedule200ResponseSerializer
+class _$TvetCompetencyAttemptsControllerRecordOutcome201ResponseSerializer
     implements
         PrimitiveSerializer<
-          WorkLeaveTermsControllerPublishSchedule200Response
+          TvetCompetencyAttemptsControllerRecordOutcome201Response
         > {
   @override
   final Iterable<Type> types = const [
-    WorkLeaveTermsControllerPublishSchedule200Response,
-    _$WorkLeaveTermsControllerPublishSchedule200Response,
+    TvetCompetencyAttemptsControllerRecordOutcome201Response,
+    _$TvetCompetencyAttemptsControllerRecordOutcome201Response,
   ];
 
   @override
-  final String wireName = r'WorkLeaveTermsControllerPublishSchedule200Response';
+  final String wireName =
+      r'TvetCompetencyAttemptsControllerRecordOutcome201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    WorkLeaveTermsControllerPublishSchedule200Response object, {
+    TvetCompetencyAttemptsControllerRecordOutcome201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -80,7 +83,7 @@ class _$WorkLeaveTermsControllerPublishSchedule200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(StaffWorkLeaveScheduleVersionResponseDto),
+      specifiedType: const FullType(TvetCompetencyComponentOutcomeView),
     );
     if (object.message != null) {
       yield r'message';
@@ -101,7 +104,7 @@ class _$WorkLeaveTermsControllerPublishSchedule200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    WorkLeaveTermsControllerPublishSchedule200Response object, {
+    TvetCompetencyAttemptsControllerRecordOutcome201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -116,7 +119,8 @@ class _$WorkLeaveTermsControllerPublishSchedule200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required WorkLeaveTermsControllerPublishSchedule200ResponseBuilder result,
+    required TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder
+    result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -133,10 +137,8 @@ class _$WorkLeaveTermsControllerPublishSchedule200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffWorkLeaveScheduleVersionResponseDto,
-            ),
-          ) as StaffWorkLeaveScheduleVersionResponseDto;
+            specifiedType: const FullType(TvetCompetencyComponentOutcomeView),
+          ) as TvetCompetencyComponentOutcomeView;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -162,12 +164,13 @@ class _$WorkLeaveTermsControllerPublishSchedule200ResponseSerializer
   }
 
   @override
-  WorkLeaveTermsControllerPublishSchedule200Response deserialize(
+  TvetCompetencyAttemptsControllerRecordOutcome201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = WorkLeaveTermsControllerPublishSchedule200ResponseBuilder();
+    final result =
+        TvetCompetencyAttemptsControllerRecordOutcome201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

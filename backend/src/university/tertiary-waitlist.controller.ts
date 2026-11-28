@@ -24,6 +24,10 @@ import {
 import { UniversityWaitlistJoinService } from './university-waitlist-join.service';
 import { UniversityWaitlistOfferService } from './university-waitlist-offer.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  UniversityTertiaryWaitlistJoinView,
+  UniversityTertiaryWaitlistOfferView,
+} from './dto/university-tertiary-registration-response.dto';
 
 /** Route access only; the TERTIARY_WAITLIST_MANAGE capability is the authority. */
 const WAITLIST_ROUTE_ROLES = [
@@ -55,7 +59,11 @@ export class UniversityTertiaryWaitlistController {
     summary:
       'Place a learner at an explicit rank on an offering waitlist (FR-015)',
   })
-  @ApiResponse({ status: 200, description: 'Placed or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryWaitlistJoinView,
+    description: 'Placed or replayed',
+  })
   @ApiResponse({
     status: 403,
     description: 'Capability or school scope refused',
@@ -81,6 +89,7 @@ export class UniversityTertiaryWaitlistController {
   })
   @ApiResponse({
     status: 200,
+    type: UniversityTertiaryWaitlistOfferView,
     description: 'Offer created, replayed or none eligible',
   })
   @ApiResponse({

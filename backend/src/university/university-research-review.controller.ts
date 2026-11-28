@@ -26,6 +26,10 @@ import {
   ResearchReviewFeedbackQueryDto,
 } from './dto/university-research-review.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  UniversityResearchReviewFeedbackView,
+  UniversityResearchReviewView,
+} from './dto/university-research-examination-response.dto';
 
 export const PANEL_ROLES = [
   UserRole.ADMIN,
@@ -56,7 +60,11 @@ export class UniversityResearchReviewController {
       'Record a panel decision (approve, require revision, reject or refer) on an examined proposal version',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Panel decision recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchReviewView,
+    description: 'Panel decision recorded',
+  })
   @ApiResponse({
     status: 400,
     description: 'Validation failed or reason required',
@@ -88,7 +96,11 @@ export class UniversityResearchReviewController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'reviewId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Reasons for the named audience' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityResearchReviewFeedbackView,
+    description: 'Reasons for the named audience',
+  })
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   @ApiResponse({
     status: 404,

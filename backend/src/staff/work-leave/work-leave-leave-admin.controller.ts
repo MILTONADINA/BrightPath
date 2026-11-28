@@ -38,6 +38,7 @@ import {
   WorkLeavePublishLeavePolicyDto,
   WorkLeaveReconcileEmergencyDto,
 } from './dto/work-leave-leave.dto';
+import * as WLCmd from './dto/work-leave-command-response.dto';
 
 /**
  * Leave policy versions and the manual emergency procedure. The ledger
@@ -60,7 +61,10 @@ export class WorkLeaveLeaveAdminController {
     summary:
       'Publish the school-signed leave policy version (no code defaults)',
   })
-  @ApiCreatedResponse({ description: 'The published policy version' })
+  @ApiCreatedResponse({
+    type: WLCmd.StaffWorkLeavePolicyVersionRowDto,
+    description: 'The published policy version',
+  })
   publishPolicy(
     @Body() body: WorkLeavePublishLeavePolicyDto,
     @Req() req: Request,
@@ -73,7 +77,10 @@ export class WorkLeaveLeaveAdminController {
   @ApiOperation({
     summary: 'Append an accrual ledger entry bounded by the effective policy',
   })
-  @ApiCreatedResponse({ description: 'The appended ACCRUAL ledger entry' })
+  @ApiCreatedResponse({
+    type: WLCmd.StaffWorkLeaveLedgerEntryRowDto,
+    description: 'The appended ACCRUAL ledger entry',
+  })
   accrue(@Body() body: WorkLeaveAccrualDto, @Req() req: Request) {
     return recordAccrual(this.ctx.deps, actorOf(req), body);
   }
@@ -84,7 +91,10 @@ export class WorkLeaveLeaveAdminController {
     summary:
       'Record manual emergency leave (minimum identity) during an outage',
   })
-  @ApiCreatedResponse({ description: 'The emergency record' })
+  @ApiCreatedResponse({
+    type: WLCmd.StaffWorkLeaveEmergencyRecordRowDto,
+    description: 'The emergency record',
+  })
   recordEmergency(
     @Body() body: WorkLeaveEmergencyRecordDto,
     @Req() req: Request,
@@ -97,7 +107,10 @@ export class WorkLeaveLeaveAdminController {
   @ApiOperation({
     summary: 'Reconcile an emergency record to its leave request exactly once',
   })
-  @ApiOkResponse({ description: 'The reconciled emergency record' })
+  @ApiOkResponse({
+    type: WLCmd.StaffWorkLeaveEmergencyRecordRowDto,
+    description: 'The reconciled emergency record',
+  })
   reconcile(
     @Param('id', ParseUUIDPipe) recordId: string,
     @Body() body: WorkLeaveReconcileEmergencyDto,

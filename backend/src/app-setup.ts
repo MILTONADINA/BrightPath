@@ -172,6 +172,13 @@ export function configureApp(
     '/api/v1/payments/providers',
     express.raw({ type: () => true, limit: '64kb' }),
   );
+  // Feature 09 FR-013 / feature 55 FR-002: the communication status callback is
+  // verified over its exact raw bytes before anything parses them, so a
+  // malformed body never meets the JSON parser ahead of the signature check.
+  app.use(
+    '/api/v1/internal/communication/provider-callback',
+    express.raw({ type: () => true, limit: '64kb' }),
+  );
   // Feature 72 FR-003: the video provider webhook must see the exact signed
   // bytes, so its path gets a capped raw parser before the global JSON parser.
   app.use(

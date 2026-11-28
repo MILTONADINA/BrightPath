@@ -29,18 +29,27 @@ export interface VerifiedProviderStatus {
   occurredAt: Date;
 }
 
+/**
+ * What a verifier sees first: the exact raw bytes and the headers, nothing parsed
+ * (features/feature-55 API Requirements: "the raw callback body, which is verified
+ * before parsing").
+ */
 export interface ProviderCallbackInput {
   rawBody: Buffer;
   headers: Readonly<Record<string, string | string[] | undefined>>;
-  body: CommProviderCallbackBodyDto;
 }
 
 export interface CommProviderStatusVerifier {
   readonly provider: string;
   /** True only when this provider sends authenticated delivery reports. */
   readonly supportsDeliveryReports: boolean;
-  /** The verified status, or null when the signature or account provenance fails. */
-  verify(input: ProviderCallbackInput): Promise<VerifiedProviderStatus | null>;
+  /** True only when the signature over the exact raw bytes verifies. Never parses. */
+  verifySignature(input: ProviderCallbackInput): Promise<boolean>;
+  /**
+   * Account provenance and mapping of a body parsed and validated only AFTER
+   * verifySignature returned true; null when the account is not this verifier's.
+   */
+  attribute(body: CommProviderCallbackBodyDto): VerifiedProviderStatus | null;
 }
 
 export interface CommProviderStatusVerifierRegistry {
@@ -90,29 +99,31 @@ export class SandboxHmacStatusVerifier implements CommProviderStatusVerifier {
     if (secret.length < 32) throw new Error('sandbox secret too short');
   }
 
-  verify(input: ProviderCallbackInput): Promise<VerifiedProviderStatus | null> {
+  verifySignature(input: ProviderCallbackInput): Promise<boolean> {
     const signature = header(input.headers, SANDBOX_SIGNATURE_HEADER);
     if (!signature || !/^[0-9a-f]{64}$/.test(signature)) {
-      return Promise.resolve(null);
+      return Promise.resolve(false);
     }
     const expected = createHmac('sha256', this.secret)
       .update(input.rawBody)
       .digest();
     const given = Buffer.from(signature, 'hex');
-    if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
-      return Promise.resolve(null);
-    }
-    if (input.body.account_ref !== this.accountRef)
-      return Promise.resolve(null);
-    return Promise.resolve({
+    return Promise.resolve(
+      given.length === expected.length && timingSafeEqual(given, expected),
+    );
+  }
+
+  attribute(body: CommProviderCallbackBodyDto): VerifiedProviderStatus | null {
+    if (body.account_ref !== this.accountRef) return null;
+    return {
       provider: this.provider,
       accountRef: this.accountRef,
-      eventRef: input.body.event_ref,
-      providerReference: input.body.provider_reference ?? null,
-      clientReference: input.body.client_reference ?? null,
-      status: input.body.status,
-      cost: input.body.cost ?? null,
-      occurredAt: new Date(input.body.occurred_at),
-    });
+      eventRef: body.event_ref,
+      providerReference: body.provider_reference ?? null,
+      clientReference: body.client_reference ?? null,
+      status: body.status,
+      cost: body.cost ?? null,
+      occurredAt: new Date(body.occurred_at),
+    };
   }
 }

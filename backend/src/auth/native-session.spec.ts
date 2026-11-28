@@ -94,6 +94,13 @@ const digest = (capability: string) =>
 
 /** Rebuild the SQL with the positional placeholders Prisma would send. */
 const statementOf = (
+  strings: TemplateStringsArray | { text: string; values: unknown[] },
+  values: unknown[],
+): Statement =>
+  'text' in strings
+    ? { sql: strings.text, values: strings.values }
+    : templateStatement(strings, values);
+const templateStatement = (
   strings: TemplateStringsArray,
   values: unknown[],
 ): Statement => ({
@@ -115,11 +122,15 @@ class FakeSessionStore {
   readonly profiles: ProfileRow[] = [];
   readonly sessions: SessionRow[] = [];
   readonly revocations: RevocationRow[] = [];
+  /** ADR-012 F18 custody rows, in write order (event, outcome, actor, ids). */
+  readonly custody: unknown[][] = [];
   readonly statements: Statement[] = [];
 
   private readonly tx = {
-    $executeRaw: async (strings: TemplateStringsArray, ...values: unknown[]) =>
-      this.execute(statementOf(strings, values)),
+    $executeRaw: async (
+      strings: TemplateStringsArray | { text: string; values: unknown[] },
+      ...values: unknown[]
+    ) => this.execute(statementOf(strings, values)),
     $queryRaw: async (strings: TemplateStringsArray, ...values: unknown[]) =>
       this.query(statementOf(strings, values)),
   };
@@ -156,6 +167,10 @@ class FakeSessionStore {
   private async execute({ sql, values }: Statement): Promise<number> {
     this.statements.push({ sql, values });
     if (sql.includes('pg_advisory_xact_lock')) return 0;
+    if (sql.includes('INSERT INTO public.native_session_custody_events')) {
+      this.custody.push(values);
+      return 1;
+    }
     if (sql.includes('UPDATE public.user_sessions SET is_active = false')) {
       const [sessionId, wantedUser, wantedTenant, providerToken] =
         values as string[];

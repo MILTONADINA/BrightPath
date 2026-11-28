@@ -12,12 +12,14 @@ import {
   issueNativeCaptureLease,
   nativeLeaseSchool,
 } from './native-capture-lease.helper';
+import * as custody from './native-custody-audit.helper';
 
 type Scope = {
   userId: string;
   tenantId: string | null;
   providerSessionId: string;
 };
+type Seen = { id: string | null };
 type Row = {
   session_id: string;
   consumed_at: Date | null;
@@ -53,6 +55,18 @@ export class NativeSessionService {
   ) {}
 
   async bind(scope: Scope, expiresAt: Date, generation?: string) {
+    const seen: Seen = { id: null }; // F18: a refusal names only a same-scope row
+    const work = () => this.bindOnce(scope, expiresAt, seen, generation);
+    const refused = () => custody.bindRefused(scope, seen.id);
+    return custody.withNativeCustodyRefusal(this.db, work, refused);
+  }
+
+  private bindOnce(
+    scope: Scope,
+    expiresAt: Date,
+    seen: Seen,
+    generation?: string,
+  ) {
     const capability = issueNativeCapability(scope);
     return this.db.$transaction(async (tx) => {
       await this.lock(tx, scope);
@@ -62,6 +76,7 @@ export class NativeSessionService {
         SELECT id, is_active, ended_at FROM public.user_sessions
         WHERE user_id = ${scope.userId}::uuid AND session_token = ${scope.providerSessionId}
           AND tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid FOR UPDATE`;
+      seen.id = rows[0]?.id ?? null;
       if (rows[0] && (!rows[0].is_active || rows[0].ended_at))
         throw nativeDenied();
       let sessionId: string | undefined = rows[0]?.id;
@@ -85,6 +100,7 @@ export class NativeSessionService {
           AND native_session_revocations.user_id = ${scope.userId}::uuid
           AND native_session_revocations.provider_session_id = ${scope.providerSessionId}
           AND native_session_revocations.consumed_at IS NULL`;
+      await custody.recordBind(tx, scope, sessionId);
       // Issued only after the session passed the terminal-session check above.
       const captureLease = issueNativeCaptureLease({
         scope,
@@ -98,19 +114,29 @@ export class NativeSessionService {
   }
 
   async logout(scope: Scope, sessionId: string, accessToken: string) {
-    await this.db.$transaction(async (tx) => {
-      await this.lock(tx, scope);
-      await this.cutoff(tx, scope, sessionId);
-    });
+    const refused = () => custody.logoutRefused(scope, sessionId);
+    const cut = () =>
+      this.db.$transaction(async (tx) => {
+        await this.lock(tx, scope);
+        await this.cutoff(tx, scope, sessionId);
+        await custody.recordLogout(tx, scope, sessionId);
+      });
+    await custody.withNativeCustodyRefusal(this.db, cut, refused);
     // Cutoff commits BEFORE provider I/O. A timeout must not resurrect API access.
-    await this.online.revoke(accessToken);
-    await this.db.$transaction(
-      (tx) => tx.$executeRaw`
+    try {
+      await this.online.revoke(accessToken);
+    } catch (error) {
+      await custody.recordProviderFailure(this.db, error, scope, sessionId);
+      throw error;
+    }
+    await this.db.$transaction(async (tx) => {
+      await tx.$executeRaw`
       UPDATE public.native_session_revocations SET provider_pending = false
       WHERE session_id = ${sessionId}::uuid AND user_id = ${scope.userId}::uuid
         AND tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid
-        AND provider_session_id = ${scope.providerSessionId}`,
-    );
+        AND provider_session_id = ${scope.providerSessionId}`;
+      await custody.recordProviderRevoked(tx, scope, sessionId);
+    });
     return ack(false);
   }
 
@@ -131,16 +157,19 @@ export class NativeSessionService {
           AND capability_hash = ${digest(capability)} FOR UPDATE`;
         const row = rows[0];
         if (!row) throw nativeDenied();
-        // Terminal acknowledgement only: replay never writes or calls the provider.
+        // The whole capability matched, so its scope is verified (ADR-012 F18).
+        await custody.recordPresented(tx, scope, sessionId, !!row.consumed_at);
+        // Terminal acknowledgement only: replay changes no state, calls no provider.
         if (row.consumed_at) return ack(row.provider_pending);
         await this.cutoff(tx, scope, sessionId);
         await this.deferred.revoke({ ...scope, sessionId });
         return ack(true);
       });
     } catch (error) {
-      if (error instanceof UnauthorizedException)
-        throw nativeRevocationRefused();
-      throw error;
+      if (!(error instanceof UnauthorizedException)) throw error;
+      // Never echoes the capability: the presented session id is the only key.
+      await custody.recordPresenterRefused(this.db, sessionId);
+      throw nativeRevocationRefused();
     }
   }
 

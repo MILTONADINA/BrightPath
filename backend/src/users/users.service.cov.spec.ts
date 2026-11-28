@@ -52,6 +52,16 @@ describe('UsersService password flags', () => {
       prisma,
       'user-1',
       expect.any(Function),
+      undefined,
+    );
+    // Feature 05 decision 5: the caller's own session is passed to the fence.
+    const kept = { sessionToken: 'jwt-sess-1', bffSessionId: null };
+    await service.updateForcedPassword('user-1', 'new-secret', kept);
+    expect(changePasswordBehindFence).toHaveBeenLastCalledWith(
+      prisma,
+      'user-1',
+      expect.any(Function),
+      kept,
     );
 
     await service.clearMustChangePassword('user-1');

@@ -260,27 +260,26 @@ describe('UsersController', () => {
       expect(mockSecurity.terminateAllSessions).not.toHaveBeenCalled();
     });
 
-    it('should validate password and terminate other sessions', async () => {
-      const mockSecurity = (controller as any).securityService;
+    it('should validate password and end every other session in the fence, keeping the caller', async () => {
+      const mockSecurity = jest.mocked(controller['securityService']);
       const result = await controller.markPasswordChanged(
         { ...mockUser, sessionId: 'current-jwt-session' },
         { newPassword: 'StrongP@ss1!' },
       );
-      expect(
-        mockSecurity.executeTerminateAllOtherSessionsByToken,
-      ).toHaveBeenCalledWith('user-1', 'current-jwt-session');
+      // Feature 05 decision 5: the fence itself keeps the caller's session
+      // (bearer cutoff, tracked rows, BFF and provider sessions alike); no
+      // second, after-the-fact termination runs.
       expect(mockUsersService.updateForcedPassword).toHaveBeenCalledWith(
         'user-1',
         'StrongP@ss1!',
-      );
-      expect(mockUsersService.clearMustChangePassword).toHaveBeenCalledWith(
-        'user-1',
+        { sessionToken: 'current-jwt-session', bffSessionId: null },
       );
       expect(
-        mockUsersService.updateForcedPassword.mock.invocationCallOrder[0],
-      ).toBeLessThan(
-        mockSecurity.executeTerminateAllOtherSessionsByToken.mock
-          .invocationCallOrder[0],
+        mockSecurity.executeTerminateAllOtherSessionsByToken,
+      ).not.toHaveBeenCalled();
+      expect(mockSecurity.terminateAllSessions).not.toHaveBeenCalled();
+      expect(mockUsersService.clearMustChangePassword).toHaveBeenCalledWith(
+        'user-1',
       );
       expect(result).toEqual({ success: true });
     });
@@ -321,23 +320,19 @@ describe('UsersController', () => {
     // (id: { not: <a token> } excludes nothing), signing the user out on every
     // password change. The portal's only call sends no body, so that was the
     // path every real user took.
-    it('uses the TOKEN-keyed filter for the JWT claim, never the id-keyed one', async () => {
-      const mockSecurity = (controller as any).securityService;
+    it('keeps the session named by the JWT session_id claim, never a row id', async () => {
       await controller.markPasswordChanged(
         { ...mockUser, sessionId: 'jwt-sess-9' },
         { newPassword: 'StrongP@ss1!' },
       );
-      expect(
-        mockSecurity.executeTerminateAllOtherSessionsByToken,
-      ).toHaveBeenCalledWith('user-1', 'jwt-sess-9');
-      expect(
-        mockSecurity.executeTerminateAllOtherSessions,
-      ).not.toHaveBeenCalled();
-      expect(mockSecurity.terminateAllSessions).not.toHaveBeenCalled();
+      expect(mockUsersService.updateForcedPassword).toHaveBeenCalledWith(
+        'user-1',
+        'StrongP@ss1!',
+        { sessionToken: 'jwt-sess-9', bffSessionId: null },
+      );
     });
 
     it('cannot preserve a caller-selected same-user session row', async () => {
-      const mockSecurity = (controller as any).securityService;
       await controller.markPasswordChanged(
         { ...mockUser, sessionId: 'jwt-sess-9' },
         {
@@ -345,21 +340,25 @@ describe('UsersController', () => {
           currentSessionId: 'row-uuid-1',
         } as any,
       );
-      expect(
-        mockSecurity.executeTerminateAllOtherSessionsByToken,
-      ).toHaveBeenCalledWith('user-1', 'jwt-sess-9');
-      expect(
-        mockSecurity.executeTerminateAllOtherSessions,
-      ).not.toHaveBeenCalled();
+      // The body's row id is ignored: only the verified claim is kept.
+      expect(mockUsersService.updateForcedPassword).toHaveBeenCalledWith(
+        'user-1',
+        'StrongP@ss1!',
+        { sessionToken: 'jwt-sess-9', bffSessionId: null },
+      );
     });
 
-    it('terminates everything only when no session id is available at all', async () => {
-      const mockSecurity = (controller as any).securityService;
+    it('keeps nothing when no session id is available at all', async () => {
       await controller.markPasswordChanged(
         { ...mockUser, sessionId: null },
         { newPassword: 'StrongP@ss1!' },
       );
-      expect(mockSecurity.terminateAllSessions).toHaveBeenCalledWith('user-1');
+      // No proven session: the fence ends every session of the identity.
+      expect(mockUsersService.updateForcedPassword).toHaveBeenCalledWith(
+        'user-1',
+        'StrongP@ss1!',
+        undefined,
+      );
     });
   });
 

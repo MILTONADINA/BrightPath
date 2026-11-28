@@ -11,6 +11,27 @@ import { PROVIDER_TOKEN_CLOCK_TOLERANCE_SECONDS } from './supabase-token-verific
 
 export const ALL_SESSIONS_REVOKED_TOKEN = '__brightpath_revoke_all__';
 
+/**
+ * The session a password change by its own signed-in user keeps (feature 05
+ * decision 5: "users end other sessions by changing the password"). Both
+ * identifiers come from the authenticated request, never from its body.
+ */
+export interface KeptSession {
+  /** The provider `session_id` claim of the caller's verified token. */
+  readonly sessionToken: string;
+  /** The caller's BFF session, when the request came through the BFF. */
+  readonly bffSessionId: string | null;
+}
+
+/**
+ * Marker that one session survives the cutoffs written at the same instant
+ * (ended_at). It starts with the logout-all sentinel, so every device list
+ * that hides the sentinel hides it, and it is never a cutoff token itself.
+ */
+export function keptSessionToken(sessionToken: string): string {
+  return `${ALL_SESSIONS_REVOKED_TOKEN}:kept:${sessionToken}`;
+}
+
 /** Tenant cutoffs need distinct natural keys under the per-session uniqueness invariant. */
 export function allSessionsRevokedToken(tenantId?: string | null): string {
   return tenantId
@@ -203,13 +224,18 @@ export async function isSessionRevoked(
     ALL_SESSIONS_REVOKED_TOKEN,
     ...(tenantId ? [allSessionsRevokedToken(tenantId)] : []),
   ];
+  const keptToken = sessionId ? keptSessionToken(sessionId) : null;
   const rows = await prisma.user_sessions.findMany({
     // prisma-scan-allow-unbounded: one user's exact session token plus logout-all sentinel is bounded.
     where: {
       user_id: userId,
       OR: [
         ...(sessionId ? [{ session_token: sessionId }] : []),
-        { session_token: { in: cutoffTokens } },
+        {
+          session_token: {
+            in: keptToken ? [...cutoffTokens, keptToken] : cutoffTokens,
+          },
+        },
       ],
     },
     select: { session_token: true, is_active: true, ended_at: true },
@@ -227,15 +253,48 @@ export async function isSessionRevoked(
     typeof issuedAtSeconds === 'number' && Number.isFinite(issuedAtSeconds)
       ? issuedAtSeconds * 1000
       : null;
+  // A password change kept this session: it survives exactly the cutoffs
+  // written in that change (same instant), never an earlier or later one.
+  const keptAt = rows
+    .find((row) => keptToken !== null && row.session_token === keptToken)
+    ?.ended_at?.getTime();
   return rows.some((row) => {
     if (!cutoffTokens.includes(row.session_token) || !row.ended_at) {
       return false;
     }
+    if (keptAt !== undefined && keptAt === row.ended_at.getTime()) return false;
     // A token without iat cannot prove it was minted after logout-all.
     return (
       issuedAtMs === null ||
       sessionAuthenticatedAtOrBeforeCutoff(issuedAtMs, row.ended_at.getTime())
     );
+  });
+}
+
+/** Upsert one inactive marker row at `now` under its per-key lock. */
+async function writeTerminalMarker(
+  tx: SessionStore,
+  userId: string,
+  token: string,
+  tenantId: string | null,
+  now: Date,
+): Promise<void> {
+  await lockSessionKey(tx, userId, token);
+  const refreshed = await tx.user_sessions.updateMany({
+    where: { user_id: userId, session_token: token },
+    data: { expires_at: now, is_active: false, ended_at: now, updated_at: now },
+  });
+  if (refreshed.count > 0) return;
+  await tx.user_sessions.create({
+    data: {
+      user_id: userId,
+      tenant_id: tenantId,
+      session_token: token,
+      expires_at: now,
+      is_active: false,
+      ended_at: now,
+      updated_at: now,
+    },
   });
 }
 
@@ -256,16 +315,21 @@ export async function revokeAllUserSessions(
     transactionClient?: boolean;
     /** ADR-012 F18: who ended the sessions, for each native-bound one. */
     custodyActor: NativeSessionEndActor;
+    /** Password change by the signed-in user: that one session survives. */
+    keep?: KeptSession | null;
   },
 ): Promise<{ count: number }> {
   const now = options.now ?? new Date();
   const cutoffToken = allSessionsRevokedToken(options.tenantId);
+  const keep = options.keep ?? null;
   const write = async (tx: SessionStore) => {
     const result = await tx.user_sessions.updateMany({
       where: {
         user_id: userId,
         ...(options.tenantId ? { tenant_id: options.tenantId } : {}),
-        session_token: { not: ALL_SESSIONS_REVOKED_TOKEN },
+        session_token: keep
+          ? { notIn: [ALL_SESSIONS_REVOKED_TOKEN, keep.sessionToken] }
+          : { not: ALL_SESSIONS_REVOKED_TOKEN },
         is_active: true,
       },
       data: { is_active: false, ended_at: now, updated_at: now },
@@ -276,32 +340,24 @@ export async function revokeAllUserSessions(
       endedAt: now,
       actor: options.custodyActor,
     });
-    await lockSessionKey(tx, userId, cutoffToken);
-    const refreshed = await tx.user_sessions.updateMany({
-      where: { user_id: userId, session_token: cutoffToken },
-      data: {
-        expires_at: now,
-        is_active: false,
-        ended_at: now,
-        updated_at: now,
-      },
-    });
-    if (refreshed.count === 0) {
-      await tx.user_sessions.create({
-        data: {
-          user_id: userId,
-          tenant_id: options.tenantId ?? null,
-          session_token: cutoffToken,
-          expires_at: now,
-          is_active: false,
-          ended_at: now,
-          updated_at: now,
-        },
-      });
-    }
+    const tenantId = options.tenantId ?? null;
+    await writeTerminalMarker(tx, userId, cutoffToken, tenantId, now);
+    if (keep)
+      await writeTerminalMarker(
+        tx,
+        userId,
+        keptSessionToken(keep.sessionToken),
+        null,
+        now,
+      );
     // Feature 42 FR-015/016/017: the portal BFF sessions of the same scope
     // are revoked in this transaction; a BFF failure rolls everything back.
-    await revokeBffSessionsForScope(tx, userId, options.tenantId);
+    await revokeBffSessionsForScope(
+      tx,
+      userId,
+      options.tenantId,
+      keep?.bffSessionId ?? null,
+    );
     return result;
   };
 

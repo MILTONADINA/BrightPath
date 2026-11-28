@@ -43,6 +43,8 @@ const logger = new Logger('ProviderRevokeOwed');
 
 const keyPrefix = (userId: string) => `${JOB_NAME}:${userId}:`;
 
+export type { KeptSession } from './session-tracking.helper';
+
 type Tx = Pick<Prisma.TransactionClient, 'job_queue' | '$queryRaw'>;
 
 /**
@@ -168,15 +170,16 @@ export async function settleOwedProviderRevokes(
 
 /**
  * The immediate provider revoke after a fence: end the identity's provider
- * sessions, then settle what the fence recorded. A
+ * sessions (the kept one excepted), then settle what the fence recorded. A
  * failure is reported to the caller, who signals it; the owed job stays
  * pending for the drain and the cutoff keeps refusing older sessions.
  */
 export async function endProviderSessionsAndSettle(
   prisma: Pick<PrismaService, 'job_queue' | '$executeRaw'>,
   userId: string,
+  keepSessionId: string | null = null,
 ): Promise<void> {
-  await endAllProviderSessions(prisma, userId);
+  await endAllProviderSessions(prisma, userId, keepSessionId);
   try {
     await settleOwedProviderRevokes(prisma, userId);
   } catch {

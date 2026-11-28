@@ -124,6 +124,65 @@ describe('FR-016 password change is fenced like recovery', () => {
     expect(w.write).toHaveBeenCalledTimes(1);
   });
 
+  it('F05 decision 5: a change by the signed-in user keeps the session that made it', async () => {
+    const w = world();
+    const KEEP = '22222222-2222-4222-8222-222222222222';
+    const BFF = '33333333-3333-4333-8333-333333333333';
+    await changePasswordBehindFence(w.prisma as never, USER, w.write, {
+      sessionToken: KEEP,
+      bffSessionId: BFF,
+    });
+    expect(w.tx.user_sessions.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          session_token: { notIn: [ALL_SESSIONS_REVOKED_TOKEN, KEEP] },
+        }),
+      }),
+    );
+    expect(w.tx.job_queue.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          payload: expect.objectContaining({ keepSessionId: KEEP }),
+        }),
+      }),
+    );
+    expect(w.provider.$executeRaw).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sql: expect.stringContaining('AND id <>'),
+        values: [USER, KEEP],
+      }),
+    );
+  });
+
+  it.each([
+    [{ sessionToken: 'not-a-uuid', bffSessionId: null }],
+    [{ sessionToken: '', bffSessionId: null }],
+  ])(
+    'F05 decision 5: an unproven caller session %p keeps nothing',
+    async (keep) => {
+      const w = world();
+      await changePasswordBehindFence(w.prisma as never, USER, w.write, keep);
+      expect(w.provider.$executeRaw).toHaveBeenCalledWith(
+        expect.objectContaining({ values: [USER] }),
+      );
+    },
+  );
+
+  it('F05 decision 5: a malformed BFF session id keeps only the provider session', async () => {
+    const w = world();
+    const KEEP = '22222222-2222-4222-8222-222222222222';
+    await changePasswordBehindFence(w.prisma as never, USER, w.write, {
+      sessionToken: KEEP,
+      bffSessionId: 'nope',
+    });
+    // Without a proven BFF session the epoch bump ends every BFF session.
+    expect(
+      w.tx.$queryRaw.mock.calls.some((c) =>
+        (c[0] as Prisma.Sql).sql.includes('bff_revoke_all'),
+      ),
+    ).toBe(true);
+  });
+
   it('FR-016 password change requires a user', async () => {
     const w = world();
     await expect(

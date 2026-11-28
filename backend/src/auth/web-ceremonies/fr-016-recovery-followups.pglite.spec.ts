@@ -36,6 +36,11 @@ const CASES = [
   'F2 the drain retry is bounded by the fence: a session opened after the recovery survives it',
   'F2 a successful provider revoke settles the owed record at once',
   'F2 without the queue migration the fence still commits and the cutoff holds',
+  'P a password change by a bearer caller ends every other session and keeps the caller',
+  'P a password change by a BFF caller keeps that BFF session and ends the others',
+  'P without a proven caller session every session ends, the caller included',
+  'P a later recovery ends the session a password change kept',
+  'P an owed revoke from a password change never ends the kept session',
 ];
 
 describe('FR-016 recovery revocation follow-ups (PGlite)', () => {

@@ -314,3 +314,87 @@ driven by `fr-016-recovery-followups.pglite.spec.ts`.
     job (new assertion).
   - Recovery unit specs: the replay case also asserts the owed revokes are
     retried and nothing else runs.
+
+### Password change by the signed-in user keeps the session that made it
+
+- Spec, read in full (`features/feature-05-auth-ceremonies.md:646`, decision
+  row 5): "LB-06-F11: scope `BP-SESSION-REVOKE-001` to the current session
+  and all sessions of one named principal; no per-session list in release 1.
+  | No session-list operation is specified; users end other sessions by
+  changing the password or recovery." It does not say otherwise, so the CTO
+  decision is implemented. `BLUEPRINT.md:1288` ("Successful password change
+  or recovery atomically applies the approved session rotation/revocation
+  policy across portal and native sessions") defers to that approved policy.
+- The only password change in the backend is the forced change the signed-in
+  user makes (`POST users/me/password-changed`, `rotateForcedPassword`). No
+  backend path lets an administrator write another identity's password, so
+  the "forced change imposed by an administrator ends all of the target's
+  sessions" rule has no call site; `changePasswordBehindFence` without `keep`
+  is that behaviour (all sessions end) and is what any such path must call.
+  Open question: whether the forced change after an administrator-issued
+  temporary password counts as "imposed by an administrator" (then it must
+  end the caller too). Implemented here as a change by the signed-in user.
+- What changed:
+  - `users.controller.ts` passes the caller's session: the verified token's
+    `session_id` claim and, for a BFF request, the BFF session the intake
+    loaded (`bffSessionIdOf`, `bff-session-authenticator.ts`). Never a body
+    field. Without a `session_id`, nothing is kept and every session ends.
+    The after-the-fact `terminateOtherSessionsPreservingCaller` call is gone:
+    the fence now does it.
+  - `changePasswordBehindFence(..., keep)` keeps only well-formed ids
+    (otherwise nothing is kept).
+  - `revokeAllUserSessions(..., { keep })` ends every other tracked row,
+    writes the cutoff and a kept marker
+    (`__brightpath_revoke_all__:kept:<session_id>`) at the same instant.
+    `isSessionRevoked` lets that one session through exactly the cutoffs of
+    that instant. A later cutoff (recovery, logout-all, another change) ends
+    it.
+  - BFF: every other BFF session of the principal is revoked per session
+    (`revokeOtherBffSessionsInTransaction`); the caller's BFF session is
+    kept, so no epoch bump. A login still in flight cannot survive: its
+    provider token is older than the cutoff.
+  - Provider: `endAllProviderSessions(..., keepSessionId)` and the owed
+    revoke both spare only the kept provider session.
+  - Recovery keeps nothing: nobody is signed in during recovery.
+- Tests (PGlite): "P a password change by a bearer caller ends every other
+  session and keeps the caller", "P a password change by a BFF caller keeps
+  that BFF session and ends the others", "P without a proven caller session
+  every session ends, the caller included", "P a later recovery ends the
+  session a password change kept", "P an owed revoke from a password change
+  never ends the kept session". Unit: `f05-password-change-keeps-caller.spec.ts`
+  and new cases in `fr-016-password-change-fenced.spec.ts`.
+- Mutation proofs (restored by copy, `cmp` identical):
+  - The cutoff ignores the kept marker: 4 "P" cases fail with "This session
+    has been signed out. Please sign in again."
+  - The provider delete ignores the kept session: the bearer case fails with
+    "invalid_grant: refresh token not found" and the BFF case fails.
+  - The BFF revocation ignores the kept BFF session: "P a password change by
+    a BFF caller ..." fails with "BFF session is unavailable".
+- Assertions changed because they pinned the old mechanism:
+  - `users.controller.spec.ts`: four cases asserted the separate
+    `executeTerminateAllOtherSessionsByToken` / `terminateAllSessions` calls
+    after the change. They now assert the kept session passed to the fence:
+    the claim only, never a body row id; nothing when there is no claim.
+  - `users.service.cov.spec.ts`: the fence receives `keep`.
+
+### Kept as built, recorded
+
+- Identity-wide revocation on recovery and password change. Sentence:
+  `features/feature-42-web-native-credentials.md:177`: "Revocation scope |
+  Applicable, not blanket all-tenant (BP-CAND-0124): password change revokes
+  the principal's sessions per configured scope; tenant suspension revokes
+  that tenant's sessions; native provider-session tracking is not altered by
+  BFF logout." No configuration defines a narrower scope for a credential,
+  and a password is one identity credential across every tenant, so the
+  scope stays identity-wide (fail closed).
+- A same-intent replay with a different password answers success and writes
+  nothing. Refusing it would need a password fingerprint on the link row,
+  which conflicts with AC `BP-BLUEPRINT-0143-R02-AC-001`
+  (`features/feature-05-auth-ceremonies.md:102`): "Authenticate/recover
+  through provider and BFF mediation; inspect application writes so
+  password/hash/reset-token material cannot enter public.users or
+  diagnostics." (R01 at `:94` says the same for sign-in.)
+- F3, carried to the native work: the Flutter app starts a GoTrue-direct
+  recovery (`apps/flutter/lib/core/auth/auth_actions.dart:79`,
+  `resetPasswordForEmail`) that never reaches the NestJS fence. Out of lane;
+  a release blocker for any native profile.

@@ -182,27 +182,81 @@ export async function changePasswordBehindFence(
   prisma: PrismaService,
   userId: string,
   write: () => Promise<void>,
+  keep: owedRevoke.KeptSession | null = null,
 ): Promise<void> {
   if (!userId) throw new ForbiddenException('User context required');
+  const kept = keptSessionOf(keep);
   const fence = () =>
     prisma.$transaction(async (tx: Tx) => {
       const now = new Date();
-      await endIdentityAssuranceInTransaction(
+      await endOtherAssuranceInTransaction(
         tx,
         await principalOf(tx, userId),
         now,
+        kept,
       );
       await clearTrustedDevicesInTransaction(tx, userId);
       await owedRevoke.recordProviderRevokeOwed(tx, {
         authUserId: userId,
         cutoffMs: now.getTime(),
-        keepSessionId: null,
+        keepSessionId: kept?.sessionToken ?? null,
       });
     });
   await fence();
   await write();
   await fence();
-  await owedRevoke.endProviderSessionsAndSettle(prisma, userId).catch(() => {
-    fenceLogger.warn('provider sessions not ended; the owed revoke is retried');
+  await owedRevoke
+    .endProviderSessionsAndSettle(prisma, userId, kept?.sessionToken ?? null)
+    .catch(() => {
+      fenceLogger.warn(
+        'provider sessions not ended; the owed revoke is retried',
+      );
+    });
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Feature 05 decision 5 (`feature-05-auth-ceremonies.md:646`: "users end
+ * other sessions by changing the password or recovery"): a change made by the
+ * signed-in user keeps the session that made it. Only a well-formed provider
+ * session id (and BFF session id) is kept; anything else keeps nothing, so
+ * every session ends (fail closed). A change imposed on another identity
+ * passes no `keep`.
+ */
+function keptSessionOf(
+  keep: owedRevoke.KeptSession | null,
+): owedRevoke.KeptSession | null {
+  if (!keep || !UUID.test(keep.sessionToken)) return null;
+  const bff = keep.bffSessionId;
+  return {
+    sessionToken: keep.sessionToken,
+    bffSessionId: bff && UUID.test(bff) ? bff : null,
+  };
+}
+
+/**
+ * endIdentityAssuranceInTransaction for a password change that keeps the
+ * caller's own session: elevations end, every other session (tracked rows,
+ * the bearer cutoffs, BFF) ends, and the kept session survives exactly the
+ * cutoffs written here (session-tracking.helper keptSessionToken).
+ */
+async function endOtherAssuranceInTransaction(
+  tx: Tx,
+  principal: AssurancePrincipal,
+  now: Date,
+  keep: owedRevoke.KeptSession | null,
+): Promise<void> {
+  await new SessionElevationStore(
+    joinedTransaction(tx),
+  ).endAssuranceOnFactorChange(
+    { tenantId: principal.tenantId, userId: principal.userId },
+    now.getTime(),
+    keep,
+  );
+  await revokeAllUserSessions(tx, principal.userId, {
+    now,
+    transactionClient: true,
+    keep,
   });
 }

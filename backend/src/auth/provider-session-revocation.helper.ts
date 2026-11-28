@@ -19,11 +19,20 @@ import type { PrismaService } from '../prisma/prisma.service';
  * This only narrows access. A failure throws; callers that cannot roll back
  * rely on the cutoff on the session's authentication time
  * (sessionAuthenticatedAtSeconds) to keep refusing the older sessions.
+ *
+ * `keepSessionId`: a password change by the signed-in user keeps the provider
+ * session that made it (the verified `session_id` claim); every other one
+ * ends. Recovery and a change imposed on another identity keep none.
  */
 export async function endAllProviderSessions(
   db: Pick<PrismaService, '$executeRaw'>,
   userId: string,
+  keepSessionId: string | null = null,
 ): Promise<number> {
+  if (keepSessionId)
+    return db.$executeRaw(
+      Prisma.sql`DELETE FROM auth.sessions WHERE user_id = ${userId}::uuid AND id <> ${keepSessionId}::uuid`,
+    );
   return db.$executeRaw(
     Prisma.sql`DELETE FROM auth.sessions WHERE user_id = ${userId}::uuid`,
   );

@@ -20,6 +20,7 @@ const { GoTrueCeremonyProvider } = require('./gotrue-ceremony-provider.helper');
 const { JobDrainService } = require('../../queues/job-drain.service');
 const { JobReaperService } = require('../../queues/job-reaper.service');
 const { QueuedIntentAuthorityGate } = require('../../queues/queued-intent-authority.helper');
+const { changePasswordBehindFence } = require('../../security/factor-removal-revocation.helper');
 
 const root = resolve(__dirname, '../../../..');
 const USER = '10000000-0000-4000-8000-000000000128';
@@ -369,6 +370,87 @@ async function main() {
       await providerOutage(false);
       await pg.exec(migration('20261128190000_job_queue_provider_session_revoke.sql'));
     }
+  });
+
+  // ---- Password change by the signed-in user keeps the caller's own session ----
+  const bff = runtime.context.store;
+  async function bffSession(password, ageSeconds = 600) {
+    const { payload, refresh } = await gotrue.signIn(password, ageSeconds);
+    const attempt = await bff.beginLogin(USER, new Date(Date.now() + 60_000));
+    const { handle } = await bff.create(attempt, { userId: USER, scope: 'tenant', tenantId: TENANT_A },
+      { accessToken: 'fixture-access-' + payload.session_id, refreshToken: refresh },
+      new Date(Date.now() + 1_800_000), new Date(Date.now() + 43_200_000));
+    const material = await bff.load(handle);
+    return { handle, payload, refresh, bffSessionId: material.binding.sessionId };
+  }
+  /** The users controller path: the forced change written through the provider edge. */
+  const changePassword = (keep) => changePasswordBehindFence(db, USER, async () => {
+    await provider.setPassword(USER, NEW);
+  }, keep);
+
+  await test('P a password change by a bearer caller ends every other session and keeps the caller', async () => {
+    const caller = await gotrue.signIn(OLD, 600);
+    const other = await gotrue.signIn(OLD, 600);
+    const untracked = await gotrue.signIn(OLD, 600);
+    assert.equal(await bearerRequest(caller.payload), 'ALLOWED');
+    assert.equal(await bearerRequest(other.payload), 'ALLOWED');
+    const otherBff = await bffSession(OLD);
+    await changePassword({ sessionToken: caller.payload.session_id, bffSessionId: null });
+    assert.equal(setPasswordCalls, 1);
+    assert.equal(await bearerRequest(caller.payload), 'ALLOWED', 'the caller keeps its session');
+    await sleep(1100);
+    assert.equal(await bearerRequest(await gotrue.refresh(caller.refresh)), 'ALLOWED', 'and its refresh');
+    assert.equal(await refused(bearerRequest(other.payload)), true, 'another tracked session ends');
+    assert.equal(await refused(bearerRequest(untracked.payload)), true, 'an untracked native session ends');
+    assert.equal(await refused(gotrue.refresh(other.refresh)), true, 'its provider session is gone');
+    assert.equal(await refused(bff.load(otherBff.handle)), true, 'every BFF session ends');
+    assert.deepEqual(await providerSessions(), [caller.payload.session_id], 'only the caller keeps a provider session');
+  });
+
+  await test('P a password change by a BFF caller keeps that BFF session and ends the others', async () => {
+    const caller = await bffSession(OLD);
+    const other = await bffSession(OLD);
+    const bearer = await gotrue.signIn(OLD, 600);
+    await changePassword({ sessionToken: caller.payload.session_id, bffSessionId: caller.bffSessionId });
+    await bff.load(caller.handle);
+    assert.equal(await bearerRequest(caller.payload), 'ALLOWED', 'its provider token is still admitted');
+    assert.equal(await refused(bff.load(other.handle)), true, 'the other BFF session ends');
+    assert.equal(await refused(bearerRequest(other.payload)), true);
+    assert.equal(await refused(bearerRequest(bearer.payload)), true, 'a bearer session ends');
+    assert.deepEqual(await providerSessions(), [caller.payload.session_id]);
+  });
+
+  await test('P without a proven caller session every session ends, the caller included', async () => {
+    const caller = await gotrue.signIn(OLD, 600);
+    await changePassword(null);
+    assert.equal(await refused(bearerRequest(caller.payload)), true);
+    await changePassword({ sessionToken: 'not-a-session-id', bffSessionId: null });
+    assert.deepEqual(await providerSessions(), []);
+  });
+
+  await test('P a later recovery ends the session a password change kept', async () => {
+    const caller = await bffSession(OLD);
+    await changePassword({ sessionToken: caller.payload.session_id, bffSessionId: caller.bffSessionId });
+    assert.equal(await bearerRequest(caller.payload), 'ALLOWED');
+    await sleep(1100);
+    assert.equal(await complete(await issue(), 'Third-Horse-Battery-4!', randomUUID()), 'COMPLETED');
+    assert.equal(await refused(bearerRequest(caller.payload)), true, 'the kept bearer token is refused');
+    assert.equal(await refused(bff.load(caller.handle)), true, 'the kept BFF session ends');
+  });
+
+  await test('P an owed revoke from a password change never ends the kept session', async () => {
+    const caller = await gotrue.signIn(OLD, 600);
+    const other = await gotrue.signIn(OLD, 600);
+    await providerOutage(true);
+    await changePassword({ sessionToken: caller.payload.session_id, bffSessionId: null });
+    const owed = await owedJobs();
+    assert.equal(owed.length, 2);
+    assert.ok(owed.every((j) => j.payload.keepSessionId === caller.payload.session_id), 'the owed job carries the kept session');
+    await providerOutage(false);
+    await drain.drain(10);
+    assert.deepEqual(await providerSessions(), [caller.payload.session_id], 'the drain spares the kept session');
+    assert.equal(await refused(gotrue.refresh(other.refresh)), true);
+    assert.equal(await bearerRequest(caller.payload), 'ALLOWED');
   });
 
   await pg.close();

@@ -23,9 +23,8 @@ import {
   CounselingEmpty,
   CounselingStatusChip,
   OfflineBanner,
-  TOUCH_TARGET,
-  useOnlineStatus,
 } from '../CounselingStates';
+import { TOUCH_TARGET, useOnlineStatus } from '../counseling-states.shared';
 import DisclosureDialog from './DisclosureDialog';
 
 interface SessionDisclosure {

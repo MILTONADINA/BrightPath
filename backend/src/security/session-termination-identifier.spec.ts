@@ -1,5 +1,4 @@
 import { SecuritySessionsService } from './security-sessions.service';
-import { PrismaService } from '../prisma/prisma.service';
 
 /**
  * user_sessions has TWO identifiers and they are not interchangeable:
@@ -24,7 +23,7 @@ describe('session termination — identifier kinds are not interchangeable', () 
       work(client),
     );
     return {
-      prisma: client as unknown as PrismaService,
+      prisma: client as never,
       updateMany,
     };
   };

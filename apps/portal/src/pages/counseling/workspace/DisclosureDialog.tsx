@@ -29,28 +29,10 @@ import {
   type DisclosureRequestResult,
 } from '@/lib/api/counseling-cases';
 import { useRequestDisclosure } from '@/hooks/useCounselingCases';
-import { TOUCH_TARGET } from '../CounselingStates';
-
-/**
- * Provisional field checklist: the case elements this system holds. The spec
- * names no closed field list (open question).
- */
-export const DISCLOSURE_FIELDS = [
-  { code: 'case_status', label: 'Case status' },
-  { code: 'support_plan_goals', label: 'Support plan goals' },
-  { code: 'safety_actions', label: 'Safety actions taken' },
-] as const;
+import { TOUCH_TARGET } from '../counseling-states.shared';
+import { DISCLOSURE_FIELDS, disclosureReady } from './disclosure-fields';
 
 const TEXT_MAX = 500;
-
-export function disclosureReady(input: {
-  reason: string;
-  recipient: string;
-  basis: string;
-  fields: string[];
-}): boolean {
-  return Boolean(input.reason.trim() && input.recipient.trim() && input.basis && input.fields.length > 0);
-}
 
 const ERROR_TEXT: Record<string, string> = {
   'COUNSELING.DISCLOSURE.INCOMPLETE': 'Reason, recipient, lawful basis and fields are all required.',

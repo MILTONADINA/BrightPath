@@ -15,7 +15,8 @@ import {
   type SafetyActionRecord,
 } from '@/lib/api/counseling-cases';
 import { useRecordSafetyAction } from '@/hooks/useCounselingCases';
-import { CounselingDenied, CounselingStatusChip, TOUCH_TARGET } from '../CounselingStates';
+import { CounselingDenied, CounselingStatusChip } from '../CounselingStates';
+import { TOUCH_TARGET } from '../counseling-states.shared';
 
 const CODE_PATTERN = /^[A-Z][A-Z_]{2,39}$/;
 

@@ -20,10 +20,8 @@ import {
   CounselingEmpty,
   CounselingQueryState,
   CursorPagerControls,
-  TOUCH_TARGET,
-  useCursorPager,
-  useOnlineStatus,
 } from '../CounselingStates';
+import { TOUCH_TARGET, useCursorPager, useOnlineStatus } from '../counseling-states.shared';
 
 const NOTE_MAX = 10000;
 

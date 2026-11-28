@@ -13,13 +13,8 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import { useCaseSummary } from '@/hooks/useCounselingCases';
-import {
-  CounselingDenied,
-  CounselingQueryState,
-  CounselingStatusChip,
-  TOUCH_TARGET,
-  useOnlineStatus,
-} from '../CounselingStates';
+import { CounselingDenied, CounselingQueryState, CounselingStatusChip } from '../CounselingStates';
+import { TOUCH_TARGET, useOnlineStatus } from '../counseling-states.shared';
 import NotesTab from './NotesTab';
 import SupportPlanTab from './SupportPlanTab';
 import DisclosuresTab from './DisclosuresTab';

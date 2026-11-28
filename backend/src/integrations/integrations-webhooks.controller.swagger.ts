@@ -1,4 +1,14 @@
-/** Swagger option objects of IntegrationsWebhooksController, unchanged. */
+import { WebhookSubscriptionViewDto } from './dto/webhook-subscription.dto';
+import {
+  WebhookRevocationView,
+  WebhookSubscriptionPageView,
+} from './dto/integrations-webhooks-response.dto';
+
+/**
+ * Swagger option objects of IntegrationsWebhooksController. The 2xx of list,
+ * PATCH and DELETE name the DTO the service returns (INV-CONTRACT-023); POST
+ * :id/verify stays description-only (201-on-transition follow-up).
+ */
 export const NOT_FOUND = {
   description: 'Not admitted, or not found in this tenant and school',
 };
@@ -14,6 +24,7 @@ export const LIST_OPERATION = {
 };
 export const LIST_200 = {
   status: 200,
+  type: WebhookSubscriptionPageView,
   description: 'Redacted subscriptions and next_cursor',
 };
 export const VERIFY_422 = {
@@ -26,6 +37,11 @@ export const ROTATE_OPERATION = {
 export const UPDATE_OPERATION = {
   summary: 'Enable, disable or change allowed events (compare-and-set)',
 };
+export const UPDATE_200 = {
+  status: 200,
+  type: WebhookSubscriptionViewDto,
+  description: 'Updated, redacted view',
+};
 export const UPDATE_409 = {
   status: 409,
   description: 'Changed elsewhere, revoked, or intent reused',
@@ -35,5 +51,6 @@ export const REVOKE_OPERATION = {
 };
 export const REVOKE_200 = {
   status: 200,
+  type: WebhookRevocationView,
   description: 'Revoked with the count of cancelled deliveries',
 };

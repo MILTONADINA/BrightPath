@@ -1,0 +1,24 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { WebhookSubscriptionViewDto } from './webhook-subscription.dto';
+
+/**
+ * Response shapes of the tenant webhook list and revoke routes
+ * (INV-CONTRACT-023). PATCH publishes the existing
+ * `WebhookSubscriptionViewDto` (`toSubscriptionView`); the per-controller
+ * `*.response-shape.spec.ts` proves the property sets match.
+ */
+
+/** `IntegrationsWebhooksService.list`: redacted views and the keyset cursor. */
+export class WebhookSubscriptionPageView {
+  @ApiProperty({ type: [WebhookSubscriptionViewDto] })
+  data!: WebhookSubscriptionViewDto[];
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  next_cursor!: string | null;
+}
+
+/** `revokeSubscription` (integrations-webhooks-mutations.helper.ts), first write and replay. */
+export class WebhookRevocationView {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, enum: ['REVOKED'] }) status!: string;
+  @ApiProperty({ type: 'integer' }) cancelled_deliveries!: number;
+}

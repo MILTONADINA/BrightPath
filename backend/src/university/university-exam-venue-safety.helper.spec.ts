@@ -24,7 +24,7 @@ describe('FR-009 venue safety evidence', () => {
   const prisma = {
     university_exam_venues: { findFirst: jest.fn() },
     tenants: { findFirst: jest.fn() },
-    university_exam_venue_evidence: { findMany: jest.fn() },
+    university_exam_venue_evidence: { findMany: jest.fn(), groupBy: jest.fn() },
   };
   const db = prisma as unknown as PrismaService;
 
@@ -35,7 +35,7 @@ describe('FR-009 venue safety evidence', () => {
       is_active: true,
     });
     prisma.tenants.findFirst.mockResolvedValue({ timezone: 'Africa/Nairobi' });
-    prisma.university_exam_venue_evidence.findMany.mockResolvedValue(ALL_KINDS);
+    prisma.university_exam_venue_evidence.groupBy.mockResolvedValue(ALL_KINDS);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -63,24 +63,40 @@ describe('FR-009 venue safety evidence', () => {
     await expect(
       assertExamVenueSchedulable(db, TENANT, SESSION),
     ).resolves.toBeUndefined();
-    expect(prisma.university_exam_venue_evidence.findMany).toHaveBeenCalledWith(
-      {
-        where: {
-          tenant_id: TENANT,
-          exam_venue_id: VENUE,
-          withdrawn_at: null,
-          valid_from: { lte: new Date('2026-03-09T06:00:00.000Z') },
-          valid_until: { gte: new Date('2026-03-09T08:00:00.000Z') },
-        },
-        select: { evidence_kind: true },
-        distinct: ['evidence_kind'],
-        take: 100,
+    expect(prisma.university_exam_venue_evidence.groupBy).toHaveBeenCalledWith({
+      by: ['evidence_kind'],
+      where: {
+        tenant_id: TENANT,
+        exam_venue_id: VENUE,
+        withdrawn_at: null,
+        valid_from: { lte: new Date('2026-03-09T06:00:00.000Z') },
+        valid_until: { gte: new Date('2026-03-09T08:00:00.000Z') },
+        evidence_kind: { in: ALL_KINDS.map((k) => k.evidence_kind) },
       },
+      orderBy: { evidence_kind: 'asc' },
+    });
+  });
+
+  it('FR-009 (INV-TRUTH-004): evidence coverage is a database aggregate, so a capped read full of other kinds cannot hide a required kind', async () => {
+    // A capped read of 100 rows of other kinds would report every required
+    // kind missing; the aggregate over the required kinds holds all four.
+    prisma.university_exam_venue_evidence.findMany.mockResolvedValue(
+      Array.from({ length: 100 }, (_, n) => ({ evidence_kind: `other_${n}` })),
     );
+    await expect(
+      assertExamVenueSchedulable(db, TENANT, SESSION),
+    ).resolves.toBeUndefined();
+    // And a kind the aggregate lacks is named, whatever else exists.
+    prisma.university_exam_venue_evidence.groupBy.mockResolvedValue(
+      ALL_KINDS.filter((k) => k.evidence_kind !== 'power'),
+    );
+    await expect(
+      assertExamVenueSchedulable(db, TENANT, SESSION),
+    ).rejects.toThrow('Exam venue lacks current evidence for: power');
   });
 
   it('FR-009: refuses a venue with capacity but no safety evidence (capacity is not evidence)', async () => {
-    prisma.university_exam_venue_evidence.findMany.mockResolvedValue([
+    prisma.university_exam_venue_evidence.groupBy.mockResolvedValue([
       { evidence_kind: 'accessibility' },
     ]);
 
@@ -100,7 +116,7 @@ describe('FR-009 venue safety evidence', () => {
       assertExamVenueSchedulable(db, TENANT, SESSION),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(
-      prisma.university_exam_venue_evidence.findMany,
+      prisma.university_exam_venue_evidence.groupBy,
     ).not.toHaveBeenCalled();
   });
 

@@ -54,6 +54,11 @@ export class AssetJourneyReportsService {
       );
     });
     const hasMore = rows.length > take;
+    // Counted over THIS page (the portal says "on this page"); the cohort
+    // size is cohort.total and meta.hasMore says further pages exist.
+    const pageRowsWithMissingFields = data.filter(
+      (r) => r.missing.length > 0,
+    ).length;
     return {
       cohort: {
         organizationId: scope.organizationId,
@@ -61,7 +66,7 @@ export class AssetJourneyReportsService {
         total,
       },
       completeness: {
-        rowsWithMissingFields: data.filter((r) => r.missing.length > 0).length,
+        rowsWithMissingFields: pageRowsWithMissingFields,
         sourceVersion: 'assets.custody_version',
       },
       data,

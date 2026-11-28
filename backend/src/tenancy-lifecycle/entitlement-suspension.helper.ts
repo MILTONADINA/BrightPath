@@ -28,33 +28,51 @@ export async function readTenantSubscription(
   return row;
 }
 
+/** Most approved map rows one suspension may resolve; more refuses it. */
+export const ENTITLEMENT_MAP_READ_MAX = 1000;
+
 /**
  * Resolve entitlement keys to operation ids through ONE approved map version.
  * Deny by default: an unknown version, an unapproved row or a key that maps to
  * no operation refuses the suspension rather than stopping a guessed set.
+ * Coverage is a database aggregate, and a mapping larger than the read limit
+ * refuses too, so a capped prefix can never hide a key or drop an operation.
  */
 export async function resolveMappedOperations(
   tx: Prisma.TransactionClient,
   mapVersion: number,
   entitlementKeys: string[],
 ): Promise<string[]> {
-  const rows = await tx.entitlement_operation_maps.findMany({
-    where: {
-      map_version: mapVersion,
-      state: 'approved',
-      entitlement_key: { in: entitlementKeys },
-    },
-    select: { entitlement_key: true, operation_id: true },
-    orderBy: [{ entitlement_key: 'asc' }, { operation_id: 'asc' }],
-    take: 1000,
+  const where = {
+    map_version: mapVersion,
+    state: 'approved',
+    entitlement_key: { in: entitlementKeys },
+  };
+  const coverage = await tx.entitlement_operation_maps.groupBy({
+    by: ['entitlement_key'],
+    where,
+    orderBy: { entitlement_key: 'asc' },
   });
-  const covered = new Set(rows.map((r) => r.entitlement_key));
+  const covered = new Set(coverage.map((r) => r.entitlement_key));
   const missing = entitlementKeys.filter((k) => !covered.has(k));
   if (missing.length > 0) {
     throw new DomainException(
       ErrorCode.ENTITLEMENT_OPERATION_MAP_UNAVAILABLE,
       'No approved operation map covers these entitlements',
       { map_version: mapVersion, missing_keys: missing },
+    );
+  }
+  const rows = await tx.entitlement_operation_maps.findMany({
+    where,
+    select: { entitlement_key: true, operation_id: true },
+    orderBy: [{ entitlement_key: 'asc' }, { operation_id: 'asc' }],
+    take: ENTITLEMENT_MAP_READ_MAX + 1,
+  });
+  if (rows.length >= ENTITLEMENT_MAP_READ_MAX + 1) {
+    throw new DomainException(
+      ErrorCode.ENTITLEMENT_OPERATION_MAP_UNAVAILABLE,
+      'The approved operation map is too large to resolve completely',
+      { map_version: mapVersion },
     );
   }
   return [...new Set(rows.map((r) => r.operation_id))].sort();

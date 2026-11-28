@@ -64,6 +64,7 @@ import {
   policyRow,
 } from './aid-fixtures';
 import {
+  approvedAggregate,
   correctionPrisma,
   correctionRow,
   prepareDto,
@@ -427,17 +428,17 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
       single_approver_limit_minor: 50000n,
       aggregation_window_days: 30,
     });
-    prisma.ledger_corrections.findMany.mockResolvedValue([
-      { amount_minor: 25000n },
-    ]);
+    prisma.ledger_corrections.aggregate.mockResolvedValue(
+      approvedAggregate([25000n]),
+    );
     await expect(
       assertWithinApprovalPolicy(prisma as never, principal(), correction),
     ).rejects.toMatchObject({
       status: 403,
     });
-    prisma.ledger_corrections.findMany.mockResolvedValue([
-      { amount_minor: 20000n },
-    ]);
+    prisma.ledger_corrections.aggregate.mockResolvedValue(
+      approvedAggregate([20000n]),
+    );
     await expect(
       assertWithinApprovalPolicy(prisma as never, principal(), correction),
     ).resolves.toBeUndefined();
@@ -643,9 +644,9 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
       decision: 'approved',
     });
     expect(prisma.ledger_settlements.updateMany).not.toHaveBeenCalled();
-    prisma.ledger_corrections.findMany.mockResolvedValue([
-      { amount_minor: 10000n },
-    ]);
+    prisma.ledger_corrections.aggregate.mockResolvedValue(
+      approvedAggregate([10000n]),
+    );
     await expect(
       svc.decide(principal({ actorId: APPROVER }), CORRECTION, {
         intent_id: '15151515-1515-4151-8151-151515151515',

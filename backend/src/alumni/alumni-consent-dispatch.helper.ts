@@ -291,14 +291,18 @@ export async function enqueuePurposeMessage(
     );
   }
   const scope = { tenant_id: actor.tenantId, organization_id: org };
+  // id is unique, so a read bounded by the requested ids (capped above at
+  // ALUMNI_DISPATCH_BATCH_MAX) returns every in-scope recipient: the tallies
+  // below cover the whole request, never a prefix of it.
+  const alumniIds = input.alumni_ids;
   const recipients = await deps.prisma.alumni.findMany({
     where: {
-      id: { in: input.alumni_ids },
+      id: { in: alumniIds },
       tenant_id: actor.tenantId,
       students: { is: { organization_id: org } },
     },
     select: { id: true },
-    take: input.alumni_ids.length, // id is unique; the batch size is capped above
+    take: alumniIds.length,
   });
   const consents = await deps.prisma.alumni_purpose_consents.findMany({
     where: {
@@ -309,12 +313,19 @@ export async function enqueuePurposeMessage(
       withdrawn_at: null,
     },
     select: { id: true, alumni_id: true },
-    // One consent per recipient is all the dispatch needs, so the read is
-    // bounded by the (capped) recipient list rather than by consent history.
+    // One active consent per recipient (partial unique index) is all the
+    // dispatch needs, so a complete read never exceeds the batch maximum.
     distinct: ['alumni_id'],
     orderBy: [{ alumni_id: 'asc' }, { id: 'asc' }],
-    take: recipients.length,
+    take: ALUMNI_DISPATCH_BATCH_MAX + 1,
   });
+  if (consents.length >= ALUMNI_DISPATCH_BATCH_MAX + 1) {
+    throw new DomainException(
+      ErrorCode.ALUMNI_AGGREGATE_INCOMPLETE,
+      'Recipient consents could not be read completely',
+    );
+  }
+  const consentedCount = consents.length;
   const byAlumnus = new Map(consents.map((c) => [c.alumni_id, c.id]));
   return deps.prisma.$transaction(async (tx) => {
     const created = await tx.alumni_newsletter_dispatches.createMany({
@@ -348,9 +359,8 @@ export async function enqueuePurposeMessage(
     );
     return {
       enqueued: created.count,
-      queued: recipients.filter((r) => byAlumnus.has(r.id)).length,
-      dropped_consent_missing: recipients.filter((r) => !byAlumnus.has(r.id))
-        .length,
+      queued: consentedCount,
+      dropped_consent_missing: recipients.length - consentedCount,
     };
   });
 }

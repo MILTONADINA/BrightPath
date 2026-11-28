@@ -59,6 +59,22 @@ function makeDb(
       ),
     },
     entitlement_operation_maps: {
+      groupBy: jest.fn(({ where }) =>
+        Promise.resolve(
+          [
+            ...new Set(
+              mapRows
+                .filter(
+                  (r) =>
+                    r.map_version === where.map_version &&
+                    r.state === where.state &&
+                    where.entitlement_key.in.includes(r.entitlement_key),
+                )
+                .map((r) => r.entitlement_key),
+            ),
+          ].map((entitlement_key) => ({ entitlement_key })),
+        ),
+      ),
       findMany: jest.fn(({ where }) =>
         Promise.resolve(
           mapRows.filter(

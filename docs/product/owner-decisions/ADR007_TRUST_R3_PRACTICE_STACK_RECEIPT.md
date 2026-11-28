@@ -3,7 +3,7 @@
 Status: DRAFT — NOT SIGNED. Drafted by the CTO agent for the owner. It has no effect until the owner signs it.
 Signer: Milton Adina (accountable owner, OWNER-DOC-001)
 Signature: pending. The owner signs by making this file's status-changing commit with their own registered signing key, or by approving, themselves, the pull request that carries it. An agent may draft this receipt and may never sign it (ADR-007).
-Provenance: on 2026-11-28 at 2:11 AM CST the CTO agent showed the owner the paragraph below, with its risk stated, and asked "Do you accept the paragraph as written, want changes, or decline?". The owner answered in chat at 2:12 AM CST: "i accept". A chat answer is recorded here as provenance only; it is not the signature.
+Provenance: on 2026-11-28 at 2:11 AM CST the CTO agent showed the owner the paragraph below, with its risk stated, and asked "Do you accept the paragraph as written, want changes, or decline?". The owner answered in chat at 2:12 AM CST: "i accept". A chat answer is recorded here as provenance only; it is not the signature. At 4:00 AM CST the same day, told that this pull request was being prepared and that it would need their approval, the owner answered in chat: "i approve and accept." That answer is also provenance only: under the rule in the Signature line above, the owner signs by approving this pull request themselves on GitHub (or by their own signed commit), and no agent may do either for them.
 
 ## What this receipt binds
 

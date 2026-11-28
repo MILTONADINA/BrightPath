@@ -2670,6 +2670,7 @@
 "apps/portal/src/lib/web-session/provider-auth-gate.ts",
 "apps/portal/src/lib/web-session/session-mode.ts",
 "apps/portal/src/lib/web-session/session-purge.ts",
+"apps/portal/src/lib/web-session/sign-in-flight.ts",
 "apps/portal/src/lib/web-session/step-up-broker.ts",
 "apps/portal/src/lib/web-session/use-bff-session.ts",
 "apps/portal/src/main.tsx",

@@ -12,8 +12,6 @@
   "RESPONSE_SCHEMA_MISSING::admin/data-import-log.controller.ts::DataImportLogController.logImport",
   "RESPONSE_SCHEMA_MISSING::alumni/alumni-collection-pages.controller.ts::AlumniCollectionPagesController.donations",
   "RESPONSE_SCHEMA_MISSING::alumni/alumni-collection-pages.controller.ts::AlumniCollectionPagesController.events",
-  "RESPONSE_SCHEMA_MISSING::alumni/alumni-contribution-custody.controller.ts::AlumniContributionCustodyController.correct",
-  "RESPONSE_SCHEMA_MISSING::alumni/alumni-contribution-model.controller.ts::AlumniContributionModelController.linkFinance",
   "RESPONSE_SCHEMA_MISSING::alumni/alumni-contributions.controller.ts::AlumniContributionsController.addContribution",
   "RESPONSE_SCHEMA_MISSING::alumni/alumni-contributions.controller.ts::AlumniContributionsController.findContributions",
   "RESPONSE_SCHEMA_MISSING::alumni/alumni-contributions.controller.ts::AlumniContributionsController.findDonations",

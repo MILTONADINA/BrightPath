@@ -21,10 +21,9 @@ import { skipToursLikeAUser } from './list-a-tour';
  * backend/openapi.json on this tree.
  *
  * The journey stays NOT_PROVEN, for a reason on the backend side:
- *   BP-REPORT-VIEW-001 GET /reports/:projection passes
- *                      grantedTenantIsolationCapabilities(), which returns []
- *                      for every caller (common/capabilities/
- *                      tenant-isolation.capabilities.ts), and the projection
+ *   BP-REPORT-VIEW-001 a current grant holding BP-REPORT-VIEW-001 now confers
+ *                      report.view.<projection> (common/capabilities/
+ *                      tenant-isolation.capabilities.ts), but the projection
  *                      registry (reports/report-projection.registry.ts) has no
  *                      registerReportProjection() caller, so every projection
  *                      answers the neutral 404. The test records that answer.
@@ -36,7 +35,7 @@ const PROJECTION = 'attendance-daily';
 export function declareSchoolReportJourney(): void {
   declareListAJourney('school report projection view', ['admin'], {}, () =>
     test.describe('list A school report journey', () => {
-      test('NOT_PROVEN: BP-REPORT-VIEW-001 (GET /reports/:projection grants no report.view.* capability and registers no projection, so every projection answers 404): the school administrator reaches the projection view and receives the neutral not-available answer', async ({
+      test('NOT_PROVEN: BP-REPORT-VIEW-001 (no report projection is registered: report-projection.registry.ts has no registerReportProjection() caller, so every projection answers 404): the school administrator reaches the projection view and receives the neutral not-available answer', async ({
         adminPage: page,
       }) => {
         const path = `/principal/reports/projections/${PROJECTION}`;

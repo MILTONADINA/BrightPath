@@ -184,6 +184,9 @@ every model, operation and `where`:
 
 `public-surface-allowlist.G25.spec.ts`: TOKEN_BOUND joins the proven classes,
 so the NOT_PROVEN ledger assertion tightens from 34 to 29 (it was not removed).
+Class counts in the pin (python count over `PUBLIC_SURFACE`): IDENTITY_CEREMONY 21,
+MACHINE_CALLBACK 8, TOKEN_BOUND 5, GLOBAL_REFERENCE_READ 5, DISABLED_IN_V1 3,
+ANONYMOUS_TELEMETRY 1.
 
 Commands and result lines:
 
@@ -208,8 +211,8 @@ Proposed evidence cell (status PARTIAL):
 > tenant-scoped model (the only write is the tenant-less signup_intents resend
 > stamp of the matched pending row), a forged secret reads only its one lookup,
 > the raw invitation token reaches no query, and tenant reads carry the bound
-> row's own tenant. The pin's NOT_PROVEN ledger is now 29 (from 34): 23
-> identity ceremonies and 6 machine callbacks. Still open: no approved
+> row's own tenant. The pin's NOT_PROVEN ledger is now 29 (from 34): 21
+> identity ceremonies and 8 machine callbacks. Still open: no approved
 > public/pre-auth enumeration to compare against (OWNER-SIGNATURE); the
 > no-tenant-effect property for the 29 ceremony and machine routes;
 > release-authority meta-control operations; an HTTP-ingress run. Closer: ENG
@@ -217,6 +220,76 @@ Proposed evidence cell (status PARTIAL):
 
 Gap list: replace the G2.5 line's "34 public routes" with "29 public routes
 (identity ceremonies and machine callbacks)" and its "Next:" with
-"Next: an effects spec for the 6 MACHINE_CALLBACK routes (bearer/signature
+"Next: an effects spec for the 8 MACHINE_CALLBACK routes (bearer/signature
 refused before any write, settlement only inside the bound tenant)."
 
+## G6.3 / 155
+
+Before: PARTIAL. `G6.3.two-tenant-sibling-school.spec.ts` had 19 tests (passing
+in the re-measure block above); grade upsert writes and grant issue were among
+the uncovered paths.
+
+Built (the row's "Next:"): 8 tests added to
+`backend/src/common/tenancy/G6.3.two-tenant-sibling-school.spec.ts` (now 27),
+using the spec's fake that APPLIES the real `where` to seeded tenant-A/A1,
+sibling A2 and tenant-B rows (the fake gained `create` and `$executeRaw`):
+
+- grade upsert (`PUT /academic-publication/grades/drafts/:assessmentId/:learnerId`,
+  `GradeDraftService.saveDraft`): the A1 actor resolves its own A1 assessment
+  (control); sibling A2 and tenant-B assessment ids (present in both the
+  definition and the legacy `assessments` tables) answer
+  `GRADE_ASSESSMENT_NOT_FOUND` with only `findFirst` reads and no
+  `grade_versions` access; both target reads carry `tenant_id` A and
+  `organization_id` A1;
+- grant issue (`POST /access/role-grants`, `issueRoleGrant`): an A1 school
+  administrator grants a tenant-A teacher at A1 (control: grant, ISSUED event
+  and audit row written); naming sibling A2 answers
+  `ACCESS_GRANT_CEILING_EXCEEDED`; naming tenant B (where the same principal
+  administers B1) is refused; a tenant-B grantee answers
+  `ACCESS_GRANT_NOT_FOUND`; a revoked A1 administrator grant no longer
+  authorizes; no refused case writes anything.
+
+Commands and result lines:
+
+    npx jest src/common/tenancy/G6.3.two-tenant-sibling-school.spec.ts --maxWorkers=2
+    Tests:       27 passed, 27 total
+
+Mutation proof (`organization_id: actor.organizationId` removed from the
+definition-target scope in `grade-target.helper.ts`, then restored):
+
+    Tests:       2 failed, 25 passed, 27 total   (mutated)
+    Tests:       27 passed, 27 total             (restored)
+
+Proposed evidence cell (status PARTIAL):
+
+> 2026-11-28 (`docs/evidence/preflight-b1-authz-proofs-20261128.md`): the
+> isolation slice now also covers grade upsert (`GradeDraftService.saveDraft`:
+> sibling and tenant-B assessments answer not-found before any write, both
+> target reads carry tenant and leaf school) and grant issue (`issueRoleGrant`:
+> sibling school, foreign tenant, foreign grantee and a revoked administrator
+> grant are refused with no write); 27 tests, mutation-proved on the grade
+> target predicate. Not covered: invoice/payment service-level reads, the
+> attendance bulk write, grant ACCEPT, and the concurrency, retry, failure,
+> migration, old-client and recovery axes, and fresh candidate/environment
+> receipts. Status stays PARTIAL.
+
+Gap list: replace the G6.3 line with
+"G6.3 (PARTIAL) — invoice/payment service reads, attendance bulk write, grant
+accept and the concurrency/retry/failure/migration/old-client/recovery axes are
+missing. Closer: ENG. Next: add grant accept and the attendance bulk write to
+`G6.3.two-tenant-sibling-school.spec.ts`; then a concurrency/retry run against
+real Postgres (Gate [17])."
+
+## Not engineering (named, not done here)
+
+- G2.5 approved public/pre-auth enumeration: OWNER-SIGNATURE.
+- G3.3 / G6.1 canonical receipts (Gate [28], canonical backend battery):
+  ENG on an unloaded runner; not run here (the host runs a merge bar).
+- Independent review of the census classifications (deciders, effect classes):
+  REVIEW.
+
+## Correction
+
+The G2.5 section committed in `2ef6d08e08` first named "23 identity ceremonies
+and 6 machine callbacks"; a count over `PUBLIC_SURFACE` gives 21 and 8. The
+text above is corrected in this commit.

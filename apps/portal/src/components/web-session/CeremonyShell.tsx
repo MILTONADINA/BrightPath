@@ -61,3 +61,7 @@ export function CeremonyAlert({ failure, message }: AlertProps) {
     </Alert>
   );
 }
+
+// StepUpDialog.tsx (outside this change's lane) still imports the button style from
+// here; new code imports it from ./CeremonyShell.helpers.
+export { CEREMONY_BUTTON_SX } from "./CeremonyShell.helpers";

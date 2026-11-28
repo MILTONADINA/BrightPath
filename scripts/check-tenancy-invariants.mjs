@@ -558,7 +558,7 @@ export const IDENTITY_LIFECYCLE_CLAUSE = 'INV-TENANCY-001';
 // offboarding in both its helpers (4) and GDPR identity erasure (4). Each one
 // was moved out of the shrink-only baseline by --update.
 export const ALLOWLIST_SIZE = 10;
-export const ALLOWLIST_SHA256 = '340db61ddcd0d3dbf236a349072d0e78fef8abf436face87535c99f6b5a3604e';
+export const ALLOWLIST_SHA256 = '810f9131d91e886e7795de58e30ed9b2c09533380956cdfac3b755241cf8af81';
 const MIN_ALLOWLIST_REASON = 60;
 const IDENTITY_SHAPE = /^TENANCY-00[123]\|[^|]+\|...*$/;
 
@@ -730,8 +730,11 @@ export const TRIAGE_CLASSES = Object.freeze([
 // site. 1 FIX (the proven deprovision leak, so deleting its predicate again is a
 // gate failure), 0 IDENTITY_LIFECYCLE (those were already catalogued), 303
 // BASELINE with a reason and a citation each.
-export const TRIAGE_SIZE = 304;
-export const TRIAGE_SHA256 = '4808bfa0cf128e4c05f4e5e2f53c3d1bae09d243c220171b3d7ee589d4f287f4';
+// 2026-11-27: 306 rows, 305 BASELINE. Two rows added for the invitation
+// account-setup ceremony (pre-membership token lookup and tenant-less profile
+// create), reviewed independently before merge; see the triage file preamble.
+export const TRIAGE_SIZE = 306;
+export const TRIAGE_SHA256 = '873022a5bd504f5b5703e0f65a37f83ac3248d9e045e730c7fd8f0a2baa3d9cb';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

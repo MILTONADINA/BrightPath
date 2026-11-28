@@ -1,4 +1,12 @@
-import { Controller, Post, Body, Req, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Req,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -19,12 +27,13 @@ import {
   ConfirmUploadDto,
   FileResponseDto,
 } from './dto';
-import { requireTenantId } from '../common/require-tenant-id';
-import { requireActorId } from '../common/require-actor-id';
-import { quarantinedConfirmation } from './files-download.helper';
+import { confirmUploadFor, requestUploadUrlFor } from './files-routes.helper';
 import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
-import { DurableProcessAdmissionGuard as Admission, DurableProcessOperation as Op } from '../common/durable-process/durable-process-admission.guard';
+import {
+  DurableProcessAdmissionGuard as Admission,
+  DurableProcessOperation as Op,
+} from '../common/durable-process/durable-process-admission.guard';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
@@ -74,14 +83,7 @@ export class FilesController {
     @Body() dto: RequestUploadUrlDto,
     @Req() req: Request,
   ): Promise<UploadUrlResponseDto> {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const userId = requireActorId(req.user?.sub);
-    return this.filesService.requestUploadUrl(
-      dto,
-      tenantId,
-      userId,
-      req.userRoles ?? [],
-    );
+    return requestUploadUrlFor(this.filesService, dto, req);
   }
 
   @Post('confirm')
@@ -129,17 +131,6 @@ export class FilesController {
     @Body() dto: ConfirmUploadDto,
     @Req() req: Request,
   ): Promise<FileResponseDto> {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const userId = requireActorId(req.user?.sub);
-    // FR-008 (features 54/73): QUARANTINED, never USABLE, no read capability.
-    const confirmed = await this.filesService.confirmUpload(
-      dto,
-      tenantId,
-      userId,
-      dto.fileName ?? 'unknown',
-      dto.mimeType ?? 'application/octet-stream',
-      dto.sizeBytes ?? 0,
-    );
-    return quarantinedConfirmation(confirmed);
+    return confirmUploadFor(this.filesService, dto, req);
   }
 }

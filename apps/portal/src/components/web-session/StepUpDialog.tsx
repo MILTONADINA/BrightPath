@@ -21,7 +21,8 @@ import Typography from "@mui/material/Typography";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { elevateBffSession, type BffElevationPurpose } from "@/lib/web-session/bff-elevation";
 import { CEREMONY_COPY } from "@/lib/web-session/bff-ceremonies-client";
-import { CEREMONY_BUTTON_SX } from "./CeremonyShell.helpers";
+import { CEREMONY_BUTTON_SX } from "./CeremonyShell";
+import { STEP_UP_PURPOSE_LABELS } from "./step-up-purpose-labels";
 import { TotpCodeField } from "./TotpCodeField";
 
 export interface StepUpFactor {
@@ -29,14 +30,6 @@ export interface StepUpFactor {
   ref: string;
   label: string;
 }
-
-export const STEP_UP_PURPOSE_LABELS: Record<BffElevationPurpose, string> = {
-  ROLE_GRANT: "Change a person's role or access",
-  FACTOR_CHANGE: "Replace an authenticator",
-  TENANT_LIFECYCLE: "Change the school account status",
-  PLATFORM_ROLE_GRANT: "Grant or remove platform access",
-  PLATFORM_TENANT_LIFECYCLE: "Create, change or retire a school account",
-};
 
 const DENIED = "Your password or authenticator code could not be verified.";
 
@@ -124,6 +117,7 @@ export function StepUpDialog({ open, purpose, factors, onClose, onElevated }: Pr
                 onChange={setPassword}
                 required
                 showStrength={false}
+                autoCompleteMode="current-password"
               />
               {factors.length > 1 && (
                 <RadioGroup

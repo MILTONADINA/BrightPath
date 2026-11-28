@@ -24,8 +24,10 @@ import { ErrorCode } from './errors/error-codes';
 // --------------------------------------------------------------- vocabulary
 
 /**
- * The adverse-case categories every department atomic row must evidence or
- * explicitly decide NOT_APPLICABLE with a receipt (FR-003, BLUEPRINT.md 5.3).
+ * The adverse-case categories every department atomic row must evidence
+ * (FR-003, BLUEPRINT.md 5.3). Only offline restart or conflict is conditional
+ * ("where enabled"): it alone may be decided NOT_APPLICABLE, with a receipt
+ * citing the row's online-only target profile.
  *
  * Owned by INV-VERIFY-091. Weakening this list requires editing that clause.
  */
@@ -382,13 +384,21 @@ function applicabilityReasons(
       continue;
     }
     if (cell.decision !== 'NOT_APPLICABLE') continue;
+    if (!cell.receipt_ref) {
+      reasons.push({
+        code: 'NOT_APPLICABLE_WITHOUT_RECEIPT',
+        subject: label(category),
+      });
+      continue;
+    }
+    // FR-003: every category is required; only offline restart or conflict
+    // is conditional ("where enabled"), so a receipt can exempt nothing else.
+    if (category !== 'offline_restart_or_conflict') continue;
     // Offline is N/A only for an online-only profile the receipt cites.
     const citesProfile =
-      category !== 'offline_restart_or_conflict' ||
-      (row.target_profile !== null &&
-        !!cell.receipt_ref &&
-        cell.receipt_ref.includes(row.target_profile));
-    if (!cell.receipt_ref || !citesProfile) {
+      row.target_profile !== null &&
+      cell.receipt_ref.includes(row.target_profile);
+    if (!citesProfile) {
       reasons.push({
         code: 'NOT_APPLICABLE_WITHOUT_RECEIPT',
         subject: label(category),

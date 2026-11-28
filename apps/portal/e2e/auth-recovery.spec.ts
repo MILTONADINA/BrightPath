@@ -44,6 +44,13 @@ async function wire(
   page.on('request', (request) => {
     if (isProviderCall(request)) captured.providerCalls.push(request.url());
   });
+  // Gate [32] runs no backend, so the preview proxy answers every unrouted
+  // /api call with a 500, whose global "Something went wrong" toast polluted the
+  // feedback under test. Unrouted BFF calls get the anonymous 401 a real
+  // backend gives a caller without a session; the routes below take precedence.
+  await page.route(/\/api\/v1\//, (route) =>
+    route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ code: 'AUTH.SESSION.ABSENT' }) }),
+  );
   await page.route(STATUS, (route) =>
     route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }),
   );
@@ -66,9 +73,30 @@ async function requestRecovery(page: Page, email: string): Promise<string> {
   await emailInput.waitFor({ state: 'visible', timeout: 15_000 });
   await emailInput.fill(email);
   await page.getByRole('button', { name: /send reset link/i }).click();
+  return settledFeedback(page);
+}
+
+/**
+ * The inline alert and the toast render in separate ticks, so one read right
+ * after the first becomes visible can see only part of the feedback. Read until
+ * two consecutive reads 500 ms apart agree, then return that settled text.
+ */
+async function settledFeedback(page: Page): Promise<string> {
   const feedback = page.locator('[data-sonner-toast], li[role="status"], [role="alert"], .MuiAlert-root');
   await expect(feedback.first()).toBeVisible({ timeout: 10_000 });
-  return (await feedback.allInnerTexts()).join(' ').replace(/\s+/g, ' ').trim();
+  let previous = '';
+  await expect
+    .poll(
+      async () => {
+        const current = (await feedback.allInnerTexts()).join(' ').replace(/\s+/g, ' ').trim();
+        const settled = current !== '' && current === previous;
+        previous = current;
+        return settled;
+      },
+      { intervals: [500], timeout: 10_000 },
+    )
+    .toBe(true);
+  return previous;
 }
 
 async function submitNewPassword(page: Page): Promise<void> {

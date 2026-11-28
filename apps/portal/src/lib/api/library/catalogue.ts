@@ -1,4 +1,5 @@
 import { backendApi } from '@/lib/backend-api';
+import { classifyLibraryError } from './library-request';
 
 /**
  * FR-006 / FR-011 catalogue read. A title carries bibliographic fields and an
@@ -77,21 +78,24 @@ export async function fetchCataloguePage(
   return decodeCataloguePage(data);
 }
 
-/** Maps a failed read to a state the screen can name; denial is never "empty". */
+/**
+ * Maps a failed read to a state the screen can name; denial is never "empty".
+ *
+ * Denied follows the shared library classification (library-request.ts): a
+ * 401/403, or a release-gate code such as the `404 LIBRARY_NOT_RELEASED` the
+ * backend answers while no library row is released (FR-005,
+ * library-release-gate.guard.ts). That 404 is the catalogue's denied state,
+ * never a generic load error with a retry that cannot succeed.
+ */
 export function classifyCatalogueError(
   error: unknown,
   online: boolean,
 ): CatalogueFailure {
-  const response = (
-    error as {
-      response?: { status?: number; headers?: Record<string, unknown> };
-    }
-  )?.response;
-  const header = response?.headers?.['x-request-id'];
-  const requestId = typeof header === 'string' ? header : null;
-  if (response?.status === 401 || response?.status === 403) {
-    return { kind: 'denied', requestId };
+  const failure = classifyLibraryError(error, online);
+  const status = (error as { response?: { status?: number } } | null)?.response?.status;
+  if (failure.kind === 'denied' || status === 401 || status === 403) {
+    return { kind: 'denied', requestId: failure.requestId };
   }
-  if (!online && !response) return { kind: 'offline', requestId: null };
-  return { kind: 'error', requestId };
+  if (failure.kind === 'offline') return { kind: 'offline', requestId: null };
+  return { kind: 'error', requestId: failure.requestId };
 }

@@ -43,6 +43,7 @@ import {
   requireIdempotencyKey,
   rulesContextOf,
 } from './institution-rules-scope.helper';
+import * as docs from './institution-rules-programmes.swagger';
 
 /** Feature 62 FR-007 certification rule versions and FR-008 curriculum rule versions. */
 @ApiTags('Institution rules (programmes)')
@@ -59,18 +60,12 @@ export class InstitutionRulesProgrammesController {
 
   @Post('tvet/programmes/:id/certification-rule-versions')
   @RequireInstitutionRulesCapability('tvet.certification_rule.version')
-  @ApiOperation({
-    summary:
-      'Bind certification to the exact regulator authority and vocabulary versions with a composition rule as data',
-  })
-  @ApiParam({ name: 'id', format: 'uuid', description: 'TVET programme id' })
+  @ApiOperation(docs.APPEND_CERTIFICATION_OP)
+  @ApiParam(docs.APPEND_CERTIFICATION_PARAM)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiCreatedResponse({ type: InstitutionRulesCertificationVersionResponseDto })
-  @ApiConflictResponse({ description: 'INSTITUTION.RULE_VERSION.CONFLICT or INSTITUTION.RULE_INTENT.CONFLICT' })
-  @ApiUnprocessableEntityResponse({
-    description:
-      'INSTITUTION.AUTHORITY.REQUIRED, INSTITUTION.RULE.INCOMPLETE or INSTITUTION.RULE.INVALID',
-  })
+  @ApiCreatedResponse(docs.APPEND_CERTIFICATION_CREATED)
+  @ApiConflictResponse(docs.APPEND_CERTIFICATION_CONFLICT)
+  @ApiUnprocessableEntityResponse(docs.APPEND_CERTIFICATION_UNPROCESSABLE)
   appendCertification(
     @Req() req: InstitutionRulesRequest,
     @Param('id', new ParseUUIDPipe()) programmeId: string,
@@ -86,9 +81,9 @@ export class InstitutionRulesProgrammesController {
 
   @Get('tvet/programmes/:id/certification-rule-versions')
   @RequireInstitutionRulesCapability('tvet.certification_rule.read')
-  @ApiOperation({ summary: 'Certification rule version history (keyset, limit <= 100)' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOkResponse({ type: InstitutionRulesCertificationPageDto })
+  @ApiOperation(docs.LIST_CERTIFICATION_OP)
+  @ApiParam(docs.LIST_CERTIFICATION_PARAM)
+  @ApiOkResponse(docs.LIST_CERTIFICATION_OK)
   listCertification(
     @Req() req: InstitutionRulesRequest,
     @Param('id', new ParseUUIDPipe()) programmeId: string,
@@ -103,16 +98,12 @@ export class InstitutionRulesProgrammesController {
 
   @Post('university/programmes/:id/curriculum-rule-versions')
   @RequireInstitutionRulesCapability('university.curriculum_rule.version')
-  @ApiOperation({
-    summary: 'Append a duration/credit/grading/practical/attachment curriculum rule version',
-  })
-  @ApiParam({ name: 'id', format: 'uuid', description: 'University programme id' })
+  @ApiOperation(docs.APPEND_CURRICULUM_OP)
+  @ApiParam(docs.APPEND_CURRICULUM_PARAM)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiCreatedResponse({ type: InstitutionRulesCurriculumVersionResponseDto })
-  @ApiConflictResponse({ description: 'INSTITUTION.RULE_VERSION.CONFLICT or INSTITUTION.RULE_INTENT.CONFLICT' })
-  @ApiUnprocessableEntityResponse({
-    description: 'INSTITUTION.RULE.INCOMPLETE (names the missing element) or INSTITUTION.RULE.INVALID',
-  })
+  @ApiCreatedResponse(docs.APPEND_CURRICULUM_CREATED)
+  @ApiConflictResponse(docs.APPEND_CURRICULUM_CONFLICT)
+  @ApiUnprocessableEntityResponse(docs.APPEND_CURRICULUM_UNPROCESSABLE)
   appendCurriculum(
     @Req() req: InstitutionRulesRequest,
     @Param('id', new ParseUUIDPipe()) programmeId: string,
@@ -128,9 +119,9 @@ export class InstitutionRulesProgrammesController {
 
   @Get('university/programmes/:id/curriculum-rule-versions')
   @RequireInstitutionRulesCapability('university.curriculum_rule.read')
-  @ApiOperation({ summary: 'Curriculum rule version history (keyset, limit <= 100)' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOkResponse({ type: InstitutionRulesCurriculumPageDto })
+  @ApiOperation(docs.LIST_CURRICULUM_OP)
+  @ApiParam(docs.LIST_CURRICULUM_PARAM)
+  @ApiOkResponse(docs.LIST_CURRICULUM_OK)
   listCurriculum(
     @Req() req: InstitutionRulesRequest,
     @Param('id', new ParseUUIDPipe()) programmeId: string,

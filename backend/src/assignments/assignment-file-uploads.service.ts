@@ -1,4 +1,10 @@
-import { Injectable, BadRequestException, NotFoundException, Logger, Inject, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  Logger,
+  Inject,
+  Optional,
+} from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -23,17 +29,13 @@ import {
   LMS_FILE_PROFILE_DISABLED,
   type LmsAssignmentFileProfile,
 } from '../lms/lms-assignment-file-profile';
+import {
+  resolveUploadTenant,
+  type UploadedFileDto,
+} from './assignment-file-uploads-tenant.helper';
 
 const STORAGE_BUCKET = 'uploads';
-export type { UploadedFileLike };
-
-export interface UploadedFileDto {
-  id: string;
-  name: string;
-  url: string;
-  type: string;
-  size: number;
-}
+export type { UploadedFileLike, UploadedFileDto };
 
 /** Tenant-derived, server-side multipart ingestion for assignment evidence. */
 @Injectable()
@@ -48,19 +50,6 @@ export class AssignmentFileUploadsService {
     @Inject(LMS_ASSIGNMENT_FILE_PROFILE)
     private readonly fileProfile: LmsAssignmentFileProfile = LMS_FILE_PROFILE_DISABLED,
   ) {}
-
-  private async tenant(userId: string): Promise<string> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!u?.tenant_id) {
-      throw new BadRequestException(
-        'User not found or not associated with a tenant',
-      );
-    }
-    return u.tenant_id;
-  }
 
   private bucket(): StorageBucket {
     return this.supabase.getClient().storage.from(STORAGE_BUCKET);
@@ -90,7 +79,7 @@ export class AssignmentFileUploadsService {
     assertFilePurposesEnabled(this.fileProfile);
     assertUploadedFile(file);
     assertUploadReservation(this.fileProfile, file);
-    const tenantId = await this.tenant(userId);
+    const tenantId = await resolveUploadTenant(this.prisma, userId);
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
       select: {
@@ -154,7 +143,7 @@ export class AssignmentFileUploadsService {
     assertFilePurposesEnabled(this.fileProfile);
     assertUploadedFile(file);
     assertUploadReservation(this.fileProfile, file);
-    const tenantId = await this.tenant(userId);
+    const tenantId = await resolveUploadTenant(this.prisma, userId);
     await assertSubmissionFileMutationAllowed(this.prisma, {
       tenantId,
       userId,

@@ -100,7 +100,7 @@ function checkOptionalVars() {
     { name: 'VITE_ENABLE_PWA', description: 'PWA features' },
     { name: 'VITE_ENABLE_WEB_VITALS', description: 'Performance monitoring' },
     { name: 'VITE_SENTRY_DSN', description: 'Error tracking' },
-    { name: 'VITE_RECAPTCHA_SITE_KEY', description: 'Bot protection' },
+    { name: 'VITE_RECAPTCHA_SITE_PUBLIC_KEY', description: 'Bot protection' },
   ];
 
   optional.forEach(({ name, description }) => {

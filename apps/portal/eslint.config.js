@@ -58,17 +58,18 @@ export default tseslint.config(
       // from import.meta.env is an extractable, abusable provider credential.
       // Public-by-design values are exempt: anything containing PUBLIC (e.g.
       // VITE_VAPID_PUBLIC_KEY), Supabase publishable/anon keys, the reCAPTCHA
-      // *site* key (its secret lives server-side), PostHog's client ingestion
-      // key, and the client storage-encryption key. Everything else (SendGrid,
+      // site key (VITE_RECAPTCHA_SITE_PUBLIC_KEY; its secret lives server-side)
+      // and the client storage-encryption key. PostHog is not read at all
+      // (LB-26 Option A), so it has no exemption. Everything else (SendGrid,
       // Resend, Africa's Talking, Infobip, Stripe secret, etc.) must be held by
       // the backend and reached through a backend endpoint instead.
       "no-restricted-syntax": [
         "error",
         {
           selector:
-            "MemberExpression[object.property.name='env'][property.name=/^VITE_(?!.*(PUBLIC|PUBLISHABLE|ANON|RECAPTCHA_SITE|POSTHOG|STORAGE_ENCRYPTION))\\w*(KEY|SECRET|TOKEN)/]",
+            "MemberExpression[object.property.name='env'][property.name=/^VITE_(?!.*(PUBLIC|PUBLISHABLE|ANON|STORAGE_ENCRYPTION))\\w*(KEY|SECRET|TOKEN)/]",
           message:
-            "Provider secrets (VITE_*KEY/SECRET/TOKEN) must NOT be read in the client bundle — they are compiled into public JS and are extractable (audit F-036). Move the credential to the backend and call a backend endpoint. Public values (VITE_*PUBLIC*, Supabase publishable/anon, reCAPTCHA site, PostHog, storage-encryption) are exempt.",
+            "Provider secrets (VITE_*KEY/SECRET/TOKEN) must NOT be read in the client bundle — they are compiled into public JS and are extractable (audit F-036). Move the credential to the backend and call a backend endpoint. Public values (VITE_*PUBLIC*, Supabase publishable/anon, storage-encryption) are exempt.",
         },
       ],
     },

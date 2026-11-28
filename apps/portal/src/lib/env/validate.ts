@@ -70,7 +70,7 @@ export function validateEnv(failFast = true): ValidationResult {
       VITE_APP_VERSION: normalizeOptional(import.meta.env.VITE_APP_VERSION),
       VITE_ENABLE_AXE_AUTO: normalizeOptional(import.meta.env.VITE_ENABLE_AXE_AUTO),
       VITE_SANDBOX: normalizeOptional(import.meta.env.VITE_SANDBOX),
-      VITE_RECAPTCHA_SITE_KEY: normalizeOptional(import.meta.env.VITE_RECAPTCHA_SITE_KEY),
+      VITE_RECAPTCHA_SITE_PUBLIC_KEY: normalizeOptional(import.meta.env.VITE_RECAPTCHA_SITE_PUBLIC_KEY),
       VITE_ENABLE_WEB_VITALS: normalizeOptional(import.meta.env.VITE_ENABLE_WEB_VITALS),
       VITE_ANALYTICS_ENDPOINT: normalizeOptionalUrl(import.meta.env.VITE_ANALYTICS_ENDPOINT),
       // SMS/email provider secrets are NOT read in the client (audit F-036) —

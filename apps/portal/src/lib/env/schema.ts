@@ -27,7 +27,7 @@ export const envSchema = z.object({
   VITE_APP_VERSION: z.string().optional(),
   VITE_ENABLE_AXE_AUTO: z.string().optional(),
   VITE_SANDBOX: z.string().optional(),
-  VITE_RECAPTCHA_SITE_KEY: z.string().optional(),
+  VITE_RECAPTCHA_SITE_PUBLIC_KEY: z.string().optional(),
   VITE_ENABLE_WEB_VITALS: z.string().optional(),
   VITE_ANALYTICS_ENDPOINT: z.string().optional(),
   // NOTE: SMS/email provider secrets (Africa's Talking, Infobip, SendGrid,

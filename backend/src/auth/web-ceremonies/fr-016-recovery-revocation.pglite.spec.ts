@@ -46,4 +46,22 @@ describe('FR-016 password recovery ends every other session (PGlite)', () => {
     'FR-016 the new session after recovery works',
     proves('the new session after recovery works'),
   );
+  it(
+    'FR-016 a revocation failure before the password change leaves the old password unchanged',
+    proves(
+      'a revocation failure before the password change leaves the old password unchanged',
+    ),
+  );
+  it(
+    'FR-016 a password change failure after the fence leaves no session and the user retries',
+    proves(
+      'a password change failure after the fence leaves no session and the user retries',
+    ),
+  );
+  it(
+    'FR-016 a session signed in with the old password during the change ends too',
+    proves(
+      'a session signed in with the old password during the change ends too',
+    ),
+  );
 });

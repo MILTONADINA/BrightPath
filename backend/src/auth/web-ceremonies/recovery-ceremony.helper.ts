@@ -137,9 +137,10 @@ export class RecoveryCeremony {
   }
 
   /**
-   * Claim the link, set the password, consume the link, revoke every BFF
-   * session of the account. Returns normally for success or for an exact
-   * replay of the completed intent.
+   * Claim the link, fence every session (bearer cutoff and BFF revocation),
+   * set the password, fence again, consume the link, end the provider
+   * sessions. Returns normally for success or for an exact replay of the
+   * completed intent.
    */
   async complete(
     ceremony: LinkCeremony,
@@ -171,12 +172,26 @@ export class RecoveryCeremony {
       });
       throw ceremonyLinkInvalid();
     }
+    // FR-016: fence first. The cutoff and the BFF revocation commit BEFORE the
+    // credential changes, so a revocation that fails leaves the old password
+    // in place and changes nothing an attacker could keep. The fence only ends
+    // sessions: if the password change then fails, the account keeps its old
+    // password and an unconsumed link, so the user signs in or retries; it can
+    // never lock the account.
+    await this.revokeSessions(claim.userId).catch(async (error: unknown) => {
+      await this.deps.links.failClaim(claim.linkId, this.now());
+      throw error;
+    });
     try {
       await this.deps.provider.setPassword(claim.userId, newPassword);
     } catch {
       await this.deps.links.failClaim(claim.linkId, this.now());
       throw ceremonyUnavailable();
     }
+    // A session signed in with the old password while it was being replaced
+    // is newer than the first cutoff; the second one ends it. The link is
+    // consumed only after both fences committed.
+    await this.revokeSessions(claim.userId);
     if (!(await this.deps.links.complete(claim.linkId, intentId, this.now()))) {
       // A concurrent completion won. When it was this same intent (an
       // overlapping retry), reconcile to its outcome; otherwise the link is
@@ -190,7 +205,6 @@ export class RecoveryCeremony {
       );
       if (again.outcome !== 'REPLAYED') throw ceremonyLinkInvalid();
     }
-    await this.revokeSessions(claim.userId);
     await this.revokeProviderSessions(ceremony, claim.userId, claim.linkId);
   }
 

@@ -82,7 +82,8 @@ describe('BP-IDENTITY-RECOVERY-001 recovery never removes the factor or elevates
     async (kind) => {
       const h = harness();
       await h.ceremony.complete(kind, TOKEN, PASSWORD, INTENT, ORIGIN);
-      expect(h.sessions.revokeAll).toHaveBeenCalledTimes(1);
+      // FR-016: once before the password change and once after it.
+      expect(h.sessions.revokeAll).toHaveBeenCalledTimes(2);
       expect(h.sessions.revokeAll).toHaveBeenCalledWith(USER);
     },
   );

@@ -424,7 +424,10 @@ describe('RecoveryCeremony remaining branches', () => {
       .catch((e) => e);
     expect(error).toBeInstanceOf(DomainException);
     expect(deps.links.failClaim).toHaveBeenCalledWith('link-1', NOW);
-    expect(deps.sessions.revokeAll).not.toHaveBeenCalled();
+    // FR-016 fence first: the sessions already ended before the write failed,
+    // and the link was not consumed, so the user simply retries.
+    expect(deps.sessions.revokeAll).toHaveBeenCalledTimes(1);
+    expect(deps.links.complete).not.toHaveBeenCalled();
   });
 
   it('rejects when a concurrent completion already spent the link', async () => {
@@ -434,7 +437,10 @@ describe('RecoveryCeremony remaining branches', () => {
       .complete('ACCOUNT_SETUP', STATE, PASSWORD, 'idem-test-1', ORIGIN)
       .catch((e) => e);
     expect(error).toBeInstanceOf(DomainException);
-    expect(deps.sessions.revokeAll).not.toHaveBeenCalled();
+    // The fences ran before the link was consumed (FR-016 fence first); the
+    // losing call ends nothing at the provider: the winner does.
+    expect(deps.sessions.revokeAll).toHaveBeenCalledTimes(2);
+    expect(deps.revokeProviderSessions).not.toHaveBeenCalled();
   });
 
   it('refuses success when session revocation fails', async () => {
@@ -447,7 +453,7 @@ describe('RecoveryCeremony remaining branches', () => {
     expect(deps.sessions.revokeAll).toHaveBeenCalledWith(USER);
   });
 
-  it('FR-016 a replay after a consumed link whose revocation failed re-runs the revocation', async () => {
+  it('FR-016 a revocation failure leaves the link unconsumed and the same intent retries to completion', async () => {
     const { deps, ceremony } = recovery();
     deps.sessions.revokeAll.mockRejectedValueOnce(new Error('store'));
     await expect(
@@ -459,12 +465,11 @@ describe('RecoveryCeremony remaining branches', () => {
         ORIGIN,
       ),
     ).rejects.toBeInstanceOf(DomainException);
-    // The link was consumed by the first call; the same intent now replays.
-    deps.links.claim.mockResolvedValue({
-      outcome: 'REPLAYED',
-      linkId: 'link-1',
-      userId: USER,
-    });
+    // Fence first: the failed revocation came before the password write and
+    // before the link was consumed, so nothing changed and the link is still
+    // claimable by the same intent.
+    expect(deps.provider.setPassword).not.toHaveBeenCalled();
+    expect(deps.links.complete).not.toHaveBeenCalled();
     await expect(
       ceremony.complete(
         'PASSWORD_RECOVERY',
@@ -474,7 +479,7 @@ describe('RecoveryCeremony remaining branches', () => {
         ORIGIN,
       ),
     ).resolves.toBeUndefined();
-    expect(deps.sessions.revokeAll).toHaveBeenCalledTimes(2);
+    expect(deps.sessions.revokeAll).toHaveBeenCalledTimes(3);
     expect(deps.provider.setPassword).toHaveBeenCalledTimes(1);
   });
 

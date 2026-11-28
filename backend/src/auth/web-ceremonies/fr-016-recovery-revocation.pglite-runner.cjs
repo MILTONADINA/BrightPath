@@ -197,6 +197,7 @@ async function main() {
   async function reset() {
     hooks.onSetPassword = async () => {}; setPasswordCalls = 0; signals.length = 0;
     await pg.exec(`DROP TRIGGER IF EXISTS fail_provider ON auth.sessions;
+      DROP TRIGGER IF EXISTS fail_fence ON public.user_sessions;
       TRUNCATE public.user_sessions, public.bff_ceremony_links, public.bff_session_principals CASCADE;
       DELETE FROM auth.sessions; DELETE FROM auth.users;`);
     await pg.query('INSERT INTO auth.users VALUES ($1, $2)', [USER, 'h:' + OLD]);
@@ -258,6 +259,51 @@ async function main() {
     assert.equal(await bearerRequest(await gotrue.refresh(fresh.refresh)), 'ALLOWED');
     const handle = await bffSession(NEW);
     await bff.load(handle);
+  });
+
+  await test('a revocation failure before the password change leaves the old password unchanged', async () => {
+    const s = await seedSessions();
+    await pg.exec(`CREATE OR REPLACE FUNCTION fail_fence() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'fixture storage outage'; END $$;
+      CREATE TRIGGER fail_fence BEFORE INSERT OR UPDATE ON public.user_sessions
+        FOR EACH ROW EXECUTE FUNCTION fail_fence();`);
+    const intent = randomUUID();
+    const first = await recover(intent);
+    assert.equal(first.outcome.status, 503, 'the fence failure is an outage');
+    assert.equal(setPasswordCalls, 0, 'the provider password write never ran');
+    const row = (await pg.query('SELECT encrypted_password FROM auth.users WHERE id = $1', [USER])).rows[0];
+    assert.equal(row.encrypted_password, 'h:' + OLD, 'old password unchanged');
+    assert.equal(await cutoffMs(), null, 'the failed fence rolled back as one transaction');
+    await pg.exec('DROP TRIGGER fail_fence ON public.user_sessions');
+    // Not a lock-out: the same intent retries to completion.
+    await first.complete();
+    assert.equal(setPasswordCalls, 1);
+    assert.equal(await refused(bearerRequest(s.bearer.payload)), true);
+    assert.equal(await refused(bff.load(s.handle)), true);
+  });
+
+  await test('a password change failure after the fence leaves no session and the user retries', async () => {
+    const s = await seedSessions();
+    hooks.onSetPassword = async () => { throw new Error('fixture provider outage'); };
+    const intent = randomUUID();
+    const first = await recover(intent);
+    assert.equal(first.outcome.status, 503);
+    assert.equal(await refused(bearerRequest(s.bearer.payload)), true, 'the fence committed first');
+    assert.equal(await refused(bff.load(s.handle)), true);
+    assert.equal((await gotrue.signIn(OLD)).payload.sub, USER, 'the old password still signs in');
+    hooks.onSetPassword = async () => {};
+    await first.complete();
+    assert.equal((await gotrue.signIn(NEW)).payload.sub, USER);
+  });
+
+  await test('a session signed in with the old password during the change ends too', async () => {
+    await seedSessions();
+    let raced = null;
+    hooks.onSetPassword = async () => { await sleep(1100); raced = await gotrue.signIn(OLD); };
+    const { outcome } = await recover();
+    assert.equal(outcome, 'COMPLETED');
+    assert.ok(raced, 'the old password signed in between the fence and the change');
+    assert.equal(await refused(bearerRequest(raced.payload)), true, 'its token is refused');
   });
 
   await pg.close();

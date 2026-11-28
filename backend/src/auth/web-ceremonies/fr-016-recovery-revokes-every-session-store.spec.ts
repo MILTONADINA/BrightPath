@@ -73,8 +73,34 @@ describe('FR-016 password recovery revokes every session store', () => {
     const h = harness();
     await expect(complete(h)).resolves.toBeUndefined();
     expect(h.sessions.revokeAll).toHaveBeenCalledWith(USER);
-    expect(h.revokeBearerSessions).toHaveBeenCalledTimes(1);
+    // Once before the password change (the fence) and once after it (a
+    // session signed in with the old password meanwhile ends too).
+    expect(h.revokeBearerSessions).toHaveBeenCalledTimes(2);
     expect(h.revokeBearerSessions).toHaveBeenCalledWith(USER);
+  });
+
+  it('FR-016 the cutoff and the BFF revocation commit before the password is changed', async () => {
+    const h = harness();
+    const setPassword = h.ceremony['deps'].provider.setPassword as jest.Mock;
+    await expect(complete(h)).resolves.toBeUndefined();
+    const passwordAt = setPassword.mock.invocationCallOrder[0];
+    expect(h.sessions.revokeAll.mock.invocationCallOrder[0]).toBeLessThan(
+      passwordAt,
+    );
+    expect(h.revokeBearerSessions.mock.invocationCallOrder[0]).toBeLessThan(
+      passwordAt,
+    );
+    expect(h.links.complete.mock.invocationCallOrder[0]).toBeGreaterThan(
+      h.revokeBearerSessions.mock.invocationCallOrder[1],
+    );
+  });
+
+  it('FR-016 a fence that fails never changes the password and never consumes the link', async () => {
+    const h = harness(jest.fn().mockRejectedValue(new Error('db down')));
+    await expect(complete(h)).rejects.toMatchObject({ status: 503 });
+    expect(h.ceremony['deps'].provider.setPassword).not.toHaveBeenCalled();
+    expect(h.links.complete).not.toHaveBeenCalled();
+    expect(h.links.failClaim).toHaveBeenCalledWith('link-1', 1_800_000_000_000);
   });
 
   it('FR-016 a completed recovery ends every provider session of the identity, unrecorded native ones included', async () => {

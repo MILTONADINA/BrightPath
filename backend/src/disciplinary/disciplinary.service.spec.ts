@@ -10,6 +10,8 @@ import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
 import { DisciplinaryCounselingService } from './disciplinary-counseling.service';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
+import { CounselingLegacyAccessService } from '../counseling/counseling-legacy-access.service';
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const HEARING_DATE = new Date('2026-11-20T00:00:00Z');
@@ -27,6 +29,19 @@ const actorAs = (actorId: string, tenantId = 'tenant-1') => ({
   actorId,
 });
 const studentsOf = (tenantId: string) => ({ tenant_id: tenantId });
+// Feature 10 FR-007: the counseling facade methods take the caller with the
+// school scope CounselingCapabilityGuard set (the schools holding the
+// capability), never a role-derived scope.
+const COUNSELING_SCOPE = { tenantWide: false, organizationIds: ['school-1'] };
+const callerOf = (actor: { tenantId: string; actorId: string }) => ({
+  actor,
+  scope: COUNSELING_SCOPE,
+});
+const CALLER = callerOf(ACTOR);
+const counselingStudentsOf = (tenantId: string) => ({
+  tenant_id: tenantId,
+  organization_id: { in: ['school-1'] },
+});
 const leafOf = (tenantId: string) => ({
   tenant_id: tenantId,
   deleted_at: null,
@@ -141,6 +156,8 @@ describe('DisciplinaryService', () => {
         DisciplinaryHearingsService,
         DisciplinaryCounselingService,
         DisciplinaryStatsService,
+        CounselingLegacyAccessService,
+        { provide: AuditService, useValue: { log: jest.fn() } },
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -1607,7 +1624,7 @@ describe('DisciplinaryService', () => {
         id: 'cs-1',
       });
 
-      const result = await service.createCounselingSession(ACTOR, {
+      const result = await service.createCounselingSession(CALLER, {
         student_id: 's-1',
         reason: 'Follow-up',
         session_date: '2026-11-12',
@@ -1634,22 +1651,28 @@ describe('DisciplinaryService', () => {
   describe('findCounselingSessions', () => {
     beforeEach(() => {
       mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
+      // The caller's own counselor staff row (the assignment predicate).
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
     });
 
-    it('should return counseling sessions for a tenant', async () => {
-      await service.findCounselingSessions(ACTOR);
+    it('should return the caller own counseling sessions in the capability schools of the tenant', async () => {
+      await service.findCounselingSessions(CALLER);
 
       expect(
         mockPrismaService.counseling_sessions.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', students: studentsOf('tenant-1') },
+          where: {
+            tenant_id: 'tenant-1',
+            students: counselingStudentsOf('tenant-1'),
+            counselor_id: 'staff-1',
+          },
         }),
       );
     });
 
     it('should filter by studentId', async () => {
-      await service.findCounselingSessions(ACTOR, { studentId: 's-1' });
+      await service.findCounselingSessions(CALLER, { studentId: 's-1' });
 
       expect(
         mockPrismaService.counseling_sessions.findMany,
@@ -1660,20 +1683,26 @@ describe('DisciplinaryService', () => {
       );
     });
 
-    it('should filter by counselorId', async () => {
-      await service.findCounselingSessions(ACTOR, { counselorId: 'c-1' });
+    it('should filter by counselorId only when it is the caller own staff id', async () => {
+      await service.findCounselingSessions(CALLER, { counselorId: 'staff-1' });
 
       expect(
         mockPrismaService.counseling_sessions.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ counselor_id: 'c-1' }),
+          where: expect.objectContaining({ counselor_id: 'staff-1' }),
         }),
       );
+      await expect(
+        service.findCounselingSessions(CALLER, { counselorId: 'c-1' }),
+      ).rejects.toThrow('assigned to their own counselor');
+      expect(
+        mockPrismaService.counseling_sessions.findMany,
+      ).toHaveBeenCalledTimes(1);
     });
 
     it('should filter by session type', async () => {
-      await service.findCounselingSessions(ACTOR, { type: 'group' });
+      await service.findCounselingSessions(CALLER, { type: 'group' });
 
       expect(
         mockPrismaService.counseling_sessions.findMany,
@@ -1688,7 +1717,7 @@ describe('DisciplinaryService', () => {
       const fromDate = new Date('2026-01-01');
       const toDate = new Date('2026-06-30');
 
-      await service.findCounselingSessions(ACTOR, { fromDate, toDate });
+      await service.findCounselingSessions(CALLER, { fromDate, toDate });
 
       expect(
         mockPrismaService.counseling_sessions.findMany,
@@ -1704,7 +1733,7 @@ describe('DisciplinaryService', () => {
     it('should filter by toDate only (line 140 falsy arm)', async () => {
       const toDate = new Date('2026-06-30');
 
-      await service.findCounselingSessions(ACTOR, { toDate });
+      await service.findCounselingSessions(CALLER, { toDate });
 
       expect(
         mockPrismaService.counseling_sessions.findMany,
@@ -1722,6 +1751,11 @@ describe('DisciplinaryService', () => {
   // updateCounselingSession
   // =========================================================================
   describe('updateCounselingSession', () => {
+    beforeEach(() => {
+      // The caller's own counselor staff row (the assignment predicate).
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    });
+
     it('should update the in-scope session and return the re-read row', async () => {
       mockPrismaService.counseling_sessions.updateMany.mockResolvedValue({
         count: 1,
@@ -1731,7 +1765,7 @@ describe('DisciplinaryService', () => {
         notes: 'Updated',
       });
 
-      const result = await service.updateCounselingSession('cs-1', ACTOR, {
+      const result = await service.updateCounselingSession('cs-1', CALLER, {
         notes: 'Updated',
       });
 
@@ -1742,20 +1776,35 @@ describe('DisciplinaryService', () => {
         where: {
           id: 'cs-1',
           tenant_id: 'tenant-1',
-          students: studentsOf('tenant-1'),
+          students: counselingStudentsOf('tenant-1'),
+          counselor_id: 'staff-1',
         },
         data: expect.objectContaining({ notes: 'Updated' }),
       });
     });
 
     it('should throw NotFoundException when the session is missing or out of scope', async () => {
+      mockPrismaService.counseling_sessions.findFirst.mockResolvedValue({
+        id: 'bad',
+      });
       mockPrismaService.counseling_sessions.updateMany.mockResolvedValue({
         count: 0,
       });
 
       await expect(
-        service.updateCounselingSession('bad', ACTOR, {}),
+        service.updateCounselingSession('bad', CALLER, {}),
       ).rejects.toThrow('Counseling session not found');
+    });
+
+    it('refuses a session not assigned to the caller before any write (404)', async () => {
+      mockPrismaService.counseling_sessions.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateCounselingSession('other', CALLER, {}),
+      ).rejects.toThrow('Counseling session other not found');
+      expect(
+        mockPrismaService.counseling_sessions.updateMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1774,11 +1823,12 @@ describe('DisciplinaryService', () => {
         { id: 's-1' },
       ]);
       mockPrismaService.counseling_sessions.count.mockResolvedValue(3);
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.behavior_incidents.groupBy
         .mockResolvedValueOnce([{ incident_type: 'Late', _count: 5 }])
         .mockResolvedValueOnce([{ severity: 'low', _count: 3 }]);
 
-      const result = await service.getStudentBehaviorSummary('s-1', ACTOR);
+      const result = await service.getStudentBehaviorSummary('s-1', CALLER);
 
       expect(result.totalIncidents).toBe(15);
       expect(result.recentIncidents).toHaveLength(2);
@@ -1850,7 +1900,7 @@ describe('DisciplinaryService', () => {
     it('getCounselingSessions without dates (L294,L295)', async () => {
       mockPrismaService.counseling_sessions.findMany.mockResolvedValueOnce([]);
       try {
-        await service.findCounselingSessions(actorAs('a1', 't1'), {});
+        await service.findCounselingSessions(callerOf(actorAs('a1', 't1')), {});
       } catch (_) {}
     });
   });
@@ -1872,7 +1922,7 @@ describe('DisciplinaryService', () => {
     it('should apply fromDate and toDate on counseling sessions (L294,L295)', async () => {
       mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
       try {
-        await service.findCounselingSessions(actorAs('a1', 'tn1'), {
+        await service.findCounselingSessions(callerOf(actorAs('a1', 'tn1')), {
           fromDate: new Date('2026-01-01'),
           toDate: new Date('2026-06-30'),
         });
@@ -1895,9 +1945,13 @@ describe('DisciplinaryService', () => {
   describe('findCounselingSessions branch: fromDate only (L295 arm=1)', () => {
     it('should set only fromDate on session_date when toDate is undefined', async () => {
       mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
-      const result = await service.findCounselingSessions(actorAs('a1', 't1'), {
-        fromDate: new Date('2026-01-01'),
-      });
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      const result = await service.findCounselingSessions(
+        callerOf(actorAs('a1', 't1')),
+        {
+          fromDate: new Date('2026-01-01'),
+        },
+      );
       expect(result).toEqual([]);
     });
 
@@ -1906,7 +1960,7 @@ describe('DisciplinaryService', () => {
       try {
         mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
         const result = await service.findCounselingSessions(
-          actorAs('a1', 't1'),
+          callerOf(actorAs('a1', 't1')),
           {
             fromDate: new Date('2026-01-01'),
             toDate: new Date('2026-06-30'),
@@ -1922,7 +1976,10 @@ describe('DisciplinaryService', () => {
     it('should add gte filter when fromDate is provided', async () => {
       mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
       const fromDate = new Date('2026-01-01');
-      await service.findCounselingSessions(actorAs('a1', 't1'), { fromDate });
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      await service.findCounselingSessions(callerOf(actorAs('a1', 't1')), {
+        fromDate,
+      });
       expect(
         mockPrismaService.counseling_sessions.findMany,
       ).toHaveBeenCalledWith(

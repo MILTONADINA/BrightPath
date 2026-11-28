@@ -122,7 +122,8 @@ export function routeContext(
   req: Record<string, unknown> = {},
 ): ExecutionContext {
   const path = route.binding.slice(route.binding.indexOf(' ') + 1);
-  const request = { route: { path }, ...req };
+  // The caller's object itself, so what a guard attaches stays observable.
+  const request = Object.assign(req, { route: { path } });
   const http = { getRequest: () => request, getResponse: () => ({}) };
   return Object.assign(Object.create(null) as ExecutionContext, {
     getType: () => 'http',

@@ -641,10 +641,13 @@ the evidence for each row and the list of what stays open are in
   Activation prerequisites. F17 is a prerequisite for every profile that
   admits a push provider; a profile without push shows instead that push is
   inert (Activation step 5).
-- **Acceptance:** the owner, in chat on 2026-11-28 at 4:00 AM CST ("i approve
-  and accept."), on the CTO's recommendation for the open question. Recorded
-  by the CTO under the owner's delegation; like every policy answer in this
-  ADR it is the owner's to confirm or reverse.
+- **Acceptance:** the owner, in chat on 2026-11-28. At 4:00 AM CST the owner
+  wrote "i approve and accept." before the CTO's recommendation on the open
+  question had been shown. The CTO's reply then stated what had been
+  accepted, including that recommendation and that it could be reversed, and
+  the owner answered "ok" at 4:06 AM CST. Recorded by the CTO under the
+  owner's delegation; like every policy answer in this ADR it is the owner's
+  to confirm or reverse.
 - **What it does not do:** the Status of this ADR stays Proposed, the threat
   model's status is unchanged, no custody-evidence marker is added, and the
   native release profile stays disabled. F17, F18 and D7 are not built or run

@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Patch, Body, Param, UseGuards, Req, Res, ParseUUIDPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  UseGuards,
+  Req,
+  Res,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import {
   ApiTags,
@@ -15,16 +26,15 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_GRADER_ROLES } from './assignment-route-roles';
-import { requestActorId, requestTenantId } from '../common/request-identity';
 import { LMS_JOURNEY_OPERATION } from './journey/lms-assignment-journey.operations';
-import { replayAware } from './journey/lms-assignment-journey-http.helper';
-import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './journey/lms-assignment-journey-admission.guard';
-import { CreateSubmissionDto } from './dto/create-submission.dto';
 import {
-  LmsAssignmentJourneyLegacyGradeDto,
-  LmsAssignmentJourneyLegacyResultResponseDto as ResultOut,
-  LmsAssignmentJourneyLegacyReturnDto,
-} from './journey/legacy/lms-assignment-legacy.dto';
+  LmsJourneyAdmissionGuard,
+  LmsJourneyOperationRoute,
+} from './journey/lms-assignment-journey-admission.guard';
+import { CreateSubmissionDto } from './dto/create-submission.dto';
+import * as legacy from './journey/legacy/lms-assignment-legacy.dto';
+import * as doc from './assignment-submissions.controller.swagger';
+import * as routes from './assignment-submissions.controller.routes';
 
 /**
  * Submission endpoints for assignment_submissions — shares the @Controller('assignments')
@@ -36,8 +46,8 @@ import {
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiUnauthorizedResponse(doc.CLASS_UNAUTHORIZED)
+@ApiForbiddenResponse(doc.CLASS_FORBIDDEN)
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentSubmissionsController {
@@ -47,89 +57,86 @@ export class AssignmentSubmissionsController {
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
   @UseGuards(LmsJourneyAdmissionGuard)
   @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.SUBMIT_ATTEMPT)
-  @ApiOperation({
-    summary: 'Student submits work (legacy-anchored assignments only)',
-    deprecated: true,
-    description: 'Deprecated; use POST /lms/assignments/:id/submit. Denied unless the release profile admits it.',
-  })
-  @ApiResponse({ status: 201, description: 'Submission created or updated' })
-  @ApiResponse({ status: 404, description: 'Not found or RELEASE.OPERATION.DISABLED' })
+  @ApiOperation(doc.SUBMIT_OPERATION)
+  @ApiResponse(doc.SUBMIT_201)
+  @ApiResponse(doc.SUBMIT_404)
   submit(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CreateSubmissionDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.submissions.create(id, requestTenantId(req), dto, requestActorId(req));
+    return routes.submit(this.submissions, id, dto, req);
   }
 
   @Patch(':id/draft')
   @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
-  @ApiOperation({ summary: 'Student saves an in-progress draft submission' })
-  @ApiResponse({ status: 200, description: 'Draft created or updated' })
-  @ApiResponse({ status: 400, description: 'Assignment not open' })
-  @ApiResponse({ status: 404, description: 'Assignment not found' })
+  @ApiOperation(doc.SAVE_DRAFT_OPERATION)
+  @ApiResponse(doc.SAVE_DRAFT_200)
+  @ApiResponse(doc.SAVE_DRAFT_400)
+  @ApiResponse(doc.ASSIGNMENT_404)
   saveDraft(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SaveDraftDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.submissions.saveDraft(id, requestTenantId(req), dto, requestActorId(req));
+    return routes.saveDraft(this.submissions, id, dto, req);
   }
 
   @Get(':id/submissions')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
-  @ApiOperation({ summary: 'List submissions for an assignment (grading view)' })
-  @ApiResponse({ status: 200, description: 'Submissions returned' })
-  @ApiResponse({ status: 404, description: 'Assignment not found' })
-  listForAssignment(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
-    const tenantId = requestTenantId(req);
-    const roles = req.authorizedRoles ?? req.userRoles ?? [];
-    return this.submissions.listForAssignment(id, tenantId, requestActorId(req), roles);
+  @ApiOperation(doc.LIST_FOR_ASSIGNMENT_OPERATION)
+  @ApiResponse(doc.LIST_FOR_ASSIGNMENT_200)
+  @ApiResponse(doc.ASSIGNMENT_404)
+  listForAssignment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return routes.listForAssignment(this.submissions, id, req);
   }
 
   @Post('submissions/:id/grade')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
   @UseGuards(LmsJourneyAdmissionGuard)
   @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.RECORD_RESULT)
-  @ApiOperation({ summary: 'Grade a submission as a new superseding result version', deprecated: true })
-  @ApiResponse({ status: 201, description: 'New result version', type: ResultOut })
-  @ApiResponse({ status: 200, description: 'Replay of the same intent', type: ResultOut })
-  @ApiResponse({ status: 409, description: 'STALE_BASE_RESULT, POLICY_REQUIRED or INTENT_REUSED' })
-  @ApiResponse({ status: 422, description: 'SCORE_OUT_OF_RANGE' })
+  @ApiOperation(doc.GRADE_OPERATION)
+  @ApiResponse(doc.RESULT_201)
+  @ApiResponse(doc.RESULT_200)
+  @ApiResponse(doc.RESULT_409)
+  @ApiResponse(doc.GRADE_422)
   async grade(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LmsAssignmentJourneyLegacyGradeDto,
+    @Body() dto: legacy.LmsAssignmentJourneyLegacyGradeDto,
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const tenantId = requestTenantId(req);
-    return replayAware(res, await this.submissions.grade(id, tenantId, dto, requestActorId(req)));
+    return routes.grade(this.submissions, id, dto, req, res);
   }
 
   @Patch('submissions/:id/return')
   @Roles(...ASSIGNMENT_GRADER_ROLES)
   @UseGuards(LmsJourneyAdmissionGuard)
   @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.RECORD_RESULT)
-  @ApiOperation({ summary: 'Return a result as a new RETURNED version (review rule required)', deprecated: true })
-  @ApiResponse({ status: 201, description: 'New result version', type: ResultOut })
-  @ApiResponse({ status: 200, description: 'Replay of the same intent', type: ResultOut })
-  @ApiResponse({ status: 409, description: 'STALE_BASE_RESULT, POLICY_REQUIRED or INTENT_REUSED' })
+  @ApiOperation(doc.RETURN_SUBMISSION_OPERATION)
+  @ApiResponse(doc.RESULT_201)
+  @ApiResponse(doc.RESULT_200)
+  @ApiResponse(doc.RESULT_409)
   async returnSubmission(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LmsAssignmentJourneyLegacyReturnDto,
+    @Body() dto: legacy.LmsAssignmentJourneyLegacyReturnDto,
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const tenantId = requestTenantId(req);
-    const outcome = await this.submissions.returnToStudent(id, tenantId, dto, requestActorId(req));
-    return replayAware(res, outcome);
+    return routes.returnSubmission(this.submissions, id, dto, req, res);
   }
 
   @Get(':assignmentId/submissions/me')
   @Roles(UserRole.STUDENT)
-  @ApiOperation({ summary: 'Get the calling student submission' })
-  @ApiResponse({ status: 200, description: 'Submission or null' })
-  getStudentSubmission(@Param('assignmentId', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
-    return this.submissions.getStudentSubmission(id, requestTenantId(req), requestActorId(req));
+  @ApiOperation(doc.GET_STUDENT_SUBMISSION_OPERATION)
+  @ApiResponse(doc.GET_STUDENT_SUBMISSION_200)
+  getStudentSubmission(
+    @Param('assignmentId', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return routes.getStudentSubmission(this.submissions, id, req);
   }
 }

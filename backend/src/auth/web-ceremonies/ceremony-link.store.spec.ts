@@ -1,5 +1,16 @@
-import { CEREMONY_LIMITS } from './ceremony-catalogue';
 import { CeremonyLinkStore } from './ceremony-link.store';
+import type { WebCeremonyLimits } from './ceremony-limits.config';
+
+/** Configured values for this suite (the store reads no constant, FR-013). */
+const LIMITS: WebCeremonyLimits = {
+  recoveryLinkMs: 1800 * 1000,
+  setupLinkMs: 259200 * 1000,
+  issueLimit: 3,
+  issueWindowMs: 3600 * 1000,
+  claimAttempts: 3,
+  verifyLimit: 3,
+  verifyWindowMs: 900 * 1000,
+};
 
 const NOW = 1_700_000_000_000;
 
@@ -34,7 +45,7 @@ function build() {
     bff_ceremony_links: links,
     $transaction: jest.fn(async (fn: (t: unknown) => unknown) => fn(tx)),
   };
-  return { links, tx, db, store: new CeremonyLinkStore(db as never) };
+  return { links, tx, db, store: new CeremonyLinkStore(db as never, LIMITS) };
 }
 
 describe('CeremonyLinkStore', () => {
@@ -59,7 +70,7 @@ describe('CeremonyLinkStore', () => {
         where: {
           user_id: 'u1',
           purpose: 'RECOVERY',
-          created_at: { gte: new Date(NOW - CEREMONY_LIMITS.issueWindowMs) },
+          created_at: { gte: new Date(NOW - LIMITS.issueWindowMs) },
         },
       });
       expect(t.links.updateMany).toHaveBeenCalledWith({
@@ -74,15 +85,13 @@ describe('CeremonyLinkStore', () => {
       const data = t.links.create.mock.calls[0][0].data;
       expect(data.user_id).toBe('u1');
       expect(data.origin).toBe('https://app.example');
-      expect(data.expires_at).toEqual(
-        new Date(NOW + CEREMONY_LIMITS.recoveryLinkMs),
-      );
+      expect(data.expires_at).toEqual(new Date(NOW + LIMITS.recoveryLinkMs));
       expect(JSON.stringify(data)).not.toContain(r!.token);
     });
 
     it('returns null without creating when the issue budget is spent', async () => {
       const t = build();
-      t.links.count.mockResolvedValue(CEREMONY_LIMITS.issueLimit);
+      t.links.count.mockResolvedValue(LIMITS.issueLimit);
       await expect(
         t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW),
       ).resolves.toBeNull();
@@ -191,7 +200,7 @@ describe('CeremonyLinkStore', () => {
         id: 'l1',
         consumed_at: null,
         invalidated_at: null,
-        claim_attempts: { lt: CEREMONY_LIMITS.claimAttempts },
+        claim_attempts: { lt: LIMITS.claimAttempts },
         OR: [
           { claim_intent_id: null },
           { claim_intent_id: 'intent-1' },
@@ -218,7 +227,7 @@ describe('CeremonyLinkStore', () => {
       const t = build();
       t.links.updateMany.mockResolvedValue({ count: 0 });
       await expect(
-        claim(t, { claim_attempts: CEREMONY_LIMITS.claimAttempts - 1 }),
+        claim(t, { claim_attempts: LIMITS.claimAttempts - 1 }),
       ).resolves.toMatchObject({ reason: 'CLAIMS_EXHAUSTED' });
       expect(t.links.updateMany).toHaveBeenCalledTimes(2);
     });
@@ -266,7 +275,7 @@ describe('CeremonyLinkStore', () => {
           id: 'l1',
           consumed_at: null,
           invalidated_at: null,
-          claim_attempts: { gte: CEREMONY_LIMITS.claimAttempts },
+          claim_attempts: { gte: LIMITS.claimAttempts },
         },
         data: { invalidated_at: new Date(NOW) },
       });

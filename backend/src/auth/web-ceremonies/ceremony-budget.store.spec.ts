@@ -1,5 +1,16 @@
-import { CEREMONY_LIMITS } from './ceremony-catalogue';
 import { CeremonyBudgetStore } from './ceremony-budget.store';
+import type { WebCeremonyLimits } from './ceremony-limits.config';
+
+/** Configured values for this suite (the store reads no constant, FR-013). */
+const LIMITS: WebCeremonyLimits = {
+  recoveryLinkMs: 1800 * 1000,
+  setupLinkMs: 259200 * 1000,
+  issueLimit: 3,
+  issueWindowMs: 3600 * 1000,
+  claimAttempts: 3,
+  verifyLimit: 3,
+  verifyWindowMs: 900 * 1000,
+};
 
 function build() {
   const f = {
@@ -10,7 +21,10 @@ function build() {
   };
   return {
     f,
-    store: new CeremonyBudgetStore({ bff_ceremony_failures: f } as never),
+    store: new CeremonyBudgetStore(
+      { bff_ceremony_failures: f } as never,
+      LIMITS,
+    ),
   };
 }
 
@@ -34,7 +48,7 @@ describe('CeremonyBudgetStore', () => {
         user_id: 'u1',
         purpose: 'MFA_ENROLL',
         occurred_at: {
-          gt: new Date(10_000_000 - CEREMONY_LIMITS.verifyWindowMs),
+          gt: new Date(10_000_000 - LIMITS.verifyWindowMs),
         },
       },
     });
@@ -42,9 +56,9 @@ describe('CeremonyBudgetStore', () => {
 
   it('allows exactly the limit and refuses one over, releasing the reservation', async () => {
     const t = build();
-    t.f.count.mockResolvedValue(CEREMONY_LIMITS.verifyLimit);
+    t.f.count.mockResolvedValue(LIMITS.verifyLimit);
     await expect(t.store.reserve('u1', 'MFA_ENROLL', 1)).resolves.toBe('r1');
-    t.f.count.mockResolvedValue(CEREMONY_LIMITS.verifyLimit + 1);
+    t.f.count.mockResolvedValue(LIMITS.verifyLimit + 1);
     await expect(t.store.reserve('u1', 'MFA_ENROLL', 1)).rejects.toBeDefined();
     expect(t.f.deleteMany).toHaveBeenCalledWith({
       where: { id: 'r1', status: 'RESERVED' },

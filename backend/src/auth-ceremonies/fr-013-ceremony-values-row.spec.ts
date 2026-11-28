@@ -1,5 +1,9 @@
 import { ErrorCode } from '../common/errors/error-codes';
 import { CEREMONY_LIMITS } from '../auth/web-ceremonies/ceremony-catalogue';
+import { CeremonyBudgetStore } from '../auth/web-ceremonies/ceremony-budget.store';
+import { createCeremonyToken } from '../auth/web-ceremonies/ceremony-digest.helper';
+import { loadWebCeremonyLimits } from '../auth/web-ceremonies/ceremony-limits.config';
+import { createWebCeremoniesRuntime } from '../auth/web-ceremonies/web-ceremonies.runtime';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AuthAbuseBudgetService,
@@ -21,18 +25,14 @@ import { RecoveryService } from './recovery.service';
  * account and purpose per 3600 s, 3 claim attempts, 3 verifications per
  * 900 s); they are configuration, never code defaults.
  *
- * Every sentence holds for the auth-ceremonies recovery/setup path, driven
- * here through the real RecoveryService and RecoveryCompletionService (only
- * the budget counters, artifact store, provider and database are faked). It
- * does not hold for the BFF web-ceremony path: its link store and budget store
- * read the same five numbers from the frozen code constant CEREMONY_LIMITS.
- * Moving those to configuration changes ceremony behaviour (an unconfigured
- * deployment would refuse links), which this job may not do, so the row stays
- * NOT_PROVEN.
+ * Both ceremony paths are driven through their real code: the auth-ceremonies
+ * RecoveryService and RecoveryCompletionService (budget counters, artifact
+ * store, provider and database faked), and the BFF web-ceremony runtime built
+ * by createWebCeremoniesRuntime from the environment, whose CeremonyLinkStore
+ * and CeremonyBudgetStore read the values from ceremony-limits.config.ts
+ * (only Prisma is faked). The variable names are those of the owner decision
+ * AUTH-CEREMONY-LIFETIMES (OWNER_DECISIONS_2026-10-07.md).
  */
-const NOT_PROVEN =
-  'NOT_PROVEN (the BFF web-ceremony link and budget stores read all five values from the code constant CEREMONY_LIMITS in backend/src/auth/web-ceremonies/ceremony-catalogue.ts, not configuration; moving them is a ceremony behaviour change outside this job)';
-
 const CTX = { origin: 'https://portal.example', source: '203.0.113.7' };
 const USER = '00000000-0000-4000-8000-000000000013';
 const MAILBOX = 'staff@school.example';
@@ -101,8 +101,161 @@ function services(env: Record<string, string>) {
 const accountCharges = (b: RecordingBudgets, purpose: string) =>
   b.charges.filter((c) => c.scope === `${purpose}:account`);
 
+/** AUTH-CEREMONY-LIFETIMES values as the deployment configures them. */
+const BFF_APPROVED_ENV: Record<string, string> = {
+  BFF_RECOVERY_LINK_SECONDS: '1800',
+  BFF_INVITATION_EXPIRY_SECONDS: '259200',
+  BFF_SETUP_LINK_SECONDS: '259200',
+  BFF_CEREMONY_ISSUE_LIMIT: '3',
+  BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '3600',
+  BFF_CEREMONY_CLAIM_ATTEMPTS: '3',
+  BFF_VERIFICATION_LIMIT: '3',
+  BFF_VERIFICATION_WINDOW_SECONDS: '900',
+};
+const BFF_OTHER_ENV: Record<string, string> = {
+  BFF_RECOVERY_LINK_SECONDS: '3600',
+  BFF_INVITATION_EXPIRY_SECONDS: '259200',
+  BFF_SETUP_LINK_SECONDS: '7200',
+  BFF_CEREMONY_ISSUE_LIMIT: '2',
+  BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '1200',
+  BFF_CEREMONY_CLAIM_ATTEMPTS: '5',
+  BFF_VERIFICATION_LIMIT: '4',
+  BFF_VERIFICATION_WINDOW_SECONDS: '600',
+};
+const NOW = 1_800_000_000_000;
+const PORTAL = 'https://portal.example.test';
+const key = (byte: number) => Buffer.alloc(32, byte).toString('base64url');
+
+function bffSwitches(): Record<string, string> {
+  return {
+    BFF_WEB_SESSION_ENABLED: 'true',
+    BFF_CEREMONIES_ENABLED: 'true',
+    BFF_PORTAL_ORIGIN: PORTAL,
+    BFF_SESSION_ACTIVE_KEY_ID: 'v1',
+    BFF_SESSION_KEYS: 'v1',
+    BFF_HANDLE_KEY_V1: key(1),
+    BFF_ENCRYPTION_KEY_V1: key(2),
+    BFF_IDLE_TIMEOUT_SECONDS: '1800',
+    BFF_ABSOLUTE_TIMEOUT_SECONDS: '43200',
+  };
+}
+
+/** The BFF runtime over a Prisma double that records every link query. */
+function bffRuntime(limitsEnv: Record<string, string>, recentIssues = 0) {
+  const links = {
+    count: jest.fn().mockResolvedValue(recentIssues),
+    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    create: jest.fn().mockResolvedValue({ id: 'link-1' }),
+    findUnique: jest.fn(),
+  };
+  const tx = {
+    $executeRaw: jest.fn().mockResolvedValue(0),
+    bff_ceremony_links: links,
+  };
+  const prisma = {
+    $queryRaw: jest.fn().mockResolvedValue([{ id: USER }]),
+    $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
+    bff_ceremony_links: links,
+  };
+  const runtime = createWebCeremoniesRuntime(
+    { ...bffSwitches(), ...limitsEnv },
+    { policy: { name: 'policy' } } as never,
+    prisma as never,
+  );
+  return { runtime: runtime!, links, prisma };
+}
+
+/** Issue one recovery and one setup link; return [purpose, lifetime ms]. */
+async function bffIssued(limitsEnv: Record<string, string>) {
+  const b = bffRuntime(limitsEnv);
+  await b.runtime.recovery.startRecovery(MAILBOX);
+  await b.runtime.recovery.issueSetupLink(USER);
+  await new Promise((resolve) => setImmediate(resolve));
+  const window = b.links.count.mock.calls.map(
+    (c: [{ where: { created_at: { gte: Date } } }]) =>
+      NOW - c[0].where.created_at.gte.getTime(),
+  );
+  const lifetimes = b.links.create.mock.calls.map(
+    (
+      c: [{ data: { purpose: string; expires_at: Date; created_at: Date } }],
+    ) => [
+      c[0].data.purpose,
+      c[0].data.expires_at.getTime() - c[0].data.created_at.getTime(),
+    ],
+  );
+  return { window, lifetimes };
+}
+
+/** The issue budget: with recentIssues already in the window, is a link made? */
+async function bffIssuesAt(limitsEnv: Record<string, string>, recent: number) {
+  const b = bffRuntime(limitsEnv, recent);
+  await b.runtime.recovery.issueSetupLink(USER);
+  return b.links.create.mock.calls.length;
+}
+
+/** Claim attempts: the reservation predicate bound and the exhaustion edge. */
+async function bffClaimBound(limitsEnv: Record<string, string>) {
+  const b = bffRuntime(limitsEnv);
+  b.links.findUnique.mockResolvedValue({
+    id: 'link-1',
+    user_id: USER,
+    purpose: 'RECOVERY',
+    origin: PORTAL,
+    consumed_at: null,
+    invalidated_at: null,
+    expires_at: new Date(NOW + 60_000),
+    claim_attempts: 0,
+    claim_intent_id: null,
+    completed_intent_id: null,
+  });
+  b.links.updateMany.mockResolvedValue({ count: 0 });
+  await b.runtime.recovery
+    .complete(
+      'PASSWORD_RECOVERY',
+      createCeremonyToken(),
+      'Str0ng!Passw0rd',
+      'i1',
+      PORTAL,
+    )
+    .catch(() => undefined);
+  const where = b.links.updateMany.mock.calls[0][0] as {
+    where: { claim_attempts: { lt: number } };
+  };
+  return where.where.claim_attempts.lt;
+}
+
+/** Verification budget: [window ms, highest admitted count]. */
+async function bffVerifyBudget(limitsEnv: Record<string, string>) {
+  const failures = {
+    create: jest.fn().mockResolvedValue({ id: 'r1' }),
+    count: jest.fn(),
+    deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+  };
+  const store = new CeremonyBudgetStore(
+    { bff_ceremony_failures: failures } as never,
+    loadWebCeremonyLimits(limitsEnv),
+  );
+  let admitted = 0;
+  for (let n = 1; n <= 10; n++) {
+    failures.count.mockResolvedValueOnce(n);
+    const ok = await store
+      .reserve(USER, 'MFA_ENROLL', NOW)
+      .then(() => true)
+      .catch(() => false);
+    if (ok) admitted = n;
+  }
+  const where = failures.count.mock.calls[0][0] as {
+    where: { occurred_at: { gt: Date } };
+  };
+  return [NOW - where.where.occurred_at.gt.getTime(), admitted];
+}
+
 describe('feature 05 FR-013: release-1 ceremony values are configuration', () => {
-  it(`BP-IDENTITY-RECOVERY-001 FR-013 ${NOT_PROVEN}: the auth-ceremonies recovery and setup path applies exactly the configured lifetimes, issuance budget per account and purpose, claim attempts and verification budget`, async () => {
+  beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(NOW));
+  afterEach(() => jest.restoreAllMocks());
+
+  it('BP-IDENTITY-RECOVERY-001 FR-013: the auth-ceremonies and BFF web-ceremony recovery and setup paths apply exactly the configured link lifetimes, issuance budget per account and purpose, claim attempts and verification budget, with no code default', async () => {
     const s = services(APPROVED_ENV);
 
     // 3 recovery issuances per account per 3600 s; the 4th is refused.
@@ -181,25 +334,114 @@ describe('feature 05 FR-013: release-1 ceremony values are configuration', () =>
       services({}).recovery.request(MAILBOX, CTX),
     ).rejects.toMatchObject({ code: ErrorCode.AUTH_CEREMONY_UNAVAILABLE });
 
-    // The reason for NOT_PROVEN: the BFF web-ceremony path carries the same
-    // five values as frozen code constants (equal to the profile, not weaker).
-    expect(Object.isFrozen(CEREMONY_LIMITS)).toBe(true);
-    expect({
-      recoveryLinkMs: CEREMONY_LIMITS.recoveryLinkMs,
-      setupLinkMs: CEREMONY_LIMITS.setupLinkMs,
-      issueLimit: CEREMONY_LIMITS.issueLimit,
-      issueWindowMs: CEREMONY_LIMITS.issueWindowMs,
-      claimAttempts: CEREMONY_LIMITS.claimAttempts,
-      verifyLimit: CEREMONY_LIMITS.verifyLimit,
-      verifyWindowMs: CEREMONY_LIMITS.verifyWindowMs,
-    }).toEqual({
-      recoveryLinkMs: 1800 * 1000,
-      setupLinkMs: 259200 * 1000,
-      issueLimit: 3,
-      issueWindowMs: 3600 * 1000,
-      claimAttempts: 3,
-      verifyLimit: 3,
-      verifyWindowMs: 900 * 1000,
+    // The BFF web-ceremony path: the approved configuration is applied as
+    // given (recovery 1800 s, setup 259200 s, 3 issues per 3600 s per account
+    // and purpose, 3 claim attempts, 3 failed verifications per 900 s) ...
+    const bffApproved = await bffIssued(BFF_APPROVED_ENV);
+    const bffOther = await bffIssued(BFF_OTHER_ENV);
+    const bff = {
+      approved: {
+        ...bffApproved,
+        issuesAtLimit: [
+          await bffIssuesAt(BFF_APPROVED_ENV, 2),
+          await bffIssuesAt(BFF_APPROVED_ENV, 3),
+        ],
+        claimBound: await bffClaimBound(BFF_APPROVED_ENV),
+        verify: await bffVerifyBudget(BFF_APPROVED_ENV),
+      },
+      // ... and so is any other configured value: nothing is a code constant.
+      other: {
+        ...bffOther,
+        issuesAtLimit: [
+          await bffIssuesAt(BFF_OTHER_ENV, 1),
+          await bffIssuesAt(BFF_OTHER_ENV, 2),
+        ],
+        claimBound: await bffClaimBound(BFF_OTHER_ENV),
+        verify: await bffVerifyBudget(BFF_OTHER_ENV),
+      },
+    };
+    expect(bff).toEqual({
+      approved: {
+        window: [3600 * 1000, 3600 * 1000],
+        lifetimes: [
+          ['RECOVERY', 1800 * 1000],
+          ['SETUP', 259200 * 1000],
+        ],
+        issuesAtLimit: [1, 0],
+        claimBound: 3,
+        verify: [900 * 1000, 3],
+      },
+      other: {
+        window: [1200 * 1000, 1200 * 1000],
+        lifetimes: [
+          ['RECOVERY', 3600 * 1000],
+          ['SETUP', 7200 * 1000],
+        ],
+        issuesAtLimit: [1, 0],
+        claimBound: 5,
+        verify: [600 * 1000, 4],
+      },
     });
+
+    // No code default: an unconfigured, partial or setup-outlives-invitation
+    // configuration refuses before any link row or budget row is written.
+    const refused = await Promise.all(
+      [
+        {},
+        { ...BFF_APPROVED_ENV, BFF_RECOVERY_LINK_SECONDS: '' },
+        { ...BFF_APPROVED_ENV, BFF_RECOVERY_LINK_SECONDS: String(31 * 86400) },
+        { ...BFF_APPROVED_ENV, BFF_VERIFICATION_LIMIT: undefined },
+        { ...BFF_APPROVED_ENV, BFF_SETUP_LINK_SECONDS: '259201' },
+      ].map(async (env) => {
+        const limitsEnv = env as Record<string, string>;
+        const b = bffRuntime(limitsEnv);
+        await b.runtime.recovery.issueSetupLink(USER);
+        const claim = await b.runtime.recovery
+          .complete(
+            'PASSWORD_RECOVERY',
+            createCeremonyToken(),
+            'Str0ng!Passw0rd',
+            'i1',
+            PORTAL,
+          )
+          .catch((e: { code?: string }) => e.code);
+        const failures = {
+          create: jest.fn().mockResolvedValue({ id: 'r1' }),
+          count: jest.fn().mockResolvedValue(1),
+        };
+        const budget = await new CeremonyBudgetStore(
+          { bff_ceremony_failures: failures } as never,
+          loadWebCeremonyLimits(limitsEnv),
+        )
+          .reserve(USER, 'MFA_ENROLL', NOW)
+          .catch((e: { code?: string }) => e.code);
+        return [
+          loadWebCeremonyLimits(limitsEnv),
+          b.prisma.$transaction.mock.calls.length,
+          b.links.findUnique.mock.calls.length,
+          claim,
+          budget,
+          failures.create.mock.calls.length,
+        ];
+      }),
+    );
+    expect(refused).toEqual(
+      Array(5).fill([
+        null,
+        0,
+        0,
+        ErrorCode.AUTH_CEREMONY_UNAVAILABLE,
+        ErrorCode.AUTH_CEREMONY_UNAVAILABLE,
+        0,
+      ]),
+    );
+
+    // The code constant no longer carries any of the five values.
+    expect(Object.keys(CEREMONY_LIMITS).sort()).toEqual([
+      'enrolmentPendingMs',
+      'maxActiveFactors',
+      'providerAttemptMs',
+      'totpStepMs',
+    ]);
   });
 });

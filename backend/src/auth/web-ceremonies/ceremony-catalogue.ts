@@ -78,20 +78,13 @@ export const ENABLED_PROVIDER_CEREMONIES: ReadonlySet<ProviderCeremony> =
     ),
   );
 
-/** AUTH-CEREMONY-LIFETIMES and OPS-KEYS-001 values (milliseconds). */
+/**
+ * OPS-KEYS-001 and MFA values (milliseconds). The recovery and setup link
+ * lifetimes, the issue budget, the claim attempts and the verification budget
+ * (AUTH-CEREMONY-LIFETIMES) are configuration, read by
+ * ceremony-limits.config.ts (feature 05 FR-013); they are not here.
+ */
 export const CEREMONY_LIMITS = Object.freeze({
-  /** Recovery link lifetime: 1800 s. */
-  recoveryLinkMs: 1_800_000,
-  /** Setup (invitation) link lifetime: three days, in milliseconds. */
-  setupLinkMs: 259_200_000,
-  /** Link issue limit: 3 per 3600 s per account and purpose. */
-  issueLimit: 3,
-  issueWindowMs: 3_600_000,
-  /** Claim attempts per link. */
-  claimAttempts: 3,
-  /** Verification budget: 3 failures per 900 s per principal and purpose. */
-  verifyLimit: 3,
-  verifyWindowMs: 900_000,
   /** Provider ceremony attempt lifetime = login attempt (OPS-KEYS-001 300 s). */
   providerAttemptMs: 300_000,
   /** TOTP time step (RFC 6238 default; provider-side verification). */
@@ -101,12 +94,6 @@ export const CEREMONY_LIMITS = Object.freeze({
   /** Two TOTP factors on two devices or apps (Screen Requirements, MFA). */
   maxActiveFactors: 2,
 });
-
-export function linkLifetimeMs(ceremony: LinkCeremony): number {
-  return ceremony === 'PASSWORD_RECOVERY'
-    ? CEREMONY_LIMITS.recoveryLinkMs
-    : CEREMONY_LIMITS.setupLinkMs;
-}
 
 /** Stored purpose tag of a link row (bff_ceremony_links.purpose). */
 export function linkPurpose(ceremony: LinkCeremony): 'RECOVERY' | 'SETUP' {

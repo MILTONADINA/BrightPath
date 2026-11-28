@@ -13,8 +13,8 @@ export const envSchema = z.object({
   VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1, 'Supabase publishable key is empty').optional(),
   VITE_SUPABASE_PROJECT_ID: z.string().min(1, 'Supabase project ID is empty').optional(),
 
-  // Storage Encryption Key (REQUIRED in production, optional in dev)
-  VITE_STORAGE_ENCRYPTION_KEY: z.string().optional(),
+  // No storage "encryption" key: any VITE_ value is compiled into the public
+  // bundle, so it can protect nothing (gate [75], feature 80 FR-007).
 
   // Environment flags
   MODE: z.enum(['development', 'production', 'test']).default('development'),
@@ -35,18 +35,6 @@ export const envSchema = z.object({
   // the backend — a VITE_-prefixed secret is compiled into the public client
   // bundle and is trivially extractable (audit F-036).
 }).refine(
-  (data) => {
-    // Enforce encryption key in production
-    if (data.PROD && (!data.VITE_STORAGE_ENCRYPTION_KEY || data.VITE_STORAGE_ENCRYPTION_KEY.length < 32)) {
-      return false;
-    }
-    return true;
-  },
-  {
-    message: "VITE_STORAGE_ENCRYPTION_KEY must be at least 32 characters in production",
-    path: ['VITE_STORAGE_ENCRYPTION_KEY'],
-  }
-).refine(
   (data) => {
     // Skip HTTPS validation in sandbox mode or when VITE_ENV is development
     const isSandbox = data.VITE_SANDBOX === 'true' || data.VITE_SANDBOX === '1';

@@ -61,7 +61,6 @@ export function validateEnv(failFast = true): ValidationResult {
       VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
       VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY,
       VITE_SUPABASE_PROJECT_ID: projectId || import.meta.env.VITE_SUPABASE_PROJECT_ID,
-      VITE_STORAGE_ENCRYPTION_KEY: normalizeOptional(import.meta.env.VITE_STORAGE_ENCRYPTION_KEY),
       MODE: import.meta.env.MODE,
       DEV: import.meta.env.DEV,
       PROD: import.meta.env.PROD,

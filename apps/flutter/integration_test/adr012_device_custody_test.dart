@@ -30,6 +30,7 @@ import 'package:brightpath/core/auth/native_key_hardware.dart';
 import 'package:brightpath/core/auth/native_logout.dart';
 import 'package:brightpath/core/auth/native_logout_port.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/native_session_bootstrap.dart';
 import 'package:brightpath/core/auth/native_session_generation.dart';
 import 'package:brightpath/core/auth/native_session_sdk_bridge.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
@@ -37,6 +38,8 @@ import 'package:brightpath/core/auth/revocation_tombstone.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/auth/unsynced_intent_count.dart';
 import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
+import 'package:brightpath/core/database/local_store_key.dart'
+    show localStoreKeyEntryName;
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/native_operation_catalogue.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
@@ -355,7 +358,13 @@ Future<void> d2Verify() async {
 }
 
 /// D3 after uninstall + reinstall: nothing travels.
+///
+/// Android: uninstall removes the Keystore entries, so no secure-storage key
+/// may exist before the purge. iOS (ADR-012 T5: Keychain items can survive an
+/// uninstall) is decided on the state AFTER the reinstall purge, see
+/// [d3AfterReinstallIos].
 Future<void> d3AfterReinstall() async {
+  if (Platform.isIOS) return d3AfterReinstallIos();
   final leftover = (await appSecureStorage.readAll()).keys.toList();
   final dbFile = File('${(await getApplicationDocumentsDirectory()).path}'
       '/brightpath.sqlite');
@@ -375,6 +384,77 @@ Future<void> d3AfterReinstall() async {
   expect(purged, isTrue);
   expect(await entry(), isNull);
   expect(rows, 0);
+}
+
+/// D3 on iOS. The Keychain items that survived the uninstall are recorded
+/// (count and key names, never values; T5 itself), then the D3 row is
+/// asserted on the post-purge state: the purge ran; no entry of either
+/// accessibility is left; the session entry is gone and the background path
+/// has no session; the old database key is gone and the new install's key is
+/// a different one, so nothing the new install holds opens old data; no queue
+/// row of the old install is visible; a sign-in starts a new generation.
+Future<void> d3AfterReinstallIos() async {
+  final survivors = await appSecureStorage.readAll();
+  final legacySurvivors =
+      await appSecureStorage.readAll(iOptions: legacyWhenUnlockedIOSOptions);
+  final dbFile = File('${(await getApplicationDocumentsDirectory()).path}'
+      '/brightpath.sqlite');
+  final dbSurvived = await dbFile.exists();
+  final stateSurvived = (await loadPhaseState()).isNotEmpty;
+  final purged = await reinstallPurge();
+  final afterPurge = await appSecureStorage.readAll();
+  final afterPurgeLegacy =
+      await appSecureStorage.readAll(iOptions: legacyWhenUnlockedIOSOptions);
+  final sessionAfterPurge = await entry();
+  final provider = FakeProvider({});
+  final auth = deviceAuthority(provider);
+  final transport = await auth.accessTokenForTransport();
+  final (db, queue) = await openQueue();
+  final rows = queue.all.length;
+  await db.close();
+  final oldKey = survivors[localStoreKeyEntryName];
+  final newKey = await appSecureStorage.read(key: localStoreKeyEntryName);
+  final oldKeyUsable = oldKey != null && oldKey == newKey;
+  final t = SyntheticTokens();
+  await deviceSignIn(
+    auth,
+    userId: teacherA,
+    tenantId: tenant,
+    access: t.access('r', 1),
+    refresh: t.refresh('r', 1),
+  );
+  final oldGeneration = sessionGeneration(survivors[persistKey]);
+  final newGeneration = sessionGeneration(await entry());
+  phaseLine(
+      'd3-after-reinstall',
+      'leftover_secure_keys=${survivors.length} '
+          'leftover_legacy_keys=${legacySurvivors.length} '
+          'db_survived=$dbSurvived phase_state_survived=$stateSurvived '
+          'reinstall_purge=$purged after_purge_keys=${afterPurge.length} '
+          'after_purge_legacy_keys=${afterPurgeLegacy.length} '
+          'entry=${sessionAfterPurge != null} '
+          'transport_session=${transport != null} '
+          'provider_calls=${provider.calls} queue_rows=$rows '
+          'old_db_key_survived=${oldKey != null} new_db_key=${newKey != null} '
+          'old_db_key_usable=$oldKeyUsable '
+          'old_generation_survived=${oldGeneration != null} '
+          'new_generation_differs=${newGeneration != oldGeneration}');
+  phaseLine(phase, 'survivor_keys=${survivors.keys.toList()..sort()}');
+  await clearLocalAuthSession(appSecureStorage, authority: auth);
+  final remaining = (await appSecureStorage.readAll()).keys.toList()..sort();
+  phaseLine(phase, 'after_sign_out_keys=$remaining');
+  expect(purged, isTrue);
+  expect(afterPurge, isEmpty);
+  expect(afterPurgeLegacy, isEmpty);
+  expect(sessionAfterPurge, isNull);
+  expect(transport, isNull);
+  expect(provider.calls, 0);
+  expect(dbSurvived, isFalse);
+  expect(rows, 0);
+  expect(newKey, isNotNull);
+  expect(oldKeyUsable, isFalse);
+  expect(newGeneration, isNotNull);
+  expect(newGeneration, isNot(oldGeneration));
 }
 
 /// D5 (extraction leg only): code running as the app UID reads the refresh
@@ -510,6 +590,17 @@ Future<void> d4KeyHardware() async {
     keyHardware: PlatformKeyHardwareProbe(),
   );
   final level = await auth.sdkBridge.keyHardwareLevel();
+  // The bootstrap decision (app_bootstrap.dart initCritical): the SDK options
+  // built for the boot-time level report their store to the sign-in admission.
+  nativeAuthClientOptions(
+    activation: NativeCustodyActivation.enabledForTesting,
+    keyHardware: await bootKeyHardwareLevel(
+      NativeCustodyActivation.enabledForTesting,
+      auth.sdkBridge.keyHardwareLevel,
+    ),
+    secureAdapter: auth.localStorage(),
+    reportStore: auth.sdkBridge.sdkStartedOnSecureStore,
+  );
   final session = jsonEncode(
     syntheticSession(teacherA, t.access('a', 1), t.refresh('a', 1)).toJson(),
   );

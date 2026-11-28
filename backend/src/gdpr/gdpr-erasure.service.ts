@@ -9,15 +9,15 @@ import {
   emptyErasureCounts,
 } from './gdpr-membership-release.helper';
 import { eraseClinicalRecords } from './gdpr-clinical-erasure.helper';
+import { erasureOutcome } from './gdpr-erasure-outcome.helper';
 import {
-  erasureAuditDescription,
-  erasureOutcome,
-} from './gdpr-erasure-outcome.helper';
+  admitErasureCase,
+  recordErasureCompletion,
+} from './gdpr-erasure-case-outcome.helper';
 import { readCompleteGdprRows } from './gdpr-complete-read.helper';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
 import { assertGdprErasureAuthority } from './gdpr-erasure-authority.helper';
 import { gdprErasureToken } from './gdpr-erasure-token.helper';
-import { assertApprovedErasureCase } from './gdpr-erasure-case.guard';
 
 // Export stays in GdprDataService. Runs only from an approved ERASURE case
 // (gdpr-erasure-case.guard). Cascades through: profile (anonymize PII), the students row (anonymize child +
@@ -25,7 +25,8 @@ import { assertApprovedErasureCase } from './gdpr-erasure-case.guard';
 // clinical records and consents (revoked). Attendance, grades and financial
 // records are retained by design (DEC-ERASURE; FR-013); clinical history with
 // guarded versions or intents is restricted, not deleted (feature 07; LB-08
-// pending). Every run leaves an audit-event row naming both.
+// pending). The fulfilment writes one audit-event row naming both, keyed by
+// the case; a later run of the same case returns that recorded outcome.
 
 @Injectable()
 export class GdprErasureService {
@@ -47,17 +48,19 @@ export class GdprErasureService {
 
     const counts = emptyErasureCounts();
 
-    // R4-10: the PII writes below are all-or-nothing in one interactive
-    // transaction; the completion audit event is logged only after it commits.
-    await this.prisma.$transaction(async (tx) => {
+    // R4-10: the PII writes and the completion audit event are all-or-nothing
+    // in one interactive transaction (BP-AUDIT-ATOMICITY-001).
+    const outcome = await this.prisma.$transaction(async (tx) => {
       await assertGdprErasureAuthority(tx, userId, tenantId, actor);
-      await assertApprovedErasureCase(
+      // C1: a fulfilled case is not re-run; its recorded outcome is the truth.
+      const recorded = await admitErasureCase(
         tx,
         tenantId,
         userId,
         approvedCaseId,
         actor,
       );
+      if (recorded) return recorded;
       // Student-scoped tables (enrollments, grades, attendance, medical) key on
       // students.id, NOT the profile/auth id. The previous code filtered those by
       // userId (a profile id) and so erased NOTHING from them — child medical PII
@@ -176,24 +179,21 @@ export class GdprErasureService {
       );
       counts.consentsRevoked =
         consents.length + parentalConsentResult.count + structuredConsents;
+
+      // A rollback above throws before this row exists, so 'completed' is never
+      // recorded for a partial erasure. The receipt is tenant scope and never
+      // states whether the identity also lost a grant in another tenant
+      // (INV-TENANCY-001, class IDENTITY_LIFECYCLE).
+      await recordErasureCompletion(tx, {
+        tenantId,
+        userId,
+        caseId: approvedCaseId,
+        reason,
+        counts,
+      });
+      return counts;
     });
 
-    // Only logged once the erasure transaction has committed — a rollback above
-    // throws before reaching here, so we never record 'completed' for a partial
-    // erasure that left residual PII behind. The receipt is tenant scope and
-    // never states whether the identity also lost a grant in another tenant
-    // (INV-TENANCY-001, class IDENTITY_LIFECYCLE).
-    await this.prisma.security_audit_events.create({
-      data: {
-        tenant_id: tenantId,
-        user_id: userId,
-        event_type: 'data_erasure_completed',
-        severity: 'high',
-        description: erasureAuditDescription(reason, counts),
-        resolved: true,
-      },
-    });
-
-    return erasureOutcome(counts);
+    return erasureOutcome(outcome);
   }
 }

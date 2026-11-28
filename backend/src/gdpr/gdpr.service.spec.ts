@@ -142,7 +142,11 @@ describe('GdprService', () => {
             },
             // Feature 36 FR-003: the authority-generation bump is audited in-tx.
             audit_logs: { create: jest.fn().mockResolvedValue({}) },
-            security_audit_events: { create: jest.fn() },
+            // C1: no completion is recorded yet for the approved case.
+            security_audit_events: {
+              create: jest.fn(),
+              findFirst: jest.fn().mockResolvedValue(null),
+            },
             // Feature 36 FR-003: erasing roles bumps the principal's authority
             // generation in-tx (INSERT .. RETURNING generation); every other raw
             // read is the auth.users identity lock.

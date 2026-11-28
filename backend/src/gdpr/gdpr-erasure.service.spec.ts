@@ -97,7 +97,11 @@ describe('GdprErasureService', () => {
       },
       // Feature 36 FR-003: the authority-generation bump is audited in-tx.
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
-      security_audit_events: { create: jest.fn().mockResolvedValue({}) },
+      // C1: no completion is recorded yet for the approved case.
+      security_audit_events: {
+        create: jest.fn().mockResolvedValue({}),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       // Feature 36 FR-003: erasing roles bumps the principal's authority
       // generation in-tx (INSERT .. RETURNING generation); every other raw
       // read is the auth.users identity lock.
@@ -757,5 +761,119 @@ describe('GdprErasureService', () => {
         'Data erasure completed with exceptions: some records were retained',
       );
     });
+  });
+
+  // Finding C1 (docs/evidence/gdpr-clinical-erasure-verification-20261128.md):
+  // the recorded outcome of a fulfilled case, not a recount, is the truth.
+  describe('a fulfilled case returns its recorded outcome (C1)', () => {
+    const run = () =>
+      service.requestDataErasure(
+        'u1',
+        'GDPR',
+        tenantId,
+        undefined,
+        APPROVED_CASE_ID,
+      );
+    const recordedCounts = {
+      studentsAnonymized: 1,
+      enrollmentsSoftDeleted: 0,
+      medicalRecordsErased: 0,
+      clinicVisitsErased: 1,
+      clinicVisitsRestricted: 2,
+      immunizationRecordsErased: 0,
+      bedsReleased: 0,
+      transportReleased: 0,
+      notificationsDeleted: 0,
+      consentsRevoked: 0,
+      rolesRevoked: 1,
+      sessionsRevoked: 0,
+      preferencesCleared: 0,
+    };
+
+    it('writes the completion row in the transaction, keyed by the case, with the counts', async () => {
+      prisma.clinic_visits.count.mockResolvedValue(2);
+      const result = await run();
+      expect(prisma.security_audit_events.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: tenantId,
+          event_type: 'data_erasure_completed',
+          metadata: { path: ['rights_case_id'], equals: APPROVED_CASE_ID },
+        },
+        select: { metadata: true },
+        orderBy: { created_at: 'asc' },
+      });
+      expect(prisma.security_audit_events.create).toHaveBeenCalledTimes(1);
+      expect(
+        prisma.security_audit_events.create.mock.calls[0][0].data.metadata,
+      ).toEqual({
+        rights_case_id: APPROVED_CASE_ID,
+        erasure_counts: result.counts,
+      });
+      // The case row is locked before the case is read.
+      const lock = prisma.$queryRaw.mock.calls.find(([q]: any[]) =>
+        String(q.sql).includes('FROM public.rights_cases'),
+      );
+      expect(String(lock[0].sql)).toContain('FOR UPDATE');
+      expect(lock[0].values).toEqual([APPROVED_CASE_ID, tenantId]);
+      expect(
+        prisma.$queryRaw.mock.invocationCallOrder[
+          prisma.$queryRaw.mock.calls.indexOf(lock)
+        ],
+      ).toBeLessThan(prisma.rights_cases.findFirst.mock.invocationCallOrder[0]);
+    });
+
+    it('a re-run returns the recorded outcome and erases, counts and writes nothing', async () => {
+      prisma.security_audit_events.findFirst.mockResolvedValue({
+        metadata: {
+          rights_case_id: APPROVED_CASE_ID,
+          erasure_counts: recordedCounts,
+        },
+      });
+      const result = await run();
+      expect(result.counts).toEqual(recordedCounts);
+      expect(result.restricted[0].records).toBe(2);
+      expect(result.message).toBe(
+        'Data erasure completed with exceptions: some records were retained, ' +
+          'and clinical history was kept under restriction, not deleted',
+      );
+      expect(prisma.students.findMany).not.toHaveBeenCalled();
+      expect(prisma.user_roles.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.clinic_visits.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.security_audit_events.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['no metadata', null],
+      ['no recorded counts', { rights_case_id: APPROVED_CASE_ID }],
+      [
+        'a counts array',
+        { rights_case_id: APPROVED_CASE_ID, erasure_counts: [] },
+      ],
+      [
+        'a negative count',
+        {
+          rights_case_id: APPROVED_CASE_ID,
+          erasure_counts: { ...recordedCounts, clinicVisitsRestricted: -1 },
+        },
+      ],
+      [
+        'a missing count',
+        {
+          rights_case_id: APPROVED_CASE_ID,
+          erasure_counts: { ...recordedCounts, rolesRevoked: undefined },
+        },
+      ],
+      ['an array record', []],
+    ])(
+      'an unreadable record (%s) fails closed and is never replaced by a recount',
+      async (_label, metadata) => {
+        prisma.security_audit_events.findFirst.mockResolvedValue({ metadata });
+        await expect(run()).rejects.toThrow(
+          'The recorded erasure outcome is unreadable',
+        );
+        expect(prisma.students.findMany).not.toHaveBeenCalled();
+        expect(prisma.security_audit_events.create).not.toHaveBeenCalled();
+      },
+    );
   });
 });

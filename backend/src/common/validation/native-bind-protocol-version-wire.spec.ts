@@ -31,9 +31,10 @@ describe('NativeBindDto protocolVersion as the mobile client sends it', () => {
 
   it('refuses the string "1" the old generated client would have sent', async () => {
     for (const raw of ['{"protocolVersion":"1"}', '{"protocolVersion":2}']) {
-      const error: unknown = await pipe
-        .transform(JSON.parse(raw), meta)
-        .then(() => undefined, (e: unknown) => e);
+      const error: unknown = await pipe.transform(JSON.parse(raw), meta).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
       expect(error).toBeInstanceOf(DomainException);
       expect(error).toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
       expect((error as DomainException).getStatus()).toBe(400);

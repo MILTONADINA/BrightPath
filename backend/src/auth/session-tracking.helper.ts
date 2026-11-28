@@ -3,6 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { SecurityService } from '../security/security.service';
 import { Prisma } from '@prisma/client';
 import { revokeBffSessionsForScope } from './web-credentials/bff-revocation.helper';
+import {
+  recordNativeSessionEnds,
+  type NativeSessionEndActor,
+} from './native-custody-session-end.helper';
 
 export const ALL_SESSIONS_REVOKED_TOKEN = '__brightpath_revoke_all__';
 
@@ -193,7 +197,13 @@ export async function isSessionRevoked(
 export async function revokeAllUserSessions(
   prisma: SessionStore,
   userId: string,
-  options: { tenantId?: string; now?: Date; transactionClient?: boolean } = {},
+  options: {
+    tenantId?: string;
+    now?: Date;
+    transactionClient?: boolean;
+    /** ADR-012 F18: who ended the sessions, for each native-bound one. */
+    custodyActor: NativeSessionEndActor;
+  },
 ): Promise<{ count: number }> {
   const now = options.now ?? new Date();
   const cutoffToken = allSessionsRevokedToken(options.tenantId);
@@ -206,6 +216,12 @@ export async function revokeAllUserSessions(
         is_active: true,
       },
       data: { is_active: false, ended_at: now, updated_at: now },
+    });
+    await recordNativeSessionEnds(tx, {
+      userId,
+      tenantId: options.tenantId || undefined,
+      endedAt: now,
+      actor: options.custodyActor,
     });
     await lockSessionKey(tx, userId, cutoffToken);
     const refreshed = await tx.user_sessions.updateMany({

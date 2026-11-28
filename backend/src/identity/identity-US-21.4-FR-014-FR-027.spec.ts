@@ -148,6 +148,9 @@ function fakePrisma(sessions: Row[] = []) {
       }),
     },
     audit_logs: { create: jest.fn(async ({ data }: Row) => audits.push(data)) },
+    // ADR-012 F18: the native custody row of an ended native-bound session
+    // (this fake holds no native bind, so it writes none).
+    $executeRaw: jest.fn(async () => 0),
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
   };
   return db;

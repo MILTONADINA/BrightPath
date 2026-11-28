@@ -93,8 +93,14 @@ describe('offboardStaff', () => {
     expect(prisma.$transaction.mock.calls[0][1]).toEqual({
       isolationLevel: 'Serializable',
     });
-    // One owner-continuity lock plus one session-cutoff lock.
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
+    // One owner-continuity lock, the ADR-012 F18 custody row of the ended
+    // native-bound sessions, and one session-cutoff lock.
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(3);
+    expect(
+      prisma.$executeRaw.mock.calls.filter(([sql]: [{ sql: string }]) =>
+        String(sql.sql).includes('native_session_custody_events'),
+      ),
+    ).toHaveLength(1);
     // Owner-continuity read plus the feature 42 BFF revocation probe (this
     // double answers "not installed", so no BFF statement runs).
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);

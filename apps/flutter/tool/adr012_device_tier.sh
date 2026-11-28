@@ -29,6 +29,9 @@ JWT_RE='eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*'
 
 note() { echo "$*" | tee -a "$SUMMARY"; }
 
+# Phases whose result was not the expected one. The run exits non-zero if any is recorded.
+FAILED_PHASES=""
+
 phase() {
   local name="$1" log="$EV/phase-$1.log" rc
   (cd "$HERE" && FLUTTER_SUPPRESS_ANALYTICS=true flutter test \
@@ -41,6 +44,7 @@ phase() {
   rc=$?
   note "phase $name rc=$rc :: $(grep -E 'All tests passed|Some tests failed|tests? failed|Error|Lost connection' "$log" | tail -1)"
   grep -h 'ADR012-DEVICE' "$log" | sed 's/^/  /' | tee -a "$SUMMARY"
+  [ "$rc" -eq 0 ] || FAILED_PHASES="$FAILED_PHASES $name(rc=$rc)"
   return $rc
 }
 
@@ -103,7 +107,13 @@ d1() {
 d2() {
   note "== D2 key events fail closed"
   fresh
-  phase d2-rotate-kill
+  # The one phase that must NOT end cleanly: the app SIGKILLs itself mid-rotation. Its non-zero status is the
+  # expected result, so it is taken off the failure list; a zero status means the kill never happened.
+  if phase d2-rotate-kill; then
+    FAILED_PHASES="$FAILED_PHASES d2-rotate-kill(ended-cleanly-without-the-kill)"
+  else
+    FAILED_PHASES="${FAILED_PHASES% d2-rotate-kill(rc=*}"
+  fi
   note "host: expected non-zero rc above (the app SIGKILLed itself between rotate and persist)"
   phase d2-after-kill
   if [ "${BP_ADR012_LOCK_STEPS:-0}" = "1" ]; then
@@ -178,3 +188,8 @@ case "$WHAT" in
   *) echo "unknown: $WHAT" >&2; exit 2 ;;
 esac
 note "---- end $(date '+%Y-%m-%d %H:%M:%S %Z')"
+# A failed phase must fail the run: a caller reads the exit status, not the summary.
+if [ -n "$FAILED_PHASES" ]; then
+  note "FAILED phases:$FAILED_PHASES"
+  exit 1
+fi

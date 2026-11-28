@@ -38,6 +38,9 @@ RUN_MARK="$EV/.run-start"
 
 note() { echo "$*" | tee -a "$SUMMARY"; }
 
+# Phases whose result was not the expected one. The run exits non-zero if any is recorded.
+FAILED_PHASES=""
+
 phase() {
   local name="$1" log="$EV/phase-$1.log" rc
   (cd "$HERE" && FLUTTER_SUPPRESS_ANALYTICS=true flutter test \
@@ -49,6 +52,7 @@ phase() {
   rc=$?
   note "phase $name rc=$rc :: $(grep -E 'All tests passed|Some tests failed|tests? failed|Error|Lost connection' "$log" | tail -1)"
   grep -h 'ADR012-DEVICE' "$log" | sed 's/^.*ADR012-DEVICE/  ADR012-DEVICE/' | tee -a "$SUMMARY"
+  [ "$rc" -eq 0 ] || FAILED_PHASES="$FAILED_PHASES $name(rc=$rc)"
   return $rc
 }
 
@@ -154,7 +158,9 @@ d1() {
 d2() {
   note "== D2 kill between rotate and persist"
   fresh
-  phase_host_kill d2-rotate-kill
+  # The one phase that must NOT end cleanly: the host kills the app mid-rotation. A zero status means the
+  # kill never interrupted it, so the D2 premise failed.
+  if phase_host_kill d2-rotate-kill; then FAILED_PHASES="$FAILED_PHASES d2-rotate-kill(ended-cleanly-without-the-kill)"; fi
   note "host: expected non-zero rc above (the host killed the app between rotate and persist)"
   kill_app
   phase d2-after-kill
@@ -211,3 +217,8 @@ case "$WHAT" in
 esac
 "${SIMCTL[@]}" terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
 note "---- end $(date '+%Y-%m-%d %H:%M:%S %Z')"
+# A failed phase must fail the run: a caller reads the exit status, not the summary.
+if [ -n "$FAILED_PHASES" ]; then
+  note "FAILED phases:$FAILED_PHASES"
+  exit 1
+fi

@@ -6013,6 +6013,34 @@
       "clause": "INV-CONTRACT-032",
       "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-27",
       "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-type GET /api/v1/grades/student/{studentId}/detailed param query:termId :: untyped -> string",
+      "reason": "Gate [53] drift fix (INV-CONTRACT-009; commit 991b226ff1, independently verified by job 20261128-002249): GET grades/student/:studentId/detailed published termId, learnerOnly, page and limit with no validated query DTO, so the contract declared them untyped and the global validation pipe did not own them. The handler now binds StudentGradesDetailedQueryDto (termId uuid string, learnerOnly 'true'|'false', page integer >= 1, limit integer 1..100: the project's list-pagination rule). The contract now states the type the server always expected; a caller that sent a well-formed value is unaffected, and a malformed value is refused 400 instead of being ignored. Replacement: none (same parameters, now typed).",
+      "clause": "INV-CONTRACT-009",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-28",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-type GET /api/v1/grades/student/{studentId}/detailed param query:learnerOnly :: untyped -> string",
+      "reason": "Gate [53] drift fix (INV-CONTRACT-009; commit 991b226ff1, independently verified by job 20261128-002249): GET grades/student/:studentId/detailed published termId, learnerOnly, page and limit with no validated query DTO, so the contract declared them untyped and the global validation pipe did not own them. The handler now binds StudentGradesDetailedQueryDto (termId uuid string, learnerOnly 'true'|'false', page integer >= 1, limit integer 1..100: the project's list-pagination rule). The contract now states the type the server always expected; a caller that sent a well-formed value is unaffected, and a malformed value is refused 400 instead of being ignored. Replacement: none (same parameters, now typed).",
+      "clause": "INV-CONTRACT-009",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-28",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-type GET /api/v1/grades/student/{studentId}/detailed param query:page :: untyped -> integer",
+      "reason": "Gate [53] drift fix (INV-CONTRACT-009; commit 991b226ff1, independently verified by job 20261128-002249): GET grades/student/:studentId/detailed published termId, learnerOnly, page and limit with no validated query DTO, so the contract declared them untyped and the global validation pipe did not own them. The handler now binds StudentGradesDetailedQueryDto (termId uuid string, learnerOnly 'true'|'false', page integer >= 1, limit integer 1..100: the project's list-pagination rule). The contract now states the type the server always expected; a caller that sent a well-formed value is unaffected, and a malformed value is refused 400 instead of being ignored. Replacement: none (same parameters, now typed).",
+      "clause": "INV-CONTRACT-009",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-28",
+      "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-type GET /api/v1/grades/student/{studentId}/detailed param query:limit :: untyped -> integer",
+      "reason": "Gate [53] drift fix (INV-CONTRACT-009; commit 991b226ff1, independently verified by job 20261128-002249): GET grades/student/:studentId/detailed published termId, learnerOnly, page and limit with no validated query DTO, so the contract declared them untyped and the global validation pipe did not own them. The handler now binds StudentGradesDetailedQueryDto (termId uuid string, learnerOnly 'true'|'false', page integer >= 1, limit integer 1..100: the project's list-pagination rule). The contract now states the type the server always expected; a caller that sent a well-formed value is unaffected, and a malformed value is refused 400 instead of being ignored. Replacement: none (same parameters, now typed).",
+      "clause": "INV-CONTRACT-009",
+      "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-28",
+      "expires": "2027-05-20"
     }
   ]
 }

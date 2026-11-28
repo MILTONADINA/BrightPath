@@ -32,6 +32,8 @@ export const P7_FIXTURE_KEYS = [
   'E2E_REPORT_CARD_TERM_ID',
   'E2E_BOARDING_DORMITORY_ID',
   'E2E_COMM_MESSAGE_ID',
+  // list-a-people.ts single learner onboarding (BP-LEARNER-ONBOARD-001): the kind 45 class.
+  'E2E_ONBOARD_COHORT',
   ...P7_OPS_B_FIXTURE_KEYS,
 ];
 
@@ -48,6 +50,9 @@ export const readP7Sql = (seedDir) => readFileSync(join(seedDir, 'e2e-principals
  * the copy only while it is available with no open loan; the consented learner only while its custody authority is
  * current; the learner without consent only while no authority names it; the asset only while it is available; the
  * counted quantity is the ledger's on-hand minus 3 (so the count opens a variance) while on-hand exceeds 3.
+ *
+ * Onboarding (kind 45): the class name is exported only while the class is still published AND the school's one
+ * published enrolment prerequisite policy names EXISTING_LEARNER_RECORD, the two things the commit needs.
  */
 export const P7_FIXTURE_SQL = (tenantId, schoolId) => `
 SELECT 'E2E_ADMISSIONS_APPLICATION_ID=' || a.id FROM public.admission_applications a
@@ -69,6 +74,13 @@ SELECT 'E2E_COMM_MESSAGE_ID=' || m.id FROM public.conversation_messages m
   WHERE m.id = '5e1f0027-0000-4000-8000-000000000002'::uuid AND m.tenant_id = '${tenantId}'::uuid
     AND m.sender_id = '5e1f000d-0000-4000-8000-000000000003'::uuid
 UNION ALL
+SELECT 'E2E_ONBOARD_COHORT=' || c.name FROM public.academic_cohort_versions c
+  WHERE c.id = '5e1f002d-0000-4000-8000-000000000003'::uuid AND c.tenant_id = '${tenantId}'::uuid
+    AND c.organization_id = '${schoolId}'::uuid AND c.status = 'published'
+    AND EXISTS (SELECT 1 FROM public.enrolment_prerequisite_policy_versions p
+                 WHERE p.tenant_id = c.tenant_id AND p.organization_id = c.organization_id AND p.status = 'published'
+                   AND p.configuration -> 'prerequisite_kinds' ? 'EXISTING_LEARNER_RECORD')
+UNION ALL
 SELECT 'E2E_CONDUCT_INCIDENT_ID=' || i.id FROM public.behavior_incidents i
   JOIN public.students st ON st.id = i.student_id AND st.tenant_id = i.tenant_id
   WHERE i.id = '5e1f0028-0000-4000-8000-000000000001'::uuid AND i.tenant_id = '${tenantId}'::uuid
@@ -82,7 +94,11 @@ UNION ALL
 SELECT 'E2E_CONDUCT_HEARING_ID=' || h.id FROM public.disciplinary_hearings h
   WHERE h.id = '5e1f0028-0000-4000-8000-000000000006'::uuid AND h.tenant_id = '${tenantId}'::uuid
     AND h.incident_id = '5e1f0028-0000-4000-8000-000000000001'::uuid
-    AND h.is_final IS NOT TRUE AND h.hearing_date >= current_date
+    -- No hearing_date predicate: e2e-principals-p7.sql writes the hearing once with current_date (ON CONFLICT DO
+    -- NOTHING), so "hearing_date >= current_date" dropped the key from the day after the seed on, and the four
+    -- conduct hearing journeys went undeclared (staging B, run 5b). They only open the checklist URL and assert the
+    -- refusal (full-school-ops-b-conduct.ts), so a past, non-final hearing with no receipt still fits them.
+    AND h.is_final IS NOT TRUE
     AND NOT EXISTS (SELECT 1 FROM public.conduct_hearing_receipts r
                      WHERE r.hearing_id = h.id AND r.tenant_id = h.tenant_id)
 UNION ALL

@@ -6,6 +6,7 @@ import {
   PENDING_MIGRATION,
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 
 /**
  * INV-CONTRACT-008: department-scoped announcements need THREE objects that the
@@ -124,7 +125,8 @@ export async function createDepartmentAnnouncement(
             organization_id: department.organization_id,
             author_id: input.authorId,
             title: input.title,
-            content: input.content,
+            // feature-09 FR-025: the shared allowlisted versioned sanitizer.
+            content: sanitizeStoredRichContent(input.content),
             target_audience: input.targetAudience,
             is_published: true,
             publish_at: new Date(),

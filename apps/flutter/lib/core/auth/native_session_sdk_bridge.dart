@@ -1,4 +1,5 @@
 import 'native_custody_activation.dart';
+import 'native_key_hardware.dart';
 import 'native_session_generation.dart';
 import 'refresh_only_session.dart';
 import 'secure_supabase_local_storage.dart';
@@ -14,11 +15,15 @@ import 'secure_supabase_local_storage.dart';
 ///   * F2(c): an SDK remove (for example after an SDK `signedOut` event)
 ///     deletes nothing; only the authority's clear, after [fence], removes it.
 ///   * F2(d): an SDK persist for a fenced or superseded generation is ignored.
+///   * D4 / O4: no write unless the Keystore key is hardware-backed
+///     ([NativeKeyHardwareLevel.admitsPersistence]); software or unknown
+///     writes nothing and deletes nothing.
 class NativeSessionSdkBridge implements NativeSessionSdkGate {
-  NativeSessionSdkBridge(this._writer, this._activation);
+  NativeSessionSdkBridge(this._writer, this._activation, this._keyHardware);
 
   final NativeSessionEntryWriter _writer;
   final NativeCustodyActivation _activation;
+  final NativeKeyHardwareProbe _keyHardware;
 
   /// Generation of the session the SDK holds in memory, and of a sign-in
   /// ceremony in progress. SDK persists are accepted only for these.
@@ -32,6 +37,49 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
   }
 
   void abandonSignIn() => _ceremonyGeneration = null;
+
+  /// The key's level. Only when the first answer is unknown is the entry read
+  /// once (the storage plugin creates its Keystore key on first use) and the
+  /// probe asked again; iOS never reaches that read. Errors are unknown.
+  Future<NativeKeyHardwareLevel> keyHardwareLevel() async {
+    final first = await _level();
+    if (first != NativeKeyHardwareLevel.unknown) return first;
+    try {
+      await _writer.read();
+    } catch (_) {
+      return NativeKeyHardwareLevel.unknown;
+    }
+    return _level();
+  }
+
+  /// The probe alone (no storage read, so a persist's own read stays the one
+  /// that fences it). A throwing probe is [NativeKeyHardwareLevel.unknown].
+  Future<NativeKeyHardwareLevel> _level() async {
+    try {
+      return await _keyHardware.level();
+    } catch (_) {
+      return NativeKeyHardwareLevel.unknown;
+    }
+  }
+
+  /// Whether bootstrap started the SDK on the secure adapter. The probe may
+  /// answer unknown at bootstrap (memory-only SDK store) and hardware later:
+  /// a session signed in then would never reach the entry and would be lost
+  /// at the next start, so sign-in stays refused until the next bootstrap.
+  bool _sdkOnSecureStore = false;
+  void sdkStartedOnSecureStore({required bool value}) =>
+      _sdkOnSecureStore = value;
+
+  /// Awaited admission before a ceremony opens: the kill switch, then O4.
+  /// The typed reason lets the UI route the user to the portal/PWA.
+  Future<void> admitSignIn() async {
+    if (!_activation.enabled) throw const NativeSignInUnavailable();
+    if (!_sdkOnSecureStore || !(await keyHardwareLevel()).admitsPersistence) {
+      throw const NativeSignInUnavailable(
+        NativeSignInRefusal.keyHardwareNotAdmitted,
+      );
+    }
+  }
 
   /// Forget every generation this isolate's SDK could still persist under.
   void fence() {
@@ -51,13 +99,14 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
     if (persisted != null &&
         _activation.enabled &&
         sessionGeneration(persisted) == null &&
-        persistedRefreshToken(persisted) != null) {
+        persistedRefreshToken(persisted) != null &&
+        (await _level()).admitsPersistence) {
       final stamped = withSessionGeneration(persisted, newSessionGeneration());
       if (await _writer.compareAndSwap(
-            null,
-            stamped,
-            expectedEntry: persisted,
-          )) {
+        null,
+        stamped,
+        expectedEntry: persisted,
+      )) {
         persisted = stamped;
       } else {
         persisted = await _writer.read();
@@ -70,6 +119,10 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
   @override
   Future<void> persistFromSdk(String persistSessionString) async {
     if (!_activation.enabled) return;
+    if (!(await _level()).admitsPersistence) {
+      _ceremonyGeneration = null;
+      return;
+    }
     final value = toRefreshOnlyRepresentation(persistSessionString);
     final stored = await _writer.read();
     final ceremony = _ceremonyGeneration;
@@ -93,11 +146,32 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
 
   @override
   Future<void> removeFromSdk() async {}
+
+  /// D4 / O4: the legacy plaintext migration creates the entry, so it is held
+  /// to the sign-in rule. A disabled build makes no channel call and adopts
+  /// nothing; software or unknown adopts nothing (the plaintext is still
+  /// scrubbed by the caller).
+  @override
+  Future<bool> admitsLegacyAdoption() async =>
+      _activation.enabled && (await keyHardwareLevel()).admitsPersistence;
 }
 
-/// F4: provider sign-in refused because no approved custody profile exists.
+/// Why a native sign-in is refused. Both route the user to the portal/PWA.
+enum NativeSignInRefusal {
+  /// F4: no approved custody profile (the kill switch is off).
+  custodyDisabled,
+
+  /// D4 / O4: the Keystore key is software-only or its level is unknown.
+  keyHardwareNotAdmitted,
+}
+
+/// Provider sign-in refused before any ceremony or persist.
 class NativeSignInUnavailable implements Exception {
-  const NativeSignInUnavailable();
+  const NativeSignInUnavailable([
+    this.reason = NativeSignInRefusal.custodyDisabled,
+  ]);
+
+  final NativeSignInRefusal reason;
 
   @override
   String toString() => 'Sign-in is not available in this build';

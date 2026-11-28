@@ -80,6 +80,9 @@ export const CLASSES = ['dockerfile', 'compose', 'workflow'];
 export function classify(file) {
   const base = file.split('/').pop();
   if (/^\.github\/workflows\/[^/]+\.ya?ml$/.test(file)) return 'workflow';
+  // BuildKit's per-Dockerfile ignore file (<Dockerfile>.dockerignore) is a path
+  // list, not a Dockerfile; Trivy has nothing to evaluate in it.
+  if (/\.dockerignore$/i.test(base)) return null;
   if (/^(Dockerfile|Containerfile)(\..+)?$/.test(base) || /\.(dockerfile|containerfile)$/i.test(base)) return 'dockerfile';
   if (/^(docker-)?compose([.-][^/]*)?\.ya?ml$/.test(base)) return 'compose';
   return null;
@@ -216,6 +219,23 @@ export function blockingFindings(findings, exceptions, threshold, now) {
   return errors;
 }
 
+/**
+ * The live exceptions that actually suppressed a finding at or above the
+ * threshold, so a covered finding is reported by name, owner and expiry and is
+ * never a silent pass.
+ */
+export function appliedExceptions(findings, exceptions, threshold, now) {
+  const t = SEVERITIES.indexOf(threshold);
+  if (t < 0) return [];
+  const live = new Map(exceptions.filter((e) => exceptionProblem(e, now) === null).map((e) => [e.finding_id, e]));
+  const applied = new Map();
+  for (const f of findings) {
+    const rank = SEVERITIES.indexOf(f.severity);
+    if (rank >= t && live.has(f.id)) applied.set(f.id, { ...live.get(f.id), severity: f.severity });
+  }
+  return [...applied.values()];
+}
+
 function readJson(file) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
@@ -282,7 +302,8 @@ export function runCheck(args, now = new Date()) {
     }
   }
   errors.push(...blockingFindings(findings, exceptions, threshold, now));
-  return { errors, population: total, scanned: trivy.scanned + ruleScanned, findings: findings.length };
+  const applied = appliedExceptions(findings, exceptions, threshold, now);
+  return { errors, population: total, scanned: trivy.scanned + ruleScanned, findings: findings.length, applied };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
@@ -291,5 +312,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     for (const e of r.errors) console.error(`container-iac-scan: FAIL ${e}`);
     process.exit(1);
   }
-  console.log(`container-iac-scan: PASS population=${r.population} scanned=${r.scanned} findings_below_threshold_or_excepted=${r.findings}`);
+  const now = Date.now();
+  for (const e of r.applied) {
+    const days = Math.floor((Date.parse(e.expires_at) - now) / 86400000);
+    console.log(`container-iac-scan: EXCEPTION_LIVE ${e.finding_id} (${e.severity}) owner=${e.owner} expires_at=${e.expires_at} days_left=${days}`);
+  }
+  console.log(`container-iac-scan: PASS population=${r.population} scanned=${r.scanned} findings_below_threshold_or_excepted=${r.findings} excepted=${r.applied.length}`);
 }

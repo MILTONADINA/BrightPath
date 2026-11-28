@@ -9,6 +9,7 @@ import 'package:brightpath/core/api/auth_interceptor.dart';
 import 'package:brightpath/core/api/native_session_refresh.dart';
 import 'package:brightpath/core/auth/auth_token_store.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';
+import 'package:brightpath/core/auth/native_key_hardware.dart';
 import 'package:brightpath/core/auth/native_session_bootstrap.dart';
 import 'package:brightpath/core/auth/native_session_sdk_bridge.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
@@ -91,7 +92,10 @@ void main() {
       expect(NativeCustodyActivation.current.releaseEligible, isFalse);
       expect(NativeCustodyActivation.current.enabled, isFalse);
       expect(
-        nativeSessionPersistence(NativeCustodyActivation.current),
+        nativeSessionPersistence(
+            NativeCustodyActivation.current,
+            keyHardware: NativeKeyHardwareLevel.trustedEnvironment,
+          ),
         NativeSessionPersistence.memoryOnly,
       );
       // An authority built with the production default releases nothing.

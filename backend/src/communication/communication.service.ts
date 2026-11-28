@@ -1,5 +1,6 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { MessagesService } from './messages.service';
+import { legacyMessagePatch } from './legacy-message-patch.helper';
 import { AnnouncementsService } from './announcements.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -81,10 +82,7 @@ export class CommunicationService {
       throw new ForbiddenException('Message not found or access denied');
     return this.prisma.messages.update({
       where: { id },
-      data: {
-        ...(data.subject && { subject: data.subject }),
-        ...(data.body && { body: data.body }),
-      },
+      data: legacyMessagePatch(data),
     });
   }
 

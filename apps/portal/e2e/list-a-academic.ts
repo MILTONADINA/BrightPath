@@ -46,17 +46,17 @@ import type { Page } from '@playwright/test';
  *     LOCALE_LEVEL_STRUCTURE_* and LOCALE_SUBJECT_* row), so every call answers
  *     404 RELEASE.OPERATION.DISABLED. These tests prove only that the
  *     administrator reaches each screen and sees that disabled state.
- *   BP-ACADEMIC-COHORT-001, BP-ACADEMIC-ASSIGNMENT-001
- *     titled NOT_PROVEN on the reason recorded when they were written: the
- *     calendar draft and the cohort publish refused a tenant whose
- *     `tenants.type` was read as the institution level, and the synthetic seed
- *     writes the tenant as type 'standalone'
- *     (deploy/selfhost/seed/synthetic-seed.sql:90-91). The backend now reads the
- *     level from the request school's `schools.level`
- *     (academic-institution-model.helper.ts, commit 590ee3807b) and the seed
- *     school is 'secondary' (synthetic-seed.sql:114-116), so that reason is
- *     stale; whether the cohort and assignment journeys prove their rows is
- *     for a separate review of their assertions against the feature spec.
+ *   (BP-ACADEMIC-COHORT-001 and BP-ACADEMIC-ASSIGNMENT-001 were titled NOT_PROVEN on
+ *   ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE, recorded when the backend read `tenants.type`
+ *   ('standalone' in deploy/selfhost/seed/synthetic-seed.sql) as the institution level. The
+ *   backend reads the request school's `schools.level` (academic-institution-model.helper.ts,
+ *   commit 590ee3807b) and the seeded school is 'secondary', a school institution level, and
+ *   both journeys passed on staging under the old title (run-130819, fourth run run-113822).
+ *   Reviewed against feature 31: FR-005 (a cohort in exactly one academic period with a valid
+ *   level and capacity) is what the cohort journey publishes and reads back; the assignment
+ *   journey is the profile row 19 outcome (staff assignment to subject/cohort/period). Their
+ *   revalidation and denial cases (feature 31 FR-001/FR-002) are covered by backend specs, not
+ *   by these journeys. Retitled as positive journeys 2026-11-27.)
  *   BP-ACADEMIC-CALENDAR-001 is proven by its journey (no NOT_PROVEN title):
  *     draft one term, publish after the validation check and the confirmation
  *     dialog, and read the version back as Published (in force) after a
@@ -85,9 +85,9 @@ function day(offset: number): string {
   return new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 }
 
-const INSTITUTION_MODEL_BLOCKER =
-  'ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE: the seeded tenant type is not a school institution level ' +
-  '(synthetic-seed.sql writes tenants.type = standalone)';
+/** The refusal a school-model write must not meet at the seeded secondary school (academic-institution-model.helper.ts). */
+const INSTITUTION_MODEL_REFUSAL =
+  'ACADEMIC_INSTITUTION_MODEL_UNAVAILABLE must not answer: the seeded school leaf is level secondary (schools.level)';
 
 /** Opens one academic setup screen as the signed-in principal and asserts the product view. */
 async function openAcademicScreen(page: Page, path: string, heading: RegExp): Promise<void> {
@@ -135,7 +135,7 @@ export function declareAcademicSetupJourneys(): void {
 
         const saved = page.getByText(/^Draft saved as version (\d+)\./);
         await expect(saved.or(page.getByRole('alert').first())).toBeVisible({ timeout: 15_000 });
-        await expect(refusalTitle(page, 'Not available for this institution type'), INSTITUTION_MODEL_BLOCKER).toHaveCount(0);
+        await expect(refusalTitle(page, 'Not available for this institution type'), INSTITUTION_MODEL_REFUSAL).toHaveCount(0);
         await expect(refusalTitle(page, 'Check the details')).toHaveCount(0);
         const versionNo = /version (\d+)/.exec((await saved.textContent()) ?? '')?.[1] ?? '';
         expect(versionNo).toMatch(/^\d+$/);
@@ -177,7 +177,7 @@ export function declareAcademicSetupJourneys(): void {
         await expect(page.getByRole('button', { name: 'Create subject' })).toHaveCount(0);
       });
 
-      test(`NOT_PROVEN: BP-ACADEMIC-COHORT-001 on the synthetic seed (${INSTITUTION_MODEL_BLOCKER}; it also needs the published calendar). Journey: the administrator publishes a cohort at grade level G7 with capacity 30 in the published calendar version, and after a reload it is listed as version 1`, async ({
+      test('BP-ACADEMIC-COHORT-001: the administrator publishes a cohort at grade level G7 with capacity 30 in the published calendar version of the secondary school (no institution-model refusal), and after a reload it is listed as version 1', async ({
         adminPage: page,
       }) => {
         const calendar = requireId(calendarVersionId, 'published calendar version');
@@ -190,7 +190,7 @@ export function declareAcademicSetupJourneys(): void {
 
         const published = page.getByText(`Cohort ${COHORT_NAME} published as version 1.`);
         await expect(published.or(page.getByRole('alert').first())).toBeVisible({ timeout: 15_000 });
-        await expect(refusalTitle(page, 'Not available for this institution type'), INSTITUTION_MODEL_BLOCKER).toHaveCount(0);
+        await expect(refusalTitle(page, 'Not available for this institution type'), INSTITUTION_MODEL_REFUSAL).toHaveCount(0);
         await expect(published).toBeVisible();
 
         // Read back after a reload: the cohort is a current published cohort of this school.
@@ -199,11 +199,12 @@ export function declareAcademicSetupJourneys(): void {
         await expect(row).toBeVisible({ timeout: 15_000 });
         await expect(row).toContainText(SEEDED.gradeLevelCode);
         await expect(row).toContainText('30');
+        await expect(row.getByRole('cell').nth(3), 'the Version column').toHaveText('1');
         cohortVersionId = ((await row.locator('code').textContent()) ?? '').trim();
         requireId(cohortVersionId, 'cohort version');
       });
 
-      test(`NOT_PROVEN: BP-ACADEMIC-ASSIGNMENT-001 on the synthetic seed (it needs the published cohort, blocked by ${INSTITUTION_MODEL_BLOCKER}). Journey: the administrator assigns the seeded teacher to a subject of that cohort from today, open-ended, and after a reload the assignment is listed as version 1`, async ({
+      test('BP-ACADEMIC-ASSIGNMENT-001: the administrator assigns the seeded teacher to a subject of that published cohort from today, open-ended, and after a reload the assignment is listed as version 1', async ({
         adminPage: page,
       }) => {
         const cohort = requireId(cohortVersionId, 'published cohort version');

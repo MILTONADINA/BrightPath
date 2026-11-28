@@ -16,8 +16,8 @@ import {
   OPT_OUTS_UNSET,
 } from './notification-fanout-policy.helper';
 import { isInNotificationQuietHours } from './notification-quiet-hours.helper';
-import type { SmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 import {
   enqueueChannelJobs,
   resolveChannelContacts,
@@ -95,7 +95,7 @@ export class NotificationDeliveryService {
           tenant_id: notification.tenantId,
           recipient_id: notification.userId,
           subject: notification.title,
-          body: notification.message,
+          body: sanitizeStoredRichContent(notification.message), // feature-09 FR-025
           type: notification.type,
           channel: primaryChannel,
           // 'pending' until channels are attempted — reconciled below so a

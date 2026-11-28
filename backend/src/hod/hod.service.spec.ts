@@ -6,6 +6,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
 /**
+ * Feature 13 FR-002: the verification capability (BP-GRADE-APPROVE-001 grant)
+ * is proven in hod-grade-verify-capability.FR-002.spec.ts. This suite pins the
+ * headship / delegation / school NARROWING that runs after it, so the grant
+ * read is stubbed as held here and exercised for real in that spec.
+ */
+jest.mock('./hod-grade-verify-capability.helper', () => ({
+  ...jest.requireActual<object>('./hod-grade-verify-capability.helper'),
+  assertGradeVerifyCapability: jest.fn().mockResolvedValue(undefined),
+}));
+
+/**
  * PENDING-MIGRATION-COVERAGE: announcement_department_recipients @ 20260817021000_w008_hod_authority_and_scoping.sql
  * INV-CONTRACT-008 / INV-VERIFY-023: this Prisma fixture models the desired
  * W008 audience contract; it is not evidence the table is deployed.

@@ -2017,7 +2017,12 @@ fixed; the identity must be absent) and `IDENTITY_LIFECYCLE` (must also be a
 sanctioned allowlist entry). The triage is content-addressed
 (`TRIAGE_SIZE`/`TRIAGE_SHA256`), a `BASELINE` row that stops occurring fails, and
 a `FIX` row that comes back fails — that is what keeps the record from becoming a
-wildcard. The enrollment update
+wildcard. Each row's first `file:line` citation must also name the query it
+justifies (`triageCitationProblems`): the citation must be in the identity's own
+file and the cited line, or one of the three after it, must hold the
+`model.method` call on the AST (a `FIX` row may instead cite the predicate it
+added, inside that now-scoped call; a `TENANCY-003` row must cite its
+declaration), so a citation left behind when code moves fails the gate. The enrollment update
 write keyed by tenant and id is
 proven by `backend/src/grades/grades-enrollments-tenancy.spec.ts`; the
 soft-delete write carries the tenant and live-row predicates and is covered by
@@ -4677,10 +4682,23 @@ generation.
 
 **Enforced by:** `scripts/scan-query-contract-drift.mjs` (gate
 `[53]`) joins controller bindings, class-validator metadata and
-`backend/openapi.json` with non-vacuity floors and positive/negative self-tests;
-behavioral proofs in
-`backend/src/enrollments/enrollments-query-validation.spec.ts` and
-`backend/src/finance/list-filter-validation.spec.ts`
+`backend/openapi.json` with non-vacuity floors and positive/negative self-tests.
+The key-coverage floor counts the published query keys the scan read from the
+code, whichever way each is declared: an `@ApiQuery` name on the handler or
+controller, or a class-validator-whitelisted property of the bound query DTO,
+once per (handler, key) pair. It is `publishedKeysReadFromCode: 1880` (84
+decorator-only, 1794 DTO-property-only, 2 both). It replaced the decorator-only
+`apiQueryNames: 90` floor after query DTOs replaced 20 `@ApiQuery` names, each
+still read and verified from its DTO. The `@ApiQuery` reader itself is proven
+by a self-test fixture, not a production count. Behavioral proofs:
+`backend/src/enrollments/enrollments-query-validation.spec.ts`,
+`backend/src/finance/list-filter-validation.spec.ts` and
+`backend/src/grades/grades-detailed-query.integration.spec.ts`
+
+The floor re-key (old count 94 at c29d40b099, the 20 named moves, the new
+total and the reader mutations) is recorded in
+`docs/evidence/gate-53-floor-rekey-20261127.md`; that record is evidence, not
+an enforcement path.
 
 ### INV-CONTRACT-010 — A literal route MUST outrank a matching parameter route
 
@@ -5813,7 +5831,8 @@ result of `refreshSession()`; attaching only a promise rejection handler to
 before correctness-relevant work is recorded; or lowering the detector's call
 floor after deleting source, while unchecked/unknown sites remain, or against a
 stale method-inventory digest; or contracting a source-file floor by more than
-the files a reviewed ancestor revision holds and HEAD lost.
+the files a reviewed ancestor revision holds and HEAD lost; or a detector that
+sees no calls passing while a production source still holds one.
 
 **Why:** R122 found a revoked
 refresh token reported as refreshed, failed analytics delivery with an
@@ -5823,7 +5842,13 @@ increment during an Auth service failure.
 **Enforced by:**
 `scripts/check-browser-supabase-resolved-errors.mjs` with the identity-bound
 zero-debt ratchet in
-`scripts/.browser-supabase-resolved-errors-baseline` (gate `[45a]`), plus the
+`scripts/.browser-supabase-resolved-errors-baseline` (gate `[45a]`); a relevant
+call population that grows past its recorded floor fails until `--update`
+records it. Since ADR-005 both surfaces record zero relevant calls, and
+`scripts/check-browser-supabase-zero-witness.mjs` (gate `[45a]`) proves that
+zero independently: its own file walk and plain-text search fail the gate when
+the detector reports zero while an Auth or Functions call, namespace alias or
+Supabase client import exists in production sources. Plus the
 behavioral resolved-error cases collected by the Portal Vitest suite, including
 `apps/portal/src/tests/contexts/AuthContext.test.tsx`,
 `apps/portal/src/tests/lib/analytics.test.ts`, and
@@ -9616,22 +9641,36 @@ read nothing printed the same success as a clean one.
 native profile exists) (Feature 80 FR-022, O-80-6)
 
 **Normative:** Each deployable surface MUST produce a CycloneDX 1.5 JSON SBOM
-from its committed lockfile with the exact pinned `@cyclonedx/cyclonedx-npm`
-version, stamped with that lockfile's sha256. Verification MUST fail when an
-SBOM is missing, is not CycloneDX 1.5, has zero components, or claims a lockfile
-digest different from the committed lockfile, and MUST fail when fewer than the
-floor of surfaces is produced. The SBOM digest MUST be recorded in the build
-provenance record.
+from its committed lockfile alone (never from an installed `node_modules`
+tree) by an exact pinned generator that reads that lockfile format: the npm
+lockfile surface (backend, `backend/package-lock.json`) with the exact pinned
+`@cyclonedx/cyclonedx-npm` in `--package-lock-only --omit dev` mode, and the
+pnpm workspace surfaces (portal, marketing, `pnpm-lock.yaml`) with the exact
+pinned pnpm release's `pnpm sbom --lockfile-only --prod`, whose tarball MUST
+match the recorded sha512 integrity before it runs. Each SBOM is stamped with
+its lockfile's sha256. Verification MUST fail when an SBOM is missing, is not
+CycloneDX 1.5, has zero components, claims a lockfile digest different from
+the committed lockfile, omits a package that every production install of the
+surface contains according to the committed lockfile, or lists a component the
+surface's production dependency graph in that lockfile cannot reach; and MUST
+fail when fewer than the floor of surfaces is produced. The SBOM digest MUST be
+recorded in the build provenance record.
 
 **Falsified by:** a surface dropped from the SBOM run with the run still
 passing; an SBOM generated before a lockfile change being accepted after it; a
-generator range instead of an exact version.
+generator range instead of an exact version; an SBOM produced by suppressing
+generator errors whose component list omits or invents packages relative to
+the committed lockfile while verification passes; a generator tarball whose
+integrity differs from the recorded value being run.
 
 **Why:** No SBOM generator existed in the repository, so a release could not
 say which components it shipped, and a stale SBOM was indistinguishable from a
-current one.
+current one. The first generator, `@cyclonedx/cyclonedx-npm`, reads an npm
+tree through `npm ls` and failed (ELSPROBLEMS) on the pnpm workspace layout,
+so a format-and-digest check alone could not tell a correct SBOM from a
+partial one.
 
-**Enforced by:** gate `[79]` — `scripts/sbom.mjs` in its `all` mode, with its row test and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); also the dependency-audit job of `.github/workflows/security.yml`.
+**Enforced by:** gate `[79]` — `scripts/sbom.mjs` in its `all` mode with the lockfile closure check in `scripts/sbom-lockfile-closure.mjs`, with its row test `scripts/feature-80-fr-022-sbom.test.mjs` and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); also the dependency-audit job of `.github/workflows/security.yml`.
 
 ### INV-SEC-069 — A provenance record MUST bind exact artifact digests to protected-branch source
 
@@ -14869,7 +14908,7 @@ ci-local-gates receipt blocks Tier A.
 
 ### INV-VERIFY-095 — Every setting the backend declares MUST reach the self-hosted backend container
 
-**Applies to:** every `export const <NAME>_ENV = '<VAR>'` declaration under `backend/src` (excluding specs), the `backend` service's `environment:` mapping in `deploy/selfhost/docker-compose.yml`, and `deploy/selfhost/.env.example`.
+**Applies to:** every `export const <NAME>_ENV = '<VAR>'` declaration in a `backend/src` file the production build ships — a file `backend/tsconfig.build.json` does not exclude, plus every excluded file (a `*.fixture.ts`, a spec helper) that a shipped file imports, because tsc's `exclude` only removes roots and an imported file still compiles into the image — the `backend` service's `environment:` mapping in `deploy/selfhost/docker-compose.yml`, and `deploy/selfhost/.env.example`.
 
 **Normative:** Each declared setting MUST be passed to the self-hosted backend container by the compose `environment:` mapping and MUST be documented in `.env.example`, unless it is listed, with a reason, as not a deployment setting. Each listed exception MUST still be declared by the backend. Each pass-through MUST use the value-less form (`NAME:`), so a setting absent from the deployment's environment stays unset in the container and is never handed an empty string.
 
@@ -14877,7 +14916,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** Measured on local staging 2026-11-19 (dev 81d94b430e): the compose file passed neither `BP_API_REPLAY_WINDOW_MS` nor `BP_API_REPLAY_RETENTION_MS`, so every idempotent write failed closed with 503 `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`, and the roster batch journey could not validate one row. The same sweep found eight more declared settings with no pass-through, including the transcript TTLs, which refuse every transcript with 422 when unset. A fail-closed setting that a deployment cannot set is an outage, not a safeguard. The first fix passed them as `${NAME:-}`; staging then restart-looped because the boot schema refuses an empty `PURPOSE_KEY_LEGACY_DIGEST_UNTIL`, so an absent setting must stay absent.
 
-**Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails).
+**Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails). The shipped set equals the file list of `tsc -p backend/tsconfig.build.json --listFilesOnly` under `backend/src` (7,523 files on 2026-11-28); a setting planted in `full-platform-coverage-register.fixture.ts`, an excluded file a service imports, fails the pass-through test, and the same constant in a spec-only helper does not.
 
 ### INV-VERIFY-097 — A backend jest test MUST NOT read a path outside `backend/`
 

@@ -10,7 +10,8 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
 
 - docker-compose.yml: the stack. Image tags are pinned, and every one is published for linux/arm64.
   No host ports are published. Cloudflare Tunnel is the only ingress. Studio, Realtime, analytics,
-  imgproxy, Supavisor and edge-runtime are omitted by design.
+  imgproxy and Supavisor are omitted by design. The edge runtime is an optional profile, off by default
+  (see Edge Functions (optional profile)).
 - .env.example and generate-secrets.sh: the secrets. generate-secrets.sh writes .env (mode 600),
   refuses to overwrite it, and never prints values.
 - Caddyfile: path routing and the Helmet-equivalent security headers.
@@ -48,14 +49,13 @@ The portal is built on the Mac, like the images. The VM never builds it. Caddy s
 deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. Build with the public origin baked in,
 so the SPA calls /api/v1 on the same origin:
 
-  VITE_API_URL=/api/v1 VITE_STORAGE_ENCRYPTION_KEY=<at least 32 characters> \
-    pnpm --filter @brightpath/portal build
+  VITE_API_URL=/api/v1 pnpm --filter @brightpath/portal build
   rsync -a --delete apps/portal/dist/ deploy/selfhost/portal-dist/
 
-VITE_STORAGE_ENCRYPTION_KEY is required, not optional: a production build that omits it, or passes fewer than 32
-characters, fails environment validation at runtime (apps/portal/src/lib/env/schema.ts) and the page shows only
-"could not load". `openssl rand -base64 32` gives a local value. It protects what the portal keeps in browser
-storage, so treat it as a per-surface secret, not a placeholder.
+The build takes no secret. The portal used to require VITE_STORAGE_ENCRYPTION_KEY and "encrypt" browser storage
+with it; a key shipped inside the bundle is readable by every visitor and protected nothing, so the variable and
+that storage layer were removed (gate [75]). Nothing sensitive is kept in browser storage: the session is an
+HttpOnly cookie held by the BFF.
 
 No Supabase client variables are needed, and none should be baked in. The portal is BFF-only (ADR-005): the
 browser carries the backend's opaque HttpOnly session cookie, so it calls /api on the same origin and never holds
@@ -314,8 +314,7 @@ Three things the bring-up needs that the base .env does not supply by itself (al
   you. Each is a positive integer of milliseconds (the replay retention strictly longer than the replay window,
   which defaults to its 24 h floor). Unset, an idempotent write refuses 503 IDEMPOTENCY.WINDOW.NOT_CONFIGURED and
   transcript issue/retrieval refuses 422 TRANSCRIPT.TTL.NOT_CONFIGURED.
-- The portal build needs VITE_STORAGE_ENCRYPTION_KEY of at least 32 characters ("Portal build" above). No Supabase
-  client variables are needed: the SPA is BFF-only.
+- The portal build needs no secret and no Supabase client variables ("Portal build" above): the SPA is BFF-only.
 
   cd deploy/selfhost
   bash staging/gen-staging-certs.sh     # private CA + leaf (refuses to overwrite)
@@ -333,8 +332,8 @@ cookie principal, logs out, and confirms the revoked cookie gets 401. Credential
 No step here needs a hand edit of the database or of staging/bff.env: seed.sh finishes by bootstrapping the seeded
 platform operator's live PLATFORM grant through the product CLI in the backend container (see "Synthetic seed").
 
-Not in this proof: the portal SPA is not built or served (portal-dist needs VITE_STORAGE_ENCRYPTION_KEY from the
-build), so the proofs drive the same BFF routes the portal calls rather than the rendered pages. The BFF
+Not in this proof: the portal SPA is not built or served (portal-dist comes from the
+Mac-side build), so the proofs drive the same BFF routes the portal calls rather than the rendered pages. The BFF
 principal.role is the JWT claim, not the business role.
 
 ### Password recovery proof
@@ -422,6 +421,37 @@ supabase/postgres:17.6.1.136 containers, removed afterwards.
 - Backup, restore drill and restore: a backup of a seeded database restores into a fresh
   container, and the row counts match. A tampered manifest and a corrupted archive both fail.
   restore.sh refuses without --force.
+
+## Edge Functions (optional profile) [V on local staging B, 2026-11-27]
+
+Off by default: `docker compose up -d` starts no edge runtime. The profile adds three services:
+
+- `functions`: `supabase/edge-runtime:v1.77.9` (the tag upstream pins at the vendored commit), pinned by
+  digest. It serves `../../supabase/functions` read-only with the vendored `main` router
+  (`volumes/functions/main`, see `volumes/VENDORED.md`). `/functions/v1/*` reaches it through the existing
+  gateway (`api-gw`, route `functions-v1-all`).
+- `functions-loopback`: owns the runtime's network namespace and joins only the internal `functions`
+  network, so the runtime has no route out. It forwards the runtime's `127.0.0.1:8000` to `api-gw:8000`.
+  The runtime needs a loopback `SUPABASE_URL` because every function refuses with 503 otherwise
+  (`supabase/functions/_shared/release-contained-serve.ts`).
+- `functions-warm` (profile `functions-warm`): a one-shot cache fill with internet, no secret and no
+  `SUPABASE_URL`, run only by `./functions-warm-cache.sh`.
+
+JWT secret, anon and service keys come from the stack's existing env (`JWT_SECRET`, `ANON_KEY`,
+`SERVICE_ROLE_KEY`). No provider key is passed. The one change to the default stack: `api-gw` also joins
+the internal `functions` network, which has no other member until the profile runs.
+
+```bash
+./functions-warm-cache.sh                                   # fills functions-deno-cache; expects 67/67
+docker compose --profile functions up -d --no-deps functions-loopback functions
+# On a stack whose api-gw was created before this change, attach it once instead of recreating it:
+docker network connect --alias api-gw <project>_functions <project>-api-gw-1
+docker compose --profile functions stop functions functions-loopback
+sh ../../scripts/edge-function-digests.sh                   # source digests to compare a deploy against
+```
+
+Measured on stack B: `docs/evidence/edge-functions-local-runtime-20261127.md`. Which functions a launch
+should deploy at all: `docs/evidence/edge-functions-inventory-20261127.md`.
 
 ## Open items
 

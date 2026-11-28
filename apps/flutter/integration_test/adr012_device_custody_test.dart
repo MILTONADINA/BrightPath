@@ -531,8 +531,7 @@ Future<void> d4KeyHardware() async {
       'd4',
       'security_level=${level.wire} sdk=$hostSdk '
           'strongbox_feature=$hostStrongbox persisted_refresh=$persisted '
-          'proxy_key=false');
-  phaseLine('d4', 'admits=${level.admitsPersistence} refusal=${refusal?.name}');
+          'proxy_key=false refusal=${refusal?.name ?? 'none'}');
   expect(persisted, level.admitsPersistence);
   expect(anyEntry, level.admitsPersistence);
   expect(

@@ -38,9 +38,12 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
 
   void abandonSignIn() => _ceremonyGeneration = null;
 
-  /// The key's level, read after touching the entry so the storage plugin has
-  /// created its Keystore key. Any error is [NativeKeyHardwareLevel.unknown].
+  /// The key's level. Only when the first answer is unknown is the entry read
+  /// once (the storage plugin creates its Keystore key on first use) and the
+  /// probe asked again; iOS never reaches that read. Errors are unknown.
   Future<NativeKeyHardwareLevel> keyHardwareLevel() async {
+    final first = await _level();
+    if (first != NativeKeyHardwareLevel.unknown) return first;
     try {
       await _writer.read();
     } catch (_) {

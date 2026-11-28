@@ -16,6 +16,7 @@ import 'package:brightpath/core/auth/native_session_bootstrap.dart';
 import 'package:brightpath/core/auth/native_session_sdk_bridge.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'native_custody_test_support.dart';
@@ -245,6 +246,86 @@ void main() {
     });
   });
 
+  group('D4 ADR-012 production wiring, restore stamp and iOS', () {
+    test(
+        'D4 ADR-012 forStorage (production) authorities ask the platform '
+        'channel, not a fixed stand-in', () async {
+      _mockChannel(() => 'software');
+      final production = NativeSessionAuthority.forStorage(
+        InspectableSecureStorage(),
+      );
+      expect(
+        await production.sdkBridge.keyHardwareLevel(),
+        NativeKeyHardwareLevel.software,
+      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_channel, null);
+      final noHandler = NativeSessionAuthority.forStorage(
+        InspectableSecureStorage(),
+      );
+      expect(
+        await noHandler.sdkBridge.keyHardwareLevel(),
+        NativeKeyHardwareLevel.unknown,
+      );
+    });
+
+    for (final level in [
+      NativeKeyHardwareLevel.software,
+      NativeKeyHardwareLevel.unknown,
+    ]) {
+      test(
+          'D4 ADR-012 ${level.wire}: a generation-less entry is not '
+          're-stamped (no write) and stays byte-identical', () async {
+        const legacy = '{"refresh_token":"rt-old"}';
+        final storage = InspectableSecureStorage()
+          ..entries[custodyKey] = legacy;
+        final a = NativeSessionAuthority(
+          storage,
+          persistSessionKey: custodyKey,
+          activation: NativeCustodyActivation.enabledForTesting,
+          authClient: () => null,
+          keyHardware: FixedKeyHardwareProbe(level),
+        );
+        expect(await a.sdkBridge.restoreForSdk(), legacy);
+        expect(storage.entries, {custodyKey: legacy});
+      });
+    }
+
+    test('D4 ADR-012 a hardware level does re-stamp the same entry (control)',
+        () async {
+      const legacy = '{"refresh_token":"rt-old"}';
+      final storage = InspectableSecureStorage()..entries[custodyKey] = legacy;
+      final a = NativeSessionAuthority(
+        storage,
+        persistSessionKey: custodyKey,
+        activation: NativeCustodyActivation.enabledForTesting,
+        authClient: () => null,
+      );
+      await a.sdkBridge.restoreForSdk();
+      expect(storage.entries[custodyKey], isNot(legacy));
+      expect(persistedRefreshToken(storage.entries[custodyKey]), 'rt-old');
+    });
+
+    test(
+        'D4 ADR-012 iOS: not_applicable with no storage read and no channel '
+        'call, even when the Keychain read would fail', () async {
+      final storage = _ThrowingReadStorage();
+      final a = NativeSessionAuthority(
+        storage,
+        persistSessionKey: custodyKey,
+        activation: NativeCustodyActivation.enabledForTesting,
+        authClient: () => null,
+        keyHardware: PlatformKeyHardwareProbe(platform: TargetPlatform.iOS),
+      );
+      expect(
+        await a.sdkBridge.keyHardwareLevel(),
+        NativeKeyHardwareLevel.notApplicable,
+      );
+      await a.sdkBridge.admitSignIn();
+      expect(storage.reads, 0);
+    });
+  });
+
   group('D4 ADR-012 caching: memory only, per process, unknown never cached',
       () {
     test(
@@ -314,4 +395,22 @@ class _ThrowingProbe implements NativeKeyHardwareProbe {
   @override
   Future<NativeKeyHardwareLevel> level() async =>
       throw const FormatException('probe failed');
+}
+
+class _ThrowingReadStorage extends InspectableSecureStorage {
+  int reads = 0;
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    reads++;
+    throw PlatformException(code: 'keychain-locked');
+  }
 }

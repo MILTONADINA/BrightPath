@@ -1,0 +1,46 @@
+import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
+import { AlumniMentorshipRelationshipController } from './alumni-mentorship-relationship.controller';
+import { AlumniMentorshipRelationshipService } from './alumni-mentorship-relationship.service';
+import { ALUMNI_COLUMNS } from './alumni-shape-columns.spec-helper';
+import { shapeDb } from './alumni-shape.spec-helper';
+
+/** INV-CONTRACT-023: a relationship check-in publishes the stored row the service returns. */
+const TENANT = '11111111-1111-4111-8111-111111111111';
+const SCHOOL = '22222222-2222-4222-8222-222222222222';
+const MENTOR = '44444444-4444-4444-8444-444444444444';
+const MENTEE = '55555555-5555-4555-8555-555555555555';
+const SCOPE = { tenantId: TENANT, organizationId: SCHOOL, actorId: MENTOR };
+
+describe('INV-CONTRACT-023 alumni mentorship relationship responses match their published DTOs', () => {
+  it('checkIn, first write and replay', async () => {
+    const db = shapeDb(ALUMNI_COLUMNS);
+    const relationship = db.seed('mentorship_relationships', {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      mentor_user_id: MENTOR,
+      mentee_user_id: MENTEE,
+      state: 'ACTIVE',
+    });
+    const service = new AlumniMentorshipRelationshipService(db.prisma, {
+      holds: async () => false,
+    } as never);
+    const body = {
+      intent_id: 'b6666666-6666-4666-8666-666666666666',
+      status: 'OK' as const,
+      occurred_at: '2026-06-15T10:00:00Z',
+    };
+    const id = relationship.id as string;
+    const checkedIn = await service.checkIn(SCOPE, id, body);
+    const replay = await service.checkIn(SCOPE, id, body);
+    expect(replay).toEqual(checkedIn);
+    for (const value of [checkedIn, replay]) {
+      expect(
+        routeResponseMismatches(
+          AlumniMentorshipRelationshipController,
+          'checkIn',
+          value,
+        ),
+      ).toEqual([]);
+    }
+  });
+});

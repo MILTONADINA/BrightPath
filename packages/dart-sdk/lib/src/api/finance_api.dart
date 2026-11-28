@@ -46,6 +46,7 @@ import 'package:brightpath_api/src/model/finance_collection_provider_reconcile_d
 import 'package:brightpath_api/src/model/finance_create_fee_structure_dto.dart';
 import 'package:brightpath_api/src/model/finance_dashboard_controller_payment_plans200_response.dart';
 import 'package:brightpath_api/src/model/finance_dashboard_controller_payment_plans_detailed200_response.dart';
+import 'package:brightpath_api/src/model/finance_dispute_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/finance_dispute_controller_open201_response.dart';
 import 'package:brightpath_api/src/model/finance_dispute_open_dto.dart';
 import 'package:brightpath_api/src/model/finance_dispute_resolve_dto.dart';
@@ -99,6 +100,7 @@ import 'package:brightpath_api/src/model/finance_subscriptions_controller_invoic
 import 'package:brightpath_api/src/model/finance_subscriptions_controller_payments200_response.dart';
 import 'package:brightpath_api/src/model/finance_update_fee_structure_dto.dart';
 import 'package:brightpath_api/src/model/finance_update_invoice_dto.dart';
+import 'package:brightpath_api/src/model/finance_waiver_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/finance_waiver_controller_request201_response.dart';
 import 'package:brightpath_api/src/model/finance_waiver_decision_dto.dart';
 import 'package:brightpath_api/src/model/finance_waiver_request_dto.dart';
@@ -1558,9 +1560,10 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [FinanceDisputeControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> financeDisputeControllerList({
+  Future<Response<FinanceDisputeControllerList200Response>>
+  financeDisputeControllerList({
     String? paymentId,
     String? status,
     String? cursor,
@@ -1621,7 +1624,38 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    FinanceDisputeControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceDisputeControllerList200Response,
+              ),
+            ) as FinanceDisputeControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FinanceDisputeControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Open one dispute against one settled payment
@@ -15525,9 +15559,10 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [FinanceWaiverControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> financeWaiverControllerList({
+  Future<Response<FinanceWaiverControllerList200Response>>
+  financeWaiverControllerList({
     String? invoiceId,
     String? status,
     String? cursor,
@@ -15588,7 +15623,38 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    FinanceWaiverControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceWaiverControllerList200Response,
+              ),
+            ) as FinanceWaiverControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FinanceWaiverControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Request one exact waiver against one obligation

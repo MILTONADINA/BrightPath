@@ -9,6 +9,7 @@ import {
 import { GDPR_PROFILE_EXPORT_SELECT } from './gdpr-export-selects';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
 import { resolveGdprExportStudentIds } from './gdpr-export-subject.helper';
+import * as restriction from './gdpr-export-restriction.helper';
 
 @Injectable()
 export class GdprDataService {
@@ -43,6 +44,7 @@ export class GdprDataService {
       notifications,
       consents,
       parentalConsents,
+      restricted,
     ] = await Promise.all([
       this.prisma.profiles.findFirst({
         where: { id: userId, tenant_id: tenantId },
@@ -140,6 +142,7 @@ export class GdprDataService {
           }),
         materializationBudget,
       ),
+      restriction.restrictedCopies(this.prisma, tenantId, userId, studentIds),
     ]);
 
     // Decrypt the at-rest ciphertext so the subject receives readable data,
@@ -174,6 +177,7 @@ export class GdprDataService {
       })),
       consents: consents.map((c) => ({ id: c.id, settings: c.settings })),
       parentalConsents,
+      restricted,
       exportedAt: new Date().toISOString(),
       format,
     };
@@ -184,7 +188,7 @@ export class GdprDataService {
         user_id: userId,
         event_type: 'data_export_completed',
         severity: 'medium',
-        description: `User data export completed in ${format} format. Categories: profile, enrollments(${enrollments.length}), grades(${grades.length}), attendance(${attendance.length}), medical(${medicalRecords.length}), notifications(${notifications.length}), consents(${consents.length}), parentalConsents(${parentalConsents.length})`,
+        description: `User data export completed in ${format} format. Categories: profile, enrollments(${enrollments.length}), grades(${grades.length}), attendance(${attendance.length}), medical(${medicalRecords.length}), notifications(${notifications.length}), consents(${consents.length}), parentalConsents(${parentalConsents.length}); ${restriction.describeRestrictedCopies(restricted)}`,
         resolved: true,
       },
     });

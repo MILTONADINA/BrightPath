@@ -50,6 +50,7 @@ export const TCB_MODULES: Readonly<
     'production-boot-policy.loader',
     'boot-installation-inputs.helper',
     'production-boot-probe.helper',
+    'practice-release-stack.helper',
   ],
   ARTIFACT_CATALOGUE_IDENTITY_PROBE: [
     'build-artifact-identity.helper',

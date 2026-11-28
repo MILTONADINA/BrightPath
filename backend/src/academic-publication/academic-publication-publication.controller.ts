@@ -35,6 +35,7 @@ import {
   AcademicPublicationPublishGradeDto,
   AcademicPublicationWithdrawGradeDto,
 } from './dto/academic-publication-grade-publication.dto';
+import { AcademicPublicationReviewVersionDto } from './dto/academic-publication-review-queue.dto';
 
 /** Publish, correct and withdraw grade versions (feature 01). */
 @ApiTags('Academic Publication')
@@ -57,7 +58,11 @@ export class AcademicPublicationPublicationController {
     summary:
       'Publish one approved version to authorized staff (BP-GRADE-PUBLISH-001)',
   })
-  @ApiResponse({ status: 201, description: 'Published version' })
+  @ApiResponse({
+    status: 201,
+    type: AcademicPublicationReviewVersionDto,
+    description: 'Published version',
+  })
   @ApiResponse({ status: 422, description: 'GRADE.PUBLICATION.NOT_APPROVED' })
   @ApiResponse({ status: 409, description: 'GRADE.VERSION.STALE_BASE' })
   async publish(
@@ -79,7 +84,11 @@ export class AcademicPublicationPublicationController {
   @ApiOperation({
     summary: 'Append a reasoned correction (BP-GRADE-CORRECT-001)',
   })
-  @ApiResponse({ status: 201, description: 'Submitted correction version' })
+  @ApiResponse({
+    status: 201,
+    type: AcademicPublicationReviewVersionDto,
+    description: 'Submitted correction version',
+  })
   @ApiResponse({
     status: 409,
     description: 'GRADE.VERSION.STALE_BASE (both versions kept)',
@@ -106,6 +115,7 @@ export class AcademicPublicationPublicationController {
   })
   @ApiResponse({
     status: 201,
+    type: AcademicPublicationReviewVersionDto,
     description: 'Withdrawn version (history retained)',
   })
   @ApiResponse({ status: 409, description: 'GRADE.VERSION.INVALID_TRANSITION' })

@@ -12,7 +12,9 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/academic_assessment_assignments_controller_holders200_response.dart';
 import 'package:brightpath_api/src/model/academic_assessment_assignments_controller_mine200_response.dart';
 import 'package:brightpath_api/src/model/academic_assessment_assignments_controller_school200_response.dart';
+import 'package:brightpath_api/src/model/academic_assessment_policy_controller_list_policies200_response.dart';
 import 'package:brightpath_api/src/model/academic_assessment_policy_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/academic_assessment_read_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/academic_assessment_read_controller_preview200_response.dart';
 import 'package:brightpath_api/src/model/academic_structure_controller_change201_response.dart';
 import 'package:brightpath_api/src/model/academic_structure_controller_define201_response.dart';
@@ -460,9 +462,10 @@ class AcademicStructureApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicAssessmentPolicyControllerListPolicies200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicAssessmentPolicyControllerListPolicies({
+  Future<Response<AcademicAssessmentPolicyControllerListPolicies200Response>>
+  academicAssessmentPolicyControllerListPolicies({
     required String organizationId,
     num? limit = 25,
     String? cursor,
@@ -515,7 +518,38 @@ class AcademicStructureApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicAssessmentPolicyControllerListPolicies200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicAssessmentPolicyControllerListPolicies200Response,
+              ),
+            ) as AcademicAssessmentPolicyControllerListPolicies200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicAssessmentPolicyControllerListPolicies200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish the first grading policy version of a school (BP-ASSESSMENT-POLICY-001)
@@ -757,9 +791,10 @@ class AcademicStructureApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicAssessmentReadControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicAssessmentReadControllerList({
+  Future<Response<AcademicAssessmentReadControllerList200Response>>
+  academicAssessmentReadControllerList({
     required String organizationId,
     required String periodId,
     num? limit = 25,
@@ -818,7 +853,38 @@ class AcademicStructureApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicAssessmentReadControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicAssessmentReadControllerList200Response,
+              ),
+            ) as AcademicAssessmentReadControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicAssessmentReadControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Preview a contribution from exact source values; nothing is stored (preview: true)
@@ -940,9 +1006,10 @@ class AcademicStructureApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicAssessmentReadControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicAssessmentReadControllerVersions({
+  Future<Response<AcademicAssessmentReadControllerList200Response>>
+  academicAssessmentReadControllerVersions({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -995,7 +1062,38 @@ class AcademicStructureApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicAssessmentReadControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicAssessmentReadControllerList200Response,
+              ),
+            ) as AcademicAssessmentReadControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicAssessmentReadControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Change a definition: writes version N+1 and keeps version N

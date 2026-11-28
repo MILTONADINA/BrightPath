@@ -7,6 +7,7 @@ import {
   AlumniOnboardBindingResultDto,
   AlumniOnboardInvitationResultDto,
 } from './dto/alumni-onboarding-events-contribution.dto';
+import { AlumniOnboardFieldPublicationResultDto } from './dto/alumni-onboarding-field-response.dto';
 
 /** Swagger argument objects of the controller routes, kept out of the capped file. */
 
@@ -37,6 +38,7 @@ export const PUT_FIELD_OPERATION: ApiOperationOptions = {
 
 export const PUT_FIELD_RESPONSE: ApiResponseOptions = {
   status: 200,
+  type: AlumniOnboardFieldPublicationResultDto,
   description: 'Choice recorded; exposure beyond PRIVATE awaits review',
 };
 

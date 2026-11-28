@@ -20,6 +20,13 @@ import {
   AssetJourneyRead,
   SCAN_BATCH_LIMIT,
 } from './asj-decorators';
+import {
+  ApiAssetMaintenanceReportOk,
+  ApiAssetMissingReportOk,
+  ApiAssetRegisterReportOk,
+  ApiAssetScanIntentsCreated,
+  ApiAssetValuationReportOk,
+} from './asj-reports-docs.helper';
 import { AssetJourneyReportsService } from './asj-reports.service';
 import { AssetJourneyCustodyReportService } from './asj-reports-custody.service';
 import { denyStockReportRoute } from './asj-reports-stock-route.helper';
@@ -45,10 +52,7 @@ export class AssetJourneyReportsController {
   @Get('reports/register')
   @AssetJourneyRead('asset.report.register')
   @ApiOperation({ summary: 'As-of asset register with completeness' })
-  @ApiResponse({
-    status: 200,
-    description: 'Cohort, completeness and keyset page',
-  })
+  @ApiAssetRegisterReportOk()
   @ApiResponse({
     status: 403,
     description:
@@ -63,10 +67,7 @@ export class AssetJourneyReportsController {
   @ApiOperation({
     summary: 'Per-currency valuation; policy-missing rows explicit',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Currency partitions, never summed across currencies',
-  })
+  @ApiAssetValuationReportOk()
   valuation(@Query() query: AssetJourneyReportQueryDto, @Request() req: Req) {
     return this.reports.valuation(req.user.sub, query);
   }
@@ -74,7 +75,7 @@ export class AssetJourneyReportsController {
   @Get('reports/maintenance')
   @AssetJourneyRead('asset.report.maintenance')
   @ApiOperation({ summary: 'Assets out of service (maintenance cohort)' })
-  @ApiResponse({ status: 200, description: 'Keyset page' })
+  @ApiAssetMaintenanceReportOk()
   maintenance(@Query() query: AssetJourneyReportQueryDto, @Request() req: Req) {
     return this.reports.maintenance(req.user.sub, query);
   }
@@ -82,7 +83,7 @@ export class AssetJourneyReportsController {
   @Get('reports/missing')
   @AssetJourneyRead('asset.report.missing')
   @ApiOperation({ summary: 'Missing-asset investigation cohort' })
-  @ApiResponse({ status: 200, description: 'Keyset page' })
+  @ApiAssetMissingReportOk()
   missing(@Query() query: AssetJourneyReportQueryDto, @Request() req: Req) {
     return this.reports.missing(req.user.sub, query);
   }
@@ -125,11 +126,7 @@ export class AssetJourneyReportsController {
   @Post('scan-intents')
   @AssetJourneyMutation('asset.scan.intents', SCAN_BATCH_LIMIT)
   @ApiOperation({ summary: 'Replay a batch of typed offline scan intents' })
-  @ApiResponse({
-    status: 201,
-    description:
-      'Per-item APPLIED/DUPLICATE/CONFLICT/STALE_CUSTODY/UNSUPPORTED_VERSION',
-  })
+  @ApiAssetScanIntentsCreated()
   @ApiResponse({
     status: 413,
     description: 'More than 100 items or 20 KB; no partial effect',

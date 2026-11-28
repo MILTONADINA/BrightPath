@@ -215,6 +215,7 @@ export async function readClinicalEncounterDetail(
       id: encounterId,
       tenant_id: ctx.tenantId,
       deleted_at: null,
+      restricted_at: null,
       ...scopePredicate(scope),
     },
     select: { id: true, organization_id: true, student_id: true },
@@ -241,6 +242,7 @@ export async function readClinicalEncounterDetail(
         organization_id: learner.organizationId,
         student_id: learner.learnerId,
         deleted_at: null,
+        restricted_at: null,
       },
     });
     if (!row) throw clinicalNotFound();

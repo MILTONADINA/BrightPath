@@ -143,6 +143,7 @@ export class ClinicalEncounterCreateService {
         tenant_id: grant.tenantId,
         organization_id: grant.organizationId,
         student_id: grant.learnerId,
+        restricted_at: null,
       },
     });
     if (!row) throw clinicalNotFound();

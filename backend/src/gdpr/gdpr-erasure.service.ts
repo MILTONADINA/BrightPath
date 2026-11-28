@@ -9,21 +9,20 @@ import {
   emptyErasureCounts,
 } from './gdpr-membership-release.helper';
 import { eraseClinicalRecords } from './gdpr-clinical-erasure.helper';
+import { erasureOutcome } from './gdpr-erasure-outcome.helper';
+import * as caseOutcome from './gdpr-erasure-case-outcome.helper';
 import { readCompleteGdprRows } from './gdpr-complete-read.helper';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
 import { assertGdprErasureAuthority } from './gdpr-erasure-authority.helper';
 import { gdprErasureToken } from './gdpr-erasure-token.helper';
-import {
-  RETAINED_RECORD_CLASSES,
-  assertApprovedErasureCase,
-} from './gdpr-erasure-case.guard';
 
 // Export stays in GdprDataService. Runs only from an approved ERASURE case
 // (gdpr-erasure-case.guard). Cascades through: profile (anonymize PII), the students row (anonymize child +
 // guardian PII, tombstone), enrollments (withdrawn), notifications (delete),
 // clinical records and consents (revoked). Attendance, grades and financial
-// records are retained by design (DEC-ERASURE; FR-013). Every run leaves an
-// audit-event row.
+// records are retained by design (DEC-ERASURE; FR-013); clinical history with
+// guarded versions or intents is restricted, not deleted (feature 07; LB-08
+// pending). One audit row per fulfilled case names both (caseOutcome, C1).
 
 @Injectable()
 export class GdprErasureService {
@@ -45,17 +44,18 @@ export class GdprErasureService {
 
     const counts = emptyErasureCounts();
 
-    // R4-10: the PII writes below are all-or-nothing in one interactive
-    // transaction; the completion audit event is logged only after it commits.
-    await this.prisma.$transaction(async (tx) => {
+    // R4-10: the PII writes and the completion audit event are all-or-nothing
+    // in one interactive transaction (BP-AUDIT-ATOMICITY-001).
+    const outcome = await this.prisma.$transaction(async (tx) => {
       await assertGdprErasureAuthority(tx, userId, tenantId, actor);
-      await assertApprovedErasureCase(
+      const recorded = await caseOutcome.admitErasureCase(
         tx,
         tenantId,
         userId,
         approvedCaseId,
         actor,
       );
+      if (recorded) return recorded; // C1: fulfilled cases are not re-run
       // Student-scoped tables (enrollments, grades, attendance, medical) key on
       // students.id, NOT the profile/auth id. The previous code filtered those by
       // userId (a profile id) and so erased NOTHING from them — child medical PII
@@ -118,14 +118,17 @@ export class GdprErasureService {
       });
       counts.notificationsDeleted = notificationResult.count;
 
-      // Real child medical PII lives in student_medical_records (encrypted at
-      // rest). `medical_records` is a dead/unused table — erasing it left the
-      // actual clinical data untouched. Delete the encrypted rows outright: this
-      // is the strongest form of erasure and avoids leaving decryptable PII.
-      // Clinical PII spans three tables; see the helper for why all three go.
-      const clinical = await eraseClinicalRecords(tx, tenantId, studentIds);
+      // Clinical PII: medical and immunization rows are deleted; clinic visits
+      // with guarded history are restricted instead (see the helper).
+      const clinical = await eraseClinicalRecords(
+        tx,
+        tenantId,
+        studentIds,
+        now,
+      );
       counts.medicalRecordsErased = clinical.medicalRecordsErased;
       counts.clinicVisitsErased = clinical.clinicVisitsErased;
+      counts.clinicVisitsRestricted = clinical.clinicVisitsRestricted;
       counts.immunizationRecordsErased = clinical.immunizationRecordsErased;
 
       // INV-TRUTH-004: take(100) left later consents granted despite a completion
@@ -171,29 +174,21 @@ export class GdprErasureService {
       );
       counts.consentsRevoked =
         consents.length + parentalConsentResult.count + structuredConsents;
+
+      // A rollback above throws before this row exists, so 'completed' is never
+      // recorded for a partial erasure. The receipt is tenant scope and never
+      // states whether the identity also lost a grant in another tenant
+      // (INV-TENANCY-001, class IDENTITY_LIFECYCLE).
+      await caseOutcome.recordErasureCompletion(tx, {
+        tenantId,
+        userId,
+        caseId: approvedCaseId,
+        reason,
+        counts,
+      });
+      return counts;
     });
 
-    // Only logged once the erasure transaction has committed — a rollback above
-    // throws before reaching here, so we never record 'completed' for a partial
-    // erasure that left residual PII behind. The receipt is tenant scope and
-    // never states whether the identity also lost a grant in another tenant
-    // (INV-TENANCY-001, class IDENTITY_LIFECYCLE).
-    await this.prisma.security_audit_events.create({
-      data: {
-        tenant_id: tenantId,
-        user_id: userId,
-        event_type: 'data_erasure_completed',
-        severity: 'high',
-        description: `Data erasure completed. Reason: ${reason ?? 'Not provided'}. Roles revoked: ${counts.rolesRevoked}, Sessions revoked: ${counts.sessionsRevoked}, Students anonymized: ${counts.studentsAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Clinic visits: ${counts.clinicVisitsErased}, Immunizations: ${counts.immunizationRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
-        resolved: true,
-      },
-    });
-
-    return {
-      success: true,
-      message: 'Data erasure completed',
-      counts,
-      retained: RETAINED_RECORD_CLASSES,
-    };
+    return erasureOutcome(outcome);
   }
 }

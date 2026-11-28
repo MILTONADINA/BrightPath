@@ -78,6 +78,9 @@ const REVIEWED = [
   'transcript_issuer_schemas',
   'transcript_label_records',
   'transcript_request_selections',
+  // 20261128103000_clinic_visit_erasure_restriction: clinic visit history is guarded too.
+  'clinic_visit_intents',
+  'clinic_visit_versions',
 ];
 
 /** The two pre-existing (baseline-population) append-only history tables. */
@@ -98,7 +101,7 @@ describeGuardedHistory(
       await pool.end();
     });
 
-    it('the guard function exists exactly on these 56 tables, as an enabled BEFORE TRUNCATE statement trigger', async () => {
+    it('the guard function exists exactly on these 58 tables, as an enabled BEFORE TRUNCATE statement trigger', async () => {
       const { rows } = await pool.query<{
         table: string;
         tgname: string;
@@ -113,7 +116,7 @@ describeGuardedHistory(
           ORDER BY c.relname`,
         [GUARD_FUNCTION],
       );
-      expect(ALL).toHaveLength(56);
+      expect(ALL).toHaveLength(58);
       expect(rows.map((r) => r.table)).toEqual(ALL);
       for (const r of rows) {
         expect(r.tgname).toBe(`${r.table}_no_truncate`);

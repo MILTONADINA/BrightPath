@@ -37,6 +37,10 @@ import {
   AcademicPublicationHistoryQueryDto,
   AcademicPublicationPublishedQueryDto,
 } from './dto/academic-publication-grade-read.dto';
+import {
+  AcademicPublicationHistoryPageDto,
+  AcademicPublicationPublishedPageDto,
+} from './dto/academic-publication-grade-response.dto';
 
 /** Staff reads of the published projection and authorized history (feature 01). */
 @ApiTags('Academic Publication')
@@ -77,7 +81,11 @@ export class AcademicPublicationReadsController {
     summary:
       'Current published projection for one assessment (staff only; no rank fields)',
   })
-  @ApiResponse({ status: 200, description: 'Keyset page, at most 100 rows' })
+  @ApiResponse({
+    status: 200,
+    type: AcademicPublicationPublishedPageDto,
+    description: 'Keyset page, at most 100 rows',
+  })
   async listPublished(
     @Req() req: AcademicPublicationRequest,
     @Query() query: AcademicPublicationPublishedQueryDto,
@@ -94,6 +102,7 @@ export class AcademicPublicationReadsController {
   @ApiOperation({ summary: 'Authorized version history of one learner grade' })
   @ApiResponse({
     status: 200,
+    type: AcademicPublicationHistoryPageDto,
     description: 'Keyset page, newest first, at most 100 rows',
   })
   async history(

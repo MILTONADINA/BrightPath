@@ -3,6 +3,8 @@ import type {
   ApiResponseNoStatusOptions,
   ApiResponseOptions,
 } from '@nestjs/swagger';
+import { AlumniEventModelAccommodationBasisResponseDto } from './dto/alumni-event-command-response.dto';
+import { AlumniEventModelCheckInResponseDto } from './dto/alumni-event-model-response.dto';
 
 /** Swagger argument objects of the controller routes, kept out of the capped file. */
 
@@ -12,6 +14,7 @@ export const CHECK_IN_OPERATION: ApiOperationOptions = {
 
 export const CHECK_IN_RESPONSE: ApiResponseOptions = {
   status: 201,
+  type: AlumniEventModelCheckInResponseDto,
   description: 'Created',
 };
 
@@ -38,6 +41,7 @@ export const BASIS_OPERATION: ApiOperationOptions = {
 
 export const BASIS_RESPONSE: ApiResponseOptions = {
   status: 200,
+  type: AlumniEventModelAccommodationBasisResponseDto,
   description: 'OK',
 };
 

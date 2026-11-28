@@ -18,6 +18,7 @@ import {
 import { configurePlacementPolicy } from './boarding-placement-policy.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { BoardingPlacementPolicyVersionView } from './dto/boarding-residence-response.dto';
 
 /** A school configures its placement policy; there is no default (BP-BOARDING-PLACE-001). */
 @BoardingApiController()
@@ -32,7 +33,11 @@ export class BoardingPlacementPolicyController {
     summary:
       'Configure a new placement policy version for a school (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Policy version recorded' })
+  @ApiResponse({
+    status: 201,
+    type: BoardingPlacementPolicyVersionView,
+    description: 'Policy version recorded',
+  })
   @ApiConflictResponse({ description: 'INTENT_CONFLICT' })
   configurePolicy(
     @Body() data: ConfigurePlacementPolicyDto,

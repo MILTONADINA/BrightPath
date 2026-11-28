@@ -28,6 +28,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CompleteWorkOrderDto } from './dto/maintenance-completion.dto';
+import { MaintenanceCompletionRowDto } from './dto/maintenance-completion-response.dto';
 
 /** Maintenance work-orders + dashboard stats (portal /maintenance). */
 @ApiTags('Maintenance')
@@ -124,6 +125,7 @@ export class MaintenanceRequestsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: MaintenanceCompletionRowDto,
     description: 'Inspected completion recorded or replayed',
   })
   @ApiResponse({

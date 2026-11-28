@@ -27,6 +27,10 @@ import {
   SecurityOpsIncidentActorDto,
   SecurityOpsIncidentEvidenceDto,
 } from './dto/security-operations.dto';
+import {
+  SecurityIncidentEvidenceAppendView,
+  SecurityIncidentEvidenceReadView,
+} from './dto/security-operations-response.dto';
 
 /**
  * Restricted incident evidence (US-33.3). The route capability only admits
@@ -51,7 +55,11 @@ export class SecurityIncidentRecordsController {
     'security.incident.review',
   )
   @ApiOperation({ summary: 'Incident evidence for a current incident actor' })
-  @ApiResponse({ status: 200, description: 'Evidence versions (audited read)' })
+  @ApiResponse({
+    status: 200,
+    type: SecurityIncidentEvidenceReadView,
+    description: 'Evidence versions (audited read)',
+  })
   @ApiResponse({
     status: 404,
     description: 'Not found, not an actor, or access ended',
@@ -72,7 +80,11 @@ export class SecurityIncidentRecordsController {
     summary:
       'Append an evidence version (a correction never erases the original)',
   })
-  @ApiResponse({ status: 201, description: 'Version appended or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: SecurityIncidentEvidenceAppendView,
+    description: 'Version appended or replayed',
+  })
   @ApiResponse({
     status: 404,
     description: 'Not found, not an actor, or access ended',

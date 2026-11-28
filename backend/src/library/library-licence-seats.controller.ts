@@ -25,8 +25,8 @@ import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   GrantLicenceSeatDto,
-  ReleaseLicenceSeatDto,
   LibraryLicenceSeatDto,
+  ReleaseLicenceSeatDto,
 } from './dto/library-licence.dto';
 import type { library_licence_seats } from '@prisma/client';
 import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
@@ -53,7 +53,11 @@ export class LibraryLicenceSeatsController {
   @RequireLibraryCapability('library.licence.write')
   @ApiOperation({ summary: 'Grant one concurrent seat on an active licence' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Seat granted' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryLicenceSeatDto,
+    description: 'Seat granted',
+  })
   @ApiResponse({
     status: 403,
     description: 'Licence not active or seats exhausted',

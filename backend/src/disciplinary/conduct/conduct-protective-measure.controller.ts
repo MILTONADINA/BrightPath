@@ -38,6 +38,10 @@ import {
   CONDUCT_MUTATION_THROTTLE,
   CONDUCT_READ_THROTTLE,
 } from './conduct-throttle';
+import {
+  ConductProtectiveMeasureRecordView,
+  ConductProtectiveMeasureReviewedView,
+} from '../dto/conduct-response.dto';
 
 /**
  * FR-002 / US-60.2: records, lists and escalates emergency protective measures.
@@ -57,7 +61,11 @@ export class ConductProtectiveMeasureController {
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Record an emergency protective measure' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Measure recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ConductProtectiveMeasureRecordView,
+    description: 'Measure recorded or replayed',
+  })
   @ApiResponse({
     status: 403,
     description: 'Actor holds no safety capability for the learner school',
@@ -89,7 +97,12 @@ export class ConductProtectiveMeasureController {
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'List protective measures for one incident' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Measures with escalation status' })
+  @ApiResponse({
+    status: 200,
+    type: ConductProtectiveMeasureReviewedView,
+    isArray: true,
+    description: 'Measures with escalation status',
+  })
   @ApiResponse({ status: 404, description: 'Incident not found' })
   listForIncident(
     @Param('id', ParseUUIDPipe) id: string,
@@ -114,6 +127,8 @@ export class ConductProtectiveMeasureController {
   })
   @ApiResponse({
     status: 200,
+    type: ConductProtectiveMeasureReviewedView,
+    isArray: true,
     description: 'Measures needing independent review',
   })
   escalations(@Req() req: Request) {

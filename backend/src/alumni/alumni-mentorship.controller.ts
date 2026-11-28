@@ -32,6 +32,12 @@ import {
   AlumniMentorshipRequestDto,
   AlumniMentorshipReviewDto,
 } from './dto/alumni-mentorship.dto';
+import {
+  AlumniMentorOfferResponseDto,
+  AlumniMentorshipProposalPageResponseDto,
+  AlumniMentorshipProposalResponseDto,
+  AlumniMentorshipRequestResponseDto,
+} from './dto/alumni-mentorship-response.dto';
 
 /**
  * Feature 45 mentorship opt-in, request, proposal queue and human review
@@ -59,6 +65,7 @@ export class AlumniMentorshipController {
   @ApiOperation({ summary: 'Alumnus opts in with expertise and availability' })
   @ApiResponse({
     status: 201,
+    type: AlumniMentorOfferResponseDto,
     description: 'Offer recorded (replay returns the original)',
   })
   @ApiResponse({ status: 422, description: 'MENTORSHIP.PURPOSE_GRANT_MISSING' })
@@ -72,7 +79,11 @@ export class AlumniMentorshipController {
   @ApiOperation({
     summary: 'Eligible learner requests a mentor (disabled: O-45-3)',
   })
-  @ApiResponse({ status: 201, description: 'Request recorded' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniMentorshipRequestResponseDto,
+    description: 'Request recorded',
+  })
   @ApiResponse({ status: 422, description: 'MENTORSHIP.LEARNER_INELIGIBLE' })
   async request(@Req() req: Request, @Body() dto: AlumniMentorshipRequestDto) {
     const scope = await this.scope.resolve(req, 'mentorship.request');
@@ -84,6 +95,7 @@ export class AlumniMentorshipController {
   @ApiOperation({ summary: 'Create an explainable proposal for human review' })
   @ApiResponse({
     status: 201,
+    type: AlumniMentorshipProposalResponseDto,
     description: 'Proposal queued; creates no relationship',
   })
   async propose(
@@ -101,6 +113,7 @@ export class AlumniMentorshipController {
   })
   @ApiResponse({
     status: 200,
+    type: AlumniMentorshipProposalPageResponseDto,
     description: 'Proposals with explainable factors',
   })
   async proposals(

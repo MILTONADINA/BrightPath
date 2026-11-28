@@ -28,6 +28,11 @@ import {
   AlumniMentorshipInventoryKillDto,
   AlumniMentorshipMeasureDto,
 } from './dto/alumni-mentorship-measures.dto';
+import {
+  AlumniMentorshipInventoryResponseDto,
+  AlumniMentorshipMeasureResultResponseDto,
+  AlumniMentorshipProgrammeReportResponseDto,
+} from './dto/alumni-mentorship-response.dto';
 
 /** Feature 45 FR-007 event inventory, measures and programme report. */
 @ApiTags('Alumni Mentorship')
@@ -51,7 +56,11 @@ export class AlumniMentorshipMeasuresController {
     summary:
       'Approve an event inventory (purpose, denominator, nonresponse, retention)',
   })
-  @ApiResponse({ status: 201, description: 'Inventory approved' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniMentorshipInventoryResponseDto,
+    description: 'Inventory approved',
+  })
   async approve(
     @Req() req: Request,
     @Body() dto: AlumniMentorshipInventoryDto,
@@ -80,6 +89,7 @@ export class AlumniMentorshipMeasuresController {
   })
   @ApiResponse({
     status: 201,
+    type: AlumniMentorshipMeasureResultResponseDto,
     description: 'Collected, or explicitly not collected',
   })
   async record(@Req() req: Request, @Body() dto: AlumniMentorshipMeasureDto) {
@@ -95,7 +105,11 @@ export class AlumniMentorshipMeasuresController {
   @ApiOperation({
     summary: 'Measures with completeness; NOT_COLLECTED / SUPPRESSED explicit',
   })
-  @ApiResponse({ status: 200, description: 'Programme report' })
+  @ApiResponse({
+    status: 200,
+    type: AlumniMentorshipProgrammeReportResponseDto,
+    description: 'Programme report',
+  })
   async report(@Req() req: Request) {
     const scope = await this.scope.resolve(req, 'mentorship.report');
     return this.measures.report(scope);

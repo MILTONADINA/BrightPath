@@ -24,6 +24,10 @@ import { TimetableVersionApi } from './timetable-version-api.decorator';
 import { TimetableVersionProjectionService } from './timetable-version-projection.service';
 import { TimetableVersionUtilizationService } from './timetable-version-utilization.service';
 import { TimetableVersionViewService } from './timetable-version-view.service';
+import {
+  TimetableStudentProjectionDto,
+  TimetableUtilizationReportDto,
+} from './dto/timetable-version-read-response.dto';
 
 /** View operation (BP-TIMETABLE-VIEW-001) and utilization report (BP-BLUEPRINT-0516-001). */
 @TimetableVersionApi()
@@ -70,6 +74,7 @@ export class TimetableVersionViewController {
       'A learner projection from registrations or cohort per the allocation policy',
   })
   @ApiOkResponse({
+    type: TimetableStudentProjectionDto,
     description: 'Slots, retained flag and reviewable version conflicts',
   })
   projectStudent(
@@ -93,6 +98,7 @@ export class TimetableVersionViewController {
       'Utilization with scope, interval, source versions and a completeness flag',
   })
   @ApiOkResponse({
+    type: TimetableUtilizationReportDto,
     description: 'Report; complete only when no source is omitted or stale',
   })
   utilizationReport(

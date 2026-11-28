@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/restricted_fund_allocation_correction_dto.dart';
 import 'package:brightpath_api/src/model/restricted_fund_allocation_create_dto.dart';
+import 'package:brightpath_api/src/model/restricted_fund_allocations_controller_allocate201_response.dart';
 
 class FinanceRestrictedFundsApi {
   final Dio _dio;
@@ -31,9 +32,10 @@ class FinanceRestrictedFundsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RestrictedFundAllocationsControllerAllocate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> restrictedFundAllocationsControllerAllocate({
+  Future<Response<RestrictedFundAllocationsControllerAllocate201Response>>
+  restrictedFundAllocationsControllerAllocate({
     required RestrictedFundAllocationCreateDto
     restrictedFundAllocationCreateDto,
     CancelToken? cancelToken,
@@ -83,7 +85,38 @@ class FinanceRestrictedFundsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RestrictedFundAllocationsControllerAllocate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RestrictedFundAllocationsControllerAllocate201Response,
+              ),
+            ) as RestrictedFundAllocationsControllerAllocate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RestrictedFundAllocationsControllerAllocate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append a linked correction to an allocation (finance.fund.correct)
@@ -99,9 +132,10 @@ class FinanceRestrictedFundsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RestrictedFundAllocationsControllerAllocate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> restrictedFundAllocationsControllerCorrect({
+  Future<Response<RestrictedFundAllocationsControllerAllocate201Response>>
+  restrictedFundAllocationsControllerCorrect({
     required String id,
     required RestrictedFundAllocationCorrectionDto
     restrictedFundAllocationCorrectionDto,
@@ -162,6 +196,37 @@ class FinanceRestrictedFundsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RestrictedFundAllocationsControllerAllocate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RestrictedFundAllocationsControllerAllocate201Response,
+              ),
+            ) as RestrictedFundAllocationsControllerAllocate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RestrictedFundAllocationsControllerAllocate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

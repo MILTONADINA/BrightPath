@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:a0b81da50c674679a68d44016a64191b194bec7a4e348285806f26e7a5942df5",
-  "count": 3296,
+  "digest": "sha256:d44414aa49c185bab98e1c7608ccfae481ed21f00af2cf887854395bd94345be",
+  "count": 3302,
   "unclassified_count": 67,
   "operations": [
     {
@@ -30217,6 +30217,84 @@
       "surface": "backend-http",
       "method": "POST",
       "path": "/api/v1/emergency/incidents",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/acknowledge",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/acknowledge",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/cancel",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/cancel",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/close",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/close",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/confirm",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/confirm",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/escalate",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/escalate",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/exception",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/exception",
       "owning_module": "communication",
       "auth_class": "supabase-session",
       "guards": [

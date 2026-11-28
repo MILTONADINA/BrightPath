@@ -109,7 +109,7 @@ test('all backend build entry points and the local mirror invoke the verifier', 
   // GitHub-hosted runner and Vercel build machine.
   assert.equal(
     backendPackage.scripts.build,
-    'NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=6656" nest build && node scripts/verify-build-artifact.js',
+    'NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=6656" nest build && node scripts/verify-build-artifact.js && node scripts/verify-build-catalogue.js',
   );
   assert.match(backendPackage.scripts['swagger:export'], /^npm run build && /);
   assert.match(gates, /BACKEND_BUILD_OUT=\$\( cd backend && npm run build/);

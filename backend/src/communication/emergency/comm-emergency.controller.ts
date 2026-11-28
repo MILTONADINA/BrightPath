@@ -66,10 +66,8 @@ export class CommEmergencyController {
     return this.emergency.initiate(c.tenantId, c.actorId, dto);
   }
 
-  @EmergencyStep(
-    ':id/confirm',
-    'Confirm an incident as a second, distinct person',
-  )
+  @Post(':id/confirm')
+  @EmergencyStep('Confirm an incident as a second, distinct person')
   confirm(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyConfirmDto,
@@ -79,7 +77,8 @@ export class CommEmergencyController {
     return this.emergency.confirm(c.tenantId, c.actorId, id, dto);
   }
 
-  @EmergencyStep(':id/exception', 'Record a justified confirmation exception')
+  @Post(':id/exception')
+  @EmergencyStep('Record a justified confirmation exception')
   exception(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyExceptionDto,
@@ -89,10 +88,8 @@ export class CommEmergencyController {
     return this.emergency.recordException(c.tenantId, c.actorId, id, dto);
   }
 
-  @EmergencyStep(
-    ':id/escalate',
-    'Escalate to named recipients with a manual fallback',
-  )
+  @Post(':id/escalate')
+  @EmergencyStep('Escalate to named recipients with a manual fallback')
   escalate(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyEscalateDto,
@@ -102,10 +99,8 @@ export class CommEmergencyController {
     return this.emergency.escalate(c.tenantId, c.actorId, id, dto);
   }
 
-  @EmergencyStep(
-    ':id/acknowledge',
-    'Acknowledge as the authenticated recipient',
-  )
+  @Post(':id/acknowledge')
+  @EmergencyStep('Acknowledge as the authenticated recipient')
   acknowledge(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyAcknowledgeDto,
@@ -115,10 +110,8 @@ export class CommEmergencyController {
     return this.emergency.acknowledge(c.tenantId, c.actorId, id, dto);
   }
 
-  @EmergencyStep(
-    ':id/cancel',
-    'Cancel a false alert and stop further escalation',
-  )
+  @Post(':id/cancel')
+  @EmergencyStep('Cancel a false alert and stop further escalation')
   cancel(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyCancelDto,
@@ -128,7 +121,8 @@ export class CommEmergencyController {
     return this.emergency.cancel(c.tenantId, c.actorId, id, dto);
   }
 
-  @EmergencyStep(':id/close', 'Close with an after-action review reference')
+  @Post(':id/close')
+  @EmergencyStep('Close with an after-action review reference')
   close(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyCloseDto,

@@ -63,6 +63,10 @@ Future<void> initCritical() async {
       // memory only. Its second initialize call is idempotent after this
       // successful preflight.
       await sessionStorage.initialize();
+      final keyHardware = await bootKeyHardwareLevel(
+        NativeCustodyActivation.current,
+        NativeSessionAuthority.instance.sdkBridge.keyHardwareLevel,
+      );
       try {
         await Supabase.initialize(
           url: supabaseBuildUrl,
@@ -74,7 +78,10 @@ Future<void> initCritical() async {
           // Backup and device-compromise properties still need device evidence.
           authOptions: nativeAuthClientOptions(
             activation: NativeCustodyActivation.current,
+            keyHardware: keyHardware,
             secureAdapter: sessionStorage,
+            reportStore: NativeSessionAuthority
+                .instance.sdkBridge.sdkStartedOnSecureStore,
           ),
         );
       } catch (_) {

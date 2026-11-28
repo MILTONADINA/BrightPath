@@ -52,12 +52,15 @@ Future<void> supabaseSignIn({
 /// F4 / ADR-012 4.5 (INV-SEC-022): the kill switch gates the ceremony itself.
 /// With no approved custody profile the provider call never runs, so no
 /// session can be issued or persisted; the refusal is typed
-/// (NativeSignInUnavailable), not the opaque credential failure.
+/// (NativeSignInUnavailable), not the opaque credential failure. D4 / O4: a
+/// software-only or unknown Keystore level refuses the same way, before the
+/// provider call, with reason keyHardwareNotAdmitted.
 @visibleForTesting
 Future<void> gatedPrimaryAuthentication(
   NativeSessionAuthority authority,
   Future<void> Function() providerSignIn,
 ) async {
+  await authority.sdkBridge.admitSignIn();
   authority.sdkBridge.beginSignIn();
   try {
     await runOpaquePrimaryAuthentication(providerSignIn);

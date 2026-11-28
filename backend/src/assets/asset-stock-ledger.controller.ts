@@ -28,6 +28,10 @@ import {
   AssetStockReservationDto,
 } from './dto/asset-stock-ledger.dto';
 import { AssetStockItemClassResultDto } from './dto/asset-stock-ledger-response.dto';
+import {
+  AssetStockMovementResultDto,
+  AssetStockReservationResultDto,
+} from './dto/asset-stock-write-response.dto';
 
 type Req = { user: { sub: string } };
 
@@ -47,7 +51,11 @@ export class AssetStockLedgerController {
   @Post('movements')
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Append one signed stock movement (FR-009)' })
-  @ApiResponse({ status: 201, description: 'Movement recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: AssetStockMovementResultDto,
+    description: 'Movement recorded or replayed',
+  })
   @ApiResponse({
     status: 422,
     description:
@@ -61,7 +69,11 @@ export class AssetStockLedgerController {
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Hold, release or consume a reservation (FR-017)' })
   @ApiResponse({ status: 409, description: 'STOCK.RESERVATION.STALE' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: AssetStockReservationResultDto,
+    description: 'Created',
+  })
   applyReservation(@Request() req: Req, @Body() dto: AssetStockReservationDto) {
     return this.service.applyReservation(req.user.sub, dto);
   }

@@ -39,6 +39,7 @@ import {
   FinanceDisputeResolveDto,
   FinanceDisputeResponseDto,
 } from './dto/finance-dispute.dto';
+import { FinanceDisputePageDto } from './dto/finance-collection-page-response.dto';
 import { FinanceCollectionOperationContractGuard } from './contracts/finance-collection-operation-contract.guard';
 
 const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
@@ -119,6 +120,7 @@ export class FinanceDisputeController {
   @ApiOperation({ summary: 'List disputes in scope (cursor, max 100)' })
   @ApiResponse({
     status: 200,
+    type: FinanceDisputePageDto,
     description: 'Page with next_cursor and complete',
   })
   list(

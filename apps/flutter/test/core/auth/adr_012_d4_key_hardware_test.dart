@@ -281,9 +281,14 @@ void main() {
     });
 
     test('D4 ADR-012 an unknown answer is not cached', () async {
-      final replies = <Object?>[PlatformException(code: 'busy'), 'strongbox'];
+      final replies = <Object?>[
+        PlatformException(code: 'busy'),
+        'unknown',
+        'strongbox',
+      ];
       _mockChannel(() => replies.removeAt(0));
       final probe = PlatformKeyHardwareProbe(platform: TargetPlatform.android);
+      expect(await probe.level(), NativeKeyHardwareLevel.unknown);
       expect(await probe.level(), NativeKeyHardwareLevel.unknown);
       expect(await probe.level(), NativeKeyHardwareLevel.strongbox);
     });

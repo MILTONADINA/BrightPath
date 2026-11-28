@@ -38,6 +38,14 @@ import { ConductEvidenceCustodyService } from './conduct-evidence-custody.servic
 import { ConductEvidenceChainService } from './conduct-evidence-chain.service';
 import { ConductEvidenceDisclosureService } from './conduct-evidence-disclosure.service';
 import * as T from './conduct-throttle';
+import {
+  ConductCustodyReadResponseView,
+  ConductEvidenceRegisteredView,
+} from '../dto/conduct-response.dto';
+import {
+  ApiConductCustodyAppendCreated,
+  ApiConductEvidenceDisclosureOk,
+} from './conduct-evidence-custody-docs.helper';
 
 /**
  * FR-005: evidence is a typed reference with an append-only custody chain.
@@ -64,7 +72,11 @@ export class ConductEvidenceCustodyController {
     summary: 'Register an evidence reference with its ingested custody event',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Evidence registered or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ConductEvidenceRegisteredView,
+    description: 'Evidence registered or replayed',
+  })
   @ApiResponse({ status: 404, description: 'Incident not found' })
   @ApiResponse({ status: 409, description: 'intent reused' })
   register(
@@ -84,16 +96,7 @@ export class ConductEvidenceCustodyController {
     summary: 'Append a custody change (quarantine, release or correction)',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({
-    status: 201,
-    description: 'Custody event appended or replayed',
-  })
-  @ApiResponse({ status: 404, description: 'Evidence not found' })
-  @ApiResponse({
-    status: 409,
-    description: 'intent reused for another request or concurrent append',
-  })
-  @ApiResponse({ status: 422, description: 'Custody chain is broken' })
+  @ApiConductCustodyAppendCreated()
   appendCustody(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AppendCustodyDto,
@@ -109,7 +112,11 @@ export class ConductEvidenceCustodyController {
   @Roles(...DISCIPLINE_READ_ROLES)
   @ApiOperation({ summary: 'Read the custody chain and its verification' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Chain, chain_ok, broken_at' })
+  @ApiResponse({
+    status: 200,
+    type: ConductCustodyReadResponseView,
+    description: 'Chain, chain_ok, broken_at',
+  })
   @ApiResponse({ status: 404, description: 'Evidence not found' })
   custody(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
@@ -124,16 +131,7 @@ export class ConductEvidenceCustodyController {
     summary: 'Disclose protected evidence to a holder of the purpose grant',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Disclosed at the digest' })
-  @ApiResponse({
-    status: 403,
-    description: 'PURPOSE_NOT_GRANTED: no current protected_evidence grant',
-  })
-  @ApiResponse({
-    status: 422,
-    description:
-      'DISCLOSURE_DENIED, CUSTODY_BROKEN: quarantined, broken or mismatched',
-  })
+  @ApiConductEvidenceDisclosureOk()
   disclose(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: DisclosureQueryDto,

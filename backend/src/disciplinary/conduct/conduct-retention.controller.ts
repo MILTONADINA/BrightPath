@@ -42,6 +42,10 @@ import {
   CONDUCT_MUTATION_THROTTLE,
   CONDUCT_READ_THROTTLE,
 } from './conduct-throttle';
+import {
+  ConductLearnerStatusAggregateView,
+  ConductLegalHoldView,
+} from '../dto/conduct-response.dto';
 
 /**
  * FR-014 / US-60.8: legal holds, reviewed retention-plan execution and
@@ -67,7 +71,11 @@ export class ConductRetentionController {
     summary: 'Place an append-only legal hold on an evidence item',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Hold placed or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ConductLegalHoldView,
+    description: 'Hold placed or replayed',
+  })
   @ApiResponse({ status: 404, description: 'Evidence not found' })
   @ApiResponse({
     status: 409,
@@ -114,7 +122,11 @@ export class ConductRetentionController {
   @ApiOperation({
     summary: 'Learner-status aggregate with small-cell suppression',
   })
-  @ApiResponse({ status: 200, description: 'Suppressed cells' })
+  @ApiResponse({
+    status: 200,
+    type: ConductLearnerStatusAggregateView,
+    description: 'Suppressed cells',
+  })
   @ApiResponse({ status: 404, description: 'School not found' })
   @ApiResponse({
     status: 422,

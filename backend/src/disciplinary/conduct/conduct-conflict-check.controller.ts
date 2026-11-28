@@ -18,6 +18,7 @@ import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductConflictCheckService } from './conduct-conflict-check.service';
 import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
+import { ConductCommandReceiptView } from '../dto/conduct-response.dto';
 
 /**
  * FR-009 / FR-013: records conflict-register checks that gate investigator,
@@ -39,6 +40,7 @@ export class ConductConflictCheckController {
   @ApiOperation({ summary: 'Record a conduct conflict-register check' })
   @ApiResponse({
     status: 201,
+    type: ConductCommandReceiptView,
     description: 'Conflict check recorded or replayed',
   })
   @ApiResponse({ status: 404, description: 'Case or person not found' })

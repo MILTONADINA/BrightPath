@@ -1,5 +1,6 @@
 import type { PrismaService } from '../prisma/prisma.service';
-import { currentSchoolRoleGrants } from './role-grants/current-school-role-grants.helper';
+import { currentSchoolGrantRead } from './role-grants/current-school-role-grants.helper';
+import type { SchoolGrantRead } from './role-grants/school-capability-grants.helper';
 
 /**
  * ADR-006 / ADR-007 §6-§7: the ONE leaf school of the request snapshot, the
@@ -18,6 +19,10 @@ import { currentSchoolRoleGrants } from './role-grants/current-school-role-grant
  * organization, that organization is an active non-group organization of the
  * same tenant, and the profile (when it names one) agrees. Anything else is
  * null, and null is never a wildcard. Nothing is read from the request.
+ *
+ * INV-SCALE-001: the grant read is returned with the leaf and remembered
+ * for the request snapshot, so SchoolCapabilityGuard derives its
+ * capabilities from the SAME rows instead of reading them a second time.
  */
 export type LeafSchoolPrisma = Pick<
   PrismaService,
@@ -32,14 +37,20 @@ export interface LeafRoleRow {
   readonly organization_id: string | null;
 }
 
+export interface LeafSchoolResolution {
+  readonly leafSchoolId: string | null;
+  /** The principal's current SCHOOL grant read, when this resolution issued it. */
+  readonly schoolGrants: SchoolGrantRead | null;
+}
+
 export async function resolveLeafSchool(
   prisma: LeafSchoolPrisma,
   tenantId: string | null,
   principalId: string,
   profileOrganizationId: string | null,
   roleRows: readonly LeafRoleRow[],
-): Promise<string | null> {
-  if (!tenantId) return null;
+): Promise<LeafSchoolResolution> {
+  if (!tenantId) return { leafSchoolId: null, schoolGrants: null };
   const labelled = [
     ...new Set(
       roleRows.map((r) => r.organization_id).filter((id): id is string => !!id),
@@ -47,16 +58,45 @@ export async function resolveLeafSchool(
   ];
   // Only a principal whose user_roles name no school reads the grant store:
   // every principal with a label school keeps exactly its previous leaf.
-  const named =
+  const schoolGrants =
     labelled.length > 0
-      ? labelled
-      : [
-          ...new Set(
-            (await currentSchoolRoleGrants(prisma, tenantId, principalId)).map(
-              (g) => g.organizationId,
-            ),
-          ),
-        ];
+      ? null
+      : await currentSchoolGrantRead(prisma, tenantId, principalId);
+  const named = schoolGrants
+    ? [...new Set(schoolGrants.rows.map((g) => g.organizationId))]
+    : labelled;
+  return {
+    leafSchoolId: await leafOf(prisma, tenantId, named, profileOrganizationId),
+    schoolGrants,
+  };
+}
+
+/**
+ * INV-SCALE-001 request-scoped memo: the grant read a snapshot build issued,
+ * keyed by that (per-request, frozen) snapshot object, so it lives exactly as
+ * long as the request's snapshot and never reaches another request.
+ */
+const grantReads = new WeakMap<object, SchoolGrantRead>();
+
+export function rememberSchoolGrants<T extends object>(
+  snapshot: T,
+  read: SchoolGrantRead | null,
+): T {
+  if (read) grantReads.set(snapshot, read);
+  return snapshot;
+}
+
+/** The grant read the build of `snapshot` issued, if it issued one. */
+export function schoolGrantsOf(snapshot: object): SchoolGrantRead | null {
+  return grantReads.get(snapshot) ?? null;
+}
+
+async function leafOf(
+  prisma: LeafSchoolPrisma,
+  tenantId: string,
+  named: readonly string[],
+  profileOrganizationId: string | null,
+): Promise<string | null> {
   if (named.length !== 1) return null;
   const candidate = named[0];
   if (profileOrganizationId && profileOrganizationId !== candidate) return null;

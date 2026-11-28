@@ -4,9 +4,11 @@ import {
   type RoleCapability,
 } from './first-school-role.catalogue';
 import {
+  liveSchoolGrantRows,
   schoolCapabilityGrants,
   type SchoolCapabilityClient,
   type SchoolCapabilityGrant,
+  type SchoolGrantRead,
 } from './school-capability-grants.helper';
 
 /**
@@ -23,6 +25,28 @@ import {
 export const SCHOOL_ROLE_CAPABILITIES: readonly RoleCapability[] = [
   ...new Set(SCHOOL_ROLES.flatMap((role) => [...ROLE_CAPABILITIES[role]])),
 ];
+
+/** Every school role that holds at least one capability (the read's role set). */
+const SCHOOL_GRANT_ROLES = SCHOOL_ROLES.filter(
+  (role) => ROLE_CAPABILITIES[role].length > 0,
+);
+
+/**
+ * The same current-grant read as `currentSchoolRoleGrants`, returned as rows
+ * (one per live grant) so ONE read in a request can answer both the ADR-007
+ * leaf school and, via `schoolCapabilityGrantsFrom`, SchoolCapabilityGuard.
+ */
+export function currentSchoolGrantRead(
+  client: SchoolCapabilityClient,
+  tenantId: string,
+  principalId: string,
+): Promise<SchoolGrantRead> {
+  return liveSchoolGrantRows(client, {
+    tenantId,
+    principalId,
+    roles: SCHOOL_GRANT_ROLES,
+  });
+}
 
 export function currentSchoolRoleGrants(
   client: SchoolCapabilityClient,

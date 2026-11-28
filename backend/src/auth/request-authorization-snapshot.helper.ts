@@ -265,7 +265,7 @@ export async function buildRequestAuthorizationSnapshot(
     }));
     // A revoked session never carries assurance, whatever its elevation row says.
     const sessionProven = elevation !== null && !sessionRevoked;
-    const leafSchoolId = await leaf.resolveLeafSchool(
+    const { leafSchoolId, schoolGrants } = await leaf.resolveLeafSchool(
       prisma,
       tenantId,
       subjectId,
@@ -338,7 +338,8 @@ export async function buildRequestAuthorizationSnapshot(
       },
       sessionRevoked,
     };
-    return deepFreeze(snapshot);
+    // INV-SCALE-001: the leaf's grant read stays with THIS request's snapshot.
+    return leaf.rememberSchoolGrants(deepFreeze(snapshot), schoolGrants);
   } catch (error) {
     if (error instanceof SnapshotUnavailableError) throw error;
     throw new SnapshotUnavailableError('read_failed');

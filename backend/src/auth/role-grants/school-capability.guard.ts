@@ -15,9 +15,9 @@ import { RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY } from '../relationship
 import type { RoleCapability } from './first-school-role.catalogue';
 import {
   grantSchools,
-  schoolCapabilityGrants,
   type SchoolCapabilityGrant,
 } from './school-capability-grants.helper';
+import { requestSchoolCapabilityGrants } from './request-school-capability-grants.helper';
 import {
   assertNamedSchoolsGranted,
   assertNoSuppliedTenantMismatch,
@@ -96,7 +96,7 @@ export class SchoolCapabilityGuard implements CanActivate {
     );
     const grants =
       needed.length > 0
-        ? await schoolCapabilityGrants(this.prisma, {
+        ? await requestSchoolCapabilityGrants(this.prisma, req, {
             tenantId,
             principalId: actorId,
             capabilities: needed,

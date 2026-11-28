@@ -152,4 +152,94 @@ and the finance ledger reports (row 42 `finance.report.view`).
 
 ## 6. Results
 
-Filled in by the implementation commit.
+Commits on `feature/p2-gap3-absent-route-code-20261128`: `97e98c117c` (merge of `origin/dev`, which had moved),
+`82fac5e7e9` (this record, sections 1-5, before any code) and `493efdb171` (the behaviour). This results section is
+a separate docs commit, because the mutation proofs restore files from that HEAD.
+
+### 6.1 Changed functions, and why none can admit more than before
+
+- `unregisteredRouteRefusal()` (new, `backend/src/release-catalogue/adr007-unregistered-route.helper.ts`): builds
+  a `DomainException` with the registered disabled code. It is a refusal value, nothing more. It reads nothing,
+  and the filter strips any details it might carry (`details: []` in the registry row).
+- `answerUnregisteredRoutesAsDisabled(app)` (new, same file): it changes only the response to a request that Nest's
+  router has already failed to match. The original path also ends in a 404 with no handler run, so it cannot turn
+  a refusal into a pass. It does not change which routes are mounted (the build exclusion runs earlier and is
+  untouched). It reads only `process.env` through `isReleaseRestrictedRuntime`, never the request, and outside a
+  restricted runtime it calls Nest's own handler unchanged.
+- `configureApp(app, opts)` (`backend/src/app-setup.ts`): one added call of the function above, after
+  `setGlobalPrefix` and before `init()`. No other line changed.
+
+No guard, gate, loader, catalogue, profile, receipt, key or digest file changed. No portal file changed.
+
+### 6.2 Portal
+
+`apps/portal/src/lib/errors/error-envelope-mapping.ts:58-62` maps the server-stamped `client_transition`
+`not_available_for_school` to "Not available for your school" / "This is not available for your school right now."
+with the action "Go back". `apps/portal/src/components/states/view-state/outcomeFromCode.ts` maps
+`RELEASE.OPERATION.DISABLED` to the `disabled` outcome. Both read correctly for a user. Nothing in the portal changed.
+
+### 6.3 Tests
+
+- `backend/src/release-catalogue/adr007-unregistered-route.helper.spec.ts` (canonical, 11 tests). It uses the real
+  Nest router, exception layer, `HttpExceptionFilter`, `configureApp` and the real build exclusion
+  (`excludeNonAdmittedHandlers` over `RELEASE_CATALOGUE_ENTRIES`, which leaves readiness `GET /health/detailed`
+  build-absent). It shows that before the change the same build-absent route answered `NOT_FOUND`. It also checks:
+  standard envelope, no details, no route name in the error member, `no-store`; the same error member for a
+  never-existing path and for a path outside the prefix; signed in or out with client tenant/school/principal
+  headers and query, no global guard, pipe or handler runs; entity-level `NotFoundException` inside a mounted handler
+  keeps `NOT_FOUND`; development/test unchanged; `VERCEL=1` is restricted; `configureApp` installs it.
+- `backend/src/release-catalogue/adr007-unregistered-route.practice.repo-contract.test.ts` (repo-contract, 16 tests,
+  gate 84 config). It uses the generator's practice root in a `mkdtemp` directory, together with the real production
+  boot provider, loader and practice-stack check, the execution registry, `ReleaseAdmissionGuard`,
+  `ReleaseOperationGuard`, `ReleaseAuthorityGate` and fence, the catalogue with build exclusion and startup totality,
+  and `configureApp`. Results:
+  - The good profile serves `publication.grade.published.read` (200).
+  - The unsigned, tampered, expired and wrong-key profiles answer 503 `RELEASE_AUTHORITY_UNAVAILABLE`.
+  - The compiled operation outside the profile (`publication.grade.history.read`) answers 503
+    `RELEASE_AUTHORITY_UNAVAILABLE`.
+  - A non-member answers 503 even with the cohort tenant/school supplied in query and headers. For a member,
+    header scope is ignored (200) and query scope is refused 400 `VALIDATION.*` before any read. A signed-out caller
+    gets 401 on the mounted route.
+  - An emergency-disable row answers 503 `RELEASE.AUTHORITY.UNAVAILABLE`.
+  - Unmarked, `staging`-named and tampered-policy boots install nothing and serve nothing.
+  - In every one of those boots and variants, the build-absent finance read (in the signed profile, absent from this
+    build), the build-absent review-queue sibling and a never-existing path give one identical error member,
+    signed in or out. Neither release guard nor any domain service runs for them.
+  - The refusal equals the `ReleaseOperationGuard` denial of a compiled uncatalogued handler (same status and
+    response).
+
+  Stand-ins (as in `release-auth-p2-serve.e2e.spec.ts`): authentication (SupabaseGuard, BFF intake marker), Prisma
+  (clock, boot-installation row, emergency-disable row, one grant row), the domain services, and the authority store,
+  whose rows are built from the generated profile bytes as the generated `standin-<variant>.sql` writes them.
+
+| Check | Result line |
+| --- | --- |
+| jest `src/release-authority src/release-control src/release-activation src/release-catalogue src/app-setup src/serverless.spec.ts src/common/filters` (`--maxWorkers=3`) | `Tests:       1361 passed, 1361 total` |
+| jest repo-contract config, same four release directories | `Tests:       29 passed, 29 total` |
+| jest, the specs that call `configureApp` plus the new spec (13 suites) | `Tests:       192 passed, 192 total` |
+| `npx tsc --noEmit -p backend/tsconfig.build.json` | `tsc_exit=0` |
+| `npx eslint --max-warnings=0` on the four changed backend files | `eslint_exit=0` |
+| `node scripts/check-tenancy-invariants.mjs` | `214 current / 214 recorded identities` |
+| `node --test scripts/operation-catalogue.test.mjs` | `ℹ pass 23`, `ℹ fail 0` |
+| `node scripts/check-release-catalogue.mjs` | `release-catalogue: entries=96 failures=0` |
+| `node scripts/check-spec-traceability.mjs` | `PASS` |
+| `node scripts/check-release-authority-readiness.mjs` | `PASS: release security verdict BLOCKED (fail-closed, no profile approved or named)` |
+| `node scripts/check-backend-jest-mount-scope.mjs` | `PASS: 6268 backend jest specs read only inside backend/ (INV-VERIFY-097)` |
+| semgrep invariants config on the four changed files | `semgrep_exit=0` |
+
+### 6.4 Mutation proofs (each file restored with `git show HEAD:path > path`; `git diff` empty afterwards)
+
+| Mutation | Canonical spec | Practice test |
+| --- | --- | --- |
+| M1: the restricted branch calls Nest's handler instead of passing the refusal | `5 failed, 6 passed` (for example "a build-absent route answers 404 RELEASE.OPERATION.DISABLED with the standard envelope and no detail") | `9 failed, 7 passed` (for example "build-absent routes and a never-existing path answer one 404 RELEASE.OPERATION.DISABLED; nothing runs") |
+| M2: the restricted-runtime check replaced by `true` | `1 failed` ("outside a release-restricted runtime Nest's own not-found answer is unchanged") | `16 passed` (the practice runtime is restricted, so it cannot see this mutation) |
+| M3: the call in `configureApp` removed | `1 failed` ("configureApp installs it on the real application") | `9 failed, 7 passed` |
+| M4: the build exclusion's `Reflect.deleteMetadata` lines removed | `4 failed` (for example "the readiness handler is build-absent and liveness stays mounted") | `16 failed` |
+
+### 6.5 Not done here
+
+- The Docker practice run is not repeated here (the CTO repeats it on a quiet machine). Every HTTP result above
+  is in-process.
+- Gate 84's floor (`jest_repo_contract_floor 111`, `scripts/ci-local-gates.sh`) is outside this job's paths and was
+  not raised. The new test adds 16 to the count.
+- Open points 5.1-5.3 above remain open, and so does the LB-35 per-operation 404 (section 3, point 3).

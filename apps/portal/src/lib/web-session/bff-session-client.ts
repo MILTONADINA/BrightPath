@@ -13,6 +13,7 @@
  */
 import { createCoreSessionWire } from "./core-session-wire";
 import { SessionPurge } from "./session-purge";
+import { SignInFlight } from "./sign-in-flight";
 import { sessionFlag } from "./pending-logout";
 import { clearCsrfProof, getCsrfProof, setCsrfProof } from "./csrf-proof";
 import {
@@ -47,6 +48,7 @@ export class BffSessionClient {
   /** Bumped by every local end of session; stale completions are discarded. */
   #epoch = 0;
   #lastPrincipalId: string | null = null;
+  readonly signIns = new SignInFlight(); // the one in flight, and how many replaced the session
 
   readonly #core;
   readonly #purge: SessionPurge;
@@ -145,7 +147,8 @@ export class BffSessionClient {
     return this.#state;
   }
 
-  async login(email: string, password: string): Promise<BffLoginResult> {
+  login = (email: string, password: string): Promise<BffLoginResult> => this.signIns.track(this.#login(email, password));
+  async #login(email: string, password: string): Promise<BffLoginResult> {
     // Never login over an in-flight end of session.
     if (this.#ending) await this.#ending.catch(() => undefined);
     // An unconfirmed earlier logout must be reconciled first, or it would revoke the new session.
@@ -157,7 +160,7 @@ export class BffSessionClient {
     if (result.status === 200) {
       const parsed = parseSessionStatus(result.body);
       if (!parsed) return { ok: false, reason: "rejected" };
-      const committed = ++this.#epoch;
+      const committed = this.signIns.replaced(++this.#epoch);
       const accepted = await this.#authenticated(parsed.principal, parsed.csrfToken, committed);
       return accepted ? { ok: true, principal: parsed.principal } : { ok: false, reason: "rejected" };
     }
@@ -168,9 +171,11 @@ export class BffSessionClient {
     return { ok: false, reason: "rejected" };
   }
 
-  /** Single-flight rotation. Concurrent callers share one request. */
+  /** Single-flight rotation; during a sign-in callers share its outcome if it replaces the handle, else refresh. */
   refresh(): Promise<BffRefreshOutcome> {
     if (this.#state.kind === "reauth_required") return Promise.resolve("reauth_required");
+    const shared = this.signIns.sharedRefresh(this.#lastPrincipalId, () => this.refresh());
+    if (shared) return shared;
     if (this.#refreshing) return this.#refreshing;
     const run = this.#refreshOnce().finally(() => {
       if (this.#refreshing === run) this.#refreshing = null;

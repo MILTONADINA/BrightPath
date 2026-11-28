@@ -36,9 +36,17 @@ export interface ExecutionBoundaryDefinition {
   /** Authenticators and durable resource resolvers are installed by the boot path. */
   resolve(input: object): Promise<ExecutionIdentity | null>;
 }
+/**
+ * Handler/job function identity: a key, never invoked here. Nest types
+ * `ExecutionContext.getHandler()` as the bare function type, so the HTTP path
+ * can only supply a callable function, not a narrower call signature.
+ */
+export type ExecutionHandler = CallableFunction;
+/** A compiled job/worker function, as its own callers declare it. */
+export type CompiledExecutionHandler = (...args: never[]) => unknown;
 export interface ExecutionBoundaryRegistry {
   /** Actual handler/job function identity, not an operation id from the input. */
-  definitions: ReadonlyMap<Function, ExecutionBoundaryDefinition>;
+  definitions: ReadonlyMap<ExecutionHandler, ExecutionBoundaryDefinition>;
 }
 export interface ResolvedExecution {
   definition: ExecutionBoundaryDefinition;
@@ -52,7 +60,7 @@ const refuse = (): never => {
 /** Existing workers without a principal/registry stay disabled, even if their
  * parent HTTP operation is admitted. Never manufacture identity from payload. */
 export async function refuseUnmodelledExecution(
-  handler: Function,
+  handler: CompiledExecutionHandler,
   input: object,
 ): Promise<void> {
   if (isReleaseRestrictedRuntime(process.env))
@@ -61,7 +69,7 @@ export async function refuseUnmodelledExecution(
 
 export async function resolveExecutionBoundary(
   registry: ExecutionBoundaryRegistry | undefined,
-  handler: Function,
+  handler: ExecutionHandler,
   input: object & { user?: unknown },
 ): Promise<ResolvedExecution> {
   const definition = registry?.definitions.get(handler);

@@ -135,8 +135,9 @@ export class SupabaseStrategy extends PassportStrategy(
     const principal: SnapshotPrincipal = {
       subjectId: userId,
       sessionId: sessionIdFromPayload(payload),
-      iat: typeof payload.iat === 'number' ? payload.iat : undefined,
-      authenticatedAt: sessionAuthenticatedAtSeconds(payload),
+      // FR-016: cutoffs compare the session's authentication time, which a
+      // refresh keeps, not the refreshed token's issue time.
+      iat: sessionAuthenticatedAtSeconds(payload),
     };
     let tenant_id: string | null = null;
     // Feature 36 FR-023: a restricted or suspended tenant still authenticates

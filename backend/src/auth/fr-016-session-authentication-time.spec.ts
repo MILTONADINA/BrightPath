@@ -96,22 +96,13 @@ describe('FR-016 the session cutoff compares the authentication time', () => {
     const prisma = requestSnapshotReads({ sessions: [cutoffRow] });
     const older = await snapshotHelper.buildRequestAuthorizationSnapshot(
       prisma as never,
-      {
-        subjectId: USER,
-        sessionId: SESSION,
-        iat: refreshedOlder.iat,
-        authenticatedAt: CUTOFF_S - 600,
-      },
+      // The principal's iat is the session's authentication time (FR-016).
+      { subjectId: USER, sessionId: SESSION, iat: CUTOFF_S - 600 },
     );
     expect(older.sessionRevoked).toBe(true);
     const fresh = await snapshotHelper.buildRequestAuthorizationSnapshot(
       prisma as never,
-      {
-        subjectId: USER,
-        sessionId: SESSION,
-        iat: newer.iat,
-        authenticatedAt: CUTOFF_S + 30,
-      },
+      { subjectId: USER, sessionId: SESSION, iat: CUTOFF_S + 30 },
     );
     expect(fresh.sessionRevoked).toBe(false);
   });
@@ -130,8 +121,7 @@ describe('FR-016 the session cutoff compares the authentication time', () => {
     ).resolves.toEqual({
       subjectId: USER,
       sessionId: SESSION,
-      iat: refreshedOlder.iat,
-      authenticatedAt: CUTOFF_S - 600,
+      iat: CUTOFF_S - 600,
     });
   });
 
@@ -149,8 +139,7 @@ describe('FR-016 the session cutoff compares the authentication time', () => {
       expect(build).toHaveBeenCalledWith(expect.anything(), {
         subjectId: USER,
         sessionId: SESSION,
-        iat: refreshedOlder.iat,
-        authenticatedAt: CUTOFF_S - 600,
+        iat: CUTOFF_S - 600,
       });
     } finally {
       build.mockRestore();

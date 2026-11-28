@@ -17,10 +17,7 @@ import {
 } from '../auth-ceremonies/authorization-snapshot.service';
 import { verifyRequestBearer } from './supabase-token-verification.helper';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
-import {
-  isSessionRevoked,
-  sessionAuthenticatedAtSeconds,
-} from './session-tracking.helper';
+import * as sessionTracking from './session-tracking.helper';
 import {
   loadSessionElevation,
   type SessionElevation,
@@ -119,13 +116,7 @@ export interface RequestAuthorizationSnapshot extends AuthorizationSnapshot {
 export interface SnapshotPrincipal {
   subjectId: string;
   sessionId: string | null;
-  iat?: number;
-  /**
-   * FR-016: the session's authentication time (sessionAuthenticatedAtSeconds:
-   * the minimum of iat and the provider amr timestamps). Revocation cutoffs
-   * compare this so a refreshed token of an older session stays refused.
-   */
-  authenticatedAt?: number;
+  iat?: number; // FR-016: the session's authentication time (min iat, amr)
 }
 
 export class SnapshotUnavailableError extends Error {
@@ -153,7 +144,6 @@ type PrincipalRequest = {
     userId?: string;
     sessionId?: string | null;
     iat?: number;
-    amr?: unknown[];
   };
   headers?: Record<string, unknown>;
 };
@@ -260,11 +250,11 @@ export async function buildRequestAuthorizationSnapshot(
           })
         : Promise.resolve(null),
       loadSessionElevation(prisma, subjectId, principal.sessionId),
-      isSessionRevoked(
+      sessionTracking.isSessionRevoked(
         prisma as PrismaService,
         subjectId,
         principal.sessionId,
-        principal.authenticatedAt ?? principal.iat,
+        principal.iat,
         tenantId,
       ),
       principalHoldsMfaRequiredRole(prisma as never, tenantId, subjectId),
@@ -379,11 +369,8 @@ export async function resolveSnapshotPrincipal(
       ? {
           subjectId,
           sessionId: user?.sessionId ?? null,
-          iat: user?.iat,
-          authenticatedAt: sessionAuthenticatedAtSeconds({
-            iat: user?.iat,
-            amr: user?.amr,
-          }),
+          // FR-016: the upstream principal keeps the verified amr claims.
+          iat: sessionTracking.sessionAuthenticatedAtSeconds(user ?? {}),
         }
       : null;
   };
@@ -403,8 +390,7 @@ export async function resolveSnapshotPrincipal(
   return {
     subjectId: sub,
     sessionId: typeof sid === 'string' && sid.length > 0 ? sid : null,
-    iat: typeof payload.iat === 'number' ? payload.iat : undefined,
-    authenticatedAt: sessionAuthenticatedAtSeconds(payload),
+    iat: sessionTracking.sessionAuthenticatedAtSeconds(payload),
   };
 }
 

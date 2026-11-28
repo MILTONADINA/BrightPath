@@ -47,13 +47,7 @@ describe('resolveSnapshotPrincipal', () => {
       resolveSnapshotPrincipal({
         user: { sub: 'u1', sessionId: 's1', iat: 5 },
       }),
-    ).resolves.toEqual({
-      subjectId: 'u1',
-      sessionId: 's1',
-      iat: 5,
-      // FR-016: no amr, so the authentication time is the issue time.
-      authenticatedAt: 5,
-    });
+    ).resolves.toEqual({ subjectId: 'u1', sessionId: 's1', iat: 5 });
     expect(await resolveSnapshotPrincipal({ user: { userId: 'u2' } })).toEqual({
       subjectId: 'u2',
       sessionId: null,
@@ -93,7 +87,6 @@ describe('resolveSnapshotPrincipal', () => {
       subjectId: 'u9',
       sessionId: 'sid',
       iat: 77,
-      authenticatedAt: 77,
     });
     verify.mockResolvedValue({
       status: 'verified',

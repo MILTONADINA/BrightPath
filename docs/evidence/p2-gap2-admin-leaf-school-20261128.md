@@ -96,23 +96,27 @@ creates `synthetic.stepup` through the product path (operator invitation, setup 
 
 ## 3. The smallest change the documents support
 
-`resolveLeafSchool` (moved unchanged in shape to `backend/src/auth/leaf-school-resolution.helper.ts`) considers, as
-the principal's durable school-scoped relationships, both what it read before (the principal's `user_roles`
-organizations in its tenant) and the principal's CURRENT SCHOOL grants in its tenant, read through the existing one
-"current school role grants" helper (`currentSchoolRoleGrants`: status ACTIVE, effective now, no revocation fact,
-explicit tenant predicate, active unarchived leaf of type `school`). The existing rule is then applied unchanged:
+As committed (revised from the first draft of this record, which unioned the two facts for every principal; see
+"Why the first draft was narrowed" below). `resolveLeafSchool` moves to
+`backend/src/auth/leaf-school-resolution.helper.ts`; its rule becomes:
 
-- exactly one organization named across those facts, else null (two schools resolve no leaf: deny by default);
-- the profile organization, when it names one, must agree, else null (the veto stays);
-- the organization must be an active non-group organization of the same tenant, else null.
+- the school-naming facts are the principal's `user_roles` organizations in its tenant, exactly as before;
+- only when those name NO school (the grant-only principal) are the facts instead the principal's CURRENT SCHOOL
+  grants in its tenant, read through the existing one "current school role grants" helper
+  (`currentSchoolRoleGrants`: status ACTIVE, effective now, no revocation fact, explicit tenant predicate, active
+  unarchived leaf of type `school`; the same read `GET /identity/contexts` and `GET /auth/roles` answer from);
+- then the existing rule, unchanged: exactly one named organization, else null (grants in two schools resolve no
+  leaf: deny by default); the profile organization, when it names one, must agree, else null (the veto stays); the
+  organization must be an active non-group organization of the same tenant, else null.
 
 Nothing is read from the request (headers, query, body, token claims). No data migration: the fact already exists
 for every accepted invitation, so existing grant-only principals resolve their leaf at their next request. An
-operator needs to do nothing. Read-only query to list who changes (run by an operator against a target database;
-not executed here, no database was started):
+operator needs to do nothing. Read-only query listing the principals whose leaf changes (to be run by an operator
+against a target database; NOT executed here, no database was started):
 
 ```sql
--- Principals whose ADR-007 leaf changes with this rule (read only).
+-- Principals who gain an ADR-007 leaf with this rule (read only): no user_roles school,
+-- live SCHOOL grants naming exactly one active leaf school of their tenant.
 WITH g AS (
   SELECT g.tenant_id, g.principal_id, g.organization_id
     FROM public.access_grants g
@@ -123,23 +127,30 @@ WITH g AS (
      AND g.effective_from <= now() AND (g.effective_to IS NULL OR g.effective_to > now())
      AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
                       WHERE r.tenant_id = g.tenant_id AND r.grant_id = g.id)
-), r AS (
-  SELECT ur.tenant_id, ur.user_id AS principal_id, ur.organization_id
-    FROM public.user_roles ur WHERE ur.organization_id IS NOT NULL
 )
-SELECT p.id AS principal_id, p.tenant_id,
-       array_agg(DISTINCT g.organization_id) FILTER (WHERE g.organization_id IS NOT NULL) AS grant_schools,
-       array_agg(DISTINCT r.organization_id) FILTER (WHERE r.organization_id IS NOT NULL) AS label_schools,
+SELECT p.id AS principal_id, p.tenant_id, min(g.organization_id::text) AS leaf_school,
        p.organization_id AS profile_school
   FROM public.profiles p
   JOIN g ON g.principal_id = p.id AND g.tenant_id = p.tenant_id
-  LEFT JOIN r ON r.principal_id = p.id AND r.tenant_id = p.tenant_id
- GROUP BY p.id, p.tenant_id, p.organization_id;
--- grant_schools of one element and label_schools NULL: gains that leaf (the gap).
--- grant_schools and label_schools naming different schools: resolves NO leaf now (was the label school).
+ WHERE NOT EXISTS (SELECT 1 FROM public.user_roles ur
+                    WHERE ur.user_id = p.id AND ur.tenant_id = p.tenant_id
+                      AND ur.organization_id IS NOT NULL)
+ GROUP BY p.id, p.tenant_id, p.organization_id
+HAVING count(DISTINCT g.organization_id) = 1;
+-- A row whose profile_school is set and differs from leaf_school still resolves none (veto).
 ```
 
-## 4. What stays decided elsewhere, and the one question left open
+Why the first draft was narrowed. The union rule failed the pinned INV-SCALE-001 measurement
+(`backend/src/auth/scale-request-query-count.spec.ts`, ceiling 15: the representative label-holding teacher request
+issued 18 operations), and the ceiling may not be raised. Reading the grant store only for a principal with no label
+school leaves that representative request at its measured count and leaves every label principal's leaf exactly as
+before. Cost that remains, derived from the code and not measured: a grant-only principal's request issues up to
+three more reads in the snapshot build (`access_grants`, `access_grant_revocations` when a row is found,
+`organizations.findMany`). The pinned representative request does not cover a grant-only principal, although every
+first-school account is created by invitation (OWNER-IDENTITY-001 cutover); whether the measured ceiling should be
+re-measured for that shape is recorded as an open question, not changed here.
+
+## 4. What stays decided elsewhere, and the questions left open
 
 - Unchanged: each operation's own authorization (SchoolCapabilityGuard, admitAcademicOperation, RolesGuard), the
   registry's checks that a named school only confirms the leaf and that the route's school scope covers it, profile
@@ -147,13 +158,50 @@ SELECT p.id AS principal_id, p.tenant_id,
 - Not decided by ADR-006/ADR-007/feature 21, so not designed here: whether a principal holding a legacy `user_roles`
   label at school A and a live grant at school B should resolve A, B or none. The closest sentences are ADR-007
   `:705-706` ("matches the authenticated principal's durable relationship", singular) and ADR-006 `:57-58`. This
-  change keeps the existing rule (more than one named school resolves none), which is deny by default; it is the one
-  place this change narrows a principal (a label-only leaf at A is lost when a live grant at B also exists). Owner
-  question: is a `user_roles` label still a durable relationship for the ADR-007 SCHOOL scope once OWNER-GRANT-001 is
-  signed, or only the grant?
+  change leaves that principal exactly as before (leaf A from the label; on a grant-guarded route the registry still
+  refuses because the route's granted school scope {B} does not cover A). Owner question: is a `user_roles` label
+  still a durable relationship for the ADR-007 SCHOOL scope once OWNER-GRANT-001 is signed, or only the grant?
+- Owner/CTO question: should the INV-SCALE-001 representative request be a grant-only principal (the first school's
+  only account shape)? Not changed here; the ceiling is untouched.
 - Not in scope: finding 1 (pre-principal sign-in adapter), finding 3 (build-absent route code), finding 4 (finance
-  PENDING cells), the staging-navigation limitation of ADR-007 section 2a.
+  PENDING cells), the staging-navigation limitation of ADR-007 section 2a. MFA assurance (MfaPolicyGuard) is not
+  exercised by the production-mode test below.
 
 ## 5. Changed functions and why none admits more than before
 
-Filled in with the behaviour commit (section 6).
+- `resolveLeafSchool` (`backend/src/auth/leaf-school-resolution.helper.ts`): for a principal whose `user_roles` name
+  a school it computes exactly the previous value from exactly the previous inputs; for a principal whose
+  `user_roles` name none it previously returned null, and now returns a school only when that principal's own live,
+  unrevoked, in-window SCHOOL grants in its own tenant name exactly one active leaf school that the profile does not
+  contradict. A leaf only selects the SCHOOL scope the gate matches; it grants no capability, and every operation's
+  own guard still decides.
+- `buildRequestAuthorizationSnapshot` (`backend/src/auth/request-authorization-snapshot.helper.ts`): passes the
+  authenticated subject id (already the key of every other read in the build) to `resolveLeafSchool`; its
+  `SnapshotPrisma` type is intersected with `LeafSchoolPrisma` (which carries `profiles` and `organizations`, so
+  those two names left the local pick and `profiles.findUnique` stays at the line
+  `scripts/tenancy-blindspot-triage.md:164` cites). No other value it returns changes.
+- `deepFreeze`, `requestAuthorizationSnapshot` and the `mfa.factor` expression of the same file: eslint
+  `--max-warnings=0` (required on changed files) removed three type assertions it reports as unnecessary; the
+  emitted code is identical (a type assertion has no runtime effect).
+- Test-only: `requestSnapshotReads` (`backend/src/auth/request-snapshot-prisma.spec-helper.ts`) gains an
+  `organizations.findMany` answering like its existing `findFirst`, and its three `async` stubs became
+  `Promise.resolve` returns (eslint `require-await`). New: `leaf-school-resolution.helper.spec.ts`,
+  `release-authority/p2-gap2-admin-world.spec-helper.ts`, `release-authority/release-auth-p2-gap2-admin-leaf.e2e.spec.ts`.
+
+## 6. Proof (commands and results are in the worker's final report)
+
+- `backend/src/auth/leaf-school-resolution.helper.spec.ts`, through the real snapshot builder over the in-memory
+  grant store: grant-only administrator and teacher resolve their leaf; grants in two schools, a revoked, an expired,
+  a not-yet-effective and a status-fenced grant resolve none; the veto refuses; another tenant's grant, a group-root,
+  an inactive or archived school and another principal's grant name nothing; label principals are unchanged and the
+  all-roles grant read is not issued for them; client-supplied tenant, school and principal fields are ignored.
+- `backend/src/release-authority/release-auth-p2-gap2-admin-leaf.e2e.spec.ts`, production mode
+  (`NODE_ENV=production`) on a freshly generated throwaway practice release root (outside the git tree), real boot
+  loader, receipt installation, registry, gate and fence; three administrators created only by the operator's
+  invitation and acceptance helpers: the cohort-school administrator reads one published row of its own school
+  (200); the sibling school's assessment answers 404 `GRADE.ASSESSMENT.NOT_FOUND`; the sibling school's own
+  administrator and another tenant's administrator are refused 503 `RELEASE_AUTHORITY_UNAVAILABLE`; forged tenant,
+  school and principal headers/query are ignored; the compiled op omitted from the profile, a revoked or expired
+  grant, a disagreeing profile school, an unsigned, tampered, expired or wrong-key profile, an unmarked stack all
+  refuse with the registered code; a staging release variable stops the restricted runtime from starting; no
+  session is 401.

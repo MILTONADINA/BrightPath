@@ -1,8 +1,9 @@
 # ADR-007 TRUST-R4 receipt: sign-in, refresh and logout before a principal exists
 
-Status: DRAFT — NOT SIGNED. Drafted by a worker agent for the owner. It has no effect until the owner signs it.
+Status: SIGNED — TRUST-R4 ACCEPTED (pre-principal sign-in, refresh and logout; grants no authority and activates nothing)
 Signer: Milton Adina (accountable owner, OWNER-DOC-001)
-Signature: pending. The owner signs by making this file's status-changing commit themselves, signed with their own registered signing key; that one commit also carries the amended ADR-007 bytes below. An agent may prepare the exact change (`ADR007_PREPRINCIPAL_ACCEPTANCE.patch` beside this file) and may never make or run the signing commit itself (ADR-007: "agents may draft the receipt, never sign it").
+Signature: this file's status-changing commit, signed with the owner's registered signing key; the same commit carries the amended ADR-007 bytes named below. The owner ran the signing command themselves after being shown this text; the agent prepared the change and did not run the signing command (ADR-007: agents may draft the receipt, never sign it).
+Signature date: the date of this file's status-changing commit (America/Chicago)
 Provenance: on 2026-11-28 at 11:28 CST the owner wrote in chat, about the ADR answers: "for 'ADR answers' i will go with your recommendations". The CTO decided the readings under that instruction (`ADR007_PREPRINCIPAL_ANSWER_SHEET_20261128.md`). A chat answer is recorded here as provenance only; it is not the signature.
 
 The name TRUST-R4 was free: no file in the repository used it when this draft was written.

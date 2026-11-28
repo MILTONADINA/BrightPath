@@ -600,6 +600,9 @@ pass, production activation does not proceed. Its form is an
 owner-authored Verified signed commit (OWNER-DOC-001 Q2, D10-8): agents may
 draft the receipt, never sign it. Each `STAGED → ENABLED` still needs its own
 receipt; there is no standing activation permission (RC-7).
+A transition of the `PUBLICATION` baseline to `ENABLED` is refused until the
+artifact set it binds serves the response rule for sign-in, refresh and logout
+stated in §7 (the subject-reference rule included).
 
 The runtime state machine is exactly the product contract:
 
@@ -635,7 +638,10 @@ global. The gate derives one selection context from trusted server state:
   digest; previews and any other deployment target never match (D10-3;
   OWNER-RELEASE-001 Basis);
 - an explicit `PUBLICATION`, `TENANT(tenant_id)` or
-  `SCHOOL(tenant_id, leaf_school_id)` scope;
+  `SCHOOL(tenant_id, leaf_school_id)` scope; the `PUBLICATION` scope value is the
+  deployment-target key of the first bullet, so "one baseline per environment"
+  (D10-9 option (a)) means one baseline per deployment target, and a practice
+  stack's target is such a target;
 - the `credential_channel` in `{BFF_SESSION, BEARER}` that the authentication
   layer derives after authentication, never from a header, query, claim or
   payload (A7(i));
@@ -673,6 +679,15 @@ opaque, is rate-limited, and carries its declared effect and idempotency
 contract. An operation that fails any of those constraints is refused admission
 to the baseline, and the refused set is exactly username lookup, passkey flows,
 contact or lead capture and any `TENANT` or `SCHOOL` operation (D10-9).
+For the three `PRE_PRINCIPAL` operations listed in §7: (i) a request to any of
+them is served by the cohort-free `ENABLED` `PUBLICATION` baseline of the
+deployment target that receives it, and by no other manifest; (ii) the baseline
+and every cohort manifest each list all three, because manifests are complete,
+never merged, and a cohort manifest's enabled set contains the baseline's
+`PUBLICATION` set; (iii) a cohort manifest whose enabled set lacks any of the
+three is refused admission, and a cohort manifest's `DISABLED → STAGED`
+transition is refused unless the baseline of the same deployment target is
+`ENABLED` at that moment.
 
 A provider callback is first cryptographically authenticated under the
 catalogue entry's provider class. Its configured merchant/account/key identity
@@ -730,6 +745,76 @@ opaque, per-identifier plus coarse per-address budgets apply, and it offers no
 list or search (J-C11). An operation outside that closed list is not
 `PRE_PRINCIPAL`, and a `PRE_PRINCIPAL` operation that accepts a caller-supplied
 scope identifier fails admission.
+This ADR admits exactly three operations as `PRE_PRINCIPAL`:
+`auth.bff.web_session_login` (sign-in), `auth.bff.web_session_refresh` (refresh)
+and `auth.bff.web_session_logout` (revoke). No other operation is `PRE_PRINCIPAL`
+until an amendment of this ADR names its id; a catalogue `scope_kind` of
+`PRE_PRINCIPAL`, an operation class, a route prefix or a decorator never makes
+an operation `PRE_PRINCIPAL` on its own.
+
+The three are portal-only: each declares `BFF_SESSION` as its only
+`credential_channel`. The baseline's existing `surface_channel` field is fixed
+to `{ surface: PORTAL, channel: web-production }`, and a request to any of the
+three is compared against that fixed value, set by its operation id and never
+read from the request; no field is added to the manifest schema and no
+caller-supplied value selects it.
+
+Sign-in reads only the signing-in subject's own tenant link, to bind the session
+to it, and refresh checks that binding; none of the three reads anything else a
+tenant owns. If that link is gone when refresh checks it, the refresh is refused
+and the session is ended. The single-use-token rule above governs the token-bound members of
+this class (recovery, setup and invitation); sign-in, refresh and revoke carry
+no such token, the email a sign-in request carries identifies only the account
+whose password is checked and selects no tenant, school, grant or scope, and
+the session's binding to the subject's own tenant link is the only tenant
+effect any of the three has.
+
+A response of any of the three carries nothing beyond an opaque per-account
+subject reference, the CSRF token and the outcome; it carries no tenant, school
+or role content. The outcome is only whether the step succeeded or its typed
+refusal; the session's assurance level, a must-change-password flag and an
+MFA-required flag are not part of it, and a raw account identifier is never
+returned. The subject reference is derived with a server-held key. If the key
+is absent, sign-in and refresh are refused; a key is never generated at boot. That
+key is held only in the deployment's server-only secret store and does not
+rotate during release 1. A rotation is its own owner act, and its stated
+consequence is that every subject reference changes and each portal wipes its
+local data once.
+
+Refresh includes no separate read of the CSRF token. The session status read
+(`auth.bff.web_session_status`) is not one of the three: it runs at stage two,
+and no operation id is added for it.
+
+Revoke in this class is logout of the session in hand and nothing else. Revoke
+of a session by reference and a self-service "end all my sessions" stay
+disabled (LB-06-F11).
+
+A request to any of the three that carries both the portal cookie and a Bearer
+token is refused as ambiguous first, before any other channel check (ADR-005).
+
+A request to any of the three that carries a Bearer token and no portal cookie
+is denied at stage two, before the handler, with the registered 503 (AC-006).
+Sign-in runs before any credential exists: for it, the stage-two term "the
+operation's declared credential channel matches the derived channel" is met by
+the channel of the session it issues, which is `BFF_SESSION` only, and a
+sign-in request that carries a Bearer token is refused by the two sentences
+above.
+
+Verification of a second factor is not part of sign-in in this class: it runs
+at stage two. Until it has a catalogue entry, a principal in the MFA population
+of LB-06-F08 (operator and administrators) can sign in but is denied every
+protected operation, because LB-06-F08 allows no protected operation until the
+session is aal2.
+
+Recovery request and complete, setup complete, invitation preview and accept,
+and version check stay named in the class above, but this ADR admits no id for
+any of them; each is served only after an amendment of this ADR names its id
+with its LB-06 classification. That second amendment, which also gives
+second-factor verification its catalogue entry, is required before launch:
+until it is accepted, invited staff cannot set a password or accept an
+invitation, nobody can recover a password, a person who fails stage two has no
+self-service way to end their other sessions, and the first school cannot be
+onboarded in production mode.
 
 The authoritative durable activation row lives in shared storage, never only in
 Vercel process memory. A transition increments a monotonic profile generation
@@ -1016,6 +1101,17 @@ classifies as read-only with no effect, so a partial recovery is one signature
   another environment admits nothing. Each clause is mutation-proven
   (INV-AUTHZ-045). AC-012 trust ("no key is treated as trusted") refers to
   production boot policies only.
+  AC-012's `ENABLED` clause has no such limit. In that clause, "all owner
+  decisions at the top of this ADR" are TRUST-R2 acceptance and the LB-10
+  decisions D10-1 to D10-9; the owner acts that the top of this ADR introduces
+  with "Separately" are not among them. Even after those decisions have their
+  receipts, no manifest reaches `ENABLED` in any environment (production, pilot, staging or
+  practice) without that manifest's own written live-activation receipt from
+  the owner, and staging transitions are receipted as rehearsals. For this file
+  as amended to admit sign-in, refresh and logout, TRUST-R2 acceptance is the
+  receipt `docs/product/owner-decisions/ADR007_TRUST_R2_RECEIPT.md` together
+  with the owner's signed commit that made that amendment, which supersedes
+  that receipt's digest binding for this file only.
 
 ## Boot-installation receipt contract (proposed 2026-11-22)
 

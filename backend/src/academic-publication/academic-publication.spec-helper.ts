@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import type { AcademicActor } from './academic-publication-actor.helper';
+import type * as GradeTargetHelper from './grade-target.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { ACADEMIC_PUBLICATION_OPERATIONS } from '../common/capabilities/academic-publication.capabilities';
 import type { AcademicPublicationOperation } from '../common/capabilities/academic-publication.capabilities';
@@ -297,7 +298,7 @@ export function uuid(): string {
 /** Let (or refuse) the live-assignment check without the teacher tables. */
 export function allowAssignment(allowed = true): jest.SpyInstance {
   // Resolved at call time from the live registry, like the require() it replaces.
-  const target = jest.requireActual<typeof import('./grade-target.helper')>(
+  const target = jest.requireActual<typeof GradeTargetHelper>(
     './grade-target.helper',
   );
   return jest

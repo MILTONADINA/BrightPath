@@ -45,7 +45,7 @@ describe('restrictedCopies', () => {
       ],
       1,
     );
-    const copies = await restrictedCopies(prisma as any, 't1', 'u1', ['s1']);
+    const copies = await restrictedCopies(prisma as never, 't1', 'u1', ['s1']);
     expect(copies).toEqual([
       {
         dataClass: 'clinical_history',
@@ -77,14 +77,14 @@ describe('restrictedCopies', () => {
       { rights_case_id: 'c1', erasure_counts: counts(0) },
     ]);
     await expect(
-      restrictedCopies(prisma as any, 't1', 'u1', []),
+      restrictedCopies(prisma as never, 't1', 'u1', []),
     ).resolves.toEqual([]);
   });
 
   it('fails closed on an unreadable completion record', async () => {
     const prisma = prismaWith([{ rights_case_id: 'c1', erasure_counts: {} }]);
     await expect(
-      restrictedCopies(prisma as any, 't1', 'u1', []),
+      restrictedCopies(prisma as never, 't1', 'u1', []),
     ).rejects.toThrow('The recorded erasure outcome is unreadable');
   });
 });

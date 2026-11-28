@@ -42,6 +42,7 @@ vi.mock('@/lib/api/auth/web-session', () => ({
   currentCsrfToken: () => webSession.csrf,
   currentWebSessionPrincipal: () => webSession.principal,
   currentSignInGeneration: () => webSession.signIns,
+  currentSessionHolderId: () => webSession.principal?.userId ?? null,
   webSessionSignInSettled: () => webSession.signInInFlight ?? Promise.resolve(),
   webSessionStatus: (...args: Parameters<typeof webSession.status>) => webSession.status(...args),
   webSessionRefresh: (...args: Parameters<typeof webSession.refresh>) => webSession.refresh(...args),

@@ -74,6 +74,10 @@ that set). The other remaining lint:ci errors are 781 `prettier/prettier`
 - `node scripts/check-openapi-freshness.mjs`: PASS, no regeneration.
 - `node scripts/check-cross-surface-source-proofs.mjs`: PASS.
 - `node scripts/check-behavioural-proofs.mjs`: PASS.
-- `bash scripts/semgrep-invariants-ratchet.sh`: see the final report (first
-  run failed on the parser error fixed in step 6 plus a load timeout on
-  `financial.service.spec.ts`, a file this branch does not change).
+- `bash scripts/semgrep-invariants-ratchet.sh`: the first run failed on the
+  parser error fixed in step 6 and on a timeout in `financial.service.spec.ts`.
+  The second run had no parser error, but 5 per-file Timeouts in files
+  identical to `origin/dev` while host load average was around 30. With
+  `SEMGREP_TIMEOUT=30` (the `--timeout=30` the CI workflow uses) it passed:
+  "Semgrep scan errors: 0 (baseline 0)" and "semgrep invariants: 0 findings /
+  0 fingerprints (baseline 0 / 0)", PASS.

@@ -150,7 +150,58 @@ void main() {
           activation: NativeCustodyActivation.enabledForTesting,
           authClient: () => null,
           keyHardware: probe,
-        );
+        )..sdkBridge.sdkStartedOnSecureStore(value: true);
+
+    test(
+        'D4 ADR-012 a probe that was unknown at bootstrap and answers '
+        'hardware later does not admit a sign-in: the SDK holds a memory-only '
+        'store, so the session would be lost at the next start', () async {
+      final a = NativeSessionAuthority(
+        storage,
+        persistSessionKey: custodyKey,
+        activation: NativeCustodyActivation.enabledForTesting,
+        authClient: () => null,
+        keyHardware: const FixedKeyHardwareProbe(
+          NativeKeyHardwareLevel.trustedEnvironment,
+        ),
+      );
+      // Bootstrap decided memory only (it never reported the secure adapter).
+      expect(
+        await a.sdkBridge.keyHardwareLevel(),
+        NativeKeyHardwareLevel.trustedEnvironment,
+      );
+      await expectLater(
+        a.sdkBridge.admitSignIn(),
+        throwsA(
+          isA<NativeSignInUnavailable>().having(
+            (e) => e.reason,
+            'reason',
+            NativeSignInRefusal.keyHardwareNotAdmitted,
+          ),
+        ),
+      );
+      a.sdkBridge.sdkStartedOnSecureStore(value: true);
+      await a.sdkBridge.admitSignIn();
+      a.sdkBridge.sdkStartedOnSecureStore(value: false);
+      await expectLater(
+        a.sdkBridge.admitSignIn(),
+        throwsA(isA<NativeSignInUnavailable>()),
+      );
+    });
+
+    test(
+        'D4 ADR-012 bootstrap reports the store it gave the SDK to the '
+        'bridge, from the same decision that chose that store', () {
+      final source = File('lib/app_bootstrap.dart').readAsStringSync();
+      final report = source.indexOf('sdkBridge.sdkStartedOnSecureStore(');
+      final initialize = source.indexOf('Supabase.initialize(');
+      expect(report, isNonNegative);
+      expect(report, lessThan(initialize));
+      expect(
+        source.substring(report, initialize),
+        contains('NativeSessionPersistence.secureAdapter'),
+      );
+    });
 
     for (final level in [
       NativeKeyHardwareLevel.software,
@@ -316,7 +367,7 @@ void main() {
         activation: NativeCustodyActivation.enabledForTesting,
         authClient: () => null,
         keyHardware: PlatformKeyHardwareProbe(platform: TargetPlatform.iOS),
-      );
+      )..sdkBridge.sdkStartedOnSecureStore(value: true);
       expect(
         await a.sdkBridge.keyHardwareLevel(),
         NativeKeyHardwareLevel.notApplicable,

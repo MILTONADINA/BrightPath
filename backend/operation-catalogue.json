@@ -15796,6 +15796,20 @@
       "source": "backend/src/platform/platform-tenants.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/activation-offers",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/activation-offers",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId",
       "surface": "backend-http",
       "method": "GET",

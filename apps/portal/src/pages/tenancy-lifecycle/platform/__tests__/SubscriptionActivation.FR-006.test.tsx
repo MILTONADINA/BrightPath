@@ -55,6 +55,25 @@ describe('FR-006 subscription activation dialog', () => {
     expect(screen.getByRole('button', { name: 'Activate terms' })).toBeDisabled();
   });
 
+  it('BP-SAAS-ACTIVATE-001 INV-AUTHZ-046: reads its choices from the activation supporting read, never the operator catalogue', async () => {
+    mockGet.mockResolvedValue({ data: { items: [approvedOffer({ price_amount: '0' })], truncated: false } });
+    renderDialog();
+    await chooseOffer(/first-school v2/);
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    const [path, config] = mockGet.mock.calls[0];
+    expect(path).toBe(`/platform/tenants/${TENANT_ID}/activation-offers`);
+    expect(config).toEqual({ params: { limit: 100 } });
+    expect(mockGet.mock.calls.some(([p]) => p === '/platform/commercial-offers')).toBe(false);
+  });
+
+  it('BP-SAAS-ACTIVATE-001 INV-AUTHZ-046: a truncated activation read says so instead of silently dropping offers', async () => {
+    mockGet.mockResolvedValue({ data: { items: [], truncated: true } });
+    renderDialog();
+    expect(
+      await screen.findByText(`${NO_OFFER_COPY} Only the first 100 approved offers were checked.`),
+    ).toBeInTheDocument();
+  });
+
   it('requires evidence for a charged offer and sends intent_id with a matching Idempotency-Key', async () => {
     mockGet.mockResolvedValue({ data: { items: [approvedOffer()], next_cursor: null } });
     mockPost.mockResolvedValue({ data: { id: 't1', state: 'pending_evidence' } });

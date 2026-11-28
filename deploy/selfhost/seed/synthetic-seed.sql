@@ -107,6 +107,26 @@ ON CONFLICT (tenant_id) DO UPDATE SET plan_id = EXCLUDED.plan_id, status = 'acti
   current_period_start = EXCLUDED.current_period_start, current_period_end = EXCLUDED.current_period_end,
   updated_at = now();
 
+-- List A row 3 (BP-SAAS-ACTIVATE-001): one approved, no-charge offer addressed to the synthetic tenant, so the
+-- operator's activation screen has terms to choose (GET /platform/tenants/:tenantId/activation-offers lists
+-- exactly the offers POST .../subscriptions accepts). It mirrors the decided OWNER-COMMERCIAL-001 Option A shape
+-- (no-charge agreement, billing period 'agreement') with SYNTHETIC values; it is not the signed agreement and
+-- no production offer may be copied from it. O-36-6: with a solo operator the written terms are the approval
+-- record and the row cites them; the second-person CHECK is met by a fixed synthetic author id that is not an
+-- account (kind 46, n = 2) and the synthetic operator (kind 13, n = 1) as approver. The entitlement keys are not
+-- specified anywhere yet, so the object is empty. commercial_offers_immutable forbids changing an approved row,
+-- so a rerun keeps the first insert. The window is relative to the seed run: a staging stack is seeded fresh.
+INSERT INTO public.commercial_offers (id, offer_key, version, plan_code, tenant_id, cohort, country_code, currency,
+  price_amount, billing_period, tax_code, tax_rate, entitlements, trial_days, trial_conversion, terms_ref, state,
+  authored_by, approved_by, approved_at, valid_from, valid_to, intent_id, request_digest)
+VALUES (pg_temp.bp_uuid(46, 1), 'synthetic-staging-no-charge', 1, 'synthetic-staging-zero-cost', pg_temp.bp_uuid(1, 1),
+        NULL, 'KE', 'KES', 0, 'agreement', 'EXEMPT', 0, '{}'::jsonb, NULL, NULL,
+        'SYNTHETIC staging rehearsal of OWNER-COMMERCIAL-001 Option A (no-charge); not the signed agreement',
+        'approved', pg_temp.bp_uuid(46, 2), pg_temp.bp_uuid(13, 1), now(), now() - interval '1 day',
+        now() + interval '180 days', 'seed:synthetic-staging-no-charge:v1',
+        encode(sha256(convert_to('seed:synthetic-staging-no-charge:v1', 'UTF8')), 'hex'))
+ON CONFLICT (offer_key, version) DO NOTHING;
+
 INSERT INTO public.organizations (id, tenant_id, name, type, code, is_active)
 VALUES (pg_temp.bp_uuid(2, 1), pg_temp.bp_uuid(1, 1), 'Synthetic Day School', 'school', 'SYN-DS-001', true)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, is_active = true, updated_at = now();
@@ -350,6 +370,10 @@ BEGIN
   SELECT count(*) INTO got FROM public.tenant_subscription ts JOIN public.plan_catalog p ON p.id = ts.plan_id
    WHERE ts.tenant_id = t AND ts.status = 'active' AND p.monthly_price_cents = 0 AND ts.current_period_end > now();
   IF got <> 1 THEN RAISE EXCEPTION 'seed check: active zero-cost subscription=% want 1', got; END IF;
+  SELECT count(*) INTO got FROM public.commercial_offers o
+   WHERE o.tenant_id = t AND o.state = 'approved' AND o.cohort IS NULL AND o.price_amount = 0
+     AND o.country_code = 'KE' AND o.currency = 'KES' AND o.valid_from <= now() AND o.valid_to > now();
+  IF got <> 1 THEN RAISE EXCEPTION 'seed check: live approved no-charge offers=% want 1', got; END IF;
   SELECT count(*) INTO got FROM public.academic_years WHERE tenant_id = t;
   IF got <> 1 THEN RAISE EXCEPTION 'seed check: academic_years=% want 1', got; END IF;
   SELECT count(*) INTO got FROM public.classes WHERE tenant_id = t;

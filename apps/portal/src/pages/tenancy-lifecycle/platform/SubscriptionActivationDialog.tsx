@@ -1,7 +1,8 @@
 /**
  * Operator activation of subscription terms (feature 36 FR-006,
  * BP-SAAS-ACTIVATE-001, US-36.2). The operator chooses one approved offer
- * addressed to the tenant and, for a charged offer, the conclusive collection
+ * addressed to the tenant (from the activation's own supporting read, so the
+ * catalogue capability is not needed) and, for a charged offer, the conclusive collection
  * evidence reference. Choosing an offer grants nothing; only the server's
  * answer (active, or pending_evidence until collection is conclusive) counts.
  */
@@ -125,6 +126,7 @@ export default function SubscriptionActivationDialog({
             <OfferChoiceField
               id="subscription-activation-offer"
               tenantId={tenantId}
+              source="activation"
               value={offer?.id ?? ''}
               onChange={(next) => {
                 setOffer(next);

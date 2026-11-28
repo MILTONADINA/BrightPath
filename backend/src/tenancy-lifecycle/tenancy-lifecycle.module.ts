@@ -21,6 +21,7 @@ import { CommercialOfferService } from './commercial-offer.service';
 import { TenantOffersController } from './tenant-offers.controller';
 import { TenantSubscriptionTermsController } from './tenant-subscription-terms.controller';
 import { SubscriptionActivationService } from './subscription-activation.service';
+import { ActivationOffersService } from './activation-offers.service';
 import { TenantTrialService } from './tenant-trial.service';
 import { SchoolRenameController } from './school-rename.controller';
 import { SchoolRenameService } from './school-rename.service';
@@ -98,6 +99,7 @@ import { StaffTransferService } from './staff-transfer.service';
     TenantRestrictionService,
     CommercialOfferService,
     SubscriptionActivationService,
+    ActivationOffersService,
     TenantTrialService,
     SchoolRenameService,
     SchoolCreateService,

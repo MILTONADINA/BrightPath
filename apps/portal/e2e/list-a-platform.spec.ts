@@ -28,9 +28,11 @@ import type { Locator, Page } from '@playwright/test';
  * Every request was re-checked against backend/openapi.json on this tree:
  * POST /platform/tenants/provision (DomainPersistenceProvisionTenantDto),
  * GET /platform/tenants/:id, POST /platform/tenants/:tenantId/restrictions
- * (TenancyLifecycleRestrictTenantDto), GET /platform/commercial-offers
- * (limit, cursor), POST /platform/tenants/:tenantId/subscriptions
+ * (TenancyLifecycleRestrictTenantDto), POST /platform/tenants/:tenantId/subscriptions
  * (TenancyLifecycleActivateDto) and GET /ops/signals/:journey all match.
+ * GET /platform/tenants/:tenantId/activation-offers (limit) is new on this
+ * branch (tenant-subscription-terms.controller.ts) and enters openapi.json
+ * at the next regeneration.
  *
  * BP-TENANT-RESTRICT-001 is proven end to end: TENANCY_LIFECYCLE_STEP_UP is
  * bound to SessionElevationTenancyLifecycleStepUp (tenancy-lifecycle.module.ts),
@@ -45,20 +47,25 @@ import type { Locator, Page } from '@playwright/test';
  * force, and a second lift of the same restriction answers its recorded state.
  * The restriction id comes from observing the screen's own POST response.
  *
- * Two operations stay NOT_PROVEN, each for a reason on the backend side;
- * their journeys prove only that the screen is reachable and fails closed
- * with the server's exact refusal and no effect:
+ * BP-SAAS-ACTIVATE-001 is driven end to end: the activation dialog reads its
+ * choices from GET /platform/tenants/:tenantId/activation-offers, the
+ * activation duty's own supporting read (INV-AUTHZ-046, admitted by
+ * saas.activate, which TENANCY_LIFECYCLE_LIST_A maps), not the operator
+ * catalogue (saas.catalog.manage, list C); synthetic-seed.sql seeds one
+ * approved no-charge offer for the synthetic tenant; the operator activates it
+ * under the PLATFORM_TENANT_LIFECYCLE step-up and the server answers active.
+ * The read-back is the server's refusal of a second activation
+ * (SAAS.TERMS.ALREADY_ACTIVE). It needs a freshly seeded stack, as the MFA
+ * journeys already do: an earlier run's active terms make the first
+ * activation answer that refusal.
+ *
+ * One operation stays NOT_PROVEN, for a reason on the backend side; its
+ * journey proves only that the screen is reachable and fails closed with the
+ * server's exact refusal and no effect:
  *   BP-TENANT-PROVISION-001 the only bound subject verifier is
  *                           UnboundProvisioningSubjectVerifier
  *                           (domain-persistence.module.ts), so every valid
  *                           request answers TENANT.PROVISION.VERIFIER_UNAVAILABLE
- *   BP-SAAS-ACTIVATE-001    the activation dialog can only choose an approved
- *                           offer from GET /platform/commercial-offers, which
- *                           needs saas.catalog.manage; TENANCY_LIFECYCLE_LIST_A
- *                           (role-grant-module-adapters.ts) maps only
- *                           tenant.restrict, tenant.restrict.lift and
- *                           saas.activate, so the read is refused and no approved
- *                           offer exists in the seed
  *
  * BP-OPS-SIGNAL-001 is proven here for the authorization and the
  * unknown-is-never-healthy rule. Reading an APPROVED inventory's signal state
@@ -103,6 +110,37 @@ const LIFTED_NOTICE = /^Restriction lifted from .+\.$/;
 const CONFLICT_COPY = 'The restriction changed since you opened it. Reload to see the recorded state.';
 
 let restrictionId = '';
+
+const LIFECYCLE_PATH = `/platform-admin/tenants/${SEEDED_TENANT.id}/lifecycle`;
+/**
+ * synthetic-seed.sql (list A row 3): the one approved no-charge offer addressed to the synthetic tenant,
+ * pg_temp.bp_uuid(46, 1). The dialog's confirmation literal is `<offer_key> v<version>`.
+ */
+const SEEDED_OFFER = {
+  id: '5e1f002e-0000-4000-8000-000000000001',
+  literal: 'synthetic-staging-no-charge v1',
+} as const;
+/** platform-lifecycle-shared.ts copy for SAAS.TERMS.ALREADY_ACTIVE. */
+const ALREADY_ACTIVE_COPY =
+  'This tenant already has active or pending terms. Review the lifecycle timeline before changing them.';
+
+const activationOffersRead = (page: Page) =>
+  page.waitForResponse(
+    (r) =>
+      r.request().method() === 'GET' &&
+      new URL(r.url()).pathname.endsWith(`/platform/tenants/${SEEDED_TENANT.id}/activation-offers`) &&
+      r.ok(),
+    { timeout: 60_000 },
+  );
+
+const activationPost = (page: Page) =>
+  page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      new URL(r.url()).pathname.endsWith(`/platform/tenants/${SEEDED_TENANT.id}/subscriptions`) &&
+      r.ok(),
+    { timeout: 60_000 },
+  );
 
 /** Fills the open restrict/lift dialog with an explicit time, a reason and the exact school name, and submits. */
 async function submitRestrictionDialog(page: Page, mode: 'restrict' | 'lift', effective: string, reason: string) {
@@ -232,22 +270,64 @@ declareListAJourney('platform operator tenant lifecycle and signals', ['operator
       await expect(alertWith(page, CONFLICT_COPY)).toHaveCount(0);
     });
 
-    test('NOT_PROVEN: BP-SAAS-ACTIVATE-001 (the offer catalogue read needs saas.catalog.manage, which no list A row grants, and no approved offer is seeded, so no terms can be chosen); proven: the operator reaches the tenant lifecycle screen, opens activation and cannot activate anything', async ({
+    test('BP-SAAS-ACTIVATE-001: the platform operator chooses the approved no-charge terms from the activation read, activates them under the step-up ceremony, and the server records them active', async ({
       operatorPage: page,
     }) => {
-      const path = `/platform-admin/tenants/${SEEDED_TENANT.id}/lifecycle`;
-      await openOperatorScreen(page, path, new RegExp(`^Tenant lifecycle: ${SEEDED_TENANT.name}$`));
+      test.setTimeout(STEP_UP_JOURNEY_TIMEOUT_MS);
+      const choices = activationOffersRead(page);
+      await openOperatorScreen(page, LIFECYCLE_PATH, new RegExp(`^Tenant lifecycle: ${SEEDED_TENANT.name}$`));
       await page.getByRole('button', { name: 'Activate terms' }).click();
-
       const dialog = page.getByRole('dialog', { name: `Activate terms for ${SEEDED_TENANT.name}` });
       await expect(dialog).toBeVisible();
-      await expect(alertWith(dialog, 'This action is not available for your account.')).toBeVisible({
-        timeout: 15_000,
-      });
-      await expect(dialog.getByLabel('Approved offer')).toHaveCount(0);
-      await expect(dialog.getByRole('button', { name: 'Activate terms' })).toBeDisabled();
-      await dialog.getByRole('button', { name: 'Cancel' }).click();
-      await expect(page.getByText('Terms are active.')).toHaveCount(0);
+
+      // The choices are the server's answer to the activation's own supporting read (saas.activate), not the
+      // catalogue (saas.catalog.manage): exactly the seeded approved offer addressed to this tenant.
+      const read = (await (await choices).json()) as {
+        data?: { items?: Array<{ id?: string; offer_key?: string; version?: number; eligible_tenant_id?: string }>; truncated?: boolean };
+      };
+      const items = read.data?.items ?? [];
+      expect(items.map((o) => o.id), 'the activation read lists the seeded approved offer').toContain(SEEDED_OFFER.id);
+      expect(items.every((o) => o.eligible_tenant_id === SEEDED_TENANT.id), 'only offers addressed to this tenant').toBe(true);
+      expect(read.data?.truncated).toBe(false);
+      await expect(alertWith(dialog, 'This action is not available for your account.')).toHaveCount(0);
+
+      await dialog.getByLabel('Approved offer').click();
+      await page.getByRole('option', { name: new RegExp(`^${SEEDED_OFFER.literal} `) }).click();
+      await expect(dialog.getByLabel(/Collection evidence reference/)).not.toHaveAttribute('required');
+      await dialog.getByLabel('Confirmation').fill(SEEDED_OFFER.literal);
+
+      const recorded = activationPost(page);
+      const activated = page.getByRole('status').filter({ hasText: 'Terms are active.' });
+      await dialog.getByRole('button', { name: 'Activate terms' }).click();
+      await stepUpIfAsked(page, activated);
+      const response = await recorded;
+      const envelope = (await response.json()) as {
+        data?: { id?: string; state?: string; offer_id?: string; offer_version?: number } | null;
+      };
+      const terms = envelope.data ?? {};
+      expect(terms.state, 'the server recorded the terms active').toBe('active');
+      expect(terms.offer_id, 'the terms are the chosen approved offer').toBe(SEEDED_OFFER.id);
+      expect(terms.offer_version).toBe(1);
+      expect(terms.id, 'the server returned the terms id').toMatch(/^[0-9a-f-]{36}$/);
+      await expect(dialog).toBeHidden({ timeout: 15_000 });
+      await expect(activated).toBeVisible({ timeout: 15_000 });
+
+      // Read back after reload (the operator holds no tenant.lifecycle.read, so the timeline is not readable):
+      // a second activation with a new intent is refused by the server because these terms are now active.
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(page, LIFECYCLE_PATH, new RegExp(`^Tenant lifecycle: ${SEEDED_TENANT.name}$`));
+      await expect(activated).toHaveCount(0);
+      await page.getByRole('button', { name: 'Activate terms' }).click();
+      const again = page.getByRole('dialog', { name: `Activate terms for ${SEEDED_TENANT.name}` });
+      await again.getByLabel('Approved offer').click();
+      await page.getByRole('option', { name: new RegExp(`^${SEEDED_OFFER.literal} `) }).click();
+      await again.getByLabel('Confirmation').fill(SEEDED_OFFER.literal);
+      await again.getByRole('button', { name: 'Activate terms' }).click();
+      const alreadyActive = alertWith(again, ALREADY_ACTIVE_COPY);
+      await stepUpIfAsked(page, alreadyActive);
+      await expect(alreadyActive).toBeVisible({ timeout: 15_000 });
+      await again.getByRole('button', { name: 'Cancel' }).click();
+      await expect(activated).toHaveCount(0);
     });
 
     test('BP-OPS-SIGNAL-001: the operator is admitted to the signal read, and a journey with no approved inventory answers Not found, never healthy', async ({

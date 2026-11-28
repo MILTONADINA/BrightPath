@@ -104,7 +104,16 @@ const FLOORS = {
   controllerFiles: 400,
   routes: 1500,
   queryHandlers: 250,
-  apiQueryNames: 90,
+  // Published query keys the scan read FROM THE CODE, whichever way they are
+  // declared: an `@ApiQuery({ name })` decorator on the handler/controller, or
+  // a class-validator-whitelisted property of the query DTO the handler binds.
+  // This replaced `apiQueryNames: 90` (a decorator-only count, 94 at
+  // c29d40b099) after query DTO classes correctly replaced 20 decorator names
+  // that the DTO reader still reads and verifies; see
+  // docs/evidence/gate-53-floor-rekey-20261127.md. Counted once per (handler,
+  // key) pair. The decorator reader itself is proven by the --selftest
+  // fixture, not by a production count.
+  publishedKeysReadFromCode: 1880,
   openApiQueryParams: 700,
   matchedOperations: 280,
   candidateKeys: 700,
@@ -641,12 +650,24 @@ export function correlate(scan, openApi) {
   const findings = [];
   let candidateKeys = 0;
   const tally = { OK: 0, REJECTED: 0, UNVALIDATED: 0, KEYED: 0, UNBOUND: 0, NESTED: 0 };
+  // Which reader of the code declared each advertised (handler, key) pair. A
+  // key only openapi.json publishes, with neither a decorator nor a whitelisted
+  // DTO property behind it, was not read from the code and does not count.
+  const keySources = { decoratorOnly: 0, dtoPropertyOnly: 0, both: 0, total: 0 };
 
   for (const [handler, keys] of advertised) {
     for (const [name, origins] of keys) {
       candidateKeys += 1;
       const key = topLevelKey(name);
       const nested = key !== name;
+
+      const fromDecorator = origins.has('@ApiQuery');
+      const fromDtoProperty =
+        handler.hasWhole && !handler.unvalidated && handler.accepted.has(key);
+      if (fromDecorator && fromDtoProperty) keySources.both += 1;
+      else if (fromDecorator) keySources.decoratorOnly += 1;
+      else if (fromDtoProperty) keySources.dtoPropertyOnly += 1;
+      if (fromDecorator || fromDtoProperty) keySources.total += 1;
 
       if (!handler.hasWhole) {
         if (handler.keyedNames.length) {
@@ -702,6 +723,7 @@ export function correlate(scan, openApi) {
   return {
     findings,
     tally,
+    keySources,
     candidateKeys,
     comparedKeys,
     unmatchedOperations: [...unmatchedOperations],
@@ -785,6 +807,8 @@ function selftest() {
       { path: '/api/v1/clean/ok', verb: 'get', operationId: 'CleanController_ok', name: 'ghostFromSpec' },
       // operationId absent -> path+verb fallback must still resolve it
       { path: '/api/v1/clean/stale', verb: 'get', operationId: undefined, name: 'alsoGhost' },
+      // published only through the bound DTO's property (no decorator)
+      { path: '/api/v1/clean/stale', verb: 'get', operationId: 'CleanController_stale', name: 'status' },
     ],
   });
   const openApiRejects = viaOpenApi.findings
@@ -797,6 +821,22 @@ function selftest() {
     viaOpenApi.findings.some((f) => f.key === 'status'), false);
   check('openapi arm resolves every synthetic operation',
     viaOpenApi.unmatchedOperations, []);
+
+  // --- the decorator reader, proven on the fixture (not a production count)
+  // The production floor counts keys from both readers together, so this is
+  // the separate proof that the @ApiQuery reader itself still reads names.
+  check('decorator reader reads every @ApiQuery name in the fixture',
+    fixture.scan.handlers.flatMap((h) => h.apiQueryNames).sort(),
+    ['anything', 'currency', 'ghost', 'leak', 'limit', 'notDeclared',
+      'onlyApiProperty', 'status', 'status']);
+  // --- the floored total attributes each key to the reader that declared it
+  // decorator-only: stale.ghost, mixed.onlyApiProperty, loose.anything,
+  // declared.leak, keyed.notDeclared; both: ok.status/limit/currency and
+  // optional.status; DTO-property-only: stale.status (spec row, no
+  // decorator). ghostFromSpec and alsoGhost have neither and do not count.
+  check('published keys are counted by the reader that declared them',
+    viaOpenApi.keySources,
+    { decoratorOnly: 5, dtoPropertyOnly: 1, both: 4, total: 10 });
 
   // --- fail-closed on a semantics-changing pipe override -------------------
   check('a per-handler whitelist:false override is reported as uninspectable',
@@ -983,7 +1023,12 @@ function main() {
   if (scan.controllerFileCount < FLOORS.controllerFiles) vacuous.push(`controller files ${scan.controllerFileCount} < ${FLOORS.controllerFiles}`);
   if (scan.routeCount < FLOORS.routes) vacuous.push(`routes ${scan.routeCount} < ${FLOORS.routes}`);
   if (queryHandlerCount < FLOORS.queryHandlers) vacuous.push(`query handlers ${queryHandlerCount} < ${FLOORS.queryHandlers}`);
-  if (apiQueryNameCount < FLOORS.apiQueryNames) vacuous.push(`@ApiQuery names ${apiQueryNameCount} < ${FLOORS.apiQueryNames}`);
+  if (result.keySources.total < FLOORS.publishedKeysReadFromCode) {
+    vacuous.push(
+      `published query keys read from code (@ApiQuery or query-DTO property) ` +
+        `${result.keySources.total} < ${FLOORS.publishedKeysReadFromCode}`,
+    );
+  }
   if (openApi.rows.length < FLOORS.openApiQueryParams) vacuous.push(`openapi query params ${openApi.rows.length} < ${FLOORS.openApiQueryParams}`);
   if (result.matchedOperationCount < FLOORS.matchedOperations) vacuous.push(`matched operations ${result.matchedOperationCount} < ${FLOORS.matchedOperations}`);
   if (result.candidateKeys < FLOORS.candidateKeys) vacuous.push(`candidate keys ${result.candidateKeys} < ${FLOORS.candidateKeys}`);
@@ -1000,6 +1045,11 @@ function main() {
   console.log(
     `  ${wholeDtoHandlers.length} whole-object @Query() handlers over ${distinctDtoTypes} DTO types; ` +
       `${result.comparedKeys} keys compared against a class-validator whitelist`,
+  );
+  console.log(
+    `  ${result.keySources.total} published keys read from code ` +
+      `(decorator-only=${result.keySources.decoratorOnly} ` +
+      `dto-property-only=${result.keySources.dtoPropertyOnly} both=${result.keySources.both})`,
   );
   console.log(
     `  ok=${result.tally.OK} nested=${result.tally.NESTED} keyed=${result.tally.KEYED} ` +

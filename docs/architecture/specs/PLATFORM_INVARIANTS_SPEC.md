@@ -4682,10 +4682,23 @@ generation.
 
 **Enforced by:** `scripts/scan-query-contract-drift.mjs` (gate
 `[53]`) joins controller bindings, class-validator metadata and
-`backend/openapi.json` with non-vacuity floors and positive/negative self-tests;
-behavioral proofs in
-`backend/src/enrollments/enrollments-query-validation.spec.ts` and
-`backend/src/finance/list-filter-validation.spec.ts`
+`backend/openapi.json` with non-vacuity floors and positive/negative self-tests.
+The key-coverage floor counts the published query keys the scan read from the
+code, whichever way each is declared: an `@ApiQuery` name on the handler or
+controller, or a class-validator-whitelisted property of the bound query DTO,
+once per (handler, key) pair. It is `publishedKeysReadFromCode: 1880` (84
+decorator-only, 1794 DTO-property-only, 2 both). It replaced the decorator-only
+`apiQueryNames: 90` floor after query DTOs replaced 20 `@ApiQuery` names, each
+still read and verified from its DTO. The `@ApiQuery` reader itself is proven
+by a self-test fixture, not a production count. Behavioral proofs:
+`backend/src/enrollments/enrollments-query-validation.spec.ts`,
+`backend/src/finance/list-filter-validation.spec.ts` and
+`backend/src/grades/grades-detailed-query.integration.spec.ts`
+
+The floor re-key (old count 94 at c29d40b099, the 20 named moves, the new
+total and the reader mutations) is recorded in
+`docs/evidence/gate-53-floor-rekey-20261127.md`; that record is evidence, not
+an enforcement path.
 
 ### INV-CONTRACT-010 — A literal route MUST outrank a matching parameter route
 

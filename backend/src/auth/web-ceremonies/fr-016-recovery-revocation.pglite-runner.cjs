@@ -321,6 +321,22 @@ async function main() {
     assert.equal(await refused(bearerRequest(raced.payload)), true, 'its token is refused');
   });
 
+  await test('the session the recovered user opens survives a replay of the completed recovery', async () => {
+    await seedSessions();
+    const first = await recover();
+    assert.equal(first.outcome, 'COMPLETED');
+    await sleep(1100);
+    const fresh = await gotrue.signIn(NEW);
+    assert.equal(await bearerRequest(fresh.payload), 'ALLOWED');
+    const handle = await bffSession(NEW);
+    // The completion response was lost: the same intent replays.
+    await first.complete();
+    assert.equal(await bearerRequest(fresh.payload), 'ALLOWED', 'new bearer session survives');
+    assert.equal(await bearerRequest(await gotrue.refresh(fresh.refresh)), 'ALLOWED', 'its refresh survives');
+    await bff.load(handle);
+    assert.equal(setPasswordCalls, 1, 'the replay wrote nothing');
+  });
+
   await test('recovery clears every trusted device of the identity', async () => {
     await pg.query("INSERT INTO public.trusted_devices(user_id, device_fingerprint) VALUES ($1, 'fp-laptop')", [USER]);
     assert.equal(await trustedDevices(), 2);

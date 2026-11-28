@@ -162,9 +162,12 @@ export class RecoveryCeremony {
       intentId,
       now,
     );
-    // A replay of the completed intent re-runs the revocation: the first call
-    // may have consumed the link and then failed to revoke (FR-016).
-    if (claim.outcome === 'REPLAYED') return this.revokeSessions(claim.userId);
+    // A replay of the completed intent (a lost response) reconciles to the
+    // first outcome and ends nothing: the link is consumed only after both
+    // fences committed, so every pre-recovery session already ended, and a
+    // fence now would end the session the user opened after recovering
+    // (FR-016; feature 05: "the winner gets one coherent session rotation").
+    if (claim.outcome === 'REPLAYED') return;
     if (claim.outcome === 'INVALID') {
       this.deps.signals.emit({
         signal: CEREMONY_SIGNALS.CLAIM_REJECTED,
@@ -206,6 +209,9 @@ export class RecoveryCeremony {
         this.now(),
       );
       if (again.outcome !== 'REPLAYED') throw ceremonyLinkInvalid();
+      // The winning call of this intent ends the provider sessions; this one
+      // must not end a session opened after that completion.
+      return;
     }
     await this.revokeProviderSessions(ceremony, claim.userId, claim.linkId);
   }

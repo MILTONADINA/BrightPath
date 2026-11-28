@@ -59,6 +59,12 @@ describe('FR-016 password recovery ends every other session (PGlite)', () => {
     ),
   );
   it(
+    'FR-016 the session the recovered user opens survives a replay of the completed recovery',
+    proves(
+      'the session the recovered user opens survives a replay of the completed recovery',
+    ),
+  );
+  it(
     'FR-016 recovery clears every trusted device of the identity',
     proves('recovery clears every trusted device of the identity'),
   );

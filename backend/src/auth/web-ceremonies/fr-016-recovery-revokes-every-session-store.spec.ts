@@ -128,11 +128,17 @@ describe('FR-016 password recovery revokes every session store', () => {
     await expect(complete(h)).rejects.toMatchObject({ status: 503 });
   });
 
-  it('FR-016 a replay of the completed intent re-runs the bearer cutoff (lost response reconciles once)', async () => {
+  it('FR-016 a replay of the completed intent reconciles once and never ends the session opened after recovery', async () => {
     const h = harness();
     h.links.claim.mockResolvedValueOnce({ outcome: 'REPLAYED', userId: USER });
     await expect(complete(h)).resolves.toBeUndefined();
-    expect(h.revokeBearerSessions).toHaveBeenCalledWith(USER);
+    // The link is consumed only after both fences committed, so a replay has
+    // nothing left to fence; a fence now would end the recovered user's new
+    // session (the original version of this case asserted the opposite).
+    expect(h.revokeBearerSessions).not.toHaveBeenCalled();
+    expect(h.sessions.revokeAll).not.toHaveBeenCalled();
+    expect(h.revokeProviderSessions).not.toHaveBeenCalled();
+    expect(h.ceremony['deps'].provider.setPassword).not.toHaveBeenCalled();
   });
 
   it('FR-016 an invalid link revokes nothing', async () => {

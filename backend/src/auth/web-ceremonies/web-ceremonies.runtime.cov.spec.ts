@@ -507,6 +507,8 @@ describe('RecoveryCeremony remaining branches', () => {
       ),
     ).resolves.toBeUndefined();
     expect(deps.sessions.revokeAll).toHaveBeenCalledWith(USER);
+    // The winning call of the same intent ends the provider sessions.
+    expect(deps.revokeProviderSessions).not.toHaveBeenCalled();
   });
 });
 

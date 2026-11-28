@@ -2080,7 +2080,17 @@ hr; echo "[60] Migrations rebuild the schema from empty and match Prisma (INV-DA
 # First the Docker-free specs: the drift diff (every mutation kind incl. @ignore) and
 # the replay script's fail-closed paths (dead daemon, failed stop, empty/partial log).
 # scripts/pglite-whole-chain-replay.test.mjs proves the PGlite-tier replay's corpus floor (gate [35]).
-node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs scripts/check-migration-replay.test.mjs scripts/migration-replay-known-lists.test.mjs scripts/pglite-whole-chain-replay.test.mjs
+# Each spec runs under its own test-count floor: `node --test` silently skips a path
+# that no longer exists, so a deleted spec must fail here rather than shrink the total.
+node_test_floor 'Prisma schema drift diff' scripts/prisma-schema-drift.test.mjs 41
+[ $? -ne 0 ] && fail=1
+node_test_floor 'Prisma schema drift attributes' scripts/prisma-schema-drift-attrs.test.mjs 62
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration replay fail-closed paths' scripts/check-migration-replay.test.mjs 15
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration replay known lists' scripts/migration-replay-known-lists.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'PGlite whole-chain replay corpus floor' scripts/pglite-whole-chain-replay.test.mjs 5
 [ $? -ne 0 ] && fail=1
 # Then the real replay. Needs a running Docker daemon + backend deps. A dead daemon
 # exits 2 and FAILS the gate: an empty replay log must never read as green. Leaves
@@ -2198,7 +2208,7 @@ for selfhost_f in $selfhost_files; do
 done
 node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/crontab-example.test.mjs 3
 [ $? -ne 0 ] && fail=1
-node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 5
+node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 7
 [ $? -ne 0 ] && fail=1
 node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost/tests/staging-release-root.test.mjs 3
 [ $? -ne 0 ] && fail=1

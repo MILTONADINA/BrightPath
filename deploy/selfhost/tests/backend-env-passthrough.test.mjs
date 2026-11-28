@@ -5,8 +5,8 @@
 // batch journey could not validate a single row.
 //   node --test deploy/selfhost/tests/backend-env-passthrough.test.mjs
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, matchesGlob, relative, sep } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, matchesGlob, relative, resolve, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -34,14 +34,47 @@ function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return walk(path);
-    if (!path.endsWith('.ts')) return [];
-    return excludedFromBuild(relative(BACKEND, path).split(sep).join('/')) ? [] : [path];
+    return path.endsWith('.ts') ? [path] : [];
   });
+}
+
+const backendRelative = (path) => relative(BACKEND, path).split(sep).join('/');
+
+/** The .ts file a relative import specifier resolves to, or null. */
+function resolveImport(fromFile, specifier) {
+  const base = resolve(dirname(fromFile), specifier);
+  for (const candidate of [`${base}.ts`, join(base, 'index.ts'), base]) {
+    if (candidate.endsWith('.ts') && existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+  }
+  return null;
+}
+
+/**
+ * Every backend/src file the production build ships. `exclude` only removes a file from
+ * tsc's root set: a built file that imports an excluded one (a `*.fixture.ts` constant
+ * read by a service) still compiles it into the image, so it is followed here too.
+ */
+export function shippedSources(root = BACKEND_SRC) {
+  const all = walk(root);
+  const shipped = new Set(all.filter((p) => !excludedFromBuild(backendRelative(p))));
+  const queue = [...shipped];
+  while (queue.length > 0) {
+    const file = queue.pop();
+    const source = readFileSync(file, 'utf8');
+    for (const m of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)['"](\.{1,2}\/[^'"]*)['"]/gm)) {
+      const target = resolveImport(file, m[1]);
+      if (target && !shipped.has(target)) {
+        shipped.add(target);
+        queue.push(target);
+      }
+    }
+  }
+  return [...shipped];
 }
 
 function declaredBackendEnv() {
   const names = new Set();
-  for (const file of walk(BACKEND_SRC)) {
+  for (const file of shippedSources()) {
     for (const m of readFileSync(file, 'utf8').matchAll(/export const \w+_ENV = '([A-Z][A-Z0-9_]+)'/g)) {
       names.add(m[1]);
     }
@@ -100,6 +133,26 @@ test('only files the production build excludes leave the scan; a built source fi
   ]) {
     assert.equal(excludedFromBuild(p), false, `${p} is built, so its settings must be scanned`);
   }
+});
+
+test('a build-excluded file that a built file imports ships, so its settings are scanned', () => {
+  // full-platform-coverage.service.ts imports full-platform-coverage-register.fixture.ts:
+  // `**/*fixture.ts` is excluded from tsc's roots, yet the import compiles it into the image.
+  const fixture = 'src/common/full-platform-coverage-register.fixture.ts';
+  assert.equal(excludedFromBuild(fixture), true, `${fixture} is no longer build-excluded`);
+  const shipped = new Set(shippedSources().map(backendRelative));
+  assert.ok(shipped.has(fixture), `${fixture} is imported by a built file but left the scan`);
+  for (const testOnly of [
+    'src/common/guarded-history-postgres.spec-helper.ts',
+    'src/events/event-feed-two-instance.fixture.ts',
+  ]) {
+    assert.equal(shipped.has(testOnly), false, `${testOnly} is imported only by specs, yet the scan reads it`);
+  }
+  assert.equal(
+    [...shipped].some((p) => /\.spec\.ts$/.test(p)),
+    false,
+    'a spec file reached the shipped set through an import',
+  );
 });
 
 test('every declared backend setting reaches the self-hosted backend container', () => {

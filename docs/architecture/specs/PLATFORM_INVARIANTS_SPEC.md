@@ -14887,7 +14887,7 @@ ci-local-gates receipt blocks Tier A.
 
 ### INV-VERIFY-095 — Every setting the backend declares MUST reach the self-hosted backend container
 
-**Applies to:** every `export const <NAME>_ENV = '<VAR>'` declaration under `backend/src` (excluding specs), the `backend` service's `environment:` mapping in `deploy/selfhost/docker-compose.yml`, and `deploy/selfhost/.env.example`.
+**Applies to:** every `export const <NAME>_ENV = '<VAR>'` declaration in a `backend/src` file the production build ships — a file `backend/tsconfig.build.json` does not exclude, plus every excluded file (a `*.fixture.ts`, a spec helper) that a shipped file imports, because tsc's `exclude` only removes roots and an imported file still compiles into the image — the `backend` service's `environment:` mapping in `deploy/selfhost/docker-compose.yml`, and `deploy/selfhost/.env.example`.
 
 **Normative:** Each declared setting MUST be passed to the self-hosted backend container by the compose `environment:` mapping and MUST be documented in `.env.example`, unless it is listed, with a reason, as not a deployment setting. Each listed exception MUST still be declared by the backend. Each pass-through MUST use the value-less form (`NAME:`), so a setting absent from the deployment's environment stays unset in the container and is never handed an empty string.
 
@@ -14895,7 +14895,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** Measured on local staging 2026-11-19 (dev 81d94b430e): the compose file passed neither `BP_API_REPLAY_WINDOW_MS` nor `BP_API_REPLAY_RETENTION_MS`, so every idempotent write failed closed with 503 `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`, and the roster batch journey could not validate one row. The same sweep found eight more declared settings with no pass-through, including the transcript TTLs, which refuse every transcript with 422 when unset. A fail-closed setting that a deployment cannot set is an outage, not a safeguard. The first fix passed them as `${NAME:-}`; staging then restart-looped because the boot schema refuses an empty `PURPOSE_KEY_LEGACY_DIGEST_UNTIL`, so an absent setting must stay absent.
 
-**Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails).
+**Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails). The shipped set equals the file list of `tsc -p backend/tsconfig.build.json --listFilesOnly` under `backend/src` (7,523 files on 2026-11-28); a setting planted in `full-platform-coverage-register.fixture.ts`, an excluded file a service imports, fails the pass-through test, and the same constant in a spec-only helper does not.
 
 ### INV-VERIFY-097 — A backend jest test MUST NOT read a path outside `backend/`
 

@@ -21,6 +21,49 @@ export const FIXTURE_CRITERIA = Array.from(
   (_, i) => `BP_GLOBAL_AC_${String(i + 1).padStart(3, '0')}`,
 );
 
+/** The D3/D4 write paths the fixture task catalogue declares (FR-005). */
+export const FIXTURE_D3_PATH = 'backend/src/departments/departments.service.ts';
+export const FIXTURE_D4_PATH =
+  'backend/src/departments/departments.controller.ts';
+/** Declared only by the D2 task: not part of the row's D3/D4 change. */
+export const FIXTURE_D2_PATH =
+  'backend/src/common/graph-department-acceptance-policy-helper.ts';
+
+/**
+ * A graph task catalogue in the shape of PRODUCT_DEVELOPMENT_TASKS.json: D2,
+ * D3 and D4 tasks for the fixture requirement, indices into `tables`.
+ */
+export function fixtureTasksJson(): string {
+  return JSON.stringify({
+    schema_version: 1,
+    kind: 'fixture',
+    tasks: [
+      {
+        id: 'D2-FIXTURE',
+        package: 'D2',
+        requirement_ids: [0],
+        write_paths: [2],
+      },
+      {
+        id: 'D3-FIXTURE',
+        package: 'D3',
+        requirement_ids: [0],
+        write_paths: [0],
+      },
+      {
+        id: 'D4-FIXTURE',
+        package: 'D4',
+        requirement_ids: [0],
+        write_paths: [1, 0],
+      },
+    ],
+    tables: {
+      paths: [FIXTURE_D3_PATH, FIXTURE_D4_PATH, FIXTURE_D2_PATH],
+      requirements: [FIXTURE_REQUIREMENT],
+    },
+  });
+}
+
 export function fixtureRow(
   overrides: Partial<DepartmentAtomicRow> = {},
 ): DepartmentAtomicRow {

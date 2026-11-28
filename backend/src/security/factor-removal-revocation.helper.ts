@@ -1,7 +1,9 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import { clearTrustedDevicesInTransaction } from '../auth/credential-change-fence.helper';
+import { endAllProviderSessions } from '../auth/provider-session-revocation.helper';
 import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
 import { disableMfaEnrollments } from './security-mfa-applied-schema-write.helper';
 
@@ -159,5 +161,39 @@ export async function endAssuranceAfterPasswordChange(
   if (!userId) throw new ForbiddenException('User context required');
   await prisma.$transaction(async (tx: Tx) => {
     await endIdentityAssuranceInTransaction(tx, await principalOf(tx, userId));
+  });
+}
+
+const fenceLogger = new Logger('CredentialChangeFence');
+
+/**
+ * FR-016 password change, fenced like recovery (RecoveryCeremony.complete):
+ * the identity's elevations, sessions (bearer cutoff, device rows, BFF) and
+ * trusted devices end in one transaction BEFORE the provider credential is
+ * written, so a fence failure throws with the old password in place. The
+ * fence runs again after the write (a session opened with the old password
+ * meanwhile ends too), then every provider session of the identity ends. A
+ * provider revoke failure is logged by class only: the cutoff on the
+ * session's authentication time keeps refusing every older session.
+ */
+export async function changePasswordBehindFence(
+  prisma: PrismaService,
+  userId: string,
+  write: () => Promise<void>,
+): Promise<void> {
+  if (!userId) throw new ForbiddenException('User context required');
+  const fence = () =>
+    prisma.$transaction(async (tx: Tx) => {
+      await endIdentityAssuranceInTransaction(
+        tx,
+        await principalOf(tx, userId),
+      );
+      await clearTrustedDevicesInTransaction(tx, userId);
+    });
+  await fence();
+  await write();
+  await fence();
+  await endAllProviderSessions(prisma, userId).catch(() => {
+    fenceLogger.warn('provider sessions not ended; the session cutoff holds');
   });
 }

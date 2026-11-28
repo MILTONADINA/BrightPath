@@ -4,11 +4,14 @@ jest.mock('./users-password-change.helper', () => ({
   updateForcedPassword: jest.fn(async () => undefined),
 }));
 jest.mock('../security/factor-removal-revocation.helper', () => ({
-  endAssuranceAfterPasswordChange: jest.fn(async () => undefined),
+  changePasswordBehindFence: jest.fn(
+    async (_prisma: unknown, _userId: string, write: () => Promise<void>) =>
+      write(),
+  ),
 }));
 
 import { updateForcedPassword } from './users-password-change.helper';
-import { endAssuranceAfterPasswordChange } from '../security/factor-removal-revocation.helper';
+import { changePasswordBehindFence } from '../security/factor-removal-revocation.helper';
 
 describe('UsersService password flags', () => {
   const prisma = {
@@ -43,9 +46,12 @@ describe('UsersService password flags', () => {
       'user-1',
       'new-secret',
     );
-    expect(endAssuranceAfterPasswordChange).toHaveBeenCalledWith(
+    // F42 FR-016: the provider write runs inside the fenced helper (sessions
+    // end before and after it), not before a revocation that can fail.
+    expect(changePasswordBehindFence).toHaveBeenCalledWith(
       prisma,
       'user-1',
+      expect.any(Function),
     );
 
     await service.clearMustChangePassword('user-1');

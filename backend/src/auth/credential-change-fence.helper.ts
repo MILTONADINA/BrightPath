@@ -29,7 +29,15 @@ export async function fenceCredentialChange(
     const ended = await revokeAllUserSessions(tx, userId, {
       transactionClient: true,
     });
-    await tx.trusted_devices.deleteMany({ where: { user_id: userId } });
+    await clearTrustedDevicesInTransaction(tx, userId);
     return ended;
   });
+}
+
+/** The trusted-device half of the fence, for callers that own the transaction. */
+export async function clearTrustedDevicesInTransaction(
+  tx: Pick<Prisma.TransactionClient, 'trusted_devices'>,
+  userId: string,
+): Promise<void> {
+  await tx.trusted_devices.deleteMany({ where: { user_id: userId } });
 }

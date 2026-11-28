@@ -264,3 +264,23 @@ What this does not show: the other list A files of run 5 were not run again on t
 include the changed session files beyond ordinary sign-in, which the four runs above exercise); the new behaviour
 itself (a revocation arriving while a sign-in fails) is proved by unit tests and six mutations
 (`~/Projects/BrightPath-runtime/evidence/batch16/session-fix-mutations-6442d13362.txt`), not by a staging journey.
+
+### Run 5c: again after the second verifier's correction (2026-11-27, 22:43 to 23:30 CST)
+
+The second independent verifier found one regression in the change above (the sign-in count was bumped after
+listeners heard of the new session); it was corrected in `c5785442c1`. The host machine crashed at 22:36 CST and
+was restarted; both staging stacks came back healthy. The journeys were then run again on the corrected code.
+
+| Run | Portal build | Spec file | Result |
+| --- | --- | --- | --- |
+| run-224338 | `c5785442c1` | `e2e/list-a-recovery-acceptance` | 2 passed, 1 skipped |
+| run-224920 | `c5785442c1` | `e2e/list-a-recovery-acceptance` | 2 passed, 1 skipped |
+| run-225450 | `c5785442c1` | `e2e/list-a-recovery-acceptance` | 2 passed, 1 skipped |
+| run-230021 | `c5785442c1` | `e2e/list-a-session` | 2 passed, **1 failed** (`BP-SESSION-REFRESH-001`: the test's 30 s limit ran out with the page still on the sign-in screen; no refresh was awaited yet) |
+| run-230139 | `c5785442c1` | `e2e/list-a-session` | 3 passed (12.2 s) |
+| run-232946 | `36edf822d4` | `e2e/list-a-session` | 3 passed (12.3 s) |
+
+The one failure is recorded, not explained away: it happened while a portal test bar, a Flutter test bar and five
+worker jobs were running (host load average about 75); the same file passed 78 seconds later and again on the final
+batch head. It is consistent with the sign-in not completing inside the test's 30 s limit under load, but that was not
+proven. `36edf822d4` is `c5785442c1` plus the merge of dev and the corpus reseal (no portal source change).

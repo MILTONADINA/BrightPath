@@ -1,0 +1,40 @@
+/**
+ * Follow-ups of the FR-016 recovery revocation verification on a real
+ * PostgreSQL engine; see fr-016-recovery-followups.pglite-runner.cjs for the
+ * fixture and docs/evidence/recovery-revocation-20261128.md ("Follow-ups")
+ * for the record.
+ */
+import { execFileSync } from 'child_process';
+import { join } from 'path';
+
+const BACKEND = join(__dirname, '../../..');
+const RUNNER = join(__dirname, 'fr-016-recovery-followups.pglite-runner.cjs');
+
+let results: Record<string, string> = {};
+
+beforeAll(() => {
+  results = JSON.parse(
+    execFileSync(process.execPath, [RUNNER], {
+      cwd: BACKEND,
+      timeout: 280_000,
+      maxBuffer: 1 << 20,
+    }).toString(),
+  ) as Record<string, string>;
+}, 300_000);
+
+const proves = (name: string) => () => expect(results[name]).toBe('pass');
+
+const CASES = [
+  'R1 provider ahead by 3 s: a session stamped exactly at the cutoff is refused',
+  'R1 provider ahead by 3 s: a session stamped one second after the cutoff is admitted',
+  'R1 provider behind by 3 s: a session stamped exactly at the cutoff is refused',
+  'R1 provider behind by 3 s: a session stamped one second after the cutoff is admitted',
+  'R1 a session refused inside the tolerance signs in again and is admitted',
+];
+
+describe('FR-016 recovery revocation follow-ups (PGlite)', () => {
+  it('runs every case', () => {
+    expect(Object.keys(results).sort()).toEqual([...CASES].sort());
+  });
+  for (const name of CASES) it(`FR-016 ${name}`, proves(name));
+});

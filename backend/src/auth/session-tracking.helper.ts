@@ -7,6 +7,7 @@ import {
   recordNativeSessionEnds,
   type NativeSessionEndActor,
 } from './native-custody-session-end.helper';
+import { PROVIDER_TOKEN_CLOCK_TOLERANCE_SECONDS } from './supabase-token-verification.helper';
 
 export const ALL_SESSIONS_REVOKED_TOKEN = '__brightpath_revoke_all__';
 
@@ -90,6 +91,25 @@ export function sessionAuthenticatedAtSeconds(payload: {
     }
   }
   return instants.length > 0 ? Math.min(...instants) : undefined;
+}
+
+/**
+ * Feature 42 FR-015/FR-016 (R1, clock skew): a session authenticated at
+ * `authenticatedAtMs` (provider clock) is cut off by a cutoff written at
+ * `cutoffMs` (backend clock) when it signed in at or before the cutoff plus
+ * the provider clock tolerance. The tolerance is the one the backend applies
+ * when it verifies provider tokens (PROVIDER_TOKEN_CLOCK_TOLERANCE_SECONDS),
+ * never a second number. Within the tolerance the decision is fail-closed: a
+ * session that signed in just AFTER the cutoff but inside the tolerance is
+ * refused once and its user signs in again.
+ */
+export function sessionAuthenticatedAtOrBeforeCutoff(
+  authenticatedAtMs: number,
+  cutoffMs: number,
+  toleranceSeconds: number = PROVIDER_TOKEN_CLOCK_TOLERANCE_SECONDS,
+): boolean {
+  if (!Number.isFinite(toleranceSeconds) || toleranceSeconds < 0) return true;
+  return authenticatedAtMs <= cutoffMs + toleranceSeconds * 1000;
 }
 
 /** `exp` is seconds since epoch; user_sessions.expires_at is NOT NULL. */
@@ -212,7 +232,10 @@ export async function isSessionRevoked(
       return false;
     }
     // A token without iat cannot prove it was minted after logout-all.
-    return issuedAtMs === null || issuedAtMs <= row.ended_at.getTime();
+    return (
+      issuedAtMs === null ||
+      sessionAuthenticatedAtOrBeforeCutoff(issuedAtMs, row.ended_at.getTime())
+    );
   });
 }
 

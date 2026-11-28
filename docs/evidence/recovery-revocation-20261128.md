@@ -196,3 +196,45 @@ Assertions changed because they pinned the old, wrong behaviour:
   `endAssuranceAfterPasswordChange`, the identity-wide fence has ended the
   caller's session too, and this change keeps that. FR-016 has no exception
   for the caller.
+
+## Follow-ups (CTO decisions on the verification's open items)
+
+Inputs: `docs/evidence/recovery-revocation-verification-20261128.md`
+(ACCEPT_WITH_CHANGES). Behaviour proof on the real engine:
+`backend/src/auth/web-ceremonies/fr-016-recovery-followups.pglite-runner.cjs`,
+driven by `fr-016-recovery-followups.pglite.spec.ts`.
+
+### R1: the cutoff tolerates the provider clock exactly as the verifier does
+
+- Spec: `features/feature-42-web-native-credentials.md:109` (FR-015):
+  "Revocation and expiry MUST apply exactly at the configured idle, absolute
+  and access boundary and skew".
+- Configured leeway: none. `verifySupabaseToken` passed no `clockTolerance`
+  to `jsonwebtoken.verify` (HEAD had no occurrence of it), and jsonwebtoken
+  reads an absent tolerance as zero (`verify.js:189`:
+  `if (clockTimestamp >= payload.exp + (options.clockTolerance || 0))`). The
+  BFF intake refuses any `iat` in the future. So the tolerance is zero.
+- Change: `PROVIDER_TOKEN_CLOCK_TOLERANCE_SECONDS = 0`
+  (`backend/src/auth/supabase-token-verification.helper.ts`) is now passed to
+  the verifier explicitly, used by the BFF `iat` check, and is the default of
+  `sessionAuthenticatedAtOrBeforeCutoff` (`session-tracking.helper.ts`), which
+  `isSessionRevoked` uses: a session is refused when it signed in at or before
+  `cutoff + tolerance`. The two cannot drift apart without a test failing.
+- With zero tolerance no admission outcome changes. R1 stays as the verifier
+  recorded it: with the provider clock ahead, an old-password session that
+  signs in inside the skew just before the fence keeps its access token until
+  it expires; its refresh is dead because its provider session is deleted.
+- Fail-closed direction, for any non-zero tolerance configured later: a
+  session that signs in after the recovery but inside the tolerance is
+  refused once, and the user signs in again.
+- Tests: `fr-016-cutoff-clock-tolerance.spec.ts` (boundary with tolerances 0,
+  1, 3 and 30 s in both clock directions, an unusable tolerance fails closed,
+  the verifier applies the same tolerance); PGlite cases "R1 provider ahead /
+  behind by 3 s: a session stamped exactly at the cutoff is refused" and
+  "... one second after the cutoff is admitted".
+- Mutation proofs (restored by copy, `cmp` identical):
+  - `<=` made `<`: 7 tests fail, among them the PGlite case "R1 provider ahead
+    by 3 s: a session stamped exactly at the cutoff is refused".
+  - The tolerance term dropped: the three non-zero tolerance cases fail.
+  - The verifier given a 30 s leeway alone: "an access token expired one
+    second beyond the tolerance is refused" fails.

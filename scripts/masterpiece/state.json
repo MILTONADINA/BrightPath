@@ -3989,8 +3989,8 @@
       "artifact": "backend/src/academic/research-projects.service.ts:185 [47e674db8] Hard delete of a research register entry writes no audit record. No spec clause names this; mapped via the rubric's unaudited-official-record wording. | pre-fix reproducing evidence: backend/src/academic/academic-convergence-records.repro.spec.ts 'removing a research project writes an audit record': Received number of calls: 0 | fixed by merged PR #481",
       "regression_test": {
         "path": "backend/src/academic/research-projects-record-integrity.spec.ts",
-        "body_sha256": "17177b1237676f5d4d80a9cf0c80bfc212f5758f91f96f075d74eb7f7235e96d",
-        "revert_proof": "PR #481 body revert->fail->restore->pass evidence (**Reviewer change (b21e4b70d).** The worker ran the research delete and its audit as separate calls, so a failed audit left the row deleted. Both now run in one transaction.; Letter from unrounded score | 1 failed; Null counted as 0 | 2 failed; Audit removed / audit outside tx | 3 / 5 failed; By-id 200 null | 1 failed). Pinned spec: academic/research-projects-record-integrity.spec.ts."
+        "body_sha256": "a61c61f5a058a48ca10f5fe3cabb54ea808223b4903ca4362b710d109f3f5c84",
+        "revert_proof": "PR #481 body revert->fail->restore->pass evidence (**Reviewer change (b21e4b70d).** The worker ran the research delete and its audit as separate calls, so a failed audit left the row deleted. Both now run in one transaction.; Letter from unrounded score | 1 failed; Null counted as 0 | 2 failed; Audit removed / audit outside tx | 3 / 5 failed; By-id 200 null | 1 failed). Pinned spec: academic/research-projects-record-integrity.spec.ts. | revert->fail->restore->pass replayed 2026-11-27 on dev 683166d734 (REPLAYED_AFTER_SPEC_STRENGTHENED after 8cbf67330f, PR #811; docs/evidence/gate66/proofs-replay-research.json): mutation backend/src/academic/research-project-delete.helper.ts; reverted: Tests:       3 failed, 6 passed, 9 total; restored 3x in fresh processes: Tests:       9 passed, 9 total."
       },
       "owner_decision_id": null
     },
@@ -4153,8 +4153,8 @@
       "artifact": "backend/src/academic/research-project-read-shape.helper.ts:8 [47e674db8] The embedded student_program_enrollments relation has no tenant predicate, so FK drift returns another tenant's student name (INV-TENANCY-004). | pre-fix reproducing evidence: backend/src/academic/academic-convergence-records.repro.spec.ts 'does not return another tenant enrollment embedded through the FK': Expected substring: not \"Outsider Name\" | fixed by merged PR #481",
       "regression_test": {
         "path": "backend/src/academic/research-projects-record-integrity.spec.ts",
-        "body_sha256": "17177b1237676f5d4d80a9cf0c80bfc212f5758f91f96f075d74eb7f7235e96d",
-        "revert_proof": "PR #481 body revert->fail->restore->pass evidence (**Reviewer change (b21e4b70d).** The worker ran the research delete and its audit as separate calls, so a failed audit left the row deleted. Both now run in one transaction.; Letter from unrounded score | 1 failed; Null counted as 0 | 2 failed; Audit removed / audit outside tx | 3 / 5 failed; By-id 200 null | 1 failed). Pinned spec: academic/research-projects-record-integrity.spec.ts."
+        "body_sha256": "a61c61f5a058a48ca10f5fe3cabb54ea808223b4903ca4362b710d109f3f5c84",
+        "revert_proof": "PR #481 body revert->fail->restore->pass evidence (**Reviewer change (b21e4b70d).** The worker ran the research delete and its audit as separate calls, so a failed audit left the row deleted. Both now run in one transaction.; Letter from unrounded score | 1 failed; Null counted as 0 | 2 failed; Audit removed / audit outside tx | 3 / 5 failed; By-id 200 null | 1 failed). Pinned spec: academic/research-projects-record-integrity.spec.ts. | revert->fail->restore->pass replayed 2026-11-27 on dev 683166d734 (REPLAYED_AFTER_SPEC_STRENGTHENED after 8cbf67330f, PR #811; docs/evidence/gate66/proofs-replay-research.json): mutation backend/src/academic/research-project-read-shape.helper.ts; reverted: Tests:       1 failed, 8 passed, 9 total; restored 3x in fresh processes: Tests:       9 passed, 9 total."
       },
       "owner_decision_id": null
     },

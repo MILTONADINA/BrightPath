@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { sanitizeStoredRichContent } from '../../common/rich-content-allowlist.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
@@ -72,10 +73,11 @@ export async function publishVersionedAnnouncement(
   prisma: PrismaService,
   input: PublishInput,
 ): Promise<VersionWriteResult> {
+  const content = sanitizeStoredRichContent(input.content);
   const digest = announcementContentDigest({
     kind: 'PUBLISH',
     title: input.title,
-    content: input.content,
+    content,
     audience_ref: input.audience.audienceRef,
     class_id: input.audience.classId,
     effective_at: input.effectiveAt,
@@ -102,7 +104,7 @@ export async function publishVersionedAnnouncement(
               tenant_id: input.tenantId,
               organization_id: input.audience.organizationId,
               title: input.title,
-              content: input.content,
+              content,
               author_id: input.authorId,
               target_audience: input.audience.audienceRef,
               target_class_id: input.audience.classId,
@@ -122,7 +124,7 @@ export async function publishVersionedAnnouncement(
               version_no: 1,
               kind: 'PUBLISH',
               title: input.title,
-              content: input.content,
+              content,
               content_digest: digest,
               audience_ref: input.audience.audienceRef,
               target_class_id: input.audience.classId,
@@ -197,8 +199,8 @@ export async function appendAnnouncementVersion(
         ? (input.title ?? latest.title)
         : latest.title,
     content:
-      input.kind === 'CORRECTION'
-        ? (input.content ?? latest.content)
+      input.kind === 'CORRECTION' && input.content !== undefined
+        ? sanitizeStoredRichContent(input.content)
         : latest.content,
   };
   const digest = announcementContentDigest({

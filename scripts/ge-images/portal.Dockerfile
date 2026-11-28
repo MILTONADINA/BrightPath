@@ -55,4 +55,11 @@ bash scripts/portal-typecheck-ratchet.sh
 SH
 RUN chmod 0755 /usr/local/bin/brightpath-portal-check
 WORKDIR /workspace
+# INV-SEC-087: the check runs as a numeric unprivileged user, never root. Everything it
+# reads under /opt is a+rX above; it writes only the node_modules copies it stages in the
+# GE /workspace view (owner u+rwX), so that view must be writable by this uid or by the
+# --user a GE launch passes (which overrides this). The uid has no passwd entry, so HOME
+# points at /tmp for tool state.
+ENV HOME=/tmp
+USER 10001:10001
 ENTRYPOINT []

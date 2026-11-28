@@ -154,9 +154,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/jss',
       '/secondary',
       '/resources/shared',
-      '/tertiary/graduation',
-      '/tertiary/offerings/publish',
-      '/tertiary/catalogue',
+      // Feature 41 FR-010: no tertiary/TVET screen for a generic role label.
       // List A BP-ACADEMIC-CALENDAR-001, BP-ACADEMIC-COHORT-001 and
       // BP-ACADEMIC-ASSIGNMENT-001 are held by the school administrator
       // (first-school-role.catalogue.ts); exact roots only. Level structures and
@@ -276,7 +274,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/jss',
       '/secondary',
       '/resources/shared',
-      '/tertiary/graduation',
+      // Feature 41 FR-010: no tertiary/TVET screen for a generic role label.
     ],
     features: ['manage_students', 'manage_staff', 'manage_structure', 'manage_settings', 'manage_users_roles', 'manage_integrations', 'bulk_import_export', 'manage_finance'],
     actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export', 'create_invoice', 'record_payment'],

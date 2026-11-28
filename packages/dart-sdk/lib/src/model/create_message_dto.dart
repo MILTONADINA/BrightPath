@@ -13,9 +13,10 @@ part 'create_message_dto.g.dart';
 ///
 /// Properties:
 /// * [conversationId] - Conversation this message belongs to
-/// * [content] - Message content (text body). May be an empty string only when an attachmentUrl is present (e.g. image-only messages); otherwise required.
+/// * [content] - Message content (text body). May be an empty string only when an attachmentFileId is present (e.g. image-only messages); otherwise required.
 /// * [contentType] - Content type of the message
-/// * [attachmentUrl] - URL of an attached file (stored in Supabase Storage)
+/// * [attachmentUrl] - Deprecated and refused (feature-09 FR-025): a URL is never attachment identity. Any value is rejected with VALIDATION.FIELD_INVALID; send attachmentFileId instead.
+/// * [attachmentFileId] - Id of a USABLE chat attachment the sender uploaded through the file lifecycle in the same tenant and school (BP-FILE-ATTACH-001). It is linked to this message only; a file linked elsewhere is refused.
 /// * [clientMessageId] - Client-generated unique ID for idempotent message creation. If a message with this ID already exists, the existing message is returned.
 /// * [replyToId] - ID of the message being replied to
 @BuiltValue()
@@ -25,7 +26,7 @@ abstract class CreateMessageDto
   @BuiltValueField(wireName: r'conversationId')
   String get conversationId;
 
-  /// Message content (text body). May be an empty string only when an attachmentUrl is present (e.g. image-only messages); otherwise required.
+  /// Message content (text body). May be an empty string only when an attachmentFileId is present (e.g. image-only messages); otherwise required.
   @BuiltValueField(wireName: r'content')
   String get content;
 
@@ -34,9 +35,14 @@ abstract class CreateMessageDto
   CreateMessageDtoContentTypeEnum? get contentType;
   // enum contentTypeEnum {  text,  image,  file,  system,  };
 
-  /// URL of an attached file (stored in Supabase Storage)
+  /// Deprecated and refused (feature-09 FR-025): a URL is never attachment identity. Any value is rejected with VALIDATION.FIELD_INVALID; send attachmentFileId instead.
+  @Deprecated('attachmentUrl has been deprecated')
   @BuiltValueField(wireName: r'attachmentUrl')
   String? get attachmentUrl;
+
+  /// Id of a USABLE chat attachment the sender uploaded through the file lifecycle in the same tenant and school (BP-FILE-ATTACH-001). It is linked to this message only; a file linked elsewhere is refused.
+  @BuiltValueField(wireName: r'attachmentFileId')
+  String? get attachmentFileId;
 
   /// Client-generated unique ID for idempotent message creation. If a message with this ID already exists, the existing message is returned.
   @BuiltValueField(wireName: r'clientMessageId')
@@ -94,6 +100,13 @@ class _$CreateMessageDtoSerializer
       yield r'attachmentUrl';
       yield serializers.serialize(
         object.attachmentUrl,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.attachmentFileId != null) {
+      yield r'attachmentFileId';
+      yield serializers.serialize(
+        object.attachmentFileId,
         specifiedType: const FullType(String),
       );
     }
@@ -163,6 +176,13 @@ class _$CreateMessageDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.attachmentUrl = valueDes;
+          break;
+        case r'attachmentFileId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.attachmentFileId = valueDes;
           break;
         case r'clientMessageId':
           final valueDes = serializers.deserialize(

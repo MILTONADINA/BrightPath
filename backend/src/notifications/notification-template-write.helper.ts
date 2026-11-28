@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 
 interface NotificationTemplateWrite {
   name: string;
@@ -32,7 +33,7 @@ export function writeNotificationTemplate(
       });
       const data = {
         subject: input.subject,
-        body: input.body,
+        body: sanitizeStoredRichContent(input.body),
         channel: [input.channel],
         category: 'notification',
         updated_at: new Date(),

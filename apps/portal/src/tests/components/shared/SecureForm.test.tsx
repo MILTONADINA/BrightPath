@@ -23,10 +23,6 @@ vi.mock('@/lib/input-sanitization', () => ({
   sanitizeObject: (data: Record<string, unknown>) => ({ ...data, _sanitized: true }),
 }));
 
-vi.mock('@/lib/csrf', () => ({
-  addCSRFHeader: vi.fn().mockResolvedValue({ 'X-CSRF-Token': 'mock-csrf-token' }),
-}));
-
 const mockCheckLimit = vi.fn().mockReturnValue(true);
 vi.mock('@/hooks/useRateLimiter', () => ({
   useRateLimiter: () => ({ checkLimit: mockCheckLimit }),
@@ -78,10 +74,13 @@ describe('SecureForm', () => {
     expect(onSubmit).toHaveBeenCalled();
   });
 
-  it('includes CSRF token in submitted data when csrfProtection enabled', async () => {
+  // Gate [75]: CSRF is the BFF client's session-bound proof (ADR-005); the
+  // removed client-generated token was checked by no endpoint, so the form
+  // must not mint or submit one.
+  it('submits no client-generated CSRF token', async () => {
     const onSubmit = vi.fn();
     const { container } = wrap(
-      <SecureForm onSubmit={onSubmit} csrfProtection>
+      <SecureForm onSubmit={onSubmit}>
         <button type="submit">Submit</button>
       </SecureForm>
     );
@@ -90,16 +89,15 @@ describe('SecureForm', () => {
       fireEvent.submit(form);
       setTimeout(resolve, 50);
     });
-    // When CSRF is enabled and resolves, onSubmit is called with _csrfToken
-    if (onSubmit.mock.calls.length > 0) {
-      expect(onSubmit.mock.calls[0][0]._csrfToken).toBe('mock-csrf-token');
-    }
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('_csrfToken');
+    expect(localStorage.getItem('csrf_token')).toBeNull();
   });
 
   it('sanitizes data when sanitize=true (default)', async () => {
     const onSubmit = vi.fn();
     const { container } = wrap(
-      <SecureForm onSubmit={onSubmit} sanitize csrfProtection={false}>
+      <SecureForm onSubmit={onSubmit} sanitize>
         <input name="username" defaultValue="test" />
         <button type="submit">Submit</button>
       </SecureForm>
@@ -117,7 +115,7 @@ describe('SecureForm', () => {
   it('does not sanitize when sanitize=false', async () => {
     const onSubmit = vi.fn();
     const { container } = wrap(
-      <SecureForm onSubmit={onSubmit} sanitize={false} csrfProtection={false}>
+      <SecureForm onSubmit={onSubmit} sanitize={false}>
         <input name="field" defaultValue="val" />
         <button type="submit">Submit</button>
       </SecureForm>
@@ -136,7 +134,7 @@ describe('SecureForm', () => {
     mockCheckLimit.mockReturnValue(false);
     const onSubmit = vi.fn();
     const { container } = wrap(
-      <SecureForm onSubmit={onSubmit} rateLimitKey="test_form" csrfProtection={false}>
+      <SecureForm onSubmit={onSubmit} rateLimitKey="test_form">
         <button type="submit">Submit</button>
       </SecureForm>
     );
@@ -152,7 +150,7 @@ describe('SecureForm', () => {
     mockCheckLimit.mockReturnValue(true);
     const onSubmit = vi.fn();
     const { container } = wrap(
-      <SecureForm onSubmit={onSubmit} rateLimitKey="test_form" csrfProtection={false} sanitize={false}>
+      <SecureForm onSubmit={onSubmit} rateLimitKey="test_form" sanitize={false}>
         <button type="submit">Submit</button>
       </SecureForm>
     );

@@ -1,15 +1,17 @@
 /**
- * Client-side rate limiter
- * Prevents excessive API calls and improves UX
+ * Client-side rate limiter: prevents excessive API calls and improves UX.
+ * A courtesy only (the backend throttles for real); the records are plain
+ * in-memory counts and reset times (rate-limit-store.ts), never persisted or
+ * "encrypted" (gate [75]).
  */
 
-import { secureStorage } from './secure-storage';
+import {
+  clearRateLimitRecords,
+  readFixedWindow,
+  removeRateLimitRecord,
+  writeRateLimitRecord,
+} from './rate-limit-store';
 import { getConfig } from './config';
-
-interface RateLimitRecord {
-  count: number;
-  resetAt: number;
-}
 
 class ClientRateLimiter {
   private storageKey = 'rate_limit_';
@@ -28,24 +30,20 @@ class ClientRateLimiter {
     const storageKey = `${this.storageKey}${key}`;
     const now = Date.now();
     
-    const record = await secureStorage.getItem<RateLimitRecord>(storageKey);
+    const record = readFixedWindow(storageKey);
 
     // No record or expired window
     if (!record || now >= record.resetAt) {
-      await secureStorage.setItem(
-        storageKey,
-        { count: 1, resetAt: now + window },
-        Math.ceil(window / 60000) // Convert to minutes for TTL
-      );
+      writeRateLimitRecord(storageKey, { count: 1, resetAt: now + window }, window);
       return true;
     }
 
     // Under limit
     if (record.count < limit) {
-      await secureStorage.setItem(
+      writeRateLimitRecord(
         storageKey,
         { count: record.count + 1, resetAt: record.resetAt },
-        Math.ceil((record.resetAt - now) / 60000)
+        record.resetAt - now
       );
       return true;
     }
@@ -61,8 +59,7 @@ class ClientRateLimiter {
     const config = getConfig();
     const limit = maxRequests || config.rateLimit.maxRequests;
     
-    const storageKey = `${this.storageKey}${key}`;
-    const record = await secureStorage.getItem<RateLimitRecord>(storageKey);
+    const record = readFixedWindow(`${this.storageKey}${key}`);
 
     if (!record || Date.now() >= record.resetAt) {
       return limit;
@@ -75,8 +72,7 @@ class ClientRateLimiter {
    * Get time until rate limit resets (in ms)
    */
   async getResetTime(key: string): Promise<number> {
-    const storageKey = `${this.storageKey}${key}`;
-    const record = await secureStorage.getItem<RateLimitRecord>(storageKey);
+    const record = readFixedWindow(`${this.storageKey}${key}`);
 
     if (!record) {
       return 0;
@@ -89,8 +85,7 @@ class ClientRateLimiter {
    * Reset rate limit for a specific key
    */
   async reset(key: string): Promise<void> {
-    const storageKey = `${this.storageKey}${key}`;
-    await secureStorage.removeItem(storageKey);
+    removeRateLimitRecord(`${this.storageKey}${key}`);
   }
 
   /**
@@ -98,7 +93,7 @@ class ClientRateLimiter {
    */
   async clearAll(): Promise<void> {
     // Only clear rate limit keys, not all storage
-    await secureStorage.clear(this.storageKey);
+    clearRateLimitRecords(this.storageKey);
   }
 }
 

@@ -1,10 +1,14 @@
 /**
- * Secure form wrapper with automatic sanitization and CSRF protection
+ * Form wrapper with automatic sanitization and a client rate-limit courtesy.
+ *
+ * CSRF is not handled here: every portal request goes through the same-origin
+ * BFF client, which attaches the session-bound BFF CSRF proof (ADR-005,
+ * lib/web-session/csrf-proof.ts). The old client-generated token was checked
+ * by no endpoint and was removed with its storage (gate [75]).
  */
 
 import { FormEvent, ReactNode } from 'react';
 import { sanitizeObject } from '@/lib/input-sanitization';
-import { addCSRFHeader } from '@/lib/csrf';
 import { useRateLimiter } from '@/hooks/useRateLimiter';
 import { reportActionError } from './guardAction';
 
@@ -15,13 +19,11 @@ interface SecureFormProps {
   maxRequests?: number;
   className?: string;
   sanitize?: boolean;
-  csrfProtection?: boolean;
 }
 
 /**
  * Form component with built-in security features
  * - Automatic input sanitization
- * - CSRF protection
  * - Rate limiting
  * - XSS prevention
  */
@@ -32,7 +34,6 @@ export function SecureForm({
   maxRequests,
   className,
   sanitize = true,
-  csrfProtection = true,
 }: SecureFormProps) {
   const { checkLimit } = useRateLimiter({
     key: rateLimitKey || 'form_submit',
@@ -70,12 +71,6 @@ export function SecureForm({
 
       // Sanitize inputs
       const sanitizedData = sanitize ? sanitizeObject(data) : data;
-
-      // Add CSRF token if enabled
-      if (csrfProtection) {
-        const headers = await addCSRFHeader();
-        sanitizedData._csrfToken = (headers as Record<string, string>)['X-CSRF-Token'];
-      }
 
       // Call onSubmit
       await onSubmit(sanitizedData);

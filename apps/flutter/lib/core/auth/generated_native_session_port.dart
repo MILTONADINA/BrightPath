@@ -57,9 +57,13 @@ class GeneratedNativeSessionPort implements NativeLogoutPort {
       final gen = await generation?.call();
       final reply = await AuthApi(authenticated, standardSerializers)
           .nativeSessionControllerBind(
-            // protocolVersion is optional and omitted: the generated enum
-            // serializes it as the string '1', which @Equals(1) refuses.
-            nativeBindDto: NativeBindDto((b) => b..generation = gen),
+            // protocolVersion goes on the wire as the JSON number 1, the
+            // only value the backend's @Equals(1) accepts.
+            nativeBindDto: NativeBindDto(
+              (b) => b
+                ..protocolVersion = NativeBindDtoProtocolVersionEnum.number1
+                ..generation = gen,
+            ),
           );
       final data = reply.statusCode == 200 && reply.data?.success == true
           ? reply.data?.data

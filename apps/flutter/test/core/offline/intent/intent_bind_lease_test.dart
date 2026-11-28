@@ -200,9 +200,11 @@ void main() {
       await port((data) async => observed = data).bindCurrentSession(),
       isTrue,
     );
-    // protocolVersion is optional and never sent as the generated enum's
-    // string '1' (the backend's @Equals(1) refuses it).
-    expect(rig.api.requests.single.data, {'generation': 'gen-A'});
+    // protocolVersion is the JSON number 1 (the backend's @Equals(1)).
+    expect(
+      rig.api.requests.single.data,
+      {'protocolVersion': 1, 'generation': 'gen-A'},
+    );
     expect(observed?['captureLease'], _bindData()['captureLease']);
 
     expect(

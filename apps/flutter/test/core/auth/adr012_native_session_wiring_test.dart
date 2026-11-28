@@ -72,9 +72,9 @@ void main() {
     expect(bind.uri.toString(), '$apiBase/auth/native/session/bind');
     expect(bind.uri.host, apiHost);
     expect(bind.headers['Authorization'], 'Bearer $accessToken');
-    // No generation resolver here, and protocolVersion is never sent as the
-    // generated enum's string '1' (the backend's @Equals(1) refuses it).
-    expect(bind.data, <String, dynamic>{});
+    // No generation resolver here; protocolVersion is the JSON number 1
+    // (the only value the backend's @Equals(1) accepts).
+    expect(bind.data, {'protocolVersion': 1});
     expect(
       jsonDecode(rig.keychain[revocationCapabilityKey(providerId)]!),
       {'sessionId': backendId, 'capability': capability},

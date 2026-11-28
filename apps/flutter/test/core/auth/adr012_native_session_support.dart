@@ -77,6 +77,9 @@ class RecordingAdapter implements HttpClientAdapter {
   RecordingAdapter({this.onFetch});
 
   final requests = <RequestOptions>[];
+
+  /// The encoded request body bytes as they left Dio, one per request.
+  final bodies = <String?>[];
   final void Function(RequestOptions options)? onFetch;
   Answer answer = Answer.ok;
   Object? body = revokedReply();
@@ -89,6 +92,11 @@ class RecordingAdapter implements HttpClientAdapter {
   ) async {
     requests.add(options);
     onFetch?.call(options);
+    bodies.add(
+      requestStream == null
+          ? null
+          : utf8.decode(await requestStream.expand((c) => c).toList()),
+    );
     switch (answer) {
       case Answer.timeout:
         throw DioException.connectionTimeout(

@@ -1,6 +1,7 @@
 // The generated-client native session port (ADR-012 7.1). Each claim the
 // retired hand-written HttpNativeLogoutPort proved is kept here against the
 // port that replaced it: the real authority and interceptor, fake transport.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:brightpath/core/auth/app_secure_storage.dart';
@@ -33,7 +34,19 @@ void main() {
     final request = rig.api.requests.single;
     expect(request.path, '/auth/native/session/bind');
     expect(request.headers['Authorization'], 'Bearer $accessToken');
-    expect(request.data, <String, dynamic>{});
+    expect(request.data, {'protocolVersion': 1});
+  });
+
+  test(
+      'ADR-012 7.1 bind sends protocolVersion as the JSON number 1 on the '
+      'wire, never the string', () async {
+    rig.api.body = bindReply();
+    expect(await rig.port().bindCurrentSession(), isTrue);
+    final wire = rig.api.bodies.single;
+    expect(wire, '{"protocolVersion":1}');
+    final decoded = jsonDecode(wire!) as Map<String, dynamic>;
+    expect(decoded['protocolVersion'], isA<int>());
+    expect(decoded['protocolVersion'], 1);
   });
 
   test('ADR-012 F12 bind sends the generation and hands the response to the '
@@ -45,7 +58,14 @@ void main() {
       onBound: (data) async => observed = data,
     );
     expect(await port.bindCurrentSession(), isTrue);
-    expect(rig.api.requests.single.data, {'generation': 'gen-A'});
+    expect(
+      rig.api.requests.single.data,
+      {'protocolVersion': 1, 'generation': 'gen-A'},
+    );
+    expect(
+      rig.api.bodies.single,
+      '{"protocolVersion":1,"generation":"gen-A"}',
+    );
     expect(
       observed?['captureLease'],
       (bindReply()['data']! as Map)['captureLease'],

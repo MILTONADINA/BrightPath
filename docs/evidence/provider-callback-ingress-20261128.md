@@ -284,3 +284,59 @@ an admin at an Edge webhook. That part is done in this change set per provider.
 Mutation "tenant taken from the body" survived the whole primitive suite (54 passed). A test that sends a
 correctly signed body naming another tenant and asserts that the receipt and audit fact carry the routed
 tenant is added in the follow-up commit, and the mutation is re-run against it.
+
+## 6. Two defects fixed after the measurement (2026-11-28)
+
+Merged `origin/dev` at `bfa1012469` first (no conflict). No per-provider ingress is built here: feature 55
+line 280 ("Provider contracts for any payment or SMS provider are OPEN and a separate profile") keeps those
+contracts parked for the owner.
+
+### 6.1 Communication status callback verified the raw bytes after parsing (commit `b07e436d5a`)
+
+- Text: FR-002 (line 60) "wrong signed bytes ... MUST deny before durable acceptance and MUST NOT reveal which
+  check failed"; API Requirements (line 158) "All request and response bodies use DTOs (Feature 53) except the
+  raw callback body, which is verified before parsing."
+- Was: `@Body() body: CommProviderCallbackBodyDto` on the handler, so the JSON parser and the global validation
+  pipe ran first; a malformed or schema-invalid body answered 400 while a well-formed one answered 401.
+- Now: `app-setup.ts:179` mounts a raw parser on `/api/v1/internal/communication/provider-callback`; the handler
+  binds no body; `comm-provider-callback.service.ts:69` checks the signature over the raw bytes, line 75 parses
+  and validates the DTO only afterwards (`comm-provider-callback-body.helper.ts`, the same parse-after-verify
+  shape as the feature 72 video webhook's `parseMinimizedEvent`), line 79 applies account provenance to the
+  validated DTO. Every refusal is the same 401 `COMM_PROVIDER_CALLBACK_UNVERIFIED`.
+- Proof: `comm-provider-callback-raw-bytes.spec.ts`, over HTTP through `configureApp`. Re-binding `@Body()` on the
+  handler: 5 failed, 5 total.
+- Replay: the sandbox scheme signs only the body, so it has no timestamp or nonce. A byte-identical replay is
+  caught by the unique (provider, account, event_ref) key, answered 200 `{outcome: "replayed"}` and never
+  applied twice. Whether a replay should be a 401 instead is a contract question for the provider profile.
+
+### 6.2 Subscription M-Pesa collection required the never-deployed Edge webhook (commit `3c0741c158`)
+
+Reachability today, from the code:
+
+- Route `POST /api/v1/finance/subscription-payments/mpesa/initiate`
+  (`subscription-payment-initiation.controller.ts:41,75`), mounted unconditionally (`finance.module.ts:203`),
+  behind `SupabaseGuard` + `RolesGuard` (line 42; owner/admin/finance/bursar, line 32) and
+  `@AdmitLegacyPrompt('mpesa', 'subscription')` (line 76).
+- That guard always denies: source `subscription` resolves to `UNRESOLVED_PROMPT_CONTEXT`
+  (`legacy-prompt-admission.guard.ts:96`), whose `organizationId` is null, and `decideLegacyPrompt` returns
+  `operation_not_admitted` (`legacy-prompt-admission.helper.ts:129`), so the answer is 403
+  `PROVIDER.OPERATION.NOT_ADMITTED` with an audit fact. `FR-005.legacy-prompt-admission.spec.ts:227` asserts this.
+- Release build: no `RELEASE_CATALOGUE_ENTRIES` row names the route (`release-catalogue.entries.ts` has zero
+  `subscription-payments` matches), so with `RELEASE_BUILD_ALLOWLIST_JSON` set `excludeNonAdmittedHandlers`
+  (`release-catalogue.module.ts:59`) removes it.
+- If the service were reached: with `MPESA_CALLBACK_URL` unset, it answered 503 `PROVIDER_NOT_CONFIGURED` before
+  reserving anything. With it set to the Edge URL carrying the secret, it reserved a pending
+  `subscription_payments` row and sent an STK push whose callback went to a function O-55-6 says is never
+  deployed.
+
+Now: `subscription-mpesa-payment.service.ts:48` asks `MpesaSubscriptionCallbackAdmission` first. The default
+`NoAdmittedMpesaSubscriptionCallback` admits nothing, so the existing 503 `PROVIDER_NOT_CONFIGURED` comes before
+any Daraja call and before the reservation. The config check no longer names an Edge path. The four example
+files leave `MPESA_CALLBACK_URL` empty, with one comment line saying the callback contract is not yet decided.
+Amount, currency, ledger and idempotency code are unchanged. Proof: the "no admitted NestJS callback contract"
+block of `subscription-mpesa-payment.service.spec.ts` (fetch faked and never called; no transaction, reservation
+or update). Restoring the old helper: 16 failed. Removing the gate: 2 failed.
+
+Not changed here: the root `.env.example` lines 109-117 still document the Edge function's
+`MPESA_CALLBACK_ALLOWED_CIDRS` allowlist, and school-fee M-Pesa (`financial-mpesa.service.ts`,
+`finance-gateway-settings.service.ts`) still sends whatever `MPESA_CALLBACK_URL` holds.

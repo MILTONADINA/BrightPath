@@ -158,6 +158,7 @@ describe('raw-body prefixes over a real express stack', () => {
     for (const path of [
       '/api/v1/integrations/callbacks/p1',
       '/api/v1/payments/providers/mpesa',
+      '/api/v1/internal/communication/provider-callback/sandbox',
       '/api/v1/integrations/video/webhooks/x',
     ]) {
       const res = await request(app)

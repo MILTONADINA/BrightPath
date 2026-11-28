@@ -3,6 +3,7 @@
 // exactly what its dependency returned, called once with the handler inputs.
 /* eslint-disable */
 import { CommProviderCallbackController } from './comm-provider-callback.controller';
+import { exactCallbackBytes } from './comm-provider-callback-body.helper';
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
 const ACTOR = '00000000-0000-4000-8000-0000000000a2';
@@ -80,12 +81,11 @@ describe('CommProviderCallbackController (generated delegation)', () => {
   it('receive delegates to callbacks.receive', async () => {
     const { deps, controller } = build();
     const params: any = { __arg: 'receive.params' };
-    const body: any = { __arg: 'receive.body' };
     const req: any = makeReq();
-    const result = await (controller as any).receive(params, body, req);
+    const result = await (controller as any).receive(params, req);
     const target = deps.callbacks.receive;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(params.provider, req.rawBody, req.headers, body);
+    expect(target).toHaveBeenCalledWith(params.provider, exactCallbackBytes(req), req.headers);
   });
 });

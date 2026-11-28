@@ -305491,7 +305491,7 @@
           },
           "content": {
             "type": "string",
-            "description": "Message content (text body). May be an empty string only when an attachmentUrl is present (e.g. image-only messages); otherwise required.",
+            "description": "Message content (text body). May be an empty string only when an attachmentFileId is present (e.g. image-only messages); otherwise required.",
             "example": "Hello, how is my child performing?",
             "maxLength": 10000
           },
@@ -305508,8 +305508,15 @@
           },
           "attachmentUrl": {
             "type": "string",
-            "description": "URL of an attached file (stored in Supabase Storage)",
-            "example": "https://storage.example.com/messages/file.pdf"
+            "description": "Deprecated and refused (feature-09 FR-025): a URL is never attachment identity. Any value is rejected with VALIDATION.FIELD_INVALID; send attachmentFileId instead.",
+            "example": "https://storage.example.com/messages/file.pdf",
+            "deprecated": true
+          },
+          "attachmentFileId": {
+            "type": "string",
+            "description": "Id of a USABLE chat attachment the sender uploaded through the file lifecycle in the same tenant and school (BP-FILE-ATTACH-001). It is linked to this message only; a file linked elsewhere is refused.",
+            "example": "b2c3d4e5-f6a7-4890-abcd-ef1234567890",
+            "format": "uuid"
           },
           "clientMessageId": {
             "type": "string",
@@ -305813,7 +305820,13 @@
           },
           "attachment_url": {
             "type": "string",
-            "description": "URL of an attached file"
+            "description": "Deprecated and refused (feature-09 FR-025): a URL is never attachment identity; send attachment_file_id instead.",
+            "deprecated": true
+          },
+          "attachment_file_id": {
+            "type": "string",
+            "description": "Id of a USABLE chat attachment the sender uploaded through the file lifecycle in the same tenant and school (BP-FILE-ATTACH-001).",
+            "format": "uuid"
           }
         },
         "required": [

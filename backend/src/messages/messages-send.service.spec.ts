@@ -7,6 +7,8 @@ import { NotificationService } from '../notifications/notification.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { FilesStorageService } from '../files/files-storage.service';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
+import { PROMOTED_BUCKET } from '../files/file-object-store.port';
+import { ContentType } from './dto/create-message.dto';
 
 describe('MessagesSendService', () => {
   let service: MessagesSendService;
@@ -30,9 +32,12 @@ describe('MessagesSendService', () => {
     },
     profiles: {
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
     },
     file_records: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
+      updateMany: jest.fn(),
     },
     // FR-028 current-reader re-check: no relationship-bound role by default.
     user_roles: {
@@ -111,17 +116,14 @@ describe('MessagesSendService', () => {
     expect(service).toBeDefined();
   });
 
-  it('persists a confirmed file id instead of an expiring signed URL', async () => {
-    const signedUrl =
-      'https://project.supabase.co/storage/v1/object/sign/uploads/tenant-1/chat_attachment/2026/file.jpg?token=old';
-    mockPrismaService.file_records.findFirst.mockResolvedValue({
-      id: 'file-1',
-      tenant_id: tenantId,
-      path: 'tenant-1/chat_attachment/2026/file.jpg',
-      uploaded_by: senderId,
-      category: 'chat_attachment',
-      deleted_at: null,
+  it('persists a confirmed file id and links it to this message in the same transaction', async () => {
+    mockPrismaService.profiles.findFirst.mockResolvedValue({
+      organization_id: 'org-1',
     });
+    mockPrismaService.file_records.findMany.mockResolvedValue([
+      { id: 'file-1' },
+    ]);
+    mockPrismaService.file_records.updateMany.mockResolvedValue({ count: 1 });
     mockPrismaService.conversation_messages.create.mockImplementation(
       ({ data }) =>
         Promise.resolve({
@@ -132,7 +134,7 @@ describe('MessagesSendService', () => {
     mockPrismaService.conversations.update.mockResolvedValue({});
 
     const result = await service.sendMessage(
-      { ...dto, attachmentUrl: signedUrl } as any,
+      { ...dto, contentType: ContentType.TEXT, attachmentFileId: 'file-1' },
       senderId,
       tenantId,
     );
@@ -143,8 +145,20 @@ describe('MessagesSendService', () => {
     ).toEqual({
       clientMessageId: 'client-msg-1',
       fileId: 'file-1',
-      path: 'tenant-1/chat_attachment/2026/file.jpg',
     });
+    expect(mockPrismaService.file_records.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: { in: ['file-1'] },
+          organization_id: 'org-1',
+          attached_entity_id: null,
+        }),
+        data: expect.objectContaining({
+          attached_entity_type: 'conversation_message',
+          attached_entity_id: 'msg-1',
+        }),
+      }),
+    );
     // FR-025: the caller's provider upload URL is never echoed back.
     expect(result.attachmentUrl ?? '').not.toContain(
       '/storage/v1/object/sign/uploads/',
@@ -163,12 +177,12 @@ describe('MessagesSendService', () => {
       },
     ]);
     mockPrismaService.file_records.findFirst.mockResolvedValue({
-      id: 'file-1',
-      tenant_id: tenantId,
-      path: 'tenant-1/chat_attachment/2026/file.jpg',
       file_name: 'file.jpg',
       category: 'chat_attachment',
-      deleted_at: null,
+      lifecycle_state: 'USABLE',
+      promoted_object_ref: 'promoted/tenant-1/file-1',
+      promoted_digest: 'digest-1',
+      verified_digest: 'digest-1',
     });
     mockFilesStorageService.getSignedDownloadUrl.mockResolvedValue(
       'https://storage/fresh?token=new',
@@ -184,35 +198,39 @@ describe('MessagesSendService', () => {
       'https://storage/fresh?token=new',
     );
     expect(mockFilesStorageService.getSignedDownloadUrl).toHaveBeenCalledWith(
-      'tenant-1/chat_attachment/2026/file.jpg',
+      'promoted/tenant-1/file-1',
       'file.jpg',
       'chat_attachment',
+      PROMOTED_BUCKET,
     );
   });
 
-  it('rejects a signed URL unless its confirmed file belongs to this sender and tenant', async () => {
-    const signedUrl =
-      'https://project.supabase.co/storage/v1/object/sign/uploads/other-tenant/chat_attachment/2026/file.jpg?token=old';
-    mockPrismaService.file_records.findFirst.mockResolvedValue(null);
+  it('rejects a file id unless it is a USABLE upload of this sender in this tenant and school', async () => {
+    mockPrismaService.profiles.findFirst.mockResolvedValue({
+      organization_id: 'org-1',
+    });
+    mockPrismaService.file_records.findMany.mockResolvedValue([]);
 
     await expect(
       service.sendMessage(
-        { ...dto, attachmentUrl: signedUrl } as any,
+        { ...dto, contentType: ContentType.TEXT, attachmentFileId: 'file-1' },
         senderId,
         tenantId,
       ),
-    ).rejects.toMatchObject({ code: 'FILE.NOT_FOUND' });
-    expect(mockPrismaService.file_records.findFirst).toHaveBeenCalledWith({
+    ).rejects.toMatchObject({ code: 'MESSAGE.ATTACHMENT.NOT_ACCEPTED' });
+    expect(mockPrismaService.file_records.findMany).toHaveBeenCalledWith({
       where: {
+        id: { in: ['file-1'] },
         tenant_id: tenantId,
-        path: 'other-tenant/chat_attachment/2026/file.jpg',
+        organization_id: 'org-1',
         uploaded_by: senderId,
         category: 'chat_attachment',
         deleted_at: null,
         // FR-025: only a USABLE file-lifecycle object may be attached.
         lifecycle_state: 'USABLE',
       },
-      select: { id: true, path: true },
+      select: { id: true },
+      take: 1,
     });
     expect(
       mockPrismaService.conversation_messages.create,

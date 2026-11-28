@@ -13,6 +13,7 @@ import { assertAcceptedAttachments } from './message-attachment-accept.helper';
 type FileRow = {
   id: string;
   tenant_id: string;
+  organization_id: string | null;
   uploaded_by: string;
   category: string;
   deleted_at: Date | null;
@@ -22,6 +23,8 @@ type FileRow = {
 const TENANT = 't-own';
 const OTHER_TENANT = 't-other';
 const SENDER = 'teacher-1';
+const ORG = 'school-own';
+const OTHER_ORG = 'school-other';
 
 const NON_USABLE = [
   'RESERVED',
@@ -38,6 +41,7 @@ function file(id: string, overrides: Partial<FileRow> = {}): FileRow {
   return {
     id,
     tenant_id: TENANT,
+    organization_id: ORG,
     uploaded_by: SENDER,
     category: 'chat_attachment',
     deleted_at: null,
@@ -77,9 +81,13 @@ function db(rows: FileRow[]) {
 describe('record-boundaries message attachments: only a USABLE file of the sender tenant attaches (BP-FILE-ATTACH-001 lifecycle)', () => {
   it('accepts a USABLE chat attachment of the sender in the owning tenant', async () => {
     await expect(
-      assertAcceptedAttachments(db([file('f-ok')]) as never, TENANT, SENDER, [
-        'f-ok',
-      ]),
+      assertAcceptedAttachments(
+        db([file('f-ok')]) as never,
+        TENANT,
+        SENDER,
+        ['f-ok'],
+        ORG,
+      ),
     ).resolves.toEqual(['f-ok']);
   });
 
@@ -88,15 +96,24 @@ describe('record-boundaries message attachments: only a USABLE file of the sende
     async (state) => {
       const rows = [file('f-ok'), file('f-bad', { lifecycle_state: state })];
       await expect(
-        assertAcceptedAttachments(db(rows) as never, TENANT, SENDER, [
-          'f-ok',
-          'f-bad',
-        ]),
+        assertAcceptedAttachments(
+          db(rows) as never,
+          TENANT,
+          SENDER,
+          ['f-ok', 'f-bad'],
+          ORG,
+        ),
       ).rejects.toMatchObject({
         code: ErrorCode.MESSAGE_ATTACHMENT_NOT_ACCEPTED,
       });
       await expect(
-        assertAcceptedAttachments(db(rows) as never, TENANT, SENDER, ['f-bad']),
+        assertAcceptedAttachments(
+          db(rows) as never,
+          TENANT,
+          SENDER,
+          ['f-bad'],
+          ORG,
+        ),
       ).rejects.toMatchObject({
         code: ErrorCode.MESSAGE_ATTACHMENT_NOT_ACCEPTED,
       });
@@ -114,7 +131,13 @@ describe('record-boundaries message attachments: only a USABLE file of the sende
     ];
     const outcomes = await Promise.all(
       ['f-foreign', 'f-foreign-q', 'f-own-q'].map((id) =>
-        assertAcceptedAttachments(db(rows) as never, TENANT, SENDER, [id]).then(
+        assertAcceptedAttachments(
+          db(rows) as never,
+          TENANT,
+          SENDER,
+          [id],
+          ORG,
+        ).then(
           () => 'accepted',
           (err: { code?: string; message?: string }) =>
             `${err.code}|${err.message}`,
@@ -125,5 +148,33 @@ describe('record-boundaries message attachments: only a USABLE file of the sende
     // the refusal does not reveal that the other tenant holds the id.
     expect(new Set(outcomes).size).toBe(1);
     expect(outcomes[0]).toContain(ErrorCode.MESSAGE_ATTACHMENT_NOT_ACCEPTED);
+  });
+
+  it('refuses a USABLE file of another school or of no school in the same tenant (feature-09 FR-025)', async () => {
+    const rows = [
+      file('f-other-school', { organization_id: OTHER_ORG }),
+      file('f-no-school', { organization_id: null }),
+    ];
+    for (const id of ['f-other-school', 'f-no-school']) {
+      await expect(
+        assertAcceptedAttachments(db(rows) as never, TENANT, SENDER, [id], ORG),
+      ).rejects.toMatchObject({
+        code: ErrorCode.MESSAGE_ATTACHMENT_NOT_ACCEPTED,
+      });
+    }
+    // An unresolved school is never a wildcard: nothing is looked up.
+    const empty = db(rows);
+    await expect(
+      assertAcceptedAttachments(
+        empty as never,
+        TENANT,
+        SENDER,
+        ['f-no-school'],
+        '',
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.MESSAGE_ATTACHMENT_NOT_ACCEPTED,
+    });
+    expect(empty.file_records.findMany).not.toHaveBeenCalled();
   });
 });

@@ -28,15 +28,16 @@ export class CreateMessageDto {
   @ApiProperty({
     description:
       'Message content (text body). May be an empty string only when an ' +
-      'attachmentUrl is present (e.g. image-only messages); otherwise required.',
+      'attachmentFileId is present (e.g. image-only messages); otherwise required.',
     example: 'Hello, how is my child performing?',
     maxLength: 10000,
   })
   @IsString()
   // Non-emptiness is required only when there is no attachment. Image/file
-  // messages legitimately carry an empty caption + an attachmentUrl, so the
-  // @IsNotEmpty() check is skipped once attachmentUrl is set.
-  @ValidateIf((o: CreateMessageDto) => !o.attachmentUrl)
+  // messages legitimately carry an empty caption + an attachmentFileId, so the
+  // @IsNotEmpty() check is skipped once an attachment is named (a URL is then
+  // refused by the service with a field error, feature-09 FR-025).
+  @ValidateIf((o: CreateMessageDto) => !o.attachmentUrl && !o.attachmentFileId)
   @IsNotEmpty()
   @MaxLength(10000)
   content!: string;
@@ -51,12 +52,28 @@ export class CreateMessageDto {
   contentType?: ContentType;
 
   @ApiPropertyOptional({
-    description: 'URL of an attached file (stored in Supabase Storage)',
+    description:
+      'Deprecated and refused (feature-09 FR-025): a URL is never attachment ' +
+      'identity. Any value is rejected with VALIDATION.FIELD_INVALID; send ' +
+      'attachmentFileId instead.',
     example: 'https://storage.example.com/messages/file.pdf',
+    deprecated: true,
   })
   @IsOptional()
   @IsUrl()
   attachmentUrl?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Id of a USABLE chat attachment the sender uploaded through the file ' +
+      'lifecycle in the same tenant and school (BP-FILE-ATTACH-001). It is ' +
+      'linked to this message only; a file linked elsewhere is refused.',
+    example: 'b2c3d4e5-f6a7-4890-abcd-ef1234567890',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  attachmentFileId?: string;
 
   @ApiProperty({
     description:

@@ -48,14 +48,13 @@ The portal is built on the Mac, like the images. The VM never builds it. Caddy s
 deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. Build with the public origin baked in,
 so the SPA calls /api/v1 on the same origin:
 
-  VITE_API_URL=/api/v1 VITE_STORAGE_ENCRYPTION_KEY=<at least 32 characters> \
-    pnpm --filter @brightpath/portal build
+  VITE_API_URL=/api/v1 pnpm --filter @brightpath/portal build
   rsync -a --delete apps/portal/dist/ deploy/selfhost/portal-dist/
 
-VITE_STORAGE_ENCRYPTION_KEY is required, not optional: a production build that omits it, or passes fewer than 32
-characters, fails environment validation at runtime (apps/portal/src/lib/env/schema.ts) and the page shows only
-"could not load". `openssl rand -base64 32` gives a local value. It protects what the portal keeps in browser
-storage, so treat it as a per-surface secret, not a placeholder.
+The build takes no secret. The portal used to require VITE_STORAGE_ENCRYPTION_KEY and "encrypt" browser storage
+with it; a key shipped inside the bundle is readable by every visitor and protected nothing, so the variable and
+that storage layer were removed (gate [75]). Nothing sensitive is kept in browser storage: the session is an
+HttpOnly cookie held by the BFF.
 
 No Supabase client variables are needed, and none should be baked in. The portal is BFF-only (ADR-005): the
 browser carries the backend's opaque HttpOnly session cookie, so it calls /api on the same origin and never holds
@@ -314,8 +313,7 @@ Three things the bring-up needs that the base .env does not supply by itself (al
   you. Each is a positive integer of milliseconds (the replay retention strictly longer than the replay window,
   which defaults to its 24 h floor). Unset, an idempotent write refuses 503 IDEMPOTENCY.WINDOW.NOT_CONFIGURED and
   transcript issue/retrieval refuses 422 TRANSCRIPT.TTL.NOT_CONFIGURED.
-- The portal build needs VITE_STORAGE_ENCRYPTION_KEY of at least 32 characters ("Portal build" above). No Supabase
-  client variables are needed: the SPA is BFF-only.
+- The portal build needs no secret and no Supabase client variables ("Portal build" above): the SPA is BFF-only.
 
   cd deploy/selfhost
   bash staging/gen-staging-certs.sh     # private CA + leaf (refuses to overwrite)
@@ -333,8 +331,8 @@ cookie principal, logs out, and confirms the revoked cookie gets 401. Credential
 No step here needs a hand edit of the database or of staging/bff.env: seed.sh finishes by bootstrapping the seeded
 platform operator's live PLATFORM grant through the product CLI in the backend container (see "Synthetic seed").
 
-Not in this proof: the portal SPA is not built or served (portal-dist needs VITE_STORAGE_ENCRYPTION_KEY from the
-build), so the proofs drive the same BFF routes the portal calls rather than the rendered pages. The BFF
+Not in this proof: the portal SPA is not built or served (portal-dist comes from the
+Mac-side build), so the proofs drive the same BFF routes the portal calls rather than the rendered pages. The BFF
 principal.role is the JWT claim, not the business role.
 
 ### Password recovery proof

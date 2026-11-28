@@ -97,6 +97,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
     },
     research_ethics_approvals: { findMany: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
+    user_roles: { findFirst: jest.fn() },
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -131,6 +132,8 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
         revoked_at: null,
       },
     ]);
+    // FR-024: the grant holder is a member of the tenant in the project's school.
+    mockPrisma.user_roles.findFirst.mockResolvedValue({ id: 'role-holder' });
     mockPrisma.$transaction.mockImplementation(
       async (fn: (tx: unknown) => unknown) => fn(mockTx),
     );

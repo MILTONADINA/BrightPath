@@ -62,6 +62,7 @@ import {
 import type { CohortAssignment } from './profile-selector.helper';
 import { ReleaseAdmissionSetModule } from './release-admission-set.provider';
 import { ReleaseAuthorityModule } from './release-authority.module';
+import { ReleaseAuthorityGate } from './release-authority-gate.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 import type {
   ProfileManifestBody,
@@ -463,6 +464,88 @@ describe('P2 gap 2: production mode, marked practice stack, good STAGED cohort p
     } finally {
       profile.organization_id = null;
     }
+  });
+
+  // Independent verification (p2-gap2-admin-leaf-school-verification-20261128.md):
+  // the refusals above are told apart by the gate's recorded reason, so a
+  // leaf-less refusal cannot pass for a cohort refusal or vice versa.
+  function reasonsOf(run: () => Promise<unknown>): Promise<string[]> {
+    const deny = jest.spyOn(ReleaseAuthorityGate.prototype, 'deny');
+    return run().then(
+      () => {
+        const reasons = deny.mock.calls.map(([reason]) => reason);
+        deny.mockRestore();
+        return reasons;
+      },
+      (error: unknown) => {
+        deny.mockRestore();
+        throw error;
+      },
+    );
+  }
+
+  it('verification: a revoked grant is refused at the execution identity (no leaf), not later', async () => {
+    const grant = grantOf(ADMIN_S1);
+    db.access_grant_revocations.rows.push({
+      id: 'gap2-verify-revocation',
+      tenant_id: TENANT_A,
+      grant_id: grant.id,
+      created_at: new Date(),
+    });
+    try {
+      const reasons = await reasonsOf(async () =>
+        expectRefused(await published(app, ASSESS_A)),
+      );
+      expect(reasons).toEqual(['EXECUTION_IDENTITY_UNRESOLVED']);
+    } finally {
+      db.access_grant_revocations.rows.pop();
+    }
+    expect((await published(app, ASSESS_A)).status).toBe(200);
+  });
+
+  it('verification: the sibling and other-tenant administrators DO resolve a leaf and are refused by the cohort, not the identity', async () => {
+    for (const subject of [ADMIN_S2, ADMIN_TB]) {
+      session.subject = subject;
+      const reasons = await reasonsOf(async () =>
+        expectRefused(await published(app, ASSESS_A)),
+      );
+      // Profile selection finds no manifest for that (tenant, leaf) scope.
+      expect(reasons).toEqual(['NO_MATCH']);
+    }
+  });
+
+  it('verification: live grants at two schools resolve no leaf and refuse', async () => {
+    const second = {
+      ...grantOf(ADMIN_S1),
+      id: 'gap2-verify-second-grant',
+      organization_id: SCHOOL_A2,
+      intent_id: 'gap2-verify-second-intent',
+    };
+    db.access_grants.rows.push(second);
+    try {
+      const reasons = await reasonsOf(async () =>
+        expectRefused(await published(app, ASSESS_A)),
+      );
+      expect(reasons).toEqual(['EXECUTION_IDENTITY_UNRESOLVED']);
+    } finally {
+      db.access_grants.rows.splice(db.access_grants.rows.indexOf(second), 1);
+    }
+    expect((await published(app, ASSESS_A)).status).toBe(200);
+  });
+
+  it('verification: a platform-revoked principal keeps no admission although its grant is live', async () => {
+    const user = db.public_users.rows.find((u) => u.id === ADMIN_S1);
+    if (!user) throw new Error('fixture: acceptance wrote no public user');
+    user.status = 'revoked';
+    try {
+      const reasons = await reasonsOf(async () =>
+        expectRefused(await published(app, ASSESS_A)),
+      );
+      expect(reasons).toEqual(['EXECUTION_IDENTITY_UNRESOLVED']);
+    } finally {
+      user.status = 'active';
+    }
+    expect((await published(app, ASSESS_A)).status).toBe(200);
   });
 
   it.each(['unsigned', 'tampered', 'expired', 'wrong-key'])(

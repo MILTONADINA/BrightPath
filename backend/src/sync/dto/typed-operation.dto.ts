@@ -113,11 +113,11 @@ export class TypedOfflineOperationIntakeDto {
     enum: TYPED_OPERATION_STATES,
     description: 'Client lifecycle state of the record when sent.',
   })
-  @IsIn(TYPED_OPERATION_STATES as unknown as string[])
+  @IsIn(TYPED_OPERATION_STATES)
   state!: (typeof TYPED_OPERATION_STATES)[number];
 
   @ApiProperty({ enum: TYPED_OFFLINE_RECOVERY_MODES })
-  @IsIn(TYPED_OFFLINE_RECOVERY_MODES as unknown as string[])
+  @IsIn(TYPED_OFFLINE_RECOVERY_MODES)
   recovery!: (typeof TYPED_OFFLINE_RECOVERY_MODES)[number];
 
   @ApiPropertyOptional({

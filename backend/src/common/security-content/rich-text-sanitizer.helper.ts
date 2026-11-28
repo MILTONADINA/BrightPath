@@ -67,9 +67,8 @@ export interface SanitizeOptions {
   linkDestinations: readonly RedirectAllowlistEntry[];
 }
 
-// eslint-disable-next-line no-control-regex
 const TEXT_CONTROLS =
-  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g;
+  /(?![\t\n\r])(?=\p{ASCII})\p{Cc}|[\u202a-\u202e\u2066-\u2069]/gu;
 
 function measure(
   node: unknown,

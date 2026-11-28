@@ -59,7 +59,7 @@ export async function requireOwnRoundAssignment(
   const own = await prisma.security_round_assignments.findFirst({
     where: { ...scope, round_id: roundId, officer_id: actor.userId },
   });
-  if (own) return own as RoundAssignmentRow;
+  if (own) return own;
   const other = await prisma.security_round_assignments.findFirst({
     where: { ...scope, round_id: roundId },
     select: { id: true },

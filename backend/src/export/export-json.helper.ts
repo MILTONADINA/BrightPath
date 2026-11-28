@@ -11,6 +11,11 @@ export interface ExportJsonResult {
 
 const ROLE_LOOKUP_CHUNK = 500;
 
+/** The page error as thrown: a PostgrestError is already an Error. */
+function asThrowable(error: { message: string }): Error {
+  return error instanceof Error ? error : new Error(error.message);
+}
+
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
   if (typeof value === 'string') return value;
@@ -55,7 +60,7 @@ export async function loadStudentExportJson(
         .order('id', { ascending: true })
         .range(from, to),
   );
-  if (result.error) throw result.error;
+  if (result.error) throw asThrowable(result.error);
 
   const rows = (result.data || []).map((s: Record<string, unknown>) => {
     const profiles = s.profiles as Record<string, unknown> | undefined;
@@ -108,7 +113,7 @@ export async function loadStaffExportJson(
         .order('id', { ascending: true })
         .range(from, to),
   );
-  if (result.error) throw result.error;
+  if (result.error) throw asThrowable(result.error);
 
   const staffRows = result.data || [];
   const userIds = staffRows

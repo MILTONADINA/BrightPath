@@ -205,10 +205,8 @@ export class QuizWorld {
     this.prisma = prisma;
     this.spy = jest
       .spyOn(teacherAssignments, 'loadEffectiveTeachingAssignments')
-      .mockImplementation(
-        (async (_p: unknown, _t: string, userId: string) =>
-          this.assignments[userId] ?? []) as never,
-      );
+      .mockImplementation(((_p: unknown, _t: string, userId: string) =>
+        Promise.resolve(this.assignments[userId] ?? [])) as never);
     this.seedSchool();
   }
 
@@ -271,17 +269,13 @@ export class QuizWorld {
       if (APPEND_ONLY.has(name)) throw new Error(`${name} is append-only`);
     };
     return {
-      findFirst: async (args?: Row) => (
-        log('findFirst'),
-        find(args)[0] ?? null
-      ),
-      findUnique: async (args?: Row) => (
-        log('findUnique'),
-        find(args)[0] ?? null
-      ),
-      findMany: async (args?: Row) => (log('findMany'), find(args)),
-      count: async (args?: Row) => (log('count'), find(args).length),
-      create: async ({ data }: Row) => {
+      findFirst: (args?: Row) =>
+        Promise.resolve((log('findFirst'), find(args)[0] ?? null)),
+      findUnique: (args?: Row) =>
+        Promise.resolve((log('findUnique'), find(args)[0] ?? null)),
+      findMany: (args?: Row) => Promise.resolve((log('findMany'), find(args))),
+      count: (args?: Row) => Promise.resolve((log('count'), find(args).length)),
+      create: ({ data }: Row) => {
         log('create');
         const now = new Date();
         const row: Row = {
@@ -293,33 +287,43 @@ export class QuizWorld {
         };
         for (const key of UNIQUE_KEYS[name] ?? []) {
           if (this.tables[name].some((r) => key.every((f) => r[f] === row[f])))
-            throw uniqueViolation();
+            return Promise.reject(uniqueViolation());
         }
         this.tables[name].push(row);
-        return { ...row };
+        return Promise.resolve({ ...row });
       },
-      updateMany: async ({ where, data }: Row) => {
-        log('updateMany');
-        assertMutable();
-        const hits = this.tables[name].filter((r) => matches(r, where));
-        for (const row of hits) {
-          for (const [field, value] of Object.entries(data as Row)) {
-            row[field] =
-              value && typeof value === 'object' && 'increment' in value
-                ? row[field] + value.increment
-                : value;
+      // assertMutable() throws inside each executor, so a refusal rejects.
+      updateMany: ({ where, data }: Row) =>
+        new Promise<{ count: number }>((resolve) => {
+          log('updateMany');
+          assertMutable();
+          const hits = this.tables[name].filter((r) => matches(r, where));
+          for (const row of hits) {
+            for (const [field, value] of Object.entries(data as Row)) {
+              row[field] =
+                value && typeof value === 'object' && 'increment' in value
+                  ? row[field] + value.increment
+                  : value;
+            }
           }
-        }
-        return { count: hits.length };
-      },
-      update: async () => (log('update'), assertMutable(), null),
-      delete: async () => (log('delete'), assertMutable(), null),
-      deleteMany: async () => (
-        log('deleteMany'),
-        assertMutable(),
-        { count: 0 }
-      ),
-      upsert: async () => (log('upsert'), assertMutable(), null),
+          resolve({ count: hits.length });
+        }),
+      update: () =>
+        new Promise<null>((resolve) =>
+          resolve((log('update'), assertMutable(), null)),
+        ),
+      delete: () =>
+        new Promise<null>((resolve) =>
+          resolve((log('delete'), assertMutable(), null)),
+        ),
+      deleteMany: () =>
+        new Promise<{ count: number }>((resolve) =>
+          resolve((log('deleteMany'), assertMutable(), { count: 0 })),
+        ),
+      upsert: () =>
+        new Promise<null>((resolve) =>
+          resolve((log('upsert'), assertMutable(), null)),
+        ),
     };
   }
 
@@ -385,23 +389,17 @@ export class QuizWorld {
   ports() {
     return {
       grants: {
-        grantedOrganizationId: async (
+        grantedOrganizationId: (
           _t: string,
           user: string,
           capability: LmsQuizCapability,
-        ) => this.grants[user]?.[capability] ?? null,
+        ) => Promise.resolve(this.grants[user]?.[capability] ?? null),
       },
       versions: {
-        creatorAssignmentVersion: async (
-          _t: string,
-          _o: string,
-          user: string,
-        ) => this.creatorVersions[user] ?? null,
-        learnerRelationshipVersion: async (
-          _t: string,
-          _o: string,
-          student: string,
-        ) => this.learnerVersions[student] ?? null,
+        creatorAssignmentVersion: (_t: string, _o: string, user: string) =>
+          Promise.resolve(this.creatorVersions[user] ?? null),
+        learnerRelationshipVersion: (_t: string, _o: string, student: string) =>
+          Promise.resolve(this.learnerVersions[student] ?? null),
       },
     };
   }
@@ -670,31 +668,38 @@ export async function addKeyedQuestion(
  * Publication itself belongs to BPB-LMS-QUIZ-JOURNEY (no route in this
  * feature); it reuses the real createQuizVersion primitive, which this does.
  */
-export async function publishQuiz(
+export function publishQuiz(
   world: QuizWorld,
   quizId: string,
   creatorAuthorityCurrent = true,
 ) {
   const scope = { tenantId: T, organizationId: X, userId: USER_TEACHER };
-  return world.prisma.$transaction(async (tx: any) => {
-    const version = await createQuizVersion(
-      tx,
-      scope,
-      quizId,
-      (current) =>
-        current.map((q) => ({
-          question_id: q.id,
-          question_version: q.version_no,
-        })),
-      world.nextId(),
-      creatorAuthorityCurrent,
-    );
-    await tx.lms_quizzes.updateMany({
-      where: { id: quizId, tenant_id: T, organization_id: X, status: 'DRAFT' },
-      data: { status: 'PUBLISHED', row_version: { increment: 1 } },
-    });
-    return version;
-  });
+  return Promise.resolve(
+    world.prisma.$transaction(async (tx: any) => {
+      const version = await createQuizVersion(
+        tx,
+        scope,
+        quizId,
+        (current) =>
+          current.map((q) => ({
+            question_id: q.id,
+            question_version: q.version_no,
+          })),
+        world.nextId(),
+        creatorAuthorityCurrent,
+      );
+      await tx.lms_quizzes.updateMany({
+        where: {
+          id: quizId,
+          tenant_id: T,
+          organization_id: X,
+          status: 'DRAFT',
+        },
+        data: { status: 'PUBLISHED', row_version: { increment: 1 } },
+      });
+      return version;
+    }),
+  );
 }
 
 /** A published quiz with the given questions, keys and policy. */

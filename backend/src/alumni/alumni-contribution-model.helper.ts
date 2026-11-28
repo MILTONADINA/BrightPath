@@ -54,8 +54,8 @@ export interface ContributionModelPorts {
  * the offer operation refuses rather than guessing.
  */
 export const UNCONFIGURED_CONTRIBUTION_PORTS: ContributionModelPorts = {
-  relationshipFacts: async () => null,
-  schoolCalendar: async () => null,
+  relationshipFacts: () => Promise.resolve(null),
+  schoolCalendar: () => Promise.resolve(null),
 };
 
 export interface OfferDeps {

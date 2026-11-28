@@ -6,14 +6,16 @@ export function fakeCommIntents() {
   return {
     rows,
     findFirst: jest.fn(
-      async (args: { where: { tenant_id: string; intent_id: string } }) =>
-        rows.find(
-          (r) =>
-            r.tenant_id === args.where.tenant_id &&
-            r.intent_id === args.where.intent_id,
-        ) ?? null,
+      (args: { where: { tenant_id: string; intent_id: string } }) =>
+        Promise.resolve(
+          rows.find(
+            (r) =>
+              r.tenant_id === args.where.tenant_id &&
+              r.intent_id === args.where.intent_id,
+          ) ?? null,
+        ),
     ),
-    create: jest.fn(async (args: { data: Record<string, unknown> }) => {
+    create: jest.fn((args: { data: Record<string, unknown> }) => {
       if (
         rows.some(
           (r) =>
@@ -21,11 +23,13 @@ export function fakeCommIntents() {
             r.intent_id === args.data.intent_id,
         )
       ) {
-        throw Object.assign(new Error('unique'), { code: 'P2002' });
+        return Promise.reject(
+          Object.assign(new Error('unique'), { code: 'P2002' }),
+        );
       }
       const row = { id: randomUUID(), ...args.data };
       rows.push(row);
-      return row;
+      return Promise.resolve(row);
     }),
   };
 }

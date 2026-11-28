@@ -159,7 +159,7 @@ export function isRequestSnapshot(
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-    for (const key of Reflect.ownKeys(value as object)) {
+    for (const key of Reflect.ownKeys(value)) {
       deepFreeze((value as Record<PropertyKey, unknown>)[key]);
     }
     Object.freeze(value);
@@ -331,9 +331,7 @@ export async function buildRequestAuthorizationSnapshot(
       roleRows,
       mfa: {
         requireMfa: settings?.require_mfa === true,
-        factor: sessionProven
-          ? elevationFactor(elevation as SessionElevation)
-          : null,
+        factor: sessionProven ? elevationFactor(elevation) : null,
         sessionProven,
         grantRequiresMfa,
       },
@@ -430,8 +428,7 @@ export async function requestAuthorizationSnapshot(
   request: object,
   principal?: SnapshotPrincipal,
 ): Promise<RequestAuthorizationSnapshot | null> {
-  const subject =
-    principal ?? (await resolveSnapshotPrincipal(request as PrincipalRequest));
+  const subject = principal ?? (await resolveSnapshotPrincipal(request));
   if (!subject) return null;
   const existing = readSnapshot(request);
   if (existing) return checked(existing, subject.subjectId);

@@ -30,7 +30,6 @@ import {
   toSessionFacts,
   type SessionFact,
   type SessionSourceRow,
-  type SessionSurface,
 } from './web-credentials/session-facts.helper';
 import {
   resolveCeremonyContext,
@@ -247,7 +246,7 @@ export class WebNativeSessionService {
           resource_id: targetUserId,
           changes: {
             reason: (input.reason ?? '').trim(),
-          } as Prisma.InputJsonValue,
+          },
           status: 'SUCCESS',
         },
       });
@@ -448,14 +447,10 @@ export class WebNativeSessionService {
   async revokeAll(caller: WebNativeCaller): Promise<WebNativeRevokeOutcome> {
     const tenantId = requireTenant(caller);
     await this.db.$transaction(async (tx) => {
-      await revokeAllUserSessions(
-        tx as unknown as PrismaService,
-        caller.userId,
-        {
-          tenantId,
-          transactionClient: true,
-        },
-      );
+      await revokeAllUserSessions(tx, caller.userId, {
+        tenantId,
+        transactionClient: true,
+      });
       const outcome = await revokeAllBffSessionsInTransaction(
         tx,
         caller.userId,
@@ -513,7 +508,7 @@ async function audit(
       action,
       resource_type: 'user_session',
       resource_id: null,
-      changes: changes as Prisma.InputJsonValue,
+      changes: changes,
       status: 'SUCCESS',
     },
   });
@@ -578,12 +573,7 @@ function resolveRef(
   let found: OwnRow | null = null;
   for (const row of rows) {
     // Constant work per row; no early exit on a match.
-    const candidate = sessionRevokeRef(
-      key,
-      principalId,
-      row.surface as SessionSurface,
-      row.id,
-    );
+    const candidate = sessionRevokeRef(key, principalId, row.surface, row.id);
     if (sameRef(candidate, ref) && found === null) found = row;
   }
   return found;

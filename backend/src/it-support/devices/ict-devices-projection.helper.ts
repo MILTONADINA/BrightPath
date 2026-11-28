@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
+import { scalarText } from '../../common/scalar-text.helper';
 
 /**
  * Response allowlists (SC-005, OWASP API3). Only these columns are ever
@@ -127,6 +128,6 @@ export function isUniqueViolationOn(error: unknown, column: string): boolean {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
   if (error.code !== 'P2002') return false;
   const target = (error.meta as { target?: unknown } | undefined)?.target;
-  const text = Array.isArray(target) ? target.join(',') : String(target ?? '');
+  const text = Array.isArray(target) ? target.join(',') : scalarText(target);
   return text.includes(column);
 }

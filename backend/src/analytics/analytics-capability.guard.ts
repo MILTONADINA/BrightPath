@@ -34,8 +34,8 @@ export abstract class AnalyticsCapabilityGrantSource {
 
 @Injectable()
 export class DenyAllAnalyticsCapabilityGrantSource extends AnalyticsCapabilityGrantSource {
-  async grantedScope(): Promise<ActorOrganizationScope | null> {
-    return null;
+  grantedScope(): Promise<ActorOrganizationScope | null> {
+    return Promise.resolve(null);
   }
 }
 

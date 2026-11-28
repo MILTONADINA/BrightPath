@@ -81,7 +81,8 @@ export interface CataloguePrincipal {
 
 /** A closed-catalogue row: its class is assigned by the server from the table. */
 export interface CatalogueRow {
-  scopeClass: ScopeClass | string | null | undefined;
+  /** Untrusted text; only a ScopeClass in catalogueClasses is admitted. */
+  scopeClass: string | null | undefined;
 }
 
 /**
@@ -103,8 +104,8 @@ export function discloseCatalogueRow<R extends CatalogueRow, T>(
   const allowed =
     !!cls &&
     cls === expectedClass &&
-    CLOSED_CATALOGUE_CLASSES.includes(cls as ScopeClass) &&
-    principal.catalogueClasses.includes(cls as ScopeClass);
+    CLOSED_CATALOGUE_CLASSES.includes(cls) &&
+    principal.catalogueClasses.includes(cls);
   if (!allowed) {
     countIsolationDenial(operationId, expectedClass);
     throw opaqueNotFound(what);

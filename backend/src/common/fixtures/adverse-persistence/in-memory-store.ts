@@ -120,7 +120,7 @@ export class InMemoryTable {
     } = {},
   ) {}
 
-  async findFirst(
+  findFirst(
     args: {
       where?: Where;
       orderBy?: OrderBy;
@@ -131,10 +131,10 @@ export class InMemoryTable {
       this.rows.filter((r) => matchesWhere(r, args.where)),
       args.orderBy,
     )[0];
-    return found ? pick(found, args.select) : null;
+    return Promise.resolve(found ? pick(found, args.select) : null);
   }
 
-  async findMany(
+  findMany(
     args: {
       where?: Where;
       orderBy?: OrderBy;
@@ -146,32 +146,43 @@ export class InMemoryTable {
       this.rows.filter((r) => matchesWhere(r, args.where)),
       args.orderBy,
     );
-    return sorted
-      .slice(0, args.take ?? sorted.length)
-      .map((r) => pick(r, args.select));
+    return Promise.resolve(
+      sorted
+        .slice(0, args.take ?? sorted.length)
+        .map((r) => pick(r, args.select)),
+    );
   }
 
-  async count(args: { where?: Where } = {}) {
-    return this.rows.filter((r) => matchesWhere(r, args.where)).length;
+  count(args: { where?: Where } = {}) {
+    return Promise.resolve(
+      this.rows.filter((r) => matchesWhere(r, args.where)).length,
+    );
   }
 
-  async create(args: { data: Row }) {
-    this.faults.create?.();
-    for (const cols of this.uniques) {
-      if (this.rows.some((r) => cols.every((c) => same(r[c], args.data[c])))) {
-        throw uniqueViolation(cols);
+  // An injected fault throws inside the executor, so it rejects.
+  create(args: { data: Row }) {
+    return new Promise<Row>((resolve) => {
+      this.faults.create?.();
+      for (const cols of this.uniques) {
+        if (
+          this.rows.some((r) => cols.every((c) => same(r[c], args.data[c])))
+        ) {
+          throw uniqueViolation(cols);
+        }
       }
-    }
-    const row = { ...args.data };
-    this.rows.push(row);
-    return { ...row };
+      const row = { ...args.data };
+      this.rows.push(row);
+      resolve({ ...row });
+    });
   }
 
-  async updateMany(args: { where?: Where; data: Row }) {
-    this.faults.updateMany?.();
-    const hit = this.rows.filter((r) => matchesWhere(r, args.where));
-    hit.forEach((r) => applyData(r, args.data));
-    return { count: hit.length };
+  updateMany(args: { where?: Where; data: Row }) {
+    return new Promise<{ count: number }>((resolve) => {
+      this.faults.updateMany?.();
+      const hit = this.rows.filter((r) => matchesWhere(r, args.where));
+      hit.forEach((r) => applyData(r, args.data));
+      resolve({ count: hit.length });
+    });
   }
 
   snapshot(): Row[] {
@@ -190,7 +201,7 @@ export function createInMemoryPrisma<T extends Record<string, InMemoryTable>>(
 ): InMemoryPrisma<T> {
   const client: InMemoryPrisma<T> = {
     ...tables,
-    $executeRaw: async () => 0,
+    $executeRaw: () => Promise.resolve(0),
     $transaction: async <R>(
       fn: (tx: InMemoryPrisma<T>) => Promise<R>,
     ): Promise<R> => {

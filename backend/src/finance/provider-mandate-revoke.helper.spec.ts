@@ -9,7 +9,6 @@ import * as policy from '../common/graph-provider-money-messages-identity-policy
 import * as identity from './provider-money-messages-identity.helper';
 import * as records from './provider-operation-records.helper';
 import * as reservation from './provider-operation-reservation.helper';
-import * as dispatch from './provider-operation-dispatch.helper';
 import * as canary from '../common/provider-card-canary.helper';
 
 jest.mock('./provider-operation-store.helper');

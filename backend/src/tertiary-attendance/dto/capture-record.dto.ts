@@ -27,8 +27,8 @@ import {
  * recorded in the stage notes), so it is not accepted here.
  */
 export const TERTIARY_ATTENDANCE_COMMITTABLE_STATES = DECISION_STATES.filter(
-  (s) => s !== 'unmarked',
-) as Exclude<DecisionState, 'unmarked'>[];
+  (s): s is Exclude<DecisionState, 'unmarked'> => s !== 'unmarked',
+);
 
 /** FR-006: commit one deliberate decision against exact roster, policy and base versions. */
 export class TertiaryAttendanceCaptureRecordDto {

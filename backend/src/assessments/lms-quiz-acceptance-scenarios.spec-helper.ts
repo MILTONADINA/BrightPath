@@ -55,6 +55,13 @@ import {
   type QuizDriver,
 } from './lms-quiz-acceptance.spec-helper';
 
+/** The handler function Nest's @Header() metadata is attached to. */
+function handlerOf(proto: object, name: string): object {
+  const fn: unknown = Object.getOwnPropertyDescriptor(proto, name)?.value;
+  if (typeof fn !== 'function') throw new Error(`${name} is not a handler`);
+  return fn;
+}
+
 export type DriverFactory = (world: QuizWorld) => QuizDriver;
 
 /** In-memory world rows stand in for Prisma model rows. */
@@ -587,13 +594,13 @@ export function ac0645(makeDriver: DriverFactory): Promise<void> {
     expect(
       Reflect.getMetadata(
         HEADERS_METADATA,
-        LmsQuizAttemptsController.prototype.get,
+        handlerOf(LmsQuizAttemptsController.prototype, 'get'),
       ),
     ).toContainEqual(NO_STORE);
     expect(
       Reflect.getMetadata(
         HEADERS_METADATA,
-        LmsQuizKeysController.prototype.read,
+        handlerOf(LmsQuizKeysController.prototype, 'read'),
       ),
     ).toContainEqual(NO_STORE);
     // Source maps / offline packages: no learner-path module can serialize the key partition

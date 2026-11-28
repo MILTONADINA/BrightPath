@@ -35,9 +35,10 @@ const UNIQUES: Record<DurableProcessTable, string[][]> = {
  * tenants and organizations (tenant B's group root and sibling schools).
  */
 export function createDurableProcessStore(fx: AdversePersistenceFixture) {
-  const faults = Object.fromEntries(
-    TABLES.map((t) => [t, {} as TableFaults]),
-  ) as Record<DurableProcessTable, TableFaults>;
+  const faults = Object.fromEntries(TABLES.map((t) => [t, {}])) as Record<
+    DurableProcessTable,
+    TableFaults
+  >;
   const tables = Object.fromEntries(
     TABLES.map((t) => [t, new InMemoryTable(UNIQUES[t], faults[t])]),
   ) as Record<DurableProcessTable, InMemoryTable>;

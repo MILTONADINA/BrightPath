@@ -132,15 +132,17 @@ export class CallbackTablesDouble {
           : row[k] === v,
       );
     return {
-      findFirst: async ({ where }: Row) =>
-        rows().find((r) => match(r, where)) ?? null,
-      findMany: async ({ where, take }: Row) =>
-        rows()
-          .filter((r) => match(r, where))
-          .slice(0, take ?? 1000),
-      count: async ({ where }: Row) =>
-        rows().filter((r) => match(r, where)).length,
-      create: async ({ data }: Row) => {
+      findFirst: ({ where }: Row) =>
+        Promise.resolve(rows().find((r) => match(r, where)) ?? null),
+      findMany: ({ where, take }: Row) =>
+        Promise.resolve(
+          rows()
+            .filter((r) => match(r, where))
+            .slice(0, take ?? 1000),
+        ),
+      count: ({ where }: Row) =>
+        Promise.resolve(rows().filter((r) => match(r, where)).length),
+      create: ({ data }: Row) => {
         const row = {
           id: `id-${++this.seq}`,
           version: 1,
@@ -149,9 +151,9 @@ export class CallbackTablesDouble {
           ...data,
         };
         set([...rows(), row]);
-        return row;
+        return Promise.resolve(row);
       },
-      updateMany: async ({ where, data }: Row) => {
+      updateMany: ({ where, data }: Row) => {
         let count = 0;
         set(
           rows().map((r) => {
@@ -167,53 +169,55 @@ export class CallbackTablesDouble {
             return next;
           }),
         );
-        return { count };
+        return Promise.resolve({ count });
       },
     };
   }
 
   client(): any {
-    const self = this;
     const tx = {
       provider_callback_receipts: this.table(
-        () => self.receipts,
-        (r) => (self.receipts = r),
+        () => this.receipts,
+        (r) => (this.receipts = r),
       ),
       provider_callback_reconciliations: this.table(
-        () => self.reconciliations,
-        (r) => (self.reconciliations = r),
+        () => this.reconciliations,
+        (r) => (this.reconciliations = r),
       ),
       audit_logs: this.table(
-        () => self.audit,
-        (r) => (self.audit = r),
+        () => this.audit,
+        (r) => (this.audit = r),
       ),
       provider_callback_accounts: this.table(
-        () => self.accounts,
-        (r) => (self.accounts = r),
+        () => this.accounts,
+        (r) => (this.accounts = r),
       ),
     };
     return {
       ...tx,
       provider_operation_contracts: {
-        findUnique: async ({ where }: Row) =>
-          self.contracts.find(
-            (c) =>
-              c.provider_operation ===
-                where.provider_operation_contract_version.provider_operation &&
-              c.contract_version ===
-                where.provider_operation_contract_version.contract_version,
-          ) ?? null,
+        findUnique: ({ where }: Row) =>
+          Promise.resolve(
+            this.contracts.find(
+              (c) =>
+                c.provider_operation ===
+                  where.provider_operation_contract_version
+                    .provider_operation &&
+                c.contract_version ===
+                  where.provider_operation_contract_version.contract_version,
+            ) ?? null,
+          ),
       },
       $transaction: async (fn: (t: unknown) => Promise<unknown>) => {
-        const snapshot = [self.receipts, self.reconciliations, self.audit];
+        const snapshot = [this.receipts, this.reconciliations, this.audit];
         try {
-          if (self.failNextTransaction) {
-            self.failNextTransaction = false;
+          if (this.failNextTransaction) {
+            this.failNextTransaction = false;
             throw new Error('simulated crash before commit');
           }
           return await fn(tx);
         } catch (error) {
-          [self.receipts, self.reconciliations, self.audit] = snapshot;
+          [this.receipts, this.reconciliations, this.audit] = snapshot;
           throw error;
         }
       },
@@ -249,7 +253,7 @@ export function callbackHarness(op: string) {
     db.client(),
     signals,
     enabledCatalogue(),
-    { resolveKeys: async () => [key] },
+    { resolveKeys: () => Promise.resolve([key]) },
     { admits: () => true },
   );
   return { db, key, service, signals };

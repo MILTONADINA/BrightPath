@@ -11,7 +11,6 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { AttendanceCorrectionService } from './attendance-correction.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';

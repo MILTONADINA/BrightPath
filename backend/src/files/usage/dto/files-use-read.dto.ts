@@ -24,7 +24,7 @@ export const FILE_READ_MAX_CHUNK_INDEX = 100_000;
 /** GET /files/:id/read query (FR-010). */
 export class DurableProcessReadFileQueryDto {
   @ApiProperty({ enum: FILE_READ_VARIANTS, default: 'original' })
-  @IsIn(FILE_READ_VARIANTS as unknown as string[])
+  @IsIn(FILE_READ_VARIANTS)
   variant!: FileReadVariant;
 
   @ApiPropertyOptional({

@@ -328,9 +328,11 @@ export function assertIctCapabilityClosure(
     }
   }
   for (const excluded of ICT_EXCLUDED_AUTHORITIES) {
-    if (isIctCapability(excluded)) {
+    // Widened first: the guard narrows a disjoint literal type to never.
+    const authority: string = excluded;
+    if (isIctCapability(authority)) {
       throw new Error(
-        `Excluded authority ${excluded} is in the ICT vocabulary`,
+        `Excluded authority ${authority} is in the ICT vocabulary`,
       );
     }
   }
@@ -350,7 +352,8 @@ export interface IctGrantSource {
 }
 
 export const DENY_ALL_ICT_GRANT_SOURCE: IctGrantSource = Object.freeze({
-  listGrants: async () => Object.freeze([]) as readonly IctGrantRow[],
+  listGrants: () =>
+    Promise.resolve(Object.freeze([]) as readonly IctGrantRow[]),
 });
 
 /** Nest provider token so the grant source can be swapped by Feature 21. */

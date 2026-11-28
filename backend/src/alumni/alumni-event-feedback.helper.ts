@@ -236,9 +236,7 @@ export async function submitEventFeedback(
           grant_id: g.id,
           event_id: input.eventId,
           participant_id: input.participantId,
-          answers: normaliseAnswers(
-            input.answers,
-          ) as unknown as Prisma.InputJsonValue,
+          answers: normaliseAnswers(input.answers),
           version: RESPONSE_VERSION,
           intent_id: input.intentId,
         },

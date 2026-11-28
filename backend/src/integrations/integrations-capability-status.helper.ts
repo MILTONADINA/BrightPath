@@ -331,7 +331,7 @@ export function bindingChangeOf(
 // Kept here because the feature's dto/ files belong to another work group;
 // the integrator may move them into dto/provider-custody.dto.ts unchanged.
 
-const REF = /^[A-Za-z0-9_.:\-]{1,200}$/;
+const REF = /^[A-Za-z0-9_.:-]{1,200}$/;
 
 /** FR-020: a declared change of account, currency, signing key or API version. */
 export class ProviderCustodyBindingChangeDto {

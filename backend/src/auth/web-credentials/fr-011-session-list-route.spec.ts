@@ -219,20 +219,6 @@ function makeDb(opts: { installed?: boolean } = {}) {
   return db;
 }
 
-/** bff_finish_refresh semantics: same lock, needs REFRESHING and the current epoch. */
-function finishRefresh(db: any, sessionId: string): boolean {
-  const row = db.state.bff.find((r: BffRow) => r.id === sessionId);
-  if (
-    !row ||
-    row.state !== 'REFRESHING' ||
-    row.principal_epoch !== db.state.epochs.get(row.user_id)
-  )
-    return false;
-  row.state = 'ACTIVE';
-  row.generation += 1;
-  return true;
-}
-
 const HOUR = 3_600_000;
 const NOW = Date.now();
 function bffRow(

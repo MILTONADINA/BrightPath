@@ -149,7 +149,7 @@ function toFacts(row: IncidentRow): IncidentFacts {
     items: {
       ...initialItems(),
       ...(row.tracked_items as object),
-    } as IncidentFacts['items'],
+    },
     itemExceptions: row.item_exceptions as IncidentFacts['itemExceptions'],
     notificationDecision: decision
       ? { ...decision, decidedAt: new Date(decision.decidedAt) }

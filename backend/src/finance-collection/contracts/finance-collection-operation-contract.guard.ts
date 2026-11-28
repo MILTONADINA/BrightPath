@@ -37,8 +37,8 @@ function firstPath(value: unknown): string {
 
 /** The declared Nest route of one handler: `{ method, path }`. */
 export function handlerRoute(
-  controller: Function,
-  handler: Function,
+  controller: object,
+  handler: object,
 ): { method: string; path: string } | null {
   const methodValue: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
   if (typeof methodValue !== 'number') return null;

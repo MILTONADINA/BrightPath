@@ -33,7 +33,7 @@ export class WithdrawEnrollmentDto {
     description:
       'Withdrawal reason code; involuntary exclusion is not a withdrawal and stays disabled',
   })
-  @IsIn(WITHDRAW_REASON_CODES as unknown as string[])
+  @IsIn(WITHDRAW_REASON_CODES)
   reason_code!: (typeof WITHDRAW_REASON_CODES)[number];
 
   @ApiPropertyOptional({

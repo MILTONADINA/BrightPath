@@ -22,13 +22,14 @@ export function authoritySinkTx(otherRows: unknown[] = []) {
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $executeRaw: jest.fn().mockResolvedValue(1),
-    $queryRaw: jest.fn(async (sql: RawSql) => {
+    $queryRaw: jest.fn((sql: RawSql) => {
       const text = (sql?.strings ?? []).join('?');
-      if (text.includes('authority_generations')) return [{ generation: 1n }];
+      if (text.includes('authority_generations'))
+        return Promise.resolve([{ generation: 1n }]);
       if (text.includes('to_regclass') || text.includes('to_regprocedure')) {
-        return [{ installed: true }];
+        return Promise.resolve([{ installed: true }]);
       }
-      return otherRows;
+      return Promise.resolve(otherRows);
     }),
   };
 }

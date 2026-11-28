@@ -600,7 +600,7 @@ function hasAnyEvidenceRef(refs: unknown): boolean {
  * a record. `rules` stays the single stored jsonb extension.
  */
 export function toValidatorRecord(code: string, dto: CountryProfileUpsertDto) {
-  const rules = (dto.rules ?? {}) as Record<string, unknown>;
+  const rules = dto.rules ?? {};
   const labelSets = rules.label_sets;
   return {
     country_code: code,
@@ -665,10 +665,7 @@ export function sameContent(
   dto: CountryProfileUpsertDto,
 ): boolean {
   return (
-    contentDigest(toVersion(row) as unknown as Record<string, unknown>) ===
-    contentDigest(
-      catalogueContent(code, dto) as unknown as Record<string, unknown>,
-    )
+    contentDigest(toVersion(row)) === contentDigest(catalogueContent(code, dto))
   );
 }
 
@@ -781,7 +778,7 @@ export function upsertCatalogueVersion(
           to_status: dto.status,
           actor_user_id: actorId,
           intent_id: dto.intent_id,
-          evidence_refs: dto.evidence_refs as Prisma.InputJsonValue,
+          evidence_refs: dto.evidence_refs,
         },
       });
       return toVersion(row);

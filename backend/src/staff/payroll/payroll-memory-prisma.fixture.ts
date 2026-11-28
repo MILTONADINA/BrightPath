@@ -341,21 +341,14 @@ export function memoryPayrollPrisma() {
       return { ...row };
     };
     return {
-      create: ({ data }: { data: Row }) => {
-        try {
-          return Promise.resolve(insert(data));
-        } catch (e) {
-          return Promise.reject(e);
-        }
-      },
-      createMany: ({ data }: { data: Row[] }) => {
-        try {
+      // A unique violation thrown inside an executor rejects the promise.
+      create: ({ data }: { data: Row }) =>
+        new Promise<Row>((resolve) => resolve(insert(data))),
+      createMany: ({ data }: { data: Row[] }) =>
+        new Promise<{ count: number }>((resolve) => {
           data.forEach(insert);
-          return Promise.resolve({ count: data.length });
-        } catch (e) {
-          return Promise.reject(e);
-        }
-      },
+          resolve({ count: data.length });
+        }),
       findFirst: (args: { where?: Row; orderBy?: Row | Row[] } = {}) => {
         const found = ordered(
           tables[name].filter((r) => matches(r, args.where)),

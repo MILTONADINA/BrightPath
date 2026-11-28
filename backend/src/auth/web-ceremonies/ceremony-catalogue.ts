@@ -65,7 +65,7 @@ export const RELEASE_1_WEB_CEREMONIES: ReadonlySet<WebCeremony> = Object.freeze(
     'MFA_REPLACE',
     'ELEVATE',
   ]),
-) as ReadonlySet<WebCeremony>;
+);
 
 /**
  * The frozen enabled set for provider ceremonies. Empty by owner decision; a
@@ -76,7 +76,7 @@ export const ENABLED_PROVIDER_CEREMONIES: ReadonlySet<ProviderCeremony> =
     new Set<ProviderCeremony>(
       PROVIDER_CEREMONIES.filter((c) => RELEASE_1_WEB_CEREMONIES.has(c)),
     ),
-  ) as ReadonlySet<ProviderCeremony>;
+  );
 
 /** AUTH-CEREMONY-LIFETIMES and OPS-KEYS-001 values (milliseconds). */
 export const CEREMONY_LIMITS = Object.freeze({

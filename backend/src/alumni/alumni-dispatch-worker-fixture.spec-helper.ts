@@ -28,9 +28,11 @@ function model() {
     groupBy: jest.fn().mockResolvedValue([]),
     findFirst: jest.fn().mockResolvedValue(null),
     findMany: jest.fn().mockResolvedValue([]),
-    createMany: jest.fn(async ({ data }: { data: unknown[] }) => ({
-      count: data.length,
-    })),
+    createMany: jest.fn(({ data }: { data: unknown[] }) =>
+      Promise.resolve({
+        count: data.length,
+      }),
+    ),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     count: jest.fn().mockResolvedValue(0),
   };
@@ -102,16 +104,16 @@ export function setup(
   });
   const prisma = {
     ...models,
-    $transaction: jest.fn(
-      async (cb: (tx: unknown) => unknown): Promise<unknown> => cb(models),
+    $transaction: jest.fn((cb: (tx: unknown) => unknown): Promise<unknown> =>
+      Promise.resolve(cb(models)),
     ),
   };
   const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
-  const deliver = jest.fn(async () => 'SENT' as const);
-  const providerApproved = jest.fn(async () => true);
+  const deliver = jest.fn(() => Promise.resolve('SENT' as const));
+  const providerApproved = jest.fn(() => Promise.resolve(true));
   const ports: AlumniJobsCommunityPorts = {
     ...UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
-    flagEnabled: async () => true,
+    flagEnabled: () => Promise.resolve(true),
     providerApproved,
     deliver,
     ...portOverrides,

@@ -79,17 +79,17 @@ function table(rows: Row[], defaults: () => Row = () => ({})) {
   };
   return {
     rows,
-    findFirst: jest.fn(async (args: any) => {
+    findFirst: jest.fn((args: any) => {
       const row = ordered({ ...args, take: 1 })[0];
-      return row ? pick(row, args?.select) : null;
+      return Promise.resolve(row ? pick(row, args?.select) : null);
     }),
-    findMany: jest.fn(async (args: any) =>
-      ordered(args).map((r) => pick(r, args?.select)),
+    findMany: jest.fn((args: any) =>
+      Promise.resolve(ordered(args).map((r) => pick(r, args?.select))),
     ),
-    count: jest.fn(
-      async (args: any) => rows.filter((r) => matches(r, args?.where)).length,
+    count: jest.fn((args: any) =>
+      Promise.resolve(rows.filter((r) => matches(r, args?.where)).length),
     ),
-    create: jest.fn(async (args: any) => {
+    create: jest.fn((args: any) => {
       const row = {
         id: randomUUID(),
         created_at: new Date(),
@@ -97,9 +97,9 @@ function table(rows: Row[], defaults: () => Row = () => ({})) {
         ...args.data,
       };
       rows.push(row);
-      return pick(row, args?.select);
+      return Promise.resolve(pick(row, args?.select));
     }),
-    createMany: jest.fn(async (args: any) => {
+    createMany: jest.fn((args: any) => {
       for (const data of args.data)
         rows.push({
           id: randomUUID(),
@@ -107,12 +107,12 @@ function table(rows: Row[], defaults: () => Row = () => ({})) {
           ...defaults(),
           ...data,
         });
-      return { count: args.data.length };
+      return Promise.resolve({ count: args.data.length });
     }),
-    updateMany: jest.fn(async (args: any) => {
+    updateMany: jest.fn((args: any) => {
       const hit = rows.filter((r) => matches(r, args.where));
       for (const r of hit) Object.assign(r, args.data);
-      return { count: hit.length };
+      return Promise.resolve({ count: hit.length });
     }),
   };
 }
@@ -171,9 +171,11 @@ export function createAuthorityPrisma() {
     })),
     institution_message_consents: table([]),
     audit_logs: table([]),
-    invoices: { groupBy: jest.fn(async () => []) },
+    invoices: { groupBy: jest.fn(() => Promise.resolve([])) },
   };
-  prisma.$transaction = jest.fn(async (fn: (tx: any) => unknown) => fn(prisma));
+  prisma.$transaction = jest.fn((fn: (tx: any) => unknown) =>
+    Promise.resolve(fn(prisma)),
+  );
   return prisma;
 }
 

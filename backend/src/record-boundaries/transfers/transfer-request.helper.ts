@@ -10,6 +10,7 @@ import {
   TRANSFER_OPEN_STATES,
   transferAlreadyOpen,
 } from './transfer-record.helper';
+import { scalarText } from '../../common/scalar-text.helper';
 
 /** The learner must be a live student of the source school. */
 export async function assertLearnerAtSource(
@@ -52,9 +53,8 @@ export async function assertNoOpenTransfer(
 /** A lost race on the open-transfer or intent key is a typed refusal. */
 export function mapTransferRequestWriteError(error: unknown): unknown {
   if (!isUniqueViolation(error)) return error;
-  const target = String(
-    (error as Prisma.PrismaClientKnownRequestError).meta?.target ?? '',
-  );
+  const meta = (error as Prisma.PrismaClientKnownRequestError).meta?.target;
+  const target = Array.isArray(meta) ? meta.join(',') : scalarText(meta);
   if (target.includes('request_intent')) {
     return new DomainException(
       ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,

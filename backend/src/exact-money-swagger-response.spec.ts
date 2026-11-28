@@ -21,7 +21,6 @@ import {
   LabMaintenancePageResponseDto,
   LabMaintenanceResponseDto,
 } from './lab/dto/lab-maintenance-response.dto';
-import { LibraryCirculationController } from './library/library-circulation.controller';
 import { LibraryReturnController } from './library/library-return.controller';
 import { LibraryFinesController } from './library/library-fines.controller';
 import { LibraryController } from './library/library.controller';

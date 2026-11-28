@@ -88,7 +88,7 @@ function encodeNested(value: unknown, seen: Set<object>): unknown {
     default:
       throw new SemanticDigestInputError(`unsupported ${typeof value}`);
   }
-  const obj = value as object;
+  const obj = value;
   if (seen.has(obj)) throw new SemanticDigestInputError('cyclic value');
   if (obj instanceof Date) {
     if (Number.isNaN(obj.getTime())) {

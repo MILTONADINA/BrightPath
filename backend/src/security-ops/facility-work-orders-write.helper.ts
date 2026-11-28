@@ -22,7 +22,6 @@ import {
   workOrderTypeEvidence,
   workOrderTypeUnconfigured,
   workOrderView,
-  type WorkOrderRow,
 } from './facility-work-orders.helper';
 import type {
   SecurityOpsWorkOrderCompleteDto,
@@ -80,7 +79,7 @@ export async function createWorkOrder(
       });
       return created;
     });
-    return workOrderView(prisma, actor, row as WorkOrderRow);
+    return workOrderView(prisma, actor, row);
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     const winner = await requireWorkOrder(prisma, actor, dto.id);

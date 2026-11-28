@@ -122,8 +122,8 @@ export class RecognitionPrismaStore implements RecognitionStore {
    * current. Publication is therefore denied (CONSENT_STALE) until a consent
    * source exists; this fails closed rather than trusting a flag.
    */
-  async isConsentCurrent(): Promise<boolean> {
-    return false;
+  isConsentCurrent(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 
   async insertAwardVersion(

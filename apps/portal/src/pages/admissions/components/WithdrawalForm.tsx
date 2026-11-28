@@ -16,7 +16,8 @@ import Typography from '@mui/material/Typography';
 import { withdrawAdmissionsApplication, type AdmissionsApplicationReadModel } from '@/lib/api/admissions-api';
 import { ADMISSIONS_MESSAGES } from './admissions-messages';
 import { isAuthorityRefusal } from './admissions-errors';
-import { MutationOutcome, admissionsTargetSx } from './AdmissionsStatus';
+import { MutationOutcome } from './AdmissionsStatus';
+import { admissionsTargetSx } from './AdmissionsStatus.helpers';
 import { useAdmissionsIntent } from './useAdmissionsIntent';
 
 export function WithdrawalForm({

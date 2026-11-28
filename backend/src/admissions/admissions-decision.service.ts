@@ -132,7 +132,7 @@ export class AdmissionsDecisionService {
           },
           'ADMISSION_DECISION_RECORDED',
         );
-        return created as StoredDecision;
+        return created;
       });
       return this.present(row, tenantId);
     } catch (error) {
@@ -152,7 +152,7 @@ export class AdmissionsDecisionService {
     const row = await this.prisma.admission_decisions.findFirst({
       where: { tenant_id: tenantId, intent_id: intentId },
     });
-    return (row as StoredDecision | null) ?? null;
+    return row ?? null;
   }
 
   private replay(

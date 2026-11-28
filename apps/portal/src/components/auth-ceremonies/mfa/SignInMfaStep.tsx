@@ -43,17 +43,9 @@ import { bffMfaTransport, MfaTransportError, type MfaTransport } from './mfa-tra
 import { MfaCeremonyPanel } from '@/components/web-session/MfaCeremonyPanel';
 import type { StepUpFactor } from '@/components/web-session/StepUpDialog';
 import { useMfaOnline } from './useMfaOnline';
+import { SIGN_IN_MFA_COPY } from './SignInMfaStep.helpers';
 
 /** Sign-in-step copy not yet in mfa-messages.ts (integrator: move it there for locales). */
-export const SIGN_IN_MFA_COPY = {
-  intro: 'Your school requires a second step. Enter the 6-digit code from your authenticator app.',
-  chooseFactor: 'Choose an authenticator',
-  unnamed: (n: number) => `Authenticator ${n}`,
-  loading: 'Loading your authenticators…',
-  cancel: 'Cancel and sign out',
-  retryLoad: 'Try again',
-  noFactor: 'Set up two authenticator apps or devices to finish signing in.',
-} as const;
 
 export interface SignInMfaStepProps {
   /** The server confirmed this session is aal2. */

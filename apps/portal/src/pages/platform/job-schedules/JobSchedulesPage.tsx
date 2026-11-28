@@ -28,7 +28,7 @@ import { VersionDiffPanel } from "./VersionDiffPanel";
 import { NewVersionDialog, type NewVersionSubmit } from "./NewVersionDialog";
 import { DisableConfirmDialog } from "./DisableConfirmDialog";
 
-export const JOB_SCHEDULES_QUERY_KEY = ["platform", "job-schedules"] as const;
+const JOB_SCHEDULES_QUERY_KEY = ["platform", "job-schedules"] as const;
 
 interface VersionDraft {
   policy: SchedulePolicy;

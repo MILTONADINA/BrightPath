@@ -68,13 +68,13 @@ export interface ContactChangePorts {
 }
 
 export const UNCONFIGURED_CONTACT_CHANGE_PORTS: ContactChangePorts = {
-  sendOldChannelCode: async () => 'failed',
-  sendNewChannelCode: async () => 'failed',
-  sendOldChannelNotice: async () => 'failed',
-  applyContact: async () => 'failed',
-  revokeOtherSessions: async () => 'failed',
+  sendOldChannelCode: () => Promise.resolve('failed'),
+  sendNewChannelCode: () => Promise.resolve('failed'),
+  sendOldChannelNotice: () => Promise.resolve('failed'),
+  applyContact: () => Promise.resolve('failed'),
+  revokeOtherSessions: () => Promise.resolve('failed'),
   // Fail toward the stricter path: a second confirmation is required.
-  secondAdministratorAvailable: async () => true,
+  secondAdministratorAvailable: () => Promise.resolve(true),
 };
 
 export const CONTACT_CHANGE_PORTS = Symbol('CONTACT_CHANGE_PORTS');
@@ -110,7 +110,7 @@ export function createSandboxContactChangePorts(
     outbox,
     applied,
     revocations,
-    async sendOldChannelCode(a) {
+    sendOldChannelCode(a) {
       const result = options.oldChannel ?? 'sent';
       if (result === 'sent') {
         outbox.push({
@@ -120,9 +120,9 @@ export function createSandboxContactChangePorts(
           body: `Your BrightPath confirmation code is ${a.code}.`,
         });
       }
-      return result;
+      return Promise.resolve(result);
     },
-    async sendNewChannelCode(a) {
+    sendNewChannelCode(a) {
       const result = options.newChannel ?? 'sent';
       if (result === 'sent') {
         outbox.push({
@@ -133,9 +133,9 @@ export function createSandboxContactChangePorts(
           body: `Your BrightPath confirmation code is ${a.code}.`,
         });
       }
-      return result;
+      return Promise.resolve(result);
     },
-    async sendOldChannelNotice(a) {
+    sendOldChannelNotice(a) {
       outbox.push({
         kind: 'old_notice',
         changeId: a.changeId,
@@ -144,9 +144,11 @@ export function createSandboxContactChangePorts(
           'Your BrightPath sign-in or notice contact was changed. If this ' +
           'was not you, contact your school administrator.',
       });
-      return options.oldChannel === 'unreachable' ? 'unreachable' : 'sent';
+      return Promise.resolve(
+        options.oldChannel === 'unreachable' ? 'unreachable' : 'sent',
+      );
     },
-    async applyContact(a) {
+    applyContact(a) {
       const result = options.apply ?? 'applied';
       if (
         result === 'applied' &&
@@ -154,14 +156,14 @@ export function createSandboxContactChangePorts(
       ) {
         applied.push({ principalId: a.principalId, changeId: a.changeId });
       }
-      return result;
+      return Promise.resolve(result);
     },
-    async revokeOtherSessions(a) {
+    revokeOtherSessions(a) {
       revocations.push({ principalId: a.principalId, keep: a.keepSessionId });
-      return 'revoked';
+      return Promise.resolve('revoked');
     },
-    async secondAdministratorAvailable() {
-      return options.secondAdministrator ?? true;
+    secondAdministratorAvailable() {
+      return Promise.resolve(options.secondAdministrator ?? true);
     },
   };
 }

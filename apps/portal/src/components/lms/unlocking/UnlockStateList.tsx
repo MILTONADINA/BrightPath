@@ -23,6 +23,7 @@ import LockOpenIcon from '@mui/icons-material/LockOpen';
 import { useLmsUnlockState } from '@/hooks/queries/useLmsUnlocking';
 import { describeLmsFailure } from '../topics/lmsDiscussionErrors';
 import { OverrideDialog } from './OverrideDialog';
+import { moduleLabelFor } from './UnlockStateList.helpers';
 
 export interface UnlockStateListProps {
   courseId: string;
@@ -31,10 +32,6 @@ export interface UnlockStateListProps {
   moduleLabels?: Readonly<Record<string, string>>;
   /** True only when the server grants `lms.unlocking.override` to the caller. */
   canOverride?: boolean;
-}
-
-export function moduleLabelFor(labels: Readonly<Record<string, string>> | undefined, id: string): string {
-  return labels?.[id] ?? `Module ${id.slice(0, 8)}`;
 }
 
 export function UnlockStateList({ courseId, organizationId, moduleLabels, canOverride = false }: UnlockStateListProps) {

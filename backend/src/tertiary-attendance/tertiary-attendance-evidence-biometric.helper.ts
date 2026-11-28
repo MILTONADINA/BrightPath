@@ -15,33 +15,48 @@ import type {
 } from './dto/evidence-biometric.dto';
 
 /** FR-009: always denied while any prerequisite is unapproved (TertiaryAttendanceEvidenceService). */
-export async function enrolBiometricEvidence(
+export function enrolBiometricEvidence(
   admission: TertiaryAttendanceAdmissionService,
   actor: EvidenceActor,
   dto: TertiaryAttendanceBiometricEnrolmentDto,
   key?: string,
 ): Promise<never> {
-  admission.assertAdmitted(EVIDENCE_OPS.biometric, {
-    method: 'biometric',
-    roles: actor.roles,
+  // Every refusal below throws inside the executor, so it surfaces as a rejection.
+  return new Promise<never>(() => {
+    admission.assertAdmitted(EVIDENCE_OPS.biometric, {
+      method: 'biometric',
+      roles: actor.roles,
+    });
+    requireEvidenceIdempotencyKey(key);
+    void dto; // never logged or forwarded: the DTO has no template field and nothing is stored
+    assertBiometricActivation();
+    // Reached only after every prerequisite is approved; no template-custody adapter exists.
+    throw new DomainException(
+      ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
+      'Biometric enrolment has no approved custody adapter',
+    );
   });
-  requireEvidenceIdempotencyKey(key);
-  void dto; // never logged or forwarded: the DTO has no template field and nothing is stored
-  assertBiometricActivation();
-  // Reached only after every prerequisite is approved; no template-custody adapter exists.
-  throw new DomainException(
-    ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
-    'Biometric enrolment has no approved custody adapter',
-  );
 }
 
 /** FR-009: a match is separate evidence; it never commits attendance (TertiaryAttendanceEvidenceService). */
-export async function matchBiometricEvidence(
+export function matchBiometricEvidence(
   admission: TertiaryAttendanceAdmissionService,
   actor: EvidenceActor,
   dto: TertiaryAttendanceBiometricMatchDto,
   key?: string,
 ): Promise<TertiaryAttendanceBiometricMatchViewDto> {
+  // A refusal thrown inside the executor surfaces as a rejection.
+  return new Promise((resolve) =>
+    resolve(matchBiometricView(admission, actor, dto, key)),
+  );
+}
+
+function matchBiometricView(
+  admission: TertiaryAttendanceAdmissionService,
+  actor: EvidenceActor,
+  dto: TertiaryAttendanceBiometricMatchDto,
+  key?: string,
+): TertiaryAttendanceBiometricMatchViewDto {
   admission.assertAdmitted(EVIDENCE_OPS.biometric, {
     method: 'biometric',
     roles: actor.roles,

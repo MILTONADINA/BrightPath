@@ -9,19 +9,11 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 import { StatusChip, type UxStatusTone } from '@/components/ux';
+import { ATTENDANCE_STATUS_UX } from './attendance-status-ux.helpers';
 
 export type AttendanceStatusKey = 'present' | 'absent' | 'late' | 'excused' | 'unmarked';
 
-/** Semantic tone and visible text per attendance status. */
-export const ATTENDANCE_STATUS_UX: Readonly<Record<AttendanceStatusKey, { tone: UxStatusTone; label: string }>> = Object.freeze({
-  present: { tone: 'success', label: 'Present' },
-  absent: { tone: 'error', label: 'Absent' },
-  late: { tone: 'warning', label: 'Late' },
-  excused: { tone: 'info', label: 'Excused' },
-  unmarked: { tone: 'neutral', label: 'Not marked' },
-});
-
-export function attendanceStatusUx(status: string): { tone: UxStatusTone; label: string } {
+function attendanceStatusUx(status: string): { tone: UxStatusTone; label: string } {
   return (ATTENDANCE_STATUS_UX as Record<string, { tone: UxStatusTone; label: string }>)[status] ?? ATTENDANCE_STATUS_UX.unmarked;
 }
 

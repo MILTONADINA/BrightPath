@@ -504,7 +504,6 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
           : [];
       }),
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const consents = new ConsentsService(prismaDouble as any);
     const consentOf = async (
       user: string,

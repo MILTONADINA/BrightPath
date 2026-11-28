@@ -8,7 +8,8 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useTenantIsolationAuditSearch, type AuditSearchScope } from '@/hooks/useTenantIsolationAuditSearch';
 import { AuditSearchFilters } from './AuditSearchFilters';
 import { AuditFactsTable } from './AuditFactsTable';
-import { ConsistencyChip, formatAsOf } from './ConsistencyChip';
+import { ConsistencyChip } from './ConsistencyChip';
+import { formatAsOf } from './ConsistencyChip.helpers';
 import { EmptyState, LoadingRows, OfflineState, RequestErrorState } from './TenantIsolationStates';
 
 /**

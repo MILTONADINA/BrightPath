@@ -346,3 +346,53 @@ describe('validateLabelFieldRequirement', () => {
     ).toEqual([]);
   });
 });
+
+describe('control and separator character sets (no-control-regex rewrite)', () => {
+  // The original sets, stated as code-point predicates: Cc is C0 + DEL + C1.
+  const cc = (c: number) => c <= 0x1f || (c >= 0x7f && c <= 0x9f);
+  const sweep = (
+    flagged: (ch: string) => boolean,
+    expected: (c: number) => boolean,
+  ) => {
+    const wrong: number[] = [];
+    for (let c = 0; c <= 0x3000; c += 1) {
+      if (flagged(String.fromCharCode(c)) !== expected(c)) wrong.push(c);
+    }
+    return wrong;
+  };
+
+  it('an address refuses every control character except the line feed', () => {
+    const rules = addressRules as AddressRuleSet;
+    expect(
+      sweep(
+        (ch) =>
+          validateAddress(rules, `Ab${ch}c`).reasons[0]?.code ===
+          'ADDRESS_CONTROL_CHARACTER',
+        (c) => cc(c) && c !== 0x0a,
+      ),
+    ).toEqual([]);
+  });
+
+  it('a name refuses every control character, line feed included', () => {
+    expect(
+      sweep(
+        (ch) =>
+          validateName(nameRules, `Ab${ch}c`).reasons[0]?.code ===
+          'NAME_CONTROL_CHARACTER',
+        cc,
+      ),
+    ).toEqual([]);
+  });
+
+  it('E.164 normalisation drops whitespace, - . ( ), NBSP and U+2010..U+2015', () => {
+    expect(
+      sweep(
+        (ch) => normalizeIdentifier('PHONE_E164', `1${ch}2`) === '12',
+        (c) =>
+          /\s/.test(String.fromCharCode(c)) ||
+          [0x2d, 0x2e, 0x28, 0x29, 0xa0].includes(c) ||
+          (c >= 0x2010 && c <= 0x2015),
+      ),
+    ).toEqual([]);
+  });
+});

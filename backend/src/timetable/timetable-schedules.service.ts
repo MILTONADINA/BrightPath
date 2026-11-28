@@ -5,7 +5,6 @@ import { Prisma } from '@prisma/client';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 import { timetableTimeToDate } from './timetable-time-coerce';
 import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
-import { MISSING_TIMETABLE_ACTOR } from './timetable-organization-scope.helper';
 import {
   assignTimetableTeacher,
   TimetableTeacherAssignmentInput,

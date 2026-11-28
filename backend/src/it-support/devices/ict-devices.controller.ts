@@ -1,4 +1,17 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Request, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -19,29 +32,30 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { ICT_REQUIREMENT_ROW } from '../../common/capabilities/ict-support.capabilities';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
-import {
-  IctCustodyEventPageDto,
-  IctDeviceCustodyCorrectionDto,
-  IctDeviceListQueryDto,
-  IctDeviceMutationResultDto,
-  IctDevicePageDto,
-  IctDeviceRegisterDto,
-} from './dto/ict-devices.dto';
+import * as dtos from './dto/ict-devices.dto';
 import { ictIdempotencyKeyRequired } from './ict-devices-errors';
-import { IctDevicesReleaseGuard, IctReleaseOperation } from './ict-devices-release.guard';
+import {
+  IctDevicesReleaseGuard,
+  IctReleaseOperation,
+} from './ict-devices-release.guard';
 import type { IctActor } from './ict-devices-scope.helper';
 import { IctDevicesService } from './ict-devices.service';
+import * as doc from './ict-devices.controller.swagger';
 
 const WRITE_THROTTLE = { long: { limit: 30, ttl: 60_000 } };
 
 function actorOf(req: AuthenticatedRequest): IctActor {
   // Tenant and actor come only from the verified session, never from a body.
-  return { tenantId: requireTenantId(req.user?.tenant_id), actorId: requireActorId(req.user?.sub) };
+  return {
+    tenantId: requireTenantId(req.user?.tenant_id),
+    actorId: requireActorId(req.user?.sub),
+  };
 }
 
 function requireIdempotencyKey(standard?: string, legacy?: string): void {
   const key = standard ?? legacy;
-  if (typeof key !== 'string' || key.trim().length === 0) throw ictIdempotencyKeyRequired();
+  if (typeof key !== 'string' || key.trim().length === 0)
+    throw ictIdempotencyKeyRequired();
 }
 
 /**
@@ -51,10 +65,10 @@ function requireIdempotencyKey(standard?: string, legacy?: string): void {
  */
 @ApiTags('IT Support')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'No session' })
-@ApiForbiddenResponse({ description: 'Capability missing for the leaf (no resource detail)' })
-@ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED, or ICT.RESOURCE.NOT_FOUND (uniform)' })
-@ApiTooManyRequestsResponse({ description: 'Throttled; no effect' })
+@ApiUnauthorizedResponse(doc.CLASS_UNAUTHORIZED)
+@ApiForbiddenResponse(doc.CLASS_FORBIDDEN)
+@ApiNotFoundResponse(doc.CLASS_NOT_FOUND)
+@ApiTooManyRequestsResponse(doc.CLASS_TOO_MANY)
 @IctReleaseOperation(ICT_REQUIREMENT_ROW.DEVICE)
 @UseGuards(IctDevicesReleaseGuard, SupabaseGuard)
 @Controller('it-support/devices')
@@ -62,24 +76,27 @@ export class IctDevicesController {
   constructor(private readonly devices: IctDevicesService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List devices (minimized, keyset-paged)', operationId: 'ictDeviceList' })
-  @ApiOkResponse({ type: IctDevicePageDto })
-  @ApiBadRequestResponse({ description: 'Invalid query or cursor' })
-  listDevices(@Request() req: AuthenticatedRequest, @Query() query: IctDeviceListQueryDto) {
+  @ApiOperation(doc.LIST_DEVICES_OPERATION)
+  @ApiOkResponse(doc.LIST_DEVICES_OK)
+  @ApiBadRequestResponse(doc.QUERY_BAD_REQUEST)
+  listDevices(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: dtos.IctDeviceListQueryDto,
+  ) {
     return this.devices.listDevices(actorOf(req), query);
   }
 
   @Post()
   @HttpCode(201)
   @Throttle(WRITE_THROTTLE)
-  @ApiOperation({ summary: 'Register a device (ZERO_OR_ONE by intent_id)', operationId: 'ictDeviceRegister' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiCreatedResponse({ type: IctDeviceMutationResultDto })
-  @ApiBadRequestResponse({ description: 'Validation failed or Idempotency-Key missing' })
-  @ApiConflictResponse({ description: 'ICT.ASSET_TAG.CONFLICT or ICT.INTENT.CONFLICT' })
+  @ApiOperation(doc.REGISTER_DEVICE_OPERATION)
+  @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
+  @ApiCreatedResponse(doc.REGISTER_DEVICE_CREATED)
+  @ApiBadRequestResponse(doc.WRITE_BAD_REQUEST)
+  @ApiConflictResponse(doc.REGISTER_DEVICE_CONFLICT)
   registerDevice(
     @Request() req: AuthenticatedRequest,
-    @Body() dto: IctDeviceRegisterDto,
+    @Body() dto: dtos.IctDeviceRegisterDto,
     @Headers('idempotency-key') key?: string,
     @Headers('x-idempotency-key') legacyKey?: string,
   ) {
@@ -89,15 +106,15 @@ export class IctDevicesController {
 
   @Patch(':deviceId')
   @Throttle(WRITE_THROTTLE)
-  @ApiOperation({ summary: 'Correct custody (appends a custody event; compare-and-set)', operationId: 'ictDeviceCorrectCustody' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOkResponse({ type: IctDeviceMutationResultDto })
-  @ApiBadRequestResponse({ description: 'Validation failed or Idempotency-Key missing' })
-  @ApiConflictResponse({ description: 'ICT.VERSION.CONFLICT (latest custodian in details) or ICT.INTENT.CONFLICT' })
+  @ApiOperation(doc.CORRECT_CUSTODY_OPERATION)
+  @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
+  @ApiOkResponse(doc.CORRECT_CUSTODY_OK)
+  @ApiBadRequestResponse(doc.WRITE_BAD_REQUEST)
+  @ApiConflictResponse(doc.CORRECT_CUSTODY_CONFLICT)
   correctCustody(
     @Request() req: AuthenticatedRequest,
     @Param('deviceId', new ParseUUIDPipe()) deviceId: string,
-    @Body() dto: IctDeviceCustodyCorrectionDto,
+    @Body() dto: dtos.IctDeviceCustodyCorrectionDto,
     @Headers('idempotency-key') key?: string,
     @Headers('x-idempotency-key') legacyKey?: string,
   ) {
@@ -106,13 +123,13 @@ export class IctDevicesController {
   }
 
   @Get(':deviceId/custody-events')
-  @ApiOperation({ summary: 'Ordered custody history of one device', operationId: 'ictDeviceCustodyEvents' })
-  @ApiOkResponse({ type: IctCustodyEventPageDto })
-  @ApiBadRequestResponse({ description: 'Invalid query or cursor' })
+  @ApiOperation(doc.LIST_CUSTODY_EVENTS_OPERATION)
+  @ApiOkResponse(doc.LIST_CUSTODY_EVENTS_OK)
+  @ApiBadRequestResponse(doc.QUERY_BAD_REQUEST)
   listCustodyEvents(
     @Request() req: AuthenticatedRequest,
     @Param('deviceId', new ParseUUIDPipe()) deviceId: string,
-    @Query() query: IctDeviceListQueryDto,
+    @Query() query: dtos.IctDeviceListQueryDto,
   ) {
     return this.devices.listCustodyEvents(actorOf(req), deviceId, query);
   }

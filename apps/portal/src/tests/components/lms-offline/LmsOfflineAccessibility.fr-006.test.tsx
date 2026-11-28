@@ -12,7 +12,8 @@ import { MaterialRepresentations } from '@/components/lms-offline/MaterialRepres
 import { PrintAction } from '@/components/lms-offline/PrintAction';
 import { QuizOfflineUnavailable } from '@/components/lms-offline/QuizOfflineUnavailable';
 import { LmsOfflineBanner } from '@/components/lms-offline/LmsOfflineBanner';
-import { LmsOfflineErrorState, lmsTouchTarget } from '@/components/lms-offline/LmsOfflineStates';
+import { LmsOfflineErrorState } from '@/components/lms-offline/LmsOfflineStates';
+import { lmsTouchTarget } from '@/components/lms-offline/LmsOfflineStates.helpers';
 import { MATERIAL_ID, ORG_ID, renderWithQuery, setOnline } from './lms-offline-test-utils';
 
 const get = vi.fn();

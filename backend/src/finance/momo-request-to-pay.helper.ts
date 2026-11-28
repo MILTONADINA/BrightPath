@@ -3,6 +3,15 @@ import { Prisma } from '@prisma/client';
 import { currencyFractionDigits } from './payment-plan-money.helper';
 import { vetProviderEgress } from './provider-egress.helper';
 
+/** Result of FinanceMomoService.initiate. */
+export type MoMoResult = {
+  success: boolean;
+  transaction_id?: string;
+  paymentId?: string;
+  error_message?: string;
+  status: 'pending' | 'completed' | 'failed';
+};
+
 export type MomoRequestToPayArgs = {
   collectionUrl: string;
   apiKey: string;

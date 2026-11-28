@@ -14,8 +14,7 @@ import { communicationRowCells } from '../communication/communication-activation
 export type AcCell = 'APPLIES' | 'PENDING' | `N/A:${string}`;
 export type GlobalAc = `AC-${string}`;
 
-const ac = (n: number): GlobalAc =>
-  `AC-${String(n).padStart(3, '0')}` as GlobalAc;
+const ac = (n: number): GlobalAc => `AC-${String(n).padStart(3, '0')}`;
 const range = (a: number, b: number): GlobalAc[] =>
   Array.from({ length: b - a + 1 }, (_, i) => ac(a + i));
 

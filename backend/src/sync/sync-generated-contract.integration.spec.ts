@@ -12,8 +12,6 @@ import {
   Injectable,
   ValidationPipe,
 } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test, TestingModule } from '@nestjs/testing';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -34,9 +32,7 @@ import {
   OFFLINE_RECOVERY_ROUTES,
   admittedOfflineRecoveryRoutes,
 } from '../offline/offline-recovery-routes.helper';
-import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import * as admission from './sync-offline-admission.helper';
 import { SyncController } from './sync.controller';
 import { SyncUpsertService } from './sync-upsert.service';
 

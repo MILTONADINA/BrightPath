@@ -32,7 +32,6 @@ const EFFECT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const LEARNER_A = '88888888-8888-4888-8888-888888888888';
 const LEARNER_B = '99999999-9999-4999-8999-999999999999';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Q = { where?: any; data?: any };
 
 interface SessionRow {

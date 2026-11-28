@@ -413,11 +413,7 @@ export function decideGpa(input: {
       missing: [],
     };
   }
-  const applied = applyGpaRule(
-    input.rows,
-    rule.treatments as Record<string, unknown>,
-    input.scale,
-  );
+  const applied = applyGpaRule(input.rows, rule.treatments, input.scale);
   const { unmapped } = freezeSourceRows(
     applied.selected,
     input.scale,
@@ -531,7 +527,7 @@ export function decideTranscriptMinimization(input: {
   | Refusal<'TRANSCRIPT.ISSUER.NOT_CONFIGURED' | 'TRANSCRIPT.SCHEMA.INVALID'> {
   try {
     const minimized = minimizeTranscriptDocument({
-      source: input.source as Record<string, unknown>,
+      source: input.source,
       approvedSchema: input.approvedSchema,
       requestedFields: input.requestedFields,
     });

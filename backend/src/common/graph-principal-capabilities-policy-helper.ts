@@ -8,6 +8,7 @@ import {
   type GrantRecord,
   type GrantStore,
 } from '../auth/principal-grant.store';
+import { isReadonlyArray } from './readonly-array.helper';
 
 /**
  * Shared authorization policy for every business path (FEATURE-30 D2).
@@ -80,7 +81,7 @@ export function isCompleteMetadata(
   }
   return (
     typeof meta.delegable === 'boolean' &&
-    Array.isArray(meta.paths) &&
+    isReadonlyArray(meta.paths) &&
     meta.paths.length > 0 &&
     meta.paths.every((p) => (AUTHORITY_PATHS as readonly string[]).includes(p))
   );

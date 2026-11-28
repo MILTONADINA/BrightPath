@@ -24,7 +24,8 @@ import {
   type MentorshipCheckInStatus,
 } from '@/lib/api/alumni-mentorship';
 import type { MentorshipError } from './mentorship-errors';
-import { CONTROL_SX, MentorshipErrorAlert, TARGET_SX } from './mentorship-ui';
+import { MentorshipErrorAlert } from './mentorship-ui';
+import { CONTROL_SX, TARGET_SX } from './mentorship-ui.helpers';
 import { useMentorshipIntent } from './useMentorshipIntent';
 
 interface Props {

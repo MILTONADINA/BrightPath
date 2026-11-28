@@ -18,7 +18,6 @@ import {
   LEDGER_APPROVED_ALLOCATION_POLICY,
   LEDGER_CONCLUSIVE_SETTLEMENT_STATES,
   ledgerPageLimit,
-  type LedgerSettlementState,
 } from './ledger.constants';
 import {
   loadLedgerSettlement,
@@ -102,9 +101,7 @@ export function toSettlementSummary(
   return {
     settlement_id: s.id,
     state: s.state,
-    is_settled: LEDGER_CONCLUSIVE_SETTLEMENT_STATES.includes(
-      s.state as LedgerSettlementState,
-    ),
+    is_settled: LEDGER_CONCLUSIVE_SETTLEMENT_STATES.includes(s.state),
     currency: s.currency,
     amount: s.amount.toFixed(2),
     allocated: s.netAllocated.toFixed(2),

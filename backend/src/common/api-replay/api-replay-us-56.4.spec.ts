@@ -78,7 +78,7 @@ describe('US-56.4 the retired sync push route is never replayed by method', () =
   // operation. The s56 sync-replay.spec-helper was dropped with that route.
   it('a repeated POST /sync/:table push has no effect and no stored replay, whatever the table', () => {
     const controller = new SyncController();
-    for (const table of ['grades', 'clinic_visits', 'attendance_records']) {
+    for (const _table of ['grades', 'clinic_visits', 'attendance_records']) {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         let err: unknown;
         try {

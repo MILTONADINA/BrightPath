@@ -21,9 +21,11 @@ import {
   useCancelAlumniGuest,
   useCancelAlumniReservation,
 } from '@/hooks/useAlumniEventOperations';
-import { KeysetPager, useKeysetCursor } from './KeysetPager';
+import { KeysetPager } from './KeysetPager';
+import { useKeysetCursor } from './KeysetPager.helpers';
 import { classifyAlumniError } from './operation-state';
-import { EmptyState, LoadingState, OperationNotice, ReservationStateChip, ShortId, TARGET_SX } from './OperationsUi';
+import { EmptyState, LoadingState, OperationNotice, ReservationStateChip, ShortId } from './OperationsUi';
+import { TARGET_SX } from './OperationsUi.helpers';
 import { ReservationHistoryDrawer } from './ReservationHistoryDrawer';
 
 const CANCELLABLE = new Set(['requested', 'capacity_held', 'registered', 'waitlisted']);

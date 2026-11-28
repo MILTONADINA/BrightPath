@@ -26,7 +26,8 @@ import { ResearchErrorAlert, ResearchLoadingSkeleton } from './ResearchStates';
 import { ProposalVersionList } from './ProposalVersionList';
 import { AssignSupervisorDialog } from './AssignSupervisorDialog';
 import { PanelReviewForm } from './PanelReviewForm';
-import { ProgressCheckInForm, formatSchoolDate } from './ProgressCheckInForm';
+import { ProgressCheckInForm } from './ProgressCheckInForm';
+import { formatSchoolDate } from './ProgressCheckInForm.helpers';
 
 type PanelTab = 'versions' | 'supervision' | 'review' | 'progress';
 

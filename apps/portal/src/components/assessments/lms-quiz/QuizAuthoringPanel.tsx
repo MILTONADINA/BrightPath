@@ -9,12 +9,8 @@ import ListItemText from '@mui/material/ListItemText';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { createLmsQuiz, parseLmsQuizError, type LmsQuizApiError } from '@/lib/api/lms/lms-quiz.fetch';
-import QuizAnchorChooser, {
-  anchorBody,
-  anchorComplete,
-  EMPTY_ANCHOR,
-  type QuizAnchorValue,
-} from './QuizAnchorChooser';
+import QuizAnchorChooser, { type QuizAnchorValue } from './QuizAnchorChooser';
+import { anchorBody, anchorComplete, EMPTY_ANCHOR } from './QuizAnchorChooser.helpers';
 import QuizErrorAlert from './QuizErrorAlert';
 import QuizDraftEditor from './QuizDraftEditor';
 import { newIntentId, type SessionQuiz } from './quiz-session-state';

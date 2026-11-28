@@ -74,7 +74,7 @@ export class TertiaryDecideExceptionDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
 
   @ApiProperty({ enum: TERTIARY_EXCEPTION_OUTCOMES })
-  @IsIn(TERTIARY_EXCEPTION_OUTCOMES as unknown as string[])
+  @IsIn(TERTIARY_EXCEPTION_OUTCOMES)
   outcome!: (typeof TERTIARY_EXCEPTION_OUTCOMES)[number];
 
   @ApiProperty({ maxLength: 2000 })
@@ -113,7 +113,7 @@ export class TertiaryFileAppealDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
 
   @ApiProperty({ enum: TERTIARY_APPEAL_TARGETS })
-  @IsIn(TERTIARY_APPEAL_TARGETS as unknown as string[])
+  @IsIn(TERTIARY_APPEAL_TARGETS)
   target_kind!: TertiaryAppealTarget;
 
   @ApiProperty({ format: 'uuid' }) @IsUUID() target_id!: string;
@@ -141,7 +141,7 @@ export class TertiaryDecideAppealDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
 
   @ApiProperty({ enum: TERTIARY_APPEAL_OUTCOMES })
-  @IsIn(TERTIARY_APPEAL_OUTCOMES as unknown as string[])
+  @IsIn(TERTIARY_APPEAL_OUTCOMES)
   outcome!: (typeof TERTIARY_APPEAL_OUTCOMES)[number];
 
   @ApiProperty({

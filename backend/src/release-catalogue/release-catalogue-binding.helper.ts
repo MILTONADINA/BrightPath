@@ -8,6 +8,7 @@
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import type { CompiledBinding } from '../common/release-operation-catalogue.helper';
+import { scalarText } from '../common/scalar-text.helper';
 
 /** Global prefix applied in backend/src/app-setup.ts (`setGlobalPrefix`). */
 export const GLOBAL_ROUTE_PREFIX = 'api/v1';
@@ -18,7 +19,7 @@ function pathList(value: unknown): string[] {
   if (value === undefined || value === null) return [''];
   if (Array.isArray(value))
     return value.length === 0 ? [''] : value.map(String);
-  return [String(value)];
+  return [scalarText(value)];
 }
 
 /** Same composition as joinRoutePath in scripts/generate-operation-catalogue.mjs. */

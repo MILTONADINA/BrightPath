@@ -120,7 +120,7 @@ export function deriveStorageLifecycleState(f: StorageObjectLifecycleFacts): {
   const authProven =
     !!f.use_authorization?.operation_id &&
     authorized !== null &&
-    authorized >= (scanned as number);
+    authorized >= scanned;
   if (!authProven) {
     return {
       state: 'SCANNED',
@@ -129,7 +129,7 @@ export function deriveStorageLifecycleState(f: StorageObjectLifecycleFacts): {
   }
 
   const attached = instant(f.attached_at);
-  if (attached === null || attached < (authorized as number)) {
+  if (attached === null || attached < authorized) {
     return { state: 'AUTHORIZED', inconsistent: f.attached_at !== null };
   }
   return { state: 'ATTACHED', inconsistent: false };

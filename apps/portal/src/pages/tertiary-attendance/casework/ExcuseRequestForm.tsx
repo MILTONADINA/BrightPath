@@ -7,7 +7,8 @@
 import { useState, type FormEvent } from 'react';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { caseworkApi, type CaseworkExcuseOutcome } from '@/lib/api/tertiary-attendance-casework-api';
-import { CaseworkError, isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates';
+import { CaseworkError } from './CaseworkStates';
+import { isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates.helpers';
 import { t } from './casework-messages';
 
 const MAX_HEALTH_REFS = 5;

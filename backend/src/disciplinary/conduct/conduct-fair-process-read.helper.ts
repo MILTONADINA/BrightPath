@@ -19,9 +19,11 @@ export interface FinalizeEvaluation {
   reason: string | null;
 }
 
+const UNPROCESSABLE_ENTITY: number = HttpStatus.UNPROCESSABLE_ENTITY;
+
 function refusalOf(error: unknown): FinalizeEvaluation | null {
   if (!(error instanceof HttpException)) return null;
-  if (error.getStatus() !== HttpStatus.UNPROCESSABLE_ENTITY) return null;
+  if (error.getStatus() !== UNPROCESSABLE_ENTITY) return null;
   const body = error.getResponse();
   const record =
     typeof body === 'object' && body !== null

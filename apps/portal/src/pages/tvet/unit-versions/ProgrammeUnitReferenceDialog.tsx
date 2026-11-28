@@ -42,7 +42,7 @@ export interface ProgrammeUnitReferenceDialogProps {
 }
 
 /** Code-based copy; the generic codes below come from the shared filter. */
-export function programmeReferenceErrorMessage(error: unknown): string {
+function programmeReferenceErrorMessage(error: unknown): string {
   const code = tvetCompetencyErrorCode(error);
   if (code === "CONFLICT") return "This programme already references a version of this unit.";
   if (code === "NOT_FOUND") return "The programme or unit version was not found in this school.";

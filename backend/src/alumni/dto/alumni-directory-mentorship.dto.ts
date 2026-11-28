@@ -21,8 +21,16 @@ export const ALUMNI_DIRECTORY_MAX_VALUES_PER_FILTER = 20;
 /** Accept `a,b` or repeated `?x=a&x=b`; always an array of trimmed strings. */
 const toList = ({ value }: { value: unknown }): unknown => {
   if (value === undefined || value === null || value === '') return undefined;
-  const raw = Array.isArray(value) ? value : String(value).split(',');
-  return raw.map((v) => String(v).trim()).filter((v) => v.length > 0);
+  // Only text is split and trimmed; any other value (a nested `?x[k]=v`
+  // object) is kept as-is so @IsString rejects it.
+  const raw: unknown[] = Array.isArray(value)
+    ? value
+    : typeof value === 'string'
+      ? value.split(',')
+      : [value];
+  return raw
+    .map((v) => (typeof v === 'string' ? v.trim() : v))
+    .filter((v) => v !== '');
 };
 
 function listFilter(description: string) {

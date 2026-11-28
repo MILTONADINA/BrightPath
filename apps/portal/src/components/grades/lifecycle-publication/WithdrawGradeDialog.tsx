@@ -19,8 +19,10 @@ import {
   withdrawGradeVersion,
   type GradeVersionView,
 } from '@/lib/api/academic-publication/grade-publication';
-import { formatGradeValue, GradeStateChip, LifecycleErrorAlert } from './LifecycleAlerts';
+import { GradeStateChip, LifecycleErrorAlert } from './LifecycleAlerts';
+import { formatGradeValue } from './LifecycleAlerts.helpers';
 import { useIntentAction } from './useIntentAction';
+import { validateWithdrawal } from './WithdrawGradeDialog.helpers';
 
 interface Props {
   open: boolean;
@@ -34,15 +36,6 @@ interface WithdrawalPayload {
   versionId: string;
   reason: string;
   notice: string;
-}
-
-export function validateWithdrawal(reason: string, notice: string) {
-  const errors: { reason?: string; notice?: string } = {};
-  if (!reason.trim()) errors.reason = 'A reason is required to withdraw a grade';
-  else if (reason.length > ACADEMIC_REASON_MAX) errors.reason = `At most ${ACADEMIC_REASON_MAX} characters`;
-  if (!notice.trim()) errors.notice = 'A withdrawal notice is required';
-  else if (notice.length > ACADEMIC_REASON_MAX) errors.notice = `At most ${ACADEMIC_REASON_MAX} characters`;
-  return errors;
 }
 
 export function WithdrawGradeDialog({ open, version, onClose, onWithdrawn, onStale }: Props) {

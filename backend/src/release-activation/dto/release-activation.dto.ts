@@ -19,7 +19,7 @@ export const RELEASE_PROFILE_ID_PATTERN = /^[A-Z][A-Z0-9_]{2,63}$/;
 
 export class DurableProcessActivationTransitionDto {
   @ApiProperty({ enum: RELEASE_ACTIVATION_STATES })
-  @IsIn(RELEASE_ACTIVATION_STATES as unknown as string[])
+  @IsIn(RELEASE_ACTIVATION_STATES)
   to_state!: ReleaseActivationState;
 
   @ApiProperty({ pattern: MANIFEST_DIGEST_PATTERN.source })

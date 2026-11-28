@@ -155,7 +155,7 @@ export async function ensureOriginalMessageVersion(
       kind: 'ORIGINAL',
       content: message.content,
       content_digest: messageContentDigest('ORIGINAL', message.content),
-      attachments: (message.attachments ?? []) as Prisma.InputJsonValue,
+      attachments: message.attachments ?? [],
       audience_user_ids: audience,
       editor_id: message.sender_id,
       intent_id: null,

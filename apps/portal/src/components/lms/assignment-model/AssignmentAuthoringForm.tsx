@@ -13,10 +13,12 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { LmsModelAssignment, LmsPolicyVersion } from "@/lib/api/lmsAssignmentModel";
 import { useCreateLmsDraft, useUpdateLmsDraft } from "@/hooks/useLmsAssignmentModel";
-import { AnchorChooser, EMPTY_ANCHOR, toAnchorInput, type AnchorDraft } from "./AnchorChooser";
+import { AnchorChooser, type AnchorDraft } from "./AnchorChooser";
+import { EMPTY_ANCHOR, toAnchorInput } from "./AnchorChooser.helpers";
 import { PolicyFields } from "./PolicyFields";
 import { PublishPanel } from "./PublishPanel";
-import { LmsErrorSummary, LmsOnlineOnlyBanner, TOUCH_TARGET_SX } from "./LmsModelStates";
+import { LmsErrorSummary, LmsOnlineOnlyBanner } from "./LmsModelStates";
+import { TOUCH_TARGET_SX } from "./LmsModelStates.helpers";
 import type { LmsPolicyDraft } from "./policy-inputs";
 
 interface Props {

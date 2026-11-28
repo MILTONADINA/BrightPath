@@ -14,7 +14,7 @@ import {
 } from '@/hooks/clinical/useClinicalBilling';
 import { StateChip, type StateTone } from '../emergency/ClinicalActionNotices';
 
-export const OUTCOME_MESSAGES = {
+const OUTCOME_MESSAGES = {
   createdTitle: 'Charge created',
   item: 'Service item',
   amount: 'Amount',
@@ -33,7 +33,7 @@ export const OUTCOME_MESSAGES = {
 
 const M = OUTCOME_MESSAGES;
 
-export function handOffChip(state: ObligationDispatchState): { label: string; tone: StateTone } {
+function handOffChip(state: ObligationDispatchState): { label: string; tone: StateTone } {
   if (state === 'sent') return { label: M.handOffSent, tone: 'done' };
   if (state === 'refused') return { label: M.handOffRefused, tone: 'refused' };
   return { label: M.handOffUnconfirmed, tone: 'unknown' };

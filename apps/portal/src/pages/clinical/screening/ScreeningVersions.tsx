@@ -13,18 +13,12 @@ import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
 import {
   toHoldCode,
-  type ScreeningHoldCode,
   type ScreeningResult,
 } from '@/hooks/clinical/useClinicalScreening';
 import { StateChip } from '../emergency/ClinicalActionNotices';
+import { HOLD_COPY } from './ScreeningVersions.helpers';
 
-export const HOLD_COPY: Record<ScreeningHoldCode, string> = {
-  UNIT_INVALID: "The unit isn't accepted by this protocol version.",
-  PROTOCOL_UNKNOWN: "This protocol version isn't approved for your school.",
-  CONSENT_MISSING: "Screening consent for this learner isn't on record.",
-};
-
-export const VERSION_MESSAGES = {
+const VERSION_MESSAGES = {
   heldTitle: 'Held for review',
   heldBody:
     'This observation was saved but is held for review. It is not a diagnosis and does not exclude the learner from anything.',
@@ -40,7 +34,7 @@ export const VERSION_MESSAGES = {
   recordedChip: 'Recorded',
 } as const;
 
-export function holdReasonText(reason: string): string {
+function holdReasonText(reason: string): string {
   const code = toHoldCode(reason);
   return code ? HOLD_COPY[code] : VERSION_MESSAGES.unknownReason;
 }

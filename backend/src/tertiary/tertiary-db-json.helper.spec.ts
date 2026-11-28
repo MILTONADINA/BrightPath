@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import { createIdempotent } from './tertiary-db.helper';
-import { toJsonValue } from './tertiary-json.helper';
+import { toJsonObject, toJsonValue } from './tertiary-json.helper';
 
 const unique = () =>
   new Prisma.PrismaClientKnownRequestError('dup', {
@@ -18,6 +18,19 @@ describe('toJsonValue', () => {
     expect(toJsonValue(() => 1)).toBeNull();
     expect(toJsonValue(Symbol('x'))).toBeNull();
     expect(toJsonValue(BigInt(1))).toBeNull();
+  });
+
+  it('toJsonObject keeps a validated object body as the same JSON object', () => {
+    const body = {
+      calculation_version: 'v1',
+      nested: { n: 2 },
+      gone: undefined,
+    };
+    expect(toJsonObject(body)).toEqual({
+      calculation_version: 'v1',
+      nested: { n: 2 },
+    });
+    expect(toJsonObject({})).toEqual({});
   });
 });
 

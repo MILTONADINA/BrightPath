@@ -1,7 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
-import { operationalSchoolExists } from '../common/operational-school-scope.helper';
 import {
   WEBHOOK_RESOLVER,
   systemWebhookResolver,
@@ -28,7 +27,11 @@ import {
   toSubscriptionView,
   webhookNotFound,
 } from './integrations-webhooks.helper';
-import { updateSubscription, revokeSubscription } from './integrations-webhooks-mutations.helper';
+import {
+  updateSubscription,
+  revokeSubscription,
+} from './integrations-webhooks-mutations.helper';
+import { assertWebhookSchool } from './integrations-webhooks-school.helper';
 
 /**
  * Feature 76 tenant webhook subscriptions (FR-002, FR-003, FR-008, FR-013).
@@ -52,14 +55,19 @@ export class IntegrationsWebhooksService {
     actorId: string,
     dto: WebhookCreateSubscriptionDto,
   ): Promise<WebhookSecretRevealDto> {
-    await this.assertSchool(tenantId, dto.organization_id);
+    await assertWebhookSchool(this.prisma, tenantId, dto.organization_id);
     const digest = requestDigest('webhook.create', { ...dto });
     const prior = await this.prisma.webhook_subscriptions.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
-      include: { webhook_signing_keys: { where: { state: 'CURRENT' }, take: 1 } },
+      include: {
+        webhook_signing_keys: { where: { state: 'CURRENT' }, take: 1 },
+      },
     });
     if (prior) {
-      if (prior.request_digest !== digest || prior.organization_id !== dto.organization_id) {
+      if (
+        prior.request_digest !== digest ||
+        prior.organization_id !== dto.organization_id
+      ) {
         throw intentReuseConflict();
       }
       const key = prior.webhook_signing_keys[0] ?? null;
@@ -106,7 +114,11 @@ export class IntegrationsWebhooksService {
         subscriptionId: sub.id,
         outcome: 'success',
       });
-      return { subscription: toSubscriptionView(updated, key.created_at), secret, key_id: key.id };
+      return {
+        subscription: toSubscriptionView(updated, key.created_at),
+        secret,
+        key_id: key.id,
+      };
     });
   }
 
@@ -137,13 +149,20 @@ export class IntegrationsWebhooksService {
     });
     const page = rows.slice(0, limit);
     return {
-      data: page.map((r) => toSubscriptionView(r, r.webhook_signing_keys[0]?.created_at ?? null)),
+      data: page.map((r) =>
+        toSubscriptionView(r, r.webhook_signing_keys[0]?.created_at ?? null),
+      ),
       next_cursor: rows.length > limit ? page[page.length - 1].id : null,
     };
   }
 
   /** Enable, disable or change events under compare-and-set (FR-002). */
-  async update(tenantId: string, actorId: string, id: string, dto: WebhookUpdateSubscriptionDto) {
+  async update(
+    tenantId: string,
+    actorId: string,
+    id: string,
+    dto: WebhookUpdateSubscriptionDto,
+  ) {
     const sub = await this.find(tenantId, dto.organization_id, id);
     assertMutable(sub.status);
     if (dto.events) await assertApprovedEventTypes(this.prisma, dto.events);
@@ -151,7 +170,12 @@ export class IntegrationsWebhooksService {
   }
 
   /** Revoke: keys revoked and pending deliveries cancelled in one tx (FR-008). */
-  async revoke(tenantId: string, actorId: string, id: string, dto: WebhookIntentDto) {
+  async revoke(
+    tenantId: string,
+    actorId: string,
+    id: string,
+    dto: WebhookIntentDto,
+  ) {
     const sub = await this.find(tenantId, dto.organization_id, id);
     return revokeSubscription(this.prisma, { tenantId, actorId, sub, dto });
   }
@@ -162,11 +186,5 @@ export class IntegrationsWebhooksService {
     });
     if (!sub) throw webhookNotFound();
     return sub;
-  }
-
-  private async assertSchool(tenantId: string, organizationId: string): Promise<void> {
-    if (!(await operationalSchoolExists(this.prisma, tenantId, organizationId))) {
-      throw webhookNotFound();
-    }
   }
 }

@@ -87,11 +87,6 @@ const KIND_TEXT: Partial<Record<AuditEvidenceErrorKind, string>> = {
   'integrity-break': S.integrityBreak,
 };
 
-/** Kinds that replace the whole panel instead of showing an inline alert. */
-export function isTerminalAuditError(error: AuditEvidenceError | null): boolean {
-  return error?.kind === 'release-disabled' || error?.kind === 'denied';
-}
-
 /**
  * Renders a classified backend error. Denied and release-disabled answers
  * become their neutral full views; everything else is an Alert carrying the

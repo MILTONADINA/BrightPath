@@ -61,7 +61,7 @@ export class LmsVideoWebhookEventDto {
   event_id!: string;
 
   @ApiProperty({ enum: LMS_VIDEO_SANDBOX_EVENT_TYPES })
-  @IsIn(LMS_VIDEO_SANDBOX_EVENT_TYPES as unknown as string[])
+  @IsIn(LMS_VIDEO_SANDBOX_EVENT_TYPES)
   event_type!: LmsVideoSandboxEventType;
 
   @ApiProperty({

@@ -37,7 +37,6 @@ jest.mock('./offline-preload-profile-gate.helper', () => ({
 
 describe('OfflinePreloadController', () => {
   let service: { preload: jest.Mock };
-  const datasets = { describe: jest.fn() };
   let controller: OfflinePreloadController;
   const bundle = {
     students: [],

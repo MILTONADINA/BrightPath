@@ -1,5 +1,4 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import { LearnerMembershipTransferExportDto } from './dto/learner-membership-transfer.dto';
@@ -112,7 +111,7 @@ export class TransferHandoverService {
             organization_id: scope.organizationId,
             saga_id: current.id,
             approved_fields: fields,
-            payload: values as Prisma.InputJsonValue,
+            payload: values,
             recipient_confirmation_ref: dto.recipient_confirmation_ref,
             basis_ref: dto.basis_ref,
             expires_at: expiresAt,

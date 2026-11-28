@@ -60,7 +60,7 @@ export interface AlumniEventThanksContentPorts {
 
 export const UNCONFIGURED_THANKS_CONTENT_PORTS: AlumniEventThanksContentPorts =
   {
-    approvedThanksContent: async () => false,
+    approvedThanksContent: () => Promise.resolve(false),
   };
 
 export interface AlumniEventThanksPorts {
@@ -228,10 +228,11 @@ async function replayCompose(
     channel?: string;
   },
 ): Promise<ThanksRow | null> {
-  const existing = (await deps.prisma.alumni_event_thanks.findFirst({
-    where: { ...scopeOf(actor), intent_id: body.intent_id },
-    select: THANKS_SELECT,
-  })) as ThanksRow | null;
+  const existing: ThanksRow | null =
+    await deps.prisma.alumni_event_thanks.findFirst({
+      where: { ...scopeOf(actor), intent_id: body.intent_id },
+      select: THANKS_SELECT,
+    });
   return replayOrConflict(
     existing,
     (row) =>
@@ -319,7 +320,7 @@ export async function composeEventThanks(
 
   try {
     const row = await deps.prisma.$transaction(async (tx) => {
-      const created = (await tx.alumni_event_thanks.create({
+      const created: ThanksRow = await tx.alumni_event_thanks.create({
         data: {
           ...scopeOf(actor),
           event_id: eventId,
@@ -331,7 +332,7 @@ export async function composeEventThanks(
           intent_id: body.intent_id,
         },
         select: THANKS_SELECT,
-      })) as ThanksRow;
+      });
       await deps.audit.logAwait(
         {
           tenantId: actor.tenantId,
@@ -375,10 +376,12 @@ async function findDispatch(
   actor: AlumniOecActor,
   thanksId: string,
 ) {
-  return (await deps.prisma.alumni_event_thanks_dispatches.findFirst({
-    where: { ...scopeOf(actor), thanks_id: thanksId },
-    select: DISPATCH_SELECT,
-  })) as DispatchRow | null;
+  const row: DispatchRow | null =
+    await deps.prisma.alumni_event_thanks_dispatches.findFirst({
+      where: { ...scopeOf(actor), thanks_id: thanksId },
+      select: DISPATCH_SELECT,
+    });
+  return row;
 }
 
 /** Every fact the stale-dispatch rule names, re-read now (never reused). */
@@ -456,15 +459,16 @@ async function reserveDispatch(
 ): Promise<DispatchRow> {
   try {
     return await deps.prisma.$transaction(async (tx) => {
-      const created = (await tx.alumni_event_thanks_dispatches.create({
-        data: {
-          ...scopeOf(actor),
-          thanks_id: thanks.id,
-          dispatcher_id: actor.userId,
-          intent_id: intentId,
-        },
-        select: DISPATCH_SELECT,
-      })) as DispatchRow;
+      const created: DispatchRow =
+        await tx.alumni_event_thanks_dispatches.create({
+          data: {
+            ...scopeOf(actor),
+            thanks_id: thanks.id,
+            dispatcher_id: actor.userId,
+            intent_id: intentId,
+          },
+          select: DISPATCH_SELECT,
+        });
       await deps.audit.logAwait(
         {
           tenantId: actor.tenantId,
@@ -552,17 +556,19 @@ export async function dispatchEventThanks(
       code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
     });
   }
-  const thanks = (await deps.prisma.alumni_event_thanks.findFirst({
-    where: { ...scopeOf(actor), id: thanksId, event_id: eventId },
-    select: THANKS_SELECT,
-  })) as ThanksRow | null;
+  const thanks: ThanksRow | null =
+    await deps.prisma.alumni_event_thanks.findFirst({
+      where: { ...scopeOf(actor), id: thanksId, event_id: eventId },
+      select: THANKS_SELECT,
+    });
   if (!thanks) throw notFound();
 
   // An intent already used for another thank-you is never re-pointed.
-  const byIntent = (await deps.prisma.alumni_event_thanks_dispatches.findFirst({
-    where: { ...scopeOf(actor), intent_id: body.intent_id },
-    select: DISPATCH_SELECT,
-  })) as DispatchRow | null;
+  const byIntent: DispatchRow | null =
+    await deps.prisma.alumni_event_thanks_dispatches.findFirst({
+      where: { ...scopeOf(actor), intent_id: body.intent_id },
+      select: DISPATCH_SELECT,
+    });
   if (
     byIntent &&
     (byIntent.thanks_id !== thanks.id ||

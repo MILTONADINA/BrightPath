@@ -15,12 +15,15 @@ export function toJsonValue(value: unknown): Prisma.InputJsonValue | null {
     return value;
   }
   if (Array.isArray(value)) return value.map(toJsonValue);
-  if (typeof value === 'object') {
-    const out: Record<string, Prisma.InputJsonValue | null> = {};
-    for (const [key, inner] of Object.entries(value)) {
-      if (inner !== undefined) out[key] = toJsonValue(inner);
-    }
-    return out;
-  }
+  if (typeof value === 'object') return toJsonObject(value);
   return null;
+}
+
+/** Object form of toJsonValue, for a required JSON object column. */
+export function toJsonObject(value: object): Prisma.InputJsonObject {
+  const out: Record<string, Prisma.InputJsonValue | null> = {};
+  for (const [key, inner] of Object.entries(value)) {
+    if (inner !== undefined) out[key] = toJsonValue(inner);
+  }
+  return out;
 }

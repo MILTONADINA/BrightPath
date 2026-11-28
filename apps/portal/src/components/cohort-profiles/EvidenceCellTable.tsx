@@ -15,7 +15,8 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import type { ProfileCellStatus } from "@/hooks/cohort-profiles/cohort-profiles-api";
-import { EvidenceStatusChip, EVIDENCE_STATUS_LABEL } from "./EvidenceStatusChip";
+import { EvidenceStatusChip } from "./EvidenceStatusChip";
+import { EVIDENCE_STATUS_LABEL } from "./EvidenceStatusChip.helpers";
 
 export interface EvidenceRow {
   key: string;

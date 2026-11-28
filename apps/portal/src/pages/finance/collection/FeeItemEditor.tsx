@@ -21,7 +21,8 @@ import {
   type FeeItemForm,
 } from './fee-item-form';
 import type { FeeItem } from './fee-item-types';
-import { CollectionFailureNotice, TARGET_SX } from './CollectionStates';
+import { CollectionFailureNotice } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
 
 const DUE_RULES = [

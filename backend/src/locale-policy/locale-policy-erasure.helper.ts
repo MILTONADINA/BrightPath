@@ -2,7 +2,6 @@ import type { Prisma } from '@prisma/client';
 import {
   ERASURE_COPY_KINDS,
   type ErasureCopyKind,
-  type ErasureItemState,
 } from '../common/graph-locale-policy-policy-helper';
 import type {
   LocalePolicyErasureWorkItemDto,
@@ -87,7 +86,7 @@ export function toItemDto(
     id: i.id,
     copy_kind: i.copy_kind,
     copy_ref: i.copy_ref,
-    state: i.state as ErasureItemState,
+    state: i.state,
     exception_ground: i.exception_ground,
     failure_class: i.failure_class,
     attempts: i.attempts,

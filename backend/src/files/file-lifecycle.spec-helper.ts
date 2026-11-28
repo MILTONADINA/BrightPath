@@ -59,28 +59,35 @@ export class InMemoryObjectStore implements FileObjectStorePort {
     this.objects.set(`${bucket}/${path}`, { version: `v${this.seq}`, bytes });
   }
 
-  async readObject(bucket: string, path: string) {
+  readObject(bucket: string, path: string) {
     const found = this.objects.get(`${bucket}/${path}`);
-    return found ? { ...found, bytes: Buffer.from(found.bytes) } : null;
+    return Promise.resolve(
+      found ? { ...found, bytes: Buffer.from(found.bytes) } : null,
+    );
   }
 
-  async writeOnce(
+  writeOnce(
     bucket: string,
     path: string,
     bytes: Buffer,
   ): Promise<WriteOnceOutcome> {
-    this.onBeforeWrite?.();
-    if (this.objects.has(`${bucket}/${path}`)) return 'EXISTS';
-    this.put(bucket, path, bytes);
-    return 'CREATED';
+    // The injected hook throws inside the executor, so it rejects.
+    return new Promise<WriteOnceOutcome>((resolve) => {
+      this.onBeforeWrite?.();
+      if (this.objects.has(`${bucket}/${path}`)) return resolve('EXISTS');
+      this.put(bucket, path, bytes);
+      resolve('CREATED');
+    });
   }
 
-  async createUploadCapability(bucket: string, path: string) {
-    return { url: `memory://${bucket}/upload-capability/${path.length}` };
+  createUploadCapability(bucket: string, path: string) {
+    return Promise.resolve({
+      url: `memory://${bucket}/upload-capability/${path.length}`,
+    });
   }
 
-  async signRead(bucket: string, path: string) {
-    return `memory://${bucket}/read/${path.length}`;
+  signRead(bucket: string, path: string) {
+    return Promise.resolve(`memory://${bucket}/read/${path.length}`);
   }
 }
 
@@ -109,25 +116,29 @@ export class FakeTable {
   rows: Row[] = [];
   constructor(private readonly defaults: () => Row = () => ({})) {}
 
-  async findFirst(args: { where: Row }) {
-    return this.rows.find((r) => matches(r, args.where)) ?? null;
+  findFirst(args: { where: Row }) {
+    return Promise.resolve(
+      this.rows.find((r) => matches(r, args.where)) ?? null,
+    );
   }
-  async findMany(args: { where: Row; take?: number }) {
+  findMany(args: { where: Row; take?: number }) {
     const found = this.rows.filter((r) => matches(r, args.where));
-    return found.slice(0, args.take ?? found.length);
+    return Promise.resolve(found.slice(0, args.take ?? found.length));
   }
-  async count(args: { where: Row }) {
-    return this.rows.filter((r) => matches(r, args.where)).length;
+  count(args: { where: Row }) {
+    return Promise.resolve(
+      this.rows.filter((r) => matches(r, args.where)).length,
+    );
   }
-  async create(args: { data: Row }): Promise<Row> {
+  create(args: { data: Row }): Promise<Row> {
     const row: Row = { id: randomUUID(), ...this.defaults(), ...args.data };
     this.rows.push(row);
-    return row;
+    return Promise.resolve(row);
   }
-  async updateMany(args: { where: Row; data: Row }) {
+  updateMany(args: { where: Row; data: Row }) {
     const hit = this.rows.filter((r) => matches(r, args.where));
     hit.forEach((r) => Object.assign(r, args.data));
-    return { count: hit.length };
+    return Promise.resolve({ count: hit.length });
   }
 }
 
@@ -158,12 +169,14 @@ export function fakePrisma(schools: string[] = [SCHOOL]) {
     })),
     audit_logs: new FakeTable(),
     organizations: {
-      findFirst: async (args: { where: { tenant_id: string; id?: string } }) =>
-        args.where.tenant_id === TENANT &&
-        args.where.id &&
-        schools.includes(args.where.id)
-          ? { id: args.where.id }
-          : null,
+      findFirst: (args: { where: { tenant_id: string; id?: string } }) =>
+        Promise.resolve(
+          args.where.tenant_id === TENANT &&
+            args.where.id &&
+            schools.includes(args.where.id)
+            ? { id: args.where.id }
+            : null,
+        ),
     },
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> =>
       fn(prisma),

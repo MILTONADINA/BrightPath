@@ -19,7 +19,8 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { ICT_CAPABILITIES, ICT_LIMITS } from './ict-types';
 import { useIctIntent } from './ict-intent';
 import { classifyIctError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
-import { IctErrorAlert, ICT_TARGET_SX } from './IctViewStates';
+import { IctErrorAlert } from './IctViewStates';
+import { ICT_TARGET_SX } from './IctViewStates.helpers';
 import { IntegrationReviewPanel } from './IntegrationReviewPanel';
 
 interface Draft { service_id: string; provider_account_ref: string; environment: string; configuration_ref: string }

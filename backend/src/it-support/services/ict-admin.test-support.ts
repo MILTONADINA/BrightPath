@@ -30,7 +30,7 @@ export function scopeFor(
 }
 
 export function grantSource(rows: IctGrantRow[]): IctGrantSource {
-  return { listGrants: async () => rows };
+  return { listGrants: () => Promise.resolve(rows) };
 }
 
 export function httpContext(

@@ -64,7 +64,7 @@ const display = (key: Editable, value: string | null | undefined) =>
   key === 'status' ? clinicalStatusLabel(value, ENCOUNTER_STATUS_LABELS) : clinicalText(value);
 
 /** Only changed fields are sent; the server keeps the rest of the version. */
-export function toCorrectionInput(
+function toCorrectionInput(
   form: FormState,
   original: ClinicalEncounter,
   baseVersion: number,

@@ -13,7 +13,6 @@ const CANARY = 'CANARY-7d1e-KEY';
 const RUBRIC_CANARY = 'CANARY-RUBRIC-55';
 const EXPLAIN_CANARY = 'CANARY-EXPLAIN-91';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 function keyPrisma(): any {
   const prisma: any = {
     profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },

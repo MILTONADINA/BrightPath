@@ -21,7 +21,8 @@ import Typography from '@mui/material/Typography';
 import { useAuth } from '@/contexts/AuthContext';
 import { ADMISSIONS_LEAD_STATES, listAdmissionsLeads, type AdmissionsLeadState } from '@/lib/api/admissions-api';
 import { ADMISSIONS_MESSAGES, formatInstant } from './components/admissions-messages';
-import { EmptyState, NoSchoolState, OnlineOnlyNotice, ReadGate, admissionsTargetSx } from './components/AdmissionsStatus';
+import { EmptyState, NoSchoolState, OnlineOnlyNotice, ReadGate } from './components/AdmissionsStatus';
+import { admissionsTargetSx } from './components/AdmissionsStatus.helpers';
 import { LeadDetail } from './components/LeadDetail';
 import { useAdmissionsOrganization, useAdmissionsRead } from './components/useAdmissionsRead';
 

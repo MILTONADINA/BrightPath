@@ -25,8 +25,8 @@ import {
   CollectionFailureNotice,
   CollectionLoading,
   CollectionOfflineBanner,
-  TARGET_SX,
 } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { FeeDraftEditor } from './FeeDraftEditor';
 import { FeeDraftScopeSummary } from './FeeDraftScopeSummary';
 import { FeePublishDialog } from './FeePublishDialog';

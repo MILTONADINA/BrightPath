@@ -6,7 +6,7 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import type { TransferStageStatus, TransferStageView } from './transfer-stage-model';
-import { WRAP_ANYWHERE_SX } from './TransferStateViews';
+import { WRAP_ANYWHERE_SX } from './TransferStateViews.helpers';
 
 const BORDER: Record<TransferStageStatus, string> = {
   done: 'success.main',

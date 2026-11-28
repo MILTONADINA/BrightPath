@@ -167,11 +167,8 @@ export function apiReplayRequestPolicy(
   if (!('operations' in declared)) return declared;
   const policy =
     'field' in declared
-      ? apiReplayPolicyForBody(declared, req.body as unknown)
-      : apiReplayPolicyForParams(
-          declared,
-          req.params as Record<string, unknown> | undefined,
-        );
+      ? apiReplayPolicyForBody(declared, req.body)
+      : apiReplayPolicyForParams(declared, req.params);
   if (!policy) {
     refuse(
       'This operation has no declared replay contract and is not admitted',
@@ -193,7 +190,7 @@ export function apiReplaySemanticDigest(
     {
       operation: policy.catalogueOperationId,
       principal: req.user?.sub ?? null,
-      body: req.body as unknown,
+      body: req.body,
       query: req.query,
       params: req.params,
     },

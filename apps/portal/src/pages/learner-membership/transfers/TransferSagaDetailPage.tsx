@@ -25,7 +25,8 @@ import { TRANSFER_ROUTE_PATHS, transferHandoverPath } from './transfer-routes';
 import { TransferCompensationForm, TransferDecisionForm, TransferHandoverStepForm } from './TransferActionForms';
 import { TransferInAdmissionPanel, TransferInCaseSummary } from './TransferInAdmissionPanel';
 import { TransferStageTracker } from './TransferStageTracker';
-import { TransferFailureView, TransferLoading, TransferOfflineBanner, WRAP_ANYWHERE_SX } from './TransferStateViews';
+import { TransferFailureView, TransferLoading, TransferOfflineBanner } from './TransferStateViews';
+import { WRAP_ANYWHERE_SX } from './TransferStateViews.helpers';
 import { useTransferLoad } from './useTransferRequest';
 
 const NOT_FOUND = { response: { status: 404, data: { error: { code: 'NOT_FOUND' } } } };

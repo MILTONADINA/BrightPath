@@ -16,7 +16,8 @@ import {
   useForumIntent,
 } from "@/hooks/queries/useLmsForumModel";
 import { forumErrorMessage } from "./forumErrors";
-import { RichTextEditor, useForumDoc } from "./RichTextEditor";
+import { RichTextEditor } from "./RichTextEditor";
+import { useForumDoc } from "./RichTextEditor.helpers";
 
 export interface TopicComposerProps {
   forumId: string;

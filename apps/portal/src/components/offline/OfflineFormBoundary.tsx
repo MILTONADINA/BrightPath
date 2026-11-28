@@ -1,4 +1,4 @@
-import { createContext, isValidElement, useContext, useMemo, type ReactElement, type ReactNode } from "react";
+import { isValidElement, useMemo, type ReactElement, type ReactNode } from "react";
 import { Stack } from "@mui/material";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -11,6 +11,7 @@ import {
 import { LocalDraftChip } from "./LocalDraftChip";
 import { OfflineSubmitGuard, type OfflineSubmitGuardRenderProps } from "./OfflineSubmitGuard";
 import { useCustodyDraft, type CustodyDraftSubmitAction, type UseCustodyDraftResult } from "./useCustodyDraft";
+import { OfflineFormBoundaryContext } from "./OfflineFormBoundary.helpers";
 
 /**
  * Offline boundary for a portal workflow form (feature 27 FR-006, FR-007,
@@ -62,20 +63,8 @@ export interface OfflineFormBoundaryProps {
 
 type GuardableProps = { disabled?: boolean; "aria-describedby"?: string };
 
-interface BoundaryContextValue {
-  readonly online: boolean;
-  readonly workflowId: string;
-}
-
-const OfflineFormBoundaryContext = createContext<BoundaryContextValue | null>(null);
-
-/** Boundary state for GuardedSubmitButton; null outside a boundary. */
-export function useOfflineFormBoundary(): BoundaryContextValue | null {
-  return useContext(OfflineFormBoundaryContext);
-}
-
 /** DraftScope from the signed-in principal, tenant and leaf school; null when any is missing. */
-export function useBoundDraftScope(workflowId: string): DraftScope | null {
+function useBoundDraftScope(workflowId: string): DraftScope | null {
   // useAuth always calls useContext before it throws outside a provider, so
   // the hook order is stable. Outside a provider the scope is unbound and
   // nothing is read or kept (deny by default).

@@ -54,9 +54,9 @@ export async function findWorkOrder(
   actor: SecurityActor,
   id: string,
 ): Promise<WorkOrderRow | null> {
-  return (await prisma.facility_work_orders.findFirst({
+  return await prisma.facility_work_orders.findFirst({
     where: { id, ...scopeOf(actor) },
-  })) as WorkOrderRow | null;
+  });
 }
 
 export async function requireWorkOrder(

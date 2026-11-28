@@ -2515,11 +2515,14 @@ node scripts/check-override-consistency.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[79] Every deployable surface yields a CycloneDX 1.5 SBOM bound to its lockfile (INV-SEC-068)."
-echo "     FR-022/O-80-6: the exact pinned @cyclonedx/cyclonedx-npm generates one SBOM"
-echo "     per surface; verify fails on a missing SBOM, wrong format, zero components"
-echo "     or a lockfile digest different from the committed lockfile."
-node_test_floor 'FR-022 SBOM evaluation, lockfile binding and surface floor' \
-  scripts/feature-80-fr-022-sbom.test.mjs 7
+echo "     FR-022/O-80-6: one SBOM per surface from its committed lockfile only: backend"
+echo "     by the exact pinned @cyclonedx/cyclonedx-npm (--package-lock-only), portal and"
+echo "     marketing by the exact, integrity-pinned pnpm sbom (--lockfile-only --prod)."
+echo "     verify fails on a missing SBOM, wrong format, zero components, a lockfile"
+echo "     digest different from the committed lockfile, or components that do not"
+echo "     cover the surface's production closure in that lockfile."
+node_test_floor 'FR-022 SBOM evaluation, lockfile binding, closure coverage and surface floor' \
+  scripts/feature-80-fr-022-sbom.test.mjs 12
 [ $? -ne 0 ] && fail=1
 SC_SBOM_DIR=$(sc_scratch sbom)
 if [ -z "$SC_SBOM_DIR" ]; then

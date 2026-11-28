@@ -120,12 +120,15 @@ describe('a successful refresh discarded because a sign-in started', () => {
 
   it('the sign-in REPLACES the session meanwhile: the stale rotation is dropped, the new session kept, nothing signed out', async () => {
     const { client, getCsrfProof, read, refresh, login, stepUp } = await readThenStepUp();
+    // The sign-in's cookie landed last, so the server's status answer is the replacement's (ok() = its proof).
+    net.queues.status.push(() => ok());
     refresh.release(ok(rotatedProof));
     await settle();
     login.release(ok());
     await expect(stepUp).resolves.toMatchObject({ ok: true });
     await read;
     await settle();
+    expect(net.count('status')).toBe(1); // whom the cookie holds was asked, not assumed
     expect(net.count('logout')).toBe(0);
     expect(assign).not.toHaveBeenCalled();
     expect(client.getState()).toMatchObject({ kind: 'authenticated', principal: { userId: holder.userId } });

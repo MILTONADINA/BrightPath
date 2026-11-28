@@ -480,7 +480,7 @@ describe('api/conversations', () => {
       clientMessageId: expect.any(String),
       attachment_file_id: '7b9f1c2e-4d3a-4f6b-8a1e-2c5d7e9f0a1b',
     });
-    expect(JSON.stringify(mockPost.mock.calls.at(-1))).not.toContain('attachment_url');
+    expect(JSON.stringify(mockPost.mock.lastCall)).not.toContain('attachment_url');
   });
 
   it('markPTMessagesRead advances the canonical conversation watermark', async () => {

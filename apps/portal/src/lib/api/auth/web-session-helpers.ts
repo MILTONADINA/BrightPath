@@ -8,6 +8,7 @@
  * from GET /auth/web-session/status, sent as `X-BP-CSRF` on unsafe requests.
  * No provider access or refresh token is ever read, stored or forwarded.
  */
+import { boundedFetch } from '@/lib/web-session/bounded-fetch';
 
 /** Same-origin BFF base. Deliberately NOT VITE_API_URL: the BFF must be same-origin. */
 export const WEB_SESSION_BASE = '/api/v1';
@@ -105,7 +106,8 @@ export function webSessionHeaders(req: Omit<WebSessionRequest, 'path' | 'fetchIm
 export async function webSessionResponse(
   req: WebSessionRequest,
 ): Promise<{ status: number; body: unknown; headers?: Headers }> {
-  const doFetch = req.fetchImpl ?? fetch;
+  // Feature 42 FR-012: every session and ceremony request (recovery, setup, MFA, elevation) is bounded.
+  const doFetch = boundedFetch(req.fetchImpl ?? fetch);
   let response: Response;
   try {
     response = await doFetch(`${WEB_SESSION_BASE}${req.path}`, {

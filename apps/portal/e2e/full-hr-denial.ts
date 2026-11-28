@@ -80,11 +80,29 @@ async function expectPayrollRefused(page: Page, path: string): Promise<void> {
   }
 }
 
-/** The BFF answers the payroll operation itself with the registered disabled response, never data. */
-async function expectPayrollApiDisabled(page: Page, path: string): Promise<void> {
+/**
+ * What a REPORT-ONLY release gate (the local staging stack: NODE_ENV=development, ReleaseOperationGuard warns on the
+ * unlisted binding and lets it through) must answer for a payroll read, from feature 29:
+ *   - API table: "List/read runs | `GET /payroll/runs`, `GET /payroll/runs/:id` | `payroll.prepare`/`approve` +
+ *     scope", so the read needs a payroll capability before any domain read;
+ *   - O-29-2 (DECIDED): "No; payroll is outside FIRST_SCHOOL_PORTAL_V1", so no grant source issues a payroll
+ *     capability (PayrollCapabilityGuard uses the deny-all grant source) and no principal holds one.
+ * The read therefore reaches the capability guard and is refused there: 403 `payroll.capability_required`, with no
+ * payroll data. The decided ENFORCING answer (O-53-4: "A compiled-but-unadmitted operation answers a byte-identical
+ * `404` with the registered code `RELEASE.OPERATION.DISABLED`") is a property of the release gate, which this stack
+ * does not enforce; it is proven by backend/src/common/guards/release-enforce-answers.e2e.spec.ts, so these staging
+ * journeys are NOT_PROVEN for it and assert the report-only answer only.
+ */
+const REPORT_ONLY_PAYROLL_STATUS = 403;
+const REPORT_ONLY_PAYROLL_CODE = 'payroll.capability_required';
+
+async function expectPayrollApiRefusedReportOnly(page: Page, path: string): Promise<void> {
   const { status, json } = await bffGet(page, path);
-  expect(status, `GET ${path} answered ${status}`).toBeGreaterThanOrEqual(400);
-  expect(RELEASE_DISABLED_CODES, `GET ${path} answered ${status} ${errorCodeOf(json) ?? '(no code)'}`).toContain(errorCodeOf(json));
+  const code = errorCodeOf(json);
+  expect(status, `GET ${path} answered ${status} ${code ?? '(no code)'}`).toBe(REPORT_ONLY_PAYROLL_STATUS);
+  expect(code, `GET ${path} refusal code`).toBe(REPORT_ONLY_PAYROLL_CODE);
+  const data = (json as { data?: unknown } | null)?.data;
+  expect(data === undefined || data === null, `GET ${path} must carry no payroll data`).toBe(true);
 }
 
 const SCREENS = [
@@ -101,12 +119,12 @@ export function declareHrDenialJourneys(): void {
   declareListAJourney('HR features denied under FIRST_SCHOOL_PORTAL_V1', ['seededAdmin'], {}, () =>
     test.describe('full HR denial journeys', () => {
       for (const screen of PAYROLL_SCREENS) {
-        test(`${screen.id}: the administrator sees the payroll disabled notice on ${screen.path} with no payroll data or action, and the server answers ${screen.api} with the disabled response`, async ({
+        test(`NOT_PROVEN: O-53-4 enforcing answer proven in backend e2e; report-only staging answers 403 payroll.capability_required. ${screen.id}: the administrator sees the payroll disabled notice on ${screen.path} with no payroll data or action, and the server refuses ${screen.api} with 403 payroll.capability_required and no data`, async ({
           seededAdminPage: page,
         }) => {
           await skipToursLikeAUser(page);
           await expectPayrollRefused(page, screen.path);
-          await expectPayrollApiDisabled(page, screen.api);
+          await expectPayrollApiRefusedReportOnly(page, screen.api);
         });
       }
       for (const screen of SCREENS) {

@@ -27,7 +27,12 @@ import {
   renderDepartmentAcceptanceReport,
   summariseDepartmentAcceptance,
 } from './graph-department-acceptance-policy-helper';
-import { scalarText } from './scalar-text.helper';
+import {
+  NO_IMPLEMENTATION_IDENTITY_SOURCE,
+  resolveDepartmentRows,
+  type DepartmentAtomicRowInput,
+  type ImplementationIdentitySource,
+} from './graph-department-acceptance-identity.helper';
 
 /** The register every run reads (repository-relative). */
 export const DEPARTMENT_ACCEPTANCE_REGISTER_PATH =
@@ -52,12 +57,20 @@ export interface DepartmentAcceptanceArgs {
 
 export interface DepartmentAcceptanceReportInput {
   readonly registerCsv: string;
-  /** JSON text of DepartmentAtomicRow[]; null means no rows are proposed. */
+  /**
+   * JSON text of DepartmentAtomicRowInput[]; null means no rows are proposed.
+   * Each row names its D3/D4 commits; it never carries its authors (FR-005).
+   */
   readonly rowsJson: string | null;
   /** JSON text of EvidenceItem[]; null means no evidence was supplied. */
   readonly evidenceJson: string | null;
   readonly mode: DepartmentAcceptanceMode;
   readonly page?: number;
+  /**
+   * Reads the implementation authors from each row's commits (FR-005). The
+   * default resolves nothing, so a proposed row is refused as malformed.
+   */
+  readonly identitySource?: ImplementationIdentitySource;
 }
 
 export interface DepartmentAcceptanceRunResult {
@@ -142,8 +155,10 @@ function rowLogLine(v: AcceptanceVerdict): string {
   });
 }
 
-const typedErrorLine = (ex: DomainException): string =>
-  `${ex.code} ${scalarText(ex.details?.row_key)}`;
+const typedErrorLine = (ex: DomainException): string => {
+  const rowKey = ex.details?.row_key;
+  return `${ex.code} ${typeof rowKey === 'string' ? rowKey : ''}`;
+};
 
 function isMalformed(err: unknown): err is DomainException {
   return (
@@ -158,7 +173,10 @@ export function runDepartmentAcceptanceReport(
 ): DepartmentAcceptanceRunResult {
   try {
     const register = parseDepartmentAcceptanceRegister(input.registerCsv);
-    const rows = parseJsonArray<DepartmentAtomicRow>(input.rowsJson, 'rows');
+    const rows: DepartmentAtomicRow[] = resolveDepartmentRows(
+      parseJsonArray<DepartmentAtomicRowInput>(input.rowsJson, 'rows'),
+      input.identitySource ?? NO_IMPLEMENTATION_IDENTITY_SOURCE,
+    );
     const evidence = parseJsonArray<EvidenceItem>(
       input.evidenceJson,
       'evidence',
@@ -189,12 +207,14 @@ export function runDepartmentAcceptanceReport(
 
 /**
  * The whole CLI: parse arguments, read the register plus the optional rows and
- * evidence files through `readText`, and run the report. A file that cannot be
+ * evidence files through `readText`, derive each row's implementation authors
+ * from its commits through `identitySource` (FR-005), and run the report. A file that cannot be
  * read is malformed input named by its role (register, rows or evidence).
  */
 export function runDepartmentAcceptanceCli(
   argv: readonly string[],
   readText: (repoRelativeOrAbsolutePath: string) => string,
+  identitySource: ImplementationIdentitySource = NO_IMPLEMENTATION_IDENTITY_SOURCE,
 ): DepartmentAcceptanceRunResult {
   try {
     const args = parseDepartmentAcceptanceArgs(argv);
@@ -215,6 +235,7 @@ export function runDepartmentAcceptanceCli(
       evidenceJson: read(args.evidence, 'evidence'),
       mode: args.mode,
       page: args.page,
+      identitySource,
     });
   } catch (err) {
     if (!isMalformed(err)) throw err;

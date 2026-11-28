@@ -354,11 +354,11 @@ describe('graph department acceptance policy helper', () => {
         ],
       )[0];
 
-    it('an adverse category decided NOT_APPLICABLE with a receipt needs no evidence', () => {
+    it('a non-offline adverse category decided NOT_APPLICABLE with a receipt still needs evidence (FR-003)', () => {
       expect(
         withCategory('correction_or_appeal', 'NOT_APPLICABLE', 'receipt:x')
           .verdict,
-      ).toBe('EVIDENCED');
+      ).toBe('APPLICABILITY_PENDING');
     });
 
     it('a PENDING adverse category decision is named', () => {

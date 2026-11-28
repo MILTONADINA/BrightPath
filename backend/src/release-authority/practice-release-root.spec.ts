@@ -153,7 +153,7 @@ describe('practice release root: production format, refused unless the stack is 
     const env = bootEnv();
     const probe = await createProductionBootProbe(env, prisma as never);
     const installed = await installProductionBoot(env, probe, {
-      record: async () => ({ ok: true }),
+      record: async () => ({ ok: true, replay: false }),
     });
     expect(installed.findings).toEqual([]);
     expect(installed.source.policy_bytes).toBe(read('boot-policy.json'));
@@ -169,7 +169,7 @@ describe('practice release root: production format, refused unless the stack is 
     const refused = await installProductionBoot(env, probe, {
       record: async (candidate) => {
         recorded.push(candidate);
-        return { ok: true };
+        return { ok: true, replay: false };
       },
     });
     expect(refused.findings).toEqual(['PRACTICE_STACK_NOT_MARKED']);

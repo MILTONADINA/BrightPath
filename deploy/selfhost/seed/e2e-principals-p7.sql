@@ -12,6 +12,9 @@
 --        30 (intent 31) for the learner WITH consent on record.
 --   kind 43 asset (full-school-ops-b-assets.ts): category 1, asset 2.
 --   kind 44 stock (full-school-ops-b-assets.ts): store item 1, its opening receipt movement 2 (intent 3).
+--   kind 45 single-learner onboarding (list-a-people.ts, BP-LEARNER-ONBOARD-001): the synthetic enrolment
+--        prerequisite policy 1, the fallback calendar version 2 (only when the school has no published one) and
+--        the published class 3 (cohort key 4) the onboarding screen offers.
 -- Learners are seed.sh's enrolled learners of class C that no other journey names: 55 (conduct), 56 (transport, with a
 -- guardian custody authority), 57 (transport, none), 58 (library borrower). No grant, role, capability or purpose
 -- grant is written here: who may open these screens is the product's decision (docs/release/P7_ROUTE_ACCESS_FINDINGS.md).
@@ -198,6 +201,54 @@ VALUES (pg_temp.bp_uuid(44, 2), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), pg
         pg_temp.bp_uuid(13, 2))
 ON CONFLICT (id) DO NOTHING;
 
+-- BP-LEARNER-ONBOARD-001 (list-a-people.ts, single learner onboarding): the onboarding commit needs the school's
+-- PUBLISHED enrolment prerequisite policy naming EXISTING_LEARNER_RECORD (learner-onboard.helper.ts) and a published
+-- class (academic_cohort_versions) to enrol into. A real policy is a school decision (LB-07): this one is labelled
+-- synthetic in its configuration and is written only when the school has no published policy at all, so a school's
+-- own policy is never replaced. Insert guards admit only drafts for policies and calendars, so each is inserted as a
+-- draft and then published (draft -> published is the one transition the version guards allow). The class uses the
+-- school's currently published calendar version; only a school without one gets the synthetic version 2 (the list A
+-- calendar journey later supersedes it, which leaves the class published, as a real term change would).
+INSERT INTO public.enrolment_prerequisite_policy_versions (id, tenant_id, organization_id, version_no, status,
+                                                          configuration)
+SELECT pg_temp.bp_uuid(45, 1), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1),
+       COALESCE((SELECT max(version_no) FROM public.enrolment_prerequisite_policy_versions
+                  WHERE tenant_id = pg_temp.bp_uuid(1, 1) AND organization_id = pg_temp.bp_uuid(2, 1)), 0) + 1,
+       'draft',
+       jsonb_build_object('prerequisite_kinds', jsonb_build_array('EXISTING_LEARNER_RECORD'),
+                          'synthetic_note', 'SYNTHETIC STAGING POLICY - not a school decision')
+WHERE NOT EXISTS (SELECT 1 FROM public.enrolment_prerequisite_policy_versions
+                   WHERE tenant_id = pg_temp.bp_uuid(1, 1) AND organization_id = pg_temp.bp_uuid(2, 1)
+                     AND (status = 'published' OR id = pg_temp.bp_uuid(45, 1)));
+
+UPDATE public.enrolment_prerequisite_policy_versions
+   SET status = 'published', published_by = pg_temp.bp_uuid(13, 2), published_at = now()
+ WHERE id = pg_temp.bp_uuid(45, 1) AND tenant_id = pg_temp.bp_uuid(1, 1) AND status = 'draft';
+
+INSERT INTO public.academic_calendar_versions (id, tenant_id, organization_id, academic_year_id, version_no, status,
+                                              created_by)
+SELECT pg_temp.bp_uuid(45, 2), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), pg_temp.bp_uuid(3, 1),
+       COALESCE((SELECT max(version_no) FROM public.academic_calendar_versions
+                  WHERE tenant_id = pg_temp.bp_uuid(1, 1) AND organization_id = pg_temp.bp_uuid(2, 1)
+                    AND academic_year_id = pg_temp.bp_uuid(3, 1)), 0) + 1,
+       'draft', pg_temp.bp_uuid(13, 2)
+WHERE NOT EXISTS (SELECT 1 FROM public.academic_calendar_versions
+                   WHERE tenant_id = pg_temp.bp_uuid(1, 1) AND organization_id = pg_temp.bp_uuid(2, 1)
+                     AND (status = 'published' OR id = pg_temp.bp_uuid(45, 2)));
+
+UPDATE public.academic_calendar_versions
+   SET status = 'published', published_by = pg_temp.bp_uuid(13, 2), published_at = now()
+ WHERE id = pg_temp.bp_uuid(45, 2) AND tenant_id = pg_temp.bp_uuid(1, 1) AND status = 'draft';
+
+INSERT INTO public.academic_cohort_versions (id, tenant_id, organization_id, cohort_key, version_no,
+                                            calendar_version_id, name, level_code, capacity, status, published_by)
+SELECT pg_temp.bp_uuid(45, 3), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), pg_temp.bp_uuid(45, 4), 1, c.id,
+       'Synthetic Onboarding Class', 'G7', 1500, 'published', pg_temp.bp_uuid(13, 2)
+  FROM (SELECT id FROM public.academic_calendar_versions
+         WHERE tenant_id = pg_temp.bp_uuid(1, 1) AND organization_id = pg_temp.bp_uuid(2, 1) AND status = 'published'
+         ORDER BY published_at DESC, id LIMIT 1) c
+WHERE NOT EXISTS (SELECT 1 FROM public.academic_cohort_versions WHERE id = pg_temp.bp_uuid(45, 3));
+
 -- Closing checks: every fixture exists under the synthetic tenant and school, and the message belongs to the teacher.
 DO $post$
 BEGIN
@@ -247,6 +298,13 @@ BEGIN
                       AND tenant_id = pg_temp.bp_uuid(1, 1) AND organization_id = pg_temp.bp_uuid(2, 1)
                       AND item_id = pg_temp.bp_uuid(44, 1)) THEN
     RAISE EXCEPTION 'p7 fixtures: a school operations fixture is missing or outside the synthetic school';
+  END IF;
+  -- Single-learner onboarding: one published policy and the class exist in the synthetic school.
+  IF NOT EXISTS (SELECT 1 FROM public.enrolment_prerequisite_policy_versions WHERE tenant_id = pg_temp.bp_uuid(1, 1)
+                  AND organization_id = pg_temp.bp_uuid(2, 1) AND status = 'published')
+     OR NOT EXISTS (SELECT 1 FROM public.academic_cohort_versions WHERE id = pg_temp.bp_uuid(45, 3)
+                      AND tenant_id = pg_temp.bp_uuid(1, 1) AND organization_id = pg_temp.bp_uuid(2, 1)) THEN
+    RAISE EXCEPTION 'p7 fixtures: the onboarding policy or class is missing or outside the synthetic school';
   END IF;
 END
 $post$;

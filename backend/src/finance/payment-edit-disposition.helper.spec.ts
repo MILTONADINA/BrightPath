@@ -35,7 +35,7 @@ type Client = {
   organizations: { findMany: jest.Mock };
   payments: { findFirst: jest.Mock };
   ledger_settlements: { findMany: jest.Mock };
-  ledger_corrections: { findMany: jest.Mock; findFirst: jest.Mock };
+  ledger_corrections: { aggregate: jest.Mock; findFirst: jest.Mock };
   collection_settlements: { findFirst: jest.Mock };
   $transaction: jest.Mock;
 };
@@ -82,7 +82,10 @@ function client(
         ]),
     },
     ledger_corrections: {
-      findMany: jest.fn().mockResolvedValue([]),
+      aggregate: jest.fn().mockResolvedValue({
+        _count: { _all: 0 },
+        _sum: { amount_minor: null },
+      }),
       findFirst: jest.fn().mockResolvedValue(null),
     },
     // A pre-projection legacy settlement: no collection-ledger fact.
@@ -307,9 +310,10 @@ describe('LegacyPaymentEditDisposition', () => {
 
   it('bases the compare-and-set version on the approved corrections already on the source', async () => {
     const prisma = client();
-    prisma.ledger_corrections.findMany.mockResolvedValue([
-      { amount_minor: 500n },
-    ]);
+    prisma.ledger_corrections.aggregate.mockResolvedValue({
+      _count: { _all: 1 },
+      _sum: { amount_minor: 500n },
+    });
     const { subject, corrections } = build(prisma);
     await subject.dispose(IDENTITY, PAYMENT, { status: 'failed' });
     expect(corrections.prepare).toHaveBeenCalledWith(

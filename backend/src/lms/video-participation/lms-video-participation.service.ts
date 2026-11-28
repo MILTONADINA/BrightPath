@@ -78,6 +78,8 @@ export class LmsVideoParticipationService {
           });
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
+    // The audit counts the rows this page releases, not the lesson's total.
+    const releasedOnPage = page.length;
 
     // Presence times are PII: the access row must persist before release.
     await this.audit.logAwait({
@@ -87,7 +89,7 @@ export class LmsVideoParticipationService {
       resourceType: 'LmsParticipationEvidence',
       resourceId: lesson.id,
       schoolId: actor.organizationId,
-      changes: { count: page.length },
+      changes: { count: releasedOnPage },
     });
 
     return {

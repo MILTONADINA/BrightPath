@@ -41,10 +41,9 @@ import type { Locator, Page } from '@playwright/test';
  * Seeded value (environment or deploy/selfhost/e2e-fixtures.local.env):
  *   E2E_ONBOARD_COHORT  name of a published class offered on /students/onboard,
  *                       current today, at a school with a published enrolment
- *                       policy that admits existing learners. The synthetic seed
- *                       writes no academic_cohort_versions row and no enrolment
- *                       policy today, so this journey reports NOT VERIFIED until
- *                       one is provided.
+ *                       policy that admits existing learners. The P7 seed
+ *                       (seed/e2e-principals-p7.sql kind 45) writes both and
+ *                       exports the class name; without them it is NOT VERIFIED.
  *
  * NOT_PROVEN: BP-ENROLMENT-BATCH-001. No backend route carries the capability
  * (no @SchoolCapability('BP-ENROLMENT-BATCH-001') anywhere in backend/src, and no

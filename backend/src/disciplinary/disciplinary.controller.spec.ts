@@ -16,7 +16,15 @@ import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
-import { COUNSELING_ROLES } from '../counseling/counseling.access';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import {
+  COUNSELING_OPERATION_KEY,
+  CounselingProfileGuard,
+} from '../counseling/counseling-profile.guard';
+import {
+  COUNSELING_CAPABILITY_KEY,
+  CounselingCapabilityGuard,
+} from '../counseling/counseling-capability.guard';
 import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
 import { Request } from 'express';
 import { DomainException } from '../common/errors/domain.exception';
@@ -92,6 +100,10 @@ describe('DisciplinaryController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(CounselingProfileGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CounselingCapabilityGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     const base = module.get<DisciplinaryController>(DisciplinaryController);
@@ -135,15 +147,18 @@ describe('DisciplinaryController', () => {
     expect(controller).toBeDefined();
   });
 
-  // ========== COUNSELING PII ROLE GATE (R77) ==========
+  // ========== COUNSELING PII GATE (R77, feature 10 FR-007) ==========
   // counseling_sessions hold welfare PII. The disciplinary counseling routes
-  // must guard the SAME table with the SAME role set as the counseling module
-  // (COUNSELING_ROLES = admin/counselor/principal/senior_master) — NOT blanket
-  // @Roles(admin, principal, teacher), which let every teacher read welfare PII.
-  describe('counseling routes are gated by COUNSELING_ROLES (not blanket TEACHER)', () => {
+  // guard the SAME table exactly as the counseling module does: the release
+  // profile guard, one declared counseling capability and the caller's own
+  // counselor assignment (service). No role list authorizes them any more, so
+  // neither blanket TEACHER nor COUNSELOR/SENIOR_MASTER labels grant access.
+  describe('counseling routes are gated by capability, not a role list (FR-007)', () => {
     const reflector = new Reflector();
     const rolesFor = (method: (...args: never[]) => unknown) =>
       reflector.get<string[]>(ROLES_KEY, method);
+    const guardsFor = (method: (...args: never[]) => unknown) =>
+      (Reflect.getMetadata(GUARDS_METADATA, method) ?? []) as unknown[];
 
     const counselingHandlers: Array<[string, (...args: never[]) => unknown]> = [
       [
@@ -165,25 +180,35 @@ describe('DisciplinaryController', () => {
     ];
 
     it.each(counselingHandlers)(
-      '%s carries exactly the COUNSELING_ROLES set',
+      '%s carries no role list and runs the profile then capability guard',
       (_name, handler) => {
-        expect(rolesFor(handler)).toEqual([...COUNSELING_ROLES]);
+        expect(rolesFor(handler)).toBeUndefined();
+        expect(guardsFor(handler)).toEqual([
+          CounselingProfileGuard,
+          CounselingCapabilityGuard,
+        ]);
       },
     );
 
     it.each(counselingHandlers)(
-      '%s grants COUNSELOR and SENIOR_MASTER welfare roles',
+      '%s declares a counseling session capability and operation, so COUNSELOR and SENIOR_MASTER labels grant nothing',
       (_name, handler) => {
-        const roles = rolesFor(handler);
-        expect(roles).toContain(UserRole.COUNSELOR);
-        expect(roles).toContain(UserRole.SENIOR_MASTER);
+        expect(reflector.get(COUNSELING_CAPABILITY_KEY, handler)).toMatch(
+          /^counseling\.session\.(read|write)$/,
+        );
+        expect(reflector.get(COUNSELING_OPERATION_KEY, handler)).toMatch(
+          /^counseling\.(sessions|queries)$/,
+        );
+        expect(rolesFor(handler) ?? []).not.toContain(UserRole.COUNSELOR);
+        expect(rolesFor(handler) ?? []).not.toContain(UserRole.SENIOR_MASTER);
       },
     );
 
     it.each(counselingHandlers)(
       '%s no longer grants blanket TEACHER access to welfare PII',
       (_name, handler) => {
-        expect(rolesFor(handler)).not.toContain(UserRole.TEACHER);
+        expect(rolesFor(handler) ?? []).not.toContain(UserRole.TEACHER);
+        expect(guardsFor(handler)).not.toContain(RolesGuard);
       },
     );
 
@@ -191,6 +216,9 @@ describe('DisciplinaryController', () => {
       expect(
         rolesFor(DisciplinaryCounselingController.prototype.getStats),
       ).toEqual([...DISCIPLINE_MANAGE_ROLES]);
+      expect(
+        guardsFor(DisciplinaryCounselingController.prototype.getStats),
+      ).toEqual([RolesGuard]);
     });
   });
 
@@ -199,6 +227,9 @@ describe('DisciplinaryController', () => {
   // merged pass-through body, so the client sets neither tenant_id, assigner,
   // executor nor status.
   const ACTOR = { tenantId: 'tenant-1', actorId: 'user-1' };
+  // Feature 10 FR-007: counseling handlers forward the actor with the school
+  // scope CounselingCapabilityGuard set (none on these guard-less requests).
+  const CALLER = { actor: ACTOR, scope: undefined };
 
   // ========== INCIDENTS ==========
   describe('createIncident (FR-020 retired)', () => {
@@ -541,7 +572,7 @@ describe('DisciplinaryController', () => {
       await controller.createCounselingSession(data, mockReq());
       expect(
         mockDisciplinaryService.createCounselingSession,
-      ).toHaveBeenCalledWith(ACTOR, data);
+      ).toHaveBeenCalledWith(CALLER, data);
       // counselor_id is never taken from the body; the service resolves it
       // from the actor (disciplinary-counseling.service.spec).
       expect(
@@ -578,7 +609,7 @@ describe('DisciplinaryController', () => {
       );
       expect(
         mockDisciplinaryService.findCounselingSessions,
-      ).toHaveBeenCalledWith(ACTOR, {
+      ).toHaveBeenCalledWith(CALLER, {
         studentId: 's1',
         counselorId: 'c1',
         type: 'individual',
@@ -591,7 +622,7 @@ describe('DisciplinaryController', () => {
       controller.findCounselingSessions(mockReq());
       expect(
         mockDisciplinaryService.findCounselingSessions,
-      ).toHaveBeenCalledWith(ACTOR, {
+      ).toHaveBeenCalledWith(CALLER, {
         studentId: undefined,
         counselorId: undefined,
         type: undefined,
@@ -607,7 +638,7 @@ describe('DisciplinaryController', () => {
       controller.updateCounselingSession('cs1', data, mockReq());
       expect(
         mockDisciplinaryService.updateCounselingSession,
-      ).toHaveBeenCalledWith('cs1', ACTOR, data);
+      ).toHaveBeenCalledWith('cs1', CALLER, data);
     });
   });
 
@@ -620,7 +651,7 @@ describe('DisciplinaryController', () => {
       controller.getStudentBehaviorSummary('s1', mockReq());
       expect(
         mockDisciplinaryService.getStudentBehaviorSummary,
-      ).toHaveBeenCalledWith('s1', ACTOR);
+      ).toHaveBeenCalledWith('s1', CALLER);
     });
   });
 
@@ -891,7 +922,7 @@ describe('DisciplinaryController', () => {
       expect(
         mockDisciplinaryService.findCounselingSessions,
       ).toHaveBeenCalledWith(
-        ACTOR,
+        CALLER,
         expect.objectContaining({
           fromDate: expect.any(Date),
           toDate: expect.any(Date),
@@ -995,7 +1026,7 @@ describe('DisciplinaryController', () => {
       // (disciplinary-counseling.service.spec); the controller stamps nothing.
       expect(
         mockDisciplinaryService.createCounselingSession,
-      ).toHaveBeenCalledWith(ACTOR, dto);
+      ).toHaveBeenCalledWith(CALLER, dto);
       expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
     });
 
@@ -1166,7 +1197,7 @@ describe('DisciplinaryController', () => {
       expect(
         mockDisciplinaryService.findCounselingSessions,
       ).toHaveBeenCalledWith(
-        ACTOR,
+        CALLER,
         expect.objectContaining({
           fromDate: undefined,
           toDate: undefined,
@@ -1185,7 +1216,7 @@ describe('DisciplinaryController', () => {
       expect(
         mockDisciplinaryService.findCounselingSessions,
       ).toHaveBeenCalledWith(
-        ACTOR,
+        CALLER,
         expect.objectContaining({
           fromDate: expect.any(Date),
           toDate: undefined,
@@ -1204,7 +1235,7 @@ describe('DisciplinaryController', () => {
       );
       expect(
         mockDisciplinaryService.findCounselingSessions,
-      ).toHaveBeenCalledWith(ACTOR, {
+      ).toHaveBeenCalledWith(CALLER, {
         studentId: 'stu-1',
         counselorId: 'coun-1',
         type: 'behavioral',
@@ -1370,7 +1401,7 @@ describe('DisciplinaryController', () => {
       controller.getStudentBehaviorSummary('stu-1', mockReq());
       expect(
         mockDisciplinaryService.getStudentBehaviorSummary,
-      ).toHaveBeenCalledWith('stu-1', ACTOR);
+      ).toHaveBeenCalledWith('stu-1', CALLER);
     });
   });
 

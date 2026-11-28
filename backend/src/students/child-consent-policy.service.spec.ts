@@ -121,17 +121,27 @@ describe('ChildConsentPolicyService', () => {
       expect(Number.isNaN(r.age)).toBe(true);
     });
     it('drops a year when the birthday is still ahead this UTC month', () => {
-      const now = new Date();
-      const day = now.getUTCDate() === 28 ? 27 : now.getUTCDate() + 1;
-      const dob = new Date(
-        Date.UTC(now.getUTCFullYear() - 10, now.getUTCMonth(), day),
-      );
-      const r = service.assessMinor(dob.toISOString().slice(0, 10), {
-        ...policy,
-        minorAgeThreshold: 10,
-      });
-      expect(r.age).toBe(9);
-      expect(r.isMinor).toBe(true);
+      // A fixed clock: the former version derived the birthday from today's
+      // date and picked YESTERDAY on the 28th of a month, so it failed on
+      // every 28th (age 10, not 9).
+      jest.useFakeTimers({ now: new Date('2026-06-10T12:00:00.000Z') });
+      try {
+        const ahead = service.assessMinor('2016-06-11', {
+          ...policy,
+          minorAgeThreshold: 10,
+        });
+        expect(ahead.age).toBe(9);
+        expect(ahead.isMinor).toBe(true);
+        // The birthday itself, and the day after it, count the full year.
+        const today = service.assessMinor('2016-06-10', {
+          ...policy,
+          minorAgeThreshold: 10,
+        });
+        expect(today.age).toBe(10);
+        expect(today.isMinor).toBe(false);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 

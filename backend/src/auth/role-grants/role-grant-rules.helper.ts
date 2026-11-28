@@ -9,6 +9,7 @@ import {
   type SchoolRole,
 } from './first-school-role.catalogue';
 import {
+  liveSchoolRoleGrantRead,
   liveSchoolRoleGrants,
   livePlatformRoleGrants,
   type RoleGrantClient,
@@ -142,7 +143,7 @@ export async function assertNoDuplicateOrDutyConflict(
     now: Date;
   },
 ): Promise<void> {
-  const held = await liveSchoolRoleGrants(client, {
+  const { rows: held, complete } = await liveSchoolRoleGrantRead(client, {
     tenantId: input.tenantId,
     organizationId: input.organizationId,
     principalId: input.principalId,
@@ -150,7 +151,9 @@ export async function assertNoDuplicateOrDutyConflict(
     now: input.now,
     includeScheduled: true,
   });
-  if (held.some((g) => g.role !== input.role)) {
+  // "No conflicting grant" is a set decision: a read that hit its row cap
+  // (revocations are filtered after the cap) cannot prove it, so it refuses.
+  if (!complete || held.some((g) => g.role !== input.role)) {
     refuse(
       ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
       'This combination of duties is not allowed',

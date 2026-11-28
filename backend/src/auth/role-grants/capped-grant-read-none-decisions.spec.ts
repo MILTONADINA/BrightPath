@@ -1,4 +1,7 @@
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { principalHoldsMfaRequiredRole } from './role-grant.resolver';
+import { assertNoDuplicateOrDutyConflict } from './role-grant-rules.helper';
 import {
   ADMIN,
   grantStoreFake,
@@ -6,6 +9,7 @@ import {
   SCHOOL_A,
   SCHOOL_A2,
   seedGrant,
+  STAFF,
   TENANT_A,
   type GrantStoreFake,
 } from './role-grants.spec-helper';
@@ -54,5 +58,52 @@ describe('INV-VERIFY-013: a capped grant read never answers "none"', () => {
     expect(
       await principalHoldsMfaRequiredRole(db as never, TENANT_A, ADMIN, NOW),
     ).toBe(false);
+  });
+
+  it('BP-GRANT-ISSUE-001: 200 revoked preparer rows, then a live approver grant, refuse a preparer grant (duty conflict)', async () => {
+    const db = grantStoreFake();
+    revokedRows(db, 200, {
+      principal_id: STAFF,
+      organization_id: SCHOOL_A,
+      role: 'finance_preparer',
+      granted_by: ADMIN,
+    });
+    seedGrant(db, {
+      id: id(201),
+      principal_id: STAFF,
+      organization_id: SCHOOL_A,
+      role: 'finance_approver',
+      granted_by: ADMIN,
+    });
+    const attempt = assertNoDuplicateOrDutyConflict(db as never, {
+      tenantId: TENANT_A,
+      organizationId: SCHOOL_A,
+      principalId: STAFF,
+      role: 'finance_preparer',
+      now: NOW,
+    });
+    await expect(attempt).rejects.toBeInstanceOf(DomainException);
+    await expect(attempt).rejects.toMatchObject({
+      code: ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+    });
+  });
+
+  it('BP-GRANT-ISSUE-001: a complete read with only revoked rows admits the grant', async () => {
+    const db = grantStoreFake();
+    revokedRows(db, 3, {
+      principal_id: STAFF,
+      organization_id: SCHOOL_A,
+      role: 'finance_approver',
+      granted_by: ADMIN,
+    });
+    await expect(
+      assertNoDuplicateOrDutyConflict(db as never, {
+        tenantId: TENANT_A,
+        organizationId: SCHOOL_A,
+        principalId: STAFF,
+        role: 'finance_preparer',
+        now: NOW,
+      }),
+    ).resolves.toBeUndefined();
   });
 });

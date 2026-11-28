@@ -30,6 +30,10 @@ import {
   RaiseParticipationContestDto,
   ReviewParticipationContestDto,
 } from './dto/participation.dto';
+import {
+  ParticipationContestRaisedView,
+  ParticipationContestReviewView,
+} from './dto/participation-response.dto';
 import { raiseContestForValue } from './participation-contest-raise.helper';
 import { ParticipationContestsService } from './participation-contests.service';
 
@@ -54,7 +58,11 @@ export class ParticipationContestsController {
   @ApiOperation({
     summary: 'Contest an indicator value (human-reviewed, idempotent)',
   })
-  @ApiResponse({ status: 201, description: 'Contest recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ParticipationContestRaisedView,
+    description: 'Contest recorded or replayed',
+  })
   @ApiResponse({ status: 403, description: 'Caller not scoped to the school' })
   @ApiResponse({
     status: 404,
@@ -83,7 +91,11 @@ export class ParticipationContestsController {
     summary: 'Record a human review outcome for an open contest',
   })
   @ApiParam({ name: 'contestId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Review recorded' })
+  @ApiResponse({
+    status: 200,
+    type: ParticipationContestReviewView,
+    description: 'Review recorded',
+  })
   @ApiResponse({ status: 403, description: 'Caller not scoped to the school' })
   @ApiResponse({ status: 404, description: 'Contest not found in scope' })
   @ApiResponse({ status: 409, description: 'Contest already closed' })

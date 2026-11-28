@@ -33,6 +33,7 @@ import {
   PrivacyVerifyRightsCaseDto,
 } from './dto/privacy-rights-decision.dto';
 import type { RightsCaseView } from './rights-case-view.select';
+import { PrivacyRightsCasePageView } from './dto/privacy-rights-response.dto';
 
 /**
  * Feature 83 rights cases (BP-PRIVACY-RIGHTS-001). POST / and GET :id
@@ -56,7 +57,11 @@ export class RightsCasesController {
   @ApiOperation({
     summary: 'List rights cases in the caller scope (keyset, at most 100)',
   })
-  @ApiResponse({ status: 200, description: 'Page of cases' })
+  @ApiResponse({
+    status: 200,
+    type: PrivacyRightsCasePageView,
+    description: 'Page of cases',
+  })
   list(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,
@@ -66,11 +71,11 @@ export class RightsCasesController {
   }
 
   @Post(':id/verify')
+  @ApiOkResponse({ type: PrivacyRightsCaseViewDto })
   @RightsCaseTransition(
     'privacy.rights_case.verify',
     'Record identity and authority; unrelated requesters are denied without disclosure',
   )
-  @ApiOkResponse({ type: PrivacyRightsCaseViewDto })
   verify(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,
@@ -81,11 +86,11 @@ export class RightsCasesController {
   }
 
   @Post(':id/decide')
+  @ApiOkResponse({ type: PrivacyRightsCaseViewDto })
   @RightsCaseTransition(
     'privacy.rights_case.decide',
     'Decide the case and plan its per-store work items',
   )
-  @ApiOkResponse({ type: PrivacyRightsCaseViewDto })
   decide(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,
@@ -96,12 +101,12 @@ export class RightsCasesController {
   }
 
   @Post(':id/appeal')
+  @ApiOkResponse({ type: PrivacyRightsCaseViewDto })
   @RightsCaseTransition(
     'privacy.rights_case.appeal',
     'Record an appeal against a decision or closure',
     null,
   )
-  @ApiOkResponse({ type: PrivacyRightsCaseViewDto })
   appeal(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,

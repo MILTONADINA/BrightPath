@@ -32,6 +32,7 @@ import {
   type SecurityAuditRequest,
 } from './security-audit-actor.helper';
 import { SecurityAuditVerifyDto } from './dto/security-audit.dto';
+import { AuditVerificationView } from './dto/security-audit-response.dto';
 
 /**
  * FR-006 verification: a downloaded manifest against the live store and the
@@ -65,6 +66,7 @@ export class AuditVerifyController {
   @ApiOperation({ summary: 'Verify an export manifest or a live chain range' })
   @ApiResponse({
     status: 200,
+    type: AuditVerificationView,
     description:
       '{ status: VERIFIED } or { status: BROKEN, sequence, break_class }',
   })

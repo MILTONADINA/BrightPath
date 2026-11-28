@@ -27,12 +27,16 @@ import type {
   ExecutionIdentity,
 } from './release-authority-execution-boundary.helper';
 import type { ReleaseAuthorityBootSource } from './release-authority-gate.helper';
-import type { TaggedProfileScope } from './release-authority.types';
+import {
+  deploymentTargetKey,
+  type TaggedProfileScope,
+} from './release-authority.types';
 
 /**
- * Only business HTTP operations are modelled by this installed adapter. Public,
- * pre-principal, callback, byte, job and control-plane classes need adapters
- * that are not installed here, so they stay undeclared and refuse.
+ * Business HTTP operations, plus exactly the three `PRE_PRINCIPAL` operation
+ * ids below, are modelled by this installed adapter. Every other public,
+ * pre-principal, callback, byte, job and control-plane operation needs an
+ * adapter that is not installed here, so it stays undeclared and refuses.
  */
 const HTTP_OPERATION_CLASSES: ReadonlySet<CatalogueEntry['operation_class']> =
   new Set(['BUSINESS_HTTP']);
@@ -62,6 +66,59 @@ const INSTALLED_SURFACE_CHANNELS: Readonly<
   BFF_SESSION: Object.freeze({ surface: 'PORTAL', channel: 'web-production' }),
   BEARER: null,
 });
+
+/**
+ * ADR-007 section 7 (TRUST-R4): "This ADR admits exactly three operations as
+ * `PRE_PRINCIPAL`", named by their existing catalogue ids (never re-minted,
+ * build-list choice 6). A catalogue scope kind, operation class, route prefix
+ * or decorator never adds a member.
+ */
+export const PRE_PRINCIPAL_OPERATION_IDS: ReadonlySet<string> = new Set([
+  'auth.bff.web_session_login',
+  'auth.bff.web_session_refresh',
+  'auth.bff.web_session_logout',
+]);
+
+/**
+ * "The baseline's existing `surface_channel` field is fixed to `{ surface:
+ * PORTAL, channel: web-production }`, and a request to any of the three is
+ * compared against that fixed value, set by its operation id and never read
+ * from the request."
+ */
+export const PRE_PRINCIPAL_SURFACE_CHANNEL: ExecutionIdentity['surface_channel'] =
+  Object.freeze({ surface: 'PORTAL', channel: 'web-production' });
+
+/**
+ * One of the three: served only by the `PUBLICATION` baseline whose scope
+ * value is this deployment-target key (section 6), under the fixed label.
+ * The resolver reads nothing from the request, so no tenant, school, header,
+ * claim or payload value can select a scope or a label for it.
+ */
+function prePrincipalDefinition(
+  operationId: string,
+  dependencies: readonly string[],
+  publicationKey: string,
+): ExecutionBoundaryDefinition {
+  const identity: ExecutionIdentity = {
+    scope: { kind: 'PUBLICATION', publication_id: publicationKey },
+    surface_channel: PRE_PRINCIPAL_SURFACE_CHANNEL,
+    authentication: 'PUBLIC',
+    checks: 'PERMITTED',
+  };
+  return {
+    operation_id: operationId,
+    kind: 'HTTP',
+    scope_kind: 'PUBLICATION',
+    authentication: 'PUBLIC',
+    dependencies,
+    resolve: () =>
+      Promise.resolve({
+        ...identity,
+        scope: { ...identity.scope },
+        surface_channel: { ...PRE_PRINCIPAL_SURFACE_CHANNEL },
+      }),
+  };
+}
 
 interface AttestedRequest {
   user?: unknown;
@@ -160,6 +217,8 @@ type CompiledHandler = (...args: never[]) => unknown;
 export function buildExecutionRegistry(
   entries: readonly CatalogueEntry[],
   controllers: readonly DiscoveredController[],
+  /** The running deployment-target key; null declares none of the three. */
+  publicationKey: string | null = null,
 ): ExecutionBoundaryRegistry {
   const operationIdOf = new Map<string, string>();
   const byBinding = new Map<string, CatalogueEntry[]>();
@@ -168,8 +227,13 @@ export function buildExecutionRegistry(
       entry.catalogue_operation_id,
       executionOperationId(entry.binding),
     );
-    if (!HTTP_OPERATION_CLASSES.has(entry.operation_class)) continue;
-    if (scopeKindOf(entry) === null) continue;
+    const prePrincipal = PRE_PRINCIPAL_OPERATION_IDS.has(
+      entry.catalogue_operation_id,
+    );
+    if (prePrincipal && !publicationKey) continue;
+    if (!prePrincipal && !HTTP_OPERATION_CLASSES.has(entry.operation_class))
+      continue;
+    if (!prePrincipal && scopeKindOf(entry) === null) continue;
     const existing = byBinding.get(entry.binding);
     if (existing) existing.push(entry);
     else byBinding.set(entry.binding, [entry]);
@@ -185,7 +249,20 @@ export function buildExecutionRegistry(
       const entry = matches[0];
       const scopeKind = scopeKindOf(entry);
       const dependencies = translateDependencies(entry, operationIdOf);
-      if (scopeKind === null || dependencies === null) continue;
+      if (dependencies === null) continue;
+      if (PRE_PRINCIPAL_OPERATION_IDS.has(entry.catalogue_operation_id)) {
+        if (publicationKey)
+          definitions.set(
+            handler as CompiledHandler,
+            prePrincipalDefinition(
+              executionOperationId(entry.binding),
+              dependencies,
+              publicationKey,
+            ),
+          );
+        continue;
+      }
+      if (scopeKind === null) continue;
       definitions.set(handler as CompiledHandler, {
         operation_id: executionOperationId(entry.binding),
         kind: 'HTTP',
@@ -222,6 +299,11 @@ export function installExecutionRegistry(
   Object.defineProperty(source, 'execution', {
     configurable: true,
     enumerable: true,
-    get: () => (built ??= buildExecutionRegistry(entries, controllers())),
+    get: () =>
+      (built ??= buildExecutionRegistry(
+        entries,
+        controllers(),
+        source.target ? deploymentTargetKey(source.target) : null,
+      )),
   });
 }

@@ -4,24 +4,46 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { artifactTree, canonical, digest } from './pre-principal-response-proof.mjs';
 
-export function fixtureArtifact({ leak = false } = {}) {
+export function fixtureArtifact({ leak = false, fallbackKey = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'bp-response-artifact-'));
   mkdirSync(join(root, 'auth'));
+  // TEST-only stand-ins with the emitted names and shapes of the real pair
+  // (BffSubjectReference in auth/bff-subject-reference.helper.js and the controller).
+  writeFileSync(
+    join(root, 'auth/bff-subject-reference.helper.js'),
+    `
+const { createHmac } = require('node:crypto');
+const unavailable = () => Object.assign(new Error('Authentication is unavailable'), {
+  getStatus: () => 503,
+  getResponse: () => ({ message: 'Authentication is unavailable', error: 'Service Unavailable', statusCode: 503 }),
+});
+class BffSubjectReference {
+  constructor(key) { this.key = key; }
+  static fromEnv(env) {
+    const raw = env.BFF_SUBJECT_REFERENCE_KEY;
+    const key = raw === undefined ? null : Buffer.from(raw, 'base64url');
+    return new BffSubjectReference(key && key.length >= 32 ? key : null);
+  }
+  assertConfigured() { if (!this.key) throw unavailable(); }
+  of(id) { this.assertConfigured(); return createHmac('sha256', this.key).update(id, 'utf8').digest('base64url'); }
+}
+exports.BffSubjectReference = BffSubjectReference;
+`
+  );
   writeFileSync(
     join(root, 'auth/bff-web-session.controller.js'),
     `
-const { createHmac } = require('node:crypto');
 class BffWebSessionController {
   constructor(runtime) { this.runtime = runtime; }
-  async project(session) {
-    const key = this.runtime.subjectReferenceKey;
-    if (!key) { const e = new Error('unavailable'); e.getResponse = () => ({ code: 'SUBJECT_REFERENCE_UNAVAILABLE' }); throw e; }
+  project(session) {
+    ${fallbackKey
+      ? "const subjectReference = this.runtime.subjectReference.key ? this.runtime.subjectReference.of(session.principal.userId) : require('node:crypto').createHmac('sha256', 'generated-at-boot').update(session.principal.userId).digest('base64url');"
+      : 'const subjectReference = this.runtime.subjectReference.of(session.principal.userId);'}
     return { ${leak ? 'userId: session.principal.userId,' : ''}
-      subjectReference: createHmac('sha256', key).update(session.principal.userId).digest('base64url'),
-      csrfToken: this.runtime.policy.csrfToken(session.handle), outcome: 'SUCCESS' };
+      subjectReference, csrfToken: this.runtime.policy.csrfToken(session.handle) };
   }
-  async login(dto) { return this.project(await this.runtime.lifecycle.passwordLogin(dto.email, dto.password)); }
-  async refresh(req) { return this.project(await this.runtime.lifecycle.refresh(this.runtime.policy.sessionHandle(req))); }
+  async login(dto) { ${fallbackKey ? '' : 'this.runtime.subjectReference.assertConfigured();'} return this.project(await this.runtime.lifecycle.passwordLogin(dto.email, dto.password)); }
+  async refresh(req) { ${fallbackKey ? '' : 'this.runtime.subjectReference.assertConfigured();'} return this.project(await this.runtime.lifecycle.refresh(this.runtime.policy.sessionHandle(req))); }
   async logout(req, res) { await this.runtime.lifecycle.logout(this.runtime.policy.sessionHandle(req)); res.setHeader('Set-Cookie', this.runtime.policy.clearCookie()); }
 }
 exports.BffWebSessionController = BffWebSessionController;

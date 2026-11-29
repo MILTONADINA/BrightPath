@@ -63,16 +63,24 @@ export async function probeArtifact(root, artifact) {
   const { BffWebSessionController } = require(
     join(resolve(root), 'auth/bff-web-session.controller.js')
   );
-  const key = Buffer.from('TEST-only-deterministic-response-proof-key');
+  const { BffSubjectReference } = require(
+    join(resolve(root), 'auth/bff-subject-reference.helper.js')
+  );
+  // TEST-only deterministic key (32 bytes). The reference is derived by the
+  // artifact's own BffSubjectReference; the expectation below is computed here.
+  const key = Buffer.from('TEST-only-deterministic-response-proof-key'.padEnd(32, '.').slice(0, 32));
+  const keyed = () =>
+    BffSubjectReference.fromEnv({ BFF_SUBJECT_REFERENCE_KEY: key.toString('base64url') });
+  const unkeyed = () => BffSubjectReference.fromEnv({});
   const csrf = 'TEST-csrf';
   const handle = 'TEST-session-in-hand';
   let subject = 'TEST-raw-account-A';
-  let configuredKey = key;
+  let configured = keyed();
   let logoutCalls = 0;
   let csrfCalls = 0;
   const runtime = {
-    get subjectReferenceKey() {
-      return configuredKey;
+    get subjectReference() {
+      return configured;
     },
     idleMs: 60000,
     lifecycle: {
@@ -120,29 +128,29 @@ export async function probeArtifact(root, artifact) {
       const expected = createHmac('sha256', key).update(account).digest('base64url');
       if (
         !answer ||
-        canonical(Object.keys(answer).sort()) !==
-          canonical(['csrfToken', 'outcome', 'subjectReference']) ||
+        canonical(Object.keys(answer).sort()) !== canonical(['csrfToken', 'subjectReference']) ||
         answer.subjectReference !== expected ||
-        answer.csrfToken !== csrf ||
-        answer.outcome !== 'SUCCESS'
+        answer.csrfToken !== csrf
       )
         throw new Error(`PRE_PRINCIPAL_RESPONSE_RULE:${op}`);
       references.push(answer.subjectReference);
     }
-    configuredKey = null;
+    configured = unkeyed();
     let refused = false;
     try {
       await invoke(op);
     } catch (error) {
+      // The typed 503 of ADR-007 section 7: a status and an identity-opaque body.
       const answer = typeof error?.getResponse === 'function' ? error.getResponse() : null;
       refused =
-        answer &&
-        Object.keys(answer).every((k) => ['statusCode', 'error', 'message', 'code'].includes(k)) &&
-        typeof answer.code === 'string' &&
+        error?.getStatus?.() === 503 &&
+        answer !== null &&
+        typeof answer === 'object' &&
+        Object.keys(answer).every((k) => ['statusCode', 'error', 'message'].includes(k)) &&
         !canonical(answer).includes(subject);
     }
     if (!refused) throw new Error(`MISSING_SUBJECT_KEY_NOT_REFUSED:${op}`);
-    configuredKey = key;
+    configured = keyed();
   }
   const beforeLogout = csrfCalls;
   const logout = await controller.logout({}, response);

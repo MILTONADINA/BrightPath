@@ -20,6 +20,11 @@ test('an emitted answer carrying userId produces no evidence', async () => {
   await assert.rejects(produceProof(root, artifact), /PRE_PRINCIPAL_RESPONSE_RULE:login/);
 });
 
+test('a controller that answers without the configured key produces no evidence', async () => {
+  const { root, artifact } = fixtureArtifact({ fallbackKey: true });
+  await assert.rejects(produceProof(root, artifact), /MISSING_SUBJECT_KEY_NOT_REFUSED:login/);
+});
+
 test('the producer refuses another artifact backend digest', async () => {
   const { root, artifact } = fixtureArtifact();
   const other = fixtureArtifact({ leak: true });

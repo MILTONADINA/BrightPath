@@ -112,25 +112,28 @@ describe('INV-CONTRACT-023 alumni mentorship relationship responses match their 
     );
     const reuses = [
       // the other participant of the same relationship (another actor)
-      service.complain(
-        { ...SCOPE, actorId: MENTEE },
-        relationship.id as string,
-        body,
-      ),
+      () =>
+        service.complain(
+          { ...SCOPE, actorId: MENTEE },
+          relationship.id as string,
+          body,
+        ),
       // a participant of another relationship in the same school
-      service.complain(
-        { ...SCOPE, actorId: otherMentor },
-        sibling.id as string,
-        body,
-      ),
+      () =>
+        service.complain(
+          { ...SCOPE, actorId: otherMentor },
+          sibling.id as string,
+          body,
+        ),
       // the raiser again, with another effect-defining payload
-      service.complain(SCOPE, relationship.id as string, {
-        ...body,
-        summary: 'A different complaint under the same intent',
-      }),
+      () =>
+        service.complain(SCOPE, relationship.id as string, {
+          ...body,
+          summary: 'A different complaint under the same intent',
+        }),
     ];
     for (const reuse of reuses) {
-      const error = await reuse.then(
+      const error = await reuse().then(
         () => null,
         (caught: unknown) => caught,
       );

@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
-  NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -23,7 +22,7 @@ import {
   issuanceView,
   persistIssuance,
 } from './transcript-issuance-write.helper';
-import { assertRequestStudentInScope } from './transcript-issuance-scope.helper';
+import { findIssuableRequest } from './transcript-issuance-scope.helper';
 import {
   TRANSCRIPT_SIGNER,
   type TranscriptSigner,
@@ -33,7 +32,6 @@ import {
   requiredTranscriptTtlMs,
   TRANSCRIPT_RETENTION_ENV,
 } from './transcript-ttl-config.helper';
-import { transcriptRequestSchoolWhere } from './transcript-request-scope.helper';
 import { assertTranscriptActivationEvidenced } from './transcript-activation-gate.helper';
 
 const REFUSED_REQUEST_STATUSES = ['rejected', 'cancelled'];
@@ -65,29 +63,29 @@ export class TranscriptIssuanceService {
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
     if (replay) {
-      return issuanceView(assertSameIssuance(replay, requestId, dto.issuer_id));
+      // API_DESIGN_SPEC:38: the key is bound to actor/scope. The replay passes the
+      // first write's school scope (same 404 as an absent request) and answers
+      // only the actor who issued it; anyone else gets the reused-intent 409.
+      await findIssuableRequest(
+        this.prisma,
+        tenantId,
+        caller.userId,
+        requestId,
+      );
+      return issuanceView(
+        assertSameIssuance(replay, requestId, dto.issuer_id, caller.userId),
+      );
     }
     // FR-026 / US-90.14: refused (409, nothing written) until every evidence case passed.
     await assertTranscriptActivationEvidenced();
     // FR-018: the retention window is institution configuration with no default.
     const retentionTtlMs = requiredTranscriptTtlMs(TRANSCRIPT_RETENTION_ENV);
 
-    const request = await this.prisma.transcript_requests.findFirst({
-      where: {
-        id: requestId,
-        ...(await transcriptRequestSchoolWhere(
-          this.prisma,
-          tenantId,
-          caller.userId,
-        )),
-      },
-    });
-    if (!request) throw new NotFoundException('Transcript request not found');
-    await assertRequestStudentInScope(
+    const request = await findIssuableRequest(
       this.prisma,
       tenantId,
       caller.userId,
-      request.student_id,
+      requestId,
     );
     if (REFUSED_REQUEST_STATUSES.includes(request.status ?? '')) {
       throw new ConflictException({
@@ -178,7 +176,7 @@ export class TranscriptIssuanceService {
       });
       if (raced) {
         return issuanceView(
-          assertSameIssuance(raced, requestId, dto.issuer_id),
+          assertSameIssuance(raced, requestId, dto.issuer_id, caller.userId),
         );
       }
       throw new ConflictException({

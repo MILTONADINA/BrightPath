@@ -92,11 +92,19 @@ export function persistIssuance(
   });
 }
 
-/** A replayed intent must name the same request and issuer; otherwise it is a conflict. */
+/**
+ * A replayed intent must name the same request and issuer and come from the
+ * user who issued it (API_DESIGN_SPEC:38: the key is bound to actor/scope);
+ * otherwise it is the reused-intent conflict, never the stored answer.
+ */
 export function assertSameIssuance<
-  T extends { request_id: string; issuer_id: string },
->(existing: T, requestId: string, issuerId: string): T {
-  if (existing.request_id !== requestId || existing.issuer_id !== issuerId) {
+  T extends { request_id: string; issuer_id: string; issued_by: string },
+>(existing: T, requestId: string, issuerId: string, userId: string): T {
+  if (
+    existing.request_id !== requestId ||
+    existing.issuer_id !== issuerId ||
+    existing.issued_by !== userId
+  ) {
     throw new ConflictException(
       'This intent_id was already used for a different transcript issuance',
     );

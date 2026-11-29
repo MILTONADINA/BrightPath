@@ -1320,7 +1320,7 @@ if [ "$SHARED_TS_STATUS" -ne 0 ]; then
 else
   printf '%s\n' "$SHARED_TS_OUT"
 fi
-node_test_floor 'shared TypeScript operation projection proof' scripts/shared-ts-projection.test.mjs 5
+node_test_floor 'shared TypeScript operation projection proof' scripts/shared-ts-projection.test.mjs 7
 [ $? -ne 0 ] && fail=1
 
 LEGACY_SDK_OUT=$(bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check 2>&1)
@@ -2759,7 +2759,7 @@ echo "     with a comment 'skip-ledger: <id>' naming an entry of the binding-fin
 echo "     ledger (scripts/masterpiece/state.json); unmarked skips are baseline debt."
 echo "     Every surface has a test-file floor, so a moved tree fails instead of"
 echo "     certifying a tree it never read."
-node_test_floor 'skip ratchet hostile fixtures' scripts/check-skip-ratchet.test.mjs 21
+node_test_floor 'skip ratchet hostile fixtures' scripts/check-skip-ratchet.test.mjs 33
 [ $? -ne 0 ] && fail=1
 node scripts/check-skip-ratchet.mjs
 [ $? -ne 0 ] && fail=1
@@ -2775,7 +2775,7 @@ echo "     The repo-contract jest then passes a real Prisma.Decimal / Date throu
 echo "     ResponseInterceptor and JSON.stringify under TZ America/Chicago and Africa/Nairobi and"
 echo "     compares the wire type and format with the declared one; known mismatches are the"
 echo "     shrink-only knownMismatches list, so a new mismatch and an unrecorded fix both fail."
-node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 13
+node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 22
 [ $? -ne 0 ] && fail=1
 node scripts/check-wire-contract-roundtrip.mjs
 [ $? -ne 0 ] && fail=1

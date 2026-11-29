@@ -574,6 +574,22 @@ registry, clock, state store or audit receipt is unavailable or inconsistent,
 new activation fails closed while already initiated reconciliation and the
 approved containment path remain possible.
 
+`BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001` — Control prerequisite under
+`BP-RELEASE-TCB-001`, derived from ADR-007 §5 and §7 as amended by TRUST-R4.
+A transition of the `PUBLICATION` baseline to `ENABLED` is refused until the
+artifact set it binds serves the response rule for sign-in
+(`auth.bff.web_session_login`), refresh (`auth.bff.web_session_refresh`) and
+logout (`auth.bff.web_session_logout`), the subject-reference rule included: a
+response of any of the three carries nothing beyond an opaque per-account
+subject reference, the CSRF token and the outcome, and no tenant, school or
+role content; the outcome is only success or a typed refusal, without the
+session's assurance level, a must-change-password flag or an MFA-required
+flag; a raw account identifier is never returned; the subject reference is
+derived with a server-held key, and with that key absent sign-in and refresh
+are refused and no key is generated at boot. The generic `BP-RELEASE-TCB-001`
+acceptance cannot tell an artifact built before this response rule from one
+built after it; this row's acceptance does.
+
 `BP-RELEASE-COEXISTENCE-001` — The ADR/schema defines minimum/maximum compatible
 server, web, native, API, SDK, database and manifest versions and the measured
 old-client coexistence/deprecation window. Activation proves old/new clients
@@ -694,6 +710,17 @@ manifest. Tests remove or corrupt each TCB dependency, deny its network/storage
 permission, skew its clock and lose its response; no product operation becomes
 available by default and the approved disable/reconciliation path remains
 usable.
+
+`BP-RELEASE-PRE-PRINCIPAL-RESPONSE-AC-001` — Against the exact artifact set the
+`PUBLICATION` baseline binds, the sign-in and refresh answers carry only the
+opaque per-account subject reference, the CSRF token and success or a typed
+refusal, and the logout answer carries nothing beyond those three; no answer
+of the three carries tenant, school or role content, the session's assurance
+level, a must-change-password flag, an MFA-required flag or a raw account
+identifier; with the subject-reference key absent, sign-in and refresh are
+refused and no key is generated at boot. An artifact that fails any of these
+checks, including one built before the response change, keeps the baseline's
+transition to `ENABLED` refused.
 
 `BP-RELEASE-AC-008` — Every allowed activation transition and every forbidden
 edge in `BP-RELEASE-ACTIVATION-001` is independently tested under concurrent

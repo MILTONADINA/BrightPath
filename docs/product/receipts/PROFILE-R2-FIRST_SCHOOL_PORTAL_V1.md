@@ -16,6 +16,9 @@ Updated: 2026-11-28 by the PROFILE-R2 amendment-set worker (base `origin/dev`
 pre-principal response requirement was registered, `reconcile.py` reads
 register membership from the register, the inputs were rebound once and
 section 5 was recomputed; section 8 says what is still missing.
+Updated: 2026-11-29 by classifier A: section 8 reflects the independent
+amendment delta review and this lane's A3 proposals. No bound input, digest,
+canonical applicability value or owner decision was changed.
 
 This draft approves nothing, enables nothing and confers no authority. Merging
 it is not approval. It supersedes nothing until signed; the earlier worker draft
@@ -24,7 +27,7 @@ history.
 
 ## What the owner would be accepting (plain lines)
 
-1. The profile now enables 55 rows. Rows 47 to 55 are new since R1's base, and
+1. The draft profile proposes 55 enabled rows, not runtime enablement. Rows 47 to 55 are new since R1's base, and
    row 55 carries a new ID, `BP-ENROLMENT-BATCH-001`.
 2. Row 55 is an **R1 amendment**: R1 signed a patch in which row 55 was
    `UNASSIGNED`. Rows 50 and 51 are part of the same amendment (section 3).
@@ -37,6 +40,11 @@ history.
    for the school or tenant administrator acting inside their own tenant; a
    platform operator does it only through its own governed operation (Q1,
    decided by the CTO under the owner's delegation, 2026-11-28).
+   This is actor/design confirmation, not unconditional implemented acceptance:
+   `staff-offboarding.helper.ts:323-325` says "a school-scoped actor cannot end
+   sessions another school's surviving grant relies on" and gates revocation
+   with `if (globallyDisabled || scope.tenantWide)`. Row 9 stays PARTIAL with
+   `scope_gap`; a school-scoped exit is not proof that all sessions ended.
 5. It **ratifies the 20 digest entries** that commit `16d540a9ea` bound in
    `ACKNOWLEDGEMENT.md` (section 2). The owner's original "yes" was given to a
    request that quoted only 3 fingerprints, and only one of them is among the 20.
@@ -45,9 +53,11 @@ history.
    delegated decision 2); signing confirms it (section 2, last line).
 7. It confirms the CTO's three delegated decisions of 2026-11-28 (Q1 to Q3,
    `RECLASS_COMPARISON_20261128.md` section 2): row 9's actor as in line 4;
-   AC-013 BLOCKED for rows 50 and 51 as for row 55; row 51's own acceptance
-   not satisfied until `BP-LEARNER-ONBOARD-BATCH-AC-001` exists in
-   PRODUCT_SPEC.
+   the historical AC-013 BLOCKED values for rows 50 and 51 as for row 55;
+   Q2's missing-own-ID condition for row 51. PRODUCT_SPEC:1036-1038 now defines
+   all three own ACs; existence meets the absence condition, not acceptance.
+   A3 proposes AC-013 APPLIES and own AC DEFINED; independent second
+   classification and reconciliation remain open (section 8.5).
 8. It re-affirms two schedule facts from the R1 record:
    - TRUST-R2 landed on 2026-11-24, after the recorded 2026-11-16 reversal date.
    - The 2026-11-28 admission condition is a standing condition that only a
@@ -56,6 +66,22 @@ history.
    reconciliation digests in section 5, and the classification records that
    classify rows 46, 9, 50, 51 and 55.
 10. It grants no activation, no key and no hosting (section 6).
+
+Additional design disclosures, not implemented acceptance:
+
+- Row 50's learner-only design is not the current implementation:
+  PRODUCT_SPEC:1036 says "without creating a membership", but
+  `backend/src/learner-onboard/learner-onboard.service.ts:172` calls
+  `commitOnboarding` and `learner-onboard-write.helper.ts:95` executes
+  `tx.enrolment_memberships.create`. The authorized implementation lane must
+  split and verify that behavior; this draft proves no learner-only success.
+  The single-entry duplicate-key rule remains an owner interpretation; the
+  batch rule in PRODUCT_SPEC:1037 is not a single-entry rule (:1036).
+- `BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001` is a separate prerequisite with
+  thirteen canonical PENDING global cells (register:793), not an inherited
+  TCB verdict. A3 supplies proposals, not settlement. Catalogue acceptance IDs
+  alone do not create admission-contract evidence (independent amendment
+  delta review:263-269,475-483); this remains explicit readiness work.
 
 ## What the owner would be deciding (owner-only dispositions; plain lines)
 
@@ -109,13 +135,13 @@ writes a value in the owner block.
 
 ## 1. Rows that change and how
 
-| Row | ID | Change from R1's bound bytes | Classification (two independent records, resolved in `docs/audit/RECLASS_COMPARISON_20261128.md`) |
+| Row | ID | Change from R1's bound bytes | Historical classification (`docs/audit/RECLASS_COMPARISON_20261128.md`); A3 is a new proposal, not settlement |
 | --- | --- | --- | --- |
 | 9 | `BP-SESSION-REVOKE-001` | row text names the Q1 actor (school or tenant administrator inside their own tenant, at staff exit; operator only through its own governed operation) and states that the bare `revoke-all` takes no reason and writes no audit row of its own; AC `BP-BLUEPRINT-0154-R01-AC-001` widened in PRODUCT_SPEC (security-actor clause) | AC PARTIAL [`online_only`, `absence_test`, `scope_gap`]; `actor_gap` closed by decision Q1; row ACCEPT_WITH_CHANGES |
 | 46 | `BP-OPS-SIGNAL-001` | none in row text; AC `BP-BLUEPRINT-0189-R01-AC-001` widened in PRODUCT_SPEC | AC MISFIT [`scope_gap`, `online_only`, `absence_test`]; row ACCEPT_WITH_CHANGES |
-| 50 | `BP-LEARNER-ONBOARD-001` | register row added (line 791); row text now learner-only; PRODUCT_SPEC 7.2.1 clause and `BP-LEARNER-ONBOARD-AC-001` text added | AC-001..012 APPLIES (A2 and B agree); AC-013 BLOCKED (decision Q3): its condition, the PRODUCT_SPEC clause, now exists, and the new value needs an independent reclassification; own AC now has text, not yet classified |
-| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | register row added (line 792); row text now learner-only; PRODUCT_SPEC 7.2.1 clause and `BP-LEARNER-ONBOARD-BATCH-AC-001` text added | AC-001..012 APPLIES (A2 and B agree); AC-013 BLOCKED (decision Q3): its condition, the PRODUCT_SPEC clause, now exists, and the new value needs an independent reclassification; own AC now exists in PRODUCT_SPEC (the Q2 condition), not yet classified |
-| 55 | `BP-ENROLMENT-BATCH-001` | `UNASSIGNED` → new ID and row text; register row added (line 790); stale "no register row" sentence removed; PRODUCT_SPEC 7.2.1 clause and `BP-ENROLMENT-BATCH-AC-001` text added | 12 cells APPLIES, AC-013 BLOCKED (A and B, resolved): the PRODUCT_SPEC clause now exists, and the new value needs an independent reclassification; own AC now has text, not yet classified |
+| 50 | `BP-LEARNER-ONBOARD-001` | register row added (line 791); row text now learner-only; PRODUCT_SPEC 7.2.1 clause and `BP-LEARNER-ONBOARD-AC-001` text added | Historical AC-001..012 APPLIES (A2 and B agree), with evidence now learner-only; historical AC-013 BLOCKED (Q3). S:1036 now defines the own AC. A3 proposes AC-013 APPLIES / own AC DEFINED; second classification and reconciliation open; no implementation acceptance |
+| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | register row added (line 792); row text now learner-only; PRODUCT_SPEC 7.2.1 clause and `BP-LEARNER-ONBOARD-BATCH-AC-001` text added | Historical AC-001..012 APPLIES (A2 and B agree), with evidence now learner-only; historical AC-013 BLOCKED (Q3). S:1037 now supplies Q2's own-ID text. A3 proposes AC-013 APPLIES / own AC DEFINED; second classification and reconciliation open |
+| 55 | `BP-ENROLMENT-BATCH-001` | `UNASSIGNED` → new ID and row text; register row added (line 790); stale "no register row" sentence removed; PRODUCT_SPEC 7.2.1 clause and `BP-ENROLMENT-BATCH-AC-001` text added | Historical 12 cells APPLIES and AC-013 BLOCKED (A and B resolved). S:1038 now defines the own AC. A3 proposes AC-013 APPLIES / own AC DEFINED; second classification and reconciliation open; parent REJECT unchanged |
 
 The post-rebind profile of the 2026-11-25 rebind (`356a3f2f…`) differed from
 R1's expected amended profile (`f91b1cf5…`, reproduced by `git apply` of the
@@ -177,9 +203,9 @@ receipt it names, settles them.
 
 | Row | ID | Register | What the amendment must say |
 | --- | --- | --- | --- |
-| 50 | `BP-LEARNER-ONBOARD-001` | line 791, parent `NONE`, AC `BP-LEARNER-ONBOARD-AC-001` | The row is learner-only: "creates one learner record", with membership through `BP-ENROLMENT-CREATE-001` (O-3; review S3-3; delta R1-F3). It read "creates one learner record and its membership"; since the amendment set it reads "creates one learner record, typed or pasted; no file reaches the server. Learner-only: it creates no membership". AC-001..012 APPLIES, classified by A2 and B, who agree; AC-013 BLOCKED until the PRODUCT_SPEC clause exists (decided by the CTO under the owner's delegation, 2026-11-28, Q3). Own AC UNDEFINED until PRODUCT_SPEC text exists. |
-| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | line 792, parent `BP-BLUEPRINT-0472-001`, AC `BP-LEARNER-ONBOARD-BATCH-AC-001` | Learner-only batch: at most 1,500 items, a per-item outcome list, validate then commit, idempotent and restartable, creating learners without memberships. AC-001..012 APPLIES (A2 and B agree); AC-013 BLOCKED (Q3). Own AC: feature 96's `BP-BLUEPRINT-0472-AC-001` scenarios do not stand in; the cell is not satisfied until `BP-LEARNER-ONBOARD-BATCH-AC-001` exists in PRODUCT_SPEC (decided by the CTO under the owner's delegation, 2026-11-28, Q2; S:764-765 "a missing paired AC or a register row without a Product clause fail the product-spec self-test"). |
-| 55 | `BP-ENROLMENT-BATCH-001` (new; did not reuse row 51's ID) | line 790, parent `BP-ENROLMENT-CREATE-001`, AC `BP-ENROLMENT-BATCH-AC-001` | A bounded enrolment batch of already-onboarded learners into one period and cohort, through `BP-ENROLMENT-CREATE-001` semantics, restartable, at most 1,500 items, and deniable independently of row 51. Classified by A and B: AC-001..004 and AC-006..012 APPLIES (agree); AC-005 APPLIES [`online_only`]; AC-013 BLOCKED (both resolved by sources). Own AC UNDEFINED. The profile's stale "the row has no register row" sentence is removed by the amendment set. |
+| 50 | `BP-LEARNER-ONBOARD-001` | line 791, parent `NONE`, AC `BP-LEARNER-ONBOARD-AC-001` | Learner-only design: S:1036 says "without creating a membership" and now defines the exact own AC. A2/B's AC-001..012 applicability remains historical, with learner-only evidence scope. Q3's missing-clause condition is met; A3 proposes AC-013 APPLIES and own AC DEFINED, pending second classification/reconciliation. Current membership-producing code is not conformance; duplicate-key policy remains open (plain disclosures above). |
+| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | line 792, parent `BP-BLUEPRINT-0472-001`, AC `BP-LEARNER-ONBOARD-BATCH-AC-001` | Learner-only batch: at most 1,500 items, per-item outcomes, validate then commit, idempotent and restartable. S:1037 now defines the own ID: "no membership is created and no file is accepted". This meets Q2's text-existence condition, not acceptance satisfaction; feature 96's parent scenarios do not stand in. Historical AC-013 BLOCKED (Q3) awaits reconciliation; A3 proposes APPLIES and own AC DEFINED, pending second classification. |
+| 55 | `BP-ENROLMENT-BATCH-001` (new; did not reuse row 51's ID) | line 790, parent `BP-ENROLMENT-CREATE-001`, AC `BP-ENROLMENT-BATCH-AC-001` | Bounded enrolment batch of already-onboarded learners into one period/cohort through parent semantics, at most 1,500 items, independently deniable from row 51. S:1038 now defines its exact own AC: "the batch creates no learner record". Historical 12 global APPLIES / AC-013 BLOCKED remain recorded, not newly settled; A3 proposes AC-013 APPLIES / own AC DEFINED, pending second classification/reconciliation. Parent REJECT remains (section 8.7). |
 
 All three register rows carry `FULL_SCOPE_PROPOSAL_UNAPPROVED`. The profile
 used to say "All 614 `FULL_SCOPE_PROPOSAL_UNAPPROVED` rows stay disabled". The
@@ -239,8 +265,13 @@ every `<set>` row reads `origin/dev`.
 The values this table bound before the amendment set (profile `356a3f2f…`,
 spec `24f25601…`, register `da27cf79…`, R4 `79a75083…`, reconciliation JSON
 `ed5292d6…` and MD `20578947…`, tool `59ebb814…`) are no longer bound. The
-independent delta reviews reviewed R1 to R4 up to those old values only; the
-changes since are listed for the next independent reviewer in
+earlier delta reviews covered R1 to R4 only up to those old values. The
+subsequent independent amendment delta review now covers the amendment and
+follow-ups (scope :5-12) at
+`docs/product/receipts/profile-r1/PROFILE_R2_AMENDMENT_DELTA_REVIEW_20261128.md`.
+Its Closing answer (:598-609) retains classification, prerequisite,
+implementation-evidence and owner obligations; it is not signature readiness.
+The change inventory remains in
 `docs/evidence/profile-r2-amendment-set-20261128.md`.
 
 R2 no longer states that the files implement R1 exactly except for the section
@@ -311,27 +342,60 @@ It does not grant or do any of the following:
    regenerated outputs it prints `CHECK OK`. The 26 row-50/51 cells carry over
    unchanged in value (K14 value, status and reconciled value), and their
    register label is now `PENDING`.
-4. Open: the amendment set's own deltas need an independent delta review
-   before signature: R1 profile `356a3f2f…` → `13083608…`, R2 PRODUCT_SPEC
+4. Done on this branch: the independent amendment delta review exists at
+   `docs/product/receipts/profile-r1/PROFILE_R2_AMENDMENT_DELTA_REVIEW_20261128.md`
+   (scope :5-12, owner support :454-483, findings :485-539, Closing answer
+   :596-609). It reviews R1 profile `356a3f2f…` → `13083608…`, R2 PRODUCT_SPEC
    `24f25601…` → `1fcd65e4…`, R3 register `da27cf79…` → `1eec1122…`, R4
    `79a75083…` → `7cb012e5…` (pins only). The brief is
-   `docs/evidence/profile-r2-amendment-set-20261128.md`. K14 return condition
-   (a) is open again until that review exists.
-5. Open: AC-013 for rows 50, 51 and 55 and the three rows' own acceptance cells
-   need an independent reclassification against the new clauses. Decision
-   Q3's condition (the clause exists) is met; the BLOCKED value stays until a
-   classifier records the new value.
+   `docs/evidence/profile-r2-amendment-set-20261128.md`. This closes the
+   missing-review-document prerequisite, not its findings or signature approval.
+5. Partly done, still open: classifier A's
+   `docs/audit/RECLASS_A3_20261129.md` enumerates and classifies the six cells
+   (rows 50/51/55, each AC-013 plus own AC), and the thirteen global cells of
+   `BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001` (register:793). A3 proposes APPLIES
+   for the three AC-013 cells and DEFINED for the three own ACs; for the new
+   control, twelve APPLIES and AC-006 PENDING_OWNER. Q3's clause-existence
+   condition is met, but a second independent classifier and competent
+   reconciliation/traceability are still required. No canonical PENDING cell
+   or historical reconciliation value changed. O-9 still permits no exclusion
+   without an independent second per-ID classification (K14:19).
 6. Open: the owner-only dispositions in items 11 and 12 (rows 16 and 17,
    AC-005 and AC-006).
 7. Open: row 55 cannot be enabled while its parent `BP-ENROLMENT-CREATE-001` is
-   held at `REJECT`.
-8. Open, outside this set's write lanes: the register digest is also pinned in
-   `backend/src/common/full-platform-coverage-register.fixture.ts` (still
-   `da27cf79…`, and its `BP-RELEASE` family lacks
-   `BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001`) and in
-   `apps/portal/src/pages/platform/coverage-census/CoverageCensusPage.test.tsx`
-   (`registerDigest: "da27cf79"`). Both need a governed change in their own
-   lanes.
+   held at `REJECT`. The register:790 names that parent; S:1038 requires
+   "through `BP-ENROLMENT-CREATE-001` semantics". Reconciliation MD:49 still
+   says REJECT and :256 requires "enumerate the status set in the
+   BP-ENROLMENT-CREATE-001 prerequisite and resolve AC 0470-R04". S:1035 still
+   says only "from an authorized prerequisite"; S:10316 still requires the
+   separate human decision/offer transitions. This branch does not establish
+   the prerequisite's satisfaction. Smallest proposed document repair:
+   explicitly define the permitted existing-learner prerequisite/status set
+   and resolve the admissions-only AC conflict through governed review, then
+   reclassify/reconcile the parent's REJECT. No source quoted here supplies
+   authority to assert that resolution as fact, so it is listed, not made.
+8. Done on this branch: the follow-up pin carriers are current.
+   `backend/src/common/full-platform-coverage-register.fixture.ts:18-19`
+   pins `1eec1122…` and :537 includes the new control; the portal coverage
+   test :39 has `registerDigest: "1eec1122"`. Independent amendment delta
+   review:425-451 records the changed expectations and selected diagnostic
+   suites; those are not implementation, release or typecheck proof.
+9. Open: row 50's membership-producing implementation must be split and
+   verified by the authorized backend lane before learner-only acceptance is
+   claimed (service:172; write helper:95; S:1036). The owner must decide the
+   single-entry duplicate key/rule; S:1037's batch rule does not decide it.
+10. Open: row 9's school-scope limit must remain in acceptance proofs; the
+    implementation lane must verify actual scoped staff-exit outcomes, not
+    infer unconditional session termination from Q1 (offboarding:323-330).
+11. Open: the new control needs independent cell reconciliation, its own
+    admission-contract binding and exact-artifact evidence before dependents
+    cite it as satisfied (S:714-723,768-769; independent delta review:263-269).
+    BP-RECON-001's follow-up allocation adds requirement/AC review work, not
+    just pins (delta review:531-535). Neither A3 nor CHECK OK supplies admission.
+
+Section 5's bound bytes were not changed by this documentation-only update;
+no digest was edited and no rebind was needed. The evidence note
+`docs/evidence/r2-section8-a-20261129.md` records current checks and owners.
 
 ## 9. Owner block (blank; completed only by the owner)
 

@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import { assertTranscriptActivationEvidenced } from './transcript-activation-gate.helper';
 import {
   FIELDS,
   HOLDER,
@@ -84,6 +85,35 @@ async function refusal(promise: Promise<unknown>) {
 }
 
 describe('F-1 transcript issue replay is bound to the first write scope and actor', () => {
+  it('an outsider learns nothing from known versus unknown intent even when activation is blocked', async () => {
+    const { env, dto } = await issuedFixture();
+    jest
+      .mocked(assertTranscriptActivationEvidenced)
+      .mockRejectedValueOnce(new ConflictException('activation blocked'));
+    try {
+      const known = await refusal(
+        env.issueController.issue(REQUEST, dto, env.as(OUTSIDER)),
+      );
+      const unknown = await refusal(
+        env.issueController.issue(
+          REQUEST,
+          { ...dto, intent_id: randomUUID() },
+          env.as(OUTSIDER),
+        ),
+      );
+      expect(known).toBeInstanceOf(NotFoundException);
+      expect(unknown).toBeInstanceOf(NotFoundException);
+      expect(JSON.stringify((known as NotFoundException).getResponse())).toBe(
+        JSON.stringify((unknown as NotFoundException).getResponse()),
+      );
+    } finally {
+      jest.mocked(assertTranscriptActivationEvidenced).mockReset();
+      jest
+        .mocked(assertTranscriptActivationEvidenced)
+        .mockResolvedValue(undefined);
+    }
+  });
+
   it('a same-tenant caller outside the request school gets the ordinary 404, identical whether the intent exists or not', async () => {
     const { env, dto } = await issuedFixture();
     const known = await refusal(

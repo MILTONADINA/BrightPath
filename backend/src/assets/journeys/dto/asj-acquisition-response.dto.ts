@@ -83,7 +83,12 @@ export class AssetJourneyReceiptResultDto {
   receipt!: AssetJourneyReceiptRowDto;
   @ApiProperty({ type: [AssetJourneyReceiptLineRowDto] })
   lines!: AssetJourneyReceiptLineRowDto[];
-  @ApiProperty({ type: Boolean }) replayed!: boolean;
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'True when an earlier receipt is returned (same intent or delivery note)',
+  })
+  replayed!: boolean;
 }
 
 /** `stock_advisories` row (AssetJourneyAdvisoriesService.list). */

@@ -19,32 +19,42 @@ export function faultReportBody(
 }
 
 /**
- * Rebuild a replayed fault report from the stored rows: the control the fault
- * opened (`fault_id`), otherwise the asset's control that was active when the
- * fault was recorded (created at or before it, not released before it), which
- * is the one `planOutOfService` kept. Nothing is written.
+ * The in-transaction fault audit records the exact control opened or kept.
+ * Never infer that identity from transaction timestamps: a neighbouring
+ * control can overlap that window. Missing evidence fails closed.
  */
 export async function readFaultReport(
   prisma: PrismaService,
   where: ScopeWhere,
   fault: maintenance_faults,
 ) {
-  const opened = await prisma.maintenance_out_of_service.findFirst({
-    where: { ...where, fault_id: fault.id },
-    select: { id: true },
+  const audit = await prisma.audit_logs.findFirst({
+    where: {
+      tenant_id: where.tenant_id,
+      resource_type: 'maintenance_fault',
+      resource_id: fault.id,
+      action: 'maintenance.fault.recorded',
+      status: 'success',
+      changes: { path: ['organization_id'], equals: where.organization_id },
+    },
+    select: { changes: true },
   });
+  const changes = audit?.changes;
+  const controlId =
+    changes && typeof changes === 'object' && !Array.isArray(changes)
+      ? changes.out_of_service_id
+      : null;
   const control =
-    opened ??
-    (await prisma.maintenance_out_of_service.findFirst({
-      where: {
-        ...where,
-        asset_id: fault.asset_id,
-        created_at: { lte: fault.created_at },
-        OR: [{ released_at: null }, { released_at: { gt: fault.created_at } }],
-      },
-      orderBy: { created_at: 'desc' },
-      select: { id: true },
-    }));
+    typeof controlId === 'string'
+      ? await prisma.maintenance_out_of_service.findFirst({
+          where: {
+            ...where,
+            id: controlId,
+            asset_id: fault.asset_id,
+          },
+          select: { id: true },
+        })
+      : null;
   if (!control) {
     throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Not found');
   }

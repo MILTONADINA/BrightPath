@@ -10,6 +10,7 @@ import {
 } from '../asset-response-shape.spec-helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { publishedResponseType } from '../../common/testing/response-shape.spec-helper';
 
 jest.mock('./asj-context.helper', () => ({
   ...jest.requireActual<object>('./asj-context.helper'),
@@ -37,6 +38,19 @@ beforeEach(() => {
 });
 
 describe('INV-CONTRACT-023 asset acquisition responses match their published DTOs', () => {
+  it('receive publishes the replayed boolean the receipt dialog uses', () => {
+    const dto = publishedResponseType(
+      AssetJourneyAcquisitionController,
+      'receive',
+    );
+    const metadata: unknown = Reflect.getMetadata(
+      'swagger/apiModelProperties',
+      dto.prototype,
+      'replayed',
+    );
+    expect(metadata).toMatchObject({ type: Boolean });
+  });
+
   it('commit: first write and replay', async () => {
     const prisma = fakePrisma();
     prisma.purchase_requisitions.findFirst.mockResolvedValue({

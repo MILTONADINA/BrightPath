@@ -59,6 +59,9 @@ describe('asset journey maintenance service coverage', () => {
       request_digest: intentDigest({ ...faultDto }),
     };
     prisma.maintenance_faults.findFirst.mockResolvedValue(stored);
+    prisma.audit_logs.findFirst.mockResolvedValue({
+      changes: { out_of_service_id: 'oos-1' },
+    });
     prisma.maintenance_out_of_service.findFirst.mockResolvedValue({
       id: 'oos-1',
     });
@@ -79,24 +82,40 @@ describe('asset journey maintenance service coverage', () => {
       request_digest: intentDigest({ ...faultDto }),
     };
     prisma.maintenance_faults.findFirst.mockResolvedValue(stored);
-    // The fault opened no control (an active one already covered the asset),
-    // so the replay reads both the opened-control and the covering-control path.
-    prisma.maintenance_out_of_service.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'oos-covering' });
+    // The fault's own audit identifies the kept control, not a time window.
+    prisma.audit_logs.findFirst.mockResolvedValue({
+      changes: { out_of_service_id: 'oos-covering' },
+    });
+    prisma.maintenance_out_of_service.findFirst.mockResolvedValueOnce({
+      id: 'oos-covering',
+    });
     await expect(
       service.reportFault(SCOPE.actorId, { ...faultDto }),
     ).resolves.toEqual({ fault: stored, outOfServiceId: 'oos-covering' });
-    const reads = prisma.maintenance_out_of_service.findFirst.mock.calls;
+    const reads = [
+      ...prisma.audit_logs.findFirst.mock.calls,
+      ...prisma.maintenance_out_of_service.findFirst.mock.calls,
+    ];
     expect(reads).toHaveLength(2);
-    for (const [args] of reads) {
+    for (const [args] of prisma.maintenance_out_of_service.findFirst.mock
+      .calls) {
       expect(args.where).toMatchObject({
         tenant_id: SCOPE.tenantId,
         organization_id: SCOPE.organizationId,
       });
     }
-    expect(reads[0][0].where).toMatchObject({ fault_id: 'f0' });
-    expect(reads[1][0].where).toMatchObject({ asset_id: ASSET });
+    expect(reads[0][0].where).toMatchObject({
+      tenant_id: SCOPE.tenantId,
+      resource_id: 'f0',
+      resource_type: 'maintenance_fault',
+      action: 'maintenance.fault.recorded',
+      status: 'success',
+      changes: { path: ['organization_id'], equals: SCOPE.organizationId },
+    });
+    expect(reads[1][0].where).toMatchObject({
+      asset_id: ASSET,
+      id: 'oos-covering',
+    });
   });
 
   it('reportFault refuses a replay whose out-of-service control no longer exists', async () => {
@@ -106,11 +125,39 @@ describe('asset journey maintenance service coverage', () => {
       request_digest: intentDigest({ ...faultDto }),
     };
     prisma.maintenance_faults.findFirst.mockResolvedValue(stored);
+    prisma.audit_logs.findFirst.mockResolvedValue({
+      changes: { out_of_service_id: 'deleted-control' },
+    });
     await expect(
       service.reportFault(SCOPE.actorId, { ...faultDto }),
     ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
     expect(prisma.maintenance_faults.create).not.toHaveBeenCalled();
   });
+
+  it.each([
+    null,
+    { changes: null },
+    { changes: [] },
+    { changes: {} },
+    { changes: { out_of_service_id: 42 } },
+  ])(
+    'reportFault refuses missing or malformed fault audit %j',
+    async (audit) => {
+      prisma.maintenance_faults.findFirst.mockResolvedValue({
+        id: 'f0',
+        reported_by: SCOPE.actorId,
+        request_digest: intentDigest({ ...faultDto }),
+      });
+      prisma.audit_logs.findFirst.mockResolvedValue(audit);
+      await expect(
+        service.reportFault(SCOPE.actorId, { ...faultDto }),
+      ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
+      expect(
+        prisma.maintenance_out_of_service.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(prisma.maintenance_faults.create).not.toHaveBeenCalled();
+    },
+  );
 
   it('reportFault answers not-found for an asset outside the scope', async () => {
     await expect(

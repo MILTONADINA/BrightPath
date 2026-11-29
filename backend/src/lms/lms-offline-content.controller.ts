@@ -39,6 +39,7 @@ import {
 import {
   LmsOfflinePrintDto,
   LmsOfflinePrintReceiptDto,
+  LmsOfflineQuizPackageDto,
   LmsOfflineQuizPackageQueryDto,
   LmsOfflineRepresentationsDto,
   LmsOfflineRepresentationsQueryDto,
@@ -67,10 +68,9 @@ export class LmsOfflineContentController {
     summary: 'Offline quiz package; unavailable until every proof exists',
   })
   @ApiParam({ name: 'quizId', format: 'uuid' })
-  // No 2xx is published: in this build the only bound quiz source is
-  // `noOfflineQuizSource`, so every request answers 409 or 404, and feature 69
-  // names no package fields ("bounded projection plus manifest"). A success
-  // body is published when BPB-LMS-QUIZ-MODEL defines one.
+  // Feature 69 defines a partial success contract. The bound source still
+  // refuses every request; documenting that contract does not enable it.
+  @ApiOkResponse({ type: LmsOfflineQuizPackageDto })
   @ApiResponse({
     status: 409,
     description: 'LMS_OFFLINE.QUIZ.UNAVAILABLE with a connected recovery path',

@@ -122,7 +122,17 @@ describe('FR-026 official issuance consults the gate before any write', () => {
         findFirst: jest.fn().mockResolvedValue(replay),
         create: jest.fn(),
       },
-      transcript_requests: { findFirst: jest.fn() },
+      transcript_requests: {
+        findFirst: jest.fn().mockResolvedValue({ student_id: 'student-1' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'principal', organization_id: null }]),
+      },
+      student_program_enrollments: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'enrolment-1' }),
+      },
       gpa_projections: { findFirst: jest.fn() },
       $transaction: jest.fn(),
     };
@@ -147,14 +157,16 @@ describe('FR-026 official issuance consults the gate before any write', () => {
     requested_fields: ['learner_name'],
   } as never;
 
-  it('FR-026 a new official issuance is refused 409 and nothing is read, signed or written', async () => {
+  it('FR-026 an authorized new issuance is refused 409 before source reads, signing or writes', async () => {
     const { service, prisma, audit, keys, documents, signer } = setup();
     const error = await service
       .issue('tenant-A', caller, 'request-1', dto)
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ConflictException);
     expect(responseOf(error).code).toBe(TRANSCRIPT_ACTIVATION_NOT_EVIDENCED);
-    expect(prisma.transcript_requests.findFirst).not.toHaveBeenCalled();
+    expect(prisma.transcript_requests.findFirst).toHaveBeenCalledWith({
+      where: { id: 'request-1', tenant_id: 'tenant-A' },
+    });
     expect(prisma.gpa_projections.findFirst).not.toHaveBeenCalled();
     expect(keys.activeSigningKey).not.toHaveBeenCalled();
     expect(documents.issueMinimizedDocument).not.toHaveBeenCalled();

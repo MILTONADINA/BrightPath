@@ -76,17 +76,18 @@ export class TranscriptIssuanceService {
         assertSameIssuance(replay, requestId, dto.issuer_id, caller.userId),
       );
     }
-    // FR-026 / US-90.14: refused (409, nothing written) until every evidence case passed.
-    await assertTranscriptActivationEvidenced();
-    // FR-018: the retention window is institution configuration with no default.
-    const retentionTtlMs = requiredTranscriptTtlMs(TRANSCRIPT_RETENTION_ENV);
-
     const request = await findIssuableRequest(
       this.prisma,
       tenantId,
       caller.userId,
       requestId,
     );
+    // Authorize before the activation gate too: an out-of-school caller must
+    // get the same 404 for an unknown intent even while activation is blocked.
+    // FR-026 / US-90.14: refused (409, nothing written) until every evidence case passed.
+    await assertTranscriptActivationEvidenced();
+    // FR-018: the retention window is institution configuration with no default.
+    const retentionTtlMs = requiredTranscriptTtlMs(TRANSCRIPT_RETENTION_ENV);
     if (REFUSED_REQUEST_STATUSES.includes(request.status ?? '')) {
       throw new ConflictException({
         code: 'TRANSCRIPT.REQUEST.NOT_ISSUABLE',

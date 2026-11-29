@@ -12,6 +12,22 @@ import {
 const DEVICE_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const CODEC = /^[a-z0-9.]{1,16}$/;
 
+/**
+ * Feature 69:156: "Offline package: bounded projection plus manifest (version,
+ * hashes, expiry)". Only the named manifest fields are specified; their wire
+ * types and the projection's field vocabulary await the quiz model contract.
+ */
+export class LmsOfflineQuizPackageDto {
+  @ApiProperty({
+    type: 'object',
+    description:
+      'Partial feature 69 manifest; field wire types are not yet defined',
+    properties: { version: {}, hashes: {}, expiry: {} },
+    required: ['version', 'hashes', 'expiry'],
+  })
+  manifest!: { version: unknown; hashes: unknown; expiry: unknown };
+}
+
 /** School scope of an LMS offline read (ADR-006 leaf). */
 export class LmsOfflineSchoolQueryDto {
   @ApiProperty({ format: 'uuid' })

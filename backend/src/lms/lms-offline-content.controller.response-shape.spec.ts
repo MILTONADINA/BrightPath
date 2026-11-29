@@ -11,8 +11,8 @@ import {
 } from './lms-offline-quiz.service';
 
 /**
- * INV-CONTRACT-023: the offline quiz package route publishes no 2xx, because
- * in this build its only answers are refusals. The module binds
+ * Feature 69:156 defines a partial success contract, even though this build's
+ * only answers are refusals. The module binds
  * `LMS_OFFLINE_QUIZ_SOURCE` to `noOfflineQuizSource`, so even with every
  * profile proof recorded the real service refuses with the typed 409.
  */
@@ -53,7 +53,7 @@ async function answer(controller: LmsOfflineContentController) {
   }
 }
 
-describe('INV-CONTRACT-023 offline quiz package publishes only its refusals', () => {
+describe('INV-CONTRACT-023 offline quiz package contract and current refusals', () => {
   it.each([
     [
       'the first-school profile (no proofs)',
@@ -76,14 +76,37 @@ describe('INV-CONTRACT-023 offline quiz package publishes only its refusals', ()
     expect((refusal as DomainException).getStatus()).toBe(409);
   });
 
-  it('offlinePackage documents no 2xx, only the 409 and 404 it can answer', () => {
-    const statuses = Object.keys(
-      (Reflect.getMetadata(
-        'swagger/apiResponse',
-        LmsOfflineContentController.prototype.offlinePackage,
-      ) ?? {}) as Record<string, unknown>,
+  it('offlinePackage publishes exactly the feature 69 partial manifest and keeps its 409 and 404', () => {
+    const responses = Reflect.getMetadata(
+      'swagger/apiResponse',
+      LmsOfflineContentController.prototype.offlinePackage,
+    ) as Record<string, { type?: new () => object }>;
+    const statuses = Object.keys(responses);
+    expect(statuses.filter((status) => /^2\d\d$/.test(status))).toEqual([
+      '200',
+    ]);
+    expect(statuses.sort()).toEqual(['200', '404', '409']);
+    const type = responses['200'].type;
+    expect(type).toBeDefined();
+    if (!type) throw new Error('missing offline package success DTO');
+    const keys: string[] = Reflect.getMetadata(
+      'swagger/apiModelPropertiesArray',
+      type.prototype,
     );
-    expect(statuses.filter((status) => /^2\d\d$/.test(status))).toEqual([]);
-    expect(statuses.sort()).toEqual(['404', '409']);
+    expect(keys).toEqual([':manifest']);
+    const manifest = Reflect.getMetadata(
+      'swagger/apiModelProperties',
+      type.prototype,
+      'manifest',
+    ) as { properties?: Record<string, object>; required?: string[] };
+    expect(Object.keys(manifest.properties ?? {})).toEqual([
+      'version',
+      'hashes',
+      'expiry',
+    ]);
+    expect(manifest.required).toEqual(['version', 'hashes', 'expiry']);
+    for (const field of Object.values(manifest.properties ?? {})) {
+      expect(field).not.toHaveProperty('type');
+    }
   });
 });

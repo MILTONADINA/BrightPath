@@ -102,6 +102,7 @@ describe('INV-CONTRACT-023 asset maintenance journey responses match their publi
         'maintenance_out_of_service',
         200,
       );
+      rowTable(prisma.audit_logs, 'audit_logs', 250);
       // A control released before this fault was reported never covers it.
       controls.push(
         modelRow('maintenance_out_of_service', {
@@ -150,6 +151,65 @@ describe('INV-CONTRACT-023 asset maintenance journey responses match their publi
       check('reportFault', replay);
     },
   );
+
+  it('reportFault: a replay names the control the fault kept from its own audit row, never a neighbouring control by time (F-5)', async () => {
+    const prisma = fakePrisma();
+    prisma.assets.findFirst.mockResolvedValue({ id: ASSET });
+    const faults = rowTable(
+      prisma.maintenance_faults,
+      'maintenance_faults',
+      500,
+    );
+    const controls = rowTable(
+      prisma.maintenance_out_of_service,
+      'maintenance_out_of_service',
+      600,
+    );
+    rowTable(prisma.audit_logs, 'audit_logs', 700);
+    // A neighbouring control: opened before the fault, released after it.
+    controls.push(
+      modelRow('maintenance_out_of_service', {
+        ...where,
+        id: uuid(25),
+        asset_id: ASSET,
+        fault_id: uuid(26),
+        state: 'RELEASED',
+        created_at: new Date('2026-01-01T08:00:00.000Z'),
+        released_at: new Date('2026-12-31T08:00:00.000Z'),
+      }),
+    );
+    // The active control the fault keeps, committed by a transaction that
+    // started after the fault's (its created_at is later than the fault's).
+    controls.push(
+      modelRow('maintenance_out_of_service', {
+        ...where,
+        id: uuid(27),
+        asset_id: ASSET,
+        fault_id: uuid(28),
+        state: 'ACTIVE',
+        created_at: new Date('2026-07-01T08:00:00.000Z'),
+      }),
+    );
+    const svc = new AssetJourneyMaintenanceService(prisma as never);
+    const body = {
+      organizationId: SCHOOL,
+      intent_id: uuid(29),
+      assetId: ASSET,
+      risk: 'HIGH',
+      description: 'Door hinge broken',
+    };
+    const first = await svc.reportFault(ACTOR, body);
+    expect(first.outOfServiceId).toBe(uuid(27));
+    faults[0].created_at = new Date('2026-06-15T08:00:00.000Z');
+
+    const replay = await svc.reportFault(ACTOR, body);
+    expect(replay.outOfServiceId).toBe(uuid(27));
+    expect(JSON.stringify({ ...replay, fault: null })).toBe(
+      JSON.stringify({ ...first, fault: null }),
+    );
+    expect(controls).toHaveLength(2);
+    expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
+  });
 
   it('reportFault: the same intent and body from another actor is the reused-intent 409, never the first answer', async () => {
     const prisma = fakePrisma();

@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/create_offline_pack_dto.dart';
 import 'package:brightpath_api/src/model/lms_offline_claims_controller_claims200_response.dart';
+import 'package:brightpath_api/src/model/lms_offline_content_controller_offline_package200_response.dart';
 import 'package:brightpath_api/src/model/lms_offline_content_controller_print200_response.dart';
 import 'package:brightpath_api/src/model/lms_offline_content_controller_representations200_response.dart';
 import 'package:brightpath_api/src/model/lms_offline_experience_controller_authorize200_response.dart';
@@ -136,9 +137,10 @@ class LMSOfflineApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsOfflineContentControllerOfflinePackage200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsOfflineContentControllerOfflinePackage({
+  Future<Response<LmsOfflineContentControllerOfflinePackage200Response>>
+  lmsOfflineContentControllerOfflinePackage({
     required String quizId,
     required String organizationId,
     required String deviceId,
@@ -193,7 +195,38 @@ class LMSOfflineApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsOfflineContentControllerOfflinePackage200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsOfflineContentControllerOfflinePackage200Response,
+              ),
+            ) as LmsOfflineContentControllerOfflinePackage200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsOfflineContentControllerOfflinePackage200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Request a printable output under an approved policy

@@ -14,6 +14,7 @@ import 'package:brightpath_api/src/model/asset_journey_acknowledgement_dto.dart'
 import 'package:brightpath_api/src/model/asset_journey_acquisition_controller_activate_class201_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_acquisition_controller_commit201_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_acquisition_controller_list_advisories200_response.dart';
+import 'package:brightpath_api/src/model/asset_journey_acquisition_controller_receive201_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_class_activation_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_commitment_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_custody_controller_acknowledge201_response.dart';
@@ -33,6 +34,7 @@ import 'package:brightpath_api/src/model/asset_journey_fault_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_handover_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_maintenance_controller_accept201_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_maintenance_controller_issue201_response.dart';
+import 'package:brightpath_api/src/model/asset_journey_maintenance_controller_report_fault201_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_receipt_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_reports_controller_custody200_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_reports_controller_maintenance200_response.dart';
@@ -388,9 +390,10 @@ class AssetJourneysApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetJourneyAcquisitionControllerReceive201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetJourneyAcquisitionControllerReceive({
+  Future<Response<AssetJourneyAcquisitionControllerReceive201Response>>
+  assetJourneyAcquisitionControllerReceive({
     required String idempotencyKey,
     required AssetJourneyReceiptDto assetJourneyReceiptDto,
     CancelToken? cancelToken,
@@ -443,7 +446,38 @@ class AssetJourneysApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetJourneyAcquisitionControllerReceive201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssetJourneyAcquisitionControllerReceive201Response,
+              ),
+            ) as AssetJourneyAcquisitionControllerReceive201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetJourneyAcquisitionControllerReceive201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Recipient acknowledgement of a handover
@@ -1649,9 +1683,10 @@ class AssetJourneysApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetJourneyMaintenanceControllerReportFault201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetJourneyMaintenanceControllerReportFault({
+  Future<Response<AssetJourneyMaintenanceControllerReportFault201Response>>
+  assetJourneyMaintenanceControllerReportFault({
     required String idempotencyKey,
     required AssetJourneyFaultDto assetJourneyFaultDto,
     CancelToken? cancelToken,
@@ -1704,7 +1739,38 @@ class AssetJourneysApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetJourneyMaintenanceControllerReportFault201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssetJourneyMaintenanceControllerReportFault201Response,
+              ),
+            ) as AssetJourneyMaintenanceControllerReportFault201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetJourneyMaintenanceControllerReportFault201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// As-of custody/location/holder-reference cohort (minimum necessary)

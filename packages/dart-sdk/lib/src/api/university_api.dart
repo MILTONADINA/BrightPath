@@ -94,6 +94,7 @@ import 'package:brightpath_api/src/model/university_exam_integrity_controller_li
 import 'package:brightpath_api/src/model/university_exam_integrity_controller_record_custody_gap201_response.dart';
 import 'package:brightpath_api/src/model/university_exam_integrity_controller_record_incident201_response.dart';
 import 'package:brightpath_api/src/model/university_exam_invigilator_lifecycle_controller_record_acknowledgment201_response.dart';
+import 'package:brightpath_api/src/model/university_exam_invigilator_lifecycle_controller_replace201_response.dart';
 import 'package:brightpath_api/src/model/university_exam_invigilator_lifecycle_controller_set_policy201_response.dart';
 import 'package:brightpath_api/src/model/university_exam_invigilator_lifecycle_controller_transition201_response.dart';
 import 'package:brightpath_api/src/model/university_exam_mode_custody_controller_record201_response.dart';
@@ -3302,9 +3303,12 @@ class UniversityApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [UniversityExamInvigilatorLifecycleControllerReplace201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> universityExamInvigilatorLifecycleControllerReplace({
+  Future<
+    Response<UniversityExamInvigilatorLifecycleControllerReplace201Response>
+  >
+  universityExamInvigilatorLifecycleControllerReplace({
     required String id,
     required ReplaceInvigilatorDto replaceInvigilatorDto,
     CancelToken? cancelToken,
@@ -3364,7 +3368,41 @@ class UniversityApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    UniversityExamInvigilatorLifecycleControllerReplace201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityExamInvigilatorLifecycleControllerReplace201Response,
+              ),
+            ) as UniversityExamInvigilatorLifecycleControllerReplace201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      UniversityExamInvigilatorLifecycleControllerReplace201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Set the invigilator acknowledgment policy (new version)

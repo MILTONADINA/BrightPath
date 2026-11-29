@@ -83,13 +83,13 @@ class _StubController extends ConversationMessagesController {
   Future<void> sendMessage(
     String content, {
     String contentType = 'text',
-    String? attachmentUrl,
+    String? attachmentFileId,
     String? replyToId,
   }) async {
     sendCount++;
     sentContents.add(content);
     sentContentTypes.add(contentType);
-    sentAttachmentUrls.add(attachmentUrl);
+    sentAttachmentUrls.add(attachmentFileId);
     if (sendGate != null) await sendGate;
     if (throwOnSend) {
       throw Exception('send failed');

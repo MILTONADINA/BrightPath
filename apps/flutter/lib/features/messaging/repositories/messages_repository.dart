@@ -17,13 +17,14 @@ class MessagesRepository {
   MessagesRepository(this._apiClient);
 
   /// Send a message to a conversation.
-  /// Idempotent by clientMessageId.
+  /// Idempotent by clientMessageId. An attachment is the id of an already
+  /// confirmed file (Feature 15 lifecycle); a URL is never sent (FR-025).
   Future<Message> sendMessage({
     required String conversationId,
     required String content,
     required String clientMessageId,
     String contentType = 'text',
-    String? attachmentUrl,
+    String? attachmentFileId,
     String? replyToId,
   }) async {
     final response = await _apiClient.post<Map<String, dynamic>>(
@@ -33,7 +34,7 @@ class MessagesRepository {
         'content': content,
         'clientMessageId': clientMessageId,
         'contentType': contentType,
-        if (attachmentUrl != null) 'attachmentUrl': attachmentUrl,
+        if (attachmentFileId != null) 'attachmentFileId': attachmentFileId,
         if (replyToId != null) 'replyToId': replyToId,
       },
     );

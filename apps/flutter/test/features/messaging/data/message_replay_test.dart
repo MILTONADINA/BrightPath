@@ -56,7 +56,7 @@ class _FakeRepo implements MessagesRepository {
     required String content,
     required String clientMessageId,
     String contentType = 'text',
-    String? attachmentUrl,
+    String? attachmentFileId,
     String? replyToId,
   }) async {
     sends.add({
@@ -64,7 +64,7 @@ class _FakeRepo implements MessagesRepository {
       'content': content,
       'clientMessageId': clientMessageId,
       'contentType': contentType,
-      'attachmentUrl': attachmentUrl,
+      'attachmentFileId': attachmentFileId,
       'replyToId': replyToId,
     });
     return Message(
@@ -105,7 +105,7 @@ void main() {
           'content': 'queued offline',
           'clientMessageId': 'c1',
           'contentType': 'text',
-          'attachmentUrl': 'https://cdn/a.png',
+          'attachmentFileId': 'file-1',
           'replyToId': 'parent-1',
         },
       ),
@@ -117,7 +117,7 @@ void main() {
     expect(s['content'], 'queued offline');
     expect(s['clientMessageId'], 'c1'); // idempotency key preserved
     expect(s['contentType'], 'text');
-    expect(s['attachmentUrl'], 'https://cdn/a.png');
+    expect(s['attachmentFileId'], 'file-1');
     expect(s['replyToId'], 'parent-1');
   });
 
@@ -147,7 +147,7 @@ void main() {
 
     final s = repo.sends.single;
     expect(s['contentType'], 'text');
-    expect(s['attachmentUrl'], isNull);
+    expect(s['attachmentFileId'], isNull);
     expect(s['replyToId'], isNull);
   });
 

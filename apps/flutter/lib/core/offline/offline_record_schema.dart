@@ -128,7 +128,7 @@ const Map<String, OfflineRecordSchema> offlineRecordSchemas = {
       'clientMessageId': _t,
       'contentType': _t,
     },
-    optional: {'attachmentUrl': _t, 'replyToId': _t},
+    optional: {'attachmentFileId': _t, 'replyToId': _t},
   ),
   NativeCatalogueOperation.fileUploadTransfer: OfflineRecordSchema(
     required: {'filePath': _t},

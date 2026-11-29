@@ -102,7 +102,7 @@ export class BffWebSessionController {
   @BffRoute('principal')
   @BffSessionRouteDoc('Current portal principal and session CSRF value')
   @ApiOkResponse({ type: BffSessionStatusDto })
-  @BffSessionApiErrors(401, 403, 429)
+  @BffSessionApiErrors(401, 403, 429, 503)
   status(@Req() req: Request): BffSessionStatusDto {
     const runtime = this.live();
     const handle = sessionHandleOf(runtime, req);
@@ -137,7 +137,7 @@ export class BffWebSessionController {
   @HttpCode(204)
   @BffSessionRouteDoc('Revoke this portal session and clear the cookie')
   @ApiNoContentResponse({ description: 'Session revoked; cookie cleared' })
-  @BffSessionApiErrors(401, 403, 429)
+  @BffSessionApiErrors(401, 403, 429, 503)
   async logout(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,

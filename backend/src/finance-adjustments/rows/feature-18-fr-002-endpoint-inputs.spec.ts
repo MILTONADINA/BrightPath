@@ -4,19 +4,91 @@ import {
   moduleControllers,
   pipeRefusal,
 } from '../../common/testing/feature-route-dto-census.spec-helper';
+import {
+  keysetTable,
+  listHandlers,
+  proveListPaging,
+  seededId,
+  vocabularyFindings,
+  type ListDriver,
+} from '../../common/testing/feature-list-proof.spec-helper';
 import { FinanceAdjustmentsModule } from '../finance-adjustments.module';
 import { FinanceAdjustmentsCorrectionListQueryDto } from '../dto/finance-adjustments-correction.dto';
+import { FinanceAdjustmentsReportQueryDto } from '../dto/finance-adjustments-report.dto';
+import { FinanceCorrectionsReadService } from '../finance-corrections-read.service';
+import { FinanceReportsService } from '../finance-reports.service';
+import { correctionRow } from './correction-fixtures';
+import { prismaMock, principal, settlementRow } from './row-fixtures';
 
 /**
  * Feature 18 FR-002 (BP-GLOBAL-AC-002), proven over the LIVE route metadata of
  * every controller FinanceAdjustmentsModule registers: each body, query and
  * path input is a bounded class-validator DTO (or a piped UUID), the strict
  * global pipe refuses an unknown field of every reachable DTO before any
- * handler runs and never echoes the rejected value, and every list route is
- * capped at 100 per page with declared completeness.
+ * handler runs and never echoes the rejected value, every enumerated input
+ * is a closed IsIn/IsEnum vocabulary the real pipe enforces, and every list
+ * route is DRIVEN through its real service over cap+1 rows: at most 100 per
+ * page, completeness truthful at 99, 100 and 101 rows.
  */
-describe('NOT_PROVEN (see the test title): feature 18 BP-GLOBAL-AC-002 FR-002 finance-adjustments endpoint inputs', () => {
-  it('NOT_PROVEN (the census reads DTO and Swagger metadata only and drives no list service, so a list that misreports completeness passes; closed vocabularies are not checked): feature 18 BP-GLOBAL-AC-002 FR-002: every finance-adjustments endpoint takes a bounded whitelisted DTO or piped id, unknown fields are refused before the handler without echo, and every list is capped at 100 with declared completeness', async () => {
+const asCursor = (c: string | number | undefined) =>
+  typeof c === 'string' ? c : undefined;
+
+const corrections: ListDriver = async (total, limit, cursor) => {
+  const rows = Array.from({ length: total }, (_, i) =>
+    correctionRow({ id: seededId(i) }),
+  );
+  const table = keysetTable(rows, 'id');
+  const reads = new FinanceCorrectionsReadService({
+    ledger_corrections: { findMany: table.findMany },
+  } as never);
+  const page = await reads.list(
+    principal(),
+    Object.assign(new FinanceAdjustmentsCorrectionListQueryDto(), {
+      limit,
+      after: asCursor(cursor),
+    }),
+  );
+  expect(page.completeness).toBe('COMPLETE');
+  return {
+    ids: page.items.map((i) => i.id),
+    hasMore: page.next_cursor !== null,
+    nextCursor: page.next_cursor,
+    takes: table.takes,
+  };
+};
+
+const report: ListDriver = async (total, limit, cursor) => {
+  const rows = Array.from({ length: total }, (_, i) =>
+    settlementRow({ id: seededId(i) }),
+  );
+  const table = keysetTable(rows, 'id');
+  const prisma = prismaMock();
+  prisma.ledger_settlements.findMany = table.findMany;
+  const page = await new FinanceReportsService(prisma as never).view(
+    principal(),
+    'collections',
+    Object.assign(new FinanceAdjustmentsReportQueryDto(), {
+      as_of: '2026-11-20T00:00:00.000Z',
+      limit,
+      after: asCursor(cursor),
+    }),
+  );
+  expect(page.completeness).toBe('COMPLETE');
+  return {
+    ids: page.rows.map((r) => r.settlement_id),
+    hasMore: page.next_cursor !== null,
+    nextCursor: page.next_cursor,
+    takes: table.takes,
+  };
+};
+
+const DRIVEN: Record<string, ListDriver> = {
+  'FinanceCorrectionsController.list': corrections,
+  'FinanceLedgerReportsController.view': report,
+};
+
+describe('feature 18 BP-GLOBAL-AC-002 FR-002 finance-adjustments endpoint inputs', () => {
+  it('feature 18 BP-GLOBAL-AC-002 FR-002: every finance-adjustments endpoint takes a bounded whitelisted DTO or piped id, unknown fields are refused before the handler without echo, enumerated inputs are closed IsIn/IsEnum vocabularies refused out of vocabulary by the real pipe, and every list is driven through its real service: capped at 100 with truthful completeness', async () => {
     expect(BRIGHTPATH_VALIDATION_PIPE_OPTIONS).toMatchObject({
       whitelist: true,
       forbidNonWhitelisted: true,
@@ -36,5 +108,32 @@ describe('NOT_PROVEN (see the test title): feature 18 BP-GLOBAL-AC-002 FR-002 fi
       { limit: '101' },
     );
     expect(JSON.stringify(refusal?.getResponse())).toContain('"path":"limit"');
+
+    // Every list handler of the module is driven; none is skipped silently.
+    expect(listHandlers(controllers)).toEqual(Object.keys(DRIVEN).sort());
+    for (const [name, drive] of Object.entries(DRIVEN))
+      await proveListPaging(name, drive);
+
+    // Every enumerated input is a closed vocabulary the real pipe enforces.
+    const vocabulary = await vocabularyFindings(routes);
+    expect(vocabulary.findings).toEqual([]);
+    expect(vocabulary.probed).toEqual([
+      'FinanceAdjustmentsAidAppealDecisionDto.outcome',
+      'FinanceAdjustmentsAidCreditDto.currency',
+      'FinanceAdjustmentsAidDecisionDto.outcome',
+      'FinanceAdjustmentsAidPolicyDto.currency',
+      'FinanceAdjustmentsCorrectionListQueryDto.status',
+      'FinanceAdjustmentsDecideCorrectionDto.decision',
+      'FinanceAdjustmentsGenerateExportDto.kind',
+      'FinanceAdjustmentsPrepareApprovalPolicyDto.currency',
+      'FinanceAdjustmentsPrepareCollectionPolicyDto.action_kind',
+      'FinanceAdjustmentsPrepareCorrectionDto.currency',
+      'FinanceAdjustmentsPrepareCorrectionDto.kind',
+      'FinanceAdjustmentsProposePlanDto.currency',
+      'FinanceAdjustmentsRecordSettlementDto.currency',
+      'FinanceAdjustmentsRecordSettlementDto.kind',
+      'FinanceAdjustmentsRecordSettlementDto.reference_namespace',
+      'FinanceAdjustmentsReportKindParamDto.kind',
+    ]);
   });
 });

@@ -178,6 +178,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/op_migchk_browser_grant_close.test.mjs
   supabase/migrations/tests/op_rls_close_classification.test.mjs
   supabase/migrations/tests/recruitment_schema.test.mjs
+  supabase/migrations/tests/report_projection_attendance_daily_version.test.mjs
   supabase/migrations/tests/release_authority_boot_installations.test.mjs
   supabase/migrations/tests/report_projection_attendance_daily_version.test.mjs
   supabase/migrations/tests/research_data_grant_lifetime.test.mjs

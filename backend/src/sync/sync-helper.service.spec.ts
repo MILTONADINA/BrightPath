@@ -62,10 +62,15 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
       // pre-check for the offline attendance-register delete (status guard)
       attendance_records: {
         // FR-016: the register carries its resolved school leaf.
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ status: 'draft', organization_id: 'org-1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          status: 'draft',
+          organization_id: 'org-1',
+          class_id: 'class-1',
+          date: new Date('2026-08-14T00:00:00.000Z'),
+        }),
       },
+      // attendance-5: the discard writes its audit fact on the same client
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
       // startOfTenantLocalDay resolves the tenant timezone
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
@@ -373,9 +378,9 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
         expect(prisma.$executeRaw).not.toHaveBeenCalled();
       });
 
-      it('the DELETE itself carries the approved-status predicate', async () => {
+      it('the DELETE itself carries the draft-only status predicate', async () => {
         await service.softDeleteSafe('attendance_records', 'id-1', 't-1');
-        expect(sqlOf(prisma.$executeRaw)).toMatch(/status <> 'approved'/);
+        expect(sqlOf(prisma.$executeRaw)).toMatch(/status = 'draft'/);
       });
 
       it('an approval committed after the read conflicts instead of succeeding', async () => {

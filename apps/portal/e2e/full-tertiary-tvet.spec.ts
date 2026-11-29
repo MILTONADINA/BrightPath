@@ -70,6 +70,9 @@ declareListAJourney('tertiary and TVET stay unavailable on the first-school stac
     test('BP-UX-WORKFLOW-SURFACE-001 (feature 41 FR-010): the school administrator is sent to the admin home from the tertiary admissions, registration, exams and standing screens and the TVET competency summary, and none of them renders', async ({
       seededAdminPage: page,
     }) => {
+      // Five sequential navigations, each polled up to 20 s for the redirect: the 30 s default expired in the staging run
+      // of 2026-11-29 (F20) while the three-screen sibling passed. The journey is declared with no seeded key.
+      test.setTimeout(150_000);
       for (const screen of TERTIARY_SCREENS_WITHOUT_OWNER) {
         await expectSentHome(page, screen.path, ADMIN_HOME, screen.heading);
       }

@@ -41,3 +41,23 @@ TransferHandoverPacketPage (TransferInAdmissionPanel renders inside the transfer
   title no longer NOT_PROVEN.
 - Not separately tested: the transfer-in admission form inside the transfer detail page (no
   state of its own beyond the shared failure view).
+
+## Feature 21 FR-007 (BP-GLOBAL-AC-008)
+
+Screens (real components under `apps/portal/src/components/identity/`, pages under
+`apps/portal/src/pages/identity/`): InviteStaffForm, AcceptInvitationView, AccountContactView,
+ContextPicker, LearnerRelationshipsPanel.
+
+- Portal, existing and re-run: `identity-FR-007.test.tsx` (axe in every state, whole names,
+  one generic refusal, keyboard-only journeys, 48 px targets, MUI-only static check). Its
+  titles do not carry the row id.
+- Portal, new: `identity-BP-GLOBAL-AC-008.FR-007.states.test.tsx` (23 cases, titles start
+  `BP-GLOBAL-AC-008 FR-007`): for invite staff, context picker and learner relationships, each of
+  loading, empty, error (with request id), offline, denied (no retry) and conflict asserts its
+  own message text; offline on account contact and accept invitation; generic refusal and
+  unavailable text; invite-staff controls named and reached by Tab; context picker buttons named.
+- Backend: `backend/src/identity/identity-feature-21-fr-007-screen-contract.spec.ts`, title no
+  longer NOT_PROVEN.
+- Guardian/payer self-view (spec table row "later profiles"): no screen exists for it in the
+  identity routes (`apps/portal/src/routes/identity.routes.tsx` comment: self-view out of
+  scope, O-21-3, LB-08); the parent learner list is feature-owned elsewhere and is not claimed here.

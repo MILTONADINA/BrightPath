@@ -13,6 +13,7 @@ import {
 import { DECISION_SELECT, decisionView } from './progression-decision.helper';
 
 const PAGE_DEFAULT = 25;
+const PAGE_MAX = 100;
 
 /**
  * Work queue and learner timeline reads (API Requirements, NONE effect). Every
@@ -37,7 +38,7 @@ export class ProgressionReadService {
       actorId,
       PROGRESSION_READ_CAPABILITIES,
     );
-    const limit = query.limit ?? PAGE_DEFAULT;
+    const limit = Math.min(query.limit ?? PAGE_DEFAULT, PAGE_MAX);
     const rows = await this.prisma.progression_decisions.findMany({
       where: {
         tenant_id: scope.tenantId,
@@ -83,7 +84,7 @@ export class ProgressionReadService {
       select: { id: true },
     });
     if (!learner) throw membershipResourceNotFound();
-    const limit = query.limit ?? PAGE_DEFAULT;
+    const limit = Math.min(query.limit ?? PAGE_DEFAULT, PAGE_MAX);
     const where = {
       tenant_id: scope.tenantId,
       organization_id: scope.organizationId,

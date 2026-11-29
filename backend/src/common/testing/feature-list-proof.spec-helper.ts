@@ -18,6 +18,8 @@ type InputKind = 'body' | 'query' | 'param';
 
 const PAGE_MAX = 100;
 const OUT_OF_VOCABULARY = 'bp_not_in_vocabulary';
+/** IsIn / IsEnum, or Equals for a one-value vocabulary (an acknowledgement). */
+const CLOSED_VALIDATORS = ['isIn', 'isEnum', 'equals'];
 const CURSOR_KEYS = ['next_cursor', 'nextCursor'];
 /** Field names that name a closed vocabulary even without Swagger `enum`. */
 const VOCABULARY_NAME = /(^|_)(status|state|kind|direction|outcome|decision)$/;
@@ -223,6 +225,7 @@ function validationMetas(dto: Ctor): ValidationMeta[] {
 
 function allowedValues(meta: ValidationMeta): unknown[] {
   const spec = meta.constraints?.[0];
+  if (meta.name === 'equals') return [spec];
   if (Array.isArray(spec)) return spec;
   return spec && typeof spec === 'object' ? Object.values(spec) : [];
 }
@@ -250,7 +253,7 @@ export interface VocabularyResult {
 
 /**
  * Closed vocabularies: an input field is enumerated when Swagger publishes an
- * `enum` for it, it carries IsIn/IsEnum, or its name is a vocabulary name
+ * `enum` for it, it carries IsIn/IsEnum/Equals, or its name is a vocabulary name
  * (status, state, kind, direction, outcome, decision). Each must carry
  * IsIn/IsEnum, and the real strict pipe must refuse a value outside it while
  * admitting the first listed value.
@@ -272,7 +275,7 @@ export async function vocabularyFindings(
     for (const prop of props) {
       const closed = metas.find(
         (m) =>
-          m.propertyName === prop && (m.name === 'isIn' || m.name === 'isEnum'),
+          m.propertyName === prop && CLOSED_VALIDATORS.includes(m.name ?? ''),
       );
       const declared =
         swaggerMeta(dto, prop).enum !== undefined || VOCABULARY_NAME.test(prop);
@@ -286,7 +289,7 @@ export async function vocabularyFindings(
       const bad = await pipeRefusal(dto, kind, {
         [prop]: wrap(OUT_OF_VOCABULARY),
       });
-      if (!['isIn', 'isEnum'].includes(refusedField(bad, prop) ?? ''))
+      if (!CLOSED_VALIDATORS.includes(refusedField(bad, prop) ?? ''))
         findings.push(`${id}: out-of-vocabulary value not refused`);
       const first = allowedValues(closed)[0];
       const good = await pipeRefusal(dto, kind, { [prop]: wrap(first) });

@@ -28,7 +28,11 @@ import {
 } from './production-boot-policy.loader';
 import { createProductionBootProbe } from './production-boot-probe.helper';
 import { sha256Digest } from './release-authority-canonical.helper';
-import type { BootPolicy } from './release-authority.types';
+import type {
+  BootPolicy,
+  ProfileManifestBody,
+} from './release-authority.types';
+import { PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
 
 const BACKEND = resolve(__dirname, '..', '..');
 const GENERATOR = resolve(
@@ -44,7 +48,10 @@ const SCHOOL = '20000000-0000-4000-8000-0000000000b1';
 const OMIT = 'publication.grade.history.read';
 const out = join(mkdtempSync(join(tmpdir(), 'bp-practice-root-')), 'root');
 
-function generate(output: string) {
+const SCRIPTS = resolve(BACKEND, '..', 'scripts');
+const PROOF_SCRIPT = join(SCRIPTS, 'pre-principal-response-proof.mjs');
+
+function generate(output: string, extra: string[] = []) {
   return spawnSync(
     process.execPath,
     [
@@ -65,6 +72,7 @@ function generate(output: string) {
       SCHOOL,
       '--omit',
       OMIT,
+      ...extra,
     ],
     {
       cwd: BACKEND,
@@ -306,5 +314,89 @@ describe('practice release root: production format, refused unless the stack is 
       'Refusing a practice release root inside a git tree',
     );
     expect(existsSync(target)).toBe(false);
+  });
+
+  describe('ADR-007 T3/T5: the cohort-free PUBLICATION baseline and its response proof', () => {
+    const baselineOut = join(
+      mkdtempSync(join(tmpdir(), 'bp-practice-baseline-')),
+      'root',
+    );
+    const fixtureRoot = () => {
+      const code = `import {fixtureArtifact} from ${JSON.stringify(join(SCRIPTS, 'pre-principal-response-fixture.mjs'))};
+console.log(fixtureArtifact({}).root);`;
+      const run = spawnSync(
+        process.execPath,
+        ['--input-type=module', '-e', code],
+        { encoding: 'utf8' },
+      );
+      expect(run.status).toBe(0);
+      return run.stdout.trim();
+    };
+    const baselineRead = (name: string) =>
+      readFileSync(join(baselineOut, name), 'utf8');
+
+    it('runs the proof script on the built artifact and writes a baseline listing exactly the three ids', () => {
+      const run = generate(baselineOut, [
+        '--artifact-root',
+        fixtureRoot(),
+        '--response-proof-script',
+        PROOF_SCRIPT,
+      ]);
+      expect(run.stderr).toBe('');
+      expect(run.status).toBe(0);
+      const baseline = JSON.parse(baselineRead('baseline-profile.json')) as {
+        body: ProfileManifestBody;
+        signatures: { key_id: string }[];
+      };
+      const env = Object.fromEntries(
+        baselineRead('practice.env')
+          .trim()
+          .split('\n')
+          .map((line) => [
+            line.slice(0, line.indexOf('=')),
+            line.slice(line.indexOf('=') + 2, -1),
+          ]),
+      );
+      expect(baseline.body.cohort).toBeNull();
+      expect(baseline.body.scope).toEqual({
+        kind: 'PUBLICATION',
+        publication_id: env.PRACTICE_TARGET_KEY,
+      });
+      expect(baseline.body.enabled_operations).toEqual([
+        ...PRE_PRINCIPAL_EXECUTION_IDS,
+      ]);
+      expect(env.PRACTICE_BASELINE_DIGEST).toBe(manifestDigest(baseline.body));
+      // The proof is for exactly this artifact's digest.
+      const artifact = JSON.parse(baselineRead('artifact-manifest.json')) as {
+        body: unknown;
+      };
+      const proof = JSON.parse(baselineRead('response-proof.json')) as {
+        artifact_manifest_digest: string;
+        evidence_digest: string;
+      };
+      expect(proof.artifact_manifest_digest).toBe(
+        manifestDigest(artifact.body),
+      );
+      expect(env.PRACTICE_RESPONSE_EVIDENCE_DIGEST).toBe(proof.evidence_digest);
+      expect(baseline.body.evidence_digests).toEqual([proof.evidence_digest]);
+      // Signed by the online practice key (PROFILE_SIGNER), never the root key.
+      const policy = JSON.parse(baselineRead('boot-policy.json')) as BootPolicy;
+      const signer = policy.keys.find(
+        (key) => key.key_id === baseline.signatures[0].key_id,
+      );
+      expect(signer?.roles).toContain('PROFILE_SIGNER');
+      expect(signer?.roles).not.toContain('RECOVERY_ROOT');
+    });
+
+    it('refuses one flag without the other and leaves no baseline', () => {
+      const alone = join(
+        mkdtempSync(join(tmpdir(), 'bp-practice-baseline-')),
+        'root',
+      );
+      const run = generate(alone, ['--response-proof-script', PROOF_SCRIPT]);
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('go together');
+      expect(existsSync(join(alone, 'baseline-profile.json'))).toBe(false);
+    });
   });
 });

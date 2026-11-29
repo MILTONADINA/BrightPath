@@ -14,7 +14,7 @@ import {
 } from './manifest-admission.helper-shape';
 import { artifactBuildFindings } from './artifact-build-observation.helper';
 import { catalogueDependencyFindings } from './profile-dependency-admission.helper';
-import { PRE_PRINCIPAL_MANIFEST_IDS } from './release-authority-pre-principal.helper';
+import { PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
 import {
   PROFILE_POLICY_SHAPES,
   profilePolicyDeclarationFindings,
@@ -472,7 +472,7 @@ function baselinePrePrincipalFindings(b: ProfileManifestBody): string[] {
   const enabled = new Set(
     isStringArray(b.enabled_operations) ? b.enabled_operations : [],
   );
-  return PRE_PRINCIPAL_MANIFEST_IDS.filter((op) => !enabled.has(op)).map(
+  return PRE_PRINCIPAL_EXECUTION_IDS.filter((op) => !enabled.has(op)).map(
     (op) => `BASELINE_PRE_PRINCIPAL_MISSING:${op}`,
   );
 }

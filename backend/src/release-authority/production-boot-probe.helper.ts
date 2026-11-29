@@ -45,6 +45,8 @@ export const TCB_MODULES: Readonly<
     'boot-installation-receipt.helper',
     'boot-installation-signer.helper',
     'owner-receipt.helper',
+    // The closed PRE_PRINCIPAL list the verifier refuses baselines against.
+    '../common/release-pre-principal-ids',
   ],
   BOOT_POLICY_KEY_CLOCK_READER: [
     'production-boot-policy.loader',

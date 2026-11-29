@@ -15,8 +15,9 @@
  * `PRE_PRINCIPAL`, an operation class, a route prefix or a decorator never
  * makes an operation `PRE_PRINCIPAL` on its own."
  *
- * Pure functions, type imports only.
+ * Pure functions; the closed list comes from the one measured data leaf.
  */
+import { PRE_PRINCIPAL_CATALOGUE_IDS } from './release-pre-principal-ids';
 import type {
   CatalogueEntry,
   CatalogueFinding,
@@ -34,11 +35,8 @@ export const AUTHENTICATION_CLASSES = [
 export type AuthenticationClass = (typeof AUTHENTICATION_CLASSES)[number];
 
 /** ADR-007 §7: sign-in, refresh and revoke; no other id until an amendment. */
-export const PRE_PRINCIPAL_OPERATION_IDS: readonly string[] = Object.freeze([
-  'auth.bff.web_session_login',
-  'auth.bff.web_session_refresh',
-  'auth.bff.web_session_logout',
-]);
+export const PRE_PRINCIPAL_OPERATION_IDS: readonly string[] =
+  PRE_PRINCIPAL_CATALOGUE_IDS;
 
 function isAuthenticationClass(value: unknown): value is AuthenticationClass {
   return (

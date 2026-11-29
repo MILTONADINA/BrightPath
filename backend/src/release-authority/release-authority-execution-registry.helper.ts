@@ -7,6 +7,7 @@
  * scope/channel cannot be resolved all keep refusing.
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { PRE_PRINCIPAL_CATALOGUE_IDS } from '../common/release-pre-principal-ids';
 import {
   snapshotVerdict,
   type RequestAuthorizationSnapshot,
@@ -71,13 +72,11 @@ const INSTALLED_SURFACE_CHANNELS: Readonly<
  * ADR-007 section 7 (TRUST-R4): "This ADR admits exactly three operations as
  * `PRE_PRINCIPAL`", named by their existing catalogue ids (never re-minted,
  * build-list choice 6). A catalogue scope kind, operation class, route prefix
- * or decorator never adds a member.
+ * or decorator never adds a member. The ids come from the one measured leaf.
  */
-export const PRE_PRINCIPAL_OPERATION_IDS: ReadonlySet<string> = new Set([
-  'auth.bff.web_session_login',
-  'auth.bff.web_session_refresh',
-  'auth.bff.web_session_logout',
-]);
+export const PRE_PRINCIPAL_OPERATION_IDS: ReadonlySet<string> = new Set(
+  PRE_PRINCIPAL_CATALOGUE_IDS,
+);
 
 /**
  * "The baseline's existing `surface_channel` field is fixed to `{ surface:

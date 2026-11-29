@@ -382,7 +382,7 @@ node scripts/check-edge-control-plane-rows.mjs
 [ $? -ne 0 ] && fail=1
 echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.baseline fails, and a"
 echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
-node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 7
+node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 8
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"

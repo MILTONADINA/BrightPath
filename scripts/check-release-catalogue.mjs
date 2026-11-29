@@ -19,6 +19,8 @@
 // (UNMAPPED_ROUTE), and a baseline row that is now mapped or no longer in the
 // inventory fails (STALE_UNMAPPED_BASELINE), so the baseline only shrinks.
 // `--tighten` rewrites the baseline only when no new unmapped route exists.
+// INV-VERIFY-038-SHRINK-ONLY: the --tighten write below is guarded by the
+// `unmapped_new > 0` refusal; scripts/check-release-catalogue-unmapped.test.mjs proves it.
 //
 // The startup check (release-catalogue-startup.service.ts) applies the full
 // validateCatalogue rules to the bindings compiled into the running process.

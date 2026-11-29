@@ -5,8 +5,9 @@
  * only shrink). The real baseline must equal the real unmapped set.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
@@ -98,4 +99,50 @@ test('G2.1 the real check exits 0 with the baseline and its selftest is clean', 
     process.stdout.write = original;
   }
   assert.match(written.join(''), /unmapped_new=0/);
+});
+
+test('G2.1 --tighten refuses to grow the baseline and still shrinks it', () => {
+  const root = mkdtempSync(join(tmpdir(), 'release-catalogue-tighten-'));
+  try {
+    mkdirSync(join(root, 'backend'));
+    symlinkSync(resolve(ROOT, 'backend/node_modules'), join(root, 'backend/node_modules'));
+    const baselinePath = join(root, UNMAPPED_BASELINE_RELATIVE_PATH);
+    // Hermetic: the baseline is the tree's own unmapped set, so the test proves
+    // refusal-on-growth whatever the committed baseline currently holds.
+    const realEntries = loadCatalogueEntries(resolve(ROOT, ENTRIES_RELATIVE_PATH), ROOT);
+    const realInventory = loadInventoryBindings(resolve(ROOT, INVENTORY_RELATIVE_PATH));
+    const unmapped = checkReleaseCatalogue(realEntries, realInventory).unmapped;
+    writeFileSync(baselinePath, unmapped.map((b) => `${b}\n`).join(''));
+    const before = readFileSync(baselinePath, 'utf8');
+    const doc = JSON.parse(readFileSync(resolve(ROOT, INVENTORY_RELATIVE_PATH), 'utf8'));
+    const withInventory = (operations) => {
+      const path = join(root, 'inventory.json');
+      writeFileSync(path, JSON.stringify({ ...doc, operations }));
+      return path;
+    };
+    const tighten = (inventory) => main([
+      '--root', root, '--entries', resolve(ROOT, ENTRIES_RELATIVE_PATH),
+      '--inventory', inventory, '--tighten', '--json',
+    ]);
+    const grown = withInventory([
+      ...doc.operations,
+      { id: 'backend:DELETE /api/v1/brand-new-unmapped', surface: 'backend-http' },
+    ]);
+    assert.throws(() => tighten(grown), /--tighten refused: 1 new unmapped route/);
+    assert.equal(readFileSync(baselinePath, 'utf8'), before, 'a refused --tighten leaves the baseline untouched');
+
+    const first = before.split('\n')[0];
+    assert.ok(first, 'the committed baseline has a row to shrink');
+    const shrunk = withInventory(doc.operations.filter((op) => op.id !== `backend:${first}`));
+    const original = process.stdout.write.bind(process.stdout);
+    process.stdout.write = () => true;
+    try {
+      tighten(shrunk);
+    } finally {
+      process.stdout.write = original;
+    }
+    assert.equal(readFileSync(baselinePath, 'utf8'), before.slice(first.length + 1));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

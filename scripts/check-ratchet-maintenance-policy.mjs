@@ -116,6 +116,12 @@ const REGISTRY = Object.freeze({
   'scripts/check-portal-money-currency.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
   },
+  'scripts/check-release-catalogue.mjs': {
+    // Writes the unmapped-route baseline itself, but only after refusing when
+    // a new unmapped route exists (--tighten refused: N new unmapped route(s)).
+    strategy: 'native', modes: ['--tighten'],
+    proof: 'scripts/check-release-catalogue-unmapped.test.mjs',
+  },
   'scripts/check-semgrep-errors.py': {
     strategy: 'native', modes: ['--update'],
     proof: 'scripts/tests/semgrep-gates-regression.sh',

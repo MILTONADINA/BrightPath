@@ -162,8 +162,27 @@ describe('US-19.10 BP-PAYMENT-ACCESSIBLE-UX-001 payment outcomes stay honest', (
     expect(h.db.provider_settlements.rows).toHaveLength(0);
   });
 
-  // skip-ledger: finance-S4
-  it.todo(
-    'NOT_PROVEN US-19.10: BP-PAYMENT-ACCESSIBLE-UX-001 the shared-device low-literacy payer presentation (localized exact-fee view, safe alternatives on client surfaces) is not backend behaviour — no server operation implements or admits it; the backend half (honest indeterminate outcome, zero learner restrictions) is proven by the tests above',
-  );
+  it('US-19.10 BP-PAYMENT-ACCESSIBLE-UX-001 the timed-out intent wire gives the payer views an exact decimal string and currency and no hardship, timing or restriction field', async () => {
+    const h = harness({
+      script: () => Promise.reject(new Error('gateway timeout')),
+    });
+    const res = await h.intents.initiate(
+      TENANT,
+      h.scope,
+      ACTOR,
+      'key-us1910-wire',
+      intentDto(),
+    );
+    // The portal PayerPaymentFlow and the native PayerPaymentScreen read
+    // exactly these fields; their tests prove the localised exact display,
+    // the pending wording and the shared-device clearing.
+    expect(typeof res.reserved_amount).toBe('string');
+    expect(res.reserved_amount).toBe('1500.00');
+    expect(res.currency).toBe('KES');
+    expect(res.state).toBe('indeterminate');
+    const names = Object.keys(res).join(' ');
+    expect(names).not.toMatch(
+      /score|hardship|restrict|overdue|late|risk|history|penalt|block/i,
+    );
+  });
 });

@@ -10,7 +10,7 @@
       "unmarked": 1
     },
     "backend": {
-      "skips": 3,
+      "skips": 2,
       "unmarked": 0
     },
     "other": {
@@ -135,11 +135,6 @@
       "unmarked": 0
     },
     "backend/src/finance-adjustments/f18-row-proofs-us18.7.spec.ts": {
-      "surface": "backend",
-      "skips": 1,
-      "unmarked": 0
-    },
-    "backend/src/finance-collection/due-policy/f19-row-proofs-us-19-10.spec.ts": {
       "surface": "backend",
       "skips": 1,
       "unmarked": 0

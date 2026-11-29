@@ -1084,4 +1084,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messageCustodyOpenRepair => 'Open sync repair';
+
+  @override
+  String get payerTitle => 'Your payment';
+
+  @override
+  String get payerLoading => 'Loading your payment';
+
+  @override
+  String get payerFeeAmount => 'Fee amount';
+
+  @override
+  String get payerPendingLabel => 'Reconciliation pending';
+
+  @override
+  String get payerPendingGuidance =>
+      'We are checking this payment. This can take a few minutes. Do not pay again.';
+
+  @override
+  String get payerWaitingLabel => 'Waiting for the provider';
+
+  @override
+  String get payerWaitingGuidance =>
+      'This payment has been started and is waiting for the provider. Do not pay again.';
+
+  @override
+  String get payerFailedLabel => 'Not completed';
+
+  @override
+  String get payerFailedGuidance =>
+      'The provider reported that this payment did not complete. Ask the school office before paying again.';
+
+  @override
+  String get payerUnknownLabel => 'Status unavailable';
+
+  @override
+  String get payerUnknownGuidance =>
+      'We cannot show this status right now. Do not pay again; ask the school office.';
+
+  @override
+  String get payerAlternativesTitle => 'Other ways to get help';
+
+  @override
+  String get payerAlternativeOffice =>
+      'Ask the school office about other ways to pay.';
+
+  @override
+  String get payerAlternativeHelp =>
+      'Ask a person at the school office for help. You do not need to read this screen to get help.';
+
+  @override
+  String get payerCheckAgain => 'Check again';
+
+  @override
+  String get payerFinish => 'Finish and clear this screen';
+
+  @override
+  String get payerClearedTitle => 'This screen is cleared';
+
+  @override
+  String get payerClearedBody =>
+      'Nothing about your payment is kept on this device.';
+
+  @override
+  String get payerAmountUnavailable => 'Amount unavailable';
 }

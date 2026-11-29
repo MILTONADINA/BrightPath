@@ -6535,16 +6535,6 @@
       "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): NOT_PROVEN US-18.7 FR-016: no sponsor-facing read path exists in this backend (backend/src/finance-adjustments/f18-row-proofs-us18.7.spec.ts it.todo). Skipped tests: backend/src/finance-adjustments/f18-row-proofs-us18.7.spec.ts:534. Each carries a skip-ledger marker naming this id.",
       "regression_test": null,
       "owner_decision_id": null
-    },
-    {
-      "id": "finance-S4",
-      "module": "finance",
-      "category": "general",
-      "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): NOT_PROVEN US-19.10 BP-PAYMENT-ACCESSIBLE-UX-001: shared-device low-literacy payer presentation is client behaviour with no server operation (backend/src/finance-collection/due-policy/f19-row-proofs-us-19-10.spec.ts it.todo). Skipped tests: backend/src/finance-collection/due-policy/f19-row-proofs-us-19-10.spec.ts:165. Each carries a skip-ledger marker naming this id.",
-      "regression_test": null,
-      "owner_decision_id": null
     }
   ],
   "cycles": {

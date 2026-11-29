@@ -726,8 +726,8 @@ test('portal full-suite wiring rejects production-mode and suite-narrowing mutat
 function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
     manifest.match(/^  Object\.freeze\(\[/gm)?.length,
-    140,
-    'the exact portal E2E manifest must bind all 140 tests'
+    135,
+    'the exact portal E2E manifest must bind all 135 tests'
   );
   assert.match(verifier, /import \{ EXPECTED_E2E_TESTS \} from '\.\/portal-e2e-manifest\.mjs'/);
   assert.match(

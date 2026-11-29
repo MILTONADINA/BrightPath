@@ -1419,7 +1419,7 @@ echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
 # failed child all invalidate the receipt. It never runs the backend suite.
-node_test_floor 'canonical backend verification proof' scripts/canonical-backend-verification.test.mjs 20
+node_test_floor 'canonical backend verification proof' scripts/canonical-backend-verification.test.mjs 21
 [ $? -ne 0 ] && fail=1
 # Canonical verification owns a fresh anonymous node_modules volume and runs a
 # fail-closed npm ci from the tracked lockfile before Prisma generation/testing.
@@ -2805,6 +2805,21 @@ if [ "$_wc_status" -ne 0 ] || [ "$_wc_total" -lt 5 ] || [ "$_wc_pass" -ne "$_wc_
 else
   echo "PASS: wire-contract round-trip jest ($_wc_pass/$_wc_total, floor 5)"
 fi
+
+
+hr; echo "[94] Backend mutation score, diff-scoped over an allowlisted module set (scorecard A5, INV-VERIFY-070)."
+echo "     Stryker 10.1.1 mutates backend/mutation-allowlist.json intersected with the"
+echo "     files changed against the merge base with origin/dev. A file's score may only"
+echo "     rise against backend/.mutation-score-baseline.json (high 80 / low 60 are"
+echo "     reported; the gate, not Stryker, decides). The allowlist is content-hashed in"
+echo "     the baseline and may only grow. It fails closed on an empty allowlist, a"
+echo "     missing file, a missing baseline, a missing or empty report, or a mutated"
+echo "     file with no report entry. With no allowlisted file changed it prints so,"
+echo "     after verifying the allowlist hash and the baseline are intact."
+node_test_floor 'mutation-score hostile fixtures' scripts/check-mutation-score.test.mjs 25
+[ $? -ne 0 ] && fail=1
+node scripts/check-mutation-score.mjs
+[ $? -ne 0 ] && fail=1
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

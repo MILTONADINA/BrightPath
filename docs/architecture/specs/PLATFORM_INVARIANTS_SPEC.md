@@ -13021,7 +13021,8 @@ sceptic can re-run.
 **Enforced by:** `scripts/masterpiece/test_control_plane.py` (gate `[48]`,
 to be redefined as the CODE-CONVERGED receipt) and
 `scripts/check-masterpiece-lifecycle.mjs` (gate `[41]`). Gate `[66]` runs the ledger integrity derivation for INV-VERIFY-067, -069,
--073, -074 and -075, and runs `scripts/masterpiece/test_convergence_decision.py` and `scripts/masterpiece/test_graph_lifecycle_convergence.py`, which pin the condition (2) open-binding-medium rule and the REPEAT-2 close-on-COMPLETE refusal. INV-VERIFY-066, -068, -070, -071, -072, -076, -077 and -078
+-073, -074 and -075, and runs `scripts/masterpiece/test_convergence_decision.py` and `scripts/masterpiece/test_graph_lifecycle_convergence.py`, which pin the condition (2) open-binding-medium rule and the REPEAT-2 close-on-COMPLETE refusal. INV-VERIFY-066, -068, -071, -072, -076, -077 and -078
+(and the PR-size and K-by-path part of -070, whose A5 part is gate `[94]`)
 are PROCESS controls under `.claude/agents/verification-gatekeeper.md`; the Tier A
 receipt is not yet a gate.
 
@@ -13493,7 +13494,16 @@ same module in one release.
 recorded 142 failing tests across 49 suites. Small, proven PRs keep each change's
 regressions small enough to see.
 
-**Enforced by:** `PROCESS` —
+**Enforced by:** the A5 requirement (the mutation score stays on the changed
+files) by gate `[94]`: `scripts/check-mutation-score.mjs` (with its hostile
+fixtures in `scripts/check-mutation-score.test.mjs`) runs Stryker 10.1.1 over the
+allowlist `backend/mutation-allowlist.json` intersected with the files changed
+against the merge base with `origin/dev`, and fails when a file's score is below
+its entry in `backend/.mutation-score-baseline.json`, when an allowlisted file is
+missing, when an allowlist entry is removed, when the report is missing or empty,
+or when a mutated file has no report entry; the allowlist is content-hashed in
+the baseline and may only grow, and scores may only rise. The remaining
+requirements are `PROCESS` —
 `.claude/agents/verification-gatekeeper.md` requires each fix PR to cover at most five findings in one
 module, carry a revert-proven test for each, and run diff-scoped detection with K = 4
 on categorical-high paths and K = 2 otherwise, before it merges. The PR-size and

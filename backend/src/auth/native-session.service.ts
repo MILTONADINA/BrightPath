@@ -13,6 +13,7 @@ import {
   nativeLeaseSchool,
 } from './native-capture-lease.helper';
 import * as custody from './native-custody-audit.helper';
+import { cutNativeSession } from './native-session-cutoff.helper';
 
 type Scope = {
   userId: string;
@@ -118,10 +119,14 @@ export class NativeSessionService {
     const cut = () =>
       this.db.$transaction(async (tx) => {
         await this.lock(tx, scope);
-        await this.cutoff(tx, scope, sessionId);
-        await custody.recordLogout(tx, scope, sessionId);
+        const end = await cutNativeSession(tx, scope, sessionId, nativeDenied);
+        // INV-SEC-088: a session ends once; a replayed logout writes no second row.
+        if (end.first) await custody.recordLogout(tx, scope, sessionId);
+        return end;
       });
-    await custody.withNativeCustodyRefusal(this.db, cut, refused);
+    const end = await custody.withNativeCustodyRefusal(this.db, cut, refused);
+    // Terminal acknowledgement: already ended and already confirmed by the provider.
+    if (!end.first && !end.providerPending) return ack(false);
     // Cutoff commits BEFORE provider I/O. A timeout must not resurrect API access.
     try {
       await this.online.revoke(accessToken);
@@ -161,7 +166,7 @@ export class NativeSessionService {
         await custody.recordPresented(tx, scope, sessionId, !!row.consumed_at);
         // Terminal acknowledgement only: replay changes no state, calls no provider.
         if (row.consumed_at) return ack(row.provider_pending);
-        await this.cutoff(tx, scope, sessionId);
+        await cutNativeSession(tx, scope, sessionId, nativeDenied);
         await this.deferred.revoke({ ...scope, sessionId });
         return ack(true);
       });
@@ -175,24 +180,5 @@ export class NativeSessionService {
 
   private lock(tx: Prisma.TransactionClient, scope: Scope) {
     return tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('brightpath-user-session'), hashtext(${`${scope.userId}:${scope.providerSessionId}`}))`;
-  }
-
-  private async cutoff(
-    tx: Prisma.TransactionClient,
-    scope: Scope,
-    sessionId: string,
-  ) {
-    const updated = await tx.$executeRaw`
-      UPDATE public.user_sessions SET is_active = false,
-        ended_at = COALESCE(ended_at, clock_timestamp()), updated_at = clock_timestamp()
-      WHERE id = ${sessionId}::uuid AND user_id = ${scope.userId}::uuid
-        AND tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid
-        AND session_token = ${scope.providerSessionId}`;
-    if (updated !== 1) throw nativeDenied();
-    await tx.$executeRaw`
-      UPDATE public.native_session_revocations SET consumed_at = COALESCE(consumed_at, clock_timestamp())
-      WHERE session_id = ${sessionId}::uuid AND user_id = ${scope.userId}::uuid
-        AND tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid
-        AND provider_session_id = ${scope.providerSessionId}`;
   }
 }

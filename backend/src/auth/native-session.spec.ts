@@ -187,16 +187,6 @@ class FakeSessionStore {
       return 1;
     }
     if (
-      sql.includes('UPDATE public.native_session_revocations SET consumed_at')
-    ) {
-      const row = this.revocations.find(
-        (candidate) => candidate.session_id === values[0],
-      );
-      if (!row) return 0;
-      row.consumed_at = row.consumed_at ?? new Date();
-      return 1;
-    }
-    if (
       sql.includes(
         'UPDATE public.native_session_revocations SET provider_pending = false',
       )
@@ -236,6 +226,39 @@ class FakeSessionStore {
 
   private async query({ sql, values }: Statement): Promise<unknown[]> {
     this.statements.push({ sql, values });
+    // The cutoff reads the session FOR UPDATE to tell a first ending from a
+    // replay (INV-SEC-088), with the same four predicates as its update.
+    if (
+      sql.includes('AS ended') &&
+      sql.includes('FROM public.user_sessions') &&
+      sql.includes('FOR UPDATE')
+    ) {
+      const [sessionId, wantedUser, wantedTenant, providerToken] =
+        values as string[];
+      return this.sessions
+        .filter(
+          (candidate) =>
+            candidate.id === sessionId &&
+            candidate.user_id === wantedUser &&
+            candidate.tenant_id === (wantedTenant ?? null) &&
+            candidate.session_token === providerToken,
+        )
+        .map((row) => ({
+          ended: row.is_active !== true || row.ended_at !== null,
+        }));
+    }
+    if (
+      sql.includes('UPDATE public.native_session_revocations SET consumed_at')
+    ) {
+      if (!sql.includes('RETURNING provider_pending'))
+        throw new Error(`Unexpected cutoff statement: ${sql}`);
+      const row = this.revocations.find(
+        (candidate) => candidate.session_id === values[0],
+      );
+      if (!row) return [];
+      row.consumed_at = row.consumed_at ?? new Date();
+      return [{ provider_pending: row.provider_pending }];
+    }
     if (
       sql.includes('SELECT id, is_active, ended_at FROM public.user_sessions')
     ) {

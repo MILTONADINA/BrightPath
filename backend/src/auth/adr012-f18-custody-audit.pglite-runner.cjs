@@ -202,6 +202,11 @@ async function main() {
     const all = await rows(bound.sessionId);
     out.scenarios.logoutAccepted = { done, added: (await count()) - mark, rows: all, state: await sessionState(bound.sessionId) };
 
+    // Replayed logout of the same, already ended session (two logout requests that both authenticated).
+    const replayMark = await count();
+    const replayed = await outcome(native.logout(scope, bound.sessionId, ACCESS_TOKEN));
+    out.scenarios.logoutReplay = { replayed, added: (await count()) - replayMark, rows: await rows(bound.sessionId), state: await sessionState(bound.sessionId) };
+
     // Rejected logout: a session id that is not this caller's.
     const stranger = randomUUID();
     const refusedMark = await count();

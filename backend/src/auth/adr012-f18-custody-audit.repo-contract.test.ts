@@ -173,6 +173,22 @@ describe('ADR-012 F18: every custody event writes exactly one append-only audit 
       });
     });
 
+    it('replayed logout of an ended session: no second LOGOUT row, no second provider row, the same acknowledgement (INV-SEC-088)', () => {
+      const s = scenario('logoutReplay');
+      expect(outcomeOf(s, 'replayed').value).toEqual({
+        status: 'REVOKED',
+        providerRevocation: 'REVOKED',
+      });
+      expect(s.added).toBe(0);
+      expect(only(s.rows, 'LOGOUT', 'ACCEPTED')).toHaveLength(1);
+      expect(only(s.rows, 'PROVIDER_REVOCATION', 'ACCEPTED')).toHaveLength(1);
+      expect(s.state).toMatchObject({
+        is_active: false,
+        consumed: true,
+        provider_pending: false,
+      });
+    });
+
     it('rejected (not this caller\u2019s session): one REJECTED row with the presented session id', () => {
       const s = scenario('logoutRejected');
       expect(outcomeOf(s, 'refused')).toMatchObject({

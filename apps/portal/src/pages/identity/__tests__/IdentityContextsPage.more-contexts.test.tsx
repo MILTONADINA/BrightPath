@@ -36,14 +36,14 @@ function renderPage() {
 describe("US-21.6 FR-015 FR-002 contexts page completeness", () => {
   beforeEach(() => h.listContexts.mockReset());
 
-  it("says more contexts exist when the server answers an incomplete page", async () => {
+  it("says more contexts exist when the server answers an incomplete page it cannot continue", async () => {
     h.listContexts.mockResolvedValue({
       items: [
         { tenant_id: TENANT, organization_id: SCHOOL_1 },
         { tenant_id: TENANT, organization_id: SCHOOL_2 },
       ],
       complete: false,
-      next_cursor: SCHOOL_2,
+      next_cursor: null,
     });
     renderPage();
     expect(await screen.findByTestId("identity-more-contexts")).toHaveTextContent(IDENTITY_COPY.context.more);

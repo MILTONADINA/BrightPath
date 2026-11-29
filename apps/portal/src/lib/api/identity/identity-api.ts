@@ -112,9 +112,13 @@ export function revokeIdentityInvitation(
   );
 }
 
-export function listIdentityContexts(): Promise<IdentityContextList> {
+/** One page of contexts; `cursor` is the previous page's `next_cursor`. */
+export function listIdentityContexts(query: { cursor?: string } = {}): Promise<IdentityContextList> {
   return call((headers) =>
-    backendApi.get<IdentityContextList>("/identity/contexts", { headers }),
+    backendApi.get<IdentityContextList>("/identity/contexts", {
+      headers,
+      ...(query.cursor ? { params: { cursor: query.cursor } } : {}),
+    }),
   );
 }
 

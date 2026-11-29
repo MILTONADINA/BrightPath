@@ -22,6 +22,13 @@ interface ContextPickerProps {
   state: IdentityViewState<IdentityContext[]>;
   /** The server listed only part of the contexts (it caps a page at 100). */
   moreContexts?: boolean;
+  /** Further pages of contexts, fetched on demand ("Show more"). */
+  paging?: {
+    hasNextPage: boolean;
+    loading: boolean;
+    error: IdentityOutcome | null;
+    onShowMore: () => void;
+  };
   online: boolean;
   switching: boolean;
   failure: IdentityOutcome | null;
@@ -39,6 +46,7 @@ function contextKey(context: IdentityContext): string {
 export function ContextPicker({
   state,
   moreContexts = false,
+  paging,
   online,
   switching,
   failure,
@@ -89,7 +97,20 @@ export function ContextPicker({
             )}
           </IdentityStateSwitch>
         )}
-        {moreContexts && !switching ? (
+        {paging?.hasNextPage && !switching ? (
+          <Box>
+            {paging.error ? <IdentityOutcomeMessage outcome={paging.error} onRetry={paging.onShowMore} /> : null}
+            <Button
+              onClick={paging.onShowMore}
+              disabled={!online || paging.loading}
+              data-testid="identity-show-more-contexts"
+              sx={IDENTITY_TARGET_SX}
+            >
+              {paging.loading ? C.showingMore : C.showMore}
+            </Button>
+          </Box>
+        ) : null}
+        {moreContexts && !paging?.hasNextPage && !switching ? (
           <Typography component="p" role="status" data-testid="identity-more-contexts">
             {C.more}
           </Typography>

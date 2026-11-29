@@ -1,0 +1,51 @@
+// TEST support (ADR-007 practice path). Jest cannot load PGlite (it needs
+// --experimental-vm-modules), so the release-authority tables live in a child
+// process: a real PostgreSQL (PGlite) with the repository's own migrations,
+// reachable over the PostgreSQL wire protocol on a loopback port. The real
+// ReleaseAuthorityStore (Prisma + pg) connects to it; nothing is mocked.
+// stdout: one JSON line {"port": n}. The process ends when stdin closes.
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const backend = join(here, '..', '..', '..');
+const migrations = join(backend, '..', 'supabase', 'migrations');
+// pglite-socket is a dependency of the `prisma` CLI package, resolved from there.
+const viaPrisma = createRequire(
+  createRequire(join(backend, 'noop.js')).resolve('prisma/package.json')
+);
+const viaDev = createRequire(viaPrisma.resolve('@prisma/dev'));
+const { PGlite } = await import(
+  pathToFileURL(viaDev.resolve('@electric-sql/pglite')).href
+);
+const { PGLiteSocketServer } = await import(
+  pathToFileURL(viaDev.resolve('@electric-sql/pglite-socket')).href
+);
+
+const db = await PGlite.create();
+// PGlite takes the host's zone; the pg driver adapter then reads `now()` hours off.
+// A real database clock is UTC here, so the test one is too.
+await db.exec("SET TIME ZONE 'UTC'; ALTER DATABASE postgres SET timezone TO 'UTC';");
+// Minimal stand-ins for what the release-authority migrations reference.
+await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+CREATE TABLE public.tenants (id uuid PRIMARY KEY);
+CREATE TABLE public.organizations (id uuid PRIMARY KEY);`);
+for (const name of [
+  '20261118140000_release_authority_control_plane',
+  '20261122190000_release_authority_boot_installations',
+  '20261122200000_adr007_control_plane_completion',
+])
+  await db.exec(readFileSync(join(migrations, `${name}.sql`), 'utf8'));
+
+const server = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1' });
+await server.start();
+const port = Number(String(server.getServerConn()).split(':').pop());
+process.stdout.write(`${JSON.stringify({ port })}\n`);
+process.stdin.resume();
+process.stdin.on('end', async () => {
+  await server.stop();
+  await db.close();
+  process.exit(0);
+});

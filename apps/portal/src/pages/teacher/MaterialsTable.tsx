@@ -46,7 +46,8 @@ interface MaterialsTableProps {
   onPublish: (id: string, currentState: boolean) => void;
   onDownload: (material: CourseMaterialWithDetails) => void;
   onDelete: (material: CourseMaterialWithDetails) => void;
-  onUploadClick: () => void;
+  /** Absent when uploads are not part of this build (G4.5). */
+  onUploadClick?: () => void;
 }
 
 export function MaterialsTable({
@@ -144,9 +145,11 @@ export function MaterialsTable({
           <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
             <UploadFileIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
             <p>No course materials yet</p>
-            <Button variant="outline" sx={{ mt: 2 }} onClick={onUploadClick}>
-              Upload your first material
-            </Button>
+            {onUploadClick && (
+              <Button variant="outline" sx={{ mt: 2 }} onClick={onUploadClick}>
+                Upload your first material
+              </Button>
+            )}
           </Box>
         )}
       </CardContent>

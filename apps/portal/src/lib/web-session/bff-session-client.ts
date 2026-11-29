@@ -16,6 +16,7 @@ import { SessionPurge } from "./session-purge";
 import { SignInFlight } from "./sign-in-flight";
 import { clearCsrfProof, getCsrfProof, setCsrfProof } from "./csrf-proof";
 import { sendRevocation } from "./session-revocation";
+import { revokeStaleSignIn } from "./stale-sign-in";
 import { boundedFetch } from "./bounded-fetch";
 import { newIntentId, parseSessionStatus, unavailableReasonFor, type FetchLike, type ParsedSessionStatus } from "./bff-session-http";
 import type { BffLoginResult, BffPrincipal, BffRefreshOutcome, BffRevocationOutcome, BffSessionState } from "./bff-session-types";
@@ -90,12 +91,10 @@ export class BffSessionClient {
     await pending;
   }
 
-  /** Lock a stale principal after a protected boundary denial. */
   async fenceFromDenial(): Promise<void> {
     if (this.#state.kind === "authenticated") await this.#fence("reauth");
   }
 
-  /** Initial probe. A pending unconfirmed logout is completed first. */
   async bootstrap(): Promise<BffSessionState> {
     if (this.deps.pendingLogout.get() && await this.logout() !== "revoked") return this.#state;
     return this.status();
@@ -147,9 +146,14 @@ export class BffSessionClient {
     // An unconfirmed earlier logout must be reconciled first, or it would revoke the new session.
     if (this.deps.pendingLogout.get() && await this.logout() !== "revoked") return { ok: false, reason: "offline" };
     await this.#purge.wait();
-    const epoch = ++this.#epoch;
+    // Cold start: the bootstrap status read names whose session this browser holds; wait so it is purged as a change.
+    if (this.#checking) await this.#checking.catch(() => undefined);
+    const epoch = ++this.#epoch, ends = this.#ends;
     const result = await this.#core("login", email, password);
-    if (epoch !== this.#epoch) return { ok: false, reason: "rejected" };
+    if (epoch !== this.#epoch) { // a sign-out that began meanwhile has the session this answer made revoked
+      await revokeStaleSignIn({ result, ended: ends !== this.#ends || this.#ending !== null, ending: this.#ending, status: () => this.#core("status"), logout: () => this.logout() });
+      return { ok: false, reason: "rejected" };
+    }
     if (result.status === 200) {
       const parsed = parseSessionStatus(result.body);
       if (!parsed) return { ok: false, reason: "rejected" };
@@ -202,11 +206,7 @@ export class BffSessionClient {
     return "reauth_required";
   }
 
-  /**
-   * A rotation answered after a sign-in STARTED (only a sign-in, a fence or a sign-out moves #epoch). It is no
-   * revocation: the cookie is rotated and only its CSRF proof is missing. It stands once no sign-in is in flight,
-   * unless a sign-in replaced the session or a fence/sign-out ended it meanwhile (that session never comes back).
-   */
+  /** A rotation answered after a sign-in started is no revocation: it stands once no sign-in is in flight, unless a sign-in, fence or sign-out ended it. */
   async #rotatedUnderSignIn(parsed: ParsedSessionStatus, ends: number, generation: number): Promise<BffRefreshOutcome> {
     const ended = (): boolean => this.#ending !== null || ends !== this.#ends;
     await this.signIns.settledUnless(ended);

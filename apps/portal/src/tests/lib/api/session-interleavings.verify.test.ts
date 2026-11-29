@@ -13,7 +13,8 @@ import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 const flushClientSessionData = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('@/contexts/auth-helpers', () => ({ flushClientSessionData }));
 vi.mock('@/lib/config', () => ({ getConfig: () => ({ api: { timeout: 1000 } }) }));
-vi.mock('@/lib/web-session/local-private-state', () => ({ purgeLocalPrivateState: async () => undefined }));
+const purgeLocalPrivateState = vi.hoisted(() => vi.fn(async (_options: { reason: string; ownerUserId: string | null }) => undefined));
+vi.mock('@/lib/web-session/local-private-state', () => ({ purgeLocalPrivateState }));
 
 const base = { tenantId: '30000000-0000-4000-8000-000000000001', role: 'teacher', mustChangePassword: false };
 const P = { ...base, userId: '20000000-0000-4000-8000-000000000021' };
@@ -151,6 +152,7 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   flushClientSessionData.mockClear();
+  purgeLocalPrivateState.mockClear();
   apiSent = [];
   for (const key of Object.keys(expired)) delete expired[key];
   for (const key of Object.keys(heldApi)) delete heldApi[key];
@@ -367,5 +369,37 @@ describe('another tab rotated the shared cookie (cross-tab CSRF proof, ADR-005)'
     await expect(backendApi.post('/notes', {})).resolves.toMatchObject({ status: 200 });
     expectCoherent(client, getCsrfProof());
     expect(server.count('logout')).toBe(0);
+  });
+});
+
+describe('a sign-in answered after a sign-out began (ADR-005: sign-out ends the browser session)', () => {
+  it('the sign-in 200 lands after the logout: its session is revoked, never left live behind an anonymous tab', async () => {
+    const { client, getCsrfProof } = await load();
+    const loginAnswer = server.hold('login', 'deliver');
+    const signIn = client.login('q@school.test', 'pw');
+    await vi.waitFor(() => expect(server.count('login')).toBe(2));
+    await expect(client.logout()).resolves.toBe('revoked'); // P's session revoked; the jar is empty
+    loginAnswer(); // Q's Set-Cookie lands now
+    await expect(signIn).resolves.toMatchObject({ ok: false });
+    await vi.waitFor(() => expect(server.liveFor(Q)).toHaveLength(0));
+    expect(server.jar()).toBeNull();
+    expect(client.getState().kind).not.toBe('authenticated');
+    expectCoherent(client, getCsrfProof());
+  });
+});
+
+describe('a cold-start sign-in while the bootstrap status read is still in flight', () => {
+  it('waits for the read, so the previous principal is purged as principal-changed before the new one renders', async () => {
+    server.seed(P); // the previous page's cookie; this page's status read has not answered yet
+    const { client } = await load(null);
+    const answer = server.hold('status', 'deliver');
+    const bootstrap = client.status();
+    await vi.waitFor(() => expect(server.count('status')).toBe(1));
+    const signIn = client.login('q@school.test', 'pw');
+    answer();
+    await expect(signIn).resolves.toMatchObject({ ok: true });
+    await bootstrap;
+    expect(purgeLocalPrivateState).toHaveBeenCalledWith({ reason: 'principal-changed', ownerUserId: P.userId });
+    expect(client.getState()).toMatchObject({ kind: 'authenticated', principal: { userId: Q.userId } });
   });
 });

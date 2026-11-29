@@ -1,12 +1,67 @@
 #!/usr/bin/env node
 
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const advisory = 'GHSA-qwww-vcr4-c8h2';
+const MIN_PORTAL_SOURCE_FILES = 2500;
+
+/**
+ * `--selftest` (INV-VERIFY-001): runs this very script against hostile and
+ * clean fixture trees and fails unless each is classified as it must be. The
+ * gate runs it before the real scan.
+ */
+function fixture(options) {
+  const dir = mkdtempSync(resolve(tmpdir(), 'rsc-exposure-selftest-'));
+  const src = resolve(dir, 'apps/portal/src');
+  mkdirSync(src, { recursive: true });
+  writeFileSync(
+    resolve(dir, 'apps/portal/package.json'),
+    JSON.stringify({ dependencies: options.dependencies ?? {} }),
+  );
+  writeFileSync(resolve(dir, 'apps/portal/vite.config.ts'), 'export default {};\n');
+  for (let i = 0; i < (options.files ?? MIN_PORTAL_SOURCE_FILES); i += 1) {
+    writeFileSync(resolve(src, `f${i}.ts`), 'export const x = 1;\n');
+  }
+  if (options.line) writeFileSync(resolve(src, 'hostile.ts'), `${options.line}\n`);
+  return dir;
+}
+
+function runSelftest() {
+  const cases = [
+    ['a shrunken portal tree fails the floor', { files: 3 }, 1],
+    ['an unstable RSC API use fails', { line: 'import { unstable_getRSCStream } from "x";' }, 1],
+    ['the internal react-server entry fails', { line: 'import "react-router/react-server";' }, 1],
+    ['a react-server-dom import fails', { line: 'import "react-server-dom-webpack";' }, 1],
+    ['a react-server-dom dependency fails', { dependencies: { 'react-server-dom-webpack': '1' } }, 1],
+    ['a clean full-size tree passes', {}, 0],
+  ];
+  const failures = [];
+  for (const [name, options, expected] of cases) {
+    const dir = fixture(options);
+    try {
+      const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), dir], { encoding: 'utf8' });
+      if (result.status !== expected) failures.push(`${name} (exit ${result.status}, expected ${expected})`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  if (failures.length > 0) {
+    for (const failure of failures) console.error(`rsc-exposure: SELFTEST FAIL ${failure}`);
+    process.exit(1);
+  }
+  console.log(`rsc-exposure: SELFTEST PASS ${cases.length} hostile and clean fixtures classified`);
+  process.exit(0);
+}
+
+if (process.argv.includes('--selftest')) runSelftest();
+
 const repoRoot = resolve(process.argv[2] ?? process.cwd());
 const portalRoot = resolve(repoRoot, 'apps/portal');
-const MIN_PORTAL_SOURCE_FILES = 2500;
 
 const affectedPatterns = [
   {

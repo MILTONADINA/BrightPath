@@ -419,7 +419,7 @@ PY
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7b] React Router RSC advisory applicability guard"
-node scripts/check-react-router-rsc-exposure.mjs
+node scripts/check-react-router-rsc-exposure.mjs --selftest && node scripts/check-react-router-rsc-exposure.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7c] Compatibility-sensitive transitive overrides stay exact and importable."

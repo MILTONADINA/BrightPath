@@ -1,3 +1,4 @@
+import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { PayrollCorrectionController } from './payroll.correction.controller';
 import { payrollShapeWorld } from './payroll-shape.spec-helper';
@@ -6,9 +7,8 @@ import { APPROVER, PREPARER } from './payroll/payroll-test-fixture';
 /**
  * INV-CONTRACT-023: a correction version (written, replayed, and re-read from
  * the durable rows after a separate approval) with its headroom, and the
- * approval of a correction (first approval and its replay). The approval's
- * documented status (200) is unchanged; as a POST with no @HttpCode it sends
- * 201, an owner status decision recorded in docs/evidence.
+ * approval of a correction (first approval and its replay). The approval is
+ * a POST with no @HttpCode, so Nest sends 201, and 201 is what it documents.
  */
 describe('INV-CONTRACT-023 payroll correction matches its published DTO', () => {
   it('correct: first version, replay, and a chained version after approval', async () => {
@@ -73,5 +73,19 @@ describe('INV-CONTRACT-023 payroll correction matches its published DTO', () => 
     } finally {
       f.restoreEnv();
     }
+  });
+
+  it('approveCorrection: documents the 201 Nest sends for a POST without @HttpCode', () => {
+    const method = PayrollCorrectionController.prototype.approveCorrection;
+    expect(Reflect.getMetadata(HTTP_CODE_METADATA, method)).toBeUndefined();
+    const statuses = Object.keys(
+      (Reflect.getMetadata('swagger/apiResponse', method) ?? {}) as Record<
+        string,
+        unknown
+      >,
+    );
+    expect(statuses.filter((status) => /^2\d\d$/.test(status))).toEqual([
+      '201',
+    ]);
   });
 });

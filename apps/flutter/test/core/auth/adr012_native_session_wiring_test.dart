@@ -77,7 +77,11 @@ void main() {
     expect(bind.data, {'protocolVersion': 1});
     expect(
       jsonDecode(rig.keychain[revocationCapabilityKey(providerId)]!),
-      {'sessionId': backendId, 'capability': capability},
+      {
+        'sessionId': backendId,
+        'capability': capability,
+        'generation': entryGeneration,
+      },
     );
     // The only new custody entry is the capability; nothing reached prefs.
     expect(

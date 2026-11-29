@@ -5,6 +5,9 @@ part of 'native_session_authority.dart';
 // cap; it is the same one entry and the same one writer.
 
 extension NativeSessionRestore on NativeSessionAuthority {
+  /// The one platform-backed secure adapter this authority custodies.
+  FlutterSecureStorage get custodyAdapter => _storage;
+
   /// ADR-012 4.3: the authority — never the provider SDK — reads the one entry.
   ///
   /// The stored value is the last-known local session with every reusable

@@ -8,6 +8,7 @@ import 'app_secure_storage.dart';
 import 'native_logout_port.dart';
 import 'native_session_authority.dart';
 import 'native_session_binding.dart';
+import 'native_unbound_session.dart';
 
 /// ADR-012 4.6 and 7.1 through the generated `brightpath_mobile_api` client.
 ///
@@ -50,10 +51,14 @@ class GeneratedNativeSessionPort implements NativeLogoutPort {
 
   @override
   Future<bool> bindCurrentSession() async {
+    String? written;
     try {
       if (!authority.activationEnabled) return false;
       final providerId = await authority.currentProviderSessionId();
       if (providerId == null) return false;
+      // The bind record names the entry it binds (read on a cold start).
+      final bound = (await authority.sdkBridge.storedCredential()).generation;
+      if (bound == null) return false;
       final gen = await generation?.call();
       final reply = await AuthApi(authenticated, standardSerializers)
           .nativeSessionControllerBind(
@@ -73,16 +78,19 @@ class GeneratedNativeSessionPort implements NativeLogoutPort {
           data.revocationCapability.isEmpty) {
         return false;
       }
-      final value = jsonEncode({
-        'sessionId': data.sessionId,
-        'capability': data.revocationCapability,
-      });
-      final key = revocationCapabilityKey(providerId);
+      final value = bindRecordValue(
+        sessionId: data.sessionId,
+        capability: data.revocationCapability,
+        generation: bound,
+      );
+      final key = written = revocationCapabilityKey(providerId);
       await storage.write(key: key, value: value);
-      if (await storage.read(key: key) != value) return false;
+      if (await storage.read(key: key) != value) throw StateError('read-back');
       await _observe(data);
       return true;
     } catch (_) {
+      // A failed bind leaves no partial capability entry behind.
+      if (written != null) await storage.delete(key: written).catchError((_) {});
       return false;
     }
   }

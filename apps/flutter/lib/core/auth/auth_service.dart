@@ -19,6 +19,7 @@ import 'auth_token_store.dart';
 import 'locked_entry_partition.dart';
 import 'native_logout.dart';
 import 'native_session_authority.dart';
+import 'native_unbound_session.dart';
 import '../api/native_session_refresh.dart';
 import 'unsynced_intent_count.dart';
 
@@ -81,12 +82,22 @@ class AuthNotifier extends AuthHydration {
   }
 
   /// Sign in with a password; hydration is driven by the auth-state listener.
-  Future<void> signIn({required String email, required String password}) =>
-      supabaseSignIn(
+  /// A failed bind undoes the sign-in (draft amendment A2): signed out, and
+  /// the typed [NativeSignInIncomplete] reaches the sign-in screen.
+  Future<void> signIn({required String email, required String password}) async {
+    try {
+      await supabaseSignIn(
         email: email,
         password: password,
         sessionPort: ref.read(nativeLogoutPortProvider),
+        providerSignOut: providerSignOut,
       );
+    } on NativeSignInIncomplete {
+      _hydrationGeneration++;
+      state = state.signedOut();
+      rethrow;
+    }
+  }
 
   /// Send a password-reset email. Callers must surface a non-enumerating
   /// message — this never reveals whether the account exists.

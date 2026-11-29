@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'native_logout_port.dart';
 import 'native_session_authority.dart';
 import 'native_session_binding.dart';
+import 'native_unbound_session.dart';
 
 const primaryAuthenticationFailureMessage = 'Invalid email or password';
 
@@ -42,7 +43,8 @@ Future<void> runOpaquePrimaryAuthentication(
 Future<void> supabaseSignIn({
   required String email,
   required String password,
-  NativeLogoutPort? sessionPort,
+  required NativeLogoutPort sessionPort,
+  Future<void> Function()? providerSignOut,
 }) =>
     gatedPrimaryAuthentication(
       NativeSessionAuthority.instance,
@@ -51,6 +53,7 @@ Future<void> supabaseSignIn({
         password: password,
       ),
       sessionPort: sessionPort,
+      providerSignOut: providerSignOut,
     );
 
 /// F4 / ADR-012 4.5 (INV-SEC-022): the kill switch gates the ceremony itself.
@@ -62,13 +65,17 @@ Future<void> supabaseSignIn({
 ///
 /// ADR-012 7.1: once the ceremony succeeds, the authority binds the new
 /// session exactly once through [sessionPort], so NestJS issues the backend
-/// session id and revocation capability that logout and revoke need. A failed
-/// bind leaves deferred revocation unavailable; it does not undo sign-in.
+/// session id and revocation capability that logout and revoke need. A
+/// sign-in is complete only when that bind succeeded (CTO decision
+/// 2026-11-28, draft amendment A2): otherwise one [providerSignOut] attempt,
+/// the full purge, and [NativeSignInIncomplete]. No [sessionPort] (test seam
+/// for the ceremony gate only) runs the ceremony without a bind.
 @visibleForTesting
 Future<void> gatedPrimaryAuthentication(
   NativeSessionAuthority authority,
   Future<void> Function() providerSignIn, {
   NativeLogoutPort? sessionPort,
+  Future<void> Function()? providerSignOut,
 }) async {
   await authority.sdkBridge.admitSignIn();
   authority.sdkBridge.beginSignIn();
@@ -78,7 +85,10 @@ Future<void> gatedPrimaryAuthentication(
     authority.sdkBridge.abandonSignIn();
     rethrow;
   }
-  if (sessionPort != null) await authority.bindAfterSignIn(sessionPort);
+  if (sessionPort == null || await authority.bindAfterSignIn(sessionPort)) {
+    return;
+  }
+  await refuseUnboundSignIn(authority, providerSignOut: providerSignOut);
 }
 
 /// Send a password-reset email for [email]. Supabase delivers a recovery

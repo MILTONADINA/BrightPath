@@ -27,6 +27,10 @@ const capability = 'global.aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.'
     'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 final binding = jsonEncode({'sessionId': backendId, 'capability': capability});
 
+/// The generation of the session entry [Rig.signedIn] writes. A successful
+/// bind records it beside the capability (the bind record, draft A2).
+const entryGeneration = 'gen-signed-in';
+
 String _part(Object o) =>
     base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
 
@@ -190,7 +194,8 @@ class Rig {
   bool get held => keychain.containsKey(authority.persistSessionKey);
 
   void signedIn() {
-    keychain[authority.persistSessionKey] = '{"refresh_token":"rt-secret"}';
+    keychain[authority.persistSessionKey] =
+        '{"refresh_token":"rt-secret","bp_generation":"$entryGeneration"}';
     authority.adoptSession(liveSession());
   }
 

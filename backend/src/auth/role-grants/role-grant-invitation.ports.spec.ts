@@ -4,11 +4,14 @@ import {
   ADMIN_2,
   grantStoreFake,
   NOW,
+  OUTSIDER,
   SCHOOL_A,
   SCHOOL_A2,
+  SCHOOL_B,
   seedGrant,
   STAFF,
   TENANT_A,
+  TENANT_B,
 } from './role-grants.spec-helper';
 
 /** BP-INVITATION-ISSUE-001 / BP-INVITATION-ACCEPT-001 grant template. */
@@ -109,6 +112,31 @@ describe('OWNER-GRANT-001 invitation grant template', () => {
       expect(db.access_grants.rows.length).toBe(before);
     },
   );
+
+  it('G6.3: a grantee of another tenant, or a school outside the invitation tenant, is never granted (the caller rolls back)', async () => {
+    const { db, ports } = setup();
+    const before = db.access_grants.rows.length;
+    expect(
+      await ports.grantOnAcceptance(
+        db as never,
+        accept({ subjectId: OUTSIDER }),
+      ),
+    ).toBeNull();
+    expect(
+      await ports.grantOnAcceptance(
+        db as never,
+        accept({ tenantId: TENANT_B }),
+      ),
+    ).toBeNull();
+    expect(
+      await ports.grantOnAcceptance(
+        db as never,
+        accept({ organizationId: SCHOOL_B }),
+      ),
+    ).toBeNull();
+    expect(db.access_grants.rows.length).toBe(before);
+    expect(db.access_grant_events.rows).toHaveLength(0);
+  });
 
   it('a duty conflict on acceptance writes no grant', async () => {
     const { db, ports } = setup();

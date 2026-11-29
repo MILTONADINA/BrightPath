@@ -5,7 +5,7 @@ import {
   FinanceAdjustmentsSponsorCreditPageDto,
   FinanceAdjustmentsSponsorCreditQueryDto,
 } from './dto/finance-adjustments-sponsor-credit.dto';
-import { writeFinanceAdjustmentsReadAudit } from './finance-adjustments-intent.helper';
+import { writeFinanceAdjustmentsReadAudits } from './finance-adjustments-intent.helper';
 import {
   boundedLimit,
   leafWhere,
@@ -70,15 +70,15 @@ export class AidSponsorCreditsService {
     // One answer for an unknown award and an award the caller may not read.
     if (q.award_id && !q.after && page.length === 0) throw notInScope();
     const rows = page.slice(0, limit);
-    if (rows.length > 0) {
-      await writeFinanceAdjustmentsReadAudit(
-        this.prisma,
-        p,
-        'aid.credit.sponsor_read',
-        'aid_credit',
-        rows[0].id,
-      );
-    }
+    // Every disclosed credit is audited before the page is returned; a failed
+    // write fails the read, so no credit is disclosed unaudited.
+    await writeFinanceAdjustmentsReadAudits(
+      this.prisma,
+      p,
+      'aid.credit.sponsor_read',
+      'aid_credit',
+      rows.map((r) => r.id),
+    );
     return {
       items: rows.map(projectSponsorCredit),
       next_cursor: page.length > limit ? rows[rows.length - 1].id : null,

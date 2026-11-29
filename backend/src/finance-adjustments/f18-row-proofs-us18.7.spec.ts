@@ -723,16 +723,33 @@ describe('US-18.7 aid is separate evidence, decision, award and appeal states', 
     await world.service.list(sponsor({ actorId: OTHER_SPONSOR }), query());
     expect(world.audits).toEqual([]);
     const page = await world.service.list(sponsor(), query());
-    expect(world.audits).toEqual([
-      expect.objectContaining({
-        action: 'aid.credit.sponsor_read',
-        resource_type: 'aid_credit',
-        resource_id: page.items[0].credit_id,
-        tenant_id: TENANT,
-        user_id: SPONSOR,
-      }),
-    ]);
-    expect(world.writes).toEqual(['audit_logs']);
+    expect(world.audits).toEqual(
+      page.items.map((item) =>
+        expect.objectContaining({
+          action: 'aid.credit.sponsor_read',
+          resource_type: 'aid_credit',
+          resource_id: item.credit_id,
+          tenant_id: TENANT,
+          user_id: SPONSOR,
+        }),
+      ),
+    );
+    // One audit fact per disclosed credit, and no other table is written.
+    expect(world.writes).toEqual(page.items.map(() => 'audit_logs'));
+  });
+
+  it(`${SPONSOR_REQ} sponsor read: a page of three credits audits all three, and a failed audit write fails the read with nothing disclosed`, async () => {
+    const world = sponsorWorld({ twoSponsors: true });
+    const page = await world.service.list(sponsor(), query());
+    expect(page.items.length).toBeGreaterThanOrEqual(3);
+    const disclosed = page.items.map((item) => item.credit_id).sort();
+    expect(world.audits.map((a) => a.resource_id as string).sort()).toEqual(
+      disclosed,
+    );
+    const down = sponsorWorld({ twoSponsors: true, failAudit: true });
+    await expect(down.service.list(sponsor(), query())).rejects.toThrow(
+      'audit down',
+    );
   });
 
   it(`${SPONSOR_REQ} sponsor read: the operation is catalogued, dark and deny-by-default, answers the single disabled response and delegates its server principal`, async () => {

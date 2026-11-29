@@ -150,3 +150,32 @@ export async function writeFinanceAdjustmentsReadAudit(
     },
   });
 }
+
+/**
+ * The same read audit for a page: one fact per disclosed resource (the
+ * module's one-fact-per-disclosure convention), in one statement so the page
+ * is audited whole or the call fails. "Who read X, when" holds for every id.
+ */
+export async function writeFinanceAdjustmentsReadAudits(
+  db: Prisma.TransactionClient,
+  principal: FinanceAdjustmentsPrincipal,
+  action: string,
+  resourceType: string,
+  resourceIds: readonly string[],
+): Promise<void> {
+  if (resourceIds.length === 0) return;
+  await db.audit_logs.createMany({
+    data: resourceIds.map((resourceId) => ({
+      tenant_id: principal.tenantId,
+      user_id: principal.actorId,
+      action,
+      resource_type: resourceType,
+      resource_id: resourceId,
+      status: 'success',
+      changes: {
+        operation_id: principal.operationId,
+        organization_id: principal.organizationId,
+      },
+    })),
+  });
+}

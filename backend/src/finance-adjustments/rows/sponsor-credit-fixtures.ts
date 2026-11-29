@@ -90,6 +90,8 @@ export const AWARD_TWO = {
 export interface SponsorWorldOptions {
   /** Add SPONSOR_B and the rival, unlinked and shared awards of one learner. */
   twoSponsors?: boolean;
+  /** Make every audit_logs write fail, as a database outage would. */
+  failAudit?: boolean;
 }
 
 function relationship(
@@ -527,8 +529,14 @@ export function sponsorWorld(options: SponsorWorldOptions = {}) {
       },
       audit_logs: {
         create: ({ data }: { data: Row }) => {
+          if (options.failAudit) return Promise.reject(new Error('audit down'));
           insert(audits, 'audit_logs', { ...data });
           return Promise.resolve(data);
+        },
+        createMany: ({ data }: { data: Row[] }) => {
+          if (options.failAudit) return Promise.reject(new Error('audit down'));
+          for (const row of data) insert(audits, 'audit_logs', { ...row });
+          return Promise.resolve({ count: data.length });
         },
       },
       $queryRaw: () => Promise.resolve([{ id: 'locked' }]),

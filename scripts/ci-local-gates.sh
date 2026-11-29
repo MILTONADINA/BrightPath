@@ -2508,7 +2508,7 @@ echo "     file is a removed target and fails."
 node_test_floor 'FR-007 public-prefix scanner rules and per-root floors' \
   scripts/feature-80-fr-007-public-secret-prefix.test.mjs 7
 [ $? -ne 0 ] && fail=1
-node scripts/check-public-secret-prefix.mjs
+node scripts/check-public-secret-prefix.mjs --selftest && node scripts/check-public-secret-prefix.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[76] Client builds with server-secret canaries leak no canary (INV-SEC-066)."
@@ -2571,7 +2571,7 @@ echo "     contribute overrides; an emptied block is a removed target, not agree
 node_test_floor 'FR-021 cross-manifest override rules and manifest floors' \
   scripts/feature-80-fr-021-override-consistency.test.mjs 6
 [ $? -ne 0 ] && fail=1
-node scripts/check-override-consistency.mjs
+node scripts/check-override-consistency.mjs --selftest && node scripts/check-override-consistency.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[79] Every deployable surface yields a CycloneDX 1.5 SBOM bound to its lockfile (INV-SEC-068)."

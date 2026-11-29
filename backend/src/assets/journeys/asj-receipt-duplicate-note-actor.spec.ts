@@ -13,7 +13,6 @@ import {
   makeFakePrisma,
   writesTo,
 } from './asj-test-fixtures.spec-helper';
-import type { PrismaService } from '../../prisma/prisma.service';
 
 /**
  * API_DESIGN_SPEC.md:38: the key is bound to actor/scope and the

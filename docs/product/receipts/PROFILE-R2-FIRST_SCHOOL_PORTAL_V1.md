@@ -471,7 +471,7 @@ questions in all, 19 recommendations and 8 OWNER-ONLY questions (1–4, 14, 15,
 
 | Bound document | SHA-256 of working-tree bytes, recomputed 2026-11-29 |
 | --- | --- |
-| `docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md` | `001593b3ee4631a644dd0eed6f193b871e0ff8d71763d34010b9d52f3a4ace64` |
+| `docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md` | `4294dd580f79d0a2d9ac9e5d9d04ebfd0231ff2717e38ee934f4b60445600644` |
 
 Recompute with `shasum -a 256 docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md`.
 At signing, this exact digest must match the reviewed committed answer sheet;

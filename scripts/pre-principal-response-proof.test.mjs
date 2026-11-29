@@ -3,7 +3,13 @@ import test from 'node:test';
 import { copyFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixtureArtifact } from './pre-principal-response-fixture.mjs';
-import { artifactTree, canonical, digest, produceProof } from './pre-principal-response-proof.mjs';
+import {
+  REGISTERED_503_BODY,
+  artifactTree,
+  canonical,
+  digest,
+  produceProof,
+} from './pre-principal-response-proof.mjs';
 
 test('conforming emitted controller produces deterministic exact-artifact evidence', async () => {
   const { root, artifact } = fixtureArtifact();
@@ -49,4 +55,21 @@ test('an artifact cannot follow a symlink to unmeasured external bytes', () => {
   const { root } = fixtureArtifact();
   symlinkSync(join(root, 'auth'), join(root, 'external'));
   assert.throws(() => artifactTree(root), /UNMEASURED_ARTIFACT_MEMBER:external/);
+});
+
+test('a controller that refuses a missing key with a second 503 body produces no evidence', async () => {
+  const { root, artifact } = fixtureArtifact({ secondBody: true });
+  await assert.rejects(produceProof(root, artifact), /MISSING_SUBJECT_KEY_NOT_REFUSED:login/);
+});
+
+test('the missing-key refusal is exactly the one registered 503 body', async () => {
+  const { root, artifact } = fixtureArtifact();
+  const proof = await produceProof(root, artifact);
+  assert.ok(proof.observations.includes('missing-key-refused'));
+  assert.deepEqual(REGISTERED_503_BODY, {
+    statusCode: 503,
+    error: 'Service Unavailable',
+    code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+    message: 'This BrightPath release is not authorized to serve product traffic.',
+  });
 });

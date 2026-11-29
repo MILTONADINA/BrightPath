@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { artifactTree, canonical, digest } from './pre-principal-response-proof.mjs';
 
-export function fixtureArtifact({ leak = false, fallbackKey = false } = {}) {
+export function fixtureArtifact({ leak = false, fallbackKey = false, secondBody = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'bp-response-artifact-'));
   mkdirSync(join(root, 'auth'));
   // TEST-only stand-ins with the emitted names and shapes of the real pair
@@ -13,9 +13,11 @@ export function fixtureArtifact({ leak = false, fallbackKey = false } = {}) {
     join(root, 'auth/bff-subject-reference.helper.js'),
     `
 const { createHmac } = require('node:crypto');
-const unavailable = () => Object.assign(new Error('Authentication is unavailable'), {
+const unavailable = () => Object.assign(new Error('registered refusal'), {
   getStatus: () => 503,
-  getResponse: () => ({ message: 'Authentication is unavailable', error: 'Service Unavailable', statusCode: 503 }),
+  getResponse: () => (${secondBody
+    ? "{ message: 'Authentication is unavailable', error: 'Service Unavailable', statusCode: 503 }"
+    : "{ statusCode: 503, error: 'Service Unavailable', code: 'RELEASE_AUTHORITY_UNAVAILABLE', message: 'This BrightPath release is not authorized to serve product traffic.' }"}),
 });
 class BffSubjectReference {
   constructor(key) { this.key = key; }

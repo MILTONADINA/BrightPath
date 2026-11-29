@@ -6,6 +6,17 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const KIND = 'brightpath.pre-principal-response-proof.v1';
+/**
+ * The one registered 503 of ADR-007 AC-006 (`releaseAuthorityUnavailable()` in
+ * backend/src/common/guards/release-admission.guard.ts). Every pre-principal
+ * refusal, a missing subject-reference key included, answers exactly this.
+ */
+export const REGISTERED_503_BODY = Object.freeze({
+  statusCode: 503,
+  error: 'Service Unavailable',
+  code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+  message: 'This BrightPath release is not authorized to serve product traffic.',
+});
 export const canonical = (v) =>
   JSON.stringify(v, function (_k, x) {
     return x && typeof x === 'object' && !Array.isArray(x)
@@ -140,13 +151,13 @@ export async function probeArtifact(root, artifact) {
     try {
       await invoke(op);
     } catch (error) {
-      // The typed 503 of ADR-007 section 7: a status and an identity-opaque body.
+      // The registered 503 of ADR-007 AC-006, byte for byte: a second body
+      // would tell a caller which dependency refused.
       const answer = typeof error?.getResponse === 'function' ? error.getResponse() : null;
       refused =
         error?.getStatus?.() === 503 &&
         answer !== null &&
-        typeof answer === 'object' &&
-        Object.keys(answer).every((k) => ['statusCode', 'error', 'message'].includes(k)) &&
+        canonical(answer) === canonical(REGISTERED_503_BODY) &&
         !canonical(answer).includes(subject);
     }
     if (!refused) throw new Error(`MISSING_SUBJECT_KEY_NOT_REFUSED:${op}`);

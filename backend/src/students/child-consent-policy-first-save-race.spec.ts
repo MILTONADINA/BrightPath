@@ -18,16 +18,20 @@ describe('ChildConsentPolicyService.updatePolicy — first-save race loser', () 
       'Unique constraint failed on the fields: (`tenant_id`,`setting_category`)',
       { code: 'P2002', clientVersion: 'test' },
     );
-    const prisma = {
+    const client = {
       tenant_settings: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockRejectedValue(unique),
       },
-    } as unknown as PrismaService;
+    };
+    const prisma = {
+      ...client,
+      $transaction: (fn: (tx: unknown) => unknown) => fn(client),
+    } as never as PrismaService;
     const service = new ChildConsentPolicyService(prisma);
 
     const thrown = await service
-      .updatePolicy('tenant-1', { minor_age_threshold: 16 })
+      .updatePolicy('tenant-1', { minor_age_threshold: 16 }, 'admin-1')
       .then(
         () => null,
         (error: unknown) => error,

@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -121,6 +121,8 @@ test('receipts are bound by exact-byte hash and their Status line', () => {
   assert.deepEqual(inv.receipts, [
     {
       path: 'docs/product/receipts/R.md',
+      state: 'present',
+      tracked: true,
       sha256: sha('# R\n\nStatus: DRAFT NOT SIGNED\n'),
       status: 'Status: DRAFT NOT SIGNED',
     },
@@ -130,4 +132,60 @@ test('receipts are bound by exact-byte hash and their Status line', () => {
 test('a missing base ref fails closed', () => {
   const root = fixture();
   assert.throws(() => buildInventory({ root, base: 'no-such-ref' }));
+});
+
+test('same name list with different tracked-modified content gives a different digest', () => {
+  const root = fixture();
+  put(root, 'src/a.ts', 'first edit\n');
+  const before = buildInventory({ root });
+  put(root, 'src/a.ts', 'second edit\n');
+  const after = buildInventory({ root });
+  assert.deepEqual(before.worktree.unstaged, after.worktree.unstaged);
+  assert.notEqual(before.inventory_sha256, after.inventory_sha256);
+});
+
+test('same name list with different untracked content gives a different digest', () => {
+  const root = fixture();
+  put(root, 'src/new.ts', 'one\n');
+  const before = buildInventory({ root });
+  put(root, 'src/new.ts', 'two\n');
+  const after = buildInventory({ root });
+  assert.deepEqual(before.worktree.untracked, after.worktree.untracked);
+  assert.notEqual(before.inventory_sha256, after.inventory_sha256);
+});
+
+test('staged content is bound as well as the worktree copy', () => {
+  const root = fixture();
+  put(root, 'src/a.ts', 'staged one\n');
+  git(root, 'add', 'src/a.ts');
+  const before = buildInventory({ root });
+  put(root, 'src/a.ts', 'staged two\n');
+  git(root, 'add', 'src/a.ts');
+  const after = buildInventory({ root });
+  assert.deepEqual(before.worktree.staged, after.worktree.staged);
+  assert.notEqual(before.inventory_sha256, after.inventory_sha256);
+});
+
+test('a deleted tracked input is an explicit missing entry, not skipped', () => {
+  const root = fixture();
+  rmSync(join(root, 'src/b.ts'));
+  const { worktree } = buildInventory({ root });
+  assert.deepEqual(worktree.unstaged, ['src/b.ts']);
+  assert.deepEqual(worktree.content, [
+    { path: 'src/b.ts', state: 'missing', sha256: null },
+  ]);
+});
+
+test('an untracked receipt is listed with its status line', () => {
+  const root = fixture();
+  put(root, 'docs/product/receipts/NEW.md', '# N\n\nStatus: SIGNED\n');
+  const { receipts } = buildInventory({ root });
+  const added = receipts.find((r) => r.path === 'docs/product/receipts/NEW.md');
+  assert.deepEqual(added, {
+    path: 'docs/product/receipts/NEW.md',
+    state: 'present',
+    tracked: false,
+    sha256: sha('# N\n\nStatus: SIGNED\n'),
+    status: 'Status: SIGNED',
+  });
 });

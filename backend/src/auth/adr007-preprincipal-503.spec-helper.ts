@@ -62,8 +62,8 @@ export type Fault = 'authority' | 'throttle' | 'pool' | null;
 export interface World {
   fault: Fault;
   keyed: boolean;
-  /** Result of a $queryRaw by the SQL text, or a rejection. */
-  query: (sql: string) => Promise<unknown>;
+  /** Result of a $queryRaw by the SQL text and its bound values, or a rejection. */
+  query: (sql: string, values: unknown[]) => Promise<unknown>;
   store: 'real' | 'stub';
   /** Throws inside the identity provider transport when set. */
   providerDown: boolean;
@@ -98,6 +98,7 @@ const crypto = new BffSessionCrypto('v1', [
   },
 ]);
 const policy = new BffHttpPolicy(ORIGIN, 3600, crypto);
+export { crypto as sessionCrypto, policy as sessionPolicy };
 
 /** Stage one and the dependency guards, in the order AppModule registers them. */
 let activeFault: Fault = null;
@@ -125,8 +126,9 @@ class DependencyGate implements CanActivate {
 
 function runtimeOf(world: World): BffWebSessionRuntime {
   const db = { $queryRaw: jest.fn() };
-  db.$queryRaw.mockImplementation(async (query: { sql?: string }) =>
-    world.query(String(query.sql ?? '')),
+  db.$queryRaw.mockImplementation(
+    async (query: { sql?: string; values?: unknown[] }) =>
+      world.query(String(query.sql ?? ''), query.values ?? []),
   );
   const now = Date.now();
   const material = {

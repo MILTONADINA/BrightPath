@@ -62,7 +62,7 @@ export async function replayResultRecord(
     source_ref: string;
     recorded_by: string;
     corrects_version?: number | null;
-    reason?: string;
+    reason?: string | null;
   },
   bound: ResultReplayBinding,
 ) {

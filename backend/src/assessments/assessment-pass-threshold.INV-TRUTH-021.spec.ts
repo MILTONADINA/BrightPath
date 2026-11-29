@@ -10,6 +10,9 @@ import { GradesReadsService } from '../grades/grades-reads.service';
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const A = '22222222-2222-4222-8222-222222222222';
 
+// No school pass mark configured: the second tier of the threshold is empty.
+const NO_SCHOOL_SYSTEM = { findMany: jest.fn().mockResolvedValue([]) };
+
 const NOT_CONFIGURED = {
   passed: null,
   failed: null,
@@ -45,7 +48,7 @@ describe('assessments-11: getReadableStatistics', () => {
       },
     ]);
     const result = await getReadableStatistics(
-      { $queryRaw } as never,
+      { $queryRaw, grading_systems: NO_SCHOOL_SYSTEM } as never,
       A,
       TENANT,
     );
@@ -79,7 +82,7 @@ describe('assessments-11: getReadableStatistics', () => {
       },
     ]);
     const result = await getReadableStatistics(
-      { $queryRaw } as never,
+      { $queryRaw, grading_systems: NO_SCHOOL_SYSTEM } as never,
       A,
       TENANT,
     );
@@ -104,7 +107,7 @@ describe('assessments-11: getReadableStatistics', () => {
       },
     ]);
     const result = await getReadableStatistics(
-      { $queryRaw } as never,
+      { $queryRaw, grading_systems: NO_SCHOOL_SYSTEM } as never,
       A,
       TENANT,
     );
@@ -115,6 +118,7 @@ describe('assessments-11: getReadableStatistics', () => {
 describe('assessments-11: aggregateAssessmentStatistics (assessment detail)', () => {
   function prisma(count: number, pass: number) {
     return {
+      grading_systems: NO_SCHOOL_SYSTEM,
       grades: {
         aggregate: jest.fn().mockResolvedValue({
           _count: count,
@@ -177,7 +181,10 @@ describe('assessments-11: GradesReadsService.getGradeStatistics', () => {
       .mockResolvedValue([]);
     return {
       findMany,
-      svc: new GradesReadsService({ grades: { findMany } } as never),
+      svc: new GradesReadsService({
+        grades: { findMany },
+        grading_systems: NO_SCHOOL_SYSTEM,
+      } as never),
     };
   }
   const row = (marks: number, passing: string | null) => ({

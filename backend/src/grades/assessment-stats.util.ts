@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
-import { resolvePassThreshold } from '../assessments/assessment-pass-threshold.helper';
+import { resolveAssessmentPassThreshold } from '../assessments/assessment-pass-threshold.helper';
 
 export interface AssessmentStats {
   count: number;
@@ -73,6 +73,7 @@ export async function aggregateAssessmentStatistics(
   loadAssessment: (id: string) => Promise<{
     max_marks: unknown;
     passing_marks?: Prisma.Decimal | number | string | null;
+    organization_id?: string | null;
   }>,
 ): Promise<AssessmentStats> {
   const where: Prisma.gradesWhereInput = {
@@ -94,9 +95,13 @@ export async function aggregateAssessmentStatistics(
   if (count === 0)
     return { count: 0, average: 0, highest: 0, lowest: 0, passRate: 0 };
   const assessment = await loadAssessment(assessmentId);
-  const threshold = resolvePassThreshold(assessment.passing_marks);
+  const threshold = await resolveAssessmentPassThreshold(
+    prisma,
+    tenantId,
+    assessment,
+  );
   if (!threshold.configured) {
-    // assessments-11: no passing_marks means no pass/fail statistic, never 50%.
+    // assessments-11: neither passing_marks nor a school pass mark means no pass/fail statistic, never 50%.
     return {
       ...assessmentStatsFromAggregate(agg, count, 0, 0),
       passRate: null,

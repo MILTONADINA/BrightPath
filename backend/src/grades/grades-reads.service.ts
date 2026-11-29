@@ -9,7 +9,7 @@ import {
   listStudentGradesPage,
   StudentGradesPageQuery,
 } from './grades-student-pagination.helper';
-import { resolvePassThreshold } from '../assessments/assessment-pass-threshold.helper';
+import { resolveAssessmentPassThreshold } from '../assessments/assessment-pass-threshold.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
 import {
   assertStudentGradeAccess,
@@ -162,7 +162,13 @@ export class GradesReadsService {
           id: true,
           marks_obtained: true,
           max_marks: true,
-          assessments: { select: { passing_marks: true } },
+          assessments: {
+            select: {
+              passing_marks: true,
+              max_marks: true,
+              organization_id: true,
+            },
+          },
         },
         ...page,
       }),
@@ -173,8 +179,10 @@ export class GradesReadsService {
     const total = marks.reduce((acc, m) => acc + m, 0);
     // assessments-11: the assessment's own passing_marks is the threshold; with
     // none configured no pass rate is reported (never an invented 50%).
-    const threshold = resolvePassThreshold(
-      grades[0].assessments?.passing_marks,
+    const threshold = await resolveAssessmentPassThreshold(
+      this.prisma,
+      tenantId,
+      grades[0].assessments ?? {},
     );
     const passed = threshold.configured
       ? grades.filter((g) => Number(g.marks_obtained) >= threshold.marks).length

@@ -1,4 +1,11 @@
 import { Prisma } from '@prisma/client';
+import {
+  keysetTable,
+  listHandlers,
+  proveListPaging,
+  vocabularyFindings,
+  type ListDriver,
+} from '../../common/testing/feature-list-proof.spec-helper';
 import { BRIGHTPATH_VALIDATION_PIPE_OPTIONS } from '../../common/validation/brightpath-validation.pipe';
 import {
   featureDtoFindings,
@@ -16,6 +23,22 @@ import {
   LEDGER_RECONCILIATION_GROUP_CAP,
   reconcileByCurrency,
 } from '../ledger/ledger-read-model.helper';
+import { listFeeItems } from '../fee-policy/finance-fee-item-rules.helper';
+import { FinanceFeeItemListQueryDto } from '../fee-policy/finance-fee-item.dto';
+import { listBatchItems } from '../obligations/finance-obligation-read.helper';
+import { FinanceObligationItemListQueryDto } from '../obligations/finance-obligation-batch.dto';
+import { listAdjustments } from '../ledger/ledger-adjustment.helper';
+import { listSettlementAllocations } from '../ledger/ledger-allocation.helper';
+import { FinanceLedgerAdjustmentListQueryDto } from '../ledger/dto/ledger-credit.dto';
+import { FinanceLedgerAllocationListQueryDto } from '../ledger/dto/ledger-allocation.dto';
+import { listReconcileIntents } from '../provider/provider-reconcile.helper';
+import { FinanceCollectionProviderReconcileListQueryDto } from '../provider/dto/provider-reconcile.dto';
+
+jest.mock('../ledger/ledger-headroom.helper', () => {
+  const actual = jest.requireActual('../ledger/ledger-headroom.helper');
+  return { ...actual, loadLedgerSettlement: jest.fn() };
+});
+import { loadLedgerSettlement } from '../ledger/ledger-headroom.helper';
 
 /**
  * Feature 19 FR-002 (BP-GLOBAL-AC-002), proven over the LIVE route metadata of
@@ -23,10 +46,12 @@ import {
  * is a bounded class-validator DTO or a piped UUID, the strict global pipe
  * refuses an unknown field of every reachable DTO before any handler runs and
  * never echoes it, and every typed list route is capped at 100 with declared
- * completeness. The waiver and dispute lists publish no typed page schema, so
- * their cap and completeness are proven on the real service path instead; the
- * reconciliation route is a per-currency totals aggregate, not a record list,
+ * completeness. The reconciliation route is a per-currency totals aggregate, not a record list,
  * and is proven to read a capped group set and to declare completeness.
+ * Every list handler is enumerated from the controller metadata and driven
+ * through its real service or query helper over 99, 100, 101 and 250 rows
+ * with oversize limits; every enumerated input is a closed IsIn/IsEnum
+ * vocabulary the real strict pipe enforces.
  */
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -43,8 +68,227 @@ function rows(count: number, extra: Record<string, unknown>) {
   }));
 }
 
-describe('NOT_PROVEN (see the test title): feature 19 BP-GLOBAL-AC-002 FR-002 finance-collection endpoint inputs', () => {
-  it('NOT_PROVEN (the census reads DTO and Swagger metadata only and drives no list service, so a list that misreports completeness passes; closed vocabularies are not checked; only the waiver and dispute lists are driven): feature 19 BP-GLOBAL-AC-002 FR-002: every finance-collection endpoint takes a bounded whitelisted DTO or piped id, unknown fields are refused before the handler without echo, and every list is capped at 100 with declared completeness', async () => {
+const asString = (c: string | number | undefined) =>
+  typeof c === 'string' ? c : undefined;
+const asNumber = (c: string | number | undefined) =>
+  typeof c === 'number' ? c : undefined;
+const ids = (total: number, extra: Record<string, unknown>) =>
+  rows(total, extra);
+
+/** Page shape every finance-collection list publishes (data/items + cursor + complete). */
+function view<T extends string | number>(
+  list: Array<Record<string, unknown>>,
+  page: { next_cursor: T | null; complete: boolean },
+  takes: number[],
+  key: string,
+) {
+  expect(page.complete).toBe(page.next_cursor === null);
+  return {
+    ids: list.map((r) => r[key] as string | number),
+    hasMore: !page.complete,
+    nextCursor: page.next_cursor,
+    takes,
+  };
+}
+
+const waivers: ListDriver = async (total, limit, cursor) => {
+  const table = keysetTable(ids(total, { invoice_id: SCHOOL }), 'id');
+  const page = await new FinanceWaiverService({
+    finance_waivers: { findMany: table.findMany },
+  } as never).list(
+    TENANT,
+    scope,
+    Object.assign(new FinanceWaiverListQueryDto(), {
+      limit,
+      cursor: asString(cursor),
+    }),
+  );
+  return view(page.data, page, table.takes, 'id');
+};
+
+const disputes: ListDriver = async (total, limit, cursor) => {
+  const table = keysetTable(
+    ids(total, { payment_id: SCHOOL, response_deadline: null }),
+    'id',
+  );
+  const page = await new FinanceDisputeService({
+    finance_payment_disputes: { findMany: table.findMany },
+  } as never).list(
+    TENANT,
+    scope,
+    Object.assign(new FinanceDisputeListQueryDto(), {
+      limit,
+      cursor: asString(cursor),
+    }),
+  );
+  return view(page.data, page, table.takes, 'id');
+};
+
+const feeItems: ListDriver = async (total, limit, cursor) => {
+  const table = keysetTable(
+    ids(total, {
+      item_key: 'tuition',
+      academic_year_id: 'ay1',
+      term_id: null,
+      cohort_grade_level_id: 'g1',
+      name: 'Tuition',
+      category: 'tuition',
+      due_rule: 'days_after_issue',
+      due_offset: 14,
+      supersedes_id: null,
+    }),
+    'id',
+  );
+  const page = await listFeeItems(
+    { finance_fee_items: { findMany: table.findMany } } as never,
+    TENANT,
+    scope,
+    Object.assign(new FinanceFeeItemListQueryDto(), {
+      limit,
+      cursor: asString(cursor),
+    }),
+  );
+  return view(page.data, page, table.takes, 'id');
+};
+
+const batchItems: ListDriver = async (total, limit, cursor) => {
+  const items = Array.from({ length: total }, (_, i) => ({
+    id: `item-${i + 1}`,
+    sequence: i + 1,
+    item_intent_id: 'i',
+    student_id: `st-${i + 1}`,
+    outcome: 'issued',
+    refusal_reason: null,
+    invoice_id: null,
+    amount: null,
+    currency: null,
+  }));
+  const table = keysetTable(items, 'sequence');
+  const page = await listBatchItems(
+    { finance_obligation_batch_items: { findMany: table.findMany } } as never,
+    TENANT,
+    { id: 'b1', organization_id: SCHOOL },
+    Object.assign(new FinanceObligationItemListQueryDto(), {
+      limit,
+      cursor: asNumber(cursor),
+    }),
+  );
+  return view(page.data, page, table.takes, 'sequence');
+};
+
+const adjustments =
+  (kind: 'credit' | 'reversal'): ListDriver =>
+  async (total, limit, cursor) => {
+    const table = keysetTable(
+      ids(total, {
+        kind,
+        origin: 'manual',
+        obligation_id: null,
+        settlement_id: null,
+        correction_of: null,
+      }),
+      'id',
+    );
+    const page = await listAdjustments(
+      { ledger_adjustments: { findMany: table.findMany } } as never,
+      TENANT,
+      scope,
+      kind,
+      Object.assign(new FinanceLedgerAdjustmentListQueryDto(), {
+        limit,
+        cursor: asString(cursor),
+      }),
+    );
+    return view(page.data, page, table.takes, 'id');
+  };
+
+const allocations: ListDriver = async (total, limit, cursor) => {
+  jest.mocked(loadLedgerSettlement).mockResolvedValue({
+    id: 'set-1',
+    organizationId: SCHOOL,
+    state: 'confirmed',
+    currency: 'KES',
+    amount: new Prisma.Decimal('10'),
+    netAllocated: new Prisma.Decimal('0'),
+    returned: new Prisma.Decimal('0'),
+    reserved: new Prisma.Decimal('0'),
+    unallocated: new Prisma.Decimal('10'),
+  } as never);
+  const table = keysetTable(
+    ids(total, {
+      settlement_id: 'set-1',
+      obligation_id: 'ob-1',
+      kind: 'allocate',
+      intent_id: 'i',
+      cause_adjustment_id: null,
+      created_at: new Date(0),
+    }),
+    'id',
+  );
+  const prisma = {
+    $transaction: (fn: (tx: unknown) => unknown) =>
+      fn({ ledger_allocations: { findMany: table.findMany } }),
+  };
+  const page = await listSettlementAllocations(
+    prisma as never,
+    TENANT,
+    scope,
+    'set-1',
+    Object.assign(new FinanceLedgerAllocationListQueryDto(), {
+      limit,
+      cursor: asString(cursor),
+    }),
+  );
+  return view(page.data, page, table.takes, 'id');
+};
+
+const reconcile: ListDriver = async (total, limit, cursor) => {
+  const table = keysetTable(
+    ids(total, {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      effect_id: 'fx',
+      catalogue_operation_id: 'op',
+      provider_account_ref: 'acct',
+      provider_reference: null,
+      state: 'indeterminate',
+      reserved_amount: new Prisma.Decimal('10.00'),
+      evidence_conflict: null,
+      created_at: new Date(0),
+    }),
+    'id',
+  );
+  const page = await listReconcileIntents(
+    {
+      provider_intents: { findMany: table.findMany },
+      provider_settlements: { findMany: jest.fn().mockResolvedValue([]) },
+      audit_logs: { groupBy: jest.fn().mockResolvedValue([]) },
+    } as never,
+    TENANT,
+    scope,
+    Object.assign(new FinanceCollectionProviderReconcileListQueryDto(), {
+      limit,
+      cursor: asString(cursor),
+    }),
+  );
+  return view(page.items, page, table.takes, 'id');
+};
+
+const DRIVEN: Record<string, ListDriver> = {
+  'FinanceWaiverController.list': waivers,
+  'FinanceDisputeController.list': disputes,
+  'FinanceFeeItemController.list': feeItems,
+  'FinanceObligationBatchController.items': batchItems,
+  'FinanceLedgerAllocationController.list': allocations,
+  'FinanceLedgerCreditController.list': adjustments('credit'),
+  'FinanceLedgerReversalController.list': adjustments('reversal'),
+  'ProviderReconcileController.list': reconcile,
+};
+/** The one unpaged collection: per-currency totals over a capped group read. */
+const AGGREGATES = ['FinanceLedgerReadModelController.reconciliation'];
+
+describe('feature 19 BP-GLOBAL-AC-002 FR-002 finance-collection endpoint inputs', () => {
+  it('feature 19 BP-GLOBAL-AC-002 FR-002: every finance-collection endpoint takes a bounded whitelisted DTO or piped id, unknown fields are refused before the handler without echo, enumerated inputs are closed IsIn/IsEnum vocabularies refused out of vocabulary by the real pipe, and every list is driven through its real service: capped at 100 with truthful completeness', async () => {
     expect(BRIGHTPATH_VALIDATION_PIPE_OPTIONS).toMatchObject({
       whitelist: true,
       forbidNonWhitelisted: true,
@@ -150,5 +394,41 @@ describe('NOT_PROVEN (see the test title): feature 19 BP-GLOBAL-AC-002 FR-002 fi
       take: LEDGER_RECONCILIATION_GROUP_CAP,
       where: { tenant_id: TENANT, organization_id: { in: [SCHOOL] } },
     });
+    const below = {
+      ...tx,
+      collection_settlements: {
+        groupBy: groups(LEDGER_RECONCILIATION_GROUP_CAP - 1),
+      },
+    };
+    expect(
+      (await reconcileByCurrency(below as never, { tenantId: TENANT, scope }))
+        .complete,
+    ).toBe(true);
+
+    // Every list handler of the three modules is driven; none is skipped.
+    expect(listHandlers(controllers)).toEqual(
+      [...Object.keys(DRIVEN), ...AGGREGATES].sort(),
+    );
+    for (const [name, drive] of Object.entries(DRIVEN))
+      await proveListPaging(name, drive);
+
+    // Every enumerated input is a closed vocabulary the real pipe enforces.
+    const vocabulary = await vocabularyFindings(routes);
+    expect(vocabulary.findings).toEqual([]);
+    expect(vocabulary.probed).toEqual([
+      'FinanceCollectionProviderReconcileListQueryDto.state',
+      'FinanceDisputeListQueryDto.status',
+      'FinanceDisputeResolveDto.outcome',
+      'FinanceDuePolicyRecordDto.allowed_consequences',
+      'FinanceFeeItemCreateDto.due_rule',
+      'FinanceFeeItemListQueryDto.status',
+      'FinanceFeeItemSupersedeDto.due_rule',
+      'FinanceFeeItemTermsDto.due_rule',
+      'FinanceLedgerAdjustmentDecisionDto.decision',
+      'FinanceLedgerAdjustmentListQueryDto.status',
+      'FinanceObligationItemListQueryDto.outcome',
+      'FinanceWaiverDecisionDto.decision',
+      'FinanceWaiverListQueryDto.status',
+    ]);
   });
 });

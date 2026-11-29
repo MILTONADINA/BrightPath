@@ -1,0 +1,296 @@
+# PROFILE-R2 answer sheet — 2026-11-29
+DRAFT — NOT SIGNED; recommendations only, not owner decisions.
+Questions: 24, preserving the receipt’s numbering.
+Recommended answers: 17; owner-only questions: 7 (1–4, 14, 15, 17).
+The CTO recommends interpretations; the owner alone signs and supplies reserved decisions.
+A later owner signature accepts only the recommended answers written here, at the bound digest.
+Owner-only answers require separate explicit entries; silence never accepts a school policy or commercial fact.
+Acceptance confirms design direction and evidence obligations, not that anything works or is ready.
+No activation, no key, no hosting; no purchases, device runs, school-policy values or privacy approval.
+The receipt stays DRAFT — NOT SIGNED until readiness work is complete and the owner signs.
+
+## Reading and acceptance boundary
+
+Sources are quoted below with repository-relative paths and source lines; ellipsis is not used to disguise a different rule. Short quoted spans are verbatim portions of the cited lines. Candidate proposals are identified as proposals, not existing authority. APPLIES means evidence is owed; DEFINED means text exists, never that a test passed. No register cell or blind classification is edited. The earlier pre-principal answer sheet (commit 34464808ab, docs/product/owner-decisions/ADR007_PREPRINCIPAL_ANSWER_SHEET_20261128.md) supplies the recommendation/reason model, not new signing authority.
+
+The 2026-11-28 standing delegation authorizes recommendations on interpretation, not an owner act. A future signature over the receipt accepts these 17 recommendations exactly as written, including their conditions and restrictive defaults, and nothing else. OWNER-ONLY questions remain unanswered until the owner records their values separately. A signature cannot bypass the receipt’s section 8, supply missing evidence or turn a conditional design direction into implemented acceptance.
+
+## 1. Should the level structure carry the degraded-network and durability evidence obligation? [row 16; BP-ACADEMIC-LEVEL-001; BP-GLOBAL-AC-005]
+
+OWNER-ONLY
+
+Candidates:
+- APPLIES: require online degraded-network and server durability evidence; cost: a separate owner disposition and reviewed proof — docs/product/PRODUCT_SPEC.md:800: “Server-acknowledged work is durable”
+- Keep PENDING: cost: this cell and dependent admission stay blocked — features/feature-24-locale-policy.md:350: “Stays open, owner-only.”
+- N/A only after a new criterion-specific reasoned receipt; cost: approver and exclusion evidence, not available in this packet — docs/product/PRODUCT_SPEC.md:758-759: “contains the criterion-specific reason, accountable approver and evidence”
+
+Default: restrictive default until answered; keep PENDING. The feature specification reserves this disposition for the owner.
+
+What accepting it changes: No build; only the owner’s separate disposition can unblock row 16 AC-005; school policy remains separate.
+
+## 2. Should the level structure carry the school-date evidence obligation? [row 16; BP-ACADEMIC-LEVEL-001; BP-GLOBAL-AC-006]
+
+OWNER-ONLY
+
+Candidates:
+- APPLIES: require school-calendar and effective-date evidence; cost: a separate owner disposition and reviewed proof — docs/product/PRODUCT_SPEC.md:801: “Dates use the authoritative school timezone and calendar semantics”
+- Keep PENDING: cost: this cell and dependent admission stay blocked — features/feature-24-locale-policy.md:350: “Stays open, owner-only.”
+- N/A only after a new criterion-specific reasoned receipt; cost: approver and exclusion evidence, not available in this packet — docs/product/PRODUCT_SPEC.md:758-759: “contains the criterion-specific reason, accountable approver and evidence”
+
+Default: restrictive default until answered; keep PENDING. The feature specification reserves this disposition for the owner.
+
+What accepting it changes: No build; only the owner’s separate disposition can unblock row 16 AC-006; school policy remains separate.
+
+## 3. Should the subject structure carry the degraded-network and durability evidence obligation? [row 17; BP-ACADEMIC-SUBJECT-001; BP-GLOBAL-AC-005]
+
+OWNER-ONLY
+
+Candidates:
+- APPLIES: require online degraded-network and server durability evidence; cost: a separate owner disposition and reviewed proof — docs/product/PRODUCT_SPEC.md:800: “Server-acknowledged work is durable”
+- Keep PENDING: cost: this cell and dependent admission stay blocked — features/feature-24-locale-policy.md:350: “Stays open, owner-only.”
+- N/A only after a new criterion-specific reasoned receipt; cost: approver and exclusion evidence, not available in this packet — docs/product/PRODUCT_SPEC.md:758-759: “contains the criterion-specific reason, accountable approver and evidence”
+
+Default: restrictive default until answered; keep PENDING. The feature specification reserves this disposition for the owner.
+
+What accepting it changes: No build; only the owner’s separate disposition can unblock row 17 AC-005; school policy remains separate.
+
+## 4. Should the subject structure carry the school-date evidence obligation? [row 17; BP-ACADEMIC-SUBJECT-001; BP-GLOBAL-AC-006]
+
+OWNER-ONLY
+
+Candidates:
+- APPLIES: require school-calendar and effective-date evidence; cost: a separate owner disposition and reviewed proof — docs/product/PRODUCT_SPEC.md:801: “Dates use the authoritative school timezone and calendar semantics”
+- Keep PENDING: cost: this cell and dependent admission stay blocked — features/feature-24-locale-policy.md:350: “Stays open, owner-only.”
+- N/A only after a new criterion-specific reasoned receipt; cost: approver and exclusion evidence, not available in this packet — docs/product/PRODUCT_SPEC.md:758-759: “contains the criterion-specific reason, accountable approver and evidence”
+
+Default: restrictive default until answered; keep PENDING. The feature specification reserves this disposition for the owner.
+
+What accepting it changes: No build; only the owner’s separate disposition can unblock row 17 AC-006; school policy remains separate.
+
+## 5. Should the sign-in response control keep the school-date and money evidence obligation? [BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001; BP-GLOBAL-AC-006; D1]
+
+Candidates:
+- APPLIES, with inapplicable date and money subcases explicitly evidenced — docs/audit/RECLASS_COMPARISON_20261129.md:78-79: “AC-006 APPLIES with vacuous date/money subcases, or N/A with a”
+- N/A only through a criterion-specific receipt with approver, reason and evidence — docs/product/PRODUCT_SPEC.md:758-759: “contains the criterion-specific reason, accountable approver and evidence”
+
+Recommended answer: APPLIES as the proposed obligation; no exclusion. The sources do not decide; this is the restrictive choice.
+The absence of dates and money is evidence to record, not permission to omit the cell.
+
+What accepting it changes: Engineering/review: prepare the control’s explicit AC-006 profile entry and absence evidence for a competent receipt; canonical PENDING is not changed here.
+
+## 6. Should the sign-in response control require accessible success and refusal evidence? [BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001; BP-GLOBAL-AC-008; D2]
+
+Candidates:
+- APPLIES: prove accessible consumption of success and refusal — docs/audit/RECLASS_A3_20261129.md:91: “response outcomes consumed by portal authentication must expose accessible success/refusal states.”
+- N/A only with a reasoned receipt binding the dependent screens — docs/audit/RECLASS_COMPARISON_20261129.md:107: “or issue a reasoned N/A receipt naming the dependent screen bindings?”
+
+Recommended answer: APPLIES, with changed-flow screen evidence explicitly bound to this control.
+The sources do not decide; this is the restrictive choice. No screen obligation disappears.
+
+What accepting it changes: Engineering/review: bind accessible response-consumption tests to the control’s AC-008 entry and dependent screens; no privacy-addendum cell is settled.
+
+## 7. Should the sign-in response control require evidence using the enabled local formats? [BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001; BP-GLOBAL-AC-009; D3]
+
+Candidates:
+- APPLIES: prove response invariance and consumption with the enabled fixtures — docs/audit/RECLASS_A3_20261129.md:92: “Exercise login/refusal consumption with those fixtures; the control never authorizes prohibited response content or new fields.”
+- N/A only with a reasoned receipt binding dependent locale evidence — docs/audit/RECLASS_COMPARISON_20261129.md:129-130: “APPLIES with enabled-fixture response”
+
+Recommended answer: APPLIES; English-only does not remove the local-format obligation.
+The sources do not decide; this is the restrictive choice. The response gains no new fields.
+
+What accepting it changes: Engineering/review: bind enabled-fixture response and consumption tests to AC-009; no privacy-addendum cell is settled.
+
+## 8. Must the response control also prove that account and scope attacks are refused? [BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001; BP-GLOBAL-AC-003]
+
+Candidates:
+- Require independent attack proofs as well as absence of forbidden response content — docs/product/PRODUCT_SPEC.md:798: “Cross-tenant, cross-school, cross-role, cross-relationship, stale-authority, and direct-object-reference attacks are denied independently by NestJS and by applicable RLS/provider boundaries.”
+- Absence-only for this control, with the remaining proofs allocated explicitly elsewhere; this is a proposal, not an existing exception — docs/audit/RECLASS_B3_20261129.md:85: “The sources do not say whether G-3 here means only the absence of tenant, school and role content in the three answers, or also attack tests.”
+
+Recommended answer: Require the independent attack proofs in addition to content-absence checks.
+The global security criterion requires independent denials; do not reduce it to filtering returned fields.
+
+What accepting it changes: Engineering/review: add source-bound cross-account/scope attack proofs to the control’s AC-003 entry, including independently applicable provider boundaries.
+
+## 9. Where must replay and concurrency evidence for the response control be recorded? [BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001; BP-GLOBAL-AC-004]
+
+Candidates:
+- Give the control its own explicit evidence entry; reuse dependent proofs only with exact bindings — docs/product/PRODUCT_SPEC.md:808: “a bare `N/A`, blanket inheritance statement, parent-family row or omitted cell is not traceability.”
+- Carry the tests on dependent routes with explicit control bindings; do not accept blanket inheritance or an unreviewed no-effect declaration — docs/audit/RECLASS_B3_20261129.md:86: “The sources do not say whether rows 5, 7 and 8 carry that.”
+
+Recommended answer: Require an explicit control entry for replay and concurrency, with source-bound reuse permitted only after review.
+The sources do not decide; this is the restrictive choice. Engineering must establish actual effect counts, not assume NONE.
+
+What accepting it changes: Engineering/review: bind replay/concurrency proofs and reviewed effect cardinality to AC-004 and the admission-contract tuples.
+
+## 10. Should the profile name the response control explicitly as a prerequisite? [BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001]
+
+Candidates:
+- Name it explicitly in the profile and retain its own evidence receipt — docs/audit/RECLASS_B3_20261129.md:95: “should the profile name this control among the referenced control prerequisites”
+- Keep the umbrella list but supply an exact per-control and per-profile receipt — docs/product/PRODUCT_SPEC.md:808: “Every activatable requirement has exactly one explicit applicability entry for every global criterion and proposed profile.”
+
+Recommended answer: Name the control explicitly and keep its exact per-profile receipt.
+The sources do not decide; this is the restrictive choice: omission or parent acceptance cannot substitute for the child’s proof.
+
+What accepting it changes: Engineering/review: add the exact control ID to the profile’s referenced prerequisites, then rebind changed inputs and independently review the delta; not done by this sheet.
+
+## 11. Should the batch enrolment receipt wait until its rejected parent has been repaired? [row 55; BP-ENROLMENT-BATCH-001; BP-ENROLMENT-CREATE-001]
+
+Candidates:
+- Record applicability first, explicitly withholding satisfaction and enablement — docs/product/PRODUCT_SPEC.md:753-755: “An independently reviewed future requirement may receive an”
+- Wait for the parent repair before recording the receipt — docs/audit/RECLASS_B3_20261129.md:52: “The four sources do not say whether a row 55 receipt can settle G-13 while the parent is held; that is a receipt-order question, not a classification.”
+
+Recommended answer: Wait for the parent repair and independent reclassification before the row’s receipt.
+The sources do not decide; this is the restrictive choice. Draft classification work may continue, but creates no satisfaction or enablement.
+
+What accepting it changes: No new build from receipt order; row 55 remains blocked while engineering resolves the parent prerequisite, status policy and admissions conflict.
+
+## 12. How should a single learner entry handle a repeated school learner number? [row 50; BP-LEARNER-ONBOARD-001]
+
+Candidates:
+- Use the school learner number within the school and reject or conflict on a duplicate without merging — docs/audit/RECLASS_A3_20261129.md:70-73: “For the single-entry duplicate rule, the sources do not decide.”
+- Reuse or reconcile under a newly approved single-entry rule; only the batch currently has this precedent — features/feature-96-workflow-identity-enrolment.md:116: “duplicate against an existing learner reconciles to that learner when status permits, otherwise `conflicted`.”
+- Choose a different stable school-scoped key through a governed amendment — docs/audit/RECLASS_A3_20261129.md:72-73: “which stable key”
+
+Recommended answer: Use the school-scoped learner number; return a typed conflict on a duplicate, with no merge, update or extra learner.
+The sources do not decide; this is the restrictive choice. Batch reuse is not authorization for single-entry reconciliation.
+
+What accepting it changes: Engineering/review: specify and test the single-entry school-scoped duplicate conflict rule, including concurrent creates and retries, alongside the learner-only split.
+
+## 13. Should the data-class description separate learner details from later membership details? [row 50; BP-LEARNER-ONBOARD-001; profile data-class row]
+
+Candidates:
+- Read the current line as learner plus a later membership, never as onboarding input — docs/audit/RECLASS_B3_20261129.md:67: “is PROF:255 the data class of the learner plus its later membership?”
+- Amend the line to list learner fields separately from membership fields — docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:255: “Name, school learner number, enrolment period and cohort, enrolment status”
+
+Recommended answer: Amend the data-class line to separate the learner from the later membership; onboarding accepts learner fields only.
+The sources do not decide; this is the restrictive choice. It prevents the combined wording being treated as payload permission.
+
+What accepting it changes: Engineering/review: split the profile’s learner/membership data-class wording without expanding collected data, then rebind and independently review; retain S:1036’s field limits.
+
+## 14. Can a same-school learner with no membership qualify for enrolment under a school-approved policy? [row 55; BP-ENROLMENT-CREATE-001; BP-BLUEPRINT-0470-R04-AC-001]
+
+OWNER-ONLY
+
+Candidates:
+- Confirm this prerequisite only with an explicit permitted-status policy; cost: school approval, conflict resolution and independent review — docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:713: “an accepted offer, or an existing learner record of this school whose status permits a membership in the period”
+- Require a narrower governed prerequisite and keep the existing-roster path blocked; cost: policy/amendment work and delayed enrolment — docs/product/PRODUCT_SPEC.md:1035: “from an authorized prerequisite”
+
+Default: restrictive default until answered; no existing-roster enrolment. The school-authorized prerequisite cannot be inferred from record creation.
+
+What accepting it changes: Owner/school authority must supply the prerequisite; engineering resolves the admissions acceptance conflict without deleting human decision/offer/capacity transitions and obtains independent parent review.
+
+## 15. Which learner statuses and target-period states may the school allow for enrolment? [K14-F17; BP-ENROLMENT-CREATE-001]
+
+OWNER-ONLY
+
+Candidates:
+- Supply an enumerated, school-approved, versioned allowlist, including withdrawal and re-enrolment; cost: school policy and boundary tests — docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:713: “whose status permits a membership in the period”
+- Allow no existing-roster path until the policy exists; cost: enrolment remains unavailable — docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md:256: “Engineering: enumerate the status set in the BP-ENROLMENT-CREATE-001 prerequisite and resolve AC 0470-R04.”
+
+Default: restrictive default until answered; no allowed statuses are invented. The actual school’s policy requires its authority.
+
+What accepting it changes: Owner/school authority supplies the exact status-by-period allowlist; engineering versions and tests it, then re-reviews the rejected parent; LB-07 is not answered by this signature.
+
+## 16. Which outcomes may a reasoned correction to a batch item record? [F96 FR-005; BP-BLUEPRINT-0472-001]
+
+Candidates:
+- Reuse only the five ordinary item outcomes in append-only superseding entries — features/feature-96-workflow-identity-enrolment.md:154: “committed|rejected|conflicted|indeterminate|skipped_duplicate”
+- Define a separate closed supersession outcome set through a governed amendment — features/feature-96-workflow-identity-enrolment.md:57: “Correction, exception and appeal on a batch item MUST append a reasoned superseding outcome”
+
+Recommended answer: Reuse only committed, rejected, conflicted, indeterminate and skipped_duplicate for reasoned superseding entries; add no new outcomes.
+The sources do not decide; this is the restrictive choice. Keep originals visible; mistaken enrolment is withdraw then re-enrol, never rewritten history.
+
+What accepting it changes: Engineering/review: specify the five-state supersession contract and test reasoned append-only corrections with visible originals and unchanged academic/financial history.
+
+## 17. Do the existing agreement and entitlement dates still fit the first school’s calendar and exit arrangements? [LB-06-F05; OWNER-COMMERCIAL-001]
+
+OWNER-ONLY
+
+Candidates:
+- Carry forward agreement end 2027-04-30 and entitlement expiry 2027-06-30, shifting both if go-live is later than 2027-02-05; cost: owner/operator verifies the calendar and onboarding packet — docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:331: “Agreement end 2027-04-30.”
+- Use the documented calendar, counsel or observation reversal and recompute; cost: governed commercial review and updated dates/packet — docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:335: “The named school's calendar or counsel's exit period moves S3 or the exit period”
+
+Default: restrictive default until answered; do not claim confirmed dates or load entitlement inputs. This is a commercial and real-world confirmation, not a technical interpretation.
+
+What accepting it changes: Owner/operator confirms dates or obtains the documented revision in the school onboarding packet; keep restrict/lift as the exit lever, never expiry-driven 402 lockout; no key is created or disclosed.
+
+## 18. Should the three-row separation between learner creation and enrolment be accepted as a design? [rows 50/51/55; BP-LEARNER-ONBOARD-001; BP-LEARNER-ONBOARD-BATCH-001; BP-ENROLMENT-BATCH-001]
+
+Candidates:
+- ACCEPT the draft design without new changes — docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md:13: “Learner-only onboarding rows, plus a separate enrolment batch row.”
+- ACCEPT WITH CHANGES, naming the missing policy, wording and implementation work — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:358-362: “split and verify the row-50 learner-only”
+- REJECT and return the amendment for a governed replacement — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:424: “ACCEPT, ACCEPT WITH CHANGES with exact changes, or REJECT”
+
+Recommended answer: ACCEPT WITH CHANGES: use the duplicate-conflict rule, separate data classes, explicit control prerequisite and five-state supersession proposed here.
+Retain the owner-only school prerequisite/status decisions and all independent implementation/evidence gates. The existing split is source-supported, not implemented acceptance.
+
+What accepting it changes: Engineering/review: deliver the learner-only single/batch split, prohibited-effect absence tests and independently deniable membership batch; repair/review the parent before acceptance satisfaction.
+
+## 19. Should the agreed classifications be retained with no exclusions for the unresolved control cells? [A3/B3 comparison; D1/D2/D3]
+
+Candidates:
+- Retain the sixteen agreements and restrictive proposed obligations for the three disputed cells — docs/audit/RECLASS_COMPARISON_20261129.md:47-49: “16 AGREE; 3 DISAGREE”
+- Return the comparison for a scoped governed revision — docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md:19: “Require a per-ID classification by an independent second classifier before any exclusion receipt.”
+
+Recommended answer: Retain the sixteen agreements; recommend APPLIES for each disputed control cell as in answers 5–7, without rewriting either blind review.
+The sources do not decide the three exclusions; this is the restrictive choice. These are recommendations for competent receipts, not canonical settlement.
+
+What accepting it changes: Engineering/review: record the six agreed row classifications and thirteen control entries with exact per-ID/profile traceability and competent receipts; no canonical value is changed here.
+
+## 20. Should the twenty historical file fingerprints be ratified as the bytes the earlier commit bound? [16d540a9ea; R1 acknowledgement; PROFILE-R2 section 2]
+
+Candidates:
+- Yes: ratify only the historical twenty entries, including the deliberately repeated record — docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:68-69: “The digests were independently recomputed and match.”
+- No: return for an amended packet, not silently substituted bytes — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:426: “A no answer requires an amended packet, not silent substitution.”
+
+Recommended answer: Yes, ratify the twenty historical digest entries only, after the owner’s exact-byte signing checks.
+The delegated record supports the byte identity; this does not ratify the separate account-status residual risk or any implementation.
+
+What accepting it changes: Nothing to build; owner ratification closes only the section 2 historical-binding question, not engineering, admission or activation.
+
+## 21. Should the decision not to ratify the account-status residual risk be confirmed? [LB-06-ACCOUNT-STATUS]
+
+Candidates:
+- Yes: confirm NOT RATIFIED and retain PENDING — docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:68: “The LB-06-ACCOUNT-STATUS residual-risk acceptance is NOT ratified.”
+- No: request new governed review, without automatically accepting the risk — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:427: “A no answer is a request for new governed review, not automatic acceptance of the residual risk.”
+
+Recommended answer: Yes: confirm NOT RATIFIED. The erratum records a grant-independent authority path and requires proof before this risk can be accepted.
+No residual-risk acceptance is recommended or implied.
+
+What accepting it changes: Nothing new to build from confirmation; existing LB-21 proof of grant-based authority remains required and the cell stays PENDING.
+
+## 22. Should each of the three earlier delegated design decisions be confirmed separately? [Q1; Q2; Q3; rows 9/50/51]
+
+Candidates:
+- Q1 yes: a scoped administrator performs reasoned, audited staff exit; no: request actor review — docs/audit/RECLASS_COMPARISON_20261128.md:260-263: “the actor who may end another principal's sessions”
+- Q2 yes: require the row’s own acceptance text; no: request acceptance-contract review — docs/audit/RECLASS_COMPARISON_20261128.md:290-293: “another feature's acceptance scenarios do not stand in for a row's own acceptance:”
+- Q3 yes: missing clauses block applicability; no: request classification review — docs/audit/RECLASS_COMPARISON_20261128.md:304-306: “until their PRODUCT_SPEC clauses exist (the more restrictive”
+
+Recommended answer: Q1 yes; Q2 yes; Q3 yes, each separately. They preserve scoped authority, exact own-acceptance text and the missing-clause block.
+Existing clauses remove only absence conditions. Q1 is not proof that a school exit ends sessions needed by a surviving sibling-school grant.
+
+What accepting it changes: Engineering/review: retain the row-9 reason/audit/sibling-school verification and exact row-50/51 acceptance proofs; no unconditional session termination or acceptance satisfaction is recorded.
+
+## 23. Should the recorded timing fact and standing requirement to narrow rather than weaken gates both be reaffirmed? [TRUST-R2; PROFILE-R1 section 4; PROFILE-R2 section 4]
+
+Candidates:
+- Yes to the timing fact; no means request a source correction, not a different historical date — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:226-228: “TRUST-R2 landed on 2026-11-24”
+- Yes to the standing condition; no requires signature-bound narrowing, not weaker gates — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:229-232: “only a signature-bound narrowing may move.”
+
+Recommended answer: Yes to each separately: preserve the timing fact and the standing admission/narrowing condition.
+The receipt records the late landing and explicitly denies a claim that admission occurred by the deadline.
+
+What accepting it changes: Nothing to build; any changed scope/date authority still requires a separate signature-bound narrowing, never a lowered gate.
+
+## 24. After the remaining checks, should the rebound design packet be confirmed, changed or rejected? [PROFILE-R2; FIRST_SCHOOL_PORTAL_V1; sections 5/6/8/9]
+
+Candidates:
+- CONFIRM only when all named readiness work and exact-byte checks are complete — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:430: “After the named engineering/review work and exact-byte checks”
+- CONFIRM WITH CHANGES, listing the exact remaining governed changes and withholding readiness until reviewed — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:455: “CONFIRM / CONFIRM WITH CHANGES / REJECT”
+- REJECT and retain every existing block — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:28-29: “This draft approves nothing, enables nothing and confers no authority.”
+
+Recommended answer: CONFIRM WITH CHANGES as a design direction only, using the changes and outstanding owner-only answers above; do not sign this unready packet.
+The sources require the section 8 engineering/review work and exact-byte checks before final confirmation. The owner alone performs the signature.
+
+What accepting it changes: No signature readiness is created; engineering completes section 8, rebinds changed inputs and obtains independent review before the owner’s own signed commit.
+

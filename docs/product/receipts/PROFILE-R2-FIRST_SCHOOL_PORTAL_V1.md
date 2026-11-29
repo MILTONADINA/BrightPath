@@ -239,7 +239,7 @@ this section: the rebind commit of the PROFILE-R2 amendment set, a descendant of
 `git show <set>:<path> | shasum -a 256`; for an `origin/dev` row it is
 `git show origin/dev:<path> | shasum -a 256`. The owner re-runs them at signing,
 and any difference means this draft is stale. After the set merges to dev,
-every `<set>` row reads `origin/dev`.
+every `<set>` row reads `origin/dev`. The answer sheet is additionally bound in section 10.
 
 | Role | Ref:path | SHA-256 |
 | --- | --- | --- |
@@ -291,7 +291,7 @@ FIRST_SCHOOL_PORTAL_V1 at the digests in section 5; the rows 50/51/55
 amendment; the ratification in section 2; the confirmation of the delegated
 LB-06-ACCOUNT-STATUS and Q1 to Q3 decisions; and the classification resolutions
 in `RECLASS_COMPARISON_20261128.md` as the O-9 per-ID result for rows 46, 9, 50,
-51 and 55.
+51 and 55. The recommended answers and signature limits in section 10 also apply.
 
 It does not grant or do any of the following:
 
@@ -389,7 +389,7 @@ this packet does not hand-edit canonical lifecycle state.
 
 ## For the owner, at signing
 
-These are questions, not pre-filled decisions. References: P =
+Questions follow; recommendations and signature limits are in section 10. References: P =
 `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md`; S =
 `docs/product/PRODUCT_SPEC.md`; R = `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`;
 A/B = `docs/audit/RECLASS_A3_20261129.md` / `RECLASS_B3_20261129.md`;
@@ -429,11 +429,11 @@ not existing authority. Deferral keeps the affected cell/evidence blocked.
 23. Re-affirm the TRUST-R2 timing fact and standing admission/narrowing condition, yes or no for each (section 4; R1 receipt section 4)? Changing scope/date authority requires signature-bound narrowing, never a weaker gate.
 24. After the named engineering/review work and exact-byte checks, CONFIRM, CONFIRM WITH CHANGES, or REJECT the rebound design packet (sections 5/6 and owner block)? Confirming grants no activation, key, host, school policy, privacy addendum or production claim. The owner alone supplies name, date and signed commit; an agent never signs.
 
-The owner may answer in a durable numbered decision record referenced by the
-blank owner block below. An unanswered applicable question stays open. Existing
-K14 O-1..O-16 decisions are not reopened merely because historical checklist
-wording persists; privacy/counsel, hosting, school-policy and key-custody owner
-acts keep their separate gates and are not granted by PROFILE-R2 (section 6).
+A later signature accepts only the answer sheet's recommended answers as written
+at the section 10 digest, including their conditions, and nothing else. OWNER-ONLY
+questions require explicit separate answers in the owner block's durable record.
+Unanswered owner-only questions stay open; K14 O-1..O-16 are not reopened. Privacy,
+hosting, school-policy and key-custody acts retain their separate section 6 gates.
 
 ## 9. Owner block (blank; completed only by the owner)
 
@@ -456,3 +456,28 @@ acts keep their separate gates and are not granted by PROFILE-R2 (section 6).
 | Owner name | |
 | Date | |
 | Signature | the owner's own signed commit changing the Status line; no agent makes it |
+
+## 10. Recommended answers bound for the owner's review
+
+The numbered answer sheet is
+`docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md`.
+It preserves all 24 questions: 17 recommendations and 7 OWNER-ONLY questions
+(1–4, 14, 15, 17). It is DRAFT — NOT SIGNED, as is this receipt.
+
+| Bound document | SHA-256 of working-tree bytes, recomputed 2026-11-29 |
+| --- | --- |
+| `docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md` | `d4b5750d52fb3fcc099944e5213583420d2811404d76373247e306d443bd3394` |
+
+Recompute with `shasum -a 256 docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md`.
+At signing, this exact digest must match the reviewed committed answer sheet;
+any change requires a refreshed digest and review, not acceptance of stale bytes.
+Section 5's existing bound inputs have not changed in this answer-sheet update.
+
+The owner's later signature accepts the recommended answers exactly as written
+in that sheet, with their conditions and restrictive defaults, and nothing else.
+It does not silently answer OWNER-ONLY questions, authorize any unlisted choice,
+settle canonical cells, supply missing evidence, or establish implementation
+acceptance or readiness. The owner records the seven reserved answers separately
+in the durable numbered record referenced by the owner block. All section 8 work
+and exact-byte checks remain prerequisites before this draft is offered to sign.
+No signature, activation, key, hosting choice, purchase or device run occurs here.

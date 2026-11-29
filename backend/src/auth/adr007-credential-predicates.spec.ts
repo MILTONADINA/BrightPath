@@ -77,12 +77,14 @@ describe('one predicate for cookie plus Authorization (review F5)', () => {
       else expect(() => assertUnambiguousCredentials(headers)).not.toThrow();
     });
 
-    it('Authorization alone or an empty Authorization alone is not ambiguous', () => {
-      for (const authorization of ['Basic dTpw', '', 'Bearer x'])
+    it.each([['Basic dTpw'], [''], ['Bearer x']])(
+      'Authorization alone (%j) is not ambiguous',
+      (authorization) => {
         expect(() =>
           assertUnambiguousCredentials({ authorization }),
         ).not.toThrow();
-    });
+      },
+    );
   });
 
   describe.each(ROUTES)('%s over HTTP', (route: Route) => {
@@ -104,13 +106,10 @@ describe('one predicate for cookie plus Authorization (review F5)', () => {
 
     it.each(SHAPES)('%s', async (_name, cookie, authorization, ambiguous) => {
       const res = await post(cookie, authorization);
-      if (ambiguous) {
-        expect(res.status).toBe(403);
-        expect(res.body.error.message).toBe('Ambiguous credentials');
-      } else {
-        expect(res.status).toBe(503);
-        expect(res.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
-      }
+      expect(res.status).toBe(ambiguous ? 403 : 503);
+      expect(ambiguous ? res.body.error.message : res.body.error.code).toBe(
+        ambiguous ? 'Ambiguous credentials' : 'RELEASE_AUTHORITY_UNAVAILABLE',
+      );
     });
 
     it.each([

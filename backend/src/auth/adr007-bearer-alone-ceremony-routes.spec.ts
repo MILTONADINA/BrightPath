@@ -90,7 +90,7 @@ describe('a Bearer token and no portal cookie on the five ceremony routes (revie
       const answers = await Promise.all(
         ROUTES.map(async ([, p]) => seen(await post(p, { ...BEARER }))),
       );
-      for (const answer of answers) expect(answer).toEqual(answers[0]);
+      expect(answers).toEqual(answers.map(() => answers[0]));
     });
 
     it('cookie plus Bearer stays the ambiguous 403', async () => {

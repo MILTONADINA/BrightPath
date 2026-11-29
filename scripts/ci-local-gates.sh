@@ -2180,7 +2180,7 @@ node_test_floor 'migration-order gate rules and fail-closed fixtures' \
   scripts/check-migration-order.test.mjs 20
 [ $? -ne 0 ] && fail=1
 mo_base=$(bash scripts/check-migration-order-ci.sh) || fail=1
-node scripts/check-migration-order.mjs ${mo_base:+--base "$mo_base"}
+node scripts/check-migration-order.mjs --selftest && node scripts/check-migration-order.mjs ${mo_base:+--base "$mo_base"}
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[67] Every path a product declaration names resolves at HEAD (INV-VERIFY-083)."

@@ -51,7 +51,7 @@ abstract class PrincipalPermissionCheckView
   /// Denied only: the reason code (never a rank)
   @BuiltValueField(wireName: r'reason')
   PrincipalPermissionCheckViewReasonEnum? get reason;
-  // enum reasonEnum {  NO_IDENTITY,  METADATA_MISSING,  METADATA_INCOMPLETE,  PATH_NOT_DECLARED,  SCOPE_MISSING,  NO_GRANT,  PURPOSE_REQUIRED,  PURPOSE_FORBIDDEN,  MFA_REQUIRED,  RELATIONSHIP_REQUIRED,  DUTY_CONFLICT,  };
+  // enum reasonEnum {  NO_IDENTITY,  METADATA_MISSING,  METADATA_INCOMPLETE,  PATH_NOT_DECLARED,  SCOPE_MISSING,  NO_GRANT,  GRANT_READ_INCOMPLETE,  PURPOSE_REQUIRED,  PURPOSE_FORBIDDEN,  MFA_REQUIRED,  RELATIONSHIP_REQUIRED,  DUTY_CONFLICT,  };
 
   PrincipalPermissionCheckView._();
 
@@ -267,6 +267,11 @@ class PrincipalPermissionCheckViewReasonEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'NO_GRANT')
   static const PrincipalPermissionCheckViewReasonEnum NO_GRANT =
       _$principalPermissionCheckViewReasonEnum_NO_GRANT;
+
+  /// Denied only: the reason code (never a rank)
+  @BuiltValueEnumConst(wireName: r'GRANT_READ_INCOMPLETE')
+  static const PrincipalPermissionCheckViewReasonEnum GRANT_READ_INCOMPLETE =
+      _$principalPermissionCheckViewReasonEnum_GRANT_READ_INCOMPLETE;
 
   /// Denied only: the reason code (never a rank)
   @BuiltValueEnumConst(wireName: r'PURPOSE_REQUIRED')

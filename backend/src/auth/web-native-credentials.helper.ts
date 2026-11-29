@@ -25,9 +25,9 @@ import {
 import { revokeAllBffSessionsInTransaction } from './web-credentials/bff-revocation.helper';
 import {
   ownerFact,
-  recordNativeCustodyEvent,
   recordNativeCustodyRefusal,
 } from './native-custody-audit.helper';
+import { recordNativeSessionEnds } from './native-custody-session-end.helper';
 import {
   SESSION_FACTS_PAGE_LIMIT,
   securityActorListDecision,
@@ -438,13 +438,18 @@ export class WebNativeSessionService {
           },
           data: { is_active: false, ended_at: now, updated_at: now },
         });
-        // ADR-012 F18: one custody row, in this transaction, only when this
-        // request ended the device session (a lost race is a replay: no row).
+        // ADR-012 F18 / INV-SEC-088: one custody row, in this transaction,
+        // only when this request ended the device session (a lost race is a
+        // replay: no row) AND the row is native-bound; a portal-only device
+        // row is not native custody and gets none.
         if (ended.count === 1)
-          await recordNativeCustodyEvent(
-            tx,
-            ownerFact('ACCEPTED', tenantId, caller.userId, target.id),
-          );
+          await recordNativeSessionEnds(tx, {
+            userId: caller.userId,
+            tenantId,
+            sessionIds: [target.id],
+            endedAt: now,
+            actor: 'SESSION_OWNER',
+          });
       }
       await audit(tx, caller, tenantId, 'SESSION_REVOKED', {
         surface: target.surface,

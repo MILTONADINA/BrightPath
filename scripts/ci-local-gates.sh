@@ -354,6 +354,10 @@ echo "     ADR-007 LB-06-F15: the built backend emits the release artifact modul
 echo "     observation measures, and a route/OpenAPI set that differs from the allowlist fails."
 node_test_floor 'release artifact build emission' scripts/release-artifact-build.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     PREFLIGHT G0.1/G0.4: the candidate input inventory hashes HEAD, the index, every instruction file"
+echo "     and the receipts, and keeps existing worktree changes apart from the change since base."
+node_test_floor 'candidate input inventory' scripts/candidate-input-inventory.test.mjs 13
+[ $? -ne 0 ] && fail=1
 echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
 echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
@@ -365,6 +369,12 @@ echo "     INV-VERIFY-090 (feature 39 FR-008/FR-012): every typed release-catalo
 echo "     exactly one catalogued backend route, once, with one meaning; every boot route kind"
 echo "     is classed. The selftest proves each detector fires before the real tree is read."
 node scripts/check-release-catalogue.mjs --selftest && node scripts/check-release-catalogue.mjs
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-090 (row 84c): every Edge Function and control-plane operation enumerated from source has a"
+echo "     typed release-catalogue row or a shrink-only allowlist entry; an empty walk fails closed."
+node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 16
+[ $? -ne 0 ] && fail=1
+node scripts/check-edge-control-plane-rows.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
@@ -2462,7 +2472,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 234
+jest_repo_contract_floor 248
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-097: no jest-collected backend spec may resolve a path above

@@ -14,16 +14,21 @@ part 'identity_context_list_dto.g.dart';
 ///
 /// Properties:
 /// * [items]
-/// * [complete] - Always true: the live membership set is bounded
+/// * [complete] - False when more contexts exist than this page returned (at most 100 per page): pass next_cursor to read the rest
+/// * [nextCursor] - Pass as `cursor` for the next page; null on the last page
 @BuiltValue()
 abstract class IdentityContextListDto
     implements Built<IdentityContextListDto, IdentityContextListDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<IdentityContextDto> get items;
 
-  /// Always true: the live membership set is bounded
+  /// False when more contexts exist than this page returned (at most 100 per page): pass next_cursor to read the rest
   @BuiltValueField(wireName: r'complete')
   bool get complete;
+
+  /// Pass as `cursor` for the next page; null on the last page
+  @BuiltValueField(wireName: r'next_cursor')
+  String? get nextCursor;
 
   IdentityContextListDto._();
 
@@ -65,6 +70,13 @@ class _$IdentityContextListDtoSerializer
       object.complete,
       specifiedType: const FullType(bool),
     );
+    yield r'next_cursor';
+    yield object.nextCursor == null
+        ? null
+        : serializers.serialize(
+            object.nextCursor,
+            specifiedType: const FullType.nullable(String),
+          );
   }
 
   @override
@@ -107,6 +119,14 @@ class _$IdentityContextListDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.complete = valueDes;
+          break;
+        case r'next_cursor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.nextCursor = valueDes;
           break;
         default:
           unhandled.add(key);

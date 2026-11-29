@@ -8,6 +8,8 @@
 | Unblocks | The staging environment (LB-30), the Supabase cutover rehearsal and execution (LB-31), backup and restore (LB-32) |
 | Needed by | Supabase staging project about a week before the 2026-11-28 launch-candidate stage; production project before the 2026-12-12 cutover target (owner mandate D3.3) |
 
+**Cross-reference, 2026-11-29:** the destination was named on 2026-11-19 in [OWNER-2026-11-19-A](OWNER_DECISIONS_2026-11-19.md#owner-2026-11-19-a): managed services. Provisioning stays deferred under [OWNER-2026-11-27-A](OWNER_DECISIONS_2026-11-19.md#owner-2026-11-27-a). The text below is not rewritten.
+
 ## Question
 
 Which plans and projects will host the controlled release?

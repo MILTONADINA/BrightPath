@@ -7,17 +7,17 @@
       "sha256": "35d49fcefff07ce7baad2f8d6529c1039f8eb5e4de185d3cce3cf940c6b66d97"
     },
     "manifest": {
-      "manifest_id": "b5a9569d5468936e5b760a16b97dfbf6e264f823f35bf959cd3cc99ff2752a4c",
+      "manifest_id": "41ca583d117d53272a7b100aec493b55c798fa12f12d773172c33da479937908",
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "79a750831b06f6bf757d4b6ef427a97d150dfb013737610edfac9dc7c8d25bb2"
+      "sha256": "7cb012e534150b9593083ea6456b684537abbbea222574c414754809b10bdb03"
     },
     "product_spec": {
       "path": "docs/product/PRODUCT_SPEC.md",
-      "sha256": "24f25601c80f164f2039bd74666a9de8e8528b2a90ffd21d52d53bc249938c2a"
+      "sha256": "1fcd65e4d1b8a04827a30799403a3200fddef40e0a05233a8ff6bb41041fe9fb"
     },
     "register": {
       "path": "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
-      "sha256": "da27cf792f323aceb218a38803a88fbd5cf01f2bb135971d04548d0643ccdc87"
+      "sha256": "1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9"
     }
   },
   "tasks": [
@@ -34,6 +34,7 @@
         "BP-LEARNER-ONBOARD-BATCH-AC-001",
         "BP-PILOT-OUTCOME-AC-001",
         "BP-RELEASE-AC-007",
+        "BP-RELEASE-PRE-PRINCIPAL-RESPONSE-AC-001",
         "PORTAL-SENTRY-SDK-COMPAT-AC-001",
         "PORTAL-SENTRY-SDK-COMPAT-AC-002",
         "PORTAL-SENTRY-SDK-COMPAT-AC-003",
@@ -64,7 +65,8 @@
         "PORTAL-SENTRY-SDK-COMPAT-001",
         "BP-ENROLMENT-BATCH-001",
         "BP-LEARNER-ONBOARD-001",
-        "BP-LEARNER-ONBOARD-BATCH-001"
+        "BP-LEARNER-ONBOARD-BATCH-001",
+        "BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001"
       ],
       "requires": [
         "GRAPH-TOOL-PARITY"

@@ -498,6 +498,12 @@ describe('BP-INVITATION-ACCEPT-001 US-21.3 accept once, atomically', () => {
 
   it('BP-INVITATION-ACCEPT-001 US-21.3: a refused grant rule (self-grant) aborts the acceptance with no audit fact and no grant instead of a bare accept', async () => {
     const h = harness();
+    // The inviter is a member of the invitation's tenant, so the grant rule
+    // (self-grant), not the tenant binding, is what refuses.
+    h.tx.profiles.rows.push({
+      ...h.tx.profiles.rows[0],
+      id: ADMIN,
+    });
     const out = await accept(h, pending(), { ...session, subjectId: ADMIN });
     expect(out).toContain(ErrorCode.RELEASE_OPERATION_DISABLED);
     expect(h.tx.audit_logs.create).not.toHaveBeenCalled();

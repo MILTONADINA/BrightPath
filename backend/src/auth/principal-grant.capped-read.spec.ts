@@ -18,6 +18,7 @@ import {
   SCHOOL_A,
   T1,
   TEACHER,
+  actor,
   adminGrant,
   grant,
   liveFor,
@@ -189,6 +190,43 @@ describe('INV-VERIFY-013: a capped live-grant read never decides an exit or a du
       ]);
       await issueHarness(store).issue({ operations: ['access.grant.revoke'] });
       expect(liveFor(store, TEACHER)).toHaveLength(4);
+    });
+  });
+
+  describe('row 87a sibling: the grantor delegable set and its stale-grantor stamp', () => {
+    const grantorGrants = (count: number) => [
+      adminGrant({ id: id(1) }),
+      ...Array.from({ length: count - 1 }, (_, i) =>
+        grant({
+          id: id(i + 2),
+          principal_id: ADMIN,
+          operations: ['access.grant.read'],
+        }),
+      ),
+    ];
+
+    it('a grantor whose live grants hit the cap can issue nothing: the stamp would cover only part of the set', async () => {
+      const store = new CappedGrantStore(grantorGrants(CAP));
+      const { service } = issueHarness(store);
+      const set = await service.delegableSet(
+        actor(),
+        'SCHOOL',
+        SCHOOL_A,
+        store,
+      );
+      expect(set).toMatchObject({ canIssue: false, operations: [] });
+    });
+
+    it('a grantor below the cap keeps their delegable operations', async () => {
+      const store = new CappedGrantStore(grantorGrants(CAP - 1));
+      const { service } = issueHarness(store);
+      const set = await service.delegableSet(
+        actor(),
+        'SCHOOL',
+        SCHOOL_A,
+        store,
+      );
+      expect(set.canIssue).toBe(true);
     });
   });
 

@@ -25,6 +25,17 @@ export const BACKEND_ARTIFACT_MEMBER = 'backend';
 
 const DENIAL_SIGNAL = 'operation_gate_denied_total';
 
+/**
+ * ADR-007 §5/§7 (TRUST-R4): the PUBLICATION baseline stays refused at ENABLED
+ * until the bound artifact serves the sign-in, refresh and logout response rule.
+ * Owned by register row BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001, a control
+ * prerequisite whose parent is BP-RELEASE-TCB-001; `requirement_id` holds one
+ * row, so the three pre-principal entries keep BP-RELEASE-TCB-001 there and
+ * carry this acceptance id beside the generic one.
+ */
+const PRE_PRINCIPAL_RESPONSE_ACCEPTANCE =
+  'BP-RELEASE-PRE-PRINCIPAL-RESPONSE-AC-001';
+
 // ---------------------------------------------------------------------------
 // FINANCE BINDINGS (feature 18 and feature 19)
 //
@@ -467,7 +478,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     binding: 'POST /api/v1/auth/web-session/login',
     client_versions: [],
     requirement_id: 'BP-RELEASE-TCB-001',
-    acceptance_ids: ['BP-BLUEPRINT-0020-R03-AC-001'],
+    acceptance_ids: [
+      'BP-BLUEPRINT-0020-R03-AC-001',
+      PRE_PRINCIPAL_RESPONSE_ACCEPTANCE,
+    ],
     scope_kind: 'PRE_PRINCIPAL',
     dependencies: [],
     data_class: 'CREDENTIAL',
@@ -521,7 +535,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     binding: 'POST /api/v1/auth/web-session/refresh',
     client_versions: [],
     requirement_id: 'BP-RELEASE-TCB-001',
-    acceptance_ids: ['BP-BLUEPRINT-0020-R03-AC-001'],
+    acceptance_ids: [
+      'BP-BLUEPRINT-0020-R03-AC-001',
+      PRE_PRINCIPAL_RESPONSE_ACCEPTANCE,
+    ],
     scope_kind: 'PRE_PRINCIPAL',
     dependencies: ['auth.bff.web_session_login'],
     data_class: 'CREDENTIAL',
@@ -548,7 +565,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     binding: 'POST /api/v1/auth/web-session/logout',
     client_versions: [],
     requirement_id: 'BP-RELEASE-TCB-001',
-    acceptance_ids: ['BP-BLUEPRINT-0020-R03-AC-001'],
+    acceptance_ids: [
+      'BP-BLUEPRINT-0020-R03-AC-001',
+      PRE_PRINCIPAL_RESPONSE_ACCEPTANCE,
+    ],
     scope_kind: 'PRE_PRINCIPAL',
     dependencies: ['auth.bff.web_session_login'],
     data_class: 'CREDENTIAL',

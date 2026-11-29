@@ -205394,7 +205394,29 @@
     "/api/v1/identity/contexts": {
       "get": {
         "operationId": "IdentityAccountController_listContexts",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor of the previous page: the school id of its last context",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -224678,6 +224700,7 @@
               "PATH_NOT_DECLARED",
               "SCOPE_MISSING",
               "NO_GRANT",
+              "GRANT_READ_INCOMPLETE",
               "PURPOSE_REQUIRED",
               "PURPOSE_FORBIDDEN",
               "MFA_REQUIRED",
@@ -293517,10 +293540,6 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
-          },
-          "request_digest": {
-            "type": "string",
-            "description": "SHA-256 digest of the request the intent was first used for"
           }
         },
         "required": [
@@ -293528,8 +293547,7 @@
           "program_id",
           "unit_version_id",
           "unit_key",
-          "created_at",
-          "request_digest"
+          "created_at"
         ]
       },
       "ActivityEventListItemDto": {
@@ -350125,12 +350143,19 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "Always true: the live membership set is bounded"
+            "description": "False when more contexts exist than this page returned (at most 100 per page): pass next_cursor to read the rest"
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Pass as `cursor` for the next page; null on the last page"
           }
         },
         "required": [
           "items",
-          "complete"
+          "complete",
+          "next_cursor"
         ]
       },
       "IdentityContextSelectDto": {

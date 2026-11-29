@@ -15,8 +15,8 @@ const caps = jest.requireActual(
 );
 
 /**
- * INV-CONTRACT-023: the programme-reference route publishes its `select`,
- * which (unlike the other feature-91 writes) keeps `request_digest`.
+ * INV-CONTRACT-023: the programme-reference route returns its `select`
+ * without `request_digest`, like the other feature-91 writes.
  */
 describe('INV-CONTRACT-023 TVET programme-reference response matches its published DTO', () => {
   let spy: jest.SpyInstance;
@@ -51,6 +51,14 @@ describe('INV-CONTRACT-023 TVET programme-reference response matches its publish
     const replay = await create();
     expect(replay?.id).toBe(created?.id);
     for (const body of [created, replay]) {
+      expect(Object.keys(body ?? {}).sort()).toEqual([
+        'created_at',
+        'id',
+        'program_id',
+        'unit_key',
+        'unit_version_id',
+      ]);
+      expect(body).not.toHaveProperty('request_digest');
       expect(
         routeResponseMismatches(
           TvetCompetencyProgrammesController,

@@ -40,7 +40,7 @@ Proposed: school staff only. **OWNER-DECISION** [LB-04](../owner-decisions/LB-04
 | Actor | In V1 | Outcomes |
 | --- | --- | --- |
 | Platform operator (BrightPath) | Yes | Provision the tenant, activate the agreed entitlement, contain (restrict) the tenant, search audit facts for incidents. No routine access to school content |
-| School administrator / principal | Yes | Configure the school, invite staff, issue and revoke grants, approve and publish grades, view reports |
+| School administrator / principal | Yes | Configure the school, invite staff, issue and revoke grants, end a departing staff member's sessions at staff exit (row 9), approve and publish grades, view reports |
 | Teacher | Yes | Capture, commit and correct attendance for assigned cohorts; draft and submit grades |
 | Finance preparer and finance approver | Yes | Fee items, invoices, manual payment records, allocations and corrections, with separation of duties set by [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
 | Exam officer / head of department | If the school's policy names one | Grade moderation or approval per [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
@@ -59,8 +59,9 @@ pilot-template atomic rows: 46 + 45 + 50. This profile enables 55 rows: the 46,
 four promoted from list B, and five that have no row in that partition
 (fee-policy draft and publish, the two learner-onboarding rows, and the
 enrolment batch row, row 55, which carries `BP-ENROLMENT-BATCH-001`); list B keeps 41
-rows, 2 of them refused outright by O-7. All 614
-`FULL_SCOPE_PROPOSAL_UNAPPROVED` rows stay disabled. Every row's
+rows, 2 of them refused outright by O-7. The register holds 617
+`FULL_SCOPE_PROPOSAL_UNAPPROVED` rows; five of them are enabled here as list A
+rows 48 to 51 and 55, and the other 612 stay disabled. Every row's
 `catalogue_operation_id` set is **assigned by
 LB-09** (the release-authority lane keys off list A); none exists today. Each
 row's register disposition `APPROVED_REQUIREMENT` is a preparer's label, not
@@ -92,7 +93,7 @@ second classifier has run (C-10); no exclusion receipt may rely on this list.
 | 6 | `BP-IDENTITY-RECOVERY-001` | Identity-opaque recovery and initial password setup | [OWNER-IDENTITY-001](../owner-decisions/OWNER-IDENTITY-001.md), [OWNER-PROVIDER-001](../owner-decisions/OWNER-PROVIDER-001.md) |
 | 7 | `BP-SESSION-CREATE-001` | BFF session after an enabled ceremony | ADR-005 (D3-SESSION) |
 | 8 | `BP-SESSION-REFRESH-001` | Single-owner session refresh | ADR-005 (D3-SESSION) |
-| 9 | `BP-SESSION-REVOKE-001` | Revoke one or all sessions | ADR-005 (D3-SESSION), [OWNER-OPS-001](../owner-decisions/OWNER-OPS-001.md) |
+| 9 | `BP-SESSION-REVOKE-001` | Revoke one or all sessions. Ending another principal's sessions is done by the school or tenant administrator acting inside their own tenant, as staff exit with row 14; a platform operator does it only through its own governed operation (decision Q1, 2026-11-28, `RECLASS_COMPARISON_20261128.md`). The reason and the audit fact come from the staff-exit path (`backend/src/staff/staff-offboarding.helper.ts`); the bare `POST security/sessions/:userId/revoke-all` takes no reason and writes no audit row of its own | ADR-005 (D3-SESSION), [OWNER-OPS-001](../owner-decisions/OWNER-OPS-001.md) |
 | 10 | `BP-INVITATION-ISSUE-001` | Administrator invites a staff member within their delegation ceiling | [OWNER-INVITE-001](../owner-decisions/OWNER-INVITE-001.md) |
 | 11 | `BP-INVITATION-ACCEPT-001` | Invited staff member accepts through the enabled ceremony | [OWNER-INVITE-001](../owner-decisions/OWNER-INVITE-001.md) |
 | 12 | `BP-INVITATION-REVOKE-001` | Revoke an unused invitation (recovery for a wrong invitation) | [OWNER-INVITE-001](../owner-decisions/OWNER-INVITE-001.md) |
@@ -133,12 +134,12 @@ second classifier has run (C-10); no exclusion receipt may rely on this list.
 | 47 | `BP-PAYMENT-REVERSAL-001` | Governed reversal of a mis-recorded manual payment or one the bank later returns or dishonours, approved by a finance approver who is not the preparer | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
 | 48 | `BP-FEE-POLICY-DRAFT-001` | Draft a fee-policy version; the finance preparer drafts | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
 | 49 | `BP-FEE-POLICY-PUBLISH-001` | Publish a fee-policy version; a finance approver other than the preparer publishes | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
-| 50 | `BP-LEARNER-ONBOARD-001` | School administrator creates one learner record and its membership, typed or pasted; no file reaches the server | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md), [OWNER-FILE-001](../owner-decisions/OWNER-FILE-001.md) |
-| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | Bounded batch of at most 1,500 items with a per-item outcome list; validate then commit, idempotent and restartable | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md), [OWNER-FILE-001](../owner-decisions/OWNER-FILE-001.md) |
+| 50 | `BP-LEARNER-ONBOARD-001` | School administrator creates one learner record, typed or pasted; no file reaches the server. Learner-only: it creates no membership; a learner enters a period and cohort only through `BP-ENROLMENT-CREATE-001` (O-3) | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md), [OWNER-FILE-001](../owner-decisions/OWNER-FILE-001.md) |
+| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | Learner-only bounded batch of at most 1,500 items with a per-item outcome list; validate then commit, idempotent and restartable; it creates learner records without memberships (O-3) | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md), [OWNER-FILE-001](../owner-decisions/OWNER-FILE-001.md) |
 | 52 | `BP-IDENTITY-MFA-001` | TOTP MFA, mandatory at first sign-in, for platform-operator and school-administrator principals | [OWNER-IDENTITY-001](../owner-decisions/OWNER-IDENTITY-001.md) |
 | 53 | `BP-SESSION-ELEVATE-001` | Fresh step-up ceremony (password plus TOTP, 15 minutes) before an authority-changing operation | [OWNER-IDENTITY-001](../owner-decisions/OWNER-IDENTITY-001.md) |
 | 54 | `BP-CRASH-EVENT-001` | Scrubbed backend crash reports only, after the seeded-canary test; browser diagnostics absent | [LB-26](../owner-decisions/LB-26-TELEMETRY.md) |
-| 55 | `BP-ENROLMENT-BATCH-001` | Bounded enrolment batch of already-onboarded learners into one period and cohort, through `BP-ENROLMENT-CREATE-001` semantics, restartable, at most 1,500 items (O-3, "a separate enrolment batch row" in [`OWNER_DECISIONS_2026-11-07-K14.md`](../owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md)). The ID is assigned by delegated decision 1 in [`ERRATA-2026-11-25.md`](../receipts/profile-r1/ERRATA-2026-11-25.md); the row has no register row and no classified global acceptance cells yet | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
+| 55 | `BP-ENROLMENT-BATCH-001` | Bounded enrolment batch of already-onboarded learners into one period and cohort, through `BP-ENROLMENT-CREATE-001` semantics, restartable, at most 1,500 items (O-3, "a separate enrolment batch row" in [`OWNER_DECISIONS_2026-11-07-K14.md`](../owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md)). The ID is assigned by delegated decision 1 in [`ERRATA-2026-11-25.md`](../receipts/profile-r1/ERRATA-2026-11-25.md); its register row carries all 13 global acceptance cells `PENDING` | [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
 
 ### B. OWNER-DECISION candidates (41): disabled unless the packet enables them
 

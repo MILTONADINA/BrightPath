@@ -9,7 +9,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catal
 import type { CatalogueEntry } from '../release-operation-catalogue.helper';
 
 class SyncController {
-  syncTable() {}
+  refuseTableEnvelope() {}
 }
 class SyncRecordController {
   syncRecordCreate() {}
@@ -82,7 +82,7 @@ function guard(
 }
 
 const LEGACY: [Cls, string][] = [
-  [SyncController, 'syncTable'],
+  [SyncController, 'refuseTableEnvelope'],
   [SyncRecordController, 'syncRecordCreate'],
   [SyncRecordController, 'syncRecordUpdate'],
   [SyncRecordController, 'syncRecordDelete'],

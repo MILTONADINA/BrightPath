@@ -44,6 +44,7 @@ export type AuthorityDenyReason =
   | 'PATH_NOT_DECLARED'
   | 'SCOPE_MISSING'
   | 'NO_GRANT'
+  | 'GRANT_READ_INCOMPLETE'
   | 'PURPOSE_REQUIRED'
   | 'PURPOSE_FORBIDDEN'
   | 'MFA_REQUIRED'
@@ -197,9 +198,17 @@ export function decideAuthority(
   };
 }
 
-/** Loads the live grants at `query.at` and decides. Store failure propagates (fail closed). */
+/**
+ * Loads the live grants at `query.at` and decides. Store failure propagates
+ * (fail closed). The read is capped: when it is incomplete (INV-TRUTH-004),
+ * the grants read are true but are not the principal's full set, so an
+ * unread grant could carry the forbidden purpose that overrides an allow, or
+ * could be the allowing grant. Such a read never decides an allow that a
+ * purpose could still veto, and a "no grant" from it is reported as
+ * GRANT_READ_INCOMPLETE, not as NO_GRANT.
+ */
 export async function evaluatePrincipalAuthority(
-  store: Pick<GrantStore, 'findLiveGrants'>,
+  store: Pick<GrantStore, 'findLiveGrantSet'>,
   query: AuthorityQuery,
 ): Promise<AuthorityDecision> {
   if (!query.tenantId || !query.principalId) {
@@ -209,13 +218,21 @@ export async function evaluatePrincipalAuthority(
       reason: 'NO_IDENTITY',
     };
   }
-  const grants = await store.findLiveGrants({
+  const { grants, complete } = await store.findLiveGrantSet({
     tenantId: query.tenantId,
     principalId: query.principalId,
     organizationId: query.organizationId,
     at: query.at,
   });
-  return decideAuthority(grants, query);
+  const decision = decideAuthority(grants, query);
+  if (complete) return decision;
+  const incomplete: AuthorityDecision = {
+    allowed: false,
+    operationId: query.operationId,
+    reason: 'GRANT_READ_INCOMPLETE',
+  };
+  if (decision.allowed) return query.context.purpose ? incomplete : decision;
+  return decision.reason === 'NO_GRANT' ? incomplete : decision;
 }
 
 /** Work captured earlier (queued job, replayed intent, event, export, file, provider effect). */
@@ -247,7 +264,7 @@ export type DelayedWorkOutcome =
  * already left the system enters restricted reconciliation instead.
  */
 export async function recheckDelayedWork(
-  store: Pick<GrantStore, 'findLiveGrants'>,
+  store: Pick<GrantStore, 'findLiveGrantSet'>,
   work: DelayedWork,
   now: Date,
 ): Promise<DelayedWorkOutcome> {

@@ -16,6 +16,7 @@ vi.mock("@/pages/NotFound", () => ({
 
 const CONCRETE = (path: string) =>
   path
+    .replace(":caseId", "forged-case")
     .replace(":assignmentId", "forged-assignment")
     .replace(":quizId", "forged-quiz")
     .replace(":materialId", "forged-material")

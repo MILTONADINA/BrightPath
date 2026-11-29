@@ -1,11 +1,16 @@
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { roleGrantInvitationPorts } from './role-grant-invitation.ports';
-import { assertLeafSchool, grantorAuthorized } from './role-grant-rules.helper';
+import {
+  assertGranteeInTenant,
+  assertLeafSchool,
+  grantorAuthorized,
+} from './role-grant-rules.helper';
 import { writeRoleGrant } from './role-grant-issue.helper';
 import { roleFromCeilingRef } from './first-school-role.catalogue';
 
 jest.mock('./role-grant-rules.helper', () => ({
+  assertGranteeInTenant: jest.fn(),
   assertLeafSchool: jest.fn(),
   grantorAuthorized: jest.fn(),
   roleGrantDigest: jest.fn().mockReturnValue('digest'),
@@ -79,6 +84,7 @@ describe('roleGrantInvitationPorts', () => {
     const tx = { tx: true } as never;
     expect(await ports.grantOnAcceptance(tx, args as never)).toBe('grant-1');
     expect(assertLeafSchool).toHaveBeenCalledWith(tx, 't1', 'org-1');
+    expect(assertGranteeInTenant).toHaveBeenCalledWith(tx, 't1', 'sub');
     expect((writeRoleGrant as jest.Mock).mock.calls[0][0]).toBe(tx);
     expect((writeRoleGrant as jest.Mock).mock.calls[0][1]).toMatchObject({
       tenantId: 't1',

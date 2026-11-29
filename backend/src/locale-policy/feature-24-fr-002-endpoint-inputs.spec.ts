@@ -3,19 +3,130 @@ import {
   featureDtoFindings,
   moduleControllers,
 } from '../common/testing/feature-route-dto-census.spec-helper';
+import {
+  keysetTable,
+  listHandlers,
+  proveListPaging,
+  seededId,
+  vocabularyFindings,
+  type ListDriver,
+  type PageView,
+} from '../common/testing/feature-list-proof.spec-helper';
 import { LocalePolicyModule } from './locale-policy.module';
 import { variantsForInstitution } from '../settings/locale-policy.helper';
+import { listStructures } from './locale-policy-level-structure.helper';
+import { listSubjects } from './locale-policy-subject.helper';
 
 /**
  * Feature 24 FR-002 (BP-GLOBAL-AC-002), proven over the LIVE route metadata of
  * every controller LocalePolicyModule registers (level structures, subjects,
- * settings, rights cases and erasure): each input is a bounded class-validator DTO or a
- * piped UUID, the strict global pipe refuses an unknown field of every
- * reachable DTO before any handler runs and never echoes it, and every list
- * route is capped at 100 with declared completeness.
+ * settings, rights cases and erasure): each input is a bounded class-validator
+ * DTO or a piped UUID, the strict global pipe refuses an unknown field of
+ * every reachable DTO before any handler runs and never echoes it, every
+ * enumerated input is a closed IsIn/IsEnum vocabulary the real pipe enforces,
+ * and every list route is DRIVEN through its real query helper over cap+1
+ * rows: at most 100 per page, completeness truthful at 99, 100 and 101 rows.
  */
-describe('NOT_PROVEN (see the test title): feature 24 BP-GLOBAL-AC-002 FR-002 locale-policy endpoint inputs', () => {
-  it('NOT_PROVEN (the census reads DTO and Swagger metadata only and drives no list service, so a list that misreports completeness passes; closed vocabularies are not checked; only the settings variant view is driven): feature 24 BP-GLOBAL-AC-002 FR-002: every locale-policy endpoint takes a bounded whitelisted DTO or piped id, unknown fields are refused before the handler without echo, and every list is capped at 100 with declared completeness', async () => {
+const TENANT = '11111111-1111-4111-8111-111111111111';
+const SCHOOL = '22222222-2222-4222-8222-222222222222';
+const at = new Date('2026-11-10T00:00:00.000Z');
+
+const asString = (c: string | number | undefined) =>
+  typeof c === 'string' ? c : undefined;
+const pageView = (
+  list: Array<{ id: string }>,
+  page: { meta: { nextCursor: string | null; complete: boolean } },
+  takes: number[],
+): PageView => {
+  expect(page.meta.complete).toBe(page.meta.nextCursor === null);
+  return {
+    ids: list.map((d) => d.id),
+    hasMore: !page.meta.complete,
+    nextCursor: page.meta.nextCursor,
+    takes,
+  };
+};
+
+const structures: ListDriver = async (total, limit, cursor) => {
+  const table = keysetTable(
+    Array.from({ length: total }, (_, i) => ({
+      id: seededId(i),
+      organization_id: SCHOOL,
+      institution_type: 'primary',
+      schema_variant_id: null,
+      version_no: i + 1,
+      status: 'current',
+      effective_from: at,
+      effective_to: null,
+      prior_version_id: null,
+      academic_levels: [],
+    })),
+    'id',
+  );
+  const page = await listStructures(
+    { academic_level_structures: { findMany: table.findMany } } as never,
+    TENANT,
+    SCHOOL,
+    limit ?? 25,
+    asString(cursor),
+  );
+  return pageView(page.data, page, table.takes);
+};
+
+const subjects: ListDriver = async (total, limit, cursor) => {
+  const table = keysetTable(
+    Array.from({ length: total }, (_, i) => ({
+      id: seededId(i),
+      subject_key: seededId(i),
+      organization_id: SCHOOL,
+      code: `c${i}`,
+      name: `Subject ${i}`,
+      curriculum_version: null,
+      schema_variant_id: null,
+      status: 'active',
+      version_no: 1,
+      prior_version_id: null,
+    })),
+    'id',
+  );
+  const page = await listSubjects(
+    { academic_subject_versions: { findMany: table.findMany } } as never,
+    { tenantId: TENANT, organizationId: SCHOOL },
+    limit ?? 25,
+    asString(cursor),
+    false,
+  );
+  return pageView(page.data, page, table.takes);
+};
+
+const DRIVEN: Record<string, ListDriver> = {
+  'LocalePolicyLevelStructureController.list': structures,
+  'LocalePolicySubjectController.list': subjects,
+};
+/** The settings view answers one unpaged variant collection with `truncated`. */
+const UNPAGED = ['LocalePolicySettingsController.view'];
+
+async function variantView(total: number) {
+  const findMany = jest.fn().mockResolvedValue(
+    Array.from({ length: Math.min(total, 101) }, (_, i) => ({
+      id: `v-${i}`,
+      kind: 'curriculum',
+      code: `c-${i}`,
+      name: 'Variant',
+      version: '1',
+      status: 'admitted',
+      admitted_by_decision: true,
+    })),
+  );
+  const view = await variantsForInstitution(
+    { institution_schema_variants: { findMany } } as never,
+    'primary',
+  );
+  return { view, findMany };
+}
+
+describe('feature 24 BP-GLOBAL-AC-002 FR-002 locale-policy endpoint inputs', () => {
+  it('feature 24 BP-GLOBAL-AC-002 FR-002: every locale-policy endpoint takes a bounded whitelisted DTO or piped id, unknown fields are refused before the handler without echo, enumerated inputs are closed IsIn/IsEnum vocabularies refused out of vocabulary by the real pipe, and every list is driven through its real query helper: capped at 100 with truthful completeness', async () => {
     expect(BRIGHTPATH_VALIDATION_PIPE_OPTIONS).toMatchObject({
       whitelist: true,
       forbidNonWhitelisted: true,
@@ -28,24 +139,33 @@ describe('NOT_PROVEN (see the test title): feature 24 BP-GLOBAL-AC-002 FR-002 lo
     expect(dtos.size).toBeGreaterThanOrEqual(14);
     expect(findings).toEqual([]);
 
-    // The unpaged settings view really holds its 100-item cap and declares truncation.
-    const findMany = jest.fn().mockResolvedValue(
-      Array.from({ length: 101 }, (_, i) => ({
-        id: `v-${i}`,
-        kind: 'curriculum',
-        code: `c-${i}`,
-        name: 'Variant',
-        version: '1',
-        status: 'admitted',
-        admitted_by_decision: true,
-      })),
+    // Every list handler of the module is driven; none is skipped silently.
+    expect(listHandlers(controllers)).toEqual(
+      [...Object.keys(DRIVEN), ...UNPAGED].sort(),
     );
-    const view = await variantsForInstitution(
-      { institution_schema_variants: { findMany } } as never,
-      'primary',
-    );
-    expect(view.variants).toHaveLength(100);
-    expect(view.truncated).toBe(true);
-    expect(findMany.mock.calls[0][0].take).toBe(101);
+    for (const [name, drive] of Object.entries(DRIVEN))
+      await proveListPaging(name, drive);
+
+    // The unpaged settings view really holds its 100-item cap and declares
+    // truncation: false at 99 and at exactly 100, true at 101.
+    for (const [total, count, truncated] of [
+      [99, 99, false],
+      [100, 100, false],
+      [101, 100, true],
+    ] as const) {
+      const { view, findMany } = await variantView(total);
+      expect(view.variants).toHaveLength(count);
+      expect(view.truncated).toBe(truncated);
+      expect(findMany.mock.calls[0][0].take).toBe(101);
+    }
+
+    // Every enumerated input is a closed vocabulary the real pipe enforces.
+    const vocabulary = await vocabularyFindings(routes);
+    expect(vocabulary.findings).toEqual([]);
+    expect(vocabulary.probed).toEqual([
+      'LocalePolicyOpenRightsCaseDto.channel',
+      'LocalePolicyOpenRightsCaseDto.requester_kind',
+      'LocalePolicyOpenRightsCaseDto.right_kind',
+    ]);
   });
 });

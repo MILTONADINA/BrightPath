@@ -159,9 +159,8 @@ export class TvetCompetencyProgressView {
 }
 
 /**
- * `createProgrammeReference`: the reference `select`. Unlike the other
- * feature-91 writes it is returned WITH `request_digest`, on the first write
- * and on a replay, so the schema declares it.
+ * `createProgrammeReference`: the reference `select` without
+ * `request_digest`, on the first write and on a replay.
  */
 export class TvetCompetencyProgrammeReferenceView {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;
@@ -169,11 +168,6 @@ export class TvetCompetencyProgrammeReferenceView {
   @ApiProperty({ type: String, format: 'uuid' }) unit_version_id!: string;
   @ApiProperty({ type: String }) unit_key!: string;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
-  @ApiProperty({
-    type: String,
-    description: 'SHA-256 digest of the request the intent was first used for',
-  })
-  request_digest!: string;
 }
 
 /** `required_evidence` jsonb entry (`TvetUnitRequiredEvidence`). */

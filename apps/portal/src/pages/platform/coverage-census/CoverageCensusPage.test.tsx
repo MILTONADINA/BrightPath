@@ -36,7 +36,7 @@ const CENSUS = {
   openReasons: ["unmapped_required_outcome:BP-TERTIARY", "missing_country_institution_evidence:BP-TERTIARY"],
   page: { next: "2" },
   evaluatedAt: "2026-11-12T00:00:00.000Z",
-  registerDigest: "da27cf79",
+  registerDigest: "1eec1122",
 };
 
 describe("CoverageCensusPage (feature 61 FR-007)", () => {

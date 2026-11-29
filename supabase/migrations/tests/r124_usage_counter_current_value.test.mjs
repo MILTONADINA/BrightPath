@@ -8,7 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 const here = dirname(fileURLToPath(import.meta.url));
 const migrations = resolve(process.env.MIGRATIONS_DIR ?? join(here, '..'));
 const original = '20260709130000_increment_usage_counter.sql';
-const fix = '20261129031000_usage_counter_current_value.sql';
+const fix = '20261129120400_usage_counter_current_value.sql';
 const TENANT = '10000000-0000-0000-0000-000000000001';
 const START = '2026-09-01T00:00:00Z';
 const END = '2026-09-30T23:59:59Z';

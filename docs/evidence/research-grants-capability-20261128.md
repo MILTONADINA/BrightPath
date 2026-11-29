@@ -31,8 +31,8 @@ deferred).
 | Step | Commit | Change |
 |------|--------|--------|
 | 1 spec | `e825849336` | Feature 77 FR-024; API rows; audit events; Roles row; Open Questions row |
-| 2 migration | `1cc22d3a33` | `20261128110000_research_grant_issue_capability` widens the CHECK by exactly `research.grant.issue`; gate [73] revert-first lists of 124152, 124241, 124256 regenerated (comment lines only) |
-| 3 revoke/expiry | `3e751ab375` | `20261128110100_research_data_grant_lifetime`; revoke route; expiry; current-grant reads; impersonation refusal |
+| 2 migration | `1cc22d3a33` | `20261129120000_research_grant_issue_capability` widens the CHECK by exactly `research.grant.issue`; gate [73] revert-first lists of 124152, 124241, 124256 regenerated (comment lines only) |
+| 3 revoke/expiry | `3e751ab375` | `20261129120100_research_data_grant_lifetime`; revoke route; expiry; current-grant reads; impersonation refusal |
 | 4 holder | `3dc97365e0` | `assertGrantHolder` |
 | 4 follow-up | `822a6e3489` | drafts/grants spec seeds the holder membership (the step 4 commit broke one case there) |
 

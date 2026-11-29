@@ -116,7 +116,7 @@ ON CONFLICT (tenant_id) DO UPDATE SET plan_id = EXCLUDED.plan_id, status = 'acti
 -- account (kind 46, n = 2) and the synthetic operator (kind 13, n = 1) as approver. The entitlement keys are not
 -- specified anywhere yet, so the object is empty. commercial_offers_immutable forbids changing an approved row,
 -- so a rerun keeps the first insert. The window is relative to the seed run: a staging stack is seeded fresh.
--- entitlement_ends_at (migration 20261128200000) is the explicit entitlement term activation copies into
+-- entitlement_ends_at (migration 20261129120300) is the explicit entitlement term activation copies into
 -- tenant_subscription.current_period_end (OWNER_DECISIONS_2026-10-07.md:2541); an offer without it is refused.
 -- The value is SYNTHETIC and relative (210 days, after the offer window), not the decided 2027-06-30. A stack
 -- seeded before that migration keeps its term-less v1 row (insert-only), so activation refuses it: reseed fresh.

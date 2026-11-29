@@ -2,7 +2,7 @@
 
 Under review, and only these: `28e005fcfa` (R1, shared clock tolerance),
 `88e35f6393` (F2, owed provider revoke on the `job_queue` outbox, plus
-migration `20261128190000`), `d4d1c69dda` (a password change by the signed-in
+migration `20261129120200`), `d4d1c69dda` (a password change by the signed-in
 user keeps that user's session), and the "Follow-ups" section of
 `docs/evidence/recovery-revocation-20261128.md`. The base work was verified
 in `docs/evidence/recovery-revocation-verification-20261128.md`, and that work
@@ -203,7 +203,7 @@ Read and executed (probe V8, `VERCEL=1`).
     still honour the minted tokens.
 - Admission was not changed (out of lane, owner decision).
 
-## 5. Migration `20261128190000`
+## 5. Migration `20261129120200`
 
 - Forward-only. It drops and re-adds `job_queue_queue_check` with exactly one
   new value, and changes no table, grant or policy.
@@ -358,4 +358,4 @@ Files of the package:
 - `docs/evidence/recovery-revocation-20261128.md`
 - `docs/evidence/recovery-revocation-verification-20261128.md`
 - `docs/evidence/recovery-revocation-followups-verification-20261128.md`
-- `supabase/migrations/20261128190000_job_queue_provider_session_revoke.sql`
+- `supabase/migrations/20261129120200_job_queue_provider_session_revoke.sql`

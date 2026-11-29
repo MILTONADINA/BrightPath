@@ -190,7 +190,7 @@ the same date at `features/feature-36-tenancy-lifecycle.md:165` and `:344`).
 So nothing was picked. Activation requires the offer to carry an explicit term
 and refuses an offer without one:
 
-- Migration `supabase/migrations/20261128200000_commercial_offers_entitlement_term.sql`
+- Migration `supabase/migrations/20261129120300_commercial_offers_entitlement_term.sql`
   (timestamp later than every migration in the tree) adds
   `commercial_offers.entitlement_ends_at timestamptz NULL` with
   `CHECK (entitlement_ends_at IS NULL OR entitlement_ends_at > valid_from)`.
@@ -293,7 +293,7 @@ activation choice names "entitlement ends <date>"; the choice label shows it.
 future term. The pre-seeded zero-cost `tenant_subscription` stays, because the
 other list A journeys run as tenant members before or alongside row 3; the
 activation now sets that row. Insert-only: a stack seeded before migration
-20261128200000 keeps its term-less v1 offer and activation refuses it, so
+20261129120300 keeps its term-less v1 offer and activation refuses it, so
 reseed fresh. The seed was not executed in this job.
 
 ### Journey (`apps/portal/e2e/list-a-platform.spec.ts`, row 3)
@@ -339,7 +339,7 @@ otherwise the whole platform describe is not declared):
   that reason (it was already red on this branch for
   `TenancyLifecycleActivationOffersDto`, see "Contract change" above).
 - `node scripts/check-restore-note-dependencies.mjs --check` is red only
-  because the generator (`--write`) appends `20261128200000_commercial_offers_entitlement_term`
+  because the generator (`--write`) appends `20261129120300_commercial_offers_entitlement_term`
   to the revert-first list of `20261110124452_36_tenancy_lifecycle.sql` and to
   `scripts/migration-review-declarations.json`. This job may not edit an
   existing migration and `scripts/**` is outside its lanes, so the generated

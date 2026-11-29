@@ -19,7 +19,7 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261128110000_research_grant_issue_capability,
+--   (20261129120000_research_grant_issue_capability,
 --   20261127010300_gate73_research_results_survive_project_delete,
 --   20261126235000_scoped_access_path_indexes, 20261118200000_align_bounded_text_columns_to_prisma,
 --   20261110124256_research_examiner_appointments).

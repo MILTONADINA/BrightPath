@@ -13,7 +13,7 @@ import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs'
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
 const migrations = join(root, 'supabase', 'migrations');
-const FILE = '20261128110100_research_data_grant_lifetime.sql';
+const FILE = '20261129120100_research_data_grant_lifetime.sql';
 const sql = readFileSync(join(migrations, FILE), 'utf8');
 
 const run = replayChain(migrations);

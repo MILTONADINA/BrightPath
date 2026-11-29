@@ -20,7 +20,7 @@ ids or NEW-CLAUSE; no clause id was added.
   title "R65 increment_usage_counter adds to count_value AND current_value on insert and conflict"
   (PGlite; also: signature and SECURITY DEFINER unchanged; superseded function leaves
   current_value 0).
-- Fix: NEW `supabase/migrations/20261129031000_usage_counter_current_value.sql`
+- Fix: NEW `supabase/migrations/20261129120400_usage_counter_current_value.sql`
   (CREATE OR REPLACE, same signature, SECURITY DEFINER, search_path, grants).
 - Siblings swept: only `increment_usage_counter` and the backend helper write
   `usage_counters` increments (grep of migrations, functions, backend/src).

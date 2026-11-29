@@ -152,7 +152,7 @@ async function main() {
   await pg.exec(links.slice(links.indexOf('CREATE TABLE public.bff_ceremony_links'), links.indexOf('CREATE INDEX bff_ceremony_links_issue_window')));
   // The outbox on its real migrations, then this change's queue catalogue.
   for (const name of ['20260529000000_job_queue.sql', '20261110124412_95_job_leases_and_schedules.sql',
-    '20261118151000_scale_job_queue_dead_letter.sql', '20261128190000_job_queue_provider_session_revoke.sql']) {
+    '20261118151000_scale_job_queue_dead_letter.sql', '20261129120200_job_queue_provider_session_revoke.sql']) {
     await pg.exec(migration(name));
   }
   const db = { ...wrap(pg), $transaction: (fn) => pg.transaction((tx) => fn(wrap(tx))) };
@@ -368,7 +368,7 @@ async function main() {
       assert.equal(await refused(bearerRequest(old.payload)), true);
     } finally {
       await providerOutage(false);
-      await pg.exec(migration('20261128190000_job_queue_provider_session_revoke.sql'));
+      await pg.exec(migration('20261129120200_job_queue_provider_session_revoke.sql'));
     }
   });
 

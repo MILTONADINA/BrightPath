@@ -251,7 +251,7 @@ driven by `fr-016-recovery-followups.pglite.spec.ts`.
   (`backend/src/queues/job-operation-policy.ts`, FR-005). The new operation
   `provider-session-revoke` declares 3 attempts (job_queue's default ceiling),
   `rerun_idempotent`, no provider class.
-- Migration: `supabase/migrations/20261128190000_job_queue_provider_session_revoke.sql`
+- Migration: `supabase/migrations/20261129120200_job_queue_provider_session_revoke.sql`
   only widens the closed queue CHECK of `20260529000000_job_queue.sql:36`
   (`CHECK (queue IN ('email', 'report', 'sms', 'import'))`). No table, grant
   or policy changes; the owed job is a global system job (no tenant, school

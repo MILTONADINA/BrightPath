@@ -49,7 +49,7 @@ type Tx = Pick<Prisma.TransactionClient, 'job_queue' | '$queryRaw'>;
 
 /**
  * Probed like the BFF routines (to_regprocedure): on a database where the
- * outbox columns or 20261128190000_job_queue_provider_session_revoke.sql are
+ * outbox columns or 20261129120200_job_queue_provider_session_revoke.sql are
  * not applied, the fence must still commit (the cutoff is the authority), so
  * that is NOT_INSTALLED, signalled by the caller, never a silent success.
  * Any other failure throws and rolls the fence back.

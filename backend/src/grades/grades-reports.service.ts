@@ -7,25 +7,7 @@ import { GradesCrudService } from './grades-crud.service';
 import { staffReportedGradeWhere } from './grades-learner-visibility.helper';
 import { calculateWeightedAverage } from './grades-average.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
-
-interface SubjectResult {
-  subject: string | null;
-  code: string | null;
-  assessments: Array<{
-    assessment: string;
-    type: string | null | undefined;
-    marks: number;
-    maxMarks: number;
-  }>;
-  totalPoints: number;
-  totalMaxMarks: number;
-  weightedGrades: Array<{
-    marks_obtained: number | string;
-    max_marks: number;
-    assessment_id: string;
-  }>;
-  assessmentWeights: Map<string, number | string | null>;
-}
+import type { SubjectResult } from './grades-reports-subject-result.types';
 
 @Injectable()
 export class GradesReportsService {
@@ -110,6 +92,7 @@ export class GradesReportsService {
           totalMaxMarks: 0,
           weightedGrades: [],
           assessmentWeights: new Map(),
+          assessmentNames: new Map(),
         });
       }
       const entry = subjectResults.get(subjectId)!;
@@ -126,10 +109,14 @@ export class GradesReportsService {
         max_marks: grade.max_marks,
         assessment_id: grade.assessment_id,
       });
+      // grades-3: a null weight stays null; calculateWeightedAverage weighs an
+      // all-null computation equally and refuses a mixed one.
       entry.assessmentWeights.set(
         grade.assessment_id,
-        grade.assessments?.weight?.toString() ?? 1,
+        grade.assessments?.weight?.toString() ?? null,
       );
+      if (grade.assessments?.name)
+        entry.assessmentNames.set(grade.assessment_id, grade.assessments.name);
     }
 
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
@@ -140,10 +127,16 @@ export class GradesReportsService {
         // A 10/10 quiz at weight 30 and 50/100 exam at weight 70 is 65%,
         // not SUM(marks)/SUM(max)=54.55%. Keep Decimal math in the canonical
         // helper and strip its internal inputs from the JSON response.
-        const { weightedGrades, assessmentWeights, ...publicSubject } = subj;
+        const {
+          weightedGrades,
+          assessmentWeights,
+          assessmentNames,
+          ...publicSubject
+        } = subj;
         const percentage = calculateWeightedAverage(
           weightedGrades,
           assessmentWeights,
+          assessmentNames,
         );
         return {
           exactPercentage: new Prisma.Decimal(

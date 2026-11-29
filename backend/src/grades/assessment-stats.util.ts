@@ -1,13 +1,17 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
+import { resolvePassThreshold } from '../assessments/assessment-pass-threshold.helper';
 
 export interface AssessmentStats {
   count: number;
   average: number;
   highest: number;
   lowest: number;
-  passRate: number;
+  /** null when the assessment has no passing_marks (assessments-11). */
+  passRate: number | null;
+  passThreshold?: number | null;
+  passThresholdConfigured?: boolean;
 }
 
 /** The numeric aggregate shape returned by prisma.grades.aggregate. */
@@ -27,9 +31,18 @@ export function assessmentStatsFromAggregate(
   agg: AssessmentMarksAggregate,
   count: number,
   passCount: number,
+  passThreshold: number,
 ): AssessmentStats {
   if (count === 0)
-    return { count: 0, average: 0, highest: 0, lowest: 0, passRate: 0 };
+    return {
+      count: 0,
+      average: 0,
+      highest: 0,
+      lowest: 0,
+      passRate: 0,
+      passThreshold,
+      passThresholdConfigured: true,
+    };
   const average = Number(agg._avg.marks_obtained ?? 0) || 0;
   const highest = Number(agg._max.marks_obtained ?? 0) || 0;
   const lowest = Number(agg._min.marks_obtained ?? 0) || 0;
@@ -40,6 +53,8 @@ export function assessmentStatsFromAggregate(
     highest,
     lowest,
     passRate: Number(passRate.toFixed(2)),
+    passThreshold,
+    passThresholdConfigured: true,
   };
 }
 
@@ -49,13 +64,16 @@ export function assessmentStatsFromAggregate(
  * in JS, which biased count/average/highest/lowest/passRate into a truncated
  * undercount for any cohort larger than 500. count/average/highest/lowest come
  * from a single aggregate; passRate from a full-set COUNT with the pass
- * predicate (marks_obtained >= 50% of max marks) applied in the DB.
+ * predicate (marks_obtained >= the assessment's passing_marks) applied in the DB.
  */
 export async function aggregateAssessmentStatistics(
   prisma: PrismaService,
   assessmentId: string,
   tenantId: string,
-  loadAssessment: (id: string) => Promise<{ max_marks: unknown }>,
+  loadAssessment: (id: string) => Promise<{
+    max_marks: unknown;
+    passing_marks?: Prisma.Decimal | number | string | null;
+  }>,
 ): Promise<AssessmentStats> {
   const where: Prisma.gradesWhereInput = {
     deleted_at: null,
@@ -72,14 +90,22 @@ export async function aggregateAssessmentStatistics(
     _min: { marks_obtained: true },
   });
   const count = Number(agg._count) || 0;
+  // An empty cohort makes no pass/fail claim, so it needs no threshold lookup.
   if (count === 0)
     return { count: 0, average: 0, highest: 0, lowest: 0, passRate: 0 };
   const assessment = await loadAssessment(assessmentId);
-  // Pass threshold mirrors the historical util: marks_obtained >= 50% of max.
-  const maxMarks = Number(assessment.max_marks || 100);
-  const passMark = (maxMarks || 100) * 0.5;
+  const threshold = resolvePassThreshold(assessment.passing_marks);
+  if (!threshold.configured) {
+    // assessments-11: no passing_marks means no pass/fail statistic, never 50%.
+    return {
+      ...assessmentStatsFromAggregate(agg, count, 0, 0),
+      passRate: null,
+      passThreshold: null,
+      passThresholdConfigured: false,
+    };
+  }
   const passCount = await prisma.grades.count({
-    where: { ...where, marks_obtained: { gte: passMark } },
+    where: { ...where, marks_obtained: { gte: threshold.marks } },
   });
-  return assessmentStatsFromAggregate(agg, count, passCount);
+  return assessmentStatsFromAggregate(agg, count, passCount, threshold.marks);
 }

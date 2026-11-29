@@ -6,6 +6,10 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { usageCounterNumber } from '../finance/usage-counter-value.helper';
+import {
+  NOT_CONFIGURED_PASS_STATISTICS,
+  resolvePassThreshold,
+} from './assessment-pass-threshold.helper';
 import { AssessmentStatisticsResponseDto } from './dto/assessment-statistics-response.dto';
 import {
   createdAtCursorArgs,
@@ -399,20 +403,40 @@ export async function getReadableStatistics(
       highest: number | null;
       lowest: number | null;
       passed: bigint;
+      passing_marks: number | null;
     }[]
   >(Prisma.sql`
+    WITH a AS (
+      SELECT passing_marks FROM assessments
+      WHERE id = ${assessmentId}::uuid AND tenant_id = ${tenantId}::uuid
+    )
     SELECT COUNT(*)::bigint AS count,
            AVG(marks_obtained) AS average,
            MAX(marks_obtained) AS highest,
            MIN(marks_obtained) AS lowest,
-           -- FR-006: the exact maximum is the authority; NULL (no valid maximum) never passes.
-           COUNT(*) FILTER (WHERE max_marks_exact IS NOT NULL AND marks_obtained >= 0.5 * max_marks_exact)::bigint AS passed
+           (SELECT passing_marks::float8 FROM a) AS passing_marks,
+           -- assessments-11: the assessment's own passing_marks is the threshold; NULL never passes (not configured).
+           COUNT(*) FILTER (WHERE max_marks_exact IS NOT NULL AND marks_obtained >= (SELECT passing_marks FROM a))::bigint AS passed
     FROM grades
     WHERE deleted_at IS NULL
       AND assessment_id = ${assessmentId}::uuid
       AND tenant_id = ${tenantId}::uuid
   `);
   const count = usageCounterNumber(agg?.count ?? 0);
+  const threshold = resolvePassThreshold(agg?.passing_marks);
+  if (!threshold.configured) {
+    return {
+      count,
+      average: Math.round(Number(agg?.average ?? 0) * 100) / 100,
+      highest: Number(agg?.highest ?? 0),
+      lowest: Number(agg?.lowest ?? 0),
+      ...NOT_CONFIGURED_PASS_STATISTICS,
+    };
+  }
+  const passThreshold = {
+    passThreshold: threshold.marks,
+    passThresholdConfigured: true,
+  };
   if (count === 0) {
     return {
       count: 0,
@@ -423,6 +447,7 @@ export async function getReadableStatistics(
       passRate: 0,
       highest: 0,
       lowest: 0,
+      ...passThreshold,
     };
   }
   const passed = usageCounterNumber(agg?.passed ?? 0);
@@ -436,5 +461,6 @@ export async function getReadableStatistics(
     failRate: 100 - Math.round(passRate),
     highest: Number(agg?.highest ?? 0),
     lowest: Number(agg?.lowest ?? 0),
+    ...passThreshold,
   };
 }

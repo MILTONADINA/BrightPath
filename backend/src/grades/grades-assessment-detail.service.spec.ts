@@ -50,6 +50,7 @@ describe('GradesAssessmentDetailService', () => {
       id: 'a1',
       name: 'Midterm',
       max_marks: 100,
+      passing_marks: 50,
       classes: { name: 'Grade 5 A' },
       subjects: { name: 'Mathematics' },
       terms: { name: 'Term 1' },

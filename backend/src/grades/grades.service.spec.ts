@@ -2314,9 +2314,21 @@ describe('GradesService', () => {
   describe('getGradeStatistics', () => {
     it('should return correct statistics', async () => {
       mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 80, max_marks: 100 },
-        { marks_obtained: 60, max_marks: 100 },
-        { marks_obtained: 40, max_marks: 100 },
+        {
+          marks_obtained: 80,
+          max_marks: 100,
+          assessments: { passing_marks: '50' },
+        },
+        {
+          marks_obtained: 60,
+          max_marks: 100,
+          assessments: { passing_marks: '50' },
+        },
+        {
+          marks_obtained: 40,
+          max_marks: 100,
+          assessments: { passing_marks: '50' },
+        },
       ]);
 
       const result = await service.getGradeStatistics(
@@ -3368,6 +3380,7 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         max_marks: 100,
+        passing_marks: 50,
       });
 
       const result = await service.getAssessmentStatistics('a1', 'tenant-1');
@@ -3412,6 +3425,7 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         max_marks: 100,
+        passing_marks: 50,
       });
 
       const result = await service.getAssessmentStatistics('a1', 'tenant-1');
@@ -3421,6 +3435,8 @@ describe('GradesService', () => {
         average: 72.5,
         highest: 100,
         lowest: 5,
+        passThreshold: 50,
+        passThresholdConfigured: true,
         passRate: 75, // 900 / 1200 * 100 — computed over the full set
       });
       // Lock the fix: the aggregate carries no row cap...
@@ -4603,6 +4619,7 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         max_marks: 100,
+        passing_marks: 50,
       });
 
       const result = await service.getAssessmentStatistics('a1', 'tenant-1');

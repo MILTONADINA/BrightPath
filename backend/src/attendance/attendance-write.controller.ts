@@ -3,6 +3,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
+  ApiCreatedResponse,
   ApiBearerAuth,
   ApiBody,
   ApiExtraModels,
@@ -17,6 +18,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ATTENDANCE_WRITE_ROLES, capturePrincipal } from './attendance-access';
+import { ApiAttendanceRefusals } from './attendance-refusals-api.decorator';
 import { attendanceMarkAuthorizationFromRequest } from './attendance-mark-authorization.helper';
 import {
   CreateAttendanceRecordDto,
@@ -51,6 +53,7 @@ export class AttendanceWriteController {
     status: 409,
     description: 'Attendance record already exists for this class/date',
   })
+  @ApiAttendanceRefusals(400)
   createRecord(@Req() req: Request, @Body() dto: CreateAttendanceRecordDto) {
     return this.attendanceService.createRecord(
       capturePrincipal(req),
@@ -66,6 +69,8 @@ export class AttendanceWriteController {
   @ApiOperation({
     summary: 'Create or update a single attendance entry for a student',
   })
+  @ApiCreatedResponse({ description: '' })
+  @ApiAttendanceRefusals(409)
   upsertEntry(@Body() dto: UpsertAttendanceEntryDto, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.upsertEntry(
@@ -90,6 +95,8 @@ export class AttendanceWriteController {
       items: { $ref: getSchemaPath(UpsertAttendanceEntryDto) },
     },
   })
+  @ApiCreatedResponse({ description: '' })
+  @ApiAttendanceRefusals(409)
   bulkUpsertEntries(
     @Body(BulkAttendanceEntriesArrayPipe) dtos: UpsertAttendanceEntryDto[],
     @Req() req: Request,
@@ -112,6 +119,8 @@ export class AttendanceWriteController {
     description:
       'Primary endpoint for the Flutter attendance screen. Marks all listed students with the same status for a class on a date.',
   })
+  @ApiCreatedResponse({ description: '' })
+  @ApiAttendanceRefusals(400, 404, 409)
   markBulkAttendance(
     @Req() req: RoleScopedRequest,
     @Body() dto: BulkMarkAttendanceDto,

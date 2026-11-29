@@ -27,6 +27,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ATTENDANCE_WRITE_ROLES, capturePrincipal } from './attendance-access';
+import { ApiAttendanceRefusals } from './attendance-refusals-api.decorator';
 import { ApiStudentAttendanceRecords } from './attendance-student-records-api.decorator';
 import {
   UpdateAttendanceRecordDto,
@@ -111,10 +112,7 @@ export class AttendanceController {
   @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'Update an attendance record' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({
-    status: 404,
-    description: 'Record not found or access denied',
-  })
+  @ApiAttendanceRefusals(400, 404, 409)
   updateRecord(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAttendanceRecordDto,
@@ -134,10 +132,7 @@ export class AttendanceController {
   @Roles(...ATTENDANCE_WRITE_ROLES)
   @ApiOperation({ summary: 'Delete an attendance record' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({
-    status: 404,
-    description: 'Record not found or access denied',
-  })
+  @ApiAttendanceRefusals(404, 409)
   removeRecord(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.removeRecord(

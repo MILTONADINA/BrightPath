@@ -32,6 +32,7 @@ import {
   capturePrincipal,
 } from './attendance-access';
 import { AttendanceSessionsQueryDto, CreateAttendanceSessionDto } from './dto';
+import { ApiAttendanceRefusals } from './attendance-refusals-api.decorator';
 import { refuseCourseSessionRequest } from './attendance-course-session.helper';
 import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
 import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
@@ -103,6 +104,7 @@ export class AttendanceSessionsController {
     status: 403,
     description: 'Class section not found in tenant',
   })
+  @ApiAttendanceRefusals(400)
   @ApiResponse({
     status: 409,
     description:

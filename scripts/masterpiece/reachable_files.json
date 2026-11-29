@@ -11820,6 +11820,7 @@
 "backend/src/university/university-exam-invigilator-policy.service.ts",
 "backend/src/university/university-exam-invigilator-replace.helper.ts",
 "backend/src/university/university-exam-invigilator-replace.service.ts",
+"backend/src/university/university-exam-invigilator-replay.helper.ts",
 "backend/src/university/university-exam-invigilator-transition.helper.ts",
 "backend/src/university/university-exam-invigilators-read.controller.ts",
 "backend/src/university/university-exam-invigilators-read.service.ts",

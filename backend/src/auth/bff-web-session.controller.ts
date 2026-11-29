@@ -39,11 +39,16 @@ import {
   type BffWebSessionRuntime,
 } from './bff-web-session.runtime';
 import {
-  issueSession,
   principalSummary,
+  rotateSession,
+  signIn,
   type BffPrincipal,
 } from './bff-web-session.response';
-import { BffLoginDto, BffSessionStatusDto } from './dto/bff-web-session.dto';
+import {
+  BffLoginDto,
+  BffPreprincipalAnswerDto,
+  BffSessionStatusDto,
+} from './dto/bff-web-session.dto';
 import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
 
 /**
@@ -82,18 +87,13 @@ export class BffWebSessionController {
   @ApiOperation({
     summary: 'Portal password login; sets the opaque session cookie',
   })
-  @ApiOkResponse({ type: BffSessionStatusDto })
+  @ApiOkResponse({ type: BffPreprincipalAnswerDto })
   @BffSessionApiErrors(400, 401, 403, 429, 503)
-  async login(
+  login(
     @Body() dto: BffLoginDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<BffSessionStatusDto> {
-    const runtime = this.live();
-    const session = await runtime.lifecycle.passwordLogin(
-      dto.email,
-      dto.password,
-    );
-    return issueSession(runtime, session, res);
+  ): Promise<BffPreprincipalAnswerDto> {
+    return signIn(this.live(), dto, res);
   }
 
   @Get('status')
@@ -108,7 +108,10 @@ export class BffWebSessionController {
     const handle = sessionHandleOf(runtime, req);
     if (!hasValidatedBffPrincipal(req)) throw new UnauthorizedException();
     return {
-      principal: principalSummary(req.user as BffPrincipal),
+      principal: principalSummary(
+        req.user as BffPrincipal,
+        runtime.subjectReference,
+      ),
       csrfToken: runtime.policy.csrfToken(handle),
     };
   }
@@ -118,17 +121,14 @@ export class BffWebSessionController {
   @BffRoute('handle')
   @HttpCode(200)
   @BffSessionRouteDoc('Rotate the session handle (old handle is dead)')
-  @ApiOkResponse({ type: BffSessionStatusDto })
-  @BffSessionApiErrors(401, 403, 429)
-  async refresh(
+  @ApiOkResponse({ type: BffPreprincipalAnswerDto })
+  @BffSessionApiErrors(401, 403, 429, 503)
+  refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<BffSessionStatusDto> {
+  ): Promise<BffPreprincipalAnswerDto> {
     const runtime = this.live();
-    const session = await runtime.lifecycle.refresh(
-      sessionHandleOf(runtime, req),
-    );
-    return issueSession(runtime, session, res);
+    return rotateSession(runtime, sessionHandleOf(runtime, req), res);
   }
 
   @Post('logout')

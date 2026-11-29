@@ -148,7 +148,8 @@ export class BffSessionLifecycle {
     }
   }
 
-  async refresh(handle: string) {
+  /** `onEnded` runs once a refusal after the claim has ended the session. */
+  async refresh(handle: string, onEnded?: () => void) {
     // Reading private custody does not require the expired access JWT to pass.
     const active = await this.store.load(handle);
     const deadline = new Date(
@@ -193,6 +194,9 @@ export class BffSessionLifecycle {
       // Old-generation failure then cannot fence ACTIVE custody. The historical
       // handle still revokes exactly this session, never any other session.
       await this.store.revoke(handle).catch(() => undefined);
+      // ADR-007 §7: a refusal here (a gone tenant link included) ends the
+      // session, so the caller also clears the browser cookie.
+      onEnded?.();
       throw error;
     }
   }

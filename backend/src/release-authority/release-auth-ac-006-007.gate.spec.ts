@@ -7,6 +7,12 @@
  */
 import { Readable } from 'stream';
 import {
+  selectionAssignment,
+  selectionBaseline,
+  selectionProfileBody as testProfileBody,
+  TEST_SELECTION_COHORT,
+} from './testing/receipted-selection.fixtures';
+import {
   Controller,
   Get,
   Logger,
@@ -50,7 +56,6 @@ import {
   signEnvelope,
   testObservation,
   testPolicy,
-  testProfileBody,
   testSigner,
 } from './testing/release-authority.fixtures';
 
@@ -73,7 +78,10 @@ const fakeStore = {
     return {
       target_key,
       generation: state.generation,
-      manifests: state.manifests,
+      manifests: [
+        selectionBaseline(ARTIFACT, POLICY_DIGEST, owner),
+        ...state.manifests,
+      ],
       now: new Date('2026-06-02T00:00:00Z'),
     };
   },
@@ -205,6 +213,7 @@ function enabled(
   signer = owner,
 ): SelectableManifest {
   const b = testProfileBody(over.artifact_manifest_digest ?? ARTIFACT, {
+    cohort: TEST_SELECTION_COHORT,
     enabled_operations: ['backend:GET /api/v1/widgets'],
     dependencies: {},
     scope: { kind: 'TENANT', tenant_id: TENANT },
@@ -219,8 +228,8 @@ function enabled(
   return {
     manifest_digest: manifestDigest(b),
     target_key: TARGET_KEY,
-    state: 'ENABLED',
-    cohort: null,
+    state: 'STAGED',
+    cohort: b.cohort,
     effective_from: new Date(b.effective_from),
     effective_to: new Date(b.effective_to),
     enabled_operations: b.enabled_operations,
@@ -285,7 +294,7 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
       failReads: false,
       reads: 0,
       advanceDuringHandler: false,
-      assignments: [],
+      assignments: [selectionAssignment({ kind: 'TENANT', tenant_id: TENANT })],
       mutations: 0,
     });
   });
@@ -314,7 +323,7 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
     );
   });
 
-  it('admits exactly the operation the selected ENABLED manifest enables', async () => {
+  it('admits exactly the operation the selected STAGED cohort manifest enables', async () => {
     const res = await request(installed.getHttpServer()).get('/api/v1/widgets');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ rows: ['secret-row'] });
@@ -340,21 +349,20 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
     );
   });
 
-  it('RA-REV-F8-baseline a staged cohort manifest does not deny the whole target: everyone else gets the baseline', async () => {
+  it('RA-REV-F8-baseline non-members cannot serve a TENANT read through a cohort-free ENABLED baseline', async () => {
+    state.assignments = [];
     state.manifests = [
-      enabled(),
+      enabled({ state: 'ENABLED', cohort: null }, { cohort: null }),
       staged('pilot', ['backend:POST /api/v1/widgets/:id']),
     ];
-    expect(
-      (await request(installed.getHttpServer()).get('/api/v1/widgets')).status,
-    ).toBe(200);
-    expect(
-      (
-        await request(installed.getHttpServer())
-          .get('/api/v1/widgets')
-          .set('x-test-tenant', TENANT)
-      ).status,
-    ).toBe(200);
+    expectDenied(
+      await request(installed.getHttpServer()).get('/api/v1/widgets'),
+    );
+    expectDenied(
+      await request(installed.getHttpServer())
+        .get('/api/v1/widgets')
+        .set('x-test-tenant', TENANT),
+    );
     expectDenied(
       await request(installed.getHttpServer())
         .post('/api/v1/widgets/1')

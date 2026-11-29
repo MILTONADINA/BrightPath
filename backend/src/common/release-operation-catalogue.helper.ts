@@ -12,6 +12,11 @@
  * Spec: features/feature-39-typed-offline.md (ADR-007 sections 3, 4, 7).
  */
 
+import {
+  authenticationClassEntryFindings,
+  type AuthenticationClass,
+} from './release-operation-authentication-class.helper';
+
 // --------------------------------------------------------------- vocabulary
 
 /** FR-007: every executable operation class the catalogue must cover. */
@@ -50,8 +55,18 @@ export type BootRouteKind = (typeof BOOT_ROUTE_KINDS)[number];
 /** OWNER-API-001: declared mutation effect class. */
 export type EffectClass = 'NONE' | 'ZERO_OR_ONE' | 'BOUNDED_GRAPH';
 
+/**
+ * Profile-scope kind (ADR-007 §§3, 6), separate from the authentication class
+ * (release-operation-authentication-class.helper). `PUBLICATION` is the
+ * ADR's cohort-free baseline scope. `PRE_PRINCIPAL` here is NOT the
+ * authentication class and admits nothing (ADR-007 §7: "a catalogue
+ * `scope_kind` of `PRE_PRINCIPAL` ... never makes an operation
+ * `PRE_PRINCIPAL` on its own"); it stays only on entries to which the ADR
+ * assigns no profile-scope kind, pending an amendment.
+ */
 export type ScopeKind =
   | 'CONTROL_PLANE'
+  | 'PUBLICATION'
   | 'PRE_PRINCIPAL'
   | 'TENANT'
   | 'TENANT_SCHOOL'
@@ -78,6 +93,12 @@ export interface CatalogueEntry {
   requirement_id: string;
   acceptance_ids: readonly string[];
   scope_kind: ScopeKind;
+  /**
+   * ADR-007 §§3, 7 authentication class. Required for every release
+   * catalogue entry (authenticationClassFindings at startup and build);
+   * optional in the type only so stand-alone fixtures stay valid.
+   */
+  authentication_class?: AuthenticationClass;
   dependencies: readonly string[];
   data_class: string;
   effect_class: EffectClass;
@@ -118,7 +139,9 @@ export type CatalogueDefect =
   | 'BOOT_ROUTE_UNCLASSED'
   | 'ALIAS_SEMANTICS_DIFFER'
   | 'UNBOUNDED_EFFECT'
-  | 'CALLBACK_UNAUTHENTICATED';
+  | 'CALLBACK_UNAUTHENTICATED'
+  | 'AUTHENTICATION_CLASS_MISSING'
+  | 'AUTHENTICATION_CLASS_INVALID';
 
 export interface CatalogueFinding {
   defect: CatalogueDefect;
@@ -238,6 +261,7 @@ export function validateCatalogueEntry(
   if (isBootClass(entry) && (!entry.boot_route_kind || !entry.boot_rule)) {
     out.push({ defect: 'BOOT_ROUTE_UNCLASSED', subject: id });
   }
+  out.push(...authenticationClassEntryFindings(entry));
   return out;
 }
 
@@ -341,6 +365,7 @@ function sameSemantics(a: CatalogueEntry, b: CatalogueEntry): boolean {
     a.semantic_digest === b.semantic_digest &&
     a.operation_class === b.operation_class &&
     a.scope_kind === b.scope_kind &&
+    a.authentication_class === b.authentication_class &&
     a.effect_class === b.effect_class
   );
 }

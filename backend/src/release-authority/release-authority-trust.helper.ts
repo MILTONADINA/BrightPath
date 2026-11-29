@@ -42,6 +42,12 @@ export function trustedSelectable(
       body.sequence !== m.sequence
     )
       continue;
+    // ADR-007 section 6 (T1): a PUBLICATION scope's value is the target key.
+    if (
+      body.scope.kind === 'PUBLICATION' &&
+      body.scope.publication_id !== m.target_key
+    )
+      continue;
     // Authority comes from the verified signed bytes, not from mutable columns.
     trusted.push({
       ...m,
@@ -52,6 +58,7 @@ export function trustedSelectable(
         Math.min(m.effective_to.getTime(), Date.parse(body.effective_to)),
       ),
       enabled_operations: [...body.enabled_operations],
+      scope_kind: body.scope.kind,
       stream_bounds: { ...body.stream_bounds },
     });
   }

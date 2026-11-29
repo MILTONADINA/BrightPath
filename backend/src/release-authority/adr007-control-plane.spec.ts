@@ -156,7 +156,11 @@ describe('ADR007 authenticated control application service', () => {
     expect(await service.transition('session', request)).toEqual({
       outcome: 'UNAVAILABLE',
     });
-    expect(store.transition).toHaveBeenCalledWith(request, context.policy);
+    expect(store.transition).toHaveBeenCalledWith(
+      request,
+      context.policy,
+      context.profile_contract,
+    );
   });
 
   it('missing verified boot context denies without store access', async () => {
@@ -319,7 +323,11 @@ describe('ADR007 authenticated control application service', () => {
       idempotency_key: transitionIdempotencyKey(r),
     });
     await service.recover('session', r);
-    expect(store.transition).toHaveBeenCalledWith(r, context.policy);
+    expect(store.transition).toHaveBeenCalledWith(
+      r,
+      context.policy,
+      context.profile_contract,
+    );
     expect(transitionRequestDigest(r)).not.toBe(
       transitionRequestDigest({ ...r, recovery: false }),
     );

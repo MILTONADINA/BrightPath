@@ -82,7 +82,6 @@ import {
   signEnvelope,
   testArtifactBody,
   testPolicy,
-  testProfileBody,
   testSigner,
 } from './testing/release-authority.fixtures';
 
@@ -103,6 +102,12 @@ const BINDING = 'GET /api/v1/enrollments/batches/options';
 /** The id both envelope stages derive from the compiled route. */
 const EXECUTION_ID = `backend:${BINDING}`;
 const TARGET_KEY = 'self-hosted:test-instance-1:local-test';
+import {
+  selectionAssignment,
+  selectionBaseline,
+  selectionProfileBody as testProfileBody,
+  TEST_SELECTION_COHORT,
+} from './testing/receipted-selection.fixtures';
 const PROVENANCE =
   'throwaway reviewed source/build receipt for the envelope e2e';
 const TENANT_ID = '10000000-0000-4000-8000-00000000000a';
@@ -246,7 +251,10 @@ const fakeStore = {
   snapshot: async (target_key: string) => ({
     target_key,
     generation: state.generation,
-    manifests: state.manifests,
+    manifests: [
+      selectionBaseline(ARTIFACT_DIGEST, POLICY_DIGEST, owner),
+      ...state.manifests,
+    ],
     now: state.now,
   }),
   generation: async () => state.generation,
@@ -327,6 +335,7 @@ function profileRow(over: {
   bounds?: boolean;
 }): SelectableManifest {
   const body: ProfileManifestBody = testProfileBody(ARTIFACT_DIGEST, {
+    cohort: over.scope.kind === 'PUBLICATION' ? null : TEST_SELECTION_COHORT,
     enabled_operations: [...over.enabled],
     dependencies: {},
     scope: over.scope,
@@ -340,8 +349,9 @@ function profileRow(over: {
   return {
     manifest_digest: manifestDigest(body),
     target_key: TARGET_KEY,
-    state: over.state ?? 'ENABLED',
-    cohort: null,
+    state:
+      over.state ?? (over.scope.kind === 'PUBLICATION' ? 'ENABLED' : 'STAGED'),
+    cohort: body.cohort,
     effective_from: new Date(body.effective_from),
     effective_to: new Date(body.effective_to),
     enabled_operations: body.enabled_operations,
@@ -433,7 +443,7 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
     handlerService.options.mockClear();
     state.generation = 0n;
     state.manifests = [enabledRow()];
-    state.assignments = [];
+    state.assignments = [selectionAssignment(SCHOOL_SCOPE)];
     state.sessionSchoolId = SCHOOL_ID;
     state.leafSchoolId = SCHOOL_ID;
     state.now = NOW;

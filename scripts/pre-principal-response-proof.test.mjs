@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { copyFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fixtureArtifact } from './pre-principal-response-fixture.mjs';
+import { artifactTree, canonical, digest, produceProof } from './pre-principal-response-proof.mjs';
+
+test('conforming emitted controller produces deterministic exact-artifact evidence', async () => {
+  const { root, artifact } = fixtureArtifact();
+  const proof = await produceProof(root, artifact);
+  assert.equal(proof.artifact_manifest_digest, digest(canonical(artifact)));
+  assert.equal(proof.catalogue_digest, artifact.catalogue_digest);
+  assert.deepEqual(proof, await produceProof(root, artifact));
+  const { evidence_digest, ...payload } = proof;
+  assert.equal(evidence_digest, digest(canonical(payload)));
+});
+
+test('an emitted answer carrying userId produces no evidence', async () => {
+  const { root, artifact } = fixtureArtifact({ leak: true });
+  await assert.rejects(produceProof(root, artifact), /PRE_PRINCIPAL_RESPONSE_RULE:login/);
+});
+
+test('the producer refuses another artifact backend digest', async () => {
+  const { root, artifact } = fixtureArtifact();
+  const other = fixtureArtifact({ leak: true });
+  await assert.rejects(produceProof(root, other.artifact), /ARTIFACT_BACKEND_DIGEST_MISMATCH/);
+  writeFileSync(join(root, 'changed.json'), '{}');
+  await assert.rejects(produceProof(root, artifact), /ARTIFACT_BACKEND_DIGEST_MISMATCH/);
+});
+
+test('a rebuilt leaking controller cannot reuse an earlier cached passing controller', async () => {
+  const { root, artifact } = fixtureArtifact();
+  await produceProof(root, artifact);
+  const bad = fixtureArtifact({ leak: true });
+  copyFileSync(
+    join(bad.root, 'auth/bff-web-session.controller.js'),
+    join(root, 'auth/bff-web-session.controller.js')
+  );
+  artifact.members[0].digest = artifactTree(root);
+  await assert.rejects(produceProof(root, artifact), /PRE_PRINCIPAL_RESPONSE_RULE:login/);
+});
+
+test('an artifact cannot follow a symlink to unmeasured external bytes', () => {
+  const { root } = fixtureArtifact();
+  symlinkSync(join(root, 'auth'), join(root, 'external'));
+  assert.throws(() => artifactTree(root), /UNMEASURED_ARTIFACT_MEMBER:external/);
+});

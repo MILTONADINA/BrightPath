@@ -10,6 +10,7 @@ import {
 import { deploymentTargetKey } from './release-authority.types';
 import { sha256Digest } from './release-authority-canonical.helper';
 import { runAdmission } from './release-authority-admission-run.helper';
+import { admittedCohortBaseline } from './release-authority-cohort-baseline.helper';
 import {
   admitted,
   auditAdmission,
@@ -102,6 +103,12 @@ export class ReleaseAuthorityAdmissionStore {
         orderBy: { sequence: 'desc' },
         select: { manifest_digest: true, sequence: true },
       });
+      const baseline = await admittedCohortBaseline(
+        tx,
+        targetKey,
+        ctx.policy,
+        bytes,
+      );
       const verdict = admitProfileManifest(
         bytes,
         ctx,
@@ -112,6 +119,7 @@ export class ReleaseAuthorityAdmissionStore {
               sequence: Number(prior.sequence),
             }
           : null,
+        baseline,
       );
       if (!verdict.ok)
         return { outcome: 'REFUSED', findings: verdict.findings };

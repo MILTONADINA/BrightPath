@@ -3,11 +3,20 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { isReleaseActivationState } from '../release-activation/release-activation-states';
 import { authorizeTransition } from './release-authority-widening.helper';
-import type { BootPolicy } from './release-authority.types';
+import { storedProfileStillTrusted } from './manifest-admission.helper';
+import type {
+  BootPolicy,
+  ProfileManifestBody,
+  ProfileAdmissionContract,
+} from './release-authority.types';
+import { prePrincipalResponseProven } from './pre-principal-response-evidence.helper';
+import { profileEvidenceFindings } from './profile-evidence-admission.helper';
 import { isPlainObject } from './release-authority-canonical.helper';
 import {
   TransitionRefused,
+  baselineOrderRefusal,
   decideTransition,
+  requiresEnabledBaseline,
   transitionIdempotencyKey,
   type TransitionOutcome,
   type TransitionRequest,
@@ -24,6 +33,7 @@ export async function commitTransition(
   req: TransitionRequest,
   requestDigest: string,
   policy: BootPolicy | null,
+  contract?: ProfileAdmissionContract,
 ): Promise<TransitionOutcome> {
   const activation = await tx.release_authority_activations.findUnique({
     where: { manifest_digest: req.manifest_digest },
@@ -85,6 +95,33 @@ export async function commitTransition(
     max_enabled_sequence: fence.max_enabled_sequence,
     now,
   });
+  if (req.to === 'ENABLED') {
+    const body =
+      manifest &&
+      livePolicy &&
+      storedProfileStillTrusted(
+        manifest.manifest_bytes,
+        manifest.manifest_digest,
+        livePolicy,
+      );
+    if (!body) throw new TransitionRefused('FORBIDDEN_EDGE');
+    if (
+      body.scope.kind === 'PUBLICATION' &&
+      (!prePrincipalResponseProven(body, contract, now) ||
+        profileEvidenceFindings(
+          body,
+          contract,
+          contract?.catalogue_digest ?? '',
+          now,
+        ).length > 0)
+    )
+      throw new TransitionRefused('FORBIDDEN_EDGE');
+  }
+  if (requiresEnabledBaseline(req.from, req.to, activation.cohort_id)) {
+    const baselines = await enabledBaselines(tx, req.target_key, livePolicy);
+    const order = baselineOrderRefusal(req.target_key, baselines, now);
+    if (order) throw new TransitionRefused(order);
+  }
   const generation = fence.generation + 1n;
   const effectId = randomUUID();
   const audit = await tx.release_authority_audit.create({
@@ -164,4 +201,41 @@ export async function lookupTransition(
 export async function databaseNow(tx: Prisma.TransactionClient): Promise<Date> {
   const rows = await tx.$queryRaw<{ now: Date }[]>`SELECT now() AS now`;
   return rows[0].now;
+}
+
+/**
+ * Every ENABLED cohort-free activation of the target (two are enough to prove
+ * ambiguity), each stored body re-verified under the live boot policy; null
+ * when the row is not a verifying profile manifest of this target.
+ */
+async function enabledBaselines(
+  tx: Prisma.TransactionClient,
+  targetKey: string,
+  policy: BootPolicy | null,
+): Promise<(ProfileManifestBody | null)[]> {
+  const rows = await tx.release_authority_activations.findMany({
+    where: { target_key: targetKey, cohort_id: null, state: 'ENABLED' },
+    select: { manifest_digest: true },
+    orderBy: { manifest_digest: 'asc' },
+    take: 2,
+  });
+  const bodies: (ProfileManifestBody | null)[] = [];
+  for (const row of rows) {
+    const stored = await tx.release_authority_manifests.findUnique({
+      where: { manifest_digest: row.manifest_digest },
+    });
+    bodies.push(
+      stored &&
+        policy &&
+        stored.kind === 'PROFILE' &&
+        stored.target_key === targetKey
+        ? storedProfileStillTrusted(
+            stored.manifest_bytes,
+            stored.manifest_digest,
+            policy,
+          )
+        : null,
+    );
+  }
+  return bodies;
 }

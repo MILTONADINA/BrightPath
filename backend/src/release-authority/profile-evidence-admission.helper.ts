@@ -10,6 +10,10 @@ import type {
   ProfileAdmissionContract,
   ProfileManifestBody,
 } from './release-authority.types';
+import {
+  PRE_PRINCIPAL_RESPONSE_ACCEPTANCE,
+  prePrincipalResponseProven,
+} from './pre-principal-response-evidence.helper';
 
 export const PROFILE_DECLARATION_SHAPES = {
   surface_channel: ['surface', 'channel'],
@@ -150,15 +154,29 @@ function covers(
   );
 }
 
-/** ADR-007 sections 4/6/10, AC-004/011. No self-attested evidence or N/A. */
+/**
+ * ADR-007 sections 4/6/10, AC-004/011. No self-attested evidence or N/A.
+ * `baselinePublication` is the `PUBLICATION` set of the cohort candidate's
+ * resolved baseline (empty otherwise): section 6 has a cohort manifest's
+ * enabled set contain it, so a cohort may list exactly those `PUBLICATION`
+ * operations outside its own scope kind, and no other.
+ */
 export function profileEvidenceFindings(
   b: ProfileManifestBody,
   contract: ProfileAdmissionContract | undefined,
   catalogueDigest: string,
   now: Date,
+  baselinePublication: ReadonlySet<string> = new Set(),
 ): string[] {
   if (!contract) return ['PROFILE_ADMISSION_CONTRACT_MISSING'];
   const f: string[] = [];
+  if (
+    b.evidence_bindings.some(
+      (binding) => binding.acceptance_id === PRE_PRINCIPAL_RESPONSE_ACCEPTANCE,
+    ) &&
+    !prePrincipalResponseProven(b, contract, now)
+  )
+    f.push('PRE_PRINCIPAL_RESPONSE_EVIDENCE_INVALID');
   if (
     contract.artifact_manifest_digest !== b.artifact_manifest_digest ||
     contract.catalogue_digest !== catalogueDigest
@@ -171,7 +189,12 @@ export function profileEvidenceFindings(
   )
     f.push('SURFACE_CHANNEL_MISMATCH');
   for (const op of b.enabled_operations) {
-    if (contract.operation_scope_kinds[op] !== b.scope.kind)
+    const kind = contract.operation_scope_kinds[op];
+    const contained =
+      b.cohort !== null &&
+      kind === 'PUBLICATION' &&
+      baselinePublication.has(op);
+    if (kind !== b.scope.kind && !contained)
       f.push(`OPERATION_SCOPE_MISMATCH:${op}`);
     const required = contract.bindings.filter(
       (binding) => binding.catalogue_operation_id === op,

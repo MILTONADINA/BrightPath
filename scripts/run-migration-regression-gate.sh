@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=166
+readonly MINIMUM_MIGRATION_FILES=171
 readonly MINIMUM_PORTABLE_MIGRATION_TESTS=831
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
@@ -118,6 +118,9 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/boarding_roll_call.test.mjs
   supabase/migrations/tests/boarding_welfare_assignments.test.mjs
   supabase/migrations/tests/clinic_visit_clinical_items.test.mjs
+  supabase/migrations/tests/clinic_visit_erasure_restriction.test.mjs
+  supabase/migrations/tests/clinic_visit_erasure_restriction_verification.test.mjs
+  supabase/migrations/tests/clinic_visit_restriction_full_freeze.test.mjs
   supabase/migrations/tests/conduct_allegation_intake.test.mjs
   supabase/migrations/tests/conduct_case_facts.test.mjs
   supabase/migrations/tests/conduct_hearing_receipts.test.mjs
@@ -171,10 +174,12 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/lms_version_provenance.test.mjs
   supabase/migrations/tests/lms_version_provenance_assignment.test.mjs
   supabase/migrations/tests/maintenance_completion_acceptance.test.mjs
+  supabase/migrations/tests/native_session_custody_actor_classes.test.mjs
   supabase/migrations/tests/op_migchk_browser_grant_close.test.mjs
   supabase/migrations/tests/op_rls_close_classification.test.mjs
   supabase/migrations/tests/recruitment_schema.test.mjs
   supabase/migrations/tests/release_authority_boot_installations.test.mjs
+  supabase/migrations/tests/report_projection_attendance_daily_version.test.mjs
   supabase/migrations/tests/restore_note_dependencies.test.mjs
   supabase/migrations/tests/scoped_access_path_indexes.test.mjs
   supabase/migrations/tests/stock_ledger.test.mjs

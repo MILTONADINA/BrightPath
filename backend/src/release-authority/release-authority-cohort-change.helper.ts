@@ -146,19 +146,23 @@ export async function commitCohortChange(
   const classification = classifyCohortAuthority(grants(before), grants(after));
   if (classification === 'INDETERMINATE')
     return { outcome: 'REFUSED', code: 'COHORT_AUTHORITY_INDETERMINATE' };
-  const widening = classification === 'WIDENING';
+  // D10-3/D10-6: a cohort removal needs the owner's emergency-disable
+  // signature, which a release-approver (online owner) key never gives. No
+  // such signer class is installed, so a removal keeps requiring the root class.
+  const removal = written.some((w) => w.cohort_id === null);
+  const root = classification === 'WIDENING' || removal;
   const signed = verifyControlSignature(
     COHORT_CHANGE_SCHEMA,
     doc.raw,
     doc.signatures,
     ctx.policy,
     await revokedKeyIds(tx, targetKey),
-    widening ? 'ROOT' : 'ONLINE_OWNER',
+    root ? 'ROOT' : 'ONLINE_OWNER',
   );
   if (!signed.ok)
     return {
       outcome: 'REFUSED',
-      code: widening ? 'ROOT_SIGNATURE_REQUIRED' : 'OWNER_SIGNATURE_REQUIRED',
+      code: root ? 'ROOT_SIGNATURE_REQUIRED' : 'OWNER_SIGNATURE_REQUIRED',
       findings: signed.findings,
     };
 

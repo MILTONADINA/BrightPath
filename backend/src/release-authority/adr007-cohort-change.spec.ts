@@ -14,7 +14,11 @@ import {
   canonicalJson,
   sha256Digest,
 } from './release-authority-canonical.helper';
-import { COHORT_ASSIGNMENT_CEILING } from './release-authority-cohort-authority.helper';
+import {
+  COHORT_ASSIGNMENT_CEILING,
+  authorityOf,
+  liveManifests,
+} from './release-authority-cohort-authority.helper';
 import {
   OPEN_ENDED_ASSIGNMENT,
   commitCohortChange,
@@ -27,16 +31,20 @@ import {
   ReleaseAuthorityControlService,
   type OperatorSession,
 } from './release-authority-control.service';
+import { classifyCohortAuthority } from './release-authority-widening.helper';
 import { deploymentTargetKey } from './release-authority.types';
 import {
   TEST_CATALOGUE_DIGEST,
   TEST_CATALOGUE_IDS,
   TEST_OPS,
+  TEST_PRE_PRINCIPAL_OPS,
   TEST_TARGET,
   signEnvelope,
+  testBaselineBody,
   testPolicy,
   testProfileBody,
   testSigner,
+  withPrePrincipalOps,
 } from './testing/release-authority.fixtures';
 
 const T = deploymentTargetKey(TEST_TARGET);
@@ -64,7 +72,7 @@ const membership = (...tenants: string[]) =>
 function doc(
   members: string,
   overrides: Record<string, unknown> = {},
-  signers = [online],
+  signers = [root],
 ) {
   return signEnvelope(
     {
@@ -79,17 +87,21 @@ function doc(
     signers,
   );
 }
-/** Baseline serves two operations; the pilot cohort profile (revision `rev`) serves `cohortOps`. */
+/**
+ * The target's ENABLED PUBLICATION baseline (the three only: ADR-007 section
+ * 6, D10-3) and the STAGED pilot cohort profile (revision `rev`) serving
+ * `cohortOps` plus the three.
+ */
 function profiles(cohortOps: string[], rev = 1) {
-  const baseline = testProfileBody(ART, {
-    enabled_operations: [TEST_OPS[0], TEST_OPS[1]],
-  });
-  const pilot = testProfileBody(ART, {
-    profile_manifest_id: 'pilot',
-    sequence: 2,
-    cohort: { cohort_id: 'pilot', revision: rev },
-    enabled_operations: cohortOps,
-  });
+  const baseline = testBaselineBody(ART);
+  const pilot = withPrePrincipalOps(
+    testProfileBody(ART, {
+      profile_manifest_id: 'pilot',
+      sequence: 2,
+      cohort: { cohort_id: 'pilot', revision: rev },
+      enabled_operations: cohortOps,
+    }),
+  );
   const row = (body: typeof baseline, state: string) => ({
     activation: { manifest_digest: manifestDigest(body), target_key: T, state },
     manifest: {
@@ -209,11 +221,23 @@ function fakeTx(
 }
 
 describe('ADR007 D-CP-8 cohort change', () => {
-  it('adding a member to a narrower staged cohort is narrowing: an online owner key suffices and all writes share one fence step', async () => {
+  it('adding a member to a staged cohort widens its effective authority (D-CP-5): an online owner key is refused; root commits and all writes share one fence step', async () => {
+    const refused = fakeTx();
+    expect(
+      await commitCohortChange(
+        refused.tx,
+        doc(membership(A), {}, [online]),
+        membership(A),
+        ctx,
+        'operator-1',
+      ),
+    ).toMatchObject({ outcome: 'REFUSED', code: 'ROOT_SIGNATURE_REQUIRED' });
+    expect(refused.db.written).toEqual([]);
+    expect(refused.db.fence).toMatchObject({ generation: 5n });
     const { db, tx } = fakeTx();
     const r = await commitCohortChange(
       tx,
-      doc(membership(A)),
+      doc(membership(A), {}, [root]),
       membership(A),
       ctx,
       'operator-1',
@@ -222,14 +246,14 @@ describe('ADR007 D-CP-8 cohort change', () => {
       outcome: 'COMMITTED',
       generation: 6n,
       revision: 1,
-      classification: 'NARROWING_OR_EQUAL',
+      classification: 'WIDENING',
     });
     expect(db.fence).toMatchObject({ generation: 6n, last_transition_at: NOW });
     expect(db.revisions).toEqual([
       expect.objectContaining({
         revision: 1,
         generation: 6n,
-        signer_key_ids: [online.key_id],
+        signer_key_ids: [root.key_id],
         actor_ref: 'operator-1',
         membership_digest: sha256Digest(membership(A)),
         committed_at: NOW,
@@ -247,7 +271,7 @@ describe('ADR007 D-CP-8 cohort change', () => {
     ]);
   });
 
-  it('removing a member that then falls back to a wider baseline is widening: online refused, root accepted', async () => {
+  it('removing a member is never an online-key act (D10-3): online refused, root accepted; falling back to the PUBLICATION baseline narrows', async () => {
     const opts = {
       live: profiles([TEST_OPS[0]], 2),
       assignments: [assigned(A, 'pilot', 2, 5)],
@@ -258,7 +282,7 @@ describe('ADR007 D-CP-8 cohort change', () => {
     expect(
       await commitCohortChange(
         refusedRun.tx,
-        doc(membership(), change),
+        doc(membership(), change, [online]),
         membership(),
         ctx,
         'operator-1',
@@ -277,7 +301,7 @@ describe('ADR007 D-CP-8 cohort change', () => {
       ),
     ).toMatchObject({
       outcome: 'COMMITTED',
-      classification: 'WIDENING',
+      classification: 'NARROWING_OR_EQUAL',
       revision: 3,
     });
     expect(db.written).toEqual([
@@ -290,7 +314,7 @@ describe('ADR007 D-CP-8 cohort change', () => {
     expect(
       await commitCohortChange(
         fakeTx({ live: wide }).tx,
-        doc(membership(A)),
+        doc(membership(A), {}, [online]),
         membership(A),
         ctx,
         'o',
@@ -316,11 +340,18 @@ describe('ADR007 D-CP-8 cohort change', () => {
     ).toMatchObject({ outcome: 'COMMITTED', classification: 'WIDENING' });
   });
 
+  /** A is a pilot member at revision 1; the change steps the pilot to revision 2. */
+  const revisionStep = {
+    assignments: [assigned(A, 'pilot', 1, 5)],
+    revisions: [{ revision: 1 }],
+  };
+  const step = { expected_revision: 1, new_revision: 2 };
+
   it('a pure-narrowing change still needs an owner signature; a session or a profile signer is never enough', async () => {
     expect(
       await commitCohortChange(
-        fakeTx().tx,
-        doc(membership(A), {}, []),
+        fakeTx(revisionStep).tx,
+        doc(membership(A), step, []),
         membership(A),
         ctx,
         'o',
@@ -328,13 +359,90 @@ describe('ADR007 D-CP-8 cohort change', () => {
     ).toMatchObject({ code: 'OWNER_SIGNATURE_REQUIRED' });
     expect(
       await commitCohortChange(
-        fakeTx().tx,
-        doc(membership(A), {}, [profiler]),
+        fakeTx(revisionStep).tx,
+        doc(membership(A), step, [profiler]),
         membership(A),
         ctx,
         'o',
       ),
     ).toMatchObject({ code: 'OWNER_SIGNATURE_REQUIRED' });
+  });
+
+  it('a staged replacement that removes an operation narrows: the online owner key commits the revision step, and the replacement serves a proper subset', async () => {
+    const current = profiles([TEST_OPS[0], TEST_OPS[1]], 1);
+    const { db, tx } = fakeTx({ ...revisionStep, live: current });
+    expect(
+      await commitCohortChange(
+        tx,
+        doc(membership(A), step, [online]),
+        membership(A),
+        ctx,
+        'operator-1',
+      ),
+    ).toMatchObject({
+      outcome: 'COMMITTED',
+      classification: 'NARROWING_OR_EQUAL',
+      revision: 2,
+      generation: 6n,
+    });
+    expect(db.revisions).toEqual([
+      { revision: 1 },
+      expect.objectContaining({ revision: 2, signer_key_ids: [online.key_id] }),
+    ]);
+    expect(db.written).toEqual([
+      expect.objectContaining({
+        tenant_id: A,
+        cohort_id: 'pilot',
+        revision: 2,
+      }),
+    ]);
+    // The replacement pilot (revision 2) lists one operation fewer.
+    const scope = { tenant_id: A, school_id: null };
+    const served = async (
+      live: ReturnType<typeof profiles>,
+      revision: number,
+    ) =>
+      authorityOf(
+        [assigned(A, 'pilot', revision, 6)],
+        scope,
+        (await liveManifests(fakeTx({ live }).tx, T, NOW)) ?? [],
+        ctx,
+        T,
+        NOW,
+      );
+    const before = await served(current, 1);
+    const after = await served(profiles([TEST_OPS[0]], 2), 2);
+    expect(before && after && [...after].every((g) => before.has(g))).toBe(
+      true,
+    );
+    expect(after?.size).toBe((before?.size ?? 0) - 1);
+    expect(
+      classifyCohortAuthority(
+        new Map([['A', before]]),
+        new Map([['A', after]]),
+      ),
+    ).toBe('NARROWING_OR_EQUAL');
+  });
+
+  it('the three PRE_PRINCIPAL operations are served by the baseline to a member and a non-member alike (ADR-007 section 6 (i))', async () => {
+    const live = (await liveManifests(fakeTx().tx, T, NOW)) ?? [];
+    const scope = { tenant_id: A, school_id: null };
+    const outside = authorityOf([], scope, live, ctx, T, NOW);
+    const member = authorityOf(
+      [assigned(A, 'pilot', 1, 6)],
+      scope,
+      live,
+      ctx,
+      T,
+      NOW,
+    );
+    const ops = (grants: Set<string> | null) =>
+      [...(grants ?? [])].map((g) => (JSON.parse(g) as { op: string }).op);
+    expect(ops(outside).sort()).toEqual([...TEST_PRE_PRINCIPAL_OPS].sort());
+    expect(outside && [...outside].every((g) => member?.has(g))).toBe(true);
+    expect(ops(member).sort()).toEqual(
+      [...TEST_PRE_PRINCIPAL_OPS, TEST_OPS[0]].sort(),
+    );
   });
 
   it('refuses a stale expected revision; replays the same document; refuses a different document for a taken revision', async () => {

@@ -1,0 +1,53 @@
+{
+  "_provenance": "Per-file mutation score of the allowlisted backend modules (row A5, INV-VERIFY-070), measured by scripts/check-mutation-score.mjs --all --record. A score may only rise; the allowlist may only grow.",
+  "stryker": "10.1.1",
+  "thresholds": {
+    "high": 80,
+    "low": 60
+  },
+  "allowlistSha256": "ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a",
+  "allowlist": [
+    "src/auth/leaf-school-resolution.helper.ts",
+    "src/auth/native-session-cutoff.helper.ts",
+    "src/common/student-relation-scope.helper.ts",
+    "src/finance/finance-platform-audit.helper.ts",
+    "src/financial/financial-currency.helper.ts"
+  ],
+  "files": {
+    "src/auth/leaf-school-resolution.helper.ts": {
+      "killed": 17,
+      "timeout": 0,
+      "survived": 4,
+      "noCoverage": 0,
+      "score": 80.95
+    },
+    "src/auth/native-session-cutoff.helper.ts": {
+      "killed": 6,
+      "timeout": 0,
+      "survived": 6,
+      "noCoverage": 0,
+      "score": 50
+    },
+    "src/common/student-relation-scope.helper.ts": {
+      "killed": 1,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 1,
+      "score": 50
+    },
+    "src/finance/finance-platform-audit.helper.ts": {
+      "killed": 2,
+      "timeout": 0,
+      "survived": 5,
+      "noCoverage": 0,
+      "score": 28.57
+    },
+    "src/financial/financial-currency.helper.ts": {
+      "killed": 0,
+      "timeout": 0,
+      "survived": 3,
+      "noCoverage": 0,
+      "score": 0
+    }
+  }
+}

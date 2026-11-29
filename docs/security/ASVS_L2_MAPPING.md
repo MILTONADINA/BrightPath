@@ -94,6 +94,13 @@ Their header comments say they have no PR, schedule or other-branch trigger
 (`zap-scan.yml:3-5`, `nuclei-scan.yml:3-5`).
 What they target and whether they have a recent receipt: not read for this draft.
 
+## Gaps summary
+
+- GAP AG1: no script turns the pinned official list into the section 5 rows (it can be built once the list file is fetched).
+- GAP AG2: no algorithm and key-custody inventory exists for V11.
+- GAP AG3: no target-path header and TLS receipt exists for V3 and V12.
+- GAP AG4: existing audit rows cite ASVS 4.0 ids and have no re-map table to 5.0.
+
 ## Open facts
 
 TO BE ESTABLISHED items. Each goes to the launch packet.

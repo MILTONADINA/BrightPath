@@ -54,8 +54,8 @@ Each row is a signal a person can read now. "Wired" means code emits it.
 | `GET /audit/search` | Authorized audit search for the operator and the school administrator | `backend/src/audit/audit-search-snapshot.controller.ts:54-59` | Yes |
 | Backend crash reports (Sentry) | Scrubbed exception class and frames | `backend/src/common/monitoring/sentry.service.ts:75-77` | Only when `SENTRY_DSN` is set; manifest is DRAFT |
 | `GET /api/v1/health/detailed` | Database and release-authority state | `docs/ops/SELFHOST_RUNBOOK.md:216` (cites `backend/src/common/health.controller.ts:66-106`) | Yes |
-| Prometheus rules `SuspiciousLoginActivity`, `RateLimitExceeded`, `SQLSyntaxErrors` | Failed-login rate, 429 rate, SQL errors | `monitoring/alert-rules.yaml:209,221,232` | GAP: the rules read `auth_login_attempts_total`, `http_requests_total` and `database_errors_total`. A search of `backend/src`, `backend/package.json` and `apps/portal/src` found no code that emits them (no `prom-client`). Treat these rules as not firing |
-| Backup job failure | `nightly backup FAILED` line | `deploy/selfhost/backup/nightly-backup.sh:22`; log path `deploy/selfhost/backup/crontab.nightly.example:12` | Yes, but nobody is paged (GAP) |
+| Prometheus rules `SuspiciousLoginActivity`, `RateLimitExceeded`, `SQLSyntaxErrors` | Failed-login rate, 429 rate, SQL errors | `monitoring/alert-rules.yaml:209,221,232` | GAP 3: the rules read `auth_login_attempts_total`, `http_requests_total` and `database_errors_total`. A search of `backend/src`, `backend/package.json` and `apps/portal/src` found no code that emits them (no `prom-client`). Treat these rules as not firing |
+| Backup job failure | `nightly backup FAILED` line | `deploy/selfhost/backup/nightly-backup.sh:22`; log path `deploy/selfhost/backup/crontab.nightly.example:12` | Yes, but nobody is paged (GAP 1) |
 | School or user report | A person tells you | `docs/incident-response.md:100-112` | n/a |
 
 GAP 1: no alert routes any of these signals to a person. Today the operator
@@ -184,4 +184,4 @@ TO BE ESTABLISHED items. Each goes to the launch packet.
 6. TO BE ESTABLISHED: the grant-revoke route and the session-custody metric names. Who: an engineer, by reading the controllers.
 7. TO BE ESTABLISHED: log retention at the chosen host. Who: the owner, once the host is chosen.
 8. TO BE ESTABLISHED: the self-host secret rotation steps for the JWT secret and its dependent keys. Who: an engineer.
-9. GAP 1 (no alert reaches a person) and GAP 2 (no backup-key rotation procedure) are listed in `docs/evidence/tierb-docs-pack-20261129.md`.
+9. GAP 1 (no alert reaches a person), GAP 2 (no backup-key rotation procedure) and GAP 3 (Prometheus rules have no emitters) are listed in `docs/evidence/tierb-docs-pack-20261129.md`.

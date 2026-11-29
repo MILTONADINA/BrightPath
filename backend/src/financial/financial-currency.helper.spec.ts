@@ -34,4 +34,64 @@ describe('financial currency canonicalization (INV-MONEY-006)', () => {
       'USD',
     );
   });
+
+  describe('the refusal names WHICH configuration value was missing (never an identifier)', () => {
+    const refusal = (source: string) =>
+      expect.objectContaining({
+        code: 'FINANCE.CURRENCY.UNRESOLVED',
+        details: { source },
+        message: `The ${source} has no explicit ISO 4217 currency; no default is substituted`,
+      });
+
+    it('a tenant row with no currency is refused as the tenant configuration', async () => {
+      const prisma = {
+        tenants: {
+          findUnique: jest.fn().mockResolvedValue({ currency: null }),
+        },
+      } as never;
+      await expect(resolveTenantCurrency(prisma, 'tenant-1')).rejects.toThrow(
+        'The tenant configuration has no explicit ISO 4217 currency',
+      );
+      await expect(
+        resolveTenantCurrency(prisma, 'tenant-1'),
+      ).rejects.toMatchObject({
+        response: refusal('tenant configuration'),
+      });
+    });
+
+    it('a missing tenant row is refused as the tenant configuration', async () => {
+      const prisma = {
+        tenants: { findUnique: jest.fn().mockResolvedValue(null) },
+      } as never;
+      await expect(
+        resolveTenantCurrency(prisma, 'tenant-1'),
+      ).rejects.toMatchObject({ response: refusal('tenant configuration') });
+    });
+
+    it('an invoice with no currency is refused as the invoice, not the tenant', () => {
+      let thrown: unknown;
+      try {
+        currencyForRecordedPayment({ currency: null }, 'KES');
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toMatchObject({ response: refusal('invoice') });
+    });
+
+    it('an unlinked payment with an unresolved tenant currency is refused as the tenant configuration', () => {
+      let thrown: unknown;
+      try {
+        currencyForRecordedPayment(null, '');
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toMatchObject({
+        response: refusal('tenant configuration'),
+      });
+    });
+
+    it('an unlinked payment takes the resolved tenant currency, never an invoice unit', () => {
+      expect(currencyForRecordedPayment(null, ' ghs ')).toBe('GHS');
+    });
+  });
 });

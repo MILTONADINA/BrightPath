@@ -7,6 +7,7 @@
  * Prisma is a stand-in.
  */
 import { randomUUID } from 'node:crypto';
+import { resolveLeafSchool } from './leaf-school-resolution.helper';
 import {
   buildRequestAuthorizationSnapshot,
   requestAuthorizationSnapshot,
@@ -275,5 +276,108 @@ describe('P2 gap 2: the snapshot leaf reads the live SCHOOL grant of a grant-onl
     expect(snapshot?.leafSchoolId).toBe(SCHOOL_A);
     expect(snapshot?.tenantId).toBe(TENANT_A);
     expect(snapshot?.subjectId).toBe(ADMIN);
+  });
+});
+
+describe('resolveLeafSchool: the final organization gate and the incomplete-read rule', () => {
+  function direct(store: GrantStoreFake) {
+    return {
+      access_grants: store.access_grants,
+      access_grant_revocations: store.access_grant_revocations,
+      platform_grant_revocations: store.platform_grant_revocations,
+      organizations: store.organizations,
+      profiles: store.profiles,
+    };
+  }
+  const labelled = (store: GrantStoreFake, organizationId: string) =>
+    resolveLeafSchool(direct(store) as never, TENANT_A, ADMIN, null, [
+      { organization_id: organizationId },
+    ]);
+
+  it('an active school of the tenant named by a label is the leaf', async () => {
+    const w = world();
+    expect((await labelled(w.store, SCHOOL_A)).leafSchoolId).toBe(SCHOOL_A);
+  });
+
+  it('a label naming a group root resolves no leaf', async () => {
+    const w = world();
+    expect((await labelled(w.store, GROUP_A)).leafSchoolId).toBeNull();
+  });
+
+  it('a label naming an inactive school resolves no leaf', async () => {
+    const w = world();
+    schoolA(w.store).is_active = false;
+    expect((await labelled(w.store, SCHOOL_A)).leafSchoolId).toBeNull();
+  });
+
+  it('a label naming an organization that does not exist resolves no leaf', async () => {
+    const w = world();
+    expect((await labelled(w.store, randomUUID())).leafSchoolId).toBeNull();
+  });
+
+  it('a label naming a school of another tenant resolves no leaf', async () => {
+    const w = world();
+    expect((await labelled(w.store, SCHOOL_B)).leafSchoolId).toBeNull();
+  });
+
+  it('the organization lookup is predicated on the candidate and the tenant', async () => {
+    const w = world();
+    const findFirst = jest.spyOn(w.store.organizations, 'findFirst');
+    await labelled(w.store, SCHOOL_A);
+    expect(findFirst).toHaveBeenCalledTimes(1);
+    expect(findFirst.mock.calls[0][0]).toMatchObject({
+      where: { id: SCHOOL_A, tenant_id: TENANT_A },
+    });
+  });
+
+  it('a grant read that hit its row cap names no school and never reaches the organization lookup', async () => {
+    const w = world();
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    for (let n = 1; n <= 199; n += 1) {
+      const old = seedGrant(w.store, { id: id(n), organization_id: SCHOOL_A });
+      revoke(w.store, old.id);
+    }
+    seedGrant(w.store, { id: id(200), organization_id: SCHOOL_A });
+    seedGrant(w.store, {
+      id: id(201),
+      organization_id: SCHOOL_A2,
+      role: 'teacher',
+    });
+    // Every id resolves to an active school here, so the only thing that can
+    // keep the leaf null is the incomplete-read rule itself.
+    const findFirst = jest.fn(async () => ({
+      id: SCHOOL_A,
+      type: 'school',
+      is_active: true,
+    }));
+    const prisma = {
+      ...direct(w.store),
+      organizations: { ...w.store.organizations, findFirst },
+    };
+    const resolved = await resolveLeafSchool(
+      prisma as never,
+      TENANT_A,
+      ADMIN,
+      null,
+      [],
+    );
+    expect(resolved.leafSchoolId).toBeNull();
+    expect(resolved.schoolGrants?.complete).toBe(false);
+    expect(findFirst).not.toHaveBeenCalled();
+  });
+
+  it('a complete grant read of one school resolves that school through the organization lookup', async () => {
+    const w = world();
+    seedGrant(w.store, {});
+    const resolved = await resolveLeafSchool(
+      direct(w.store) as never,
+      TENANT_A,
+      ADMIN,
+      null,
+      [],
+    );
+    expect(resolved.schoolGrants?.complete).toBe(true);
+    expect(resolved.leafSchoolId).toBe(SCHOOL_A);
   });
 });

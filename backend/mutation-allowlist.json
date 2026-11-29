@@ -1,5 +1,5 @@
 {
-  "_provenance": "Masterpiece scorecard row A5 (INV-VERIFY-070). Backend-relative paths of the modules whose mutation score is gated. The set is content-hashed in backend/.mutation-score-baseline.json and may only grow: scripts/check-mutation-score.mjs fails when a baselined path is removed. One or two small helpers per categorical-high path named by INV-VERIFY-070 (auth or session, tenant predicates, money, official-record writes); each is under 200 lines and has a spec that executes it. \"specs\" names the only jest files the mutation run executes for each module (the whole backend suite is never run for a mutation score); native-session-cutoff has no spec of its own and is exercised by the native session spec.",
+  "_provenance": "Masterpiece scorecard row A5 (INV-VERIFY-070). Backend-relative paths of the modules whose mutation score is gated. The set is content-hashed in backend/.mutation-score-baseline.json and may only grow: scripts/check-mutation-score.mjs fails when a baselined path is removed. One or two small helpers per categorical-high path named by INV-VERIFY-070 (auth or session, tenant predicates, money, official-record writes); each is under 200 lines and has a spec that executes it. \"specs\" names the only jest files the mutation run executes for each module (the whole backend suite is never run for a mutation score); native-session-cutoff is exercised by the native session spec and by its own helper spec.",
   "files": [
     "src/auth/leaf-school-resolution.helper.ts",
     "src/auth/native-session-cutoff.helper.ts",
@@ -21,7 +21,8 @@
       "src/auth/role-grants/request-school-capability-grants.helper.spec.ts"
     ],
     "src/auth/native-session-cutoff.helper.ts": [
-      "src/auth/native-session.spec.ts"
+      "src/auth/native-session.spec.ts",
+      "src/auth/native-session-cutoff.helper.spec.ts"
     ],
     "src/common/student-relation-scope.helper.ts": [
       "src/common/student-relation-scope.helper.spec.ts"

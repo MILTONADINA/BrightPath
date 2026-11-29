@@ -7,8 +7,11 @@
  *   same-origin `/api` proxy (src/lib/bff/api-proxy.ts keeps the path intact);
  * - CSRF header: `x-bp-csrf`, a 43-character base64url value, required on every
  *   cookie-authenticated unsafe request (backend/src/auth/bff-http-policy.helper.ts);
- * - body: BffSessionStatusDto { principal: BffPrincipalDto, csrfToken }
- *   (backend/src/auth/dto/bff-web-session.dto.ts). It carries no provider token.
+ * - status body: BffSessionStatusDto { principal: BffPrincipalDto, csrfToken }
+ *   (backend/src/auth/dto/bff-web-session.dto.ts). It carries no provider token;
+ * - sign-in and refresh body: BffPreprincipalAnswerDto { subjectReference,
+ *   csrfToken } only (ADR-007 §7, TRUST-R4). The principal, its flags and the
+ *   assurance come from the stage-two status read.
  *
  * Plain TypeScript, no MUI and no provider SDK. Nothing here grants authority:
  * the principal summary is presentation input; NestJS authorizes every request.
@@ -37,12 +40,23 @@ export interface BffWebPrincipal {
   readonly mustChangePassword: boolean;
   readonly assurance?: 'aal1' | 'aal2';
   readonly mfaRequired?: boolean;
+  /** ADR-007 §7 opaque per-account reference: the identity the portal compares. */
+  readonly subjectReference: string;
 }
 
 export interface BffWebSessionStatus {
   readonly principal: BffWebPrincipal;
   readonly csrfToken: string;
 }
+
+/** ADR-007 §7 answer of sign-in and refresh: nothing beyond these two values. */
+export interface BffPreprincipalAnswer {
+  readonly subjectReference: string;
+  readonly csrfToken: string;
+}
+
+/** Exact subject-reference shape: HMAC-SHA-256, unpadded base64url. */
+export const BFF_SUBJECT_REFERENCE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 export type BffWebSessionErrorKind =
   /** 400: malformed request body. */
@@ -140,6 +154,8 @@ export function parseSessionStatus(body: unknown, status: number): BffWebSession
     !(principal.tenantId === null || typeof principal.tenantId === 'string') ||
     typeof principal.role !== 'string' ||
     typeof principal.mustChangePassword !== 'boolean' ||
+    typeof principal.subjectReference !== 'string' ||
+    !BFF_SUBJECT_REFERENCE_PATTERN.test(principal.subjectReference) ||
     typeof csrfToken !== 'string' ||
     !BFF_CSRF_PATTERN.test(csrfToken)
   ) {
@@ -154,7 +170,25 @@ export function parseSessionStatus(body: unknown, status: number): BffWebSession
       ...(principal.assurance === 'aal1' || principal.assurance === 'aal2'
         ? { assurance: principal.assurance } : {}),
       ...(typeof principal.mfaRequired === 'boolean' ? { mfaRequired: principal.mfaRequired } : {}),
+      subjectReference: principal.subjectReference,
     }),
     csrfToken,
   });
+}
+
+/**
+ * Projects a sign-in or refresh body onto the §7 answer. Anything else it
+ * carries is dropped, never read; a provider token or a malformed value throws
+ * a `contract` error.
+ */
+export function parsePreprincipalAnswer(body: unknown, status: number): BffPreprincipalAnswer {
+  if (!isRecord(body) || carriesProviderToken(body)) throw new BffWebSessionError('contract', status);
+  const { subjectReference, csrfToken } = body;
+  if (
+    typeof subjectReference !== 'string' || !BFF_SUBJECT_REFERENCE_PATTERN.test(subjectReference) ||
+    typeof csrfToken !== 'string' || !BFF_CSRF_PATTERN.test(csrfToken)
+  ) {
+    throw new BffWebSessionError('contract', status);
+  }
+  return Object.freeze({ subjectReference, csrfToken });
 }

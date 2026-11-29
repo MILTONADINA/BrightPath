@@ -8,6 +8,7 @@
  * deleted, every cache is gone, and a non-legacy registration is left alone.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { withSignIn } from "@/tests/helpers/bff-preprincipal-wire";
 import { createBffSessionClient } from "@/lib/web-session/bff-session-client";
 import { resetCustodyRegistryForTest } from "@/lib/web-session/custody-quarantine";
 import { purgeLocalPrivateState } from "@/lib/web-session/local-private-state";
@@ -18,17 +19,15 @@ const CSRF = "Q".repeat(43);
 const reply = (status: number, body: unknown = null): Response => ({ status, json: async () => body }) as Response;
 
 function fakeServer() {
-  return vi.fn(async (url: string): Promise<Response> => {
-    const path = url.split("/").pop();
-    if (path === "login") {
-      return reply(200, {
-        principal: { userId: USER_A, tenantId: null, role: "teacher", mustChangePassword: false },
-        csrfToken: CSRF,
-      });
-    }
-    if (path === "status" || path === "refresh") return reply(401);
-    return reply(204); // logout
-  });
+  // ADR-007 §7: the sign-in answers the subject reference; its status read answers the principal.
+  const principal = { userId: USER_A, tenantId: null, role: "teacher", mustChangePassword: false };
+  return vi.fn(
+    withSignIn(principal, CSRF, async (url: string): Promise<Response> => {
+      const path = url.split("/").pop();
+      if (path === "status" || path === "refresh") return reply(401);
+      return reply(204); // logout
+    }),
+  );
 }
 
 /** A browser with the legacy worker still registered, and one unrelated worker. */

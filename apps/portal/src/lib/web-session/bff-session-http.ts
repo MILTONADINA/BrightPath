@@ -59,8 +59,10 @@ export interface ParsedSessionStatus {
 
 /**
  * Allowlist projection of BffSessionStatusDto. Anything outside
- * `{ principal: { userId, tenantId, role, mustChangePassword }, csrfToken }`
- * is discarded; a malformed body is treated as no session.
+ * `{ principal: { userId, tenantId, role, mustChangePassword, assurance,
+ * mfaRequired, subjectReference }, csrfToken }` is discarded; a malformed body
+ * is treated as no session. Sign-in and refresh reach this through the status
+ * read that follows their ADR-007 §7 answer (lib/bff/web-session/client.ts).
  */
 export function parseSessionStatus(body: unknown): ParsedSessionStatus | null {
   try {

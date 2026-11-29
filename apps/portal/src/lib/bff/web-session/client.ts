@@ -10,7 +10,10 @@
  * - a response that carries a provider token is dropped and rejected as a
  *   `contract` error, so no provider credential reaches application state;
  * - the CSRF value lives only in this closure's memory. Nothing is written to
- *   Web Storage, IndexedDB, script-visible cookies or the Cache API.
+ *   Web Storage, IndexedDB, script-visible cookies or the Cache API;
+ * - sign-in and refresh answer only the subject reference and the CSRF value
+ *   (ADR-007 §7), so both then read the principal from the stage-two status
+ *   read and require the same subject reference there.
  */
 import { unwrap } from '@/lib/api/auth/web-session-helpers';
 import { boundedFetch } from '@/lib/web-session/bounded-fetch';
@@ -20,7 +23,9 @@ import {
   BffWebSessionError,
   carriesProviderToken,
   errorKindForStatus,
+  parsePreprincipalAnswer,
   parseSessionStatus,
+  type BffPreprincipalAnswer,
   type BffWebSessionStatus,
 } from './contract';
 
@@ -86,6 +91,29 @@ export function createBffWebSessionClient(
     return parsed;
   }
 
+  /** A §7 answer, then the principal from status; another subject there is a contract break. */
+  async function expectAnswer(response: Response): Promise<BffWebSessionStatus> {
+    if (response.status < 200 || response.status >= 300) {
+      if (response.status === 401) csrf = null;
+      throw new BffWebSessionError(errorKindForStatus(response.status), response.status);
+    }
+    const body = await readJson(response);
+    let answer: BffPreprincipalAnswer;
+    try {
+      answer = parsePreprincipalAnswer(body, response.status);
+    } catch (error) {
+      csrf = null;
+      throw error;
+    }
+    csrf = answer.csrfToken;
+    const current = await status();
+    if (current.principal.subjectReference !== answer.subjectReference) {
+      csrf = null;
+      throw new BffWebSessionError('contract', response.status);
+    }
+    return current;
+  }
+
   async function csrfForMutation(): Promise<string> {
     const proof = currentProof ? currentProof() : csrf;
     if (proof !== null) return proof;
@@ -109,7 +137,7 @@ export function createBffWebSessionClient(
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-      return expectStatus(response);
+      return expectAnswer(response);
     },
 
     status,
@@ -120,7 +148,7 @@ export function createBffWebSessionClient(
         method: 'POST',
         headers: { Accept: 'application/json', [BFF_CSRF_HEADER]: token },
       });
-      return expectStatus(response);
+      return expectAnswer(response);
     },
 
     async logout() {

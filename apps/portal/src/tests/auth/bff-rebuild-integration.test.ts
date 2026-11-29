@@ -9,6 +9,7 @@ import { getCsrfProof, clearCsrfProof } from '@/lib/web-session/csrf-proof';
 import { backendApi } from '@/lib/api/backend-api-client';
 import { getPortalAuthUser } from '@/lib/bff/web-session/principal-identity';
 import { resolvePortalSessionMode } from '@/lib/web-session/session-mode';
+import { answerBodyOf, isStatusUrl, statusBodyOf, subjectRefOf } from '@/tests/helpers/bff-preprincipal-wire';
 
 vi.mock('@/lib/config', () => ({ getConfig: () => ({ api: { timeout: 1000 } }) }));
 vi.mock('@/lib/web-session/local-private-state', () => ({ purgeLocalPrivateState: async () => undefined }));
@@ -39,7 +40,8 @@ beforeEach(() => {
     calls.push({ url, init });
     if (url.endsWith('/logout')) return json(null, 204);
     if (url.endsWith('/refresh')) csrf = proof('b');
-    return json({ principal, csrfToken: csrf });
+    // ADR-007 §7: sign-in and refresh answer the reference and the CSRF value; status answers the principal.
+    return json(isStatusUrl(url) ? statusBodyOf(principal, csrf) : answerBodyOf(principal, csrf));
   });
   vi.stubGlobal('fetch', fetcher);
 });
@@ -81,7 +83,7 @@ describe('ADR-005 joined portal session and API transport', () => {
   it('shares UI login, API CSRF, principal reads and logout without provider storage', async () => {
     const storageWrites = vi.spyOn(Storage.prototype, 'setItem');
     await getBffSessionClient().login('staff@school.test', 'password');
-    expect(currentWebSessionPrincipal()).toEqual(principal);
+    expect(currentWebSessionPrincipal()).toEqual({ ...principal, subjectReference: subjectRefOf(principal.userId) });
     expect(currentCsrfToken()).toBe(proof('a'));
     expect(getCsrfProof()).toBe(proof('a'));
     expect((await getPortalAuthUser()).user?.id).toBe(principal.userId);
@@ -134,7 +136,7 @@ describe('ADR-005 joined portal session and API transport', () => {
   });
 
   it('rejects an echoed token canary before it reaches state or storage', async () => {
-    fetcher.mockImplementation(async () => json({ principal, csrfToken: proof('a'), access_token: 'provider-canary' }));
+    fetcher.mockImplementation(async () => json({ ...answerBodyOf(principal, proof('a')), access_token: 'provider-canary' }));
     await expect(webSessionLogin('staff@school.test', 'password')).rejects.toBeInstanceOf(Error);
     expect(currentWebSessionPrincipal()).toBeNull();
     expect(currentCsrfToken()).toBeNull();
@@ -148,7 +150,7 @@ describe('ADR-005 joined portal session and API transport', () => {
     fetcher.mockImplementationOnce(() => new Promise<Response>((r) => { resolve = r; }));
     const pendingStatus = webSessionStatus();
     await webSessionLogout();
-    resolve(json({ principal, csrfToken: proof('a') }));
+    resolve(json(statusBodyOf(principal, proof('a'))));
     await pendingStatus;
     expect(currentWebSessionPrincipal()).toBeNull();
     await webSessionLogin('staff@school.test', 'password');

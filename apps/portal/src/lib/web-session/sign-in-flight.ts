@@ -57,23 +57,24 @@ export class SignInFlight {
   /**
    * The outcome a refresh shares while a sign-in is in flight, or null when none is.
    *
-   * - The sign-in replaced the session: `refreshed` only when it is by the principal the session held (`holderId`),
-   *   because the transport then replays the refused request on the new cookie; otherwise `reauth_required`.
+   * - The sign-in replaced the session: `refreshed` only when it is by the principal the session held (`holderSubject`,
+   *   its ADR-007 §7 subject reference), because the transport then replays the refused request on the new cookie;
+   *   otherwise `reauth_required`.
    * - The sign-in failed or rejected: the session is still the one that was refused, so `realRefresh` runs (no
    *   sign-in is in flight by then) and a revoked session is fenced and purged as it would be with no sign-in at all.
    *
-   * `holderId` is the holder when the refresh was asked for, not the principal each refused request was sent as; a
+   * `holderSubject` is the holder when the refresh was asked for, not the principal each refused request was sent as; a
    * request first sent by an earlier principal is not told apart here (nor by a refresh with no sign-in in flight).
    */
   sharedRefresh(
-    holderId: string | null,
+    holderSubject: string | null,
     realRefresh: () => Promise<BffRefreshOutcome>,
   ): Promise<BffRefreshOutcome> | null {
     const flight = this.#current;
     if (!flight) return null;
     return flight.then((result) => {
       if (!result.ok) return realRefresh();
-      return holderId !== null && result.principal.userId === holderId ? "refreshed" : "reauth_required";
+      return holderSubject !== null && result.principal.subjectReference === holderSubject ? "refreshed" : "reauth_required";
     }, realRefresh);
   }
 }

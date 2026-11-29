@@ -10,6 +10,8 @@ export interface BffPrincipal {
   mustChangePassword: boolean;
   assurance?: 'aal1' | 'aal2';
   mfaRequired?: boolean;
+  /** ADR-007 §7 opaque per-account subject reference (status read); compared instead of `userId`. */
+  subjectReference: string;
 }
 
 /** Why sign-in cannot run right now. Copy is generic and identity-opaque. */

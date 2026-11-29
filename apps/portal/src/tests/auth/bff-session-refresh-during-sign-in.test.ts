@@ -12,12 +12,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBffSessionClient } from '@/lib/web-session/bff-session-client';
 import { clearCsrfProof } from '@/lib/web-session/csrf-proof';
+import { answerBodyOf, isStatusUrl, statusBodyOf } from '@/tests/helpers/bff-preprincipal-wire';
 
 const principal = { userId: '20000000-0000-4000-8000-000000000021', tenantId: '30000000-0000-4000-8000-000000000001',
   role: 'teacher', mustChangePassword: false };
 const other = { ...principal, userId: '20000000-0000-4000-8000-000000000099' };
-const json = (status = 200, who = principal) => new Response(
-  JSON.stringify(status === 200 ? { success: true, data: { principal: who, csrfToken: 'r'.repeat(43) } } : { success: false }),
+/** ADR-007 §7: sign-in and refresh answer the reference and the CSRF value; status answers the principal. */
+const json = (status = 200, who = principal, read: 'answer' | 'status' = 'answer') => new Response(
+  JSON.stringify(status === 200
+    ? { success: true, data: read === 'status' ? statusBodyOf(who, 'r'.repeat(43)) : answerBodyOf(who, 'r'.repeat(43)) }
+    : { success: false }),
   { status },
 );
 const flag = () => ({ value: false, get() { return this.value; }, set(v: boolean) { this.value = v; } });
@@ -32,15 +36,17 @@ const sentTo = (fetch: ReturnType<typeof vi.fn>, path: string) =>
 function heldRebindWire(rebindAs = principal) {
   let release: (() => void) | null = null;
   let logins = 0;
+  let current = principal; // whose cookie the browser holds: the status read names it
   const fetch = vi.fn(async (url: string) => {
     if (url.endsWith('/login')) {
       logins += 1;
       if (logins === 1) return json();
       await new Promise<void>((resolve) => { release = resolve; });
+      current = rebindAs;
       return json(200, rebindAs);
     }
     if (url.endsWith('/refresh')) return json(401);
-    return json();
+    return json(200, current, 'status');
   });
   return { fetch, release: () => release?.() };
 }
@@ -88,7 +94,8 @@ describe('refresh requested while a sign-in is in flight', () => {
   });
 
   it('counts a sign-in once it has replaced the session, and a refresh with no sign-in in flight still rotates and fences as before', async () => {
-    const fetch = vi.fn(async (url: string) => (String(url).endsWith('/refresh') ? json(401) : json()));
+    const fetch = vi.fn(async (url: string) =>
+      String(url).endsWith('/refresh') ? json(401) : json(200, principal, isStatusUrl(url) ? 'status' : 'answer'));
     const client = createBffSessionClient({ fetch, purge, pendingLogout: flag() });
     expect(client.signIns.generation()).toBe(0);
     const signIn = client.login('staff@school.test', 'password');

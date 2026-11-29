@@ -66,6 +66,7 @@ const principal: WebSessionPrincipal = {
   mustChangePassword: false,
   assurance: 'aal1',
   mfaRequired: false,
+  subjectReference: 'R'.repeat(43),
 };
 
 function expectNoProviderAuthCalls() {

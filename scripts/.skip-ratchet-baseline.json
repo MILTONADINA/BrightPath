@@ -14,8 +14,8 @@
       "unmarked": 2
     },
     "portal": {
-      "skips": 37,
-      "unmarked": 37
+      "skips": 38,
+      "unmarked": 38
     }
   },
   "files": {
@@ -71,8 +71,8 @@
     },
     "apps/portal/e2e/list-a-recovery-acceptance.spec.ts": {
       "surface": "portal",
-      "skips": 1,
-      "unmarked": 1
+      "skips": 2,
+      "unmarked": 2
     },
     "apps/portal/e2e/multi-role-dashboard.spec.ts": {
       "surface": "portal",

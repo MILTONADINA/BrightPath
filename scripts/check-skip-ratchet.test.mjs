@@ -312,3 +312,63 @@ test('a hand-edited larger baseline fails the check', () => {
   assert.ok(fails.some((f) => /below baseline/.test(f)), fails.join('\n'));
   assert.ok(fails.some((f) => /run --update to lower it/.test(f)), fails.join('\n'));
 });
+
+// ---- batch 38 gates review (F1, F2, F3): each case is the reviewer's bad tree.
+const sitesOf = (src, path = 'backend/src/a.spec.ts') => scanFile(path, src, LEDGER);
+
+test('F1: Playwright test.fixme is a skip (apps/portal/e2e/list-a-recovery-acceptance.spec.ts:211)', () => {
+  const sites = sitesOf("test('a', async () => {\n  test.fixme(true, 'why');\n});\ntest.fixme('b', async () => {});\n", 'apps/portal/e2e/a.spec.ts');
+  assert.equal(sites.length, 2);
+  assert.ok(sites.every((s) => s.type === 'skip'));
+});
+
+test('F1: fit, fdescribe and ftest are focus markers, always a failure like .only', () => {
+  for (const call of ["fit('a', () => {});", "fdescribe('a', () => {});", "ftest('a', () => {});"]) {
+    const sites = sitesOf(call);
+    assert.equal(sites.length, 1, call);
+    assert.equal(sites[0].type, 'only', call);
+    const { fails } = run({ 'backend/src/a.spec.ts': `${call}\n` });
+    assert.ok(fails.some((f) => /\.only\(\) call/.test(f)), `${call}: ${fails.join('\n')}`);
+  }
+  assert.deepEqual(sitesOf("const fit = 1; foo.fit('a'); profit('x');"), []);
+});
+
+test('F1: an aliased registrar or a destructured skip is counted', () => {
+  assert.equal(sitesOf("const t2 = it;\nt2.skip('a', () => {});\n").length, 1);
+  assert.equal(sitesOf("const t3 = test.describe;\nt3.fixme('a', () => {});\n").length, 1);
+  assert.equal(sitesOf("const { skip } = it;\nskip('a', () => {});\n").length >= 1, true);
+  assert.equal(sitesOf("const { only: o } = it;\no('a', () => {});\n")[0].type, 'only');
+  const viaVar = sitesOf("const x = it.skip;\nx('a', () => {});\nx('b', () => {});\n");
+  assert.ok(viaVar.length >= 2, `an alias of it.skip counted ${viaVar.length}`);
+  const fails = run({ 'backend/src/a.spec.ts': "const t2 = it;\nt2.skip('a', () => {});\n" }, EMPTY_BASE).fails;
+  assert.ok(fails.some((f) => /no baseline entry/.test(f)), fails.join('\n'));
+  assert.deepEqual(sitesOf("const t2 = it;\nt2('a', () => {});\nconst skip = 3; skip + 1;\n"), []);
+});
+
+test('F2: a spec under a build/ source folder is a test file; real generated output is not', () => {
+  assert.ok(isTestFile('backend/src/build/x.spec.ts'));
+  assert.ok(isTestFile('backend/src/dist/x.spec.ts'));
+  assert.ok(isTestFile('apps/portal/src/coverage/x.test.ts'));
+  assert.ok(isTestFile('scripts/build/x.test.mjs'));
+  assert.ok(!isTestFile('backend/dist/x.spec.js'));
+  assert.ok(!isTestFile('apps/flutter/build/x_test.dart'));
+  assert.ok(!isTestFile('apps/portal/coverage/x.test.ts'));
+  assert.ok(!isTestFile('packages/shared/dist/x.test.js'));
+  assert.ok(!isTestFile('apps/portal/node_modules/x/a.test.ts'));
+  assert.ok(!isTestFile('apps/flutter/.dart_tool/x_test.dart'));
+  const { fails } = run({ 'backend/src/build/x.spec.ts': "it.skip('a', () => {});\n" }, EMPTY_BASE);
+  assert.ok(fails.some((f) => /no baseline entry/.test(f)), fails.join('\n'));
+});
+
+test('F3: a marker on one skip does not mark the next line\'s skip', () => {
+  const js = sitesOf("it.skip('a', () => {}); // skip-ledger: academic-0\nit.skip('b', () => {});\n");
+  assert.deepEqual(js.map((s) => s.marked), [true, false]);
+  const standalone = sitesOf("// skip-ledger: academic-0\nit.skip('a', () => {});\nit.skip('b', () => {});\n");
+  assert.deepEqual(standalone.map((s) => s.marked), [true, false]);
+  const sameLine = sitesOf("// skip-ledger: academic-0\nit.skip('a'); it.skip('b');\n");
+  assert.deepEqual(sameLine.map((s) => s.marked), [true, false]);
+  const py = scanFile('scripts/masterpiece/test_x.py', ['import unittest', '@unittest.skip("a")  # skip-ledger: academic-0', '@unittest.skip("b")'].join('\n'), LEDGER);
+  assert.deepEqual(py.map((s) => s.marked), [true, false]);
+  const dart = scanFile('apps/flutter/test/x_test.dart', ["test('a', () {}, skip: 'x'); // skip-ledger: academic-0", "test('b', () {}, skip: 'y');"].join('\n'), LEDGER);
+  assert.deepEqual(dart.map((s) => s.marked), [true, false]);
+});

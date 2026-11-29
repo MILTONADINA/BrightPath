@@ -57,10 +57,15 @@ export const MIN_TOTAL_FILES = 2000;
 const JS_TEST = /[._-](?:spec|test)\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const PY_TEST = /(?:^|\/)test_[^/]*\.py$/;
 const DART_TEST = /_test\.dart$/;
-const SKIPPED_DIR = /(?:^|\/)(?:node_modules|dist|build|\.dart_tool|coverage)\//;
+// Generated output, decided from the repository layout: dependency and tool
+// caches anywhere, and dist/build/coverage only as a direct child of a package
+// root (a Vite/Nest/Flutter/Dart build). The same names deeper down are source
+// folders (`backend/src/build/`) and their tests run.
+const SKIPPED_DIR = /(?:^|\/)(?:node_modules|\.dart_tool|\.next)\//;
+const PACKAGE_OUTPUT_DIR = /^(?:backend|apps\/[^/]+|packages\/[^/]+|packages\/dart-sdk\/mobile)\/(?:dist|build|coverage)\//;
 
 export function isTestFile(path) {
-  if (SKIPPED_DIR.test(path)) return false;
+  if (SKIPPED_DIR.test(path) || PACKAGE_OUTPUT_DIR.test(path)) return false;
   return JS_TEST.test(path) || PY_TEST.test(path) || DART_TEST.test(path);
 }
 
@@ -90,9 +95,13 @@ const TEST_ROOT = /^(?:it|test|describe|suite|context|specify|bench|t|ctx|tc|[A-
 const JS_NAMES = new Map([
   ['skip', 'skip'],
   ['skipIf', 'skip'],
+  ['fixme', 'skip'],
   ['only', 'only'],
   ['todo', 'todo'],
 ]);
+
+/** Jest/Jasmine focus markers: every other test silently does not run. */
+const FOCUS_CALL = /^(?:fit|fdescribe|ftest)$/;
 
 function chainRoot(node) {
   let r = node;
@@ -108,9 +117,39 @@ function chainRoot(node) {
   return r;
 }
 
-function isTestRoot(root) {
+function isTestRoot(root, aliases) {
   if (root.kind === ts.SyntaxKind.ThisKeyword) return true;
-  return ts.isIdentifier(root) && TEST_ROOT.test(root.text);
+  return ts.isIdentifier(root) && (TEST_ROOT.test(root.text) || (aliases?.roots.has(root.text) ?? false));
+}
+
+/**
+ * Pass 1: names bound to a test registrar (`const t2 = it`, `const t3 = test.describe`)
+ * and names bound to a skip/only/fixme form (`const x = it.skip`, `const { skip, only: o } = it`).
+ * A later call of such a name is counted like the form it aliases.
+ */
+function collectAliases(sf) {
+  const roots = new Set();
+  const forms = new Map();
+  const none = { roots, forms };
+  (function visit(n) {
+    if (ts.isVariableDeclaration(n) && n.initializer) {
+      const init = n.initializer;
+      const pure = (e) => ts.isIdentifier(e) || (ts.isPropertyAccessExpression(e) && pure(e.expression));
+      if (ts.isIdentifier(n.name) && pure(init) && isTestRoot(chainRoot(init), none)) {
+        const last = ts.isPropertyAccessExpression(init) ? init.name.text : null;
+        if (last && JS_NAMES.has(last)) forms.set(n.name.text, JS_NAMES.get(last));
+        else roots.add(n.name.text);
+      } else if (ts.isObjectBindingPattern(n.name) && pure(init) && isTestRoot(chainRoot(init), none)) {
+        for (const el of n.name.elements) {
+          const prop = el.propertyName ?? el.name;
+          if (!ts.isIdentifier(prop) || !ts.isIdentifier(el.name) || !JS_NAMES.has(prop.text)) continue;
+          forms.set(el.name.text, JS_NAMES.get(prop.text));
+        }
+      }
+    }
+    ts.forEachChild(n, visit);
+  })(sf);
+  return none;
 }
 
 /** `Deno.test(...)` has root `Deno`; treat it as a test registrar. */
@@ -131,8 +170,36 @@ function isInertValue(init) {
   );
 }
 
+/**
+ * A marker binds to exactly one skip: a trailing comment marks only the skip on
+ * its own line; a standalone comment (no code on its line) also marks the skip
+ * on the line directly below. `claim` hands each marker to the first skip only.
+ */
+function markerLookup() {
+  const own = new Map();
+  const above = new Map();
+  return {
+    add(first, last, id, key, standalone) {
+      for (let l = first; l <= last; l += 1) own.set(l, { id, key });
+      if (standalone) above.set(last, { id, key });
+    },
+    find(line) { return own.get(line) ?? above.get(line - 1) ?? null; },
+  };
+}
+
+function claimMarkers(sites) {
+  const claimed = new Set();
+  for (const s of sites) {
+    if (s.marker === null || s.marker === undefined) { s.id = null; continue; }
+    if (claimed.has(s.marker.key)) { s.id = null; continue; }
+    claimed.add(s.marker.key);
+    s.id = s.marker.id;
+  }
+  return sites;
+}
+
 function collectJsComments(sf, text) {
-  const byLine = new Map();
+  const byLine = markerLookup();
   const seen = new Set();
   const add = (ranges) => {
     for (const c of ranges ?? []) {
@@ -142,7 +209,8 @@ function collectJsComments(sf, text) {
       if (id === null) continue;
       const first = sf.getLineAndCharacterOfPosition(c.pos).line;
       const last = sf.getLineAndCharacterOfPosition(c.end).line;
-      for (let l = first; l <= last; l += 1) byLine.set(l, id);
+      const lineStart = sf.getPositionOfLineAndCharacter(first, 0);
+      byLine.add(first, last, id, c.pos, /^\s*$/.test(text.slice(lineStart, c.pos)));
     }
   };
   (function visit(n) {
@@ -163,22 +231,29 @@ export function scanJs(path, text, ledger) {
     throw new Error(`${path}:${where}: parse error: ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`);
   }
   const comments = collectJsComments(sf, text);
+  const aliases = collectAliases(sf);
   const sites = [];
   const record = (node, type, at) => {
     const line = sf.getLineAndCharacterOfPosition(at ?? node.getStart(sf)).line;
-    sites.push({ type, line: line + 1, id: comments.get(line) ?? comments.get(line - 1) ?? null });
+    sites.push({ type, line: line + 1, marker: comments.find(line) });
   };
   (function visit(n) {
-    if (ts.isPropertyAccessExpression(n) && JS_NAMES.has(n.name.text) && isTestRoot(chainRoot(n))) {
+    if (ts.isPropertyAccessExpression(n) && JS_NAMES.has(n.name.text) && isTestRoot(chainRoot(n), aliases)) {
       record(n, JS_NAMES.get(n.name.text), n.name.getStart(sf));
     } else if (ts.isElementAccessExpression(n) && ts.isStringLiteralLike(n.argumentExpression)) {
       const type = JS_NAMES.get(n.argumentExpression.text);
-      if (type && isTestRoot(chainRoot(n))) record(n, type);
+      if (type && isTestRoot(chainRoot(n), aliases)) record(n, type);
+    } else if (ts.isBindingElement(n) && ts.isIdentifier(n.name) && aliases.forms.has(n.name.text) && ts.isObjectBindingPattern(n.parent)) {
+      record(n, aliases.forms.get(n.name.text));
     } else if (ts.isIdentifier(n) && /^x(?:it|describe|test)$/.test(n.text) && ts.isCallExpression(n.parent) && n.parent.expression === n) {
       record(n, 'skip');
+    } else if (ts.isIdentifier(n) && FOCUS_CALL.test(n.text) && ts.isCallExpression(n.parent) && n.parent.expression === n) {
+      record(n, 'only');
+    } else if (ts.isIdentifier(n) && aliases.forms.has(n.text) && ts.isCallExpression(n.parent) && n.parent.expression === n) {
+      record(n, aliases.forms.get(n.text));
     } else if (ts.isCallExpression(n)) {
       const callee = n.expression;
-      const registrar = isTestRoot(chainRoot(callee)) || isDenoTest(callee);
+      const registrar = isTestRoot(chainRoot(callee), aliases) || isDenoTest(callee);
       if (registrar) {
         for (const arg of n.arguments) {
           if (!ts.isObjectLiteralExpression(arg)) continue;
@@ -194,7 +269,7 @@ export function scanJs(path, text, ledger) {
     }
     ts.forEachChild(n, visit);
   })(sf);
-  return sites.map((s) => finalize(s, ledger));
+  return claimMarkers(sites).map((s) => finalize(s, ledger));
 }
 
 function finalize(site, ledger) {
@@ -249,8 +324,12 @@ function pyTokens(text) {
 
 export function scanPython(path, text, ledger) {
   const toks = pyTokens(text);
-  const commentIds = new Map();
-  for (const t of toks) if (t.k === 'comment') { const id = markerId(t.v); if (id) commentIds.set(t.line, id); }
+  const commentIds = markerLookup();
+  toks.forEach((t, idx) => {
+    if (t.k !== 'comment') return;
+    const id = markerId(t.v);
+    if (id) commentIds.add(t.line, t.line, id, `${t.line}:${idx}`, !(toks[idx - 1] && toks[idx - 1].line === t.line));
+  });
   const sites = [];
   const SKIP = /^(?:skip|skipIf|skipUnless|skipTest|skipif)$/;
   for (let i = 0; i < toks.length; i += 1) {
@@ -265,9 +344,9 @@ export function scanPython(path, text, ledger) {
     if (SKIP.test(t.v) && (afterDot || afterAt) && (called || (afterDot && /^skip(?:if)?$/.test(t.v) && toks[i - 2]?.v === 'mark'))) hit = true;
     if (t.v === 'SkipTest' && prev && prev.k === 'name' && prev.v === 'raise') hit = true;
     if (!hit) continue;
-    sites.push({ type: 'skip', line: t.line, id: commentIds.get(t.line) ?? commentIds.get(t.line - 1) ?? null });
+    sites.push({ type: 'skip', line: t.line, marker: commentIds.find(t.line) });
   }
-  return sites.map((s) => finalize(s, ledger));
+  return claimMarkers(sites).map((s) => finalize(s, ledger));
 }
 
 /* ------------------------------------------------------------------- Dart */
@@ -349,12 +428,12 @@ function dartTokens(text) {
 
 export function scanDart(path, text, ledger) {
   const toks = dartTokens(text);
-  const commentIds = new Map();
-  for (const t of toks) {
-    if (t.k !== 'comment') continue;
+  const commentIds = markerLookup();
+  toks.forEach((t, idx) => {
+    if (t.k !== 'comment') return;
     const id = markerId(t.v);
-    if (id) for (let l = t.line; l <= t.line + (t.v.match(/\n/g)?.length ?? 0); l += 1) commentIds.set(l, id);
-  }
+    if (id) commentIds.add(t.line, t.line + (t.v.match(/\n/g)?.length ?? 0), id, `${t.line}:${idx}`, !(toks[idx - 1] && toks[idx - 1].line === t.line));
+  });
   const sites = [];
   for (let i = 0; i < toks.length; i += 1) {
     const t = toks[i];
@@ -368,9 +447,9 @@ export function scanDart(path, text, ledger) {
     }
     if (t.v === 'Skip' && prev && prev.k === 'op' && prev.v === '@') hit = true;
     if (!hit) continue;
-    sites.push({ type: 'skip', line: t.line, id: commentIds.get(t.line) ?? commentIds.get(t.line - 1) ?? null });
+    sites.push({ type: 'skip', line: t.line, marker: commentIds.find(t.line) });
   }
-  return sites.map((s) => finalize(s, ledger));
+  return claimMarkers(sites).map((s) => finalize(s, ledger));
 }
 
 /* ------------------------------------------------------------- scan/check */

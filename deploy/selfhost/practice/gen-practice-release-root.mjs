@@ -253,7 +253,10 @@ function main() {
         key_id: root.key_id,
         algorithm: 'ed25519',
         public_key: root.public_key,
-        roles: ['RECOVERY_ROOT'],
+        // ADR-007 D-CP-4: a WIDEN owner receipt needs the root class AND the
+        // role the widening quorum names; the online owner key above never
+        // holds RECOVERY_ROOT.
+        roles: ['RECOVERY_ROOT', 'OWNER_APPROVER'],
         revoked: false,
       },
     ],

@@ -146,6 +146,25 @@ describe('practice release root: production format, refused unless the stack is 
     );
   });
 
+  it('ADR-007 D-CP-4: the installed root key also holds the role the widening quorum names, so a WIDEN receipt can be signed at all', () => {
+    const policy = JSON.parse(read('boot-policy.json')) as BootPolicy;
+    // The exact narrowing authorizeTransition applies, then the exact role
+    // quorumFindings requires of the signer.
+    const widenRole = policy.quorum.APPROVE_WIDENING.role;
+    const rootClass = policy.keys.filter((key) =>
+      key.roles.includes('RECOVERY_ROOT'),
+    );
+    expect(rootClass.map((key) => key.key_id)).toEqual([policy.recovery_root]);
+    expect(rootClass.every((key) => key.roles.includes(widenRole))).toBe(true);
+    // The online owner key never gains the root class.
+    const online = policy.keys.filter(
+      (key) => key.key_id !== policy.recovery_root,
+    );
+    expect(online.some((key) => key.roles.includes('RECOVERY_ROOT'))).toBe(
+      false,
+    );
+  });
+
   it('a marked practice stack verifies every input (only the durable record is left)', async () => {
     expect(await inspect(bootEnv())).toEqual([
       'BOOT_RECEIPT_INSTALLATION_UNRECORDED',

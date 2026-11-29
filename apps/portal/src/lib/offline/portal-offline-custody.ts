@@ -15,6 +15,7 @@
  * Changing either list is a release-profile change that needs its own
  * custody record, review and receipt; it is never a code-only edit.
  */
+import { purgeAllCacheStorage } from "../legacy-sw-cache-purge";
 
 export interface PortalCustodyApproval {
   readonly workflowId: string;
@@ -221,6 +222,8 @@ export interface OfflineInventory {
 
 interface BrowserHandles {
   serviceWorker?: Pick<ServiceWorkerContainer, "getRegistrations"> | null;
+  /** Cache Storage for the load purge: `undefined` means the browser's, `null` none. */
+  cacheStorage?: Pick<CacheStorage, "keys" | "delete"> | null;
 }
 
 function handles(overrides: BrowserHandles = {}): BrowserHandles {
@@ -259,9 +262,13 @@ export async function offlineInventory(overrides?: BrowserHandles): Promise<Offl
 
 /**
  * FR-011: with PWA mode off, unregister every service worker of this origin
- * (not only the legacy path) and purge unapproved custody drafts. Runs on
- * every load next to the legacy cache and database purges; best-effort and
- * never rejects.
+ * (not only the legacy path), then delete every Cache Storage entry whatever
+ * its name ("all stores are purged"; feature 57 FR-029: the stale worker is
+ * disabled AND purged), and purge unapproved custody drafts. The cache purge
+ * runs after the unregister so a worker cannot refill what was just deleted;
+ * a worker still controlling an open tab is cleared again on the next load.
+ * Runs on every load next to the legacy cache and database purges;
+ * best-effort and never rejects.
  */
 export async function enforcePwaModeOff(overrides?: BrowserHandles): Promise<void> {
   if (pwaModeEnabled()) return;
@@ -272,5 +279,6 @@ export async function enforcePwaModeOff(overrides?: BrowserHandles): Promise<voi
   } catch {
     // Best-effort; the next load retries.
   }
+  await purgeAllCacheStorage(overrides?.cacheStorage);
   purgeCustodyDrafts();
 }

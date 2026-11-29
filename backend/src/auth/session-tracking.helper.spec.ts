@@ -307,13 +307,7 @@ describe('session tracking', () => {
         ended_at: new Date(endedAt),
       });
       const check = (iat: number) =>
-        isSessionRevoked(
-          prisma as never,
-          'u-1',
-          'never-recorded',
-          iat,
-          't-1',
-        );
+        isSessionRevoked(prisma as never, 'u-1', 'never-recorded', iat, 't-1');
       const cutoffSeconds = Date.parse('2026-08-10T08:00:00.000Z') / 1000;
 
       it('revokes a token whose iat equals the cutoff to the millisecond', async () => {

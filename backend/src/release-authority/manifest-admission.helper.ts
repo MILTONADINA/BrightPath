@@ -13,8 +13,8 @@ import {
   isProfileManifestBody,
 } from './manifest-admission.helper-shape';
 import { artifactBuildFindings } from './artifact-build-observation.helper';
-import { PRE_PRINCIPAL_OPERATION_IDS } from '../common/release-operation-authentication-class.helper';
 import { catalogueDependencyFindings } from './profile-dependency-admission.helper';
+import { PRE_PRINCIPAL_MANIFEST_IDS } from './release-authority-pre-principal.helper';
 import {
   PROFILE_POLICY_SHAPES,
   profilePolicyDeclarationFindings,
@@ -464,15 +464,15 @@ function isTargetPublication(b: ProfileManifestBody): boolean {
 /**
  * ADR-007 section 6, T3 (ii): "the baseline and every cohort manifest each
  * list all three". A cohort-free `PUBLICATION` manifest (the baseline) that
- * lacks sign-in, refresh or logout is refused. The three are the catalogue
- * vocabulary's closed id list, never a second list.
+ * lacks sign-in, refresh or logout is refused. The three are the execution
+ * ids of the catalogue vocabulary's closed id list, never a second list.
  */
 function baselinePrePrincipalFindings(b: ProfileManifestBody): string[] {
   if (b.cohort !== null || b.scope.kind !== 'PUBLICATION') return [];
   const enabled = new Set(
     isStringArray(b.enabled_operations) ? b.enabled_operations : [],
   );
-  return PRE_PRINCIPAL_OPERATION_IDS.filter((op) => !enabled.has(op)).map(
+  return PRE_PRINCIPAL_MANIFEST_IDS.filter((op) => !enabled.has(op)).map(
     (op) => `BASELINE_PRE_PRINCIPAL_MISSING:${op}`,
   );
 }

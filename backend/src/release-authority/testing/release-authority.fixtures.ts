@@ -4,7 +4,6 @@
  * Excluded from the production build (tsconfig.build.json: src/** /testing/**).
  */
 import { generateKeyPairSync, sign, type KeyObject } from 'crypto';
-import { PRE_PRINCIPAL_OPERATION_IDS } from '../../common/release-operation-authentication-class.helper';
 import {
   ARTIFACT_MANIFEST_SCHEMA,
   ARTIFACT_MANIFEST_SCHEMA_DIGEST,
@@ -32,6 +31,7 @@ import {
   type ProfileAdmissionContract,
   type SignerRole,
 } from '../release-authority.types';
+import { PRE_PRINCIPAL_MANIFEST_IDS } from '../release-authority-pre-principal.helper';
 
 export interface TestSigner {
   key_id: string;
@@ -64,9 +64,9 @@ export const TEST_OPS = [
   'backend:POST /api/v1/widgets/:id',
   'backend:GET /api/v1/gadgets',
 ];
-/** Sign-in, refresh and logout: the catalogue vocabulary's closed list. */
+/** Sign-in, refresh and logout as a manifest lists them (execution ids). */
 export const TEST_PRE_PRINCIPAL_OPS: readonly string[] =
-  PRE_PRINCIPAL_OPERATION_IDS;
+  PRE_PRINCIPAL_MANIFEST_IDS;
 export const TEST_CATALOGUE_IDS = new Set<string>([
   ...TEST_OPS,
   ...TEST_PRE_PRINCIPAL_OPS,

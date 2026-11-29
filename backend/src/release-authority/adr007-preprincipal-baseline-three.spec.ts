@@ -5,13 +5,13 @@
  * The three come from the catalogue vocabulary's closed pre-principal id list.
  * Signed TEST manifests only; keys are generated per run.
  */
-import { PRE_PRINCIPAL_OPERATION_IDS } from '../common/release-operation-authentication-class.helper';
 import {
   admitProfileManifest,
   manifestDigest,
   type AdmissionContext,
 } from './manifest-admission.helper';
 import { sha256Digest } from './release-authority-canonical.helper';
+import { PRE_PRINCIPAL_MANIFEST_IDS } from './release-authority-pre-principal.helper';
 import type { ProfileManifestBody } from './release-authority.types';
 import {
   TEST_CATALOGUE_DIGEST,
@@ -68,12 +68,12 @@ const without = (...missing: string[]): ProfileManifestBody => {
 };
 
 describe('the PUBLICATION baseline lists sign-in, refresh and logout', () => {
-  it("uses the catalogue vocabulary's closed id list", () => {
-    expect(TEST_PRE_PRINCIPAL_OPS).toBe(PRE_PRINCIPAL_OPERATION_IDS);
-    expect([...PRE_PRINCIPAL_OPERATION_IDS]).toEqual([
-      'auth.bff.web_session_login',
-      'auth.bff.web_session_refresh',
-      'auth.bff.web_session_logout',
+  it("checks the execution ids of the catalogue vocabulary's closed id list", () => {
+    expect(TEST_PRE_PRINCIPAL_OPS).toBe(PRE_PRINCIPAL_MANIFEST_IDS);
+    expect([...PRE_PRINCIPAL_MANIFEST_IDS]).toEqual([
+      'backend:POST /api/v1/auth/web-session/login',
+      'backend:POST /api/v1/auth/web-session/refresh',
+      'backend:POST /api/v1/auth/web-session/logout',
     ]);
   });
 
@@ -81,7 +81,7 @@ describe('the PUBLICATION baseline lists sign-in, refresh and logout', () => {
     expect(findings(testBaselineBody(ART))).toEqual([]);
   });
 
-  it.each([...PRE_PRINCIPAL_OPERATION_IDS])(
+  it.each([...PRE_PRINCIPAL_MANIFEST_IDS])(
     'refuses a baseline that lacks %s',
     (op) => {
       expect(findings(without(op))).toEqual([
@@ -91,7 +91,7 @@ describe('the PUBLICATION baseline lists sign-in, refresh and logout', () => {
   );
 
   it('refuses a baseline that lacks two of them, naming each', () => {
-    const [login, refresh] = PRE_PRINCIPAL_OPERATION_IDS;
+    const [login, refresh] = PRE_PRINCIPAL_MANIFEST_IDS;
     expect(findings(without(login, refresh))).toEqual([
       `BASELINE_PRE_PRINCIPAL_MISSING:${login}`,
       `BASELINE_PRE_PRINCIPAL_MISSING:${refresh}`,

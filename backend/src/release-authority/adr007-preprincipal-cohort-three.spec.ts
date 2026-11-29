@@ -6,13 +6,13 @@
  * does not resolve, so no cohort is admitted against it. Signed TEST
  * manifests only; keys are generated per run.
  */
-import { PRE_PRINCIPAL_OPERATION_IDS } from '../common/release-operation-authentication-class.helper';
 import {
   admitProfileManifest,
   manifestDigest,
   type AdmissionContext,
 } from './manifest-admission.helper';
 import { sha256Digest } from './release-authority-canonical.helper';
+import { PRE_PRINCIPAL_MANIFEST_IDS } from './release-authority-pre-principal.helper';
 import type { ProfileManifestBody } from './release-authority.types';
 import {
   TEST_CATALOGUE_DIGEST,
@@ -83,7 +83,7 @@ describe('a cohort manifest lacking sign-in, refresh or logout is refused admiss
     expect(findings(cohort(), baseline)).toEqual([]);
   });
 
-  it.each([...PRE_PRINCIPAL_OPERATION_IDS])(
+  it.each([...PRE_PRINCIPAL_MANIFEST_IDS])(
     'refuses a cohort that lacks %s',
     (op) => {
       expect(findings(without(cohort(), op), baseline)).toEqual([
@@ -94,10 +94,10 @@ describe('a cohort manifest lacking sign-in, refresh or logout is refused admiss
 
   it('refuses a cohort lacking the three even against a stored baseline that lacks them too', () => {
     // A baseline admitted before T3 (ii) was enforced does not resolve.
-    const legacy = without(baseline, ...PRE_PRINCIPAL_OPERATION_IDS.slice(1));
+    const legacy = without(baseline, ...PRE_PRINCIPAL_MANIFEST_IDS.slice(1));
     expect(
       findings(
-        without(cohort(), ...PRE_PRINCIPAL_OPERATION_IDS.slice(1)),
+        without(cohort(), ...PRE_PRINCIPAL_MANIFEST_IDS.slice(1)),
         legacy,
       ),
     ).toEqual(['COHORT_BASELINE_UNRESOLVED']);

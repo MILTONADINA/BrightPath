@@ -1,4 +1,5 @@
 import { ConflictException } from '@nestjs/common';
+import type { transcript_issuances } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { IssuanceTransition } from './transcript-issuance-state.helper';
@@ -101,4 +102,30 @@ export function assertSameIssuance<
     );
   }
   return existing;
+}
+
+/**
+ * The issue answer (TranscriptIssuanceResponseDto), never the stored row: the
+ * signed bytes (`artifact_bytes`), tenant, intent and issuing user stay out of
+ * the JSON body. The bytes are retrieved by the FR-019 capability download.
+ * The first write, an intent replay and a lost-race replay all answer this.
+ */
+export function issuanceView(row: transcript_issuances) {
+  return {
+    id: row.id,
+    request_id: row.request_id,
+    issuance_no: row.issuance_no,
+    issuer_id: row.issuer_id,
+    schema_version: row.schema_version,
+    source_projection_id: row.source_projection_id,
+    source_content_address: row.source_content_address,
+    artifact_digest: row.artifact_digest,
+    algorithm: row.algorithm,
+    key_version: row.key_version,
+    signature: row.signature,
+    transitions: row.transitions,
+    supersedes: row.supersedes,
+    issued_at: row.issued_at,
+    retrieval_expires_at: row.retrieval_expires_at,
+  };
 }

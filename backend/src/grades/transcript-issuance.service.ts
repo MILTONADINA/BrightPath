@@ -20,6 +20,7 @@ import {
 } from './transcript-issuance-state.helper';
 import {
   assertSameIssuance,
+  issuanceView,
   persistIssuance,
 } from './transcript-issuance-write.helper';
 import { assertRequestStudentInScope } from './transcript-issuance-scope.helper';
@@ -63,7 +64,9 @@ export class TranscriptIssuanceService {
     const replay = await this.prisma.transcript_issuances.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
-    if (replay) return assertSameIssuance(replay, requestId, dto.issuer_id);
+    if (replay) {
+      return issuanceView(assertSameIssuance(replay, requestId, dto.issuer_id));
+    }
     // FR-026 / US-90.14: refused (409, nothing written) until every evidence case passed.
     await assertTranscriptActivationEvidenced();
     // FR-018: the retention window is institution configuration with no default.
@@ -163,7 +166,9 @@ export class TranscriptIssuanceService {
       issuedAt,
     };
     try {
-      return await persistIssuance(this.prisma, this.audit, write);
+      return issuanceView(
+        await persistIssuance(this.prisma, this.audit, write),
+      );
     } catch (error) {
       // US-90.14: a concurrent issuance that won the issuance number leaves one complete
       // artifact; this one is the same intent replayed or an explicit conflict.
@@ -171,7 +176,11 @@ export class TranscriptIssuanceService {
       const raced = await this.prisma.transcript_issuances.findFirst({
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
-      if (raced) return assertSameIssuance(raced, requestId, dto.issuer_id);
+      if (raced) {
+        return issuanceView(
+          assertSameIssuance(raced, requestId, dto.issuer_id),
+        );
+      }
       throw new ConflictException({
         code: 'TRANSCRIPT.ISSUANCE.CONCURRENT',
         message:

@@ -69,3 +69,6 @@ All 69 quotes in the sheet (56 earlier, 13 new) are checked by
 counts, QUOTE_CHECK, the receipt digest match and ADDENDUM_CHECK OK. The earlier
 `docs/evidence/r2-answer-sheet-20261129-check.py` is pinned to 24 questions and 56
 quotes, so it is superseded by the new check and is not expected to pass.
+
+Later correction: the pins of the earlier check were updated to the committed
+27-question sheet (see `r2-answer-sheet-20261129.md`), and it passes again.

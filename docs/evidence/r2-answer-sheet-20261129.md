@@ -39,6 +39,23 @@ Output:
     ANSWER_SHEET_DIGEST d4b5750d52fb3fcc099944e5213583420d2811404d76373247e306d443bd3394 receipt_binding=MATCH
     DOC_PACKET_CHECK OK; no implementation, signature readiness or activation claim
 
+Correction (fix job, batch 39): the output above is that of the first commit,
+when the sheet had 24 questions. The committed sheet has 27 questions (rows 25 to
+27 added), and the command as first committed failed on it at its first pin.
+The pins were updated to the committed sheet, recounted from the sheet itself:
+27 `## N.` headings; 19 lines `Recommended answer: ` (questions 5 to 13, 16 and
+18 to 26); 1 line `Default: ` (question 27); 4 owner answers recorded as
+provenance (1 to 4); 3 platform defaults decided under delegation (14, 15, 17);
+19 + 1 + 4 + 3 = 27; one OWNER-ONLY question still open (27); 72 quotations;
+the receipt lists 27 numbered questions, the first 24 identical to those of
+8057c24eb6 (the commit that introduced the 24-question receipt in this
+repository). The command now prints `ANSWER_SHEET_COUNTS questions=27
+recommendations=19 provenance=4 platform_defaults=3 owner_only_open=1`,
+`QUOTE_CHECK checked=72 mismatches=0` and ends with `DOC_PACKET_CHECK OK`. The
+addendum check `docs/evidence/r2-sheet-row50-addendum-20261129-check.py` also
+passes (`ADDENDUM_CHECK OK`). The counts in the prose above describe the
+24-question state.
+
 The verifier checks numbering, recommendation/default presence and line limits,
 reserved-question costs/defaults, quote membership in the cited source spans,
 the unchanged original checklist and blank owner name/date, all 23 original

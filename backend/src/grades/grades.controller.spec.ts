@@ -93,7 +93,7 @@ describe('GradesController', () => {
     it('should create a grade entry', async () => {
       const dto = { student_id: 's-1', score: 85 };
       mockGradesService.create.mockReturnValue({ id: 'g-1', ...dto });
-      const result = await controller.create(dto as any, mockReq);
+      const result = await controller.create(dto as never, mockReq);
       expect(result).toEqual({ id: 'g-1', ...dto });
       expect(mockGradesService.create).toHaveBeenCalledWith(dto, 'user-1', [
         'teacher',
@@ -108,7 +108,7 @@ describe('GradesController', () => {
         { student_id: 's-2', score: 90 },
       ];
       mockGradesService.createBulk.mockReturnValue(dtos);
-      const result = await controller.createBulk(dtos as any, mockReq);
+      const result = await controller.createBulk(dtos as never, mockReq);
       expect(result).toEqual(dtos);
       expect(mockGradesService.createBulk).toHaveBeenCalledWith(
         dtos,
@@ -122,7 +122,7 @@ describe('GradesController', () => {
     it('should create or update a grade entry', async () => {
       const dto = { student_id: 's-1', score: 90 };
       mockGradesService.upsert.mockReturnValue({ id: 'g-1', ...dto });
-      const result = await controller.upsert(dto as any, mockReq);
+      const result = await controller.upsert(dto as never, mockReq);
       expect(result).toEqual({ id: 'g-1', ...dto });
       expect(mockGradesService.upsert).toHaveBeenCalledWith(dto, 'user-1', [
         'teacher',
@@ -134,7 +134,7 @@ describe('GradesController', () => {
     it('should bulk upsert grade entries', async () => {
       const dtos = [{ student_id: 's-1', score: 92 }];
       mockGradesService.bulkUpsert.mockReturnValue(dtos);
-      const result = await controller.bulkUpsert(dtos as any, mockReq);
+      const result = await controller.bulkUpsert(dtos as never, mockReq);
       expect(result).toEqual(dtos);
       expect(mockGradesService.bulkUpsert).toHaveBeenCalledWith(
         dtos,

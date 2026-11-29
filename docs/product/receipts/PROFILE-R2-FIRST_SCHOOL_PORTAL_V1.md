@@ -11,6 +11,11 @@ Drafted: 2026-11-28 (America/Chicago) by a worker session, against `origin/dev`
 Updated: 2026-11-28 by a worker session on branch
 `docs/profile-r2-packet-20261128`: reconciliation regenerated (`CHECK OK`),
 section 5 recomputed, and the CTO's delegated decisions on Q1 to Q3 recorded.
+Updated: 2026-11-28 by the PROFILE-R2 amendment-set worker (base `origin/dev`
+`f968c0a7c5`): the amendment set landed in the profile and PRODUCT_SPEC, the
+pre-principal response requirement was registered, `reconcile.py` reads
+register membership from the register, the inputs were rebound once and
+section 5 was recomputed; section 8 says what is still missing.
 
 This draft approves nothing, enables nothing and confers no authority. Merging
 it is not approval. It supersedes nothing until signed; the earlier worker draft
@@ -106,16 +111,18 @@ writes a value in the owner block.
 
 | Row | ID | Change from R1's bound bytes | Classification (two independent records, resolved in `docs/audit/RECLASS_COMPARISON_20261128.md`) |
 | --- | --- | --- | --- |
-| 9 | `BP-SESSION-REVOKE-001` | none in row text; AC `BP-BLUEPRINT-0154-R01-AC-001` widened in PRODUCT_SPEC (security-actor clause) | AC PARTIAL [`online_only`, `absence_test`, `scope_gap`]; `actor_gap` closed by decision Q1; row ACCEPT_WITH_CHANGES |
+| 9 | `BP-SESSION-REVOKE-001` | row text names the Q1 actor (school or tenant administrator inside their own tenant, at staff exit; operator only through its own governed operation) and states that the bare `revoke-all` takes no reason and writes no audit row of its own; AC `BP-BLUEPRINT-0154-R01-AC-001` widened in PRODUCT_SPEC (security-actor clause) | AC PARTIAL [`online_only`, `absence_test`, `scope_gap`]; `actor_gap` closed by decision Q1; row ACCEPT_WITH_CHANGES |
 | 46 | `BP-OPS-SIGNAL-001` | none in row text; AC `BP-BLUEPRINT-0189-R01-AC-001` widened in PRODUCT_SPEC | AC MISFIT [`scope_gap`, `online_only`, `absence_test`]; row ACCEPT_WITH_CHANGES |
-| 50 | `BP-LEARNER-ONBOARD-001` | register row added (line 791); wording to become learner-only (section 3) | AC-001..012 APPLIES (A2 and B agree); AC-013 BLOCKED (decision Q3); own AC UNDEFINED |
-| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | register row added (line 792); wording to become learner-only (section 3) | AC-001..012 APPLIES (A2 and B agree); AC-013 BLOCKED (decision Q3); own AC not satisfied until `BP-LEARNER-ONBOARD-BATCH-AC-001` exists in PRODUCT_SPEC (decision Q2) |
-| 55 | `BP-ENROLMENT-BATCH-001` | `UNASSIGNED` → new ID and row text; register row added (line 790) | 12 cells APPLIES, AC-013 BLOCKED (A and B, resolved); own AC UNDEFINED |
+| 50 | `BP-LEARNER-ONBOARD-001` | register row added (line 791); row text now learner-only; PRODUCT_SPEC 7.2.1 clause and `BP-LEARNER-ONBOARD-AC-001` text added | AC-001..012 APPLIES (A2 and B agree); AC-013 BLOCKED (decision Q3): its condition, the PRODUCT_SPEC clause, now exists, and the new value needs an independent reclassification; own AC now has text, not yet classified |
+| 51 | `BP-LEARNER-ONBOARD-BATCH-001` | register row added (line 792); row text now learner-only; PRODUCT_SPEC 7.2.1 clause and `BP-LEARNER-ONBOARD-BATCH-AC-001` text added | AC-001..012 APPLIES (A2 and B agree); AC-013 BLOCKED (decision Q3): its condition, the PRODUCT_SPEC clause, now exists, and the new value needs an independent reclassification; own AC now exists in PRODUCT_SPEC (the Q2 condition), not yet classified |
+| 55 | `BP-ENROLMENT-BATCH-001` | `UNASSIGNED` → new ID and row text; register row added (line 790); stale "no register row" sentence removed; PRODUCT_SPEC 7.2.1 clause and `BP-ENROLMENT-BATCH-AC-001` text added | 12 cells APPLIES, AC-013 BLOCKED (A and B, resolved): the PRODUCT_SPEC clause now exists, and the new value needs an independent reclassification; own AC now has text, not yet classified |
 
-The post-rebind profile (`356a3f2f…`) differs from R1's expected amended
-profile (`f91b1cf5…`, reproduced by `git apply` of the R1-bound patch to the
-R1-bound base) in exactly 4 diff lines: the row 55 table line and the section 3
-count sentence.
+The post-rebind profile of the 2026-11-25 rebind (`356a3f2f…`) differed from
+R1's expected amended profile (`f91b1cf5…`, reproduced by `git apply` of the
+R1-bound patch to the R1-bound base) in exactly 4 diff lines: the row 55 table
+line and the section 3 count sentence. The amendment set then changed the
+profile to `13083608…` (section 5); the brief
+`docs/evidence/profile-r2-amendment-set-20261128.md` lists each change.
 
 ## 2. Ratification of the 20 digest entries bound by `16d540a9ea`
 
@@ -170,14 +177,18 @@ receipt it names, settles them.
 
 | Row | ID | Register | What the amendment must say |
 | --- | --- | --- | --- |
-| 50 | `BP-LEARNER-ONBOARD-001` | line 791, parent `NONE`, AC `BP-LEARNER-ONBOARD-AC-001` | The row is learner-only: "creates one learner record", with membership through `BP-ENROLMENT-CREATE-001` (O-3; review S3-3; delta R1-F3). Today it reads "creates one learner record and its membership". AC-001..012 APPLIES, classified by A2 and B, who agree; AC-013 BLOCKED until the PRODUCT_SPEC clause exists (decided by the CTO under the owner's delegation, 2026-11-28, Q3). Own AC UNDEFINED until PRODUCT_SPEC text exists. |
+| 50 | `BP-LEARNER-ONBOARD-001` | line 791, parent `NONE`, AC `BP-LEARNER-ONBOARD-AC-001` | The row is learner-only: "creates one learner record", with membership through `BP-ENROLMENT-CREATE-001` (O-3; review S3-3; delta R1-F3). It read "creates one learner record and its membership"; since the amendment set it reads "creates one learner record, typed or pasted; no file reaches the server. Learner-only: it creates no membership". AC-001..012 APPLIES, classified by A2 and B, who agree; AC-013 BLOCKED until the PRODUCT_SPEC clause exists (decided by the CTO under the owner's delegation, 2026-11-28, Q3). Own AC UNDEFINED until PRODUCT_SPEC text exists. |
 | 51 | `BP-LEARNER-ONBOARD-BATCH-001` | line 792, parent `BP-BLUEPRINT-0472-001`, AC `BP-LEARNER-ONBOARD-BATCH-AC-001` | Learner-only batch: at most 1,500 items, a per-item outcome list, validate then commit, idempotent and restartable, creating learners without memberships. AC-001..012 APPLIES (A2 and B agree); AC-013 BLOCKED (Q3). Own AC: feature 96's `BP-BLUEPRINT-0472-AC-001` scenarios do not stand in; the cell is not satisfied until `BP-LEARNER-ONBOARD-BATCH-AC-001` exists in PRODUCT_SPEC (decided by the CTO under the owner's delegation, 2026-11-28, Q2; S:764-765 "a missing paired AC or a register row without a Product clause fail the product-spec self-test"). |
-| 55 | `BP-ENROLMENT-BATCH-001` (new; did not reuse row 51's ID) | line 790, parent `BP-ENROLMENT-CREATE-001`, AC `BP-ENROLMENT-BATCH-AC-001` | A bounded enrolment batch of already-onboarded learners into one period and cohort, through `BP-ENROLMENT-CREATE-001` semantics, restartable, at most 1,500 items, and deniable independently of row 51. Classified by A and B: AC-001..004 and AC-006..012 APPLIES (agree); AC-005 APPLIES [`online_only`]; AC-013 BLOCKED (both resolved by sources). Own AC UNDEFINED. The profile's "the row has no register row" sentence is stale and must go. |
+| 55 | `BP-ENROLMENT-BATCH-001` (new; did not reuse row 51's ID) | line 790, parent `BP-ENROLMENT-CREATE-001`, AC `BP-ENROLMENT-BATCH-AC-001` | A bounded enrolment batch of already-onboarded learners into one period and cohort, through `BP-ENROLMENT-CREATE-001` semantics, restartable, at most 1,500 items, and deniable independently of row 51. Classified by A and B: AC-001..004 and AC-006..012 APPLIES (agree); AC-005 APPLIES [`online_only`]; AC-013 BLOCKED (both resolved by sources). Own AC UNDEFINED. The profile's stale "the row has no register row" sentence is removed by the amendment set. |
 
-All three register rows carry `FULL_SCOPE_PROPOSAL_UNAPPROVED`, while profile
-lines 62-63 say "All 614 `FULL_SCOPE_PROPOSAL_UNAPPROVED` rows stay disabled".
-The register now has 617 such rows. The amendment must reconcile that sentence
-with the three enabled rows.
+All three register rows carry `FULL_SCOPE_PROPOSAL_UNAPPROVED`. The profile
+used to say "All 614 `FULL_SCOPE_PROPOSAL_UNAPPROVED` rows stay disabled". The
+measured count is 617
+(`grep -c ",FULL_SCOPE_PROPOSAL_UNAPPROVED," docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`),
+and five list A rows carry that profile, not three: rows 48 and 49
+(`BP-FEE-POLICY-DRAFT-001`, `BP-FEE-POLICY-PUBLISH-001`) as well as 50, 51 and
+55. The profile now says that 617 such rows exist, five are enabled and 612
+stay disabled.
 
 ## 4. Schedule facts the signature re-affirms (from the R1 record, section 4)
 
@@ -189,44 +200,53 @@ with the three enabled rows.
   condition that only a signature-bound narrowing may move. This signature
   re-affirms it. It does not claim that the set was admitted by 2026-11-28.
 
-## 5. Exact digests bound by PROFILE-R2 (recomputed 2026-11-28, after the regeneration)
+## 5. Exact digests bound by PROFILE-R2 (recomputed 2026-11-28, after the amendment-set rebind)
 
-Every value was recomputed on 2026-11-28 with the command
-`git show <ref>:<path> | shasum -a 256`, with `<ref>` as given in each row
-(`origin/dev` is `f1f8335526`; `docs/profile-r2-packet-20261128` is the branch that carries this draft).
-The owner re-runs them at signing, and any difference means this draft is
-stale. After this branch merges to dev, every `docs/profile-r2-packet-20261128` ref reads `origin/dev`.
+Every value was recomputed on 2026-11-28. `<set>` is the commit that carries
+this section: the rebind commit of the PROFILE-R2 amendment set, a descendant of
+`origin/dev` `f968c0a7c5`. For a `<set>` row the command is
+`git show <set>:<path> | shasum -a 256`; for an `origin/dev` row it is
+`git show origin/dev:<path> | shasum -a 256`. The owner re-runs them at signing,
+and any difference means this draft is stale. After the set merges to dev,
+every `<set>` row reads `origin/dev`.
 
 | Role | Ref:path | SHA-256 |
 | --- | --- | --- |
-| Profile, post-rebind | `origin/dev:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `356a3f2f3081b3181da3cb84294d95f83bfb7e0cc205f63edb51801fea4381ce` |
-| PRODUCT_SPEC.md, post-rebind | `origin/dev:docs/product/PRODUCT_SPEC.md` | `24f25601c80f164f2039bd74666a9de8e8528b2a90ffd21d52d53bc249938c2a` |
-| Register, post-rebind (rows 790-792) | `origin/dev:docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `da27cf792f323aceb218a38803a88fbd5cf01f2bb135971d04548d0643ccdc87` |
-| BLUEPRINT_RECONCILIATION.json (R4 input) | `origin/dev:docs/architecture/BLUEPRINT_RECONCILIATION.json` | `79a750831b06f6bf757d4b6ef427a97d150dfb013737610edfac9dc7c8d25bb2` |
-| Reconciliation JSON, regenerated by `reconcile.py` (`--check`: `CHECK OK`) | `docs/profile-r2-packet-20261128:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json` | `ed5292d6ee6c14318c90f5d3bcd1f10232c98a80d394bdac9094493c175abed9` |
-| Reconciliation MD, regenerated by `reconcile.py` | `docs/profile-r2-packet-20261128:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md` | `20578947ab431498776aa73fb04622fdc052aef6149b8d2626f405d76049efcb` |
-| Reconciliation tool | `origin/dev:docs/product/release-profiles/k14-tools/reconcile.py` | `59ebb8142dcc732982205dc214457ac0441a98c0a813c8c40b0f3a3ae787cc43` |
+| Profile, after the amendment set | `<set>:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `13083608e88536ef6215a465401a6d8e87776095a6f16d914d023b5b87bbf786` |
+| PRODUCT_SPEC.md, after the amendment set | `<set>:docs/product/PRODUCT_SPEC.md` | `1fcd65e4d1b8a04827a30799403a3200fddef40e0a05233a8ff6bb41041fe9fb` |
+| Register, after the amendment set (row 793 added) | `<set>:docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9` |
+| BLUEPRINT_RECONCILIATION.json (R4 input; pins rebound, `manifest_id` `41ca583d…7908`) | `<set>:docs/architecture/BLUEPRINT_RECONCILIATION.json` | `7cb012e534150b9593083ea6456b684537abbbea222574c414754809b10bdb03` |
+| Reconciliation JSON, regenerated by `reconcile.py` (`--check`: `CHECK OK`) | `<set>:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json` | `6aa2f801ee942a5af21392896eb05106340aeeaccaddc5e006b05eb5f8dbfd1f` |
+| Reconciliation MD, regenerated by `reconcile.py` | `<set>:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md` | `09dd280be1470d15cb0b4e17e59b6358d95796815347f5eb745d904ff0c887e7` |
+| Reconciliation tool (register-derived groups, stale-label check) | `<set>:docs/product/release-profiles/k14-tools/reconcile.py` | `c04033919a2082a880283752c4c8f1398844a8a98b13af244914ca81753c1382` |
+| Release catalogue entries (pre-principal acceptance added) | `<set>:backend/src/release-catalogue/release-catalogue.entries.ts` | `0c4c5361a11a725691be85233dc093dd1590158f38c9197a176e480100c4cbbd` |
 | First review record (unchanged) | `origin/dev:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT.json` | `af5dec61dff0bc9e6607c0db0b6543d149787d367e095c46d86d855d8613ea1d` |
 | K14 review record (unchanged) | `origin/dev:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT_K14.json` | `35f7a939f48217e68a2187b5659636a13e2eab70c68707aae92e3fea6723ec45` |
 | Rebind delta review | `origin/dev:docs/audit/REBIND_DELTA_REVIEW_20261125.md` | `367a72e1c511ae5fc13bf29c3b5601eb546cbe8b019219d424ef7e6944963838` |
-| Blind classifier A (rows 46, 9, 55; copied unchanged from `7cfed0f948`) | `docs/profile-r2-packet-20261128:docs/audit/RECLASS_A_20261125.md` | `5875f8a2fe4fcc9993e529ae4c8e7c3864f7113c90d25685164c5ca89d6be932` |
-| Blind classifier A2 (rows 50, 51; copied unchanged from `c2cc6c96d2`) | `docs/profile-r2-packet-20261128:docs/audit/RECLASS_A2_20261125.md` | `c3c4544d434ef436291dd6e56475b2736d16f21754134f54b99ff514e01b8d14` |
-| Blind classifier B (O-9 second classifier; rows 46, 9, 55, 50, 51; copied unchanged from `ba588b7fe7`) | `docs/profile-r2-packet-20261128:docs/audit/RECLASS_B_20261125.md` | `9bc187d9a951888646c8d6355a722be79b7938e3c18ed217294bf15b4816b163` |
-| Comparison, resolutions and the Q1-Q3 decisions | `docs/profile-r2-packet-20261128:docs/audit/RECLASS_COMPARISON_20261128.md` | `0681bb478f33cce0129769f6484cc2bc6d47a0da49d069cfbdd6a6a0f6ab0e97` |
-| Feature 96 (considered for row 51; does not stand in, Q2) | `origin/dev:features/feature-96-workflow-identity-enrolment.md` | `774cdf6e72be9b1112979b046541f985ca6db6c8c68a1c9481c49a4dd7c46f29` |
+| PROFILE-R2 delta review (R3 to `da27cf79…`, R4 to `79a75083…`) | `origin/dev:docs/product/receipts/profile-r1/PROFILE_R2_DELTA_REVIEW_20261128.md` | `0585960ddb6f9e0619dd0ec853f923e0df4749f1dd3a98cf5a738bbac78198a4` |
+| Blind classifier A (rows 46, 9, 55) | `origin/dev:docs/audit/RECLASS_A_20261125.md` | `5875f8a2fe4fcc9993e529ae4c8e7c3864f7113c90d25685164c5ca89d6be932` |
+| Blind classifier A2 (rows 50, 51) | `origin/dev:docs/audit/RECLASS_A2_20261125.md` | `c3c4544d434ef436291dd6e56475b2736d16f21754134f54b99ff514e01b8d14` |
+| Blind classifier B (rows 46, 9, 55, 50, 51) | `origin/dev:docs/audit/RECLASS_B_20261125.md` | `9bc187d9a951888646c8d6355a722be79b7938e3c18ed217294bf15b4816b163` |
+| Comparison, resolutions and the Q1-Q3 decisions | `origin/dev:docs/audit/RECLASS_COMPARISON_20261128.md` | `0681bb478f33cce0129769f6484cc2bc6d47a0da49d069cfbdd6a6a0f6ab0e97` |
+| ADR-007, TRUST-R4 (source of the pre-principal response requirement; not edited) | `origin/dev:docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md` | `004d69fb2fc01521e5abf1f35a575a68c4402debf1e877e936eea6e57f2f3d77` |
+| Feature 24 (rows 16 and 17, owner-only cells; items 11 and 12) | `origin/dev:features/feature-24-locale-policy.md` | `d7652594c8ebb593c0e3b26dfb8e5cd8ebcf187a303ef3c6d62e0e2d8b171d73` |
+| Feature 96 (source of the rows 50, 51 and 55 clauses; does not stand in, Q2) | `origin/dev:features/feature-96-workflow-identity-enrolment.md` | `774cdf6e72be9b1112979b046541f985ca6db6c8c68a1c9481c49a4dd7c46f29` |
 | K14 owner decisions (O-1..O-16) | `origin/dev:docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md` | `1ecdcccf29680ab1c3ffb75d3246e63030134849b7424ecf9b8b34ac7b288aeb` |
 | R1 erratum (disclosures the signing request must show; LB-06 delegated decision 2) | `origin/dev:docs/product/receipts/profile-r1/ERRATA-2026-11-25.md` | `9a92d647c56db6b58c59a22a740462d48cdb02d5734a6422e7c2ed80d57debae` |
 | R1 receipt | `origin/dev:docs/product/receipts/PROFILE-R1-FIRST_SCHOOL_PORTAL_V1.md` | `438f23669b3d959c6dbbe9bb381f1b7f0a62dc64cf0b0a11e57a7c8dc05e70e1` |
 | R1 acknowledgement | `origin/dev:docs/product/receipts/profile-r1/ACKNOWLEDGEMENT.md` | `9e068c3d5914753abbca2af9eb5f19af5015db887b9f5361bb85d2662fed6368` |
 
-The stored reconciliation that drifted (`origin/dev` JSON `85543c73…7208840`,
-MD `7321d3d2…7e6a6d`) is no longer bound; the only change is the R4 digest line
-in each file.
+The values this table bound before the amendment set (profile `356a3f2f…`,
+spec `24f25601…`, register `da27cf79…`, R4 `79a75083…`, reconciliation JSON
+`ed5292d6…` and MD `20578947…`, tool `59ebb814…`) are no longer bound. The
+independent delta reviews reviewed R1 to R4 up to those old values only; the
+changes since are listed for the next independent reviewer in
+`docs/evidence/profile-r2-amendment-set-20261128.md`.
 
-R2 states that the post-rebind files implement R1 exactly, **except** for the
-section 3 amendment. The profile differs from R1's expected `f91b1cf5…` only by
-row 55. The register differs from R1's `5d5cc38b…` only by the appended rows
-790-792.
+R2 no longer states that the files implement R1 exactly except for the section
+3 amendment: the amendment set also changes rows 9, 50, 51 and 55 of the
+profile, adds four PRODUCT_SPEC clauses with their acceptance text and appends
+one register row. Each change is in the brief above.
 
 ## 6. What it grants and what it does not
 
@@ -275,26 +295,43 @@ It does not grant or do any of the following:
 
 ## 8. Not ready for signature until
 
-1. (Done 2026-11-28.) The two deltas have an independent review:
+1. (Done 2026-11-28.) The two earlier deltas have an independent review:
    `docs/product/receipts/profile-r1/PROFILE_R2_DELTA_REVIEW_20261128.md`
    (R3 `84aafa96…` → `da27cf79…`: VERDICT_AFFECTED for rows 50 and 51 by
-   construction, their 26 cells classified identically by A2 and B; R4
-   `35b9d7a6…` → `79a75083…`: NO_VERDICT_AFFECTED). The same review found that
-   `reconcile.py` still labels those 26 cells "NOT IN REGISTER" (its row
-   groups are hard-coded) although the register now holds rows 50 and 51;
-   `--check` cannot detect this. It is corrected with the amendment set of
-   item 3, never by hand.
-2. Branch `docs/profile-r2-packet-20261128` is merged to dev at the section 5
-   digests.
-3. The amendment set lands in the profile and PRODUCT_SPEC: rows 50 and 51
-   learner-only, row 55's stale "no register row" sentence, the 614/617
-   sentence, row 9's actor (Q1), and PRODUCT_SPEC clauses for
+   construction; R4 `35b9d7a6…` → `79a75083…`: NO_VERDICT_AFFECTED).
+2. (Done.) The PROFILE-R2 packet is on dev (`origin/dev` `f968c0a7c5` holds the
+   comparison, A, A2, B and this draft).
+3. (Done on this set, not yet on dev.) The amendment set has landed: rows 50
+   and 51 learner-only, row 55's stale sentence removed, the 614/617 sentence
+   fixed to the measured 617 (five enabled, 612 disabled), row 9's actor (Q1)
+   with the exact `revoke-all` limit, and PRODUCT_SPEC clauses for
    `BP-ENROLMENT-BATCH-AC-001`, `BP-LEARNER-ONBOARD-AC-001` and
-   `BP-LEARNER-ONBOARD-BATCH-AC-001`; then section 5 is rebound and a delta
-   check confirms the 26 row-50/51 cells carry over. Until those clauses exist,
-   AC-013 for rows 50, 51 and 55 stays BLOCKED.
-4. Row 55 cannot be enabled while its parent `BP-ENROLMENT-CREATE-001` is held
-   at `REJECT`.
+   `BP-LEARNER-ONBOARD-BATCH-AC-001`. `reconcile.py` now reads register
+   membership from the register, and `--check` fails on a stale label; on the
+   regenerated outputs it prints `CHECK OK`. The 26 row-50/51 cells carry over
+   unchanged in value (K14 value, status and reconciled value), and their
+   register label is now `PENDING`.
+4. Open: the amendment set's own deltas need an independent delta review
+   before signature: R1 profile `356a3f2f…` → `13083608…`, R2 PRODUCT_SPEC
+   `24f25601…` → `1fcd65e4…`, R3 register `da27cf79…` → `1eec1122…`, R4
+   `79a75083…` → `7cb012e5…` (pins only). The brief is
+   `docs/evidence/profile-r2-amendment-set-20261128.md`. K14 return condition
+   (a) is open again until that review exists.
+5. Open: AC-013 for rows 50, 51 and 55 and the three rows' own acceptance cells
+   need an independent reclassification against the new clauses. Decision
+   Q3's condition (the clause exists) is met; the BLOCKED value stays until a
+   classifier records the new value.
+6. Open: the owner-only dispositions in items 11 and 12 (rows 16 and 17,
+   AC-005 and AC-006).
+7. Open: row 55 cannot be enabled while its parent `BP-ENROLMENT-CREATE-001` is
+   held at `REJECT`.
+8. Open, outside this set's write lanes: the register digest is also pinned in
+   `backend/src/common/full-platform-coverage-register.fixture.ts` (still
+   `da27cf79…`, and its `BP-RELEASE` family lacks
+   `BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001`) and in
+   `apps/portal/src/pages/platform/coverage-census/CoverageCensusPage.test.tsx`
+   (`registerDigest: "da27cf79"`). Both need a governed change in their own
+   lanes.
 
 ## 9. Owner block (blank; completed only by the owner)
 

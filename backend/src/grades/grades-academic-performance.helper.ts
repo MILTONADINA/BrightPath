@@ -9,9 +9,8 @@ import {
   learnerGradeVisibilityWhere,
 } from './grades-learner-visibility.helper';
 import { resolveProfileTenantId } from './grades-current-student.helper';
+import { resolveSchoolPassMark } from '../assessments/assessment-pass-threshold.helper';
 import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
-
-const PASS_MARK = 50;
 
 /**
  * Per-term subject performance summary. Staff reads carry the caller's school
@@ -60,9 +59,14 @@ export async function subjectPerformance(
     _avg: { percentage: true },
   });
   const average = round2(Number(agg._avg.percentage ?? 0) || 0);
-  const passedSubjects = bySubject.filter(
-    (s) => (Number(s._avg.percentage ?? 0) || 0) >= PASS_MARK,
-  ).length;
+  // The school pass mark (default+active grading system), never a private 50:
+  // with none configured no passed-subject count is claimed.
+  const passMark = await resolveSchoolPassMark(prisma, tenantId);
+  const passedSubjects = passMark.configured
+    ? bySubject.filter(
+        (s) => (Number(s._avg.percentage ?? 0) || 0) >= passMark.percent,
+      ).length
+    : null;
   const ranges = await loadGradeRanges(prisma, tenantId);
   // Distinct class sections for this student over the FULL set → peer cohort.
   const sections = await prisma.grades.groupBy({
@@ -92,6 +96,7 @@ export async function subjectPerformance(
     averageGrade: calculateLetterGrade(average, ranges),
     totalSubjects: bySubject.length,
     passedSubjects,
+    passMarkConfigured: passMark.configured,
     classAverage,
   };
 }

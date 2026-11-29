@@ -42,7 +42,7 @@ describe('GradesAcademicStandingService', () => {
     student_program_enrollments: { findMany: jest.Mock };
     student_course_enrollments: { findMany: jest.Mock };
     grades: { findMany: jest.Mock; groupBy: jest.Mock; aggregate: jest.Mock };
-    grading_systems: { findFirst: jest.Mock };
+    grading_systems: { findFirst: jest.Mock; findMany: jest.Mock };
     user_roles: { findMany: jest.Mock };
     academic_standing_decisions: { findFirst: jest.Mock };
   };
@@ -68,6 +68,12 @@ describe('GradesAcademicStandingService', () => {
         findFirst: jest
           .fn()
           .mockResolvedValue({ grade_ranges: TEST_SCALE_FIXTURE }),
+        // The school pass mark (50% of 0..100): passedSubjects is judged against it.
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { passing_score: 50, min_score: 0, max_score: 100 },
+          ]),
       },
       user_roles: {
         findMany: jest
@@ -421,7 +427,8 @@ describe('GradesAcademicStandingService', () => {
       average: 60,
       averageGrade: 'D',
       totalSubjects: 2,
-      passedSubjects: 1, // s1 (70) passes, s2 (40) fails
+      passedSubjects: 1, // s1 (70) passes, s2 (40) fails the 50% school pass mark
+      passMarkConfigured: true,
       classAverage: 75,
     });
     expect(res).not.toHaveProperty('rank');
@@ -457,7 +464,7 @@ describe('GradesAcademicStandingService', () => {
     expect(res).toMatchObject({
       average: 50,
       averageGrade: 'E',
-      passedSubjects: 1, // 50 >= PASS_MARK
+      passedSubjects: 1, // 50 >= the 50% school pass mark
       classAverage: undefined,
     });
     expect(res).not.toHaveProperty('rank');

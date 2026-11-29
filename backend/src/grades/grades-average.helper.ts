@@ -40,6 +40,20 @@ export class AssessmentWeightsIncompleteException extends UnprocessableEntityExc
 }
 
 /**
+ * THE weight rule's refusal, shared by every weighted computation (JS and SQL):
+ * `weightedCount` assessments carry a weight and `missing` do not. Some of each
+ * is refused; all-null (equal weights) and fully weighted pass.
+ */
+export function assertWeightsComplete(
+  weightedCount: number,
+  missing: AssessmentWithoutWeight[],
+): void {
+  if (weightedCount > 0 && missing.length > 0) {
+    throw new AssessmentWeightsIncompleteException(missing);
+  }
+}
+
+/**
  * Weight rule: all-null weights weigh equally (1 each); a mix is refused; a
  * fully weighted computation uses the stored weights.
  */
@@ -63,9 +77,7 @@ function weightFor(
       });
     }
   }
-  if (weighted > 0 && missing.size > 0) {
-    throw new AssessmentWeightsIncompleteException([...missing.values()]);
-  }
+  assertWeightsComplete(weighted, [...missing.values()]);
   return (grade) => decimal(weighted > 0 ? stored(grade) : 1);
 }
 

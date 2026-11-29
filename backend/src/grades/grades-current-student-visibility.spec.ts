@@ -209,7 +209,10 @@ describe('current gradebook student visibility', () => {
         groupBy: standingGroupBy,
         aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: 80 } }),
       },
-      grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
+      grading_systems: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
     } as any);
     await standing.performance('user-1', 'student-1');
     const peerQuery = standingGroupBy.mock.calls.find(

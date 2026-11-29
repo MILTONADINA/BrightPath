@@ -25,14 +25,15 @@ import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { SyncOperationBatchDto } from './dto/sync-operation-batch.dto';
 import { SyncIntentStatusParamsDto } from './dto/sync-intent-status-params.dto';
 import {
-  SyncBatchItemView,
-  SyncIntentStatusView,
-} from './dto/sync-response.dto';
-import {
   SyncIntentStatusResult,
   SyncOperationStatusService,
 } from './sync-operation-status.service';
-import { ApiSyncCreated, ApiSyncPushBody } from './sync-push-body.decorator';
+import {
+  ApiSyncBatchCreated,
+  ApiSyncCreated,
+  ApiSyncIntentStatusOk,
+  ApiSyncPushBody,
+} from './sync-push-body.decorator';
 import { ApiSyncIntentReplay } from './sync-intent-replay-policy.helper';
 import { OfflineRecoveryOperationGate } from '../offline/offline-recovery.helper';
 import {
@@ -107,13 +108,7 @@ export class SyncOperationController {
   @ApiOperation({
     summary: 'Submit up to 100 generated operations; typed result per item',
   })
-  @ApiResponse({
-    status: 201,
-    type: [SyncBatchItemView],
-    description: 'Per-item SyncBatchItemResult (FR-012)',
-  })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncBatchCreated()
   async submitBatch(
     @Request() req: AuthenticatedRequest,
     @Body() dto: SyncOperationBatchDto,
@@ -135,16 +130,7 @@ export class SyncOperationController {
     summary:
       'Authenticated status of one intent (FR-012, INDETERMINATE recovery)',
   })
-  @ApiResponse({
-    status: 200,
-    type: SyncIntentStatusView,
-    description: 'COMMITTED, PENDING, CONFLICTED or CHANGED_AUTHORITY',
-  })
-  @ApiResponse({
-    status: 404,
-    description:
-      'Unknown, another principal, tenant or school: always the identical 404',
-  })
+  @ApiSyncIntentStatusOk()
   status(
     @Request() req: AuthenticatedRequest,
     @Param() params: SyncIntentStatusParamsDto,

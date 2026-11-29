@@ -5982,6 +5982,7 @@
 "backend/src/auth/native-custody-session-end.helper.ts",
 "backend/src/auth/native-provider-revocation-helper.ts",
 "backend/src/auth/native-session-channel-guard.ts",
+"backend/src/auth/native-session-cutoff.helper.ts",
 "backend/src/auth/native-session.controller.ts",
 "backend/src/auth/native-session.service.ts",
 "backend/src/auth/native-signal-authority.helper.ts",

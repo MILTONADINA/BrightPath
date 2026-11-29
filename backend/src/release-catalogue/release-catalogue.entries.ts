@@ -1184,6 +1184,23 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     signal: 'finance_aid_credit_applied_total',
   }),
   financeOperation({
+    id: 'aid.credit.sponsor_read',
+    binding: 'GET /api/v1/aid/sponsor-credits',
+    requirement: 'BP-AID-CREDIT-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose:
+      'a sponsor reads the minimum disclosure of the funded credits it holds a live relationship to',
+    resourceScope:
+      'credits of awards for learners the caller sponsors, inside the caller tenant and granted school',
+    dutySeparation:
+      'read-only; a sponsor reads no learner, payer, family or academic detail by funding a credit',
+    projection:
+      'award id, exact amount and currency, status and dates of each funded credit; no total',
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_aid_sponsor_credit_read_total',
+  }),
+  financeOperation({
     id: 'aid.appeal.submit',
     binding: 'POST /api/v1/aid/appeals',
     requirement: 'BP-AID-APPEAL-001',

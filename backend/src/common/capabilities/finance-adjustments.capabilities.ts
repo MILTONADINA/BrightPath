@@ -27,6 +27,7 @@ export const FINANCE_ADJUSTMENTS_CAPABILITIES = [
   'aid.decision.record',
   'aid.credit.apply',
   'aid.appeal.decide',
+  'aid.credit.sponsor.read',
 ] as const;
 
 export type FinanceAdjustmentsCapability =

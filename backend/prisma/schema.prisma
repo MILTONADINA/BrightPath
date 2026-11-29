@@ -13238,6 +13238,7 @@ model aid_decisions {
   application     aid_applications @relation(fields: [application_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   policy          aid_policies     @relation(fields: [policy_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
   appeals         aid_appeals[]
+  credits         aid_credits[]
 
   @@unique([tenant_id, intent_id], map: "aid_decisions_intent_key")
   @@index([tenant_id, organization_id, policy_id], map: "idx_aid_decisions_policy")
@@ -13257,6 +13258,7 @@ model aid_credits {
   intent_id       String   @db.Uuid
   request_digest  String   @db.Char(64)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
+  decision        aid_decisions @relation(fields: [decision_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([tenant_id, intent_id], map: "aid_credits_intent_key")
   @@index([tenant_id, organization_id, decision_id], map: "idx_aid_credits_decision")

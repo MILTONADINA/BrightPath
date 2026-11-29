@@ -821,6 +821,7 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
       'aid.application.submit',
       'aid.decision.record',
       'aid.credit.apply',
+      'aid.credit.sponsor_read',
       'aid.appeal.submit',
       'aid.appeal.decide',
     ]);

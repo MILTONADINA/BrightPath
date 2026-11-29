@@ -54,9 +54,9 @@ const BY_BINDING = new Map(
 
 describe('E5 finance bindings in the typed release catalogue', () => {
   it('FR-007 every declared finance binding has exactly one entry over the generated inventory', () => {
-    expect(feature18.length).toBe(26);
+    expect(feature18.length).toBe(27);
     expect(feature19.length).toBe(21);
-    expect(FINANCE_BINDINGS.length).toBe(47);
+    expect(FINANCE_BINDINGS.length).toBe(48);
     for (const row of FINANCE_BINDINGS) {
       expect({
         binding: row.binding,
@@ -73,9 +73,9 @@ describe('E5 finance bindings in the typed release catalogue', () => {
         binding: row.id,
       });
     }
-    expect(FINANCE_ENTRIES.length).toBe(47);
+    expect(FINANCE_ENTRIES.length).toBe(48);
     expect(new Set(FINANCE_ENTRIES.map((entry) => entry.binding)).size).toBe(
-      47,
+      48,
     );
   });
 

@@ -8,6 +8,7 @@ import { FinanceLedgerReportsController } from './finance-ledger-reports.control
 import { FinancePoliciesController } from './finance-policies.controller';
 import { FinancePlanReferralsController } from './finance-plan-referrals.controller';
 import { AidController } from './aid.controller';
+import { AidSponsorCreditsController } from './aid-sponsor-credits.controller';
 import { FinanceSettlementsService } from './finance-settlements.service';
 import { FinanceCorrectionsService } from './finance-corrections.service';
 import { FinanceCorrectionsReadService } from './finance-corrections-read.service';
@@ -16,6 +17,7 @@ import { FinanceExportsService } from './finance-exports.service';
 import { FinancePoliciesService } from './finance-policies.service';
 import { FinancePlanAgreementsService } from './finance-plan-agreements.service';
 import { FinancePlanReferralsService } from './finance-plan-referrals.service';
+import { AidSponsorCreditsService } from './aid-sponsor-credits.service';
 import { AidIntakeService } from './aid-intake.service';
 import { AidAwardsService } from './aid-awards.service';
 import { AidAppealsService } from './aid-appeals.service';
@@ -36,6 +38,7 @@ import { FinanceRefundsLedgerService } from './finance-refunds-ledger.service';
     FinancePoliciesController,
     FinancePlanReferralsController,
     AidController,
+    AidSponsorCreditsController,
   ],
   providers: [
     FinanceAdjustmentsAdmissionGuard,
@@ -47,6 +50,7 @@ import { FinanceRefundsLedgerService } from './finance-refunds-ledger.service';
     FinancePoliciesService,
     FinancePlanAgreementsService,
     FinancePlanReferralsService,
+    AidSponsorCreditsService,
     AidIntakeService,
     AidAwardsService,
     AidAppealsService,

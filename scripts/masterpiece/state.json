@@ -6519,16 +6519,6 @@
       "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): the self-host backup and restore proof (nightly backup restores into a fresh database with matching row counts) skips when no database container can be located or queried; it runs in the CTO backup drill on the local self-host stack (docker). Skipped tests: deploy/selfhost/tests/backup-restore.test.mjs:119,127. Each carries a skip-ledger marker naming this id.",
       "regression_test": null,
       "owner_decision_id": null
-    },
-    {
-      "id": "finance-S3",
-      "module": "finance",
-      "category": "general",
-      "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): NOT_PROVEN US-18.7 FR-016: no sponsor-facing read path exists in this backend (backend/src/finance-adjustments/f18-row-proofs-us18.7.spec.ts it.todo). Skipped tests: backend/src/finance-adjustments/f18-row-proofs-us18.7.spec.ts:534. Each carries a skip-ledger marker naming this id.",
-      "regression_test": null,
-      "owner_decision_id": null
     }
   ],
   "cycles": {

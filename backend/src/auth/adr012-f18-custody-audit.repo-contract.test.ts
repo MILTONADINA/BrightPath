@@ -287,6 +287,26 @@ describe('ADR-012 F18: every custody event writes exactly one append-only audit 
       expect(s.stateAfter).toEqual(s.stateBefore);
     });
 
+    it('presented after an administrator already ended the session: a REPLAY row, never a second ACCEPTED ending (INV-SEC-088)', () => {
+      const s = scenario('revokeAfterAdminEnd');
+      expect(outcomeOf(s, 'presented').value).toEqual({
+        status: 'REVOKED',
+        providerRevocation: 'PENDING',
+      });
+      expect(s.added).toBe(1);
+      expect(only(s.rows, 'CAPABILITY_REVOKE', 'ACCEPTED')).toHaveLength(0);
+      expect(only(s.rows, 'CAPABILITY_REVOKE', 'REPLAY')).toHaveLength(1);
+      const endings = s.rows.filter(
+        (row) =>
+          row.outcome === 'ACCEPTED' &&
+          row.event !== 'BIND' &&
+          row.event !== 'PROVIDER_REVOCATION',
+      );
+      expect(endings).toHaveLength(1);
+      expect(endings[0].actor_class).toBe('TENANT_ADMINISTRATOR');
+      expect(s.state).toMatchObject({ is_active: false, consumed: true });
+    });
+
     it('rejected: one REJECTED row with no tenant and no principal, and the typed 400 is unchanged', () => {
       const s = scenario('revokeRejected');
       expect(outcomeOf(s, 'refused')).toMatchObject({

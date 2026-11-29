@@ -163,10 +163,14 @@ export class NativeSessionService {
         const row = rows[0];
         if (!row) throw nativeDenied();
         // The whole capability matched, so its scope is verified (ADR-012 F18).
-        await custody.recordPresented(tx, scope, sessionId, !!row.consumed_at);
+        if (row.consumed_at)
+          await custody.recordPresented(tx, scope, sessionId, true);
         // Terminal acknowledgement only: replay changes no state, calls no provider.
         if (row.consumed_at) return ack(row.provider_pending);
-        await cutNativeSession(tx, scope, sessionId, nativeDenied);
+        const end = await cutNativeSession(tx, scope, sessionId, nativeDenied);
+        // INV-SEC-088: ACCEPTED only when this presentation ended a live session.
+        // A session another path already ended is recorded as a REPLAY.
+        await custody.recordPresented(tx, scope, sessionId, !end.first);
         await this.deferred.revoke({ ...scope, sessionId });
         return ack(true);
       });

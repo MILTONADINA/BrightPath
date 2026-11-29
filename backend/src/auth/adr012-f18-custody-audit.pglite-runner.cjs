@@ -365,6 +365,15 @@ async function main() {
       selfDeviceRevoke: (sessionId) =>
         new SecuritySessionsService(securityDb).executeTerminateSession(sessionId, USER),
     };
+    {
+      // An administrator ends the session first; its revocation capability is presented afterwards.
+      const lateScope = scopeOf();
+      const late = remember(await native.bind(lateScope, expires()));
+      await routes.adminDeviceRevoke(late.sessionId);
+      const lateMark = await count();
+      const presented = await outcome(native.revoke(lateScope, late.sessionId, late.revocationCapability));
+      out.scenarios.revokeAfterAdminEnd = { presented, added: (await count()) - lateMark, rows: await rows(late.sessionId), state: await sessionState(late.sessionId) };
+    }
     for (const [name, revoke] of Object.entries(routes)) {
       const bound = remember(await native.bind(scopeOf(), expires()));
       const m = await count();

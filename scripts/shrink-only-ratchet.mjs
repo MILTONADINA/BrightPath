@@ -112,6 +112,47 @@ export function compareIdentityRecordDebt(current, baseline, keys) {
   return { regressions, improvements };
 }
 
+/**
+ * Rise-only direction (the mirror of shrink-only) for a floor that may only go
+ * up, such as a per-file mutation score. Each entry is a ratio
+ * { numerator, denominator } compared by exact integer cross-multiplication,
+ * never rounded. A baseline key absent from `current` is skipped (a partial
+ * measurement neither proves nor loses a floor); a key absent from `baseline`
+ * is an improvement (the floor grows by one entry).
+ */
+export function compareRatioFloor(current, baseline) {
+  for (const [label, record] of [['current ratios', current], ['reviewed ratios', baseline]]) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      fail(label, 'expected an object');
+    }
+  }
+  const ratio = (entry, label) => {
+    const numerator = nonNegativeInteger(entry?.numerator, `${label} numerator`);
+    const denominator = nonNegativeInteger(entry?.denominator, `${label} denominator`);
+    if (denominator === 0 || numerator > denominator) {
+      fail(label, `expected 0 <= numerator <= denominator > 0, received ${numerator}/${denominator}`);
+    }
+    return { numerator, denominator };
+  };
+  const regressions = [];
+  const improvements = [];
+  for (const key of new Set([...Object.keys(baseline), ...Object.keys(current)])) {
+    if (!(key in current)) continue;
+    const next = ratio(current[key], `current ${key}`);
+    if (!(key in baseline)) {
+      improvements.push(`${key} added ${next.numerator}/${next.denominator}`);
+      continue;
+    }
+    const reviewed = ratio(baseline[key], `reviewed ${key}`);
+    const left = next.numerator * reviewed.denominator;
+    const right = reviewed.numerator * next.denominator;
+    const text = `${reviewed.numerator}/${reviewed.denominator} -> ${next.numerator}/${next.denominator}`;
+    if (left < right) regressions.push(`${key} fell ${text}`);
+    if (left > right) improvements.push(`${key} rose ${text}`);
+  }
+  return { regressions, improvements };
+}
+
 function atomicReplace(path, contents, mode) {
   const absolute = resolve(path);
   const temporary = resolve(

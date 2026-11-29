@@ -4,18 +4,22 @@
 //   node scripts/check-mutation-score.mjs            diff-scoped: allowlist ∩ changed vs merge-base(origin/dev)
 //   node scripts/check-mutation-score.mjs --all      the whole allowlist
 //   node scripts/check-mutation-score.mjs --all --record
-//                                                    --all, then write backend/.mutation-score-baseline.json
-//                                                    (created at the measured values; refused if any score drops)
+//                                                    --all, then raise backend/.mutation-score-baseline.json to the
+//                                                    measured values through the shared guarded helper
+//                                                    (rise-only: refused if any score drops, a no-op when
+//                                                    nothing rose, and the file must already exist: it is
+//                                                    created by a reviewed commit, never by this mode)
 //
 // The gate, not Stryker, decides. It fails closed: an empty or missing allowlist,
 // an allowlisted file that no longer exists, a removed allowlist entry, a missing
 // or unparsable baseline, a missing/empty report, a mutated file with no report
 // entry or no scoreable mutant, and any per-file score below its baseline.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { compareRatioFloor, updateShrinkOnlyRatchet } from './shrink-only-ratchet.mjs';
 
 export const HIGH = 80;
 export const LOW = 60;
@@ -159,6 +163,35 @@ export function formatTable(files) {
   return rows.join('\n');
 }
 
+/** The baseline as a rise-only ratio record for the shared ratchet helper. */
+const ratios = (files) =>
+  Object.fromEntries(
+    Object.entries(files).map(([f, c]) => [f, { numerator: detected(c), denominator: valid(c) }]),
+  );
+
+/**
+ * Raise the reviewed baseline to `files` through the shared guarded helper
+ * (INV-VERIFY-038). The helper refuses a drop, reads the existing file, and
+ * writes only when some score rose or a file was added.
+ */
+export function recordBaseline({ baselinePath, allowlistFiles, files }) {
+  return updateShrinkOnlyRatchet({
+    baselinePath,
+    current: files,
+    parseBaseline: (text) => {
+      const parsed = JSON.parse(text);
+      if (!parsed || !Array.isArray(parsed.allowlist) || !parsed.files || typeof parsed.files !== 'object') {
+        throw new Error('needs "allowlist" and "files"');
+      }
+      return parsed;
+    },
+    compare: (current, previous) => compareRatioFloor(ratios(current), ratios(previous.files)),
+    serialize: (current, previous) =>
+      `${JSON.stringify(buildBaseline({ allowlist: allowlistFiles, files: current, previous }), null, 2)}\n`,
+    label: 'mutation score baseline',
+  });
+}
+
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const git = (args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
 
@@ -223,9 +256,12 @@ function finish({ problems, mutate, baseline, concurrency, record, allowlist }) 
     return 1;
   }
   if (record) {
-    const next = buildBaseline({ allowlist: allowlist.files, files: summary.files, previous: baseline });
-    writeFileSync(path.join(ROOT, BASELINE), `${JSON.stringify(next, null, 2)}\n`);
-    console.log(`baseline written: ${BASELINE}`);
+    const result = recordBaseline({
+      baselinePath: path.join(ROOT, BASELINE),
+      allowlistFiles: allowlist.files,
+      files: summary.files,
+    });
+    console.log(result.changed ? `baseline raised: ${BASELINE}` : `baseline unchanged: ${BASELINE}`);
   }
   console.log('mutation score: PASS');
   return 0;
@@ -244,6 +280,10 @@ export async function main(argv) {
     exists: (f) => existsSync(path.join(BACKEND, f)),
     recording: record,
   });
+  if (record && !baseline) {
+    console.error('FAIL: --record raises an existing baseline; it never creates one (a reviewed commit adds the first)');
+    return 1;
+  }
   if (record) {
     return finish({ problems, mutate: allowlist.files, baseline, concurrency, record, allowlist });
   }

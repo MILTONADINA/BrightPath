@@ -2066,7 +2066,7 @@ echo "     INV-VERIFY-038: missing/malformed baselines, growth, identity swaps,"
 echo "     cross-counter subsidies, stale concurrent writers, and equality writes"
 echo "     all fail closed; every maintenance-capable script is registered."
 node_test_floor 'shared shrink-only ratchet mutation proof' \
-  scripts/shrink-only-ratchet.test.mjs 13
+  scripts/shrink-only-ratchet.test.mjs 15
 [ $? -ne 0 ] && fail=1
 node_test_floor 'ratchet bootstrap proposal read-only proof' \
   scripts/ratchet-bootstrap-proposals.test.mjs 5
@@ -2820,7 +2820,7 @@ echo "     the baseline and may only grow. It fails closed on an empty allowlist
 echo "     missing file, a missing baseline, a missing or empty report, or a mutated"
 echo "     file with no report entry. With no allowlisted file changed it prints so,"
 echo "     after verifying the allowlist hash and the baseline are intact."
-node_test_floor 'mutation-score hostile fixtures' scripts/check-mutation-score.test.mjs 25
+node_test_floor 'mutation-score hostile fixtures' scripts/check-mutation-score.test.mjs 30
 [ $? -ne 0 ] && fail=1
 node scripts/check-mutation-score.mjs
 [ $? -ne 0 ] && fail=1

@@ -1,12 +1,16 @@
 // Hostile fixtures for the row A5 mutation-score gate (INV-VERIFY-070, gate [94]).
 // The comparison and integrity logic runs here with no Stryker process.
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import {
   allowlistSha256,
   band,
   buildBaseline,
   compareScores,
+  recordBaseline,
   scorePercent,
   selectFiles,
   summarizeReport,
@@ -173,4 +177,74 @@ test('record: the baseline keeps earlier entries, only grows its allowlist and r
   assert.deepEqual(next.files['src/f.ts'], counts(3, 1));
   const first = buildBaseline({ allowlist: FILES, files: Object.fromEntries(FILES.map((f) => [f, counts(1, 1)])), previous: null });
   assert.equal(first.allowlist.length, 5);
+});
+
+function recordFixture(files = FILES, score = counts(8, 2)) {
+  const root = mkdtempSync(join(tmpdir(), 'bp-mutation-record-'));
+  const baselinePath = join(root, 'baseline.json');
+  const original = `${JSON.stringify(baselineFor(files, score), null, 2)}\n`;
+  writeFileSync(baselinePath, original);
+  return { root, baselinePath, original };
+}
+const scoresOf = (score) => Object.fromEntries(FILES.map((f) => [f, score]));
+
+test('record: a rise is written through the shared guard and the file keeps its allowlist hash', () => {
+  const { root, baselinePath } = recordFixture();
+  try {
+    const result = recordBaseline({ baselinePath, allowlistFiles: FILES, files: scoresOf(counts(9, 1)) });
+    assert.equal(result.changed, true);
+    const written = JSON.parse(readFileSync(baselinePath, 'utf8'));
+    assert.deepEqual(written.files['src/a.ts'], counts(9, 1));
+    assert.equal(written.allowlistSha256, allowlistSha256(FILES));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('record: a drop of one mutant in one file is refused and the reviewed bytes stay', () => {
+  const { root, baselinePath, original } = recordFixture();
+  try {
+    const files = { ...scoresOf(counts(8, 2)), 'src/c.ts': counts(7, 3) };
+    assert.throws(() => recordBaseline({ baselinePath, allowlistFiles: FILES, files }), /refusing baseline growth/);
+    assert.equal(readFileSync(baselinePath, 'utf8'), original);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('record: one file rising cannot pay for another falling', () => {
+  const { root, baselinePath, original } = recordFixture();
+  try {
+    const files = { ...scoresOf(counts(9, 1)), 'src/b.ts': counts(7, 3) };
+    assert.throws(() => recordBaseline({ baselinePath, allowlistFiles: FILES, files }), /src\/b\.ts fell/);
+    assert.equal(readFileSync(baselinePath, 'utf8'), original);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('record: an equal measurement is a byte-for-byte no-op', () => {
+  const { root, baselinePath, original } = recordFixture();
+  try {
+    const result = recordBaseline({ baselinePath, allowlistFiles: FILES, files: scoresOf(counts(8, 2)) });
+    assert.equal(result.changed, false);
+    assert.equal(readFileSync(baselinePath, 'utf8'), original);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('record: a missing or malformed baseline is never seeded by record mode', () => {
+  const { root, baselinePath } = recordFixture();
+  try {
+    writeFileSync(baselinePath, '{"files":{}}\n');
+    assert.throws(() => recordBaseline({ baselinePath, allowlistFiles: FILES, files: scoresOf(counts(9, 1)) }), /malformed/);
+    rmSync(baselinePath);
+    assert.throws(
+      () => recordBaseline({ baselinePath, allowlistFiles: FILES, files: scoresOf(counts(9, 1)) }),
+      /existing reviewed baseline/,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

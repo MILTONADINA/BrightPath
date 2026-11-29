@@ -103,6 +103,12 @@ const REGISTRY = Object.freeze({
   'scripts/check-guard-preservation.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
   },
+  'scripts/check-mutation-score.mjs': {
+    // Rise-only (a score may not drop): the mirror of shrink-only, through the
+    // shared helper's compareRatioFloor comparator.
+    strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--record'],
+    proof: 'scripts/check-mutation-score.test.mjs',
+  },
   'scripts/check-openapi-response-schemas.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
     proof: 'scripts/check-openapi-response-schemas.test.mjs',

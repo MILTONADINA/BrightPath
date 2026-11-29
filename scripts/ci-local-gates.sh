@@ -1293,7 +1293,7 @@ else
   printf '%s\n' "$OPENAPI_FRESHNESS_OUT"
 fi
 
-hr; echo "[27] Generated Dart SDKs match their declared canonical OpenAPI surfaces."
+hr; echo "[27] Generated Dart SDKs and the TypeScript operation projection match their declared canonical OpenAPI surfaces."
 # This is the real pinned generator + build_runner comparison, not merely a
 # workflow-text guard. Capture its exit code so missing Dart/Java/network fails
 # closed and the remaining gates can still report their own results.
@@ -1307,6 +1307,20 @@ else
   printf '%s\n' "$MOBILE_SDK_OUT"
 fi
 node_test_floor 'legacy Dart SDK full-surface proof' packages/dart-sdk/tool/contract_surface.test.mjs 10
+[ $? -ne 0 ] && fail=1
+
+# The TypeScript client projection of the same operation vocabulary
+# (packages/shared/src/api/generated/operations.ts) must match backend/openapi.json.
+SHARED_TS_OUT=$(node scripts/shared-ts-projection.mjs --check 2>&1)
+SHARED_TS_STATUS=$?
+if [ "$SHARED_TS_STATUS" -ne 0 ]; then
+  echo "FAIL: shared TypeScript operation projection freshness (exit $SHARED_TS_STATUS):"
+  printf '%s\n' "$SHARED_TS_OUT"
+  fail=1
+else
+  printf '%s\n' "$SHARED_TS_OUT"
+fi
+node_test_floor 'shared TypeScript operation projection proof' scripts/shared-ts-projection.test.mjs 5
 [ $? -ne 0 ] && fail=1
 
 LEGACY_SDK_OUT=$(bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check 2>&1)

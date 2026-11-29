@@ -4428,7 +4428,12 @@ slice. The legacy SDK runtime library MUST cover every operation tag and the
 complete generated model surface of `backend/openapi.json`; its expected
 filenames MUST be derived from the fresh generator output, with non-vacuity tied
 to the document's tag and schema counts. Missing, extra, stale, uncompilable, or
-model-import-incomplete output MUST fail closed.
+model-import-incomplete output MUST fail closed. The TypeScript operation
+projection (`packages/shared/src/api/generated/operations.ts`: operationId,
+method, path, tags and every `x-*` extension of each operation) MUST likewise
+byte-match what `scripts/shared-ts-projection.mjs` generates from
+`backend/openapi.json`, and an operation without an `operationId` MUST fail
+generation rather than be dropped.
 
 **Falsified by:** regenerating either declared SDK surface from the pinned
 OpenAPI input and observing a byte difference, a missing or extra operation or
@@ -4443,8 +4448,9 @@ silently diverge from the backend and failures appear only on a device.
 `scripts/mobile-dart-sdk.sh`,
 `packages/dart-sdk/tool/regenerate_contract_apis.sh`, and
 `packages/dart-sdk/tool/contract_surface.mjs` with mutation proof in
-`packages/dart-sdk/tool/contract_surface.test.mjs` (gate `[27]` and
-`.github/workflows/flutter-ci.yml`)
+`packages/dart-sdk/tool/contract_surface.test.mjs`, and
+`scripts/shared-ts-projection.mjs` with `scripts/shared-ts-projection.test.mjs`
+(gate `[27]` and `.github/workflows/flutter-ci.yml`)
 
 ### INV-CONTRACT-003 — The vendored applied DDL MUST match the migrations
 

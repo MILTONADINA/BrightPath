@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { generate } from './shared-ts-projection.mjs';
+
+const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), 'shared-ts-projection.mjs');
+
+const fixture = () => ({
+  openapi: '3.0.0',
+  paths: {
+    '/api/v1/widgets': {
+      get: { operationId: 'WidgetsController_list', tags: ['widgets'] },
+      post: {
+        operationId: 'WidgetsController_create',
+        tags: ['widgets'],
+        'x-brightpath-capabilities': ['widget.create'],
+        'x-brightpath-effect': 'ZERO_OR_ONE',
+      },
+    },
+  },
+});
+
+const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+
+function scratch(doc) {
+  const dir = mkdtempSync(join(tmpdir(), 'shared-ts-projection-'));
+  const spec = join(dir, 'openapi.json');
+  writeFileSync(spec, JSON.stringify(doc));
+  return { spec, out: join(dir, 'operations.ts') };
+}
+
+test('generation is byte-deterministic and sorted by operationId', () => {
+  const first = generate(fixture());
+  const second = generate(JSON.parse(JSON.stringify(fixture())));
+  assert.equal(first, second);
+  assert.ok(first.indexOf('WidgetsController_create') < first.indexOf('WidgetsController_list'));
+  assert.match(
+    first,
+    /^\/\/ GENERATED from backend\/openapi\.json by scripts\/shared-ts-projection\.mjs\./
+  );
+  assert.match(first, /DO NOT EDIT/);
+  assert.match(first, /'x-brightpath-capabilities': \['widget\.create'\]/);
+  assert.match(first, /as const;/);
+});
+
+test('a changed operation changes the output', () => {
+  const delta = fixture();
+  delete delta.paths['/api/v1/widgets'].get;
+  delta.paths['/api/v1/widgets'].put = { operationId: 'WidgetsController_list', tags: ['widgets'] };
+  assert.notEqual(generate(delta), generate(fixture()));
+  const ext = fixture();
+  ext.paths['/api/v1/widgets'].post['x-brightpath-effect'] = 'EXACTLY_ONE';
+  assert.notEqual(generate(ext), generate(fixture()));
+});
+
+test('--check passes on a fresh file and fails on a stale one, naming the operation', () => {
+  const { spec, out } = scratch(fixture());
+  assert.equal(run(['--write', '--spec', spec, '--out', out]).status, 0);
+  assert.equal(run(['--check', '--spec', spec, '--out', out]).status, 0);
+  writeFileSync(out, readFileSync(out, 'utf8').replace("method: 'POST'", "method: 'PUT'"));
+  const stale = run(['--check', '--spec', spec, '--out', out]);
+  assert.notEqual(stale.status, 0);
+  assert.match(stale.stderr, /WidgetsController_create/);
+  assert.doesNotMatch(stale.stderr, /WidgetsController_list/);
+});
+
+test('an operation without an operationId fails generation instead of being dropped', () => {
+  const broken = fixture();
+  delete broken.paths['/api/v1/widgets'].get.operationId;
+  assert.throws(() => generate(broken), /GET \/api\/v1\/widgets/);
+  const { spec, out } = scratch(broken);
+  const result = run(['--write', '--spec', spec, '--out', out]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /operation without an operationId: GET \/api\/v1\/widgets/);
+});
+
+test('a duplicate operationId fails generation', () => {
+  const dup = fixture();
+  dup.paths['/api/v1/widgets'].get.operationId = 'WidgetsController_create';
+  assert.throws(() => generate(dup), /duplicate operationId/);
+});

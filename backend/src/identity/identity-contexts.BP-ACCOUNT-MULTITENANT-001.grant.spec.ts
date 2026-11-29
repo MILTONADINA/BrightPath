@@ -235,7 +235,6 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
         { tenant_id: TENANT_A, organization_id: SCHOOL_A2 },
       ],
       complete: true,
-      next_cursor: null,
     });
   });
 

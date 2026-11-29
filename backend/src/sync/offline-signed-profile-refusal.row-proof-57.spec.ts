@@ -67,10 +67,6 @@ import {
   testProfileBody,
   testSigner,
 } from '../release-authority/testing/release-authority.fixtures';
-import {
-  TEST_SELECTION_COHORT,
-  selectionAssignment,
-} from '../release-authority/testing/receipted-selection.fixtures';
 import { SyncOperationBatchService } from './sync-operation-batch.service';
 import { SyncOperationController } from './sync-operation.controller';
 import { SyncOperationService } from './sync-operation.service';
@@ -111,11 +107,7 @@ const store = {
     now: new Date('2026-06-02T00:00:00Z'),
   }),
   generation: async () => 0n,
-  // D10-3: tier two serves no business baseline; the tenant's staged cohort
-  // profile serves, and only for a tenant with a current cohort assignment.
-  cohortAssignments: async () => [
-    selectionAssignment({ kind: 'TENANT', tenant_id: TENANT }),
-  ],
+  cohortAssignments: async () => [],
 };
 const calls = { submit: 0, batch: 0, status: 0 };
 const operations = {
@@ -204,7 +196,6 @@ function signedProfile(
     enabled_operations,
     dependencies: {},
     scope: { kind: 'TENANT', tenant_id: TENANT },
-    cohort: TEST_SELECTION_COHORT,
     surface_channel: NATIVE_CHANNEL,
     credential_channels: Object.fromEntries(
       [...CATALOGUE].map((op) => [op, ['BEARER']]),
@@ -216,9 +207,8 @@ function signedProfile(
   return {
     manifest_digest: manifestDigest(body),
     target_key: TARGET_KEY,
-    state: 'STAGED',
-    cohort: body.cohort,
-    scope_kind: 'TENANT',
+    state: 'ENABLED',
+    cohort: null,
     effective_from: new Date(body.effective_from),
     effective_to: new Date(body.effective_to),
     enabled_operations: body.enabled_operations,

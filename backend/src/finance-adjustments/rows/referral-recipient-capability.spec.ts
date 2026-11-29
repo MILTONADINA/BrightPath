@@ -6,6 +6,7 @@ import {
   PLAN,
   RECIPIENT,
   REFERRAL_INTENT,
+  SOMEONE_ELSE,
   recipientGrant,
   referralWorld,
 } from './referral-fixtures';
@@ -176,5 +177,44 @@ describe('FR-026 referral recipient must hold finance.plan.referral.read', () =>
       unmapped.service.read(reader(), made.id),
     ).rejects.toMatchObject({ code: ErrorCode.FINANCE_RESOURCE_NOT_FOUND });
     expect(unmapped.audits).toHaveLength(0);
+  });
+
+  it(`${REQ} referral capability: after the recipient loses the capability the author's replay of the same create returns the committed referral, while a new intent or a different body is still refused`, async () => {
+    const world = referralWorld();
+    const made = await world.service.create(authoriser(), PLAN, body());
+    world.grantRevocations.push({
+      tenant_id: recipientGrant().tenant_id,
+      grant_id: recipientGrant().id,
+    });
+    const replay = await world.service.create(authoriser(), PLAN, body());
+    expect(replay).toMatchObject({ id: made.id, replayed: true });
+    expect(world.referrals).toHaveLength(1);
+    expect(world.audits).toHaveLength(1);
+    // Another actor with the same intent is the typed conflict.
+    await expect(
+      world.service.create(
+        principal({
+          operationId: 'finance.plan_referral.create',
+          actorId: SOMEONE_ELSE,
+        }),
+        PLAN,
+        body(),
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_INTENT_REUSED });
+    // A different body with the same intent is the typed conflict.
+    await expect(
+      world.service.create(authoriser(), PLAN, {
+        ...body(),
+        purpose: 'aid' as const,
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_INTENT_REUSED });
+    // The capability still gates a NEW referral.
+    await expect(
+      world.service.create(authoriser(), PLAN, {
+        ...body(),
+        intent_id: 'b3333333-3333-4333-8333-333333333333',
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_RESOURCE_NOT_FOUND });
+    expect(world.referrals).toHaveLength(1);
   });
 });

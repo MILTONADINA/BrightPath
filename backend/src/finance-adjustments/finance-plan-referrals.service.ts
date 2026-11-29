@@ -63,9 +63,6 @@ export class FinancePlanReferralsService {
         'Not permitted',
       );
     }
-    // The recipient must hold the read capability here; refused as an
-    // unknown plan is, so the answer says nothing about who exists.
-    if (!(await this.holds(p, dto.recipient_id))) throw notInScope();
     const digest = semanticDigest(p, dto, agreementId);
     const find = () =>
       this.prisma.finance_plan_referrals.findFirst({
@@ -74,8 +71,11 @@ export class FinancePlanReferralsService {
     const { fact, replayed } = await commitOnce(
       digest,
       find,
-      () =>
-        this.prisma.$transaction(async (tx) => {
+      async () => {
+        // Only a NEW referral needs the recipient's capability (commitOnce
+        // answers a replay first); refused as an unknown plan is.
+        if (!(await this.holds(p, dto.recipient_id))) throw notInScope();
+        return this.prisma.$transaction(async (tx) => {
           const plan = await tx.finance_plan_agreements.findFirst({
             where: { id: agreementId, ...leafWhere(p) },
             select: { id: true },
@@ -102,7 +102,8 @@ export class FinancePlanReferralsService {
             dto.intent_id,
           );
           return row;
-        }),
+        });
+      },
       ErrorCode.FINANCE_STATE_INVALID,
     );
     return respondReferral(this.prisma, p, fact.id, replayed);

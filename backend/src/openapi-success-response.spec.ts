@@ -45,6 +45,16 @@ const PAUSED_NO_2XX = [
   // Feature 26/54: the legacy client-path upload is always refused with 403
   // STORAGE.TRANSFER.LEGACY_UPLOAD_DISABLED; uploads use a NestJS reservation.
   'post /api/v1/storage/upload',
+  // Feature 60: the retention run refuses before any read with 503
+  // CONDUCT.RETENTION.CONCURRENCY_UNAVAILABLE until the per-tenant single-run
+  // guard exists, and the spec names no result fields, so no 2xx is published
+  // (gate 56 residuals B stopped documenting a success the build never sends).
+  // Remove this entry in the change that builds the guard and the run.
+  'post /api/v1/disciplinary/conduct/retention-runs',
+  // Feature 74 (O-74-3): provider data import is refusal-only in release 1
+  // (Promise<never>; the exchange.import.create grant set is empty) and the
+  // spec defines no import success body. Remove this entry when import is built.
+  'post /api/v1/exchange/imports',
 ];
 
 describe('read routes behind the assessment migration gate', () => {

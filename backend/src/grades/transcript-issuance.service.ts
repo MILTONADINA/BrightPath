@@ -18,9 +18,9 @@ import {
   startTrail,
 } from './transcript-issuance-state.helper';
 import {
-  assertSameIssuance,
   issuanceView,
   persistIssuance,
+  replayedIssuance,
 } from './transcript-issuance-write.helper';
 import { findIssuableRequest } from './transcript-issuance-scope.helper';
 import {
@@ -72,9 +72,7 @@ export class TranscriptIssuanceService {
         caller.userId,
         requestId,
       );
-      return issuanceView(
-        assertSameIssuance(replay, requestId, dto.issuer_id, caller.userId),
-      );
+      return replayedIssuance(replay, requestId, dto, caller.userId);
     }
     const request = await findIssuableRequest(
       this.prisma,
@@ -154,6 +152,7 @@ export class TranscriptIssuanceService {
       requestId,
       intentId: dto.intent_id,
       issuerId: dto.issuer_id,
+      requestedFields: dto.requested_fields,
       schemaVersion: minimized.schema_version,
       sourceProjectionId: projection.id,
       sourceContentAddress: projection.content_address,
@@ -176,9 +175,7 @@ export class TranscriptIssuanceService {
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
       if (raced) {
-        return issuanceView(
-          assertSameIssuance(raced, requestId, dto.issuer_id, caller.userId),
-        );
+        return replayedIssuance(raced, requestId, dto, caller.userId);
       }
       throw new ConflictException({
         code: 'TRANSCRIPT.ISSUANCE.CONCURRENT',

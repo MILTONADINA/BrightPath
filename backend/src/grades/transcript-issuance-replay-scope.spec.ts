@@ -161,3 +161,70 @@ describe('F-1 transcript issue replay is bound to the first write scope and acto
     expect(env.issuances).toHaveLength(1);
   });
 });
+
+/**
+ * API_DESIGN_SPEC.md:38: the key is also bound to the effect-defining digest.
+ * `requested_fields` defines what the signed document may carry, so the same
+ * issuing actor replaying the intent with another field set is the reused-intent
+ * conflict, never the first issuance.
+ */
+describe('F-1 transcript issue replay is bound to the requested field set', () => {
+  const REUSED = new ConflictException(
+    'This intent_id was already used for a different transcript issuance',
+  ).getResponse();
+
+  it('the issuing actor replaying with a wider field set gets the reused-intent 409', async () => {
+    const { env, dto } = await issuedFixture();
+    const error = await refusal(
+      env.issueController.issue(
+        REQUEST,
+        { ...dto, requested_fields: [...FIELDS, 'issue_date'] },
+        env.as(HOLDER),
+      ),
+    );
+    expect(error).toBeInstanceOf(ConflictException);
+    expect(JSON.stringify((error as ConflictException).getResponse())).toBe(
+      JSON.stringify(REUSED),
+    );
+    expect(env.issuances).toHaveLength(1);
+  });
+
+  it('the issuing actor replaying with a narrower field set gets the reused-intent 409', async () => {
+    const { env, dto } = await issuedFixture();
+    const error = await refusal(
+      env.issueController.issue(
+        REQUEST,
+        { ...dto, requested_fields: [FIELDS[0]] },
+        env.as(HOLDER),
+      ),
+    );
+    expect(error).toBeInstanceOf(ConflictException);
+    expect(env.issuances).toHaveLength(1);
+  });
+
+  it('the same field set in another order is the same intent and replays the first answer', async () => {
+    const { env, dto, issued } = await issuedFixture();
+    const replay = await env.issueController.issue(
+      REQUEST,
+      { ...dto, requested_fields: [...FIELDS].reverse() },
+      env.as(HOLDER),
+    );
+    expect(JSON.stringify(replay)).toBe(JSON.stringify(issued));
+    expect(env.issuances).toHaveLength(1);
+  });
+
+  it('a row issued before the digest column falls back to the recorded document keys', async () => {
+    const { env, dto, issued } = await issuedFixture();
+    env.issuances[0].requested_fields_digest = null;
+    const missing = await refusal(
+      env.issueController.issue(
+        REQUEST,
+        { ...dto, requested_fields: [FIELDS[0]] },
+        env.as(HOLDER),
+      ),
+    );
+    expect(missing).toBeInstanceOf(ConflictException);
+    const same = await env.issueController.issue(REQUEST, dto, env.as(HOLDER));
+    expect(JSON.stringify(same)).toBe(JSON.stringify(issued));
+  });
+});

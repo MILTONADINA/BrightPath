@@ -18256,6 +18256,8 @@ model transcript_issuances {
   issued_by              String   @db.Uuid
   issued_at              DateTime @db.Timestamptz(6)
   retrieval_expires_at   DateTime @db.Timestamptz(6)
+  /// sha256 of the sorted unique requested_fields: the replay binding. Null on rows issued before it.
+  requested_fields_digest String?
 
   @@unique([tenant_id, intent_id], map: "transcript_issuances_intent_unique")
   @@unique([tenant_id, request_id, issuance_no], map: "transcript_issuances_request_no_unique")

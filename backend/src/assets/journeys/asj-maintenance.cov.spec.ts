@@ -66,6 +66,34 @@ describe('asset journey maintenance service coverage', () => {
     expect(prisma.maintenance_out_of_service.create).not.toHaveBeenCalled();
   });
 
+  it('reportFault rebuilds a replay only from out-of-service controls in the caller tenant and school', async () => {
+    const stored = {
+      id: 'f0',
+      asset_id: ASSET,
+      created_at: new Date('2026-06-01T08:00:00.000Z'),
+      request_digest: intentDigest({ ...faultDto }),
+    };
+    prisma.maintenance_faults.findFirst.mockResolvedValue(stored);
+    // The fault opened no control (an active one already covered the asset),
+    // so the replay reads both the opened-control and the covering-control path.
+    prisma.maintenance_out_of_service.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'oos-covering' });
+    await expect(
+      service.reportFault(SCOPE.actorId, { ...faultDto }),
+    ).resolves.toEqual({ fault: stored, outOfServiceId: 'oos-covering' });
+    const reads = prisma.maintenance_out_of_service.findFirst.mock.calls;
+    expect(reads).toHaveLength(2);
+    for (const [args] of reads) {
+      expect(args.where).toMatchObject({
+        tenant_id: SCOPE.tenantId,
+        organization_id: SCOPE.organizationId,
+      });
+    }
+    expect(reads[0][0].where).toMatchObject({ fault_id: 'f0' });
+    expect(reads[1][0].where).toMatchObject({ asset_id: ASSET });
+  });
+
   it('reportFault refuses a replay whose out-of-service control no longer exists', async () => {
     const stored = { id: 'f0', request_digest: intentDigest({ ...faultDto }) };
     prisma.maintenance_faults.findFirst.mockResolvedValue(stored);

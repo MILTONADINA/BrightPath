@@ -27,7 +27,7 @@ describe('FR-011 invigilator intent replay is bound to actor and body', () => {
     university_exam_invigilator_transitions: { findFirst: jest.fn() },
     $transaction: jest.fn(),
   };
-  const db = prisma as unknown as PrismaService;
+  const db: PrismaService = prisma as never;
   let lifecycle: UniversityExamInvigilatorLifecycleService;
   let replace: UniversityExamInvigilatorReplaceService;
 

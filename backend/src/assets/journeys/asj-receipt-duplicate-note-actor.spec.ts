@@ -45,9 +45,7 @@ function serviceWithRecordedNote(recordedBy: string) {
     });
   return {
     prisma,
-    service: new AssetJourneyAcquisitionService(
-      prisma as unknown as PrismaService,
-    ),
+    service: new AssetJourneyAcquisitionService(prisma as never),
   };
 }
 

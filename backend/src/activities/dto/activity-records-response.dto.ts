@@ -55,6 +55,13 @@ export class ActivityResultRecordViewDto {
   @ApiProperty({ type: String, enum: ['WITHHELD'] }) recognition!: string;
 }
 
+/** `resultCorrectionView`: a correction's first write and its same-intent replay. */
+export class ActivityResultCorrectionViewDto {
+  @ApiProperty({ type: String, format: 'uuid' }) result_id!: string;
+  @ApiProperty({ type: 'integer' }) version!: number;
+  @ApiProperty({ type: 'integer' }) corrects_version!: number;
+}
+
 /**
  * The whole activity_participation_records row: `ActivitiesRecordsService.enrolLearner`
  * and `withdrawParticipationRecord` (its re-read, or the row on a same-intent replay).

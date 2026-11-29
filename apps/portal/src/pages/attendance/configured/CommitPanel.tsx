@@ -4,6 +4,12 @@
  * shows both versions and a Reload that keeps the local intent and marks; an
  * unconfirmed (lost) response is retried with the same intent; success shows
  * the server-issued effect_id.
+ *
+ * PREFLIGHT G5.2 (UX "Committed requires authoritative receipt"; profile
+ * section 4 recovery point): nothing reads as saved before the server's 2xx
+ * receipt. While the commit is in flight the panel says it is not saved yet,
+ * and while marks are uncommitted it says they live only on this page, so a
+ * lost tab, reload or device loses them.
  */
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -70,6 +76,11 @@ export function CommitPanel({ state, onCommit, onReload }: CommitPanelProps) {
           </Typography>
         </Alert>
       )}
+      {phase === 'committing' && (
+        <Alert severity="info" data-testid="commit-pending">
+          Sending attendance. Not saved until the server confirms it.
+        </Alert>
+      )}
       {phase === 'indeterminate' && (
         <Alert severity="info" data-testid="commit-indeterminate">
           Not confirmed yet. Retrying sends the same attempt, so it cannot be recorded twice.
@@ -94,6 +105,9 @@ export function CommitPanel({ state, onCommit, onReload }: CommitPanelProps) {
               Mark every learner before committing.
             </Typography>
           )}
+          <Typography variant="body2" color="text.secondary" data-testid="commit-unsaved-notice" sx={{ flexBasis: '100%' }}>
+            Not saved yet: these marks are only on this page. Closing or reloading this tab, or losing this device, loses them.
+          </Typography>
         </Box>
       )}
     </Box>

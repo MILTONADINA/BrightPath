@@ -76,6 +76,7 @@ import 'package:brightpath_api/src/model/transcript_disclosure_controller_select
 import 'package:brightpath_api/src/model/transcript_fee_controller_fee_total200_response.dart';
 import 'package:brightpath_api/src/model/transcript_fee_controller_record_obligation201_response.dart';
 import 'package:brightpath_api/src/model/transcript_fee_controller_retrieval_access200_response.dart';
+import 'package:brightpath_api/src/model/transcript_issuance_controller_issue201_response.dart';
 import 'package:brightpath_api/src/model/transcript_issuance_record_controller_record200_response.dart';
 import 'package:brightpath_api/src/model/transcript_issuer_controller_approve_schema201_response.dart';
 import 'package:brightpath_api/src/model/transcript_issuer_controller_issue_minimized201_response.dart';
@@ -6367,9 +6368,10 @@ class GradesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TranscriptIssuanceControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transcriptIssuanceControllerIssue({
+  Future<Response<TranscriptIssuanceControllerIssue201Response>>
+  transcriptIssuanceControllerIssue({
     required String id,
     required IssueTranscriptDto issueTranscriptDto,
     CancelToken? cancelToken,
@@ -6424,7 +6426,38 @@ class GradesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TranscriptIssuanceControllerIssue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TranscriptIssuanceControllerIssue201Response,
+              ),
+            ) as TranscriptIssuanceControllerIssue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TranscriptIssuanceControllerIssue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read an official transcript issuance record: issuer, issued_at, exact-bytes digest, algorithm, key version and supersession, with the digest recomputed and the signature re-verified against the bound key version. 404 outside the caller school scope; 409 when the stored bytes do not match the digest.

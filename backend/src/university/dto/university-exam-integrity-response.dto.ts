@@ -111,6 +111,38 @@ export class UniversityExamInvigilatorTransitionView {
   created_at!: string;
 }
 
+/** Whole `university_exam_invigilators` row. */
+export class UniversityExamInvigilatorView {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string;
+  @ApiProperty({ type: String, format: 'uuid' })
+  tenant_id!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  tertiary_exam_timetable_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  staff_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  exam_venue_id!: string | null;
+  @ApiProperty({ type: String })
+  lifecycle_status!: string;
+  @ApiProperty({ type: 'integer' })
+  lifecycle_version!: number;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  replaces_invigilator_id!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' })
+  created_at!: string;
+  @ApiProperty({ type: String, format: 'date-time' })
+  updated_at!: string;
+}
+
+/** `replacementView`: the replace transition and the replacement assignment. */
+export class UniversityExamInvigilatorReplacementView {
+  @ApiProperty({ type: UniversityExamInvigilatorTransitionView })
+  replaced!: UniversityExamInvigilatorTransitionView;
+  @ApiProperty({ type: UniversityExamInvigilatorView })
+  replacement!: UniversityExamInvigilatorView;
+}
+
 /** Whole `university_exam_mode_custody_profiles` row. */
 export class UniversityExamModeCustodyProfileView {
   @ApiProperty({ type: String, format: 'uuid' })

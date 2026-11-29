@@ -4,6 +4,7 @@ import { AttendanceBulkService } from './attendance-bulk.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { atTimestampVersion } from '../common/timestamp-version';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
 
 describe('AttendanceBulkService', () => {
   const ATTENDANCE_DATE = new Date('2026-02-10T00:00:00.000Z');
@@ -12,6 +13,8 @@ describe('AttendanceBulkService', () => {
 
   beforeEach(async () => {
     prisma = {
+      // FR-002: the caller holds the capture grant in organization-1.
+      ...captureGrantStore([{ organizationId: 'organization-1' }]),
       student_enrollments: { findMany: jest.fn() },
       // Legacy section-homeroom ownership lookup. Enrollment validation now
       // traverses this relation in the student_enrollments query itself.
@@ -70,6 +73,9 @@ describe('AttendanceBulkService', () => {
           // the assignment gate now run inside the transaction, so tx reads must
           // see the same fakes.
           classes: prisma.classes,
+          access_grants: prisma.access_grants,
+          access_grant_revocations: prisma.access_grant_revocations,
+          organizations: prisma.organizations,
           staff: prisma.staff,
           class_subjects: prisma.class_subjects,
           user_roles: prisma.user_roles,
@@ -559,7 +565,7 @@ describe('AttendanceBulkService', () => {
       ).resolves.toHaveLength(1);
     });
 
-    it('ALLOWS a privileged admin regardless of class assignment', async () => {
+    it('FR-002: a privileged admin is narrowed to an assigned class like any capture', async () => {
       recordInClass1();
       prisma.class_sections.findMany.mockResolvedValue([
         { id: 'sec-1', class_teacher_id: 'other-teacher' },
@@ -570,11 +576,18 @@ describe('AttendanceBulkService', () => {
       ]);
       allowWrite();
 
+      // FR-002: the admin row no longer bypasses the assignment...
+      await expect(
+        service.bulkUpsertEntries([entry], 'tenant-1', 'admin-1', ['admin']),
+      ).rejects.toThrow(
+        'You can only mark attendance for a class you are assigned to',
+      );
+      expect(prisma.class_subjects.findFirst).toHaveBeenCalled();
+      // ...an admin who teaches the class (and holds the grant) may.
+      prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-admin' });
       await expect(
         service.bulkUpsertEntries([entry], 'tenant-1', 'admin-1', ['admin']),
       ).resolves.toHaveLength(1);
-      // Privileged bypass: the ownership tables are never consulted.
-      expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
     });
 
     it('SKIPS the ownership check when no userId is passed (internal mark path)', async () => {
@@ -598,6 +611,11 @@ describe('AttendanceBulkService', () => {
   // resolve each record's class and run the SAME validateStudentEnrollments
   // guard.
   describe('bulkUpsertEntries — enrolment gate (direct-entry path)', () => {
+    // FR-002: the admin of these cases also teaches the class (a privileged
+    // row no longer bypasses the assignment).
+    beforeEach(() => {
+      prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-admin' });
+    });
     const entry = {
       attendance_record_id: 'rec-1',
       student_id: 's1',

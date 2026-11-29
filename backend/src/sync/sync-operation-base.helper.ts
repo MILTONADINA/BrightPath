@@ -54,12 +54,25 @@ export async function assertOperationBaseCurrent(
   baseVersion: string | undefined,
   requireBaseForExisting: boolean,
 ): Promise<void> {
-  const serverUpdatedAt = await readRecordUpdatedAt(
-    prisma,
-    table,
+  assertBaseCurrentAgainst(
+    await readRecordUpdatedAt(prisma, table, id, tenantId),
     id,
-    tenantId,
+    baseVersion,
+    requireBaseForExisting,
   );
+}
+
+/**
+ * The same answer for a server version already read (null: no record). The
+ * intents path reads the version before dispatch but answers only once the
+ * table's authorization has admitted the caller (sync-target-admitted).
+ */
+export function assertBaseCurrentAgainst(
+  serverUpdatedAt: Date | null,
+  id: string,
+  baseVersion: string | undefined,
+  requireBaseForExisting: boolean,
+): void {
   if (!serverUpdatedAt) return;
   if (baseVersion === undefined) {
     if (!requireBaseForExisting) return;

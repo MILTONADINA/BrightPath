@@ -108,7 +108,7 @@ describe('SyncRecordController', () => {
       const data = { id: 'rec-1', class_id: 'c1', date: '2026-06-01' } as any;
       const result = await controller.syncRecordCreate(
         mockReq,
-        'attendance_records',
+        { table: 'attendance_records' },
         data,
       );
       expect(result).toBe(upsertResult);
@@ -125,25 +125,27 @@ describe('SyncRecordController', () => {
 
     it('throws BadRequestException for a disallowed table (before the service)', async () => {
       await expect(
-        controller.syncRecordCreate(mockReq, 'payments', {
+        controller.syncRecordCreate(mockReq, { table: 'payments' }, {
           id: 'rec-1',
-        } as any),
+        } as never),
       ).rejects.toThrow(BadRequestException);
       expect(mockUpsert.upsert).not.toHaveBeenCalled();
     });
 
     it('throws BadRequestException when tenant_id is missing', async () => {
       await expect(
-        controller.syncRecordCreate(mockReqNoTenant, 'grades', {
+        controller.syncRecordCreate(mockReqNoTenant, { table: 'grades' }, {
           id: 'rec-1',
-        } as any),
+        } as never),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('propagates a conflict/validation error from the service (no swallowing)', async () => {
       mockUpsert.upsert.mockRejectedValue(new Error('SYNC.CONFLICT'));
       await expect(
-        controller.syncRecordCreate(mockReq, 'grades', { id: 'rec-1' } as any),
+        controller.syncRecordCreate(mockReq, { table: 'grades' }, {
+          id: 'rec-1',
+        } as never),
       ).rejects.toThrow('SYNC.CONFLICT');
     });
   });
@@ -161,8 +163,7 @@ describe('SyncRecordController', () => {
       mockUpsert.upsert.mockResolvedValue(upsertResult);
       const result = await controller.syncRecordUpdate(
         mockReq,
-        'attendance_records',
-        'rec-1',
+        { table: 'attendance_records', id: 'rec-1' },
         { status: 'submitted' } as any,
       );
       expect(result).toBe(upsertResult);
@@ -186,11 +187,10 @@ describe('SyncRecordController', () => {
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
         userRoles: ['teacher'],
       } as any;
-      const result = await controller.syncRecordDelete(
-        reqWithRoles,
-        'attendance_records',
-        'rec-1',
-      );
+      const result = await controller.syncRecordDelete(reqWithRoles, {
+        table: 'attendance_records',
+        id: 'rec-1',
+      });
       expect(result).toEqual({ success: true });
       // Per-table authz runs BEFORE the delete, with server-derived ids/roles.
       expect(mockDeleteAuthz.assertCanDelete).toHaveBeenCalledWith(
@@ -211,7 +211,10 @@ describe('SyncRecordController', () => {
         new Error('Record not found'),
       );
       await expect(
-        controller.syncRecordDelete(mockReq, 'students', 'other-tenant-id'),
+        controller.syncRecordDelete(mockReq, {
+          table: 'students',
+          id: 'other-tenant-id',
+        }),
       ).rejects.toThrow('Record not found');
       expect(mockHelper.softDeleteSafe).not.toHaveBeenCalled();
     });
@@ -222,20 +225,26 @@ describe('SyncRecordController', () => {
         new Error('Your role may not delete'),
       );
       await expect(
-        controller.syncRecordDelete(mockReq, 'classes', 'rec-1'),
+        controller.syncRecordDelete(mockReq, { table: 'classes', id: 'rec-1' }),
       ).rejects.toThrow('Your role may not delete');
       expect(mockHelper.softDeleteSafe).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException for disallowed table', async () => {
       await expect(
-        controller.syncRecordDelete(mockReq, 'payments', 'rec-1'),
+        controller.syncRecordDelete(mockReq, {
+          table: 'payments',
+          id: 'rec-1',
+        }),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when tenant_id is missing', async () => {
       await expect(
-        controller.syncRecordDelete(mockReqNoTenant, 'grades', 'rec-1'),
+        controller.syncRecordDelete(mockReqNoTenant, {
+          table: 'grades',
+          id: 'rec-1',
+        }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -246,21 +255,27 @@ describe('SyncRecordController', () => {
     it('propagates the error when delete throws (no silent swallow)', async () => {
       mockHelper.softDeleteSafe.mockRejectedValue(new Error('Delete failed'));
       await expect(
-        controller.syncRecordDelete(mockReq, 'grades', 'rec-1'),
+        controller.syncRecordDelete(mockReq, { table: 'grades', id: 'rec-1' }),
       ).rejects.toThrow('Delete failed');
     });
 
     it('should soft-delete students', async () => {
       mockHelper.softDeleteSafe.mockResolvedValue(undefined);
       expect(
-        await controller.syncRecordDelete(mockReq, 'students', 'id1'),
+        await controller.syncRecordDelete(mockReq, {
+          table: 'students',
+          id: 'id1',
+        }),
       ).toEqual({ success: true });
     });
 
     it('should soft-delete classes', async () => {
       mockHelper.softDeleteSafe.mockResolvedValue(undefined);
       expect(
-        await controller.syncRecordDelete(mockReq, 'classes', 'id1'),
+        await controller.syncRecordDelete(mockReq, {
+          table: 'classes',
+          id: 'id1',
+        }),
       ).toEqual({ success: true });
     });
   });
@@ -275,15 +290,19 @@ describe('SyncRecordController', () => {
     };
     // A record type inside the generated allowlist but not admitted is refused.
     await expect(
-      controller.syncRecordCreate(mockReq, 'attendance_records', {
+      controller.syncRecordCreate(mockReq, { table: 'attendance_records' }, {
         id: 'a1',
-      } as any),
+      } as never),
     ).rejects.toMatchObject(deny);
     await expect(
-      controller.syncRecordUpdate(mockReq, 'grades', 'g1', {} as any),
+      controller.syncRecordUpdate(
+        mockReq,
+        { table: 'grades', id: 'g1' },
+        {} as never,
+      ),
     ).rejects.toMatchObject(deny);
     await expect(
-      controller.syncRecordDelete(mockReq, 'classes', 'c1'),
+      controller.syncRecordDelete(mockReq, { table: 'classes', id: 'c1' }),
     ).rejects.toMatchObject(deny);
     // A record type outside the generated allowlist (an arbitrary HTTP
     // replay target) is refused the same way and never reaches a handler.
@@ -295,7 +314,9 @@ describe('SyncRecordController', () => {
       'constructor',
     ]) {
       await expect(
-        controller.syncRecordCreate(mockReq, table, { id: 'x' } as any),
+        controller.syncRecordCreate(mockReq, { table }, {
+          id: 'x',
+        } as never),
       ).rejects.toMatchObject(deny);
     }
     expect(mockUpsert.upsert).not.toHaveBeenCalled();

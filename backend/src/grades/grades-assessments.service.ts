@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertGradeDraftsAuthorable } from './grades-write-authority.helper';
 import { GradesCreateAssessmentDto } from './dto/create-assessment.dto';
 import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
@@ -189,6 +190,7 @@ export class GradesAssessmentsService {
     userId: string,
     roles?: string[],
   ) {
+    await assertGradeDraftsAuthorable(this.prisma, tenantId, userId, [id]);
     const caller = roles === undefined ? undefined : { userId, roles };
     const assessment = await this.findAssessmentById(id, tenantId, caller);
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);

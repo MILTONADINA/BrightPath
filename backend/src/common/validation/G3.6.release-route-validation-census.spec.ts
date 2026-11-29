@@ -185,7 +185,9 @@ describe('G3.6 release catalogue route census', () => {
     expect(JSON.stringify(out.manifest)).toBe(before);
   });
 
-  it('NOT_PROVEN: keyed string params validated only inside the service, not at the boundary', () => {
+  it('validates every keyed string param at the boundary, never only inside the service', () => {
+    // The seven keyed sync `:table`/`:id` params listed here as NOT_PROVEN
+    // until 2026-11-28 are bound to src/sync/dto/sync-params.dto.ts.
     const keyedWithoutPipe = resolved
       .flatMap((r) =>
         r.args
@@ -193,15 +195,7 @@ describe('G3.6 release catalogue route census', () => {
           .map((a) => `${r.binding} ${a.source}:${a.key}`),
       )
       .sort();
-    expect(keyedWithoutPipe).toEqual([
-      'DELETE /api/v1/sync/record/:table/:id param:id',
-      'DELETE /api/v1/sync/record/:table/:id param:table',
-      'GET /api/v1/sync/conflicts/:table/:id param:id',
-      'GET /api/v1/sync/conflicts/:table/:id param:table',
-      'PATCH /api/v1/sync/record/:table/:id param:id',
-      'PATCH /api/v1/sync/record/:table/:id param:table',
-      'POST /api/v1/sync/record/:table param:table',
-    ]);
+    expect(keyedWithoutPipe).toEqual([]);
   });
 
   it('NOT_PROVEN: list A rows with no HTTP binding of their own in the release catalogue', () => {

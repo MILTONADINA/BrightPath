@@ -1,3 +1,4 @@
+import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import { selectHonouringPrisma } from '../common/testing/prisma-select.spec-helper';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { TimetableVersionWithdrawController } from './timetable-version-withdraw.controller';
@@ -70,5 +71,19 @@ describe('INV-CONTRACT-023 timetable withdrawal matches its published DTO', () =
         body,
       ),
     ).toEqual([]);
+  });
+
+  it('withdraw: documents the 201 Nest sends for a POST without @HttpCode', () => {
+    const method = TimetableVersionWithdrawController.prototype.withdraw;
+    expect(Reflect.getMetadata(HTTP_CODE_METADATA, method)).toBeUndefined();
+    const statuses = Object.keys(
+      (Reflect.getMetadata('swagger/apiResponse', method) ?? {}) as Record<
+        string,
+        unknown
+      >,
+    );
+    expect(statuses.filter((status) => /^2\d\d$/.test(status))).toEqual([
+      '201',
+    ]);
   });
 });

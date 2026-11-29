@@ -6,7 +6,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   requestActorId,
@@ -36,7 +36,8 @@ export class TimetableVersionExceptionController {
     summary:
       'Record a reasoned clash exception on a draft (idempotent by intent_id)',
   })
-  @ApiOkResponse({
+  // POST without @HttpCode: Nest sends 201, so 201 is what is documented.
+  @ApiCreatedResponse({
     type: TimetableExceptionViewDto,
     description: 'The recorded exception',
   })

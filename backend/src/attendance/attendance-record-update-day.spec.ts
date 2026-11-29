@@ -1,7 +1,9 @@
+import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertAttendanceRecordUpdatable } from './attendance-record-authz.helper';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
 
 /**
  * R120-1 / INV-VERIFY-013 — a fix addresses the CLASS, not the instance.
@@ -19,6 +21,8 @@ import { assertAttendanceRecordUpdatable } from './attendance-record-authz.helpe
  */
 describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => {
   const prisma = {
+    // FR-002: the caller holds the capture grant in the register's school.
+    ...captureGrantStore([{ organizationId: 'org-1' }]),
     attendance_records: { findFirst: jest.fn() },
     tenants: { findUnique: jest.fn() },
     classes: { findFirst: jest.fn() },
@@ -46,6 +50,8 @@ describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => 
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
     ]);
+    // ...and teaches the class (a privileged row no longer bypasses this).
+    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
   });
 
   afterEach(() => {
@@ -82,7 +88,10 @@ describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => 
     await expect(update()).resolves.toBeUndefined();
     expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
 
+    // F-5: a missing register answers the no-grant refusal (403), not 404.
     prisma.attendance_records.findFirst.mockResolvedValueOnce(null);
-    await expect(update('2026-03-21')).rejects.toBeInstanceOf(DomainException);
+    await expect(update('2026-03-21')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 });

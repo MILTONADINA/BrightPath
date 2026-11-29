@@ -14,6 +14,32 @@ export class AssetJourneyWorkOrderPartRowDto {
   @ApiProperty({ type: String }) unit!: string;
 }
 
+/** `maintenance_faults` row (AssetJourneyMaintenanceService.reportFault). */
+export class AssetJourneyFaultRowDto {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) tenant_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) organization_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) asset_id!: string;
+  @ApiProperty({ type: String }) risk!: string;
+  @ApiProperty({ type: String }) description!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) reported_by!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) intent_id!: string;
+  @ApiProperty({ type: String }) request_digest!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+}
+
+/** POST /maintenance/faults (`faultReportBody`), first write and intent replay. */
+export class AssetJourneyFaultReportDto {
+  @ApiProperty({ type: AssetJourneyFaultRowDto })
+  fault!: AssetJourneyFaultRowDto;
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description: 'The ACTIVE out-of-service control covering the asset',
+  })
+  outOfServiceId!: string;
+}
+
 /** `maintenance_work_orders` row (AssetJourneyMaintenanceService.issueWorkOrder). */
 export class AssetJourneyWorkOrderRowDto {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;

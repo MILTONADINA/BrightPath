@@ -1,4 +1,3 @@
-import { requireActorId } from '../common/require-actor-id';
 import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,7 +16,7 @@ import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
+import { ATTENDANCE_WRITE_ROLES, capturePrincipal } from './attendance-access';
 import { attendanceMarkAuthorizationFromRequest } from './attendance-mark-authorization.helper';
 import {
   CreateAttendanceRecordDto,
@@ -54,7 +53,7 @@ export class AttendanceWriteController {
   })
   createRecord(@Req() req: Request, @Body() dto: CreateAttendanceRecordDto) {
     return this.attendanceService.createRecord(
-      requireActorId(req.user?.sub),
+      capturePrincipal(req),
       dto as unknown as Prisma.attendance_recordsUncheckedCreateInput,
       // Object-level authz: forward caller roles so a plain teacher can only
       // create a record for a class assigned to them (mirrors the mark path).
@@ -74,7 +73,7 @@ export class AttendanceWriteController {
       tenantId,
       // Object-level authz: forward caller id + roles so a plain teacher can
       // only upsert an entry into a class assigned to them (mirrors mark path).
-      requireActorId(req.user?.sub),
+      capturePrincipal(req),
       req.userRoles,
     );
   }
@@ -101,7 +100,7 @@ export class AttendanceWriteController {
       tenantId,
       // Object-level authz: forward caller id + roles so a plain teacher can
       // only upsert entries into a class assigned to them (mirrors mark path).
-      requireActorId(req.user?.sub),
+      capturePrincipal(req),
       req.userRoles,
     );
   }

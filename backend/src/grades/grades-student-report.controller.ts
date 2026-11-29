@@ -21,6 +21,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { LearnerGradeChannelClosedGuard } from './learner-grade-channel.guard';
 import { isLearnerOnly } from './grades-learner-visibility.helper';
 import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
@@ -50,7 +51,7 @@ export class GradesStudentReportController {
 
   @Get('student/:studentId/stats')
   @Roles(...REPORT_ROLES)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   @ApiOperation({
     summary: 'Aggregate stats for the student dashboard card',
   })
@@ -84,7 +85,7 @@ export class GradesStudentReportController {
 
   @Get('student/:studentId/card')
   @Roles(...REPORT_ROLES)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   @ApiOperation({ summary: 'Student grade card (per-subject averages)' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   studentGradeCard(
@@ -108,7 +109,7 @@ export class GradesStudentReportController {
 
   @Get('student/:studentId/subject-performance')
   @Roles(...REPORT_ROLES)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   @ApiOperation({
     summary: 'Per-subject term performance (no class position, FR-001)',
   })

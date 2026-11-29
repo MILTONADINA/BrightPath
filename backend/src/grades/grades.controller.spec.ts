@@ -43,6 +43,10 @@ describe('GradesController', () => {
         {
           provide: GradesOwnershipService,
           useValue: {
+            // The BP-GRADE-DRAFT-001 grant (list A) is stubbed as held here;
+            // it is proven against a predicate-applying fake in
+            // grades-write-authority.FR-004.spec.ts.
+            authorizeDraft: jest.fn().mockResolvedValue(undefined),
             assertCanMutate: jest.fn(),
             assertCanMutateMany: jest.fn(),
           },
@@ -86,10 +90,10 @@ describe('GradesController', () => {
   // ============ GRADE CRUD ============
 
   describe('create', () => {
-    it('should create a grade entry', () => {
+    it('should create a grade entry', async () => {
       const dto = { student_id: 's-1', score: 85 };
       mockGradesService.create.mockReturnValue({ id: 'g-1', ...dto });
-      const result = controller.create(dto as any, mockReq);
+      const result = await controller.create(dto as never, mockReq);
       expect(result).toEqual({ id: 'g-1', ...dto });
       expect(mockGradesService.create).toHaveBeenCalledWith(dto, 'user-1', [
         'teacher',
@@ -98,13 +102,13 @@ describe('GradesController', () => {
   });
 
   describe('createBulk', () => {
-    it('should create multiple grade entries', () => {
+    it('should create multiple grade entries', async () => {
       const dtos = [
         { student_id: 's-1', score: 85 },
         { student_id: 's-2', score: 90 },
       ];
       mockGradesService.createBulk.mockReturnValue(dtos);
-      const result = controller.createBulk(dtos as any, mockReq);
+      const result = await controller.createBulk(dtos as never, mockReq);
       expect(result).toEqual(dtos);
       expect(mockGradesService.createBulk).toHaveBeenCalledWith(
         dtos,
@@ -115,10 +119,10 @@ describe('GradesController', () => {
   });
 
   describe('upsert', () => {
-    it('should create or update a grade entry', () => {
+    it('should create or update a grade entry', async () => {
       const dto = { student_id: 's-1', score: 90 };
       mockGradesService.upsert.mockReturnValue({ id: 'g-1', ...dto });
-      const result = controller.upsert(dto as any, mockReq);
+      const result = await controller.upsert(dto as never, mockReq);
       expect(result).toEqual({ id: 'g-1', ...dto });
       expect(mockGradesService.upsert).toHaveBeenCalledWith(dto, 'user-1', [
         'teacher',
@@ -127,10 +131,10 @@ describe('GradesController', () => {
   });
 
   describe('bulkUpsert', () => {
-    it('should bulk upsert grade entries', () => {
+    it('should bulk upsert grade entries', async () => {
       const dtos = [{ student_id: 's-1', score: 92 }];
       mockGradesService.bulkUpsert.mockReturnValue(dtos);
-      const result = controller.bulkUpsert(dtos as any, mockReq);
+      const result = await controller.bulkUpsert(dtos as never, mockReq);
       expect(result).toEqual(dtos);
       expect(mockGradesService.bulkUpsert).toHaveBeenCalledWith(
         dtos,
@@ -233,15 +237,14 @@ describe('GradesController', () => {
   });
 
   describe('remove', () => {
-    it('should delete a grade entry', async () => {
+    // Feature 01 names no capability for erasing a grade (FR-014: a published
+    // grade is corrected or withdrawn only by appending a reasoned version),
+    // so DELETE /grades/:id is refused for everyone (deny by default).
+    it('is refused with OPERATION.NOT_PERMITTED and never reaches the service', async () => {
       mockGradesService.remove.mockReturnValue({ success: true });
-      const result = await controller.remove('g-1', mockReq);
-      expect(result).toEqual({ success: true });
-      expect(mockGradesService.remove).toHaveBeenCalledWith(
-        'g-1',
-        'tenant-1',
-        'user-1',
-      );
+      const result = await controller.remove('g-1', mockReq).catch((e) => e);
+      expect(result).toMatchObject({ code: 'OPERATION.NOT_PERMITTED' });
+      expect(mockGradesService.remove).not.toHaveBeenCalled();
     });
   });
 
@@ -404,14 +407,12 @@ describe('GradesController', () => {
       );
     });
 
-    it('remove with tenant present', async () => {
+    it('remove with tenant present is still refused (no capability named)', async () => {
       mockGradesService.remove.mockReturnValue({});
-      await controller.remove('g1', mockReq);
-      expect(mockGradesService.remove).toHaveBeenCalledWith(
-        'g1',
-        'tenant-1',
-        'user-1',
-      );
+      await expect(controller.remove('g1', mockReq)).rejects.toMatchObject({
+        code: 'OPERATION.NOT_PERMITTED',
+      });
+      expect(mockGradesService.remove).not.toHaveBeenCalled();
     });
   });
 

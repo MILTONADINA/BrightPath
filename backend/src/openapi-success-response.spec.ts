@@ -45,6 +45,16 @@ const PAUSED_NO_2XX = [
   // Feature 26/54: the legacy client-path upload is always refused with 403
   // STORAGE.TRANSFER.LEGACY_UPLOAD_DISABLED; uploads use a NestJS reservation.
   'post /api/v1/storage/upload',
+  // Feature 60: the retention run refuses before any read with 503
+  // CONDUCT.RETENTION.CONCURRENCY_UNAVAILABLE until the per-tenant single-run
+  // guard exists, and the spec names no result fields, so no 2xx is published
+  // (gate 56 residuals B stopped documenting a success the build never sends).
+  // Remove this entry in the change that builds the guard and the run.
+  'post /api/v1/disciplinary/conduct/retention-runs',
+  // Feature 74 (O-74-3): provider data import is refusal-only in release 1
+  // (Promise<never>; the exchange.import.create grant set is empty) and the
+  // spec defines no import success body. Remove this entry when import is built.
+  'post /api/v1/exchange/imports',
 ];
 
 describe('read routes behind the assessment migration gate', () => {
@@ -167,6 +177,26 @@ describe('committed openapi.json success responses', () => {
 
   it('keeps the base-debt list tight', () => {
     expect(BASE_NO_2XX.filter((op) => !without2xx.includes(op))).toEqual([]);
+  });
+
+  it('keeps the paused list tight: every entry publishes no 2xx and documents its typed refusal', () => {
+    // A typed refusal code such as CONTACT_FORM_PAUSED or RELEASE.OPERATION.DISABLED;
+    // the generic 401/403/503 boilerplate carries none.
+    const typedCode = /\b[A-Z][A-Z0-9]*(?:[._][A-Z0-9]+)+\b/;
+    const refusals = (op: string): string[] => {
+      const [method, path] = op.split(' ');
+      const operation = document.paths[path]?.[
+        method as (typeof METHODS)[number]
+      ] as { responses?: Record<string, { description?: string }> } | undefined;
+      return Object.entries(operation?.responses ?? {})
+        .filter(([code]) => /^[45]/.test(code))
+        .filter(([, response]) => typedCode.test(response.description ?? ''))
+        .map(([code]) => code);
+    };
+    // An entry whose route gained a 2xx (or left the contract) must be removed.
+    expect(PAUSED_NO_2XX.filter((op) => !without2xx.includes(op))).toEqual([]);
+    // An entry that no longer says why nothing succeeds is a silent lie.
+    expect(PAUSED_NO_2XX.filter((op) => refusals(op).length === 0)).toEqual([]);
   });
 
   it('documents the paused contact route as 503 CONTACT_FORM_PAUSED with no 2xx', () => {

@@ -36,6 +36,61 @@ export class AssetJourneyCommitmentRowDto {
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
 }
 
+/** `asset_receipts` row (AssetJourneyAcquisitionService.recordReceipt). */
+export class AssetJourneyReceiptRowDto {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) tenant_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) organization_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) commitment_id!: string;
+  @ApiProperty({ type: String }) delivery_ref!: string;
+  @ApiProperty({ type: String }) order_ref!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) inspected_by!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) recorded_by!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) intent_id!: string;
+  @ApiProperty({ type: String }) request_digest!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) received_at!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+}
+
+/** `asset_receipt_lines` row: one accepted, refused or accepted-excess quantity. */
+export class AssetJourneyReceiptLineRowDto {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) tenant_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) organization_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) receipt_id!: string;
+  @ApiProperty({
+    type: String,
+    enum: ['ACCEPTED', 'REFUSED', 'ACCEPTED_EXCESS'],
+  })
+  line_kind!: string;
+  @ApiProperty({
+    type: String,
+    description: 'Exact decimal serialised as a JSON string',
+  })
+  quantity!: string;
+  @ApiProperty({ type: String }) unit!: string;
+  @ApiProperty({ type: String, nullable: true }) reason!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+}
+
+/**
+ * POST /assets/receipts (`receiptView`): the stored receipt and its stored
+ * lines, the same on the first write and on a replay; `replayed` is true
+ * when an earlier receipt (same intent or same delivery note) is returned.
+ */
+export class AssetJourneyReceiptResultDto {
+  @ApiProperty({ type: AssetJourneyReceiptRowDto })
+  receipt!: AssetJourneyReceiptRowDto;
+  @ApiProperty({ type: [AssetJourneyReceiptLineRowDto] })
+  lines!: AssetJourneyReceiptLineRowDto[];
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'True when an earlier receipt is returned (same intent or delivery note)',
+  })
+  replayed!: boolean;
+}
+
 /** `stock_advisories` row (AssetJourneyAdvisoriesService.list). */
 export class AssetJourneyAdvisoryRowDto {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;

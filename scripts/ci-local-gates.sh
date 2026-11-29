@@ -346,6 +346,10 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
 else echo "PASS"; fi
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     G2.2 INV-AUTHZ-028: the build rejects a missing/duplicate/orphan operation against the"
+echo "     built artifact and writes the hashed catalogue receipt (dist/operation-catalogue.build.json)."
+node_test_floor 'backend build operation catalogue' scripts/backend-build-catalogue.test.mjs 9
+[ $? -ne 0 ] && fail=1
 echo "     ADR-007 LB-06-F15: the built backend emits the release artifact module the"
 echo "     observation measures, and a route/OpenAPI set that differs from the allowlist fails."
 node_test_floor 'release artifact build emission' scripts/release-artifact-build.test.mjs 6
@@ -1289,7 +1293,7 @@ else
   printf '%s\n' "$OPENAPI_FRESHNESS_OUT"
 fi
 
-hr; echo "[27] Generated Dart SDKs match their declared canonical OpenAPI surfaces."
+hr; echo "[27] Generated Dart SDKs and the TypeScript operation projection match their declared canonical OpenAPI surfaces."
 # This is the real pinned generator + build_runner comparison, not merely a
 # workflow-text guard. Capture its exit code so missing Dart/Java/network fails
 # closed and the remaining gates can still report their own results.
@@ -1303,6 +1307,20 @@ else
   printf '%s\n' "$MOBILE_SDK_OUT"
 fi
 node_test_floor 'legacy Dart SDK full-surface proof' packages/dart-sdk/tool/contract_surface.test.mjs 10
+[ $? -ne 0 ] && fail=1
+
+# The TypeScript client projection of the same operation vocabulary
+# (packages/shared/src/api/generated/operations.ts) must match backend/openapi.json.
+SHARED_TS_OUT=$(node scripts/shared-ts-projection.mjs --check 2>&1)
+SHARED_TS_STATUS=$?
+if [ "$SHARED_TS_STATUS" -ne 0 ]; then
+  echo "FAIL: shared TypeScript operation projection freshness (exit $SHARED_TS_STATUS):"
+  printf '%s\n' "$SHARED_TS_OUT"
+  fail=1
+else
+  printf '%s\n' "$SHARED_TS_OUT"
+fi
+node_test_floor 'shared TypeScript operation projection proof' scripts/shared-ts-projection.test.mjs 7
 [ $? -ne 0 ] && fail=1
 
 LEGACY_SDK_OUT=$(bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check 2>&1)
@@ -1481,7 +1499,7 @@ hr; echo "[32] Portal full Chromium E2E executes against a fresh production buil
 # `if (!response) continue` when the API was unreachable, so all four probes
 # skipped their expect() and Playwright reported PASS — on the production
 # deploy path. Retain that mutation-sensitive contract check, then run the
-# complete 32-file Chromium suite. API- and credential-backed probes are
+# complete 31-file Chromium suite. API- and credential-backed probes are
 # deliberately given no live service or secrets and may skip only with the
 # verifier's exact NOT VERIFIED allocation. The PWA case likewise runs here
 # but is NOT VERIFIED because gate [40] separately rebuilds with PWA enabled
@@ -2444,7 +2462,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 227
+jest_repo_contract_floor 234
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-097: no jest-collected backend spec may resolve a path above
@@ -2729,6 +2747,50 @@ echo "     occurs or a catalogue edit without a re-pin fails."
 node scripts/check-tenancy-invariants.mjs --selftest \
   && node scripts/check-tenancy-invariants.mjs
 [ $? -ne 0 ] && fail=1
+
+hr; echo "[92] Skipped tests may not rise and every skip carries a ledger identifier (INV-VERIFY-075, row A13)."
+echo "     Skips (.skip, .skipIf, xit/xdescribe/xtest, it.todo, {skip}/{ignore} options,"
+echo "     unittest/pytest skips, Dart skip:) are counted on tokens, never raw text, in"
+echo "     every backend, portal, shared, supabase/functions, scripts and Flutter test."
+echo "     .only is always a failure. Per-surface totals and a per-file inventory are"
+echo "     pinned in scripts/.skip-ratchet-baseline.json, which may only shrink; a new"
+echo "     skip in any file fails even if one was removed elsewhere. A skip is marked"
+echo "     with a comment 'skip-ledger: <id>' naming an entry of the binding-finding"
+echo "     ledger (scripts/masterpiece/state.json); unmarked skips are baseline debt."
+echo "     Every surface has a test-file floor, so a moved tree fails instead of"
+echo "     certifying a tree it never read."
+node_test_floor 'skip ratchet hostile fixtures' scripts/check-skip-ratchet.test.mjs 33
+[ $? -ne 0 ] && fail=1
+node scripts/check-skip-ratchet.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[93] The wire contract round-trips the declared serialized type (INV-VERIFY-078)."
+echo "     Every @db.Decimal / @db.Date field is inventoried from Prisma's DMMF and mapped"
+echo "     (controller response DTO -> service -> Prisma model, never by name alone) to its"
+echo "     openapi.json property, or listed as unmapped with the file:line of the first Prisma"
+echo "     call on its model. scripts/check-wire-contract-roundtrip.mjs fails on a stale"
+echo "     inventory, a fields/mapped total below the floor in scripts/wire-contract-baseline.json,"
+echo "     an empty walk, or an unmapped field the baseline does not list (the list only shrinks)."
+echo "     The repo-contract jest then passes a real Prisma.Decimal / Date through the global"
+echo "     ResponseInterceptor and JSON.stringify under TZ America/Chicago and Africa/Nairobi and"
+echo "     compares the wire type and format with the declared one; known mismatches are the"
+echo "     shrink-only knownMismatches list, so a new mismatch and an unrecorded fix both fail."
+node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 22
+[ $? -ne 0 ] && fail=1
+node scripts/check-wire-contract-roundtrip.mjs
+[ $? -ne 0 ] && fail=1
+_wc_out=$(cd backend && npx jest -c jest.repo-contract.config.js --maxWorkers=2 --silent wire-contract-roundtrip 2>&1)
+_wc_status=$?
+_wc_total=$(printf '%s\n' "$_wc_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) total.*/\1/p' | tail -1)
+_wc_pass=$(printf '%s\n' "$_wc_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) passed.*/\1/p' | tail -1)
+_wc_total=${_wc_total:-0}; _wc_pass=${_wc_pass:-0}
+if [ "$_wc_status" -ne 0 ] || [ "$_wc_total" -lt 5 ] || [ "$_wc_pass" -ne "$_wc_total" ]; then
+  echo "FAIL: wire-contract round-trip jest (exit $_wc_status, $_wc_pass/$_wc_total, floor 5):"
+  printf '%s\n' "$_wc_out" | tail -n 60
+  fail=1
+else
+  echo "PASS: wire-contract round-trip jest ($_wc_pass/$_wc_total, floor 5)"
+fi
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

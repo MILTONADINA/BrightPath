@@ -72,8 +72,9 @@ export class PayrollCorrectionController {
     summary:
       'Approve a pending correction; the approver must hold payroll.approve and not be its preparer (FR-007)',
   })
+  // POST without @HttpCode: Nest sends 201, so 201 is what is documented.
   @ApiResponse({
-    status: 200,
+    status: 201,
     type: StaffPayrollCorrectionResponseDto,
     description: 'Correction approved or replayed',
   })

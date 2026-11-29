@@ -146,9 +146,30 @@ test('RELEASE-AUTH-AC-001 LB-06-F15 the built artifact exports exactly the contr
   const AppModule = loadCompiledApplicationModule();
   const registered = await registeredControllers(AppModule);
 
+  // Feature 13 FR-003: a department family the catalogue does not admit is
+  // ABSENT from the release build, so its controllers are compiled but not
+  // registered. The whole backend is still the registered controllers plus
+  // exactly those withheld ones; the floor below counts both, and every
+  // withheld controller must belong to a family the catalogue does not admit.
+  const families = req(
+    resolve(BACKEND, 'dist/common/department-family-release.helper.js'),
+  );
+  const registeredSet = new Set(registered);
+  const withheld = [];
+  for (const [family, declared] of families.declaredFamilyControllers()) {
+    for (const controller of declared) {
+      const present = registeredSet.has(controller);
+      assert.equal(
+        present,
+        families.familyAdmittedInCatalogue(family),
+        `${controller.name} of ${family} is ${present ? 'registered' : 'withheld'} against the family catalogue`,
+      );
+      if (!present) withheld.push(controller);
+    }
+  }
   assert.ok(
-    registered.length > 1000,
-    `expected the module graph to register the whole backend, saw ${registered.length} controllers`,
+    registered.length + withheld.length > 1000,
+    `expected the module graph to hold the whole backend, saw ${registered.length} registered and ${withheld.length} withheld controllers`,
   );
   assert.deepEqual(controllerFindings(artifact.controllers, registered), []);
   assert.equal(artifact.artifact_member, 'backend');

@@ -170,6 +170,60 @@ Every grant list is empty until OWNER-GRANT-001 and LB-08-RIGHTS-MANUAL.
 `RolesGuard` fails closed on an empty list, so these routes deny by default.
 A role label does not create authority.
 
+## Legacy grade review routes (feature 01 Write scope, FR-014)
+
+The uncatalogued legacy grade review transitions are authorized by one path,
+`backend/src/hod/hod-grade-verify-capability.helper.ts` plus
+`backend/src/hod/grade-review-target.helper.ts`, never by a role label:
+
+| Route | Capability in the school of the target's subject department |
+| --- | --- |
+| `POST /hod/grades/verify` | `BP-GRADE-APPROVE-001` |
+| `POST /grades/assessments/:id/verify-hod`, `POST /grades/assessments/:id/reject` | `BP-GRADE-APPROVE-001` |
+| `PATCH /assessments/:id/status`, `PATCH /grades/assessments/:id/status`, `PATCH /assessments/:id` entering `verified` or leaving it other than by release | `BP-GRADE-APPROVE-001` |
+| `POST /grades/:id/publish`, `POST /grades/publish-bulk` (stamp `verified_by`/`verified_at`) | `BP-GRADE-APPROVE-001` and `BP-GRADE-PUBLISH-001` |
+| `POST /grades/assessments/:id/release`, `POST /grades/assessments/:id/verify-exam-officer` (approve or decline), `PATCH /grades/assessments/publish` | `BP-GRADE-APPROVE-001` and `BP-GRADE-PUBLISH-001` |
+| `PATCH /assessments/:id/status`, `PATCH /grades/assessments/:id/status`, `PATCH /assessments/:id` entering `released` | `BP-GRADE-APPROVE-001` and `BP-GRADE-PUBLISH-001` |
+| `POST /grades`, `POST /grades/upsert`, `POST /grades/bulk`, `POST /grades/bulk-upsert` (every row), `PATCH /grades/:id`, `POST /grades/assessments/:id/import` | `BP-GRADE-DRAFT-001` (FR-004; the author may act) |
+| `POST /grades/:id/revisions` | `BP-GRADE-CORRECT-001` for `CORRECT`, `BP-GRADE-WITHDRAW-001` for `WITHDRAW` (FR-010, FR-011) |
+| `POST /grades/:id/revisions/:revisionId/decision` | `BP-GRADE-APPROVE-001` (FR-008; the grade's author is refused, FR-014) |
+| `DELETE /grades/:id` | none named: refused for everyone (deny by default) |
+
+Release, exam-officer verify, the assessment-batch publish and the status edge
+into `released` stamp `verified_by`/`verified_at` on every not-yet-verified
+grade of the assessment and make the grades the published value, so they are
+the same approve-and-publish act as the legacy grade publish (feature 01
+FR-009: "The platform MUST publish one approved grade version to its exact
+authorized audience"; FR-008: "omitting a stage MUST never auto-approve it";
+Write scope: "none implies another"). The self-approval rule of FR-014 applies
+to them because they write the approval evidence.
+
+The grant is decided before the target is read, and the target is read with
+the granted schools in the query, so a missing target, a sibling-school
+target, another tenant's target and a target with no department give the same
+404. A caller with no grant gets `OPERATION.NOT_PERMITTED`. Impersonated
+requests are refused, and whoever entered a target grade may not approve it
+(FR-014). Headship, delegations and role rows can only narrow which
+department's targets a holder may act on. The generic status routes are the
+one ordering exception: they must read the row's current status to know
+whether the edge needs a grant at all, so a missing id there is answered 404
+before the grant is consulted (as it already is for a non-review edge such as
+`draft` -> `submitted`).
+
+`GET /hod/capabilities` follows the grant through the write's own decision:
+`verifyGrades` lists exactly the departments `POST /hod/grades/verify` would
+admit, i.e. every department of a school where the caller holds a current
+`BP-GRADE-APPROVE-001` grant, kept only when the write's narrowing predicate
+(`departmentNarrowingAdmits` in `backend/src/hod/hod-headship.ts`: a
+route-authorizing role row covering the school, then a privileged role row
+there, headship or a live delegation) admits it. A holder narrowed only by a
+privileged role row is therefore offered Verify, as the write admits them. And
+`GET /hod/department/:id/grades/pending` needs that same grant in the
+department's school (a sibling-school department is the same 404 as a missing
+one) and omits grades the caller entered. A head of department without the
+grant sees `verifyGrades: false`, no Verify action in the portal, and a 403 on
+the pending queue. Both reads refuse impersonated requests.
+
 ## Canonical references
 
 - [Product Specification](../product/PRODUCT_SPEC.md)

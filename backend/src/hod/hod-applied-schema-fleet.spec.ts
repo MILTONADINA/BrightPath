@@ -9,6 +9,16 @@ import {
 import { findCallerHodDepartment } from './hod-capabilities.helper';
 import { assertCanVerifyGrades } from './hod-headship';
 
+/**
+ * The BP-GRADE-APPROVE-001 grant read is stubbed as held here (these mocks do
+ * not apply where-predicates); hod-grade-verify-capability.FR-002.spec.ts and
+ * grade-review-target.FR-014.spec.ts exercise it against a predicate fake.
+ */
+jest.mock('./hod-grade-verify-capability.helper', () => ({
+  ...jest.requireActual<object>('./hod-grade-verify-capability.helper'),
+  requireGradeReviewSchools: jest.fn().mockResolvedValue(['held-school']),
+}));
+
 const missingColumn = (column: string) => ({
   code: 'P2022',
   message: `The column ${column} does not exist in the current database`,

@@ -11,7 +11,11 @@ import {
   ASSESSMENT_NOT_FOUND_DESCRIPTION,
 } from '../assessments/assessment-delete-responses.decorator';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
-import { SyncOperationResultView } from './dto/sync-response.dto';
+import {
+  SyncBatchItemView,
+  SyncIntentStatusView,
+  SyncOperationResultView,
+} from './dto/sync-response.dto';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
 import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
 import { SyncPushRecordDto } from './dto/sync-push-record.dto';
@@ -72,3 +76,30 @@ export function ApiSyncCreated() {
     description: 'Operation applied',
   });
 }
+
+/** POST /sync/intents/batch: a typed result per item (FR-012) and its refusals. */
+export const ApiSyncBatchCreated = () =>
+  applyDecorators(
+    ApiResponse({
+      status: 201,
+      type: [SyncBatchItemView],
+      description: 'Per-item SyncBatchItemResult (FR-012)',
+    }),
+    ApiResponse({ status: 400, description: 'Validation failed' }),
+    ApiResponse({ status: 401, description: 'Unauthorized' }),
+  );
+
+/** GET /sync/intents/:intentId/status: the INDETERMINATE recovery read. */
+export const ApiSyncIntentStatusOk = () =>
+  applyDecorators(
+    ApiResponse({
+      status: 200,
+      type: SyncIntentStatusView,
+      description: 'COMMITTED, PENDING, CONFLICTED or CHANGED_AUTHORITY',
+    }),
+    ApiResponse({
+      status: 404,
+      description:
+        'Unknown, another principal, tenant or school: always the identical 404',
+    }),
+  );

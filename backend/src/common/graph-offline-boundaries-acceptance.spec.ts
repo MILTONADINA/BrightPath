@@ -121,7 +121,7 @@ describe('feature 27 acceptance (D5, backend lanes)', () => {
     // any read or write.
     for (const table of ALLOWED_SYNC_TABLES) {
       await expect(
-        record.syncRecordCreate(staff, table, { id: 'r1' } as never),
+        record.syncRecordCreate(staff, { table }, { id: 'r1' } as never),
       ).rejects.toMatchObject(DISABLED);
     }
     await expect(

@@ -55,6 +55,18 @@ import { DisciplinaryCounselingService } from './disciplinary-counseling.service
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CounselingAuthorityModule } from '../counseling/counseling-authority.module';
+import { familyControllersInBuild } from '../common/department-family-release.helper';
+
+/**
+ * Feature 10 FR-009 / feature 13 FR-003 (LB-06-F15): the legacy
+ * `/disciplinary/counseling` door is a counseling-family operation, absent
+ * from FIRST_SCHOOL_PORTAL_V1, so a release-restricted runtime does not
+ * register it.
+ */
+export const DISCIPLINARY_COUNSELING_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-COUNSEL-001',
+  [DisciplinaryCounselingController],
+);
 
 @Module({
   imports: [PrismaModule, CounselingAuthorityModule],
@@ -63,7 +75,7 @@ import { CounselingAuthorityModule } from '../counseling/counseling-authority.mo
     DisciplinaryActionsController,
     DisciplinaryHearingsController,
     DisciplinarySanctionsController,
-    DisciplinaryCounselingController,
+    ...DISCIPLINARY_COUNSELING_CONTROLLERS,
     ConductIntakeController,
     ConductHearingReceiptController,
     ConductCaseFactController,

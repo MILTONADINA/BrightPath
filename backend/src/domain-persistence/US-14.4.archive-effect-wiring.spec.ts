@@ -343,9 +343,22 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
     });
 
     it.each(PHASES)('delete %s', async (_label, latest, admitted) => {
+      // assertSyncStudentDeletable (the DELETE /students/:id record check)
+      // reads the actor's own role rows and then a live student in those
+      // schools: the fake holds the school admin's row and that student.
+      const SCHOOL = '00000000-0000-4000-8000-0000000000b1';
       const prisma = {
         tenant_lifecycle_transitions: lifecycle(latest),
-        students: { findFirst: jest.fn().mockResolvedValue({ id: 's-1' }) },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'admin', organization_id: SCHOOL }]),
+        },
+        students: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 's-1', organization_id: SCHOOL }),
+        },
       };
       const service = new SyncDeleteAuthzService(prisma as never);
       const code = await codeOf(
@@ -353,6 +366,27 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
       );
       expect(code).toBe(admitted ? undefined : ARCHIVED_CODE);
       expect(prisma.students.findFirst).toHaveBeenCalledTimes(admitted ? 1 : 0);
+      expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(
+        admitted ? 1 : 0,
+      );
+      if (admitted) {
+        // The real check ran: the actor's own rows, then a live student in
+        // the tenant and in the actor's school.
+        expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { user_id: 'u-1', tenant_id: TENANT },
+          }),
+        );
+        expect(prisma.students.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              id: 's-1',
+              tenant_id: TENANT,
+              deleted_at: null,
+            }),
+          }),
+        );
+      }
     });
 
     it('a local client never gets the reconcile allowance', async () => {

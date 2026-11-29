@@ -21,7 +21,10 @@ import {
   AlumniMentorshipIdParamDto,
 } from './dto/alumni-mentorship.dto';
 import { AlumniMentorshipCheckInResponseDto } from './dto/alumni-mentorship-response.dto';
-import { AlumniMentorshipExitResponseDto } from './dto/alumni-mentorship-transition-response.dto';
+import {
+  AlumniMentorshipComplaintResponseDto,
+  AlumniMentorshipExitResponseDto,
+} from './dto/alumni-mentorship-transition-response.dto';
 
 /** Feature 45 FR-006 relationship evidence and safe exit routes. */
 @ApiTags('Alumni Mentorship')
@@ -66,7 +69,12 @@ export class AlumniMentorshipRelationshipController {
   @ApiOperation({
     summary: 'Raise a complaint; suspends and routes to safeguarding',
   })
-  @ApiResponse({ status: 201, description: 'Complaint routed to safeguarding' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniMentorshipComplaintResponseDto,
+    description:
+      'Complaint routed to safeguarding (a replay answers the same body)',
+  })
   async complain(
     @Req() req: Request,
     @Param() p: AlumniMentorshipIdParamDto,

@@ -19,7 +19,10 @@ import { CRON_JOBS } from '../cli/cron-jobs';
  * a catalogue operation, and the real guard refuses each with the one
  * registered 404 even for a request carrying a privileged role label and a
  * client enable flag. No registered cron job resolves a locale-policy
- * controller or provider.
+ * controller or provider. Navigation is a portal surface: the real menu
+ * builders, filter and grant routing are proved absent in
+ * apps/portal/src/components/navigation/capability-projection/
+ * BP-RELEASE-AC-001.FR-005.feature-24-navigation.test.ts.
  */
 type Handler = (...args: unknown[]) => unknown;
 
@@ -64,8 +67,8 @@ async function cronTokens(): Promise<unknown[]> {
   return tokens;
 }
 
-describe('NOT_PROVEN (see the test title): feature 24 BP-RELEASE-AC-001 FR-005 locale-policy release gate', () => {
-  it('NOT_PROVEN (routes, role labels, client flags and jobs are proven; the row also requires navigation to be absent or denied, a portal surface this test does not assert): feature 24 BP-RELEASE-AC-001 FR-005: every locale-policy route is guarded first by admission, names a catalogue operation, and is refused with the one registered 404 whatever role label or client flag the request carries; no job is scheduled', async () => {
+describe('feature 24 BP-RELEASE-AC-001 FR-005 locale-policy release gate', () => {
+  it('feature 24 BP-RELEASE-AC-001 FR-005 (navigation is proved in the portal by BP-RELEASE-AC-001.FR-005.feature-24-navigation.test.ts): every locale-policy route is guarded first by admission, names a catalogue operation, and is refused with the one registered 404 whatever role label or client flag the request carries; no job is scheduled', async () => {
     const ids = new Set<string>(LOCALE_POLICY_OPERATIONS.map((op) => op.id));
     const guard = new LocalePolicyAdmissionGuard(new Reflector());
     const controllers = moduleControllers(LocalePolicyModule);

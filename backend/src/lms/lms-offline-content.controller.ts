@@ -12,12 +12,12 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiConflictResponse,
   ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -39,6 +39,7 @@ import {
 import {
   LmsOfflinePrintDto,
   LmsOfflinePrintReceiptDto,
+  LmsOfflineQuizPackageDto,
   LmsOfflineQuizPackageQueryDto,
   LmsOfflineRepresentationsDto,
   LmsOfflineRepresentationsQueryDto,
@@ -67,8 +68,11 @@ export class LmsOfflineContentController {
     summary: 'Offline quiz package; unavailable until every proof exists',
   })
   @ApiParam({ name: 'quizId', format: 'uuid' })
-  @ApiOkResponse({ description: 'Bounded, key-free package' })
-  @ApiConflictResponse({
+  // Feature 69 defines a partial success contract. The bound source still
+  // refuses every request; documenting that contract does not enable it.
+  @ApiOkResponse({ type: LmsOfflineQuizPackageDto })
+  @ApiResponse({
+    status: 409,
     description: 'LMS_OFFLINE.QUIZ.UNAVAILABLE with a connected recovery path',
   })
   @ApiNotFoundResponse({

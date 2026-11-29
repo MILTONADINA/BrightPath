@@ -97,7 +97,9 @@ export class ConductRetentionController {
   @ApiOperation({
     summary: 'Execute one reviewed retention plan with a state per copy',
   })
-  @ApiResponse({ status: 201, description: 'Run recorded or replayed' })
+  // No 2xx is published: the handler refuses before any read (below), and
+  // feature 60 names only a "per-copy result list" with no fields, so there
+  // is no success body to publish until the single-run guard exists.
   @ApiResponse({
     status: 503,
     description:

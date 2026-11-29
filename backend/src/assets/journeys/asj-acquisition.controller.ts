@@ -32,6 +32,7 @@ import {
   AssetJourneyAdvisoryPageDto,
   AssetJourneyClassActivationRowDto,
   AssetJourneyCommitmentRowDto,
+  AssetJourneyReceiptResultDto,
 } from './dto/asj-acquisition-response.dto';
 
 type AuthedRequest = { user: { sub: string } };
@@ -75,6 +76,7 @@ export class AssetJourneyAcquisitionController {
   })
   @ApiResponse({
     status: 201,
+    type: AssetJourneyReceiptResultDto,
     description: 'Receipt recorded, or the first receipt for a duplicate note',
   })
   @ApiResponse({ status: 422, description: 'ASSET.UNIT.MISMATCH' })

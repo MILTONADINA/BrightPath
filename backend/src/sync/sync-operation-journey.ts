@@ -48,8 +48,6 @@ export const SYNC_OPERATION_JOURNEYS: Record<
   'attendance_records.delete': descriptorFor('attendance_records.delete'),
   'grades.delete': descriptorFor('grades.delete'),
   'security_rounds.delete': descriptorFor('security_rounds.delete'),
-  'students.delete': descriptorFor('students.delete'),
-  'classes.delete': descriptorFor('classes.delete'),
 };
 
 /**

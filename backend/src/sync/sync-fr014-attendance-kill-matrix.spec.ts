@@ -23,6 +23,10 @@ import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { SYNC_OPERATION_JOURNEYS } from './sync-operation-journey';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const TENANT = 'tenant-1';
 const USER = 'user-1';
@@ -116,81 +120,84 @@ function server() {
   };
 
   const prisma = withOperationDefaults({
-    sync_operation_intents: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          cur().intents.find((r) => same(r, where)) ?? null,
-      ),
-      createMany: jest.fn(async ({ data }: { data: Row[] }) => {
-        const s = cur();
-        let count = 0;
-        for (const row of data) {
-          if (s.intents.some((r) => same(r, row))) continue;
-          s.intents.push({ ...row });
-          count += 1;
-        }
-        return { count };
-      }),
-      updateMany: jest.fn(
-        async ({ where, data }: { where: Row; data: Row }) => {
-          const hits = cur().intents.filter(
-            (r) => same(r, where) && r.status === where.status,
-          );
-          hits.forEach((r) => Object.assign(r, data));
-          return { count: hits.length };
-        },
-      ),
-      count: jest.fn(async ({ where }: { where: Row }) => {
-        const ids = (where.intent_id as { in: string[] }).in;
-        return cur().intents.filter(
-          (r) =>
-            r.tenant_id === where.tenant_id &&
-            ids.includes(String(r.intent_id)) &&
-            r.status === where.status,
-        ).length;
-      }),
-    },
-    attendance_records: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) => {
-        const version = cur().versions[String(where.id)];
-        if (where.tenant_id !== TENANT || version === undefined) return null;
-        return {
-          id: where.id,
-          updated_at: new Date(version),
-          classes: { organization_id: null },
-        };
-      }),
-    },
-    sync_conflicts: {
-      createMany: jest.fn(async ({ data }: { data: Row[] }) => {
-        const s = cur();
-        let count = 0;
-        for (const row of data) {
-          if (s.conflicts.some((r) => same(r, row))) continue;
-          s.conflicts.push({
-            ...row,
-            id: `conflict-${s.conflicts.length + 1}`,
-            created_at: new Date(T0),
-          });
-          count += 1;
-        }
-        return { count };
-      }),
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          cur().conflicts.find((r) => same(r, where)) ?? null,
-      ),
-      findFirstOrThrow: jest.fn(async ({ where }: { where: Row }) => {
-        const row = cur().conflicts.find((r) => same(r, where));
-        if (!row) throw new Error('conflict not found');
-        return row;
-      }),
-    },
-    audit_logs: {
-      create: jest.fn(async ({ data }: { data: Row }) => {
-        cur().audits.push(data);
-        return data;
-      }),
+    ...captureGrantStore(ANY_TEACHER_CAPTURE),
+    ...{
+      sync_operation_intents: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            cur().intents.find((r) => same(r, where)) ?? null,
+        ),
+        createMany: jest.fn(async ({ data }: { data: Row[] }) => {
+          const s = cur();
+          let count = 0;
+          for (const row of data) {
+            if (s.intents.some((r) => same(r, row))) continue;
+            s.intents.push({ ...row });
+            count += 1;
+          }
+          return { count };
+        }),
+        updateMany: jest.fn(
+          async ({ where, data }: { where: Row; data: Row }) => {
+            const hits = cur().intents.filter(
+              (r) => same(r, where) && r.status === where.status,
+            );
+            hits.forEach((r) => Object.assign(r, data));
+            return { count: hits.length };
+          },
+        ),
+        count: jest.fn(async ({ where }: { where: Row }) => {
+          const ids = (where.intent_id as { in: string[] }).in;
+          return cur().intents.filter(
+            (r) =>
+              r.tenant_id === where.tenant_id &&
+              ids.includes(String(r.intent_id)) &&
+              r.status === where.status,
+          ).length;
+        }),
+      },
+      attendance_records: {
+        findFirst: jest.fn(async ({ where }: { where: Row }) => {
+          const version = cur().versions[String(where.id)];
+          if (where.tenant_id !== TENANT || version === undefined) return null;
+          return {
+            id: where.id,
+            updated_at: new Date(version),
+            classes: { organization_id: null },
+          };
+        }),
+      },
+      sync_conflicts: {
+        createMany: jest.fn(async ({ data }: { data: Row[] }) => {
+          const s = cur();
+          let count = 0;
+          for (const row of data) {
+            if (s.conflicts.some((r) => same(r, row))) continue;
+            s.conflicts.push({
+              ...row,
+              id: `conflict-${s.conflicts.length + 1}`,
+              created_at: new Date(T0),
+            });
+            count += 1;
+          }
+          return { count };
+        }),
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            cur().conflicts.find((r) => same(r, where)) ?? null,
+        ),
+        findFirstOrThrow: jest.fn(async ({ where }: { where: Row }) => {
+          const row = cur().conflicts.find((r) => same(r, where));
+          if (!row) throw new Error('conflict not found');
+          return row;
+        }),
+      },
+      audit_logs: {
+        create: jest.fn(async ({ data }: { data: Row }) => {
+          cur().audits.push(data);
+          return data;
+        }),
+      },
     },
   });
   prisma.$transaction.mockImplementation(

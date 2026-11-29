@@ -629,9 +629,11 @@ describe('graph api-sync policy', () => {
 
   it('BP-OFFLINE-JOURNEY-ADMISSION-AC-001: A new route or command without a descriptor cannot enable offline', () => {
     const journeys = { ...SYNC_OPERATION_JOURNEYS };
-    delete (journeys as Partial<typeof journeys>)['students.delete'];
+    delete (journeys as Partial<typeof journeys>)['attendance_records.delete'];
     expect(
-      admitOfflineOperation('students.delete', 'native', { journeys }),
+      admitOfflineOperation('attendance_records.delete', 'native', {
+        journeys,
+      }),
     ).toMatchObject({ admitted: false, reason: 'DESCRIPTOR_MISSING' });
     expect(admitOfflineOperation('timetable.swap', 'native')).toMatchObject({
       admitted: false,

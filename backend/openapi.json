@@ -14152,7 +14152,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "201": {
             "description": "Correction approved or replayed",
             "content": {
               "application/json": {
@@ -16895,9 +16895,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Reserved. No import connection is admitted in release 1 (O-74-3), so this route never answers 2xx; nothing is persisted as authoritative."
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -73313,7 +73310,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Issued (a same-intent replay answers the same body); the signed bytes are downloaded by capability, never returned here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TranscriptIssuanceResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -99238,7 +99264,36 @@
         },
         "responses": {
           "201": {
-            "description": "Complaint routed to safeguarding"
+            "description": "Complaint routed to safeguarding (a replay answers the same body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorshipComplaintResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -114021,9 +114076,6 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Run recorded or replayed"
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -122827,7 +122879,36 @@
         },
         "responses": {
           "201": {
-            "description": "Correction appended"
+            "description": "Correction appended (a same-intent replay answers the same body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ActivityResultCorrectionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -124010,7 +124091,36 @@
         },
         "responses": {
           "201": {
-            "description": "Receipt recorded, or the first receipt for a duplicate note"
+            "description": "Receipt recorded, or the first receipt for a duplicate note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyReceiptResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -124629,7 +124739,36 @@
         },
         "responses": {
           "201": {
-            "description": "Fault recorded (idempotent)"
+            "description": "Fault recorded (idempotent: a replay answers the same body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyFaultReportDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -158133,7 +158272,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "The withdrawal fact; the draft is retained",
             "content": {
               "application/json": {
@@ -158216,7 +158355,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "The recorded exception",
             "content": {
               "application/json": {
@@ -186286,7 +186425,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Bounded, key-free package"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsOfflineQuizPackageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -198389,7 +198557,36 @@
         },
         "responses": {
           "201": {
-            "description": "Replacement recorded"
+            "description": "Replacement recorded (a same-intent replay answers the same body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityExamInvigilatorReplacementView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -255641,6 +255838,108 @@
           "requested_fields"
         ]
       },
+      "TranscriptIssuanceTransitionDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "source_frozen",
+              "generating",
+              "verified",
+              "issued"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "state",
+          "at"
+        ]
+      },
+      "TranscriptIssuanceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Issuance id: the record, capability and download routes take it"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issuance_no": {
+            "type": "integer"
+          },
+          "issuer_id": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "integer"
+          },
+          "source_projection_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_content_address": {
+            "type": "string"
+          },
+          "artifact_digest": {
+            "type": "string"
+          },
+          "algorithm": {
+            "type": "string"
+          },
+          "key_version": {
+            "type": "integer"
+          },
+          "signature": {
+            "type": "string",
+            "description": "Detached signature over the exact bytes, base64"
+          },
+          "transitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptIssuanceTransitionDto"
+            }
+          },
+          "supersedes": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retrieval_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "request_id",
+          "issuance_no",
+          "issuer_id",
+          "schema_version",
+          "source_projection_id",
+          "source_content_address",
+          "artifact_digest",
+          "algorithm",
+          "key_version",
+          "signature",
+          "transitions",
+          "supersedes",
+          "issued_at",
+          "retrieval_expires_at"
+        ]
+      },
       "TranscriptIssuanceVerificationResponseDto": {
         "type": "object",
         "properties": {
@@ -276872,6 +277171,27 @@
           "summary"
         ]
       },
+      "AlumniMentorshipComplaintResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "routed_to": {
+            "type": "string",
+            "description": "Routing target (database default SAFEGUARDING)"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "routed_to",
+          "state"
+        ]
+      },
       "AlumniMentorshipExitDto": {
         "type": "object",
         "properties": {
@@ -294479,6 +294799,26 @@
           "intent_id"
         ]
       },
+      "ActivityResultCorrectionViewDto": {
+        "type": "object",
+        "properties": {
+          "result_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "corrects_version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "result_id",
+          "version",
+          "corrects_version"
+        ]
+      },
       "CohortProfilesClaimsProfileRefDto": {
         "type": "object",
         "properties": {
@@ -296272,6 +296612,148 @@
           "receivedAt"
         ]
       },
+      "AssetJourneyReceiptRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "commitment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delivery_ref": {
+            "type": "string"
+          },
+          "order_ref": {
+            "type": "string"
+          },
+          "inspected_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recorded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "commitment_id",
+          "delivery_ref",
+          "order_ref",
+          "inspected_by",
+          "recorded_by",
+          "intent_id",
+          "request_digest",
+          "received_at",
+          "created_at"
+        ]
+      },
+      "AssetJourneyReceiptLineRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receipt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "line_kind": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "REFUSED",
+              "ACCEPTED_EXCESS"
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "receipt_id",
+          "line_kind",
+          "quantity",
+          "unit",
+          "reason",
+          "created_at"
+        ]
+      },
+      "AssetJourneyReceiptResultDto": {
+        "type": "object",
+        "properties": {
+          "receipt": {
+            "$ref": "#/components/schemas/AssetJourneyReceiptRowDto"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyReceiptLineRowDto"
+            }
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier receipt is returned (same intent or delivery note)"
+          }
+        },
+        "required": [
+          "receipt",
+          "lines",
+          "replayed"
+        ]
+      },
       "AssetJourneyAdvisoryRowDto": {
         "type": "object",
         "properties": {
@@ -296938,6 +297420,77 @@
           "assetId",
           "risk",
           "description"
+        ]
+      },
+      "AssetJourneyFaultRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "risk": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "reported_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "asset_id",
+          "risk",
+          "description",
+          "reported_by",
+          "intent_id",
+          "request_digest",
+          "created_at"
+        ]
+      },
+      "AssetJourneyFaultReportDto": {
+        "type": "object",
+        "properties": {
+          "fault": {
+            "$ref": "#/components/schemas/AssetJourneyFaultRowDto"
+          },
+          "outOfServiceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ACTIVE out-of-service control covering the asset"
+          }
+        },
+        "required": [
+          "fault",
+          "outOfServiceId"
         ]
       },
       "AssetJourneyWorkOrderPartDto": {
@@ -331690,9 +332243,7 @@
               "security_rounds.upsert",
               "attendance_records.delete",
               "grades.delete",
-              "security_rounds.delete",
-              "students.delete",
-              "classes.delete"
+              "security_rounds.delete"
             ]
           },
           "intent_id": {
@@ -332095,7 +332646,7 @@
           "items": {
             "minItems": 1,
             "maxItems": 100,
-            "description": "Generated operation records, processed independently",
+            "description": "Generated operation records, processed independently. An item whose operation_id is not in the catalogue gets UNSUPPORTED_VERSION alone; its neighbours are processed",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SyncOperationRecordDto"
@@ -336129,6 +336680,25 @@
           "intent_id",
           "reason"
         ]
+      },
+      "LmsOfflineQuizPackageDto": {
+        "type": "object",
+        "properties": {
+          "manifest": {
+            "type": "object",
+            "description": "Partial feature 69 manifest; field wire types are not yet defined",
+            "properties": {
+              "version": {},
+              "hashes": {},
+              "expiry": {}
+            },
+            "required": [
+              "version",
+              "hashes",
+              "expiry"
+            ]
+          }
+        }
       },
       "LmsOfflineRepresentationDto": {
         "type": "object",
@@ -343966,6 +344536,80 @@
           "replacement_staff_id",
           "reason",
           "intent_id"
+        ]
+      },
+      "UniversityExamInvigilatorView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tertiary_exam_timetable_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "staff_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "exam_venue_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "lifecycle_status": {
+            "type": "string"
+          },
+          "lifecycle_version": {
+            "type": "integer"
+          },
+          "replaces_invigilator_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "tertiary_exam_timetable_id",
+          "staff_id",
+          "exam_venue_id",
+          "lifecycle_status",
+          "lifecycle_version",
+          "replaces_invigilator_id",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "UniversityExamInvigilatorReplacementView": {
+        "type": "object",
+        "properties": {
+          "replaced": {
+            "$ref": "#/components/schemas/UniversityExamInvigilatorTransitionView"
+          },
+          "replacement": {
+            "$ref": "#/components/schemas/UniversityExamInvigilatorView"
+          }
+        },
+        "required": [
+          "replaced",
+          "replacement"
         ]
       },
       "IssueExamSlipDto": {

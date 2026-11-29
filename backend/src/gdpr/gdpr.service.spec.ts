@@ -7,6 +7,25 @@ import { GdprErasureService } from './gdpr-erasure.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 
+// Follow-up 3 (FR-014): these export cases exercise completeness once every
+// grade is published to the learner (no FIRST_SCHOOL_PORTAL_V1 grade is). The
+// withholding itself is proved in gdpr-export-grades.FR-014.spec.ts.
+jest.mock('../academic-publication/learner-grade-publication.helper', () => {
+  const actual = jest.requireActual(
+    '../academic-publication/learner-grade-publication.helper',
+  );
+  return {
+    ...actual,
+    learnerPublishedGradeKeys: jest.fn(
+      (
+        _db: unknown,
+        _tenant: string,
+        grades: Parameters<typeof actual.legacyGradeKey>[0][],
+      ) => Promise.resolve(new Set(grades.map(actual.legacyGradeKey))),
+    ),
+  };
+});
+
 const APPROVED_CASE_ID = '00000000-0000-4000-8000-0000000000ca';
 
 describe('GdprService', () => {

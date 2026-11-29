@@ -27,6 +27,7 @@ import 'package:brightpath_api/src/model/alumni_mentorship_measures_controller_r
 import 'package:brightpath_api/src/model/alumni_mentorship_offer_dto.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_proposal_create_dto.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_relationship_controller_check_in201_response.dart';
+import 'package:brightpath_api/src/model/alumni_mentorship_relationship_controller_complain201_response.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_relationship_controller_exit201_response.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_request_dto.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_review_dto.dart';
@@ -1031,9 +1032,10 @@ class AlumniMentorshipApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniMentorshipRelationshipControllerComplain201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniMentorshipRelationshipControllerComplain({
+  Future<Response<AlumniMentorshipRelationshipControllerComplain201Response>>
+  alumniMentorshipRelationshipControllerComplain({
     required String id,
     required AlumniMentorshipComplaintDto alumniMentorshipComplaintDto,
     CancelToken? cancelToken,
@@ -1093,7 +1095,38 @@ class AlumniMentorshipApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniMentorshipRelationshipControllerComplain201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniMentorshipRelationshipControllerComplain201Response,
+              ),
+            ) as AlumniMentorshipRelationshipControllerComplain201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniMentorshipRelationshipControllerComplain201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw or reassign safely (no contact details exposed)

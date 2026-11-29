@@ -45,11 +45,6 @@ export const ApiImportResults = () =>
         'Shared IdempotencyInterceptor key; the body intent_id is the durable replay key',
     }),
     ApiResponse({
-      status: 403,
-      description:
-        'CAPABILITY_REQUIRED (exchange.import.create, deny-by-default)',
-    }),
-    ApiResponse({
       status: 409,
       description: `AMBIGUOUS_IDENTITY (name/text-keyed or multi-learner record), INTEGRATION_CANDIDATE_NOT_ADMITTED (even an exact identifier match) or ${IDEMPOTENCY}; denial audited without payload`,
       schema: refusalSchema('EXCHANGE.IDENTITY.AMBIGUOUS'),

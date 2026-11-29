@@ -14,6 +14,8 @@ import {
   assertReportCardStudentAccess,
 } from './report-card-email-authz.helper';
 import { reserveReportCardEmail } from './report-card-email-reservation.helper';
+import { assertLearnerGradesPublished } from '../academic-publication/learner-grade-publication.helper';
+import { reportCardCoveredGrades } from './learner-grade-notification-coverage.helper';
 
 export interface SendReportCardResult {
   success: boolean;
@@ -83,6 +85,12 @@ export class ReportCardEmailService {
       select: { id: true },
     });
     if (!term) throw new NotFoundException('Term not found');
+    // Follow-up 2 (FR-014, FR-009): a report card tells a guardian grades, so
+    // it is refused unless every grade of the term is published to them
+    // through academic-publication; today it refuses before the queued row.
+    await assertLearnerGradesPublished(this.prisma, tenantId, () =>
+      reportCardCoveredGrades(this.prisma, tenantId, student.id, term.id),
+    );
 
     const recipientName =
       dto.recipientName ?? `${student.first_name} ${student.last_name}`;

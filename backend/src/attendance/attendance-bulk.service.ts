@@ -7,6 +7,7 @@ import {
 } from './attendance-entries-enrollment.helper';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
 import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
+import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
 import {
   assertCanMarkEntries,
   checkEntryRefsInTenant,
@@ -34,7 +35,13 @@ export class AttendanceBulkService {
   async assertEntryRefsInTenant(
     entries: Prisma.attendance_entriesUncheckedCreateInput[],
     tenantId: string,
+    userId?: string,
   ): Promise<void> {
+    // FR-002: the capture grant before the refs are read, so a caller with
+    // none gets one answer whether the register and learner ids exist or not.
+    if (userId && entries.length > 0) {
+      await requireAttendanceCaptureGrants(this.prisma, userId, tenantId);
+    }
     return checkEntryRefsInTenant(this.prisma, entries, tenantId);
   }
 
@@ -45,7 +52,7 @@ export class AttendanceBulkService {
     roles?: string[],
   ) {
     if (data.length === 0) return [];
-    await this.assertEntryRefsInTenant(data, tenantId);
+    await this.assertEntryRefsInTenant(data, tenantId, userId);
     // Assignment and enrolment checks run on the same Serializable transaction
     // client as the writes (INV-CONC-001): a check outside the unit could pass
     // against an assignment revoked before the write committed.

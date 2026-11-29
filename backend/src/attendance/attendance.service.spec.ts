@@ -15,6 +15,7 @@ import { AuditService } from '../audit/audit.service';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 
 import * as bulkPolicy from './attendance-bulk-policy.helper';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
 
 // These specs exercise the bulk commit for a school that approved bulk marking
 // (BP-ATTENDANCE-BULK-001); the refusal path is covered in attendance-mark.service.spec.ts.
@@ -32,6 +33,9 @@ describe('AttendanceService', () => {
   let service: AttendanceService;
 
   const mockPrismaService = {
+    // FR-002: the caller holds the capture grant in organization-1 (the
+    // organizations mock below answers it as an active leaf school).
+    ...captureGrantStore([{ organizationId: 'organization-1' }]),
     $queryRaw: jest.fn().mockResolvedValue([
       {
         total_sessions: 0,
@@ -43,7 +47,14 @@ describe('AttendanceService', () => {
     // R75: attendance-trends weekday label resolves the tenant timezone.
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     organizations: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'organization-1' }]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'organization-1',
+          type: 'school',
+          is_active: true,
+          archived_at: null,
+        },
+      ]),
     },
     attendance_records: {
       findMany: jest.fn(),
@@ -214,6 +225,10 @@ describe('AttendanceService', () => {
     tx.class_subjects ??= mockPrismaService.class_subjects;
     tx.staff ??= mockPrismaService.staff;
     tx.user_roles ??= mockPrismaService.user_roles;
+    // FR-002: the capture-grant read runs on the transaction client too.
+    tx.access_grants ??= mockPrismaService.access_grants;
+    tx.access_grant_revocations ??= mockPrismaService.access_grant_revocations;
+    tx.organizations ??= mockPrismaService.organizations;
     tx.student_enrollments ??= mockPrismaService.student_enrollments;
     tx.attendance_records ??= {};
     tx.attendance_records.findMany ??= jest
@@ -271,7 +286,10 @@ describe('AttendanceService', () => {
     it('should create an attendance record', async () => {
       mockUserProfile('tenant-1');
       // R33-01: createRecord now tenant-validates the class_id first.
-      mockPrismaService.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+      mockPrismaService.classes.findFirst.mockResolvedValue({
+        id: 'class-1',
+        organization_id: 'organization-1',
+      });
       mockPrismaService.attendance_records.create.mockResolvedValue({
         id: 'rec-1',
         class_id: 'class-1',
@@ -340,6 +358,7 @@ describe('AttendanceService', () => {
         });
         mockPrismaService.classes.findFirst.mockResolvedValue({
           id: 'class-1',
+          organization_id: 'organization-1',
         });
       });
       afterEach(() => {
@@ -399,6 +418,7 @@ describe('AttendanceService', () => {
         mockPrismaService.staff.findFirst.mockResolvedValue(null);
         mockPrismaService.classes.findFirst.mockResolvedValue({
           class_teacher_id: null,
+          organization_id: 'organization-1',
         });
         mockPrismaService.class_sections.findMany.mockResolvedValue([
           { id: 'sec-1' },
@@ -423,6 +443,7 @@ describe('AttendanceService', () => {
         mockUserProfile('tenant-1');
         mockPrismaService.classes.findFirst.mockResolvedValue({
           id: 'class-1',
+          organization_id: 'organization-1',
         });
         mockPrismaService.class_sections.findMany.mockResolvedValue([
           { id: 'sec-1', class_teacher_id: 'other-teacher' },
@@ -441,6 +462,7 @@ describe('AttendanceService', () => {
         mockUserProfile('tenant-1');
         mockPrismaService.classes.findFirst.mockResolvedValue({
           id: 'class-1',
+          organization_id: 'organization-1',
         });
         mockPrismaService.class_sections.findMany.mockResolvedValue([
           { id: 'sec-1', class_teacher_id: 'other-teacher' },
@@ -456,10 +478,11 @@ describe('AttendanceService', () => {
         expect(result.id).toBe('rec-1');
       });
 
-      it('ALLOWS a privileged admin regardless of class assignment', async () => {
+      it('FR-002: a privileged admin is narrowed to an assigned class like any capture', async () => {
         mockUserProfile('tenant-1');
         mockPrismaService.classes.findFirst.mockResolvedValue({
           id: 'class-1',
+          organization_id: 'organization-1',
         });
         mockPrismaService.class_sections.findMany.mockResolvedValue([
           { id: 'sec-1', class_teacher_id: 'other-teacher' },
@@ -469,12 +492,19 @@ describe('AttendanceService', () => {
           id: 'rec-1',
         });
 
+        // FR-002: the admin row no longer bypasses the assignment...
+        await expect(createFor('admin-1', ['admin'])).rejects.toThrow(
+          'You can only mark attendance for a class you are assigned to',
+        );
+        expect(
+          mockPrismaService.attendance_records.create,
+        ).not.toHaveBeenCalled();
+        // ...an admin who teaches the class (and holds the grant) may.
+        mockPrismaService.class_subjects.findFirst.mockResolvedValue({
+          id: 'cs-admin',
+        });
         const result = await createFor('admin-1', ['admin']);
         expect(result.id).toBe('rec-1');
-        // Privileged bypass: the ownership tables are never consulted.
-        expect(
-          mockPrismaService.class_subjects.findFirst,
-        ).not.toHaveBeenCalled();
       });
     });
   });
@@ -661,7 +691,7 @@ describe('AttendanceService', () => {
         expect(result.status).toBe('present');
       });
 
-      it('ALLOWS a privileged admin regardless of class assignment', async () => {
+      it('FR-002: a privileged admin is narrowed to an assigned class like any capture', async () => {
         allowEntryRefs();
         recordInClass1();
         (mockPrismaService as any).class_sections.findMany = jest
@@ -669,17 +699,21 @@ describe('AttendanceService', () => {
           .mockResolvedValue([
             { id: 'sec-1', class_teacher_id: 'other-teacher' },
           ]);
-        (mockPrismaService as any).class_subjects.findFirst = jest.fn();
+        const assignment = jest.fn().mockResolvedValue(null);
+        mockPrismaService.class_subjects.findFirst = assignment;
         allowWrite();
 
+        // FR-002: the admin row no longer bypasses the assignment...
+        await expect(
+          service.upsertEntry(entry, 'tenant-1', 'admin-1', ['admin']),
+        ).rejects.toThrow(ForbiddenException);
+        expect(assignment).toHaveBeenCalled();
+        // ...an admin who teaches the class (and holds the grant) may.
+        assignment.mockResolvedValue({ id: 'cs-admin' });
         const result = await service.upsertEntry(entry, 'tenant-1', 'admin-1', [
           'admin',
         ]);
         expect(result.status).toBe('present');
-        // Privileged bypass: the ownership tables are never consulted.
-        expect(
-          (mockPrismaService as any).class_subjects.findFirst,
-        ).not.toHaveBeenCalled();
       });
     });
   });

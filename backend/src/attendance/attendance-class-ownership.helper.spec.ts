@@ -1,9 +1,12 @@
 import { ForbiddenException } from '@nestjs/common';
 import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
 
 describe('assertCanMarkClass', () => {
   function mockPrisma(over: Record<string, unknown> = {}) {
     return {
+      // FR-002: the caller holds the capture grant in the class's school.
+      ...captureGrantStore([{ organizationId: 'organization-1' }]),
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
       classes: {
         findFirst: jest.fn().mockResolvedValue({
@@ -28,10 +31,17 @@ describe('assertCanMarkClass', () => {
     } as never;
   }
 
-  it('admin/principal bypass without a teaching-assignment lookup', async () => {
-    const prisma = mockPrisma();
-    await assertCanMarkClass(prisma, 'u', 'c-1', 't-1', ['admin']);
-    expect((prisma as any).class_sections.findMany).not.toHaveBeenCalled();
+  it('FR-002: an admin/principal row no longer bypasses the teaching assignment on a write', async () => {
+    // The capture grant is a teacher grant (the only catalogue holder), so a
+    // privileged role row is narrowed to the classes the caller teaches.
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const prisma = mockPrisma({ class_subjects: { findFirst } });
+    await expect(
+      assertCanMarkClass(prisma, 'u', 'c-1', 't-1', ['admin']),
+    ).rejects.toThrow(
+      'You can only mark attendance for a class you are assigned to',
+    );
+    expect(findFirst).toHaveBeenCalled();
   });
 
   it('the canonical homeroom teacher may mark when auth and staff UUIDs differ', async () => {
@@ -40,9 +50,10 @@ describe('assertCanMarkClass', () => {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-homeroom-tag' }),
       },
       classes: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ class_teacher_id: 'staff-homeroom-tag' }),
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: 'staff-homeroom-tag',
+          organization_id: 'organization-1',
+        }),
       },
     });
     await assertCanMarkClass(
@@ -203,9 +214,10 @@ describe('assertCanMarkClass', () => {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-hod-tag' }),
       },
       classes: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ class_teacher_id: 'staff-hod-tag' }),
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: 'staff-hod-tag',
+          organization_id: 'organization-1',
+        }),
       },
     });
     await expect(

@@ -8,6 +8,7 @@ import {
 } from '../common/organization-scope.helper';
 import { attendanceClassReadWhere } from '../attendance/attendance-read-scope.helper';
 import { assertStudentGradeAccess } from '../grades/grades-read-authorization.helper';
+import { isLearnerOnly } from '../grades/grades-learner-visibility.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   EVENT_TYPES,
@@ -127,6 +128,11 @@ async function currentEntityStillReadable(
     );
   }
   if (event.entity_type === 'grade') {
+    // F-1 containment: `verified_at` is approval evidence only, so a
+    // learner-only principal gets no legacy grade hint (feature 01 FR-014).
+    if (isLearnerOnly(roleRows.map((row) => normalizeRole(row.role) ?? ''))) {
+      return false;
+    }
     const grade = await prisma.grades.findFirst({
       where: {
         id: event.entity_id,

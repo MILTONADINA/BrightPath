@@ -26,6 +26,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { TenancyLifecycleRenameSchoolDto } from './dto/school-rename.dto';
 import { SchoolRenameService } from './school-rename.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import { SchoolNameVersionView } from './dto/tenancy-lifecycle-response.dto';
 
 /**
  * BP-SCHOOL-RENAME-001 (feature 36 FR-016): append a display-name version for
@@ -55,6 +56,7 @@ export class SchoolRenameController {
   @ApiParam({ name: 'id', format: 'uuid', description: 'Leaf organization id' })
   @ApiResponse({
     status: 201,
+    type: SchoolNameVersionView,
     description: 'Version appended (replay returns the same version)',
   })
   @ApiConflictResponse({

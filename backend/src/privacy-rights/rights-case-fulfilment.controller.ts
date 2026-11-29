@@ -24,6 +24,11 @@ import {
   PrivacyRecordWorkItemAttemptDto,
   PrivacyWorkItemParamsDto,
 } from './dto/privacy-rights-fulfilment.dto';
+import {
+  PrivacyCorrectionLinkView,
+  PrivacyRightsCaseClosureView,
+  PrivacyWorkItemAttemptView,
+} from './dto/privacy-rights-response.dto';
 
 /** Feature 83 US-83.9 / US-83.11: work items, corrections and closure. */
 @ApiTags('privacy')
@@ -41,6 +46,7 @@ export class RightsCaseFulfilmentController {
   })
   @ApiResponse({
     status: 200,
+    type: PrivacyWorkItemAttemptView,
     description: 'Work-item state after the attempt',
   })
   @ApiResponse({ status: 404, description: 'RIGHTS.SUBJECT.UNRESOLVED' })
@@ -65,7 +71,11 @@ export class RightsCaseFulfilmentController {
   @ApiOperation({
     summary: 'Close the case with an immutable copy-by-copy receipt',
   })
-  @ApiResponse({ status: 200, description: 'Closure receipt' })
+  @ApiResponse({
+    status: 200,
+    type: PrivacyRightsCaseClosureView,
+    description: 'Closure receipt',
+  })
   @ApiResponse({
     status: 409,
     description: 'RIGHTS.CASE.NOT_CLOSABLE while a work item is open',
@@ -86,7 +96,11 @@ export class RightsCaseFulfilmentController {
     summary:
       'Append a correction link to the superseded fact (never overwrites)',
   })
-  @ApiResponse({ status: 201, description: 'The appended link' })
+  @ApiResponse({
+    status: 201,
+    type: PrivacyCorrectionLinkView,
+    description: 'The appended link',
+  })
   @ApiResponse({ status: 422, description: 'RIGHTS.CORRECTION.NOT_APPEND' })
   appendCorrection(
     @CurrentUser() user: AuthUser,

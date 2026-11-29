@@ -28,6 +28,10 @@ import {
   summariseDepartmentAcceptance,
 } from './graph-department-acceptance-policy-helper';
 import {
+  DEPARTMENT_ACCEPTANCE_TASKS_PATH,
+  parseImplementationBoundaries,
+} from './graph-department-acceptance-boundary.helper';
+import {
   NO_IMPLEMENTATION_IDENTITY_SOURCE,
   resolveDepartmentRows,
   type DepartmentAtomicRowInput,
@@ -71,6 +75,12 @@ export interface DepartmentAcceptanceReportInput {
    * default resolves nothing, so a proposed row is refused as malformed.
    */
   readonly identitySource?: ImplementationIdentitySource;
+  /**
+   * JSON text of the graph task catalogue (DEPARTMENT_ACCEPTANCE_TASKS_PATH):
+   * the D3/D4 write paths each named commit must change (FR-005). Read only
+   * when rows are proposed; missing then means malformed input `tasks`.
+   */
+  readonly tasksJson?: string | null;
 }
 
 export interface DepartmentAcceptanceRunResult {
@@ -173,9 +183,16 @@ export function runDepartmentAcceptanceReport(
 ): DepartmentAcceptanceRunResult {
   try {
     const register = parseDepartmentAcceptanceRegister(input.registerCsv);
+    const inputs = parseJsonArray<DepartmentAtomicRowInput>(
+      input.rowsJson,
+      'rows',
+    );
     const rows: DepartmentAtomicRow[] = resolveDepartmentRows(
-      parseJsonArray<DepartmentAtomicRowInput>(input.rowsJson, 'rows'),
+      inputs,
       input.identitySource ?? NO_IMPLEMENTATION_IDENTITY_SOURCE,
+      inputs.length === 0
+        ? new Map()
+        : parseImplementationBoundaries(input.tasksJson ?? null),
     );
     const evidence = parseJsonArray<EvidenceItem>(
       input.evidenceJson,
@@ -208,7 +225,8 @@ export function runDepartmentAcceptanceReport(
 /**
  * The whole CLI: parse arguments, read the register plus the optional rows and
  * evidence files through `readText`, derive each row's implementation authors
- * from its commits through `identitySource` (FR-005), and run the report. A file that cannot be
+ * from its commits through `identitySource`, bound to the D3/D4 write paths
+ * of the task catalogue (FR-005), and run the report. A file that cannot be
  * read is malformed input named by its role (register, rows or evidence).
  */
 export function runDepartmentAcceptanceCli(
@@ -236,6 +254,10 @@ export function runDepartmentAcceptanceCli(
       mode: args.mode,
       page: args.page,
       identitySource,
+      tasksJson:
+        args.rows === null
+          ? null
+          : read(DEPARTMENT_ACCEPTANCE_TASKS_PATH, 'tasks'),
     });
   } catch (err) {
     if (!isMalformed(err)) throw err;

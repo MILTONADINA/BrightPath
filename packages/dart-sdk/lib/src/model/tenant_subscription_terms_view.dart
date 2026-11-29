@@ -1,0 +1,300 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:built_value/built_value.dart';
+import 'package:built_value/serializer.dart';
+
+part 'tenant_subscription_terms_view.g.dart';
+
+/// TenantSubscriptionTermsView
+///
+/// Properties:
+/// * [id]
+/// * [tenantId]
+/// * [offerId]
+/// * [offerVersion]
+/// * [state]
+/// * [evidenceRef]
+/// * [effectId]
+/// * [intentId]
+/// * [requestDigest]
+/// * [activatedBy]
+/// * [activatedAt]
+/// * [createdAt]
+@BuiltValue()
+abstract class TenantSubscriptionTermsView
+    implements
+        Built<TenantSubscriptionTermsView, TenantSubscriptionTermsViewBuilder> {
+  @BuiltValueField(wireName: r'id')
+  String get id;
+
+  @BuiltValueField(wireName: r'tenant_id')
+  String get tenantId;
+
+  @BuiltValueField(wireName: r'offer_id')
+  String get offerId;
+
+  @BuiltValueField(wireName: r'offer_version')
+  int get offerVersion;
+
+  @BuiltValueField(wireName: r'state')
+  String get state;
+
+  @BuiltValueField(wireName: r'evidence_ref')
+  String? get evidenceRef;
+
+  @BuiltValueField(wireName: r'effect_id')
+  String get effectId;
+
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
+
+  @BuiltValueField(wireName: r'request_digest')
+  String get requestDigest;
+
+  @BuiltValueField(wireName: r'activated_by')
+  String get activatedBy;
+
+  @BuiltValueField(wireName: r'activated_at')
+  DateTime? get activatedAt;
+
+  @BuiltValueField(wireName: r'created_at')
+  DateTime get createdAt;
+
+  TenantSubscriptionTermsView._();
+
+  factory TenantSubscriptionTermsView([
+    void updates(TenantSubscriptionTermsViewBuilder b),
+  ]) = _$TenantSubscriptionTermsView;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(TenantSubscriptionTermsViewBuilder b) => b;
+
+  @BuiltValueSerializer(custom: true)
+  static Serializer<TenantSubscriptionTermsView> get serializer =>
+      _$TenantSubscriptionTermsViewSerializer();
+}
+
+class _$TenantSubscriptionTermsViewSerializer
+    implements PrimitiveSerializer<TenantSubscriptionTermsView> {
+  @override
+  final Iterable<Type> types = const [
+    TenantSubscriptionTermsView,
+    _$TenantSubscriptionTermsView,
+  ];
+
+  @override
+  final String wireName = r'TenantSubscriptionTermsView';
+
+  Iterable<Object?> _serializeProperties(
+    Serializers serializers,
+    TenantSubscriptionTermsView object, {
+    FullType specifiedType = FullType.unspecified,
+  }) sync* {
+    yield r'id';
+    yield serializers.serialize(
+      object.id,
+      specifiedType: const FullType(String),
+    );
+    yield r'tenant_id';
+    yield serializers.serialize(
+      object.tenantId,
+      specifiedType: const FullType(String),
+    );
+    yield r'offer_id';
+    yield serializers.serialize(
+      object.offerId,
+      specifiedType: const FullType(String),
+    );
+    yield r'offer_version';
+    yield serializers.serialize(
+      object.offerVersion,
+      specifiedType: const FullType(int),
+    );
+    yield r'state';
+    yield serializers.serialize(
+      object.state,
+      specifiedType: const FullType(String),
+    );
+    yield r'evidence_ref';
+    yield object.evidenceRef == null
+        ? null
+        : serializers.serialize(
+            object.evidenceRef,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'effect_id';
+    yield serializers.serialize(
+      object.effectId,
+      specifiedType: const FullType(String),
+    );
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
+    yield r'request_digest';
+    yield serializers.serialize(
+      object.requestDigest,
+      specifiedType: const FullType(String),
+    );
+    yield r'activated_by';
+    yield serializers.serialize(
+      object.activatedBy,
+      specifiedType: const FullType(String),
+    );
+    yield r'activated_at';
+    yield object.activatedAt == null
+        ? null
+        : serializers.serialize(
+            object.activatedAt,
+            specifiedType: const FullType.nullable(DateTime),
+          );
+    yield r'created_at';
+    yield serializers.serialize(
+      object.createdAt,
+      specifiedType: const FullType(DateTime),
+    );
+  }
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    TenantSubscriptionTermsView object, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
+  }
+
+  void _deserializeProperties(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+    required List<Object?> serializedList,
+    required TenantSubscriptionTermsViewBuilder result,
+    required List<Object?> unhandled,
+  }) {
+    for (var i = 0; i < serializedList.length; i += 2) {
+      final key = serializedList[i] as String;
+      final value = serializedList[i + 1];
+      switch (key) {
+        case r'id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.id = valueDes;
+          break;
+        case r'tenant_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.tenantId = valueDes;
+          break;
+        case r'offer_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.offerId = valueDes;
+          break;
+        case r'offer_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.offerVersion = valueDes;
+          break;
+        case r'state':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.state = valueDes;
+          break;
+        case r'evidence_ref':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.evidenceRef = valueDes;
+          break;
+        case r'effect_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.effectId = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
+        case r'request_digest':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.requestDigest = valueDes;
+          break;
+        case r'activated_by':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.activatedBy = valueDes;
+          break;
+        case r'activated_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.activatedAt = valueDes;
+          break;
+        case r'created_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.createdAt = valueDes;
+          break;
+        default:
+          unhandled.add(key);
+          unhandled.add(value);
+          break;
+      }
+    }
+  }
+
+  @override
+  TenantSubscriptionTermsView deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    final result = TenantSubscriptionTermsViewBuilder();
+    final serializedList = (serialized as Iterable<Object?>).toList();
+    final unhandled = <Object?>[];
+    _deserializeProperties(
+      serializers,
+      serialized,
+      specifiedType: specifiedType,
+      serializedList: serializedList,
+      unhandled: unhandled,
+      result: result,
+    );
+    return result.build();
+  }
+}

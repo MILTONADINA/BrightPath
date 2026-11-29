@@ -31,6 +31,7 @@ import {
 } from './dto/lms-quiz-model.dto';
 import {
   LmsQuizAnswerSavedDto,
+  LmsQuizOwnAttemptRecordDto,
   LmsQuizOwnAttemptViewDto,
 } from './dto/lms-quiz-model-response.dto';
 import { requireLmsIdempotencyKey } from './lms-quiz-journey.helper';
@@ -59,7 +60,11 @@ export class LmsQuizAttemptsController {
     status: 409,
     description: 'ATTEMPT_ALLOWANCE_EXHAUSTED or QUIZ_WINDOW_CLOSED',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: LmsQuizOwnAttemptRecordDto,
+    description: 'Created',
+  })
   allocate(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsQuizAttemptAllocateDto,

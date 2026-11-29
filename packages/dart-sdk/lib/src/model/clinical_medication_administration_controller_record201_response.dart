@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/lms_material_publication_outcome_dto.dart';
+import 'package:brightpath_api/src/model/clinical_medication_administration_view.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'lms_material_publication_controller_review200_response.g.dart';
+part 'clinical_medication_administration_controller_record201_response.g.dart';
 
-/// LmsMaterialPublicationControllerReview200Response
+/// ClinicalMedicationAdministrationControllerRecord201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'lms_material_publication_controller_review200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class LmsMaterialPublicationControllerReview200Response
+abstract class ClinicalMedicationAdministrationControllerRecord201Response
     implements
         Built<
-          LmsMaterialPublicationControllerReview200Response,
-          LmsMaterialPublicationControllerReview200ResponseBuilder
+          ClinicalMedicationAdministrationControllerRecord201Response,
+          ClinicalMedicationAdministrationControllerRecord201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  LmsMaterialPublicationOutcomeDto get data;
+  ClinicalMedicationAdministrationView get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,38 +36,43 @@ abstract class LmsMaterialPublicationControllerReview200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  LmsMaterialPublicationControllerReview200Response._();
+  ClinicalMedicationAdministrationControllerRecord201Response._();
 
-  factory LmsMaterialPublicationControllerReview200Response([
-    void updates(LmsMaterialPublicationControllerReview200ResponseBuilder b),
-  ]) = _$LmsMaterialPublicationControllerReview200Response;
+  factory ClinicalMedicationAdministrationControllerRecord201Response([
+    void updates(
+      ClinicalMedicationAdministrationControllerRecord201ResponseBuilder b,
+    ),
+  ]) = _$ClinicalMedicationAdministrationControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsMaterialPublicationControllerReview200ResponseBuilder b,
+    ClinicalMedicationAdministrationControllerRecord201ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<LmsMaterialPublicationControllerReview200Response>
+  static Serializer<ClinicalMedicationAdministrationControllerRecord201Response>
   get serializer =>
-      _$LmsMaterialPublicationControllerReview200ResponseSerializer();
+      _$ClinicalMedicationAdministrationControllerRecord201ResponseSerializer();
 }
 
-class _$LmsMaterialPublicationControllerReview200ResponseSerializer
+class _$ClinicalMedicationAdministrationControllerRecord201ResponseSerializer
     implements
-        PrimitiveSerializer<LmsMaterialPublicationControllerReview200Response> {
+        PrimitiveSerializer<
+          ClinicalMedicationAdministrationControllerRecord201Response
+        > {
   @override
   final Iterable<Type> types = const [
-    LmsMaterialPublicationControllerReview200Response,
-    _$LmsMaterialPublicationControllerReview200Response,
+    ClinicalMedicationAdministrationControllerRecord201Response,
+    _$ClinicalMedicationAdministrationControllerRecord201Response,
   ];
 
   @override
-  final String wireName = r'LmsMaterialPublicationControllerReview200Response';
+  final String wireName =
+      r'ClinicalMedicationAdministrationControllerRecord201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    LmsMaterialPublicationControllerReview200Response object, {
+    ClinicalMedicationAdministrationControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -78,7 +83,7 @@ class _$LmsMaterialPublicationControllerReview200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(LmsMaterialPublicationOutcomeDto),
+      specifiedType: const FullType(ClinicalMedicationAdministrationView),
     );
     if (object.message != null) {
       yield r'message';
@@ -99,7 +104,7 @@ class _$LmsMaterialPublicationControllerReview200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    LmsMaterialPublicationControllerReview200Response object, {
+    ClinicalMedicationAdministrationControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -114,7 +119,8 @@ class _$LmsMaterialPublicationControllerReview200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required LmsMaterialPublicationControllerReview200ResponseBuilder result,
+    required ClinicalMedicationAdministrationControllerRecord201ResponseBuilder
+    result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -131,8 +137,8 @@ class _$LmsMaterialPublicationControllerReview200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(LmsMaterialPublicationOutcomeDto),
-          ) as LmsMaterialPublicationOutcomeDto;
+            specifiedType: const FullType(ClinicalMedicationAdministrationView),
+          ) as ClinicalMedicationAdministrationView;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -158,12 +164,13 @@ class _$LmsMaterialPublicationControllerReview200ResponseSerializer
   }
 
   @override
-  LmsMaterialPublicationControllerReview200Response deserialize(
+  ClinicalMedicationAdministrationControllerRecord201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = LmsMaterialPublicationControllerReview200ResponseBuilder();
+    final result =
+        ClinicalMedicationAdministrationControllerRecord201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

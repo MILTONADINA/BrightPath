@@ -51,6 +51,7 @@ describe('assurance end', () => {
     expect(revokeAllUserSessions).toHaveBeenCalledWith(t, 'u1', {
       now: NOW,
       transactionClient: true,
+      custodyActor: 'SERVER_POLICY',
     });
   });
 

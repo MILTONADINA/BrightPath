@@ -14739,6 +14739,40 @@ an escape at the sink removes that dependency.
 **Enforced by:** `backend/src/auth/signup-intents-resume-email.spec.ts` (markup is
 sent as escaped text, and an ordinary name stays readable).
 
+### INV-SEC-088 — Every end of a native-bound session MUST write exactly one custody event in the same transaction
+
+**Applies to:** backend, database
+
+**Normative:** A native-bound session is a `user_sessions` row that has a
+`native_session_revocations` row. Every code path that ends one (sets
+`is_active = false` or `ended_at`) MUST, in the same database transaction as
+that update, append exactly one row to `native_session_custody_events` for
+that session, carrying the session id, the session's own tenant and user, an
+outcome, the time and an actor class from the table's closed set
+(`NATIVE_SESSION_HOLDER`, `CAPABILITY_PRESENTER`, `SESSION_OWNER`,
+`TENANT_ADMINISTRATOR`, `SERVER_POLICY`, `IDENTITY_PROVIDER`). If the event
+cannot be written, the end MUST NOT commit. Re-ending an ended session MUST
+NOT write a second row. A session that is not native-bound MUST NOT get a row
+from these paths. No row or log line may hold a token, a capability or a
+capability digest. The actor class is how the caller proved itself, never a
+role label and never authority.
+
+**Falsified by:** any route or helper that ends a native-bound session and
+commits with zero custody rows, two rows, or a row written outside the
+ending transaction (an injected failure after the row leaves the session
+ended or the row present); an actor class outside the closed set accepted by
+the database.
+
+**Why:** ADR-012 F18 and threat T11 (insider revoke). The 2026-11-28
+verification found the security console routes ending native-bound sessions
+with no custody row.
+
+**Enforced by:** `backend/src/auth/adr012-f18-custody-audit.repo-contract.test.ts`
+(whole-chain PGlite falsifier, gate [84]): the native routes, the security
+console routes, the bulk paths, the replay, rollback and portal-only cases
+and the actor CHECKs; `backend/src/auth/native-custody-session-end.helper.spec.ts`
+(statement shape and transaction order, canonical mount).
+
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate
 
 **Applies to:** every `*.test.mjs` and `*.sh` file directly under `deploy/selfhost/tests/`,
@@ -14868,7 +14902,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** No gate enumerated the backend entry points, so a route, scheduled job or Edge Function could be added or dropped with no build-time signal, and a controller that no module registers was catalogued as if it were reachable. ADR-007 requires each operation to carry a stable `catalogue_operation_id` before release admission can bind to it. The Edge Functions declare no auth class in the repository, so that gap is recorded rather than guessed; the generator never assigns one.
 
-**Enforced by:** gate `operation catalogue completeness` of `scripts/ci-local-gates.sh`, which runs `scripts/operation-catalogue.test.mjs` under a test-count floor. The test proves that the committed catalogue equals the source enumeration and its fresh generation, that the digest and the unclassified count are content-addressed, that the scanner fails closed on non-literal routes, duplicate ids, orphan cron jobs and missing entrypoints, that an unregistered controller fails generation, and that the Known gap list is exactly the set of unclassified operations.
+**Enforced by:** gate `operation catalogue completeness` of `scripts/ci-local-gates.sh`, which runs `scripts/operation-catalogue.test.mjs` under a test-count floor. The test proves that the committed catalogue equals the source enumeration and its fresh generation, that the digest and the unclassified count are content-addressed, that the scanner fails closed on non-literal routes, duplicate ids, orphan cron jobs and missing entrypoints, that an unregistered controller fails generation, and that the Known gap list is exactly the set of unclassified operations. Gate `[6]` also runs `node scripts/check-release-catalogue.mjs --selftest` and then `node scripts/check-release-catalogue.mjs`: release admission binds to this catalogue, so a typed release-catalogue entry (`RELEASE_CATALOGUE_ENTRIES`) whose binding is not a catalogued backend route (UNRECOGNIZED_BINDING), a binding or id used twice, one id with two meanings, a non-backend artifact member, a family/wildcard binding, or a boot route kind with no classed entry fails the gate. Catalogued routes with no entry are counted, not failed (they are denied at request time in a release-restricted runtime).
 
 ### INV-VERIFY-091 — A department atomic row MUST NOT be admitted without explicit applicability and independent success-path and adverse-case evidence
 
@@ -14880,7 +14914,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** Release containment answered `503` for every specialist route, so a "production denies the route" test passed for every department outcome and could be cited as acceptance evidence although no valid success path had been proved (feature 12, contradiction C1). One instance found means the rest are unchecked; the list and the verdict rule therefore live in one clause, and weakening either requires editing this text.
 
-**Enforced by:** `backend/src/common/graph-department-acceptance-policy-helper.spec.ts` (one fixture per reason code, frozen category list, typed malformed-input errors, determinism under shuffled input, report copy) and `backend/src/common/graph-department-acceptance-acceptance.spec.ts` (register-fixture run producing every reason code plus the complete row; removing any required category re-opens exactly that category), with the departments exemplar anchors in `backend/src/departments/departments.service.spec.ts` and `backend/src/departments/departments.controller.spec.ts`. The feature 12 CI report wrapper reads each row's implementation authors from the commits it names (feature 12 FR-005); no CI gate runs it yet (report-only until a row has a target profile, feature 12 Rollout), and `backend/src/common/graph-department-acceptance-fr006.repo-contract.test.ts` (gate [84]) fails when this clause stops naming the categories or the verdict rule, or when any gate runs the validator without citing this clause.
+**Enforced by:** `backend/src/common/graph-department-acceptance-policy-helper.spec.ts` (one fixture per reason code, frozen category list, typed malformed-input errors, determinism under shuffled input, report copy) and `backend/src/common/graph-department-acceptance-acceptance.spec.ts` (register-fixture run producing every reason code plus the complete row; removing any required category re-opens exactly that category), with the departments exemplar anchors in `backend/src/departments/departments.service.spec.ts` and `backend/src/departments/departments.controller.spec.ts`. The feature 12 CI report wrapper reads each row's implementation authors from the commits it names, and refuses any named commit that is a merge, is not in HEAD's history or changes none of the D3/D4 write paths `docs/product/PRODUCT_DEVELOPMENT_TASKS.json` declares for the row's requirement (feature 12 FR-005, proven by `backend/src/common/graph-department-acceptance-boundary.helper.spec.ts` and `backend/src/common/graph-department-acceptance-fr005.repo-contract.test.ts`); no CI gate runs it yet (report-only until a row has a target profile, feature 12 Rollout), and `backend/src/common/graph-department-acceptance-fr006.repo-contract.test.ts` (gate [84]) fails when this clause stops naming the categories or the verdict rule, or when any gate runs the validator without citing this clause.
 1=
 ### INV-VERIFY-092 — A release label MUST NOT be claimed without verified receipts from a configured receipt source
 

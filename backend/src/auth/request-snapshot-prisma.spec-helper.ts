@@ -82,6 +82,18 @@ export function requestSnapshotReads(world: SnapshotWorld = {}) {
             : null,
         ),
       ),
+      // The grant-store leaf read (activeLeafSchools): every named id is an
+      // active leaf school, as findFirst above answers.
+      findMany: jest.fn((args: { where?: { id?: { in?: string[] } } }) =>
+        Promise.resolve(
+          (args?.where?.id?.in ?? []).map((id) => ({
+            id,
+            type: 'school',
+            is_active: true,
+            archived_at: null,
+          })),
+        ),
+      ),
     },
     public_users: {
       findFirst: jest.fn().mockResolvedValue({

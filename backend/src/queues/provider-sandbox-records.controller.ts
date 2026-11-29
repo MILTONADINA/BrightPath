@@ -14,6 +14,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { RequireWebhookCapability } from '../integrations/webhook-capability.guard';
 import { WEBHOOK_ROUTE_GUARDS } from '../integrations/webhook-route-guards';
 import { ProviderSandboxRecordsQueryDto } from './dto/provider-webhook-delivery.dto';
+import { ProviderSandboxRecordPageView } from './dto/provider-webhook-delivery-response.dto';
 import { ProviderSandboxRecorderService } from './provider-sandbox-recorder.service';
 
 /**
@@ -36,6 +37,7 @@ export class ProviderSandboxRecordsController {
   @ApiOperation({ summary: 'Recorded sandbox case results (<= 100 per page)' })
   @ApiResponse({
     status: 200,
+    type: ProviderSandboxRecordPageView,
     description: 'Expected and observed outcome per case',
   })
   list(@Query() query: ProviderSandboxRecordsQueryDto, @Req() req: Request) {

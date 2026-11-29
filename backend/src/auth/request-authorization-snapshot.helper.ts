@@ -24,6 +24,7 @@ import {
 } from './mfa-session-proof.helper';
 import { isTenantRowInactive } from './tenant-active.guard';
 import { unverifiable } from '../common/guards/subscription-tenant-resolver';
+import * as leaf from './leaf-school-resolution.helper';
 
 /**
  * FR-014 (INV-TENANCY-001, ADR-006, INV-AUTHZ-022) — the ONE immutable
@@ -128,15 +129,14 @@ export class SnapshotUnavailableError extends Error {
 
 type SnapshotPrisma = Pick<
   PrismaService,
-  | 'profiles'
   | 'tenants'
   | 'user_roles'
-  | 'organizations'
   | 'tenant_security_settings'
   | 'user_sessions'
   | 'public_users'
   | '$queryRaw'
->;
+> &
+  leaf.LeafSchoolPrisma;
 
 type PrincipalRequest = {
   user?: {
@@ -265,9 +265,10 @@ export async function buildRequestAuthorizationSnapshot(
     }));
     // A revoked session never carries assurance, whatever its elevation row says.
     const sessionProven = elevation !== null && !sessionRevoked;
-    const leafSchoolId = await resolveLeafSchool(
+    const { leafSchoolId, schoolGrants } = await leaf.resolveLeafSchool(
       prisma,
       tenantId,
+      subjectId,
       profile?.organization_id ?? null,
       roleRows,
     );
@@ -337,7 +338,8 @@ export async function buildRequestAuthorizationSnapshot(
       },
       sessionRevoked,
     };
-    return deepFreeze(snapshot);
+    // INV-SCALE-001: the leaf's grant read stays with THIS request's snapshot.
+    return leaf.rememberSchoolGrants(deepFreeze(snapshot), schoolGrants);
   } catch (error) {
     if (error instanceof SnapshotUnavailableError) throw error;
     throw new SnapshotUnavailableError('read_failed');
@@ -350,35 +352,6 @@ function elevationFactor(elevation: SessionElevation): SnapshotMfaFactor {
     version: elevation.principalEpoch,
     verifiedAtMs: elevation.elevatedAtMs,
   };
-}
-
-/**
- * ADR-006: the server selects the leaf school only when the principal's live
- * school-scoped rows name exactly one organization, that organization is an
- * active non-group organization of the same tenant, and the profile (when it
- * names one) agrees. Anything else is null, and null is never a wildcard.
- */
-async function resolveLeafSchool(
-  prisma: SnapshotPrisma,
-  tenantId: string | null,
-  profileOrganizationId: string | null,
-  roleRows: readonly SnapshotRoleRow[],
-): Promise<string | null> {
-  if (!tenantId) return null;
-  const named = [
-    ...new Set(
-      roleRows.map((r) => r.organization_id).filter((id): id is string => !!id),
-    ),
-  ];
-  if (named.length !== 1) return null;
-  const candidate = named[0];
-  if (profileOrganizationId && profileOrganizationId !== candidate) return null;
-  const org = await prisma.organizations.findFirst({
-    where: { id: candidate, tenant_id: tenantId },
-    select: { id: true, type: true, is_active: true },
-  });
-  if (!org || org.is_active === false || org.type === 'group') return null;
-  return org.id;
 }
 
 /**

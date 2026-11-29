@@ -10,6 +10,7 @@ import {
   tenantOf,
 } from './security-user-tenant.helper';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import { recordNativeSessionEnds } from '../auth/native-custody-session-end.helper';
 import {
   SensitiveActionInput,
   writeSensitiveActionAudit,
@@ -75,7 +76,11 @@ export class SecurityWriteService {
     return { success: true };
   }
 
-  /** Terminate a specific set of a user's sessions (tenant-scoped). */
+  /**
+   * Terminate a specific set of a user's sessions (tenant-scoped). ADR-012 F18:
+   * each native-bound session ended here writes one TENANT_ADMINISTRATOR
+   * custody row in the same transaction as the update.
+   */
   async deleteSessions(
     callerId: string,
     userId: string,
@@ -88,14 +93,25 @@ export class SecurityWriteService {
       userId,
       scope,
     );
-    return this.prisma.user_sessions.updateMany({
-      where: {
-        user_id: userId,
-        tenant_id: tenantId,
-        id: { in: sessionIds },
-        is_active: true,
-      },
-      data: { is_active: false, ended_at: new Date() },
+    const endedAt = new Date();
+    return this.prisma.$transaction(async (tx) => {
+      const ended = await tx.user_sessions.updateMany({
+        where: {
+          user_id: userId,
+          tenant_id: tenantId,
+          id: { in: sessionIds },
+          is_active: true,
+        },
+        data: { is_active: false, ended_at: endedAt },
+      });
+      await recordNativeSessionEnds(tx, {
+        userId,
+        tenantId,
+        sessionIds,
+        endedAt,
+        actor: 'TENANT_ADMINISTRATOR',
+      });
+      return ended;
     });
   }
 
@@ -111,7 +127,10 @@ export class SecurityWriteService {
       userId,
       scope,
     );
-    return revokeAllUserSessions(this.prisma, userId, { tenantId });
+    return revokeAllUserSessions(this.prisma, userId, {
+      tenantId,
+      custodyActor: 'TENANT_ADMINISTRATOR',
+    });
   }
 
   /** Bump last_active_at on a session the caller owns. */

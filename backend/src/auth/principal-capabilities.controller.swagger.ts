@@ -1,4 +1,10 @@
 import type { ApiOperationOptions, ApiResponseOptions } from '@nestjs/swagger';
+import {
+  PrincipalDelegableSetView,
+  PrincipalGrantDeliveriesView,
+  PrincipalGrantPageView,
+  PrincipalIssuedGrantView,
+} from './dto/principal-access-response.dto';
 
 /** Swagger decorator arguments of PrincipalCapabilitiesController. */
 export const DELEGABLE_OPERATION: ApiOperationOptions = {
@@ -7,6 +13,7 @@ export const DELEGABLE_OPERATION: ApiOperationOptions = {
 };
 export const DELEGABLE_200: ApiResponseOptions = {
   status: 200,
+  type: PrincipalDelegableSetView,
   description: 'Delegable set; empty when the caller cannot issue',
 };
 export const ISSUE_OPERATION: ApiOperationOptions = {
@@ -14,6 +21,7 @@ export const ISSUE_OPERATION: ApiOperationOptions = {
 };
 export const ISSUE_201: ApiResponseOptions = {
   status: 201,
+  type: PrincipalIssuedGrantView,
   description: 'Grant with provenance and a separate delivery state',
 };
 export const ISSUE_403: ApiResponseOptions = {
@@ -29,12 +37,18 @@ export const LIST_OPERATION: ApiOperationOptions = {
 };
 export const LIST_200: ApiResponseOptions = {
   status: 200,
+  type: PrincipalGrantPageView,
   description: 'One page of grants',
 };
 export const REVOKE_OPERATION: ApiOperationOptions = {
   summary:
     'Revoke one grant at a boundary; the principal and other grants stay',
 };
+/*
+ * The three grant transitions (revocation, reinstatement, narrowing) answer
+ * 201 without creating a resource of their own, so they publish no 2xx type
+ * yet (gate [56] follow-up: a status decision comes first).
+ */
 export const REVOKE_201: ApiResponseOptions = {
   status: 201,
   description: 'Revoked grant version',
@@ -75,5 +89,6 @@ export const DELIVERIES_OPERATION: ApiOperationOptions = {
 };
 export const DELIVERIES_200: ApiResponseOptions = {
   status: 200,
+  type: PrincipalGrantDeliveriesView,
   description: 'Grant status and delivery states',
 };

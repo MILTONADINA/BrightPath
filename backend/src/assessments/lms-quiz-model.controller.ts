@@ -33,7 +33,9 @@ import {
 } from './dto/lms-quiz-model.dto';
 import {
   LmsQuizPolicyVersionViewDto,
+  LmsQuizQuestionAuthorViewDto,
   LmsQuizReorderResultDto,
+  LmsQuizViewDto,
 } from './dto/lms-quiz-model-response.dto';
 
 /** Provisional authoring limit (spec: 60/min per principal, LB-34 recalibrates). */
@@ -62,6 +64,7 @@ export class LmsQuizModelController {
   @ApiOperation({ summary: 'Create a draft quiz on exactly one anchor' })
   @ApiResponse({
     status: 201,
+    type: LmsQuizViewDto,
     description: 'Draft quiz created; no attempt is allocated',
   })
   @ApiResponse({ status: 400, description: 'QUIZ_ANCHOR_INVALID' })
@@ -77,7 +80,7 @@ export class LmsQuizModelController {
     status: 409,
     description: 'QUIZ_NOT_DRAFT or concurrent edit',
   })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({ status: 200, type: LmsQuizViewDto, description: 'OK' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsQuizUpdateDto,
@@ -116,7 +119,11 @@ export class LmsQuizModelController {
     status: 422,
     description: 'QUESTION_SCHEMA_INVALID or QUESTION_POINTS_MISMATCH',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: LmsQuizQuestionAuthorViewDto,
+    description: 'Created',
+  })
   addQuestion(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsQuizQuestionCreateDto,

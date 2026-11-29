@@ -357,6 +357,11 @@ node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft
 echo "     ADR-007: every backend route, Edge entrypoint and scheduled job is in backend/operation-catalogue.json."
 node_test_floor 'operation catalogue completeness' scripts/operation-catalogue.test.mjs 13
 [ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-090 (feature 39 FR-008/FR-012): every typed release-catalogue entry binds"
+echo "     exactly one catalogued backend route, once, with one meaning; every boot route kind"
+echo "     is classed. The selftest proves each detector fires before the real tree is read."
+node scripts/check-release-catalogue.mjs --selftest && node scripts/check-release-catalogue.mjs
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
 echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"
@@ -2435,7 +2440,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 130
+jest_repo_contract_floor 223
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-097: no jest-collected backend spec may resolve a path above

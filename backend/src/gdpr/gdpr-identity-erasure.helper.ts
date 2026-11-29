@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
+import { recordNativeSessionEnds } from '../auth/native-custody-session-end.helper';
 
 /**
  * The tenant-projected erasure receipt.
@@ -53,6 +54,13 @@ export async function eraseIdentityAccess(
     where: { user_id: userId, tenant_id: tenantId, is_active: true },
     data: { is_active: false, ended_at: now, updated_at: now },
   });
+  // ADR-012 F18: each native-bound session ended here is audited in this tx.
+  await recordNativeSessionEnds(tx, {
+    userId,
+    tenantId,
+    endedAt: now,
+    actor: 'SERVER_POLICY',
+  });
   const preferences = await tx.notification_preferences.deleteMany({
     where: { user_id: userId, tenant_id: tenantId },
   });
@@ -101,6 +109,11 @@ export async function eraseIdentityAccess(
   await tx.user_sessions.updateMany({
     where: { user_id: userId, is_active: true },
     data: { is_active: false, ended_at: now, updated_at: now },
+  });
+  await recordNativeSessionEnds(tx, {
+    userId,
+    endedAt: now,
+    actor: 'SERVER_POLICY',
   });
   await tx.$executeRaw(Prisma.sql`
     DELETE FROM auth.sessions WHERE user_id = ${userId}::uuid

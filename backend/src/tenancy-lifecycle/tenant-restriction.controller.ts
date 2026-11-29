@@ -29,6 +29,7 @@ import {
 } from './dto/tenant-restriction.dto';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 import { TenantRestrictionService } from './tenant-restriction.service';
+import { TenantRestrictionView } from './dto/tenancy-lifecycle-response.dto';
 
 /**
  * BP-TENANT-RESTRICT-001 operator transitions (feature 36 FR-022, LB-06-F10).
@@ -59,6 +60,7 @@ export class TenantRestrictionController {
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: TenantRestrictionView,
     description: 'Restriction recorded (replay returns it)',
   })
   @ApiConflictResponse({

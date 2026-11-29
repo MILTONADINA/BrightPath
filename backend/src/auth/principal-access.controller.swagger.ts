@@ -3,6 +3,12 @@ import {
   PrincipalCapabilitiesExitChecklistDto,
   PrincipalCapabilitiesExitPageDto,
 } from './dto/principal-capabilities.dto';
+import {
+  PrincipalComposerOptionsView,
+  PrincipalCustomRoleView,
+  PrincipalExitScheduleView,
+  PrincipalPermissionCheckView,
+} from './dto/principal-access-response.dto';
 
 /** Swagger decorator arguments of PrincipalAccessController. */
 export const CHECK_OPERATION: ApiOperationOptions = {
@@ -11,6 +17,7 @@ export const CHECK_OPERATION: ApiOperationOptions = {
 };
 export const CHECK_200: ApiResponseOptions = {
   status: 200,
+  type: PrincipalPermissionCheckView,
   description: 'allowed with grant id, or denied with a reason code',
 };
 export const COMPOSER_OPTIONS_OPERATION: ApiOperationOptions = {
@@ -19,6 +26,7 @@ export const COMPOSER_OPTIONS_OPERATION: ApiOperationOptions = {
 };
 export const COMPOSER_OPTIONS_200: ApiResponseOptions = {
   status: 200,
+  type: PrincipalComposerOptionsView,
   description: 'Exact scope and delegable operations only',
 };
 export const COMPOSER_OPTIONS_404: ApiResponseOptions = {
@@ -30,6 +38,7 @@ export const COMPOSE_OPERATION: ApiOperationOptions = {
 };
 export const COMPOSE_201: ApiResponseOptions = {
   status: 201,
+  type: PrincipalCustomRoleView,
   description: 'Composed role',
 };
 export const COMPOSE_422: ApiResponseOptions = {
@@ -41,6 +50,7 @@ export const SCHEDULE_EXIT_OPERATION: ApiOperationOptions = {
 };
 export const SCHEDULE_EXIT_201: ApiResponseOptions = {
   status: 201,
+  type: PrincipalExitScheduleView,
   description: 'Fence with one state per work item',
 };
 export const LIST_EXITS_OPERATION: ApiOperationOptions = {

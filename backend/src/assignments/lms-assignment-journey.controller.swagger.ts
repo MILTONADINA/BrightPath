@@ -5,6 +5,10 @@ import type {
   ApiResponseOptions,
 } from '@nestjs/swagger';
 import { LmsAssignmentJourneyDeliveryRetryResultDto } from './dto/lms-assignment-journey.dto';
+import {
+  LmsAssignmentJourneyDeliveryPageDto,
+  LmsAssignmentJourneyPublicationViewDto,
+} from './dto/lms-assignment-journey-response.dto';
 
 /** Swagger decorator arguments of LmsAssignmentJourneyController. */
 export const IDEMPOTENCY_HEADER: ApiHeaderOptions = {
@@ -25,10 +29,12 @@ export const PUBLISH_OPERATION: ApiOperationOptions = {
 };
 export const PUBLISH_201: ApiResponseOptions = {
   status: 201,
+  type: LmsAssignmentJourneyPublicationViewDto,
   description: '{ publicationId, version, audienceCount }',
 };
 export const PUBLISH_200: ApiResponseOptions = {
   status: 200,
+  type: LmsAssignmentJourneyPublicationViewDto,
   description: 'Replay of the same intent',
 };
 export const CAPABILITY_403: ApiResponseOptions = {
@@ -48,6 +54,7 @@ export const DELIVERIES_OPERATION: ApiOperationOptions = {
 };
 export const DELIVERIES_200: ApiResponseOptions = {
   status: 200,
+  type: LmsAssignmentJourneyDeliveryPageDto,
   description: 'Cursor page of { recipientRef, channel, state, updatedAt }',
 };
 export const RETRY_DELIVERY_OPERATION: ApiOperationOptions = {
@@ -67,6 +74,7 @@ export const RETRY_DELIVERY_409: ApiResponseOptions = {
 export const REVIEW_LATENESS_OPERATION: ApiOperationOptions = {
   summary: 'Record a typed review outcome for late or indeterminate work',
 };
+/** Left description-only: its replay answers an undocumented 200 (gate [56] WP-10 follow-up). */
 export const REVIEW_LATENESS_201: ApiResponseOptions = {
   status: 201,
   description: 'New lateness fact version',

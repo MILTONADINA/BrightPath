@@ -10,8 +10,9 @@
  *   token (gate [75]), the retired offline sync lock and any legacy persisted
  *   Supabase session `sb-*-auth-token`);
  * - app-owned IndexedDB databases (the retired LB-18 queue and read caches);
- * - every Cache Storage cache (the portal is online-only; no service-worker
- *   cache may hold credential-bearing or business responses, J-C23);
+ * - the legacy `/service-worker.js` registration, then every Cache Storage
+ *   cache (the portal is online-only; no service-worker cache may hold
+ *   credential-bearing or business responses, J-C23);
  * - the in-memory CSRF proof.
  *
  * Registered custody stores (custody-quarantine.ts) are never discarded: they
@@ -22,7 +23,7 @@ import { isLegacyCredentialKey } from "@/lib/bff/legacy-session-purge";
 import { prodConsole } from "@/lib/production-logger";
 import { deleteLegacyOfflineDatabases, LEGACY_OFFLINE_STORAGE_PREFIXES } from "@/lib/offline/offline-purge";
 import { clearCsrfProof } from "./csrf-proof";
-import { purgeAllCacheStorage } from "@/lib/legacy-sw-cache-purge";
+import { purgeAllCacheStorage, unregisterLegacyServiceWorkers } from "@/lib/legacy-sw-cache-purge";
 import {
   isCustodyIndexedDb,
   isCustodyStorageKey,
@@ -123,7 +124,12 @@ async function purgeIndexedDb(deleted: string[]): Promise<void> {
 }
 
 async function purgeCaches(deleted: string[]): Promise<void> {
-  // INV-SEC-047: Cache Storage is reached only through the purge module.
+  // G5.8 / INV-SEC-047: the start-up retirement's order (retire-legacy-sw.ts):
+  // unregister the legacy `/service-worker.js` FIRST, so it cannot outlive the
+  // sign-out and re-create a cache for the next principal, then delete every
+  // cache (a superset of the legacy names). Neither step rejects. Cache Storage
+  // is reached only through the purge module.
+  await unregisterLegacyServiceWorkers();
   deleted.push(...(await purgeAllCacheStorage()));
 }
 

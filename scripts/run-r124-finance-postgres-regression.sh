@@ -52,6 +52,12 @@ readonly JEST_TEST_FILE="src/finance/captured-cash-quarantine.postgres.integrati
 readonly JEST_TEST_FLOOR=11
 readonly WRITER_JEST_TEST_FILE="src/finance/finance-writer-callgraph.postgres.integration.spec.ts"
 readonly WRITER_JEST_TEST_FLOOR=21
+# INV-MONEY-023 / INV-CONC-001 (G4.4): the ledger headroom proof drives the
+# production manual-settlement, allocation and reversal services on the same
+# whole-chain writer database, so it shares that database and runs after the
+# writer call-graph proof (it resets its own fixture before every case).
+readonly LEDGER_HEADROOM_JEST_TEST_FILE="src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts"
+readonly LEDGER_HEADROOM_JEST_TEST_FLOOR=8
 readonly WRITER_SUPABASE_IDENTITIES_FIXTURE="supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql"
 # INV-TENANCY-030 (feature 14 FR-015, gate [73] guarded history): the guarded and
 # append-only history tables refuse every undeclared change at the database. The
@@ -309,6 +315,17 @@ selftest() {
     echo "FAIL: the invitation re-issue Jest floor admitted a skipped suite"
     return 1
   fi
+  require_jest_floor selftest 0 "$LEDGER_HEADROOM_JEST_TEST_FLOOR" \
+      "$LEDGER_HEADROOM_JEST_TEST_FLOOR" \
+      "$LEDGER_HEADROOM_JEST_TEST_FLOOR" >/dev/null || {
+    echo "FAIL: the ledger headroom Jest floor rejected a complete suite"
+    return 1
+  }
+  if require_jest_floor selftest 0 "$LEDGER_HEADROOM_JEST_TEST_FLOOR" \
+      "1" "1" >/dev/null; then
+    echo "FAIL: the ledger headroom Jest floor admitted the no-database admission case alone"
+    return 1
+  fi
   require_jest_floor selftest 0 "$GUARDED_HISTORY_JEST_TEST_FLOOR" \
       "$GUARDED_HISTORY_JEST_TEST_FLOOR" \
       "$GUARDED_HISTORY_JEST_TEST_FLOOR" >/dev/null || {
@@ -335,7 +352,7 @@ selftest() {
     echo "FAIL: the balance-contract check admitted a generated column"
     return 1
   fi
-  echo "PASS: PostgreSQL regression runner selftest (23 mutation cases)"
+  echo "PASS: PostgreSQL regression runner selftest (25 mutation cases)"
 }
 
 if [ "${1:-}" = "--selftest" ]; then
@@ -375,6 +392,7 @@ for _required_file in \
     "backend/$INVITATION_REISSUE_JEST_TEST_FILE" \
     "backend/$JEST_TEST_FILE" \
     "backend/$WRITER_JEST_TEST_FILE" \
+    "backend/$LEDGER_HEADROOM_JEST_TEST_FILE" \
     "${GUARDED_HISTORY_JEST_TEST_FILES[@]/#/backend/}" \
     "$WRITER_SUPABASE_IDENTITIES_FIXTURE"; do
   if [ ! -f "$_required_file" ]; then
@@ -839,6 +857,34 @@ if ! require_jest_floor \
   exit 1
 fi
 
+# INV-MONEY-023 / INV-CONC-001 (G4.4): exact string money, row currency and
+# conserved settlement/obligation headroom under concurrent production writers.
+LEDGER_HEADROOM_JEST_OUT=$(cd backend && \
+  R124_WRITER_POSTGRES_URL="$WRITER_POSTGRES_URL" \
+  DATABASE_URL="$WRITER_POSTGRES_URL" \
+  DIRECT_URL="$WRITER_POSTGRES_URL" \
+  ./node_modules/.bin/jest \
+    --config ./test/jest-integration.json \
+    --runInBand \
+    --runTestsByPath "$LEDGER_HEADROOM_JEST_TEST_FILE" \
+    --colors=false 2>&1)
+LEDGER_HEADROOM_JEST_STATUS=$?
+LEDGER_HEADROOM_JEST_PASSES=$(printf '%s\n' "$LEDGER_HEADROOM_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' \
+  | tail -1)
+LEDGER_HEADROOM_JEST_TESTS=$(printf '%s\n' "$LEDGER_HEADROOM_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' \
+  | tail -1)
+if ! require_jest_floor \
+    "ledger headroom PostgreSQL proof (G4.4)" \
+    "$LEDGER_HEADROOM_JEST_STATUS" \
+    "$LEDGER_HEADROOM_JEST_TEST_FLOOR" \
+    "$LEDGER_HEADROOM_JEST_TESTS" \
+    "$LEDGER_HEADROOM_JEST_PASSES"; then
+  printf '%s\n' "$LEDGER_HEADROOM_JEST_OUT"
+  exit 1
+fi
+
 # INV-TENANCY-030 (gate [73] guarded history, feature 14 FR-015): the guard
 # proofs run on their own copy of the whole-chain database, taken from the writer
 # database right after its replay (before any writer fixture runs), so their
@@ -912,4 +958,5 @@ echo "PASS: actual production-helper PostgreSQL proof ($JEST_PASSES/$JEST_TESTS 
 echo "PASS: natural-key advisory lock PostgreSQL proof ($NATURAL_KEY_LOCK_JEST_PASSES/$NATURAL_KEY_LOCK_JEST_TESTS tests, floor $NATURAL_KEY_LOCK_JEST_TEST_FLOOR)"
 echo "PASS: invitation re-issue PostgreSQL proof ($INVITATION_REISSUE_JEST_PASSES/$INVITATION_REISSUE_JEST_TESTS tests, floor $INVITATION_REISSUE_JEST_TEST_FLOOR)"
 echo "PASS: production finance-writer call-graph PostgreSQL proof ($WRITER_JEST_PASSES/$WRITER_JEST_TESTS tests, floor $WRITER_JEST_TEST_FLOOR)"
+echo "PASS: ledger headroom PostgreSQL proof ($LEDGER_HEADROOM_JEST_PASSES/$LEDGER_HEADROOM_JEST_TESTS tests, floor $LEDGER_HEADROOM_JEST_TEST_FLOOR)"
 echo "PASS: guarded-history PostgreSQL proof ($GUARDED_HISTORY_JEST_PASSES/$GUARDED_HISTORY_JEST_TESTS tests, floor $GUARDED_HISTORY_JEST_TEST_FLOOR)"

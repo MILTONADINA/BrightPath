@@ -28,6 +28,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { capabilityAccessContext } from './analytics-capability-context.helper';
 import { GenerateSupportCueDto } from './dto/support-cue.dto';
 import { SupportCueGenerationService } from './support-cue-generation.service';
+import { SupportCueGeneratedView } from './dto/participation-response.dto';
 
 /**
  * FR-005 / US-63.2: generates a SUGGESTED support cue from a stored indicator
@@ -53,6 +54,7 @@ export class SupportCuesController {
   @ApiParam({ name: 'valueId', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: SupportCueGeneratedView,
     description: 'SUGGESTED cue created or replayed',
   })
   @ApiResponse({ status: 403, description: 'Caller not scoped to the school' })

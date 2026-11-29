@@ -306,7 +306,11 @@ describe('session tracking', () => {
       const result = await revokeAllUserSessions(
         prisma as unknown as PrismaService,
         'u-1',
-        { tenantId: 't-1', now: new Date('2026-08-10T08:00:00.000Z') },
+        {
+          tenantId: 't-1',
+          now: new Date('2026-08-10T08:00:00.000Z'),
+          custodyActor: 'SERVER_POLICY',
+        },
       );
 
       expect(result).toEqual({ count: 0 });
@@ -320,8 +324,18 @@ describe('session tracking', () => {
         }),
       });
       expect(prisma.user_sessions.upsert).not.toHaveBeenCalled();
+      // ADR-012 F18: the custody row of each native-bound ended session is
+      // written right after the update, then the cutoff key is locked.
+      const custody = prisma.$executeRaw.mock.calls[0][0] as {
+        sql: unknown;
+        values: unknown[];
+      };
+      expect(String(custody.sql)).toContain(
+        'INSERT INTO public.native_session_custody_events',
+      );
+      expect(custody.values).toContain('SERVER_POLICY');
       expect(
-        String((prisma.$executeRaw.mock.calls[0][0] as { sql: unknown }).sql),
+        String((prisma.$executeRaw.mock.calls[1][0] as { sql: unknown }).sql),
       ).toContain('pg_advisory_xact_lock');
     });
   });

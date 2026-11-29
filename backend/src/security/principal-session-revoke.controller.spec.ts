@@ -78,7 +78,7 @@ describe('OWNER-GRANT-001 BP-SESSION-REVOKE-001 named-principal session revocati
     expect(revokeAllUserSessions).toHaveBeenCalledWith(
       expect.anything(),
       'target',
-      { tenantId: TENANT },
+      { tenantId: TENANT, custodyActor: 'TENANT_ADMINISTRATOR' },
     );
   });
 

@@ -454,6 +454,8 @@ describe('feature-09 provider channel cross-surface row proofs', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
       comm_moderation_steps: { findMany: jest.fn().mockResolvedValue([]) },
+      // FR-016: no report, so no restored version is projected.
+      comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const catchUp = await new MessagesConversationsService(
       prisma as never,

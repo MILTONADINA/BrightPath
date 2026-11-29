@@ -30,6 +30,11 @@ import {
   runDepartmentAcceptanceReport,
 } from './graph-department-acceptance-report-runner';
 import {
+  DEPARTMENT_ACCEPTANCE_TASKS_PATH,
+  parseImplementationBoundaries,
+} from './graph-department-acceptance-boundary.helper';
+import {
+  GIT_CHANGED_PATHS_ARGS,
   GIT_IDENTITY_FORMAT,
   gitCommitIdentitySource,
   resolveDepartmentRows,
@@ -37,6 +42,9 @@ import {
 } from './graph-department-acceptance-identity.helper';
 import {
   FIXTURE_CRITERIA,
+  FIXTURE_D2_PATH,
+  FIXTURE_D3_PATH,
+  FIXTURE_D4_PATH,
   FIXTURE_OPERATION,
   FIXTURE_REQUIREMENT,
   IMPLEMENTATION_AUTHOR_A,
@@ -44,6 +52,7 @@ import {
   fixtureEvidence,
   fixtureRegister,
   fixtureRow,
+  fixtureTasksJson,
 } from './graph-department-acceptance.fixtures';
 
 // Paths are repository-relative ('backend/...'); they resolve from this
@@ -426,36 +435,86 @@ describe('FR-005', () => {
   const SELF = { author: IMPLEMENTATION_AUTHOR_A };
   const REVOKED = { author_authority: 'REVOKED' as const };
 
-  it("NOT_PROVEN (implementation_refs are read from git but not yet bound to the row's own D3/D4 change, so any real commit by another author can be named; independent verification 2026-11-27): BP-BLUEPRINT-0171-001 FR-005: the validator receives each row's implementation authors as an input read from the commit identities of its D3/D4 change, never from a free-text field, marks evidence by any of them NOT_INDEPENDENT, and a category whose only evidence is NOT_INDEPENDENT stays APPLICABILITY_PENDING", () => {
-    // The identities come from git, through the CLI's injected identity
-    // source: author, committer and every Claude-Session trailer (O-12-1).
+  it("BP-BLUEPRINT-0171-001 FR-005: the validator receives each row's implementation authors as an input read from the commit identities of its own D3/D4 change (a named commit must change a D3/D4 write path the task catalogue declares for the row's requirement, be a non-merge commit in HEAD's history, and is never a free-text field), marks evidence by any of them NOT_INDEPENDENT, and a category whose only evidence is NOT_INDEPENDENT stays APPLICABILITY_PENDING", () => {
+    // A fake git object store. `own` is the row's D3 change by the
+    // implementer; `other` is a real commit by someone else that changes only
+    // a D2 path; `merge` is a merge commit (diff-tree lists nothing without
+    // -m); `unmerged` changes the boundary but is not in HEAD's history.
     const sha = 'b'.repeat(40);
+    const other = 'd'.repeat(40);
+    const merge = 'e'.repeat(40);
+    const unmerged = 'f'.repeat(40);
+    const store: Record<
+      string,
+      { show: string; paths: string[]; inHead: boolean }
+    > = {
+      [sha]: {
+        show: 'Implementer@Example.org\u0000ci@example.org\u0000session-1\u0000session-2\n',
+        paths: ['backend/src/departments/README.md', FIXTURE_D3_PATH],
+        inHead: true,
+      },
+      [other]: {
+        show: 'reviewer@example.org\u0000reviewer@example.org\n',
+        paths: [FIXTURE_D2_PATH],
+        inHead: true,
+      },
+      [merge]: {
+        show: 'reviewer@example.org\u0000reviewer@example.org\n',
+        paths: [],
+        inHead: true,
+      },
+      [unmerged]: {
+        show: 'reviewer@example.org\u0000reviewer@example.org\n',
+        paths: [FIXTURE_D4_PATH],
+        inHead: false,
+      },
+    };
     const gitCalls: string[][] = [];
     const runGit = (args: readonly string[]): string => {
       gitCalls.push([...args]);
+      if (args[0] === 'merge-base') {
+        if (args[3] !== 'HEAD' || !store[args[2]]?.inHead) {
+          throw new Error('not an ancestor');
+        }
+        return '';
+      }
       // Only a commit object answers; git refuses to peel a blob or tree.
-      if (args[args.length - 1] !== `${sha}^{commit}`) {
+      const last = args[args.length - 1];
+      const commit = store[last.replace(/\^\{commit\}$/, '')];
+      if (!last.endsWith('^{commit}') || !commit) {
         throw new Error('unknown revision');
       }
-      return 'Implementer@Example.org\u0000ci@example.org\u0000session-1\u0000session-2\n';
+      return args[0] === 'show' ? commit.show : `${commit.paths.join('\n')}\n`;
     };
     const source = gitCommitIdentitySource(runGit);
+    const boundaries = parseImplementationBoundaries(fixtureTasksJson());
+    const boundary = boundaries.get(FIXTURE_REQUIREMENT)!;
+    // The boundary is the D3 and D4 write paths, never the D2 one.
+    expect(boundary).toEqual([FIXTURE_D4_PATH, FIXTURE_D3_PATH]);
     const identities = [
       'claude-session:session-1',
       'claude-session:session-2',
       'commit-author:implementer@example.org',
       'commit-committer:ci@example.org',
     ];
-    expect(source(`commit:${sha}`)).toEqual(identities);
+    expect(source(`commit:${sha}`, boundary)).toEqual(identities);
     expect(gitCalls).toEqual([
       ['show', '-s', GIT_IDENTITY_FORMAT, `${sha}^{commit}`],
+      [...GIT_CHANGED_PATHS_ARGS, `${sha}^{commit}`],
+      ['merge-base', '--is-ancestor', sha, 'HEAD'],
     ]);
+    // Bound to the row's own D3/D4 change: another author's real commit
+    // outside the boundary, a merge and an unmerged commit resolve to nothing.
+    expect(source(`commit:${other}`, boundary)).toEqual([]);
+    expect(source(`commit:${merge}`, boundary)).toEqual([]);
+    expect(source(`commit:${unmerged}`, boundary)).toEqual([]);
+    expect(source(`commit:${sha}`, [FIXTURE_D2_PATH])).toEqual([]);
 
     const input: DepartmentAtomicRowInput = {
       ...toInput(fixtureRow()),
       implementation_refs: [`commit:${sha}`],
     };
-    const [row] = resolveDepartmentRows([input], source);
+    const [row] = resolveDepartmentRows([input], source, boundaries);
     expect(row.implementation_authors).toEqual(identities);
 
     // Evidence written by any of those identities is NOT_INDEPENDENT; a
@@ -479,13 +538,18 @@ describe('FR-005', () => {
 
     // Through the CI report: the row names commits; its authors come from git.
     const csv = registerCsv();
-    const run = (rows: readonly object[], evidence: EvidenceItem[]) =>
+    const run = (
+      rows: readonly object[],
+      evidence: EvidenceItem[],
+      tasksJson: string | null = fixtureTasksJson(),
+    ) =>
       runDepartmentAcceptanceReport({
         registerCsv: csv,
         rowsJson: JSON.stringify(rows),
         evidenceJson: JSON.stringify(evidence),
         mode: 'blocking',
         identitySource: source,
+        tasksJson,
       });
     expect(run([input], completeEvidence()).exitCode).toBe(0);
     const selfAuthored = run(
@@ -495,9 +559,12 @@ describe('FR-005', () => {
     expect(selfAuthored.exitCode).toBe(1);
     expect(selfAuthored.stdout).toContain('| NOT_INDEPENDENT |');
 
-    // Never from a free-text field: a row that supplies its own authors, names
-    // no commit, names anything but an exact commit, or a commit git cannot
-    // show, is malformed input naming the row key; no verdict is printed.
+    // Never from a free-text field, never another change: a row that supplies
+    // its own authors, names no commit, names anything but an exact commit, a
+    // commit git cannot show, or a real commit that is not its own D3/D4
+    // change (outside the boundary, a merge, not in HEAD), or whose
+    // requirement has no D3/D4 boundary, is malformed input naming the row
+    // key; no verdict is printed.
     const key = rowKey(fixtureRow());
     const refused: object[] = [
       { ...input, implementation_authors: ['commit-author:someone-else'] },
@@ -506,6 +573,10 @@ describe('FR-005', () => {
       { ...input, implementation_refs: ['implementer@example.org'] },
       { ...input, implementation_refs: [`commit:${sha.toUpperCase()}`] },
       { ...input, implementation_refs: [`commit:${'c'.repeat(40)}`] },
+      { ...input, implementation_refs: [`commit:${other}`] },
+      { ...input, implementation_refs: [`commit:${merge}`] },
+      { ...input, implementation_refs: [`commit:${unmerged}`] },
+      { ...input, implementation_refs: [`commit:${sha}`, `commit:${other}`] },
     ];
     for (const bad of refused) {
       expect(run([bad], completeEvidence())).toEqual({
@@ -513,6 +584,44 @@ describe('FR-005', () => {
         exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE,
       });
     }
+    const otherReq = { ...input, requirement_id: 'BP-BLUEPRINT-0999-001' };
+    expect(run([otherReq], completeEvidence())).toEqual({
+      stdout: `VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT BP-BLUEPRINT-0999-001|${FIXTURE_OPERATION}`,
+      exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE,
+    });
+    // The refusal names why, and git is never asked about a row that has no
+    // D3/D4 boundary.
+    const problem = (
+      rowInput: DepartmentAtomicRowInput,
+      calls: string[][] = [],
+    ): unknown => {
+      try {
+        resolveDepartmentRows(
+          [rowInput],
+          (ref, b) => {
+            calls.push([ref, ...b]);
+            return source(ref, b);
+          },
+          boundaries,
+        );
+      } catch (err) {
+        return (err as DomainException).details?.problem;
+      }
+      return 'resolved';
+    };
+    const noBoundaryCalls: string[][] = [];
+    expect(problem(otherReq, noBoundaryCalls)).toBe(
+      'no D3/D4 implementation boundary for the requirement',
+    );
+    expect(noBoundaryCalls).toEqual([]);
+    expect(
+      problem({ ...input, implementation_refs: [`commit:${other}`] }),
+    ).toBe(`commit:${other} is not a D3/D4 change of this row`);
+    // Without the task catalogue no boundary is known: fail closed.
+    expect(run([input], completeEvidence(), null)).toEqual({
+      stdout: 'VALIDATION.DEPARTMENT_ACCEPTANCE.MALFORMED_INPUT tasks',
+      exitCode: DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE,
+    });
     // With no identity source injected nothing resolves: fail closed.
     expect(
       runDepartmentAcceptanceReport({
@@ -520,6 +629,7 @@ describe('FR-005', () => {
         rowsJson: JSON.stringify([input]),
         evidenceJson: JSON.stringify(completeEvidence()),
         mode: 'blocking',
+        tasksJson: fixtureTasksJson(),
       }).exitCode,
     ).toBe(DEPARTMENT_ACCEPTANCE_MALFORMED_EXIT_CODE);
   });
@@ -650,6 +760,7 @@ const report = (
     evidenceJson: evidence === null ? null : JSON.stringify(evidence),
     mode,
     identitySource: fixtureIdentities,
+    tasksJson: fixtureTasksJson(),
   });
 
 const jsonLines = (stdout: string): Array<Record<string, unknown>> =>
@@ -842,6 +953,7 @@ describe('FR-006 (the whole-row proof reads docs/ and is graph-department-accept
   describe('CLI arguments', () => {
     const files: Record<string, string> = {
       [DEPARTMENT_ACCEPTANCE_REGISTER_PATH]: registerCsv(),
+      [DEPARTMENT_ACCEPTANCE_TASKS_PATH]: fixtureTasksJson(),
       'rows.json': JSON.stringify([toInput(fixtureRow())]),
       'partial.json': JSON.stringify(
         completeEvidence().filter((e) => e.category !== 'wrong_tenant'),

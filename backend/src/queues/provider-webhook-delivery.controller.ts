@@ -29,6 +29,7 @@ import {
   WebhookDeliveryHistoryQueryDto,
   WebhookReplayDeliveriesDto,
 } from './dto/provider-webhook-delivery.dto';
+import { WebhookDeliveryHistoryPageView } from './dto/provider-webhook-delivery-response.dto';
 import { ProviderWebhookDeliveryService } from './provider-webhook-delivery.service';
 
 /**
@@ -55,6 +56,7 @@ export class ProviderWebhookDeliveryController {
   })
   @ApiResponse({
     status: 200,
+    type: WebhookDeliveryHistoryPageView,
     description: 'History rows and next_cursor; no payloads or secrets',
   })
   history(

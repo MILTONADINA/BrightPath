@@ -31,6 +31,7 @@ import {
   WorkflowEntryAdmissionDto,
   WorkflowOutcomeDeclarationDto,
 } from './dto/workflow-outcome-admission.dto';
+import { WorkflowAdmissionPageView } from './dto/workflow-admission-response.dto';
 import { WorkflowAdmissionService } from './workflow-admission.service';
 
 /** OWNER-GRANT-001 is undecided: the grant lists are empty, so every caller is refused. */
@@ -117,7 +118,10 @@ export class WorkflowAdmissionController {
   @ApiOperation({
     summary: 'List recorded admissions, newest first (max 100 per page)',
   })
-  @ApiOkResponse({ description: 'Cursor page of admissions' })
+  @ApiOkResponse({
+    type: WorkflowAdmissionPageView,
+    description: 'Cursor page of admissions',
+  })
   list(
     @Req() req: RoleScopedRequest,
     @Query() query: WorkflowAdmissionsQueryDto,

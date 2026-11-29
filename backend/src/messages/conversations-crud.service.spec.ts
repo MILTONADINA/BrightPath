@@ -29,6 +29,7 @@ describe('ConversationsCrudService', () => {
     };
     comm_user_blocks: { findMany: jest.Mock };
     comm_moderation_restrictions: { findMany: jest.Mock };
+    comm_message_reports: { findMany: jest.Mock };
     user_roles: { findMany: jest.Mock };
     conversation_message_versions: { findFirst: jest.Mock; create: jest.Mock };
     conversation_messages: {
@@ -74,6 +75,8 @@ describe('ConversationsCrudService', () => {
       comm_moderation_restrictions: {
         findMany: jest.fn().mockResolvedValue([]),
       },
+      // FR-016: no report, so no restored version is projected.
+      comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
       conversation_messages: {
         findMany: jest.fn().mockResolvedValue([]),

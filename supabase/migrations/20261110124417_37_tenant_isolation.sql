@@ -22,7 +22,8 @@
 --   Reversal is a new migration that removes, in this order, the tables report_projection_versions,
 --   support_elevations, audit_search_snapshots.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261126235000_scoped_access_path_indexes).
+--   (20261128200000_report_projection_attendance_daily_version,
+--   20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

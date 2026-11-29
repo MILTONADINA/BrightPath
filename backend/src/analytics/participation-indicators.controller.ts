@@ -22,6 +22,7 @@ import { assertScopeCoversOrganization } from '../common/organization-scope.help
 import { PrismaService } from '../prisma/prisma.service';
 import { capabilityAccessContext } from './analytics-capability-context.helper';
 import { ParticipationIndicatorsQueryDto } from './dto/participation.dto';
+import { ParticipationIndicatorPageView } from './dto/participation-response.dto';
 import { ParticipationIndicatorsService } from './participation-indicators.service';
 
 /**
@@ -46,6 +47,7 @@ export class ParticipationIndicatorsController {
   })
   @ApiResponse({
     status: 200,
+    type: ParticipationIndicatorPageView,
     description: 'Page of indicator values (<= 100 rows)',
   })
   @ApiResponse({ status: 403, description: 'Caller not scoped to the school' })

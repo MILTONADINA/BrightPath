@@ -18,6 +18,10 @@ import {
   CohortProfilesLocaleParamDto,
   CohortProfilesRecordBudgetDto,
 } from './dto/cohort-profiles-evidence.dto';
+import {
+  ProfileLocaleAdmissionView,
+  ProfilePerformanceBudgetView,
+} from './dto/cohort-profiles-response.dto';
 
 type IdentityRequest = { user?: { sub?: string | null } };
 
@@ -43,7 +47,11 @@ export class ProfileEvidenceController {
   @ApiOperation({
     summary: 'Record a measured performance budget (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ProfilePerformanceBudgetView,
+    description: 'Recorded or replayed',
+  })
   @ApiResponse({ status: 409, description: 'PROFILE.INTENT.CONFLICT' })
   @ApiResponse({
     status: 422,
@@ -64,7 +72,11 @@ export class ProfileEvidenceController {
     summary:
       'Admit a locale from complete journey evidence (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Admitted or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ProfileLocaleAdmissionView,
+    description: 'Admitted or replayed',
+  })
   @ApiResponse({ status: 409, description: 'PROFILE.INTENT.CONFLICT' })
   @ApiResponse({
     status: 422,

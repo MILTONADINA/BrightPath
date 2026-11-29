@@ -229,6 +229,7 @@ export async function runExitFence(
             tenantId: fence.tenant_id,
             now,
             transactionClient: true,
+            custodyActor: 'SERVER_POLICY',
           });
         }
         await setItem(

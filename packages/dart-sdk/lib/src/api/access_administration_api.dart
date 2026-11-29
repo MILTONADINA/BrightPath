@@ -9,8 +9,12 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/principal_access_controller_check200_response.dart';
+import 'package:brightpath_api/src/model/principal_access_controller_compose201_response.dart';
+import 'package:brightpath_api/src/model/principal_access_controller_composer_options200_response.dart';
 import 'package:brightpath_api/src/model/principal_access_controller_list_exits200_response.dart';
 import 'package:brightpath_api/src/model/principal_access_controller_read_exit200_response.dart';
+import 'package:brightpath_api/src/model/principal_access_controller_schedule_exit201_response.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_compose_custom_role_dto.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_exit_fence_dto.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_permission_check_dto.dart';
@@ -34,9 +38,10 @@ class AccessAdministrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalAccessControllerCheck200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalAccessControllerCheck({
+  Future<Response<PrincipalAccessControllerCheck200Response>>
+  principalAccessControllerCheck({
     required PrincipalCapabilitiesPermissionCheckDto
     principalCapabilitiesPermissionCheckDto,
     CancelToken? cancelToken,
@@ -86,7 +91,38 @@ class AccessAdministrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalAccessControllerCheck200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalAccessControllerCheck200Response,
+              ),
+            ) as PrincipalAccessControllerCheck200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalAccessControllerCheck200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Compose a custom role that keeps every restriction (post-V1)
@@ -101,9 +137,10 @@ class AccessAdministrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalAccessControllerCompose201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalAccessControllerCompose({
+  Future<Response<PrincipalAccessControllerCompose201Response>>
+  principalAccessControllerCompose({
     required PrincipalCapabilitiesComposeCustomRoleDto
     principalCapabilitiesComposeCustomRoleDto,
     CancelToken? cancelToken,
@@ -153,7 +190,38 @@ class AccessAdministrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalAccessControllerCompose201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalAccessControllerCompose201Response,
+              ),
+            ) as PrincipalAccessControllerCompose201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalAccessControllerCompose201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Operations the caller may delegate into a custom role at one school
@@ -168,9 +236,10 @@ class AccessAdministrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalAccessControllerComposerOptions200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalAccessControllerComposerOptions({
+  Future<Response<PrincipalAccessControllerComposerOptions200Response>>
+  principalAccessControllerComposerOptions({
     required String organizationId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -209,7 +278,38 @@ class AccessAdministrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalAccessControllerComposerOptions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalAccessControllerComposerOptions200Response,
+              ),
+            ) as PrincipalAccessControllerComposerOptions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalAccessControllerComposerOptions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List exit checklists at one school (keyset, default 25, at most 100)
@@ -431,9 +531,10 @@ class AccessAdministrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalAccessControllerScheduleExit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalAccessControllerScheduleExit({
+  Future<Response<PrincipalAccessControllerScheduleExit201Response>>
+  principalAccessControllerScheduleExit({
     required PrincipalCapabilitiesExitFenceDto
     principalCapabilitiesExitFenceDto,
     CancelToken? cancelToken,
@@ -483,6 +584,37 @@ class AccessAdministrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalAccessControllerScheduleExit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalAccessControllerScheduleExit201Response,
+              ),
+            ) as PrincipalAccessControllerScheduleExit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalAccessControllerScheduleExit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

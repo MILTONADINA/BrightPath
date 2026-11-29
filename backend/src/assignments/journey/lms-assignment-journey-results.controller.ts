@@ -35,6 +35,10 @@ import {
   LmsAssignmentJourneyPageQueryDto,
   LmsAssignmentJourneyRecordResultDto,
 } from '../dto/lms-assignment-journey.dto';
+import {
+  LmsAssignmentJourneyResultHistoryDto,
+  LmsAssignmentJourneyResultRecordedDto,
+} from '../dto/lms-assignment-journey-response.dto';
 import * as routes from './lms-assignment-journey-results-routes.helper';
 
 /** Feature 64 grader routes: versioned results and their lineage (US-64.3). */
@@ -92,9 +96,14 @@ export class LmsAssignmentJourneyResultsController {
   })
   @ApiResponse({
     status: 201,
+    type: LmsAssignmentJourneyResultRecordedDto,
     description: '{ resultId, resultVersion, state }',
   })
-  @ApiResponse({ status: 200, description: 'Replay of the same intent' })
+  @ApiResponse({
+    status: 200,
+    type: LmsAssignmentJourneyResultRecordedDto,
+    description: 'Replay of the same intent',
+  })
   @ApiResponse({
     status: 403,
     description: 'LMS.ASSIGNMENT.CAPABILITY_REQUIRED',
@@ -122,7 +131,11 @@ export class LmsAssignmentJourneyResultsController {
   @ApiOperation({
     summary: 'Result version lineage of an attempt, newest first',
   })
-  @ApiResponse({ status: 200, description: 'Page of result versions' })
+  @ApiResponse({
+    status: 200,
+    type: LmsAssignmentJourneyResultHistoryDto,
+    description: 'Page of result versions',
+  })
   history(
     @Param('attemptId', ParseUUIDPipe) attemptId: string,
     @Query() query: LmsAssignmentJourneyPageQueryDto,

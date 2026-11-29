@@ -23,9 +23,16 @@ import 'package:brightpath_api/src/model/privacy_prepare_rights_export_dto.dart'
 import 'package:brightpath_api/src/model/privacy_record_work_item_attempt_dto.dart';
 import 'package:brightpath_api/src/model/privacy_redeem_rights_export_dto.dart';
 import 'package:brightpath_api/src/model/privacy_verify_rights_case_dto.dart';
+import 'package:brightpath_api/src/model/processing_restrictions_controller_apply201_response.dart';
 import 'package:brightpath_api/src/model/processing_restrictions_controller_check200_response.dart';
+import 'package:brightpath_api/src/model/processing_restrictions_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/rights_case_export_controller_issue201_response.dart';
 import 'package:brightpath_api/src/model/rights_case_export_controller_prepare200_response.dart';
+import 'package:brightpath_api/src/model/rights_case_fulfilment_controller_append_correction201_response.dart';
+import 'package:brightpath_api/src/model/rights_case_fulfilment_controller_close200_response.dart';
+import 'package:brightpath_api/src/model/rights_case_fulfilment_controller_record_attempt200_response.dart';
+import 'package:brightpath_api/src/model/rights_cases_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/rights_cases_controller_verify200_response.dart';
 import 'package:brightpath_api/src/model/telemetry_signal_health_controller_get_health200_response.dart';
 
 class PrivacyApi {
@@ -48,9 +55,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProcessingRestrictionsControllerApply201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> processingRestrictionsControllerApply({
+  Future<Response<ProcessingRestrictionsControllerApply201Response>>
+  processingRestrictionsControllerApply({
     required String idempotencyKey,
     required PrivacyApplyRestrictionDto privacyApplyRestrictionDto,
     CancelToken? cancelToken,
@@ -98,7 +106,38 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProcessingRestrictionsControllerApply201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ProcessingRestrictionsControllerApply201Response,
+              ),
+            ) as ProcessingRestrictionsControllerApply201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProcessingRestrictionsControllerApply201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Would this dependent operation stop at the restriction boundary?
@@ -208,9 +247,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProcessingRestrictionsControllerApply201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> processingRestrictionsControllerLift({
+  Future<Response<ProcessingRestrictionsControllerApply201Response>>
+  processingRestrictionsControllerLift({
     required String id,
     required String idempotencyKey,
     required PrivacyLiftRestrictionDto privacyLiftRestrictionDto,
@@ -264,7 +304,38 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProcessingRestrictionsControllerApply201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ProcessingRestrictionsControllerApply201Response,
+              ),
+            ) as ProcessingRestrictionsControllerApply201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProcessingRestrictionsControllerApply201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List restrictions in the caller scope (keyset, at most 100)
@@ -282,9 +353,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProcessingRestrictionsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> processingRestrictionsControllerList({
+  Future<Response<ProcessingRestrictionsControllerList200Response>>
+  processingRestrictionsControllerList({
     num? limit = 25,
     String? cursor,
     String? subjectRef,
@@ -340,7 +412,38 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProcessingRestrictionsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ProcessingRestrictionsControllerList200Response,
+              ),
+            ) as ProcessingRestrictionsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProcessingRestrictionsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Issue the single-use, short-lived export capability bound to requester and case
@@ -655,9 +758,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCaseFulfilmentControllerAppendCorrection201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCaseFulfilmentControllerAppendCorrection({
+  Future<Response<RightsCaseFulfilmentControllerAppendCorrection201Response>>
+  rightsCaseFulfilmentControllerAppendCorrection({
     required String id,
     required String idempotencyKey,
     required PrivacyAppendCorrectionDto privacyAppendCorrectionDto,
@@ -711,7 +815,38 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCaseFulfilmentControllerAppendCorrection201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RightsCaseFulfilmentControllerAppendCorrection201Response,
+              ),
+            ) as RightsCaseFulfilmentControllerAppendCorrection201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCaseFulfilmentControllerAppendCorrection201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Close the case with an immutable copy-by-copy receipt
@@ -728,9 +863,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCaseFulfilmentControllerClose200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCaseFulfilmentControllerClose({
+  Future<Response<RightsCaseFulfilmentControllerClose200Response>>
+  rightsCaseFulfilmentControllerClose({
     required String id,
     required String idempotencyKey,
     required PrivacyCloseRightsCaseDto privacyCloseRightsCaseDto,
@@ -784,7 +920,38 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCaseFulfilmentControllerClose200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RightsCaseFulfilmentControllerClose200Response,
+              ),
+            ) as RightsCaseFulfilmentControllerClose200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCaseFulfilmentControllerClose200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one work-item attempt (idempotent per attempt id)
@@ -802,9 +969,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCaseFulfilmentControllerRecordAttempt200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCaseFulfilmentControllerRecordAttempt({
+  Future<Response<RightsCaseFulfilmentControllerRecordAttempt200Response>>
+  rightsCaseFulfilmentControllerRecordAttempt({
     required String id,
     required String store,
     required String idempotencyKey,
@@ -875,7 +1043,38 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCaseFulfilmentControllerRecordAttempt200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RightsCaseFulfilmentControllerRecordAttempt200Response,
+              ),
+            ) as RightsCaseFulfilmentControllerRecordAttempt200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCaseFulfilmentControllerRecordAttempt200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an appeal against a decision or closure
@@ -892,9 +1091,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCasesControllerVerify200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCasesControllerAppeal({
+  Future<Response<RightsCasesControllerVerify200Response>>
+  rightsCasesControllerAppeal({
     required String id,
     required String idempotencyKey,
     required PrivacyAppealRightsCaseDto privacyAppealRightsCaseDto,
@@ -948,7 +1148,38 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCasesControllerVerify200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RightsCasesControllerVerify200Response,
+              ),
+            ) as RightsCasesControllerVerify200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCasesControllerVerify200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Decide the case and plan its per-store work items
@@ -965,9 +1196,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCasesControllerVerify200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCasesControllerDecide({
+  Future<Response<RightsCasesControllerVerify200Response>>
+  rightsCasesControllerDecide({
     required String id,
     required String idempotencyKey,
     required PrivacyDecideRightsCaseDto privacyDecideRightsCaseDto,
@@ -1021,7 +1253,38 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCasesControllerVerify200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RightsCasesControllerVerify200Response,
+              ),
+            ) as RightsCasesControllerVerify200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCasesControllerVerify200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List rights cases in the caller scope (keyset, at most 100)
@@ -1039,9 +1302,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCasesControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCasesControllerList({
+  Future<Response<RightsCasesControllerList200Response>>
+  rightsCasesControllerList({
     num? limit = 25,
     String? cursor,
     String? status,
@@ -1097,7 +1361,38 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCasesControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RightsCasesControllerList200Response,
+              ),
+            ) as RightsCasesControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCasesControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record identity and authority; unrelated requesters are denied without disclosure
@@ -1114,9 +1409,10 @@ class PrivacyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RightsCasesControllerVerify200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> rightsCasesControllerVerify({
+  Future<Response<RightsCasesControllerVerify200Response>>
+  rightsCasesControllerVerify({
     required String id,
     required String idempotencyKey,
     required PrivacyVerifyRightsCaseDto privacyVerifyRightsCaseDto,
@@ -1170,7 +1466,38 @@ class PrivacyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RightsCasesControllerVerify200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RightsCasesControllerVerify200Response,
+              ),
+            ) as RightsCasesControllerVerify200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RightsCasesControllerVerify200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Missing-signal and SLO state per inventoried signal

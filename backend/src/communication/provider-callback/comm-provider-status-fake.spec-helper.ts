@@ -117,5 +117,5 @@ export async function deliver(
   secret: Buffer = SECRET,
 ) {
   const { rawBody, headers } = signed(body, secret);
-  return service.receive(PROVIDER, rawBody, headers, body);
+  return service.receive(PROVIDER, rawBody, headers);
 }

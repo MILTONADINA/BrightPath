@@ -1,3 +1,5 @@
+import { AuditExportSnapshotView } from './dto/security-audit-response.dto';
+
 /** Swagger decorator arguments of SecurityAuditController. */
 export const EXPORT_FORBIDDEN = {
   status: 403,
@@ -8,6 +10,7 @@ export const CREATE_OP = {
 };
 export const CREATE_CREATED = {
   status: 201,
+  type: AuditExportSnapshotView,
   description: 'Snapshot created or replayed for the same intent',
 };
 export const CREATE_NOT_FOUND = {
@@ -25,6 +28,7 @@ export const CREATE_UNAVAILABLE = {
 export const GET_OP = { summary: 'Snapshot status, completeness and manifest' };
 export const GET_OK = {
   status: 200,
+  type: AuditExportSnapshotView,
   description: 'Snapshot (completeness PARTIAL is not an error)',
 };
 export const GET_NOT_FOUND = {

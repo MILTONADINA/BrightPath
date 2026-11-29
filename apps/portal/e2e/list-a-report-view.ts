@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
@@ -10,7 +11,9 @@ import { skipToursLikeAUser } from './list-a-tour';
  * one worker and one administrator sign-in, and the administrator's sign-in
  * budget (FR-002/FR-006, 5 per identifier per 900 s) allows at most three list
  * A spec files that sign it in (harness.check.ts). The projection it opens is
- * the daily attendance projection, so it shares that file's sign-in.
+ * the daily attendance projection, so it shares that file's sign-in and runs
+ * after that file's attendance journeys have committed (and corrected) this
+ * run's sessions in the administrator's school.
  *
  * Holder (backend/src/auth/role-grants/first-school-role.catalogue.ts):
  * school_administrator (seed administrator, label `admin`). Portal
@@ -20,33 +23,79 @@ import { skipToursLikeAUser } from './list-a-tour';
  * GET /reports/:projection (limit, cursor), checked against
  * backend/openapi.json on this tree.
  *
- * The journey stays NOT_PROVEN, for a reason on the backend side:
- *   BP-REPORT-VIEW-001 a current grant holding BP-REPORT-VIEW-001 now confers
- *                      report.view.<projection> (common/capabilities/
- *                      tenant-isolation.capabilities.ts), but the projection
- *                      registry (reports/report-projection.registry.ts) has no
- *                      registerReportProjection() caller, so every projection
- *                      answers the neutral 404. The test records that answer.
+ * The backend registers attendance-daily
+ * (reports/report-projection.definitions.ts) and puts version 1 in force
+ * (supabase/migrations/20261128200000_report_projection_attendance_daily_version.sql).
+ * The journey asserts the screen against the server's own answer: version,
+ * rule version, LIVE label, one table row per server row, and per-session
+ * counts with no learner identity.
  */
-/** A well-formed projection name (^[a-z][a-z0-9-]{1,63}$), so the request reaches the backend. */
 const PROJECTION = 'attendance-daily';
+
+interface ServerRow {
+  id: string;
+  source_organization_id: string;
+  detail: Record<string, unknown>;
+}
+interface ServerReport {
+  version: string;
+  rule_version: string;
+  consistency: { label: string; complete_exact_cohort: boolean };
+  result: { shape: string; rows?: ServerRow[] };
+}
+
+const reportAnswer = (page: Page) =>
+  page.waitForResponse(
+    (r) => r.request().method() === 'GET' && new URL(r.url()).pathname.endsWith(`/reports/${PROJECTION}`),
+    { timeout: 30_000 },
+  );
 
 /** The administrator's school report projection journey (list A row 43), in the sign-in of the declaring spec. */
 export function declareSchoolReportJourney(): void {
   declareListAJourney('school report projection view', ['admin'], {}, () =>
     test.describe('list A school report journey', () => {
-      test('NOT_PROVEN: BP-REPORT-VIEW-001 (no report projection is registered: report-projection.registry.ts has no registerReportProjection() caller, so every projection answers 404): the school administrator reaches the projection view and receives the neutral not-available answer', async ({
+      test('BP-REPORT-VIEW-001: the school administrator opens the daily attendance report and the screen shows the server answer: version, LIVE label and per-session counts attributed to the school, with no learner identity', async ({
         adminPage: page,
       }) => {
         const path = `/principal/reports/projections/${PROJECTION}`;
         await skipToursLikeAUser(page);
+        const answered = reportAnswer(page);
         await page.goto(path, { waitUntil: 'domcontentloaded' });
         await expectAuthenticatedView(page, path, new RegExp(`^Report: ${PROJECTION}$`));
-        await expect(page.getByTestId('state-denied')).toHaveText('This information is not available to you.', {
+
+        const response = await answered;
+        expect(response.status(), 'the registered, versioned projection answers 200, not the neutral 404').toBe(200);
+        const report = (await response.json()) as ServerReport;
+        expect(report.version).toBe('1');
+        expect(report.rule_version).toBe('attendance-daily-r1');
+        expect(report.result.shape).toBe('NETWORK_PAGE');
+        expect(report.consistency.complete_exact_cohort).toBe(false);
+        const rows = report.result.rows ?? [];
+        // The attendance journeys of the declaring spec committed this run's sessions in this school.
+        expect(rows.length, 'at least one committed session of this school is reported').toBeGreaterThan(0);
+
+        await expect(page.getByTestId('state-denied')).toHaveCount(0);
+        await expect(page.getByText(`Version ${report.version} (rules ${report.rule_version})`)).toBeVisible({
           timeout: 15_000,
         });
-        // The neutral denial reveals nothing: no cohort, totals or version.
-        await expect(page.getByText(/^Version /)).toHaveCount(0);
+        await expect(page.getByTestId('consistency-chip')).toBeVisible();
+        const table = page.getByRole('table', { name: 'Report rows' });
+        await expect(table.locator('tbody tr')).toHaveCount(rows.length);
+        for (const row of rows) {
+          // Counts only: the server never sends a learner id, and UNMARKED is never absence.
+          expect(Object.keys(row.detail)).not.toContain('learner_id');
+          expect(row.detail.unmarked_treatment).toBe('EXCLUDED_NOT_ABSENT');
+          expect(row.detail.attended_rate).toBe('NOT_COMPUTED');
+          const cell = table.locator(`tr[data-row-id="${row.id}"]`);
+          await expect(cell).toContainText(row.source_organization_id);
+          await expect(cell).toContainText(`register: ${String(row.detail.register)}`);
+          await expect(cell).toContainText(`present: ${String(row.detail.present)}`);
+          await expect(cell).toContainText(`absent: ${String(row.detail.absent)}`);
+        }
+        expect(
+          rows.some((r) => r.detail.register === 'COMMITTED'),
+          'a session committed by the attendance journey is reported as COMMITTED',
+        ).toBe(true);
       });
     }),
   );

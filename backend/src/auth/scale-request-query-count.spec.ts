@@ -31,13 +31,15 @@ export const SCALE_SIGNED_IN_QUERY_CEILING = 15;
 interface Rec {
   calls: string[];
   revokeGrant: boolean;
+  /** No user_roles row and no profile school: the invited (grant-only) account. */
+  grantOnly?: boolean;
 }
 
 function counting(rec: Rec): PrismaService {
   const data: Record<string, (args: any) => unknown> = {
     'profiles.findUnique': () => ({
       tenant_id: TENANT,
-      organization_id: SCHOOL,
+      organization_id: rec.grantOnly ? null : SCHOOL,
       status: 'active',
       updated_at: new Date('2026-11-01T00:00:00Z'),
       must_change_password: false,
@@ -52,9 +54,10 @@ function counting(rec: Rec): PrismaService {
       is_active: true,
       subscription_status: 'active',
     }),
-    'user_roles.findMany': () => [
-      { role: 'teacher', tenant_id: TENANT, organization_id: SCHOOL },
-    ],
+    'user_roles.findMany': () =>
+      rec.grantOnly
+        ? []
+        : [{ role: 'teacher', tenant_id: TENANT, organization_id: SCHOOL }],
     'organizations.findFirst': () => ({
       id: SCHOOL,
       type: 'school',
@@ -199,6 +202,32 @@ describe('SCALE-1 signed-in request query count (INV-SCALE-001)', () => {
       `SCALE-1 queries=${rec.calls.length} ${JSON.stringify(rec.calls)}`,
     );
     expect(rec.calls.length).toBeLessThanOrEqual(SCALE_SIGNED_IN_QUERY_CEILING);
+  });
+
+  it('SCALE-1-grant-only: the invited (grant-only) request issues at most the same ceiling', async () => {
+    const rec: Rec = { calls: [], revokeGrant: false, grantOnly: true };
+    await expect(oneRequest(counting(rec))).resolves.toBe(true);
+    console.log(
+      `SCALE-1 grant-only queries=${rec.calls.length} ${JSON.stringify(rec.calls)}`,
+    );
+    expect(rec.calls.length).toBeLessThanOrEqual(SCALE_SIGNED_IN_QUERY_CEILING);
+    // The principal's grant rows are read once per request (INV-SCALE-001).
+    for (const read of [
+      'access_grant_revocations.findMany',
+      'organizations.findMany',
+    ]) {
+      expect(rec.calls.filter((c) => c === read)).toHaveLength(1);
+    }
+  });
+
+  it('SCALE-1-grant-only-revocation: a revocation landing between requests denies the next grant-only request', async () => {
+    const rec: Rec = { calls: [], revokeGrant: false, grantOnly: true };
+    const prisma = counting(rec);
+    await expect(oneRequest(prisma)).resolves.toBe(true);
+    rec.revokeGrant = true;
+    await expect(oneRequest(prisma)).rejects.toThrow(
+      'The capability for this operation is not granted.',
+    );
   });
 
   it('SCALE-1-no-duplicate-row-read: the same public_users row is read once per request', async () => {

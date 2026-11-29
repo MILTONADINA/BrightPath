@@ -112,7 +112,7 @@ export class IntegrationsWebhooksController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @RequireWebhookCapability('webhook.configure')
   @ApiOperation(Docs.UPDATE_OPERATION)
-  @ApiResponse({ status: 200, description: 'Updated, redacted view' })
+  @ApiResponse(Docs.UPDATE_200)
   @ApiResponse(Docs.UPDATE_409)
   update(
     @Param('id', new ParseUUIDPipe()) id: string,

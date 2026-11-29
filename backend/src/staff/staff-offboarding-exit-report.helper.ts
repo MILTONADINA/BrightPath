@@ -187,6 +187,7 @@ export async function offboardStaff(
         ...(globallyDisabled ? {} : { tenantId }),
         now,
         transactionClient: true,
+        custodyActor: 'SERVER_POLICY',
       });
     }
     await tx.subject_assignments.updateMany({

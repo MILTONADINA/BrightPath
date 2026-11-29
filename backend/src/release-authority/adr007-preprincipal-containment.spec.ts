@@ -21,6 +21,7 @@ import {
   TEST_CATALOGUE_DIGEST,
   TEST_CATALOGUE_IDS,
   TEST_OPS,
+  TEST_PRE_PRINCIPAL_OPS,
   TEST_TARGET,
   signEnvelope,
   testArtifactBody,
@@ -28,6 +29,8 @@ import {
   testProfileBody,
   testProfileContract,
   testSigner,
+  withPrePrincipalContract,
+  withPrePrincipalOps,
 } from './testing/release-authority.fixtures';
 
 const T = deploymentTargetKey(TEST_TARGET);
@@ -37,7 +40,7 @@ const policy = testPolicy([
   { signer: profileSigner, roles: ['PROFILE_SIGNER'] },
 ]);
 const ctx: AdmissionContext = {
-  profile_contract: testProfileContract(),
+  profile_contract: withPrePrincipalContract(testProfileContract()),
   policy,
   policy_digest: sha256Digest('policy'),
   target: TEST_TARGET,
@@ -49,22 +52,28 @@ const ART = manifestDigest(testArtifactBody());
 const ADMITTED = new Set([ART]);
 const PUBLICATION = { kind: 'PUBLICATION', publication_id: T } as const;
 
+// Every cohort and baseline lists sign-in, refresh and logout (T3 (ii)).
 const cohortBytes = (over: Partial<ProfileManifestBody> = {}) =>
   signEnvelope(
-    testProfileBody(ART, {
-      profile_manifest_id: 'pilot',
-      cohort: { cohort_id: 'pilot', revision: 1 },
-      ...over,
-    }),
+    withPrePrincipalOps(
+      testProfileBody(ART, {
+        profile_manifest_id: 'pilot',
+        cohort: { cohort_id: 'pilot', revision: 1 },
+        ...over,
+      }),
+    ),
     [profileSigner],
   );
 const baselineBody = (over: Partial<ProfileManifestBody> = {}) =>
   testProfileBody(ART, {
     profile_manifest_id: 'baseline',
     scope: PUBLICATION,
-    enabled_operations: [TEST_OPS[0]],
     dependencies: {},
     ...over,
+    enabled_operations: [
+      ...(over.enabled_operations ?? [TEST_OPS[0]]),
+      ...TEST_PRE_PRINCIPAL_OPS,
+    ],
   });
 const findings = (
   bytes: string,

@@ -413,7 +413,10 @@ function cohortFindings(cohort: unknown): string[] {
  * set contains the baseline's `PUBLICATION` set"). Build-list choice 5: with no admitted baseline for
  * the target (absent, ambiguous, unverifiable, of another target or out of
  * its window) the cohort is refused. The baseline's `PUBLICATION` set is its
- * enabled set when its own verified scope is `PUBLICATION`.
+ * enabled set when its own verified scope is `PUBLICATION`. A baseline that
+ * does not list sign-in, refresh and logout does not resolve either, so with
+ * containment T3 (iii) holds: "a cohort manifest whose enabled set lacks any
+ * of the three is refused admission".
  */
 function cohortBaselineFindings(
   b: ProfileManifestBody,
@@ -426,7 +429,8 @@ function cohortBaselineFindings(
     baseline.cohort !== null ||
     !sameTarget(baseline.target, b.target) ||
     !isStringArray(baseline.enabled_operations) ||
-    windowFindings(baseline, now).length > 0
+    windowFindings(baseline, now).length > 0 ||
+    baselinePrePrincipalFindings(baseline).length > 0
   )
     return ['COHORT_BASELINE_UNRESOLVED'];
   if (baseline.scope.kind !== 'PUBLICATION') return [];

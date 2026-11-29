@@ -12,9 +12,13 @@
 //   - two entries share a binding, or one id is reused for another binding with
 //     different semantics, or an entry names another artifact member, or a
 //     binding is a family/wildcard instead of one exact route.
-// Inventory routes with no entry are listed as UNMAPPED and do NOT fail the
-// build: they are denied at request time in a release-restricted runtime
-// (spec Rollout: report-only inventory first, blocking in the release artifact).
+// Inventory routes with no entry are UNMAPPED: they are denied at request time
+// in a release-restricted runtime. The check is a ratchet over them (G2.1,
+// INV-AUTHZ-028): the committed backend/release-catalogue-unmapped.baseline
+// lists today's unmapped bindings; an unmapped route outside it fails
+// (UNMAPPED_ROUTE), and a baseline row that is now mapped or no longer in the
+// inventory fails (STALE_UNMAPPED_BASELINE), so the baseline only shrinks.
+// `--tighten` rewrites the baseline only when no new unmapped route exists.
 //
 // The startup check (release-catalogue-startup.service.ts) applies the full
 // validateCatalogue rules to the bindings compiled into the running process.
@@ -38,7 +42,7 @@
 //     [--allowlist-file <json>] [--entries <ts>]
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -49,6 +53,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = resolve(SCRIPT_DIR, '..');
 export const ENTRIES_RELATIVE_PATH = 'backend/src/release-catalogue/release-catalogue.entries.ts';
 export const INVENTORY_RELATIVE_PATH = 'backend/operation-catalogue.json';
+export const UNMAPPED_BASELINE_RELATIVE_PATH = 'backend/release-catalogue-unmapped.baseline';
 export const OBSERVATION_RELATIVE_PATH = 'backend/scripts/emit-release-artifact-observation.mjs';
 export const RELEASE_BUILD_USAGE =
   'usage: --release-build <artifact-observation.json> | ' +
@@ -111,12 +116,18 @@ export function loadInventoryBindings(inventoryPath) {
   );
 }
 
+/** One binding per line, sorted. A missing file is an error, never an empty baseline. */
+export function loadUnmappedBaseline(path) {
+  if (!existsSync(path)) throw new Error(`unmapped baseline is missing: ${path}`);
+  return new Set(readFileSync(path, 'utf8').split('\n').filter((line) => line.length > 0));
+}
+
 function semanticsOf(e) {
   return JSON.stringify([e.semantic_digest, e.operation_class, e.scope_kind, e.effect_class]);
 }
 
 /** Pure verdict over parsed inputs; exported for the script's tests. */
-export function checkReleaseCatalogue(entries, inventory) {
+export function checkReleaseCatalogue(entries, inventory, unmappedBaseline = null) {
   const failures = [];
   const byId = new Map();
   const bindings = new Set();
@@ -142,7 +153,26 @@ export function checkReleaseCatalogue(entries, inventory) {
     if (!presentKinds.has(kind)) failures.push({ defect: 'BOOT_ROUTE_UNCLASSED', subject: `boot-kind:${kind}` });
   }
   const unmapped = [...inventory].filter((b) => !bindings.has(b)).sort();
-  return { ok: failures.length === 0, failures, unmapped_count: unmapped.length, entry_count: entries.length };
+  let unmappedNew = 0;
+  if (unmappedBaseline) {
+    for (const binding of unmapped) {
+      if (unmappedBaseline.has(binding)) continue;
+      unmappedNew += 1;
+      failures.push({ defect: 'UNMAPPED_ROUTE', subject: binding });
+    }
+    const unmappedSet = new Set(unmapped);
+    for (const binding of [...unmappedBaseline].sort()) {
+      if (!unmappedSet.has(binding)) failures.push({ defect: 'STALE_UNMAPPED_BASELINE', subject: binding });
+    }
+  }
+  return {
+    ok: failures.length === 0,
+    failures,
+    unmapped_count: unmapped.length,
+    unmapped_new: unmappedNew,
+    unmapped,
+    entry_count: entries.length,
+  };
 }
 
 function parseArgs(argv) {
@@ -152,11 +182,13 @@ function parseArgs(argv) {
     if (a === '--json') args.json = true;
     else if (a === '--entries') args.entries = argv[++i];
     else if (a === '--inventory') args.inventory = argv[++i];
+    else if (a === '--tighten') args.tighten = true;
     else if (a === '--root') args.root = resolve(argv[++i]);
     else throw new Error(`unknown argument: ${a}`);
   }
   args.entries = resolve(args.root, args.entries ?? ENTRIES_RELATIVE_PATH);
   args.inventory = resolve(args.root, args.inventory ?? INVENTORY_RELATIVE_PATH);
+  args.baseline = resolve(args.root, UNMAPPED_BASELINE_RELATIVE_PATH);
   return args;
 }
 
@@ -278,6 +310,17 @@ export function selftest(write = (line) => process.stdout.write(`${line}\n`)) {
     ['FAMILY_ONLY_BINDING', withEntry(entry('selftest.family', 'GET /api/v1/selftest/*'))],
     ['BOOT_ROUTE_UNCLASSED', entries.filter((e) => e.boot_route_kind !== 'HEALTH')],
   ];
+  const grown = new Set([...inventory, 'DELETE /api/v1/selftest/new-unmapped']);
+  const ratchet = checkReleaseCatalogue(entries, grown, new Set(['POST /api/v1/selftest/unmapped']));
+  if (ratchet.ok || !ratchet.failures.some((f) => f.defect === 'UNMAPPED_ROUTE')) {
+    write('SELFTEST FAIL: UNMAPPED_ROUTE was not detected');
+    wrong += 1;
+  }
+  const stale = checkReleaseCatalogue(entries, inventory, new Set(['POST /api/v1/selftest/unmapped', 'GET /api/v1/selftest/read']));
+  if (stale.ok || !stale.failures.some((f) => f.defect === 'STALE_UNMAPPED_BASELINE')) {
+    write('SELFTEST FAIL: STALE_UNMAPPED_BASELINE was not detected');
+    wrong += 1;
+  }
   for (const [defect, hostile] of cases) {
     const verdict = checkReleaseCatalogue(hostile, new Set([...inventory, 'GET /api/v1/selftest/*']));
     if (verdict.ok || !verdict.failures.some((f) => f.defect === defect)) {
@@ -287,7 +330,7 @@ export function selftest(write = (line) => process.stdout.write(`${line}\n`)) {
   }
   write(
     wrong === 0
-      ? `release-catalogue selftest: PASS (${cases.length + 1} cases)`
+      ? `release-catalogue selftest: PASS (${cases.length + 3} cases)`
       : `release-catalogue selftest: FAIL (${wrong} misclassified)`,
   );
   return wrong;
@@ -315,14 +358,24 @@ export function main(argv = process.argv.slice(2)) {
     return findings.length === 0 ? 0 : 1;
   }
   const args = parseArgs(argv);
-  const result = checkReleaseCatalogue(loadCatalogueEntries(args.entries, args.root), loadInventoryBindings(args.inventory));
+  const entries = loadCatalogueEntries(args.entries, args.root);
+  const inventory = loadInventoryBindings(args.inventory);
+  const baseline = loadUnmappedBaseline(args.baseline);
+  if (args.tighten) {
+    const probe = checkReleaseCatalogue(entries, inventory, baseline);
+    if (probe.unmapped_new > 0) throw new Error(`--tighten refused: ${probe.unmapped_new} new unmapped route(s)`);
+    writeFileSync(args.baseline, probe.unmapped.map((b) => `${b}\n`).join(''));
+  }
+  const result = checkReleaseCatalogue(entries, inventory, args.tighten ? new Set(loadUnmappedBaseline(args.baseline)) : baseline);
+  delete result.unmapped;
   if (args.json) {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } else {
     for (const f of result.failures) process.stderr.write(`release-catalogue: ${f.defect} ${f.subject}\n`);
     process.stdout.write(
       `release-catalogue: entries=${result.entry_count} failures=${result.failures.length} ` +
-        `catalogue_unmapped_binding_total=${result.unmapped_count} (unmapped routes are denied in release-restricted runtimes)\n`,
+        `catalogue_unmapped_binding_total=${result.unmapped_count} unmapped_new=${result.unmapped_new} ` +
+        `(unmapped routes are denied in release-restricted runtimes; baseline ${UNMAPPED_BASELINE_RELATIVE_PATH})\n`,
     );
   }
   return result.ok ? 0 : 1;

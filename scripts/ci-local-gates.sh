@@ -380,6 +380,10 @@ node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-pla
 [ $? -ne 0 ] && fail=1
 node scripts/check-edge-control-plane-rows.mjs
 [ $? -ne 0 ] && fail=1
+echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.baseline fails, and a"
+echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
+node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 7
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
 echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"

@@ -19,6 +19,8 @@ import {
   type BffWebSessionRuntime,
 } from './bff-web-session.runtime';
 import { BffRequestIntakeGuard } from './bff-request-intake.guard';
+import { presentedCredentials } from '../common/guards/credential-channel.guard';
+import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailable.helper';
 
 const AMBIGUOUS_COOKIE = new RegExp(`(?:^|;)\\s*${BFF_COOKIE}=`);
 
@@ -39,6 +41,19 @@ export function assertUnambiguousCredentials(
     /^Bearer\s/i.test(String(headers.authorization ?? ''))
   )
     throw new ForbiddenException('Ambiguous credentials');
+}
+
+/**
+ * ADR-007 (the three session routes): "a Bearer token and no portal cookie is
+ * denied at stage two, before the handler, with the registered 503 (AC-006)".
+ * Cookie plus Bearer was refused as ambiguous before this runs. A request that
+ * lacks Origin, Fetch Metadata or a CSRF token gets the same refusal, so the
+ * intake checks of cookie requests cannot tell a caller anything about it.
+ */
+function refuseBearerAlone(request: Request): void {
+  const presented = presentedCredentials(request);
+  if (presented.bearerPresent && !presented.sessionCookiePresent)
+    throw preprincipalUnavailable('credential_channel_refused');
 }
 
 /**
@@ -98,11 +113,15 @@ export class BffIntakeGate implements CanActivate {
     const request = http.getRequest<Request>();
     const policy = this.runtime.policy;
     if (mode === 'login') {
+      // ADR-007: a Bearer token and no portal cookie is the registered 503
+      // before any Origin, Fetch-Metadata or CSRF check.
+      refuseBearerAlone(request);
       // Any supplied cookie/Bearer shape is still validated; no principal yet.
       policy.sessionHandle(request);
       policy.assertAnonymousUnsafe(request);
       return true;
     }
+    refuseBearerAlone(request);
     const handle = policy.sessionHandle(request);
     if (handle === null) throw new UnauthorizedException();
     http.getResponse<Response>().set(BFF_PRIVATE_HEADERS);

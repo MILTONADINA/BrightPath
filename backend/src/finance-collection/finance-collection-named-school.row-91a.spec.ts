@@ -1,6 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { PrismaService } from '../prisma/prisma.service';
 import { FinanceCollectionCapabilityGuard } from './finance-collection-capability.guard';
 import { FinanceDuePolicyService } from './due-policy/finance-due-policy.service';
 import type { FinanceDuePolicyRecordDto } from './due-policy/finance-due-policy.dto';
@@ -95,9 +94,7 @@ describe('finance-collection handlers refuse a client-named sibling school (row 
 
   it('due-policy record refuses a sibling school before any database call', async () => {
     const prisma = untouchedPrisma();
-    const service = new FinanceDuePolicyService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new FinanceDuePolicyService(prisma as never);
     const dto = {
       intent_id: feeTerms.intent_id,
       organization_id: SIBLING,
@@ -116,9 +113,7 @@ describe('finance-collection handlers refuse a client-named sibling school (row 
 
   it('due-policy current refuses a sibling school before any database call', async () => {
     const prisma = untouchedPrisma();
-    const service = new FinanceDuePolicyService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new FinanceDuePolicyService(prisma as never);
     await expect(
       service.current(TENANT, SCOPE, SIBLING),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -127,9 +122,7 @@ describe('finance-collection handlers refuse a client-named sibling school (row 
 
   it('fee-item create refuses a sibling school before any database call', async () => {
     const prisma = untouchedPrisma();
-    const service = new FinanceFeeItemService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new FinanceFeeItemService(prisma as never);
     await expect(
       service.create(TENANT, SCOPE, ACTOR, feeTerms as FinanceFeeItemCreateDto),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -138,9 +131,7 @@ describe('finance-collection handlers refuse a client-named sibling school (row 
 
   it('fee-item supersede refuses a sibling school before any database call', async () => {
     const prisma = untouchedPrisma();
-    const service = new FinanceFeeItemService(
-      prisma as unknown as PrismaService,
-    );
+    const service = new FinanceFeeItemService(prisma as never);
     const dto = {
       ...feeTerms,
       expected_version: 1,
@@ -161,7 +152,7 @@ describe('finance-collection handlers refuse a client-named sibling school (row 
     const findMany = jest.fn().mockResolvedValue([]);
     const service = new FinanceFeeItemService({
       finance_fee_items: { findMany },
-    } as unknown as PrismaService);
+    } as never);
     await service.list(TENANT, SCOPE, { organization_id: SIBLING });
     expect(findMany).toHaveBeenCalledTimes(1);
     expect(findMany.mock.calls[0][0].where).toMatchObject({
@@ -179,7 +170,7 @@ describe('finance-collection handlers refuse a client-named sibling school (row 
     };
     const service = new FinanceLedgerReadModelService({
       $transaction: jest.fn((cb: (t: typeof tx) => unknown) => cb(tx)),
-    } as unknown as PrismaService);
+    } as never);
     await expect(
       service.reconciliation(TENANT, SCOPE, { organization_id: SIBLING }),
     ).rejects.toBeInstanceOf(NotFoundException);

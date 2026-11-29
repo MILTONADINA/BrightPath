@@ -1,6 +1,5 @@
 import { ConfigService } from '@nestjs/config';
 import * as admin from 'firebase-admin';
-import type { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import { NotificationPushService } from './notification-push.service';
 
 // Feature 26 FR-027 / feature 55 FR-001 (triage row 77 part b): a push is
@@ -11,8 +10,11 @@ describe('push initiation admission before effect (row 77b)', () => {
     const getDeviceTokens = jest.fn();
     const tokens = {
       getDeviceTokens,
-    } as unknown as NotificationDeviceTokensService;
-    const push = new NotificationPushService(new ConfigService({}), tokens);
+    };
+    const push = new NotificationPushService(
+      new ConfigService({}),
+      tokens as never,
+    );
     push.onModuleInit();
     expect(push.fcmEnabled).toBe(false);
     const messaging = jest.spyOn(admin, 'messaging');

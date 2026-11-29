@@ -1,4 +1,3 @@
-import type { PrismaService } from '../../prisma/prisma.service';
 import { EmailSenderService } from './email-sender.service';
 
 // Feature 55 FR-001 / INV-SEC-057 (triage row 77 part b): email is initiated
@@ -21,8 +20,8 @@ describe('email initiation admission before effect (row 77b)', () => {
           throw new Error('database touched before admission');
         },
       },
-    ) as unknown as PrismaService;
-    return { service: new EmailSenderService(prisma), touched };
+    );
+    return { service: new EmailSenderService(prisma as never), touched };
   }
 
   it('reports non-delivery for an unscoped send outside development/test', async () => {

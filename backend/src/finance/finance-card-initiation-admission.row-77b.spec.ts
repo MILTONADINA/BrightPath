@@ -1,5 +1,4 @@
 import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
-import type { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   reserveInvoicePaymentAttempt,
@@ -42,10 +41,10 @@ describe('card (Stripe) initiation admission before effect (row 77b)', () => {
         publishable_key: 'pk_live_x',
         secret_key: 'sk_live_x',
       }),
-    } as unknown as FinanceGatewaySettingsService;
+    };
     const service = new FinanceGatewayStripeService(
       {} as PrismaService,
-      gateways,
+      gateways as never,
     );
     await expect(
       service.createStripeIntent('u1', { invoiceId: 'inv', amount: '100.00' }),

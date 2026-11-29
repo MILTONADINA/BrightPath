@@ -215,9 +215,7 @@ describe('C5: a committed (official) register cannot be hard-deleted', () => {
     'refuses to delete a %s register and keeps the row',
     async (status) => {
       const rows: Row[] = [{ id: RECORD, tenant_id: TENANT, status }];
-      const svc = new AttendanceRecordsService(
-        makePrisma(rows) as unknown as PrismaService,
-      );
+      const svc = new AttendanceRecordsService(makePrisma(rows) as never);
       await expect(
         svc.removeRecord(RECORD, TENANT, 'user-1', ['admin']),
       ).rejects.toBeInstanceOf(ConflictException);

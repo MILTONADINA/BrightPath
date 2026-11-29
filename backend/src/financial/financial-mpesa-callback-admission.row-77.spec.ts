@@ -1,10 +1,6 @@
 import { ServiceUnavailableException } from '@nestjs/common';
-import type { ConfigService } from '@nestjs/config';
-import type { FinanceGatewaySettingsService } from '../finance/finance-gateway-settings.service';
-import type { PrismaService } from '../prisma/prisma.service';
 import { validateMpesaCharge } from './financial-mpesa-charge.guard';
 import { FinancialMpesaService } from './financial-mpesa.service';
-import type { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
 
 jest.mock('./financial-mpesa-charge.guard', () => ({
   validateMpesaCharge: jest.fn(),
@@ -20,7 +16,7 @@ const dto = {
   phone_number: '254712345678',
   amount: 100,
   invoice_id: '11111111-1111-4111-8111-111111111111',
-} as unknown as InitiateMpesaPaymentDto;
+};
 
 function build(callbackUrl: string | undefined) {
   const touched: string[] = [];
@@ -32,18 +28,18 @@ function build(callbackUrl: string | undefined) {
         throw new Error('database touched before admission');
       },
     },
-  ) as unknown as PrismaService;
+  );
   const gateways = {
     getForTenant: jest.fn().mockRejectedValue(new Error('gateway read')),
   };
   const config = {
     get: (key: string) =>
       key === 'MPESA_CALLBACK_URL' ? callbackUrl : undefined,
-  } as unknown as ConfigService;
+  };
   const service = new FinancialMpesaService(
-    prisma,
-    config,
-    gateways as unknown as FinanceGatewaySettingsService,
+    prisma as never,
+    config as never,
+    gateways as never,
   );
   return { service, touched, gateways };
 }
@@ -69,7 +65,7 @@ describe('school-fee M-Pesa initiation callback admission (row 77)', () => {
     async (_name, value) => {
       const { service, touched, gateways } = build(value);
       const error = await service
-        .initiateMpesaPayment('t1', 'u1', dto)
+        .initiateMpesaPayment('t1', 'u1', dto as never)
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(ServiceUnavailableException);
       expect(
@@ -89,9 +85,9 @@ describe('school-fee M-Pesa initiation callback admission (row 77)', () => {
     const { service } = build(
       'https://api.example.org/payments/mpesa/callback',
     );
-    await expect(service.initiateMpesaPayment('t1', 'u1', dto)).rejects.toThrow(
-      'charge',
-    );
+    await expect(
+      service.initiateMpesaPayment('t1', 'u1', dto as never),
+    ).rejects.toThrow('charge');
     expect(validateMpesaCharge).toHaveBeenCalledTimes(1);
   });
 });

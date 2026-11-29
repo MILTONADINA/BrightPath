@@ -82,7 +82,7 @@ function world(registerStatus: string, priorStatus = 'present') {
     },
   };
   return {
-    tx: tx as unknown as Prisma.TransactionClient,
+    tx: tx as never,
     entries,
     audit,
     writes,

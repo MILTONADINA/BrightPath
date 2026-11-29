@@ -1,7 +1,5 @@
 import { SyncUpsertService } from './sync-upsert.service';
 import { ErrorCode } from '../common/errors/error-codes';
-import { AuditService } from '../audit/audit.service';
-import { PrismaService } from '../prisma/prisma.service';
 
 jest.mock('../attendance/attendance-class-ownership.helper', () => ({
   assertCanMarkClass: jest.fn().mockResolvedValue(undefined),
@@ -85,8 +83,8 @@ function build(registerStatus: string) {
     },
   };
   const svc = new SyncUpsertService(
-    prisma as unknown as PrismaService,
-    { log: jest.fn() } as unknown as AuditService,
+    prisma as never,
+    { log: jest.fn() } as never,
   );
   return { svc, tx };
 }

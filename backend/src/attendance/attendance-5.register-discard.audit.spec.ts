@@ -1,6 +1,5 @@
 import { ConflictException } from '@nestjs/common';
 import { AttendanceRecordsService } from './attendance-records.service';
-import { PrismaService } from '../prisma/prisma.service';
 
 // Authz gates have their own specs; this one isolates the discard rule.
 jest.mock('./attendance-record-authz.helper', () => ({
@@ -94,9 +93,12 @@ const row = (status: string): Row => ({
  */
 describe('attendance-5: removeRecord discards a draft only, with an audit fact', () => {
   const remove = (db: ReturnType<typeof fakeDb>) =>
-    new AttendanceRecordsService(
-      db.prisma as unknown as PrismaService,
-    ).removeRecord(RECORD, TENANT, ACTOR, ['teacher']);
+    new AttendanceRecordsService(db.prisma as never).removeRecord(
+      RECORD,
+      TENANT,
+      ACTOR,
+      ['teacher'],
+    );
 
   it.each(['completed', 'submitted', 'approved'])(
     'refuses to delete a %s (committed) register and keeps the row',

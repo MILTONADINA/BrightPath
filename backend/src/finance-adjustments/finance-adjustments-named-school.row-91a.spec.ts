@@ -1,7 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ExecutionContext } from '@nestjs/common';
-import type { Reflector } from '@nestjs/core';
 import { schoolCapabilityGrants } from '../auth/role-grants/school-capability-grants.helper';
 import { FinanceAdjustmentsAdmissionGuard } from './finance-adjustments-admission.guard';
 import {
@@ -41,7 +39,7 @@ describe('feature 18 school comes from the grant, never the request (row 91a)', 
     (isFinanceAdjustmentsOperationAdmitted as jest.Mock).mockReturnValue(true);
     (schoolCapabilityGrants as jest.Mock).mockResolvedValue([{ school: LEAF }]);
     const guard = new FinanceAdjustmentsAdmissionGuard(
-      { get: () => 'op.write' } as unknown as Reflector,
+      { get: () => 'op.write' } as never,
       {} as never,
     );
     const req: Record<string, unknown> = {
@@ -53,8 +51,8 @@ describe('feature 18 school comes from the grant, never the request (row 91a)', 
     const ctx = {
       getHandler: () => 'h',
       switchToHttp: () => ({ getRequest: () => req }),
-    } as unknown as ExecutionContext;
-    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+    };
+    await expect(guard.canActivate(ctx as never)).resolves.toBe(true);
     expect(req.financeAdjustmentsPrincipal).toMatchObject({
       tenantId: 't1',
       organizationId: LEAF,

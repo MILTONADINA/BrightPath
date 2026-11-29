@@ -1,6 +1,5 @@
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
-import type { PrismaService } from '../../prisma/prisma.service';
 import { SmsSenderService } from './sms-sender.service';
 
 // Feature 73 FR-017 / feature 55 FR-001 (triage row 77 part b): an installed
@@ -17,10 +16,10 @@ describe('SMS initiation admission before effect (row 77b)', () => {
           throw new Error('database touched before admission');
         },
       },
-    ) as unknown as PrismaService;
+    );
     const send = jest.fn();
     const service = new SmsSenderService(
-      prisma,
+      prisma as never,
       {} as never,
       {} as never,
       undefined,

@@ -7,7 +7,7 @@
 //                                                   operations when the committed
 //                                                   file differs from generation
 //
-// Options (used by the test): --spec <openapi.json> --out <file>
+// Options (used by the test): --spec <openapi.json> --out <file> --min-operations <n>
 // Contract mirrors scripts/mobile-dart-sdk.sh: the committed output is a pure
 // function of backend/openapi.json; no dependency, no clock, no environment.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -19,6 +19,10 @@ export const DEFAULT_SPEC = 'backend/openapi.json';
 export const DEFAULT_OUT = 'packages/shared/src/api/generated/operations.ts';
 const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 const WIDTH = 100;
+// Operations in backend/openapi.json when this floor was set. It may only rise
+// (raise it in the commit that adds operations): an emptied or truncated spec
+// fails instead of generating a vacuous table that --check then matches.
+export const OPERATION_FLOOR = 3181;
 
 const HEADER = `// GENERATED from backend/openapi.json by scripts/shared-ts-projection.mjs.
 // DO NOT EDIT. Regenerate with: node scripts/shared-ts-projection.mjs --write
@@ -77,6 +81,7 @@ export function collectOperations(doc) {
       });
     }
   }
+  if (ops.size === 0) throw new Error('the OpenAPI document has no operations (empty or missing paths)');
   return ops;
 }
 
@@ -127,15 +132,16 @@ export function drift(expected, actual) {
 }
 
 function parseArgs(argv) {
-  const opts = { mode: null, spec: DEFAULT_SPEC, out: DEFAULT_OUT };
+  const opts = { mode: null, spec: DEFAULT_SPEC, out: DEFAULT_OUT, min: OPERATION_FLOOR };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--write' || arg === '--check') opts.mode = arg;
     else if (arg === '--spec') opts.spec = argv[++i];
     else if (arg === '--out') opts.out = argv[++i];
+    else if (arg === '--min-operations') opts.min = Number(argv[++i]);
     else return null;
   }
-  return opts.mode ? opts : null;
+  return opts.mode && Number.isInteger(opts.min) && opts.min >= 0 ? opts : null;
 }
 
 export function main(argv) {
@@ -154,7 +160,12 @@ export function main(argv) {
   }
   let generated;
   try {
-    generated = generate(JSON.parse(readFileSync(specPath, 'utf8')));
+    const doc = JSON.parse(readFileSync(specPath, 'utf8'));
+    generated = generate(doc);
+    const count = collectOperations(doc).size;
+    if (count < opts.min) {
+      throw new Error(`${count} operations is below the floor ${opts.min} (the floor only rises)`);
+    }
   } catch (error) {
     console.error(`FAIL: cannot generate the TypeScript operation projection: ${error.message}`);
     return 1;

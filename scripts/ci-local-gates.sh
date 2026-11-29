@@ -366,6 +366,12 @@ echo "     exactly one catalogued backend route, once, with one meaning; every b
 echo "     is classed. The selftest proves each detector fires before the real tree is read."
 node scripts/check-release-catalogue.mjs --selftest && node scripts/check-release-catalogue.mjs
 [ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-090 (row 84c): every Edge Function and control-plane operation enumerated from source has a"
+echo "     typed release-catalogue row or a shrink-only allowlist entry; an empty walk fails closed."
+node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 12
+[ $? -ne 0 ] && fail=1
+node scripts/check-edge-control-plane-rows.mjs
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
 echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"

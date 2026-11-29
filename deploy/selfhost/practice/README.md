@@ -43,15 +43,23 @@ own output, refused by a backend that is not marked).
    up in its development seeding phase (base + `docker-compose.staging.yml` +
    your local overlay with your own origin, ports, certs and volumes); run
    `migrate.sh`, `seed.sh` and `seed/e2e-principals.mjs`.
-2. `signin-practice.mjs` for the accounts the run needs. Production mode cannot
-   sign anyone in today: the installed ADR-007 execution adapter models only
-   `BUSINESS_HTTP` operations, so the BFF login is refused there.
+2. `signin-practice.mjs` for the accounts the run needs. In production mode
+   sign-in, refresh and logout are the three ADR-007 `PRE_PRINCIPAL` operations
+   (`backend/src/common/release-pre-principal-ids.ts`). They are admitted only
+   while the target's cohort-free `PUBLICATION` baseline is `ENABLED`, and every
+   other route stays refused with the registered 503 (proved against the
+   generated practice policy on PostgreSQL by
+   `backend/src/release-authority/practice-production-signin.spec.ts`). Until
+   the owner's written receipt moves that baseline to `ENABLED` nothing signs in,
+   so seed-phase accounts are made in the development seeding phase.
 3. Generate the root INSIDE the built image, so the verifier and TCB digests are
    measured over the bytes the backend runs:
    `docker run --rm --network none --user node -v <this dir>:/gen:ro -v <out>:/out <image> node /gen/gen-practice-release-root.mjs --backend /app/dist --out /out/root --instance <id> --environment practice-<name> --tenant <uuid> --school <uuid> [--omit <catalogue id>] [--version <n>]`.
    `practice.env` names the container path in `PRACTICE_RELEASE_ROOT`; give
    compose the host path in a later env file. A target that already recorded an
-   installation needs a higher `--version` (D-AC12-5).
+   installation needs a higher `--version` (D-AC12-5). To also write the
+   baseline and its response proof, mount `scripts/` read-only (`-v <repo>/scripts:/scripts:ro`)
+   and add `--artifact-root /app/dist --response-proof-script /scripts/pre-principal-response-proof.mjs`.
 4. Recreate only the backend with base + `docker-compose.practice-release.yml` +
    your local overlay and the env files (`practice.env` last but one). Export
    the marker in that shell only for a marked boot.
@@ -69,8 +77,14 @@ The recorded run: `docs/evidence/p2-production-mode-practice-run-20261127.md`.
 
 That historical served run is not repeatable under the amended rule. This target
 can still demonstrate boot installation/refusals, tenant-data-free liveness, and
-registered service refusals. It cannot prove served list-A reads, J01-J13, or
-served sign-in/refresh/logout. The administrator's leaf-school positive and the
+registered service refusals. It cannot prove served list-A reads or J01-J13, and
+it serves sign-in/refresh/logout only after an owner-receipted `ENABLED` baseline
+(`--artifact-root` and `--response-proof-script` make the generator write the
+baseline and its response proof: `baseline-profile.json`, `baseline-contract.json`,
+`response-proof.json`; the root key holds `RECOVERY_ROOT` and `OWNER_APPROVER`,
+ADR-007 D-CP-4). No operator-session source is installed and no key outlives the
+generator (docs/evidence/practice-path-to-enabled-20261129.md, items 6 and 7), so
+no transition can be driven on a running stack yet. The administrator's leaf-school positive and the
 absent-route registered 404 are preserved in explicitly signed TEST
 baseline/cohort fixtures; end-to-end service requires an owner-receipted staging
 rehearsal, not the SQL stand-in.

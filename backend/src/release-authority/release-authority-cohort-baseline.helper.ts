@@ -4,7 +4,7 @@ import {
   PROFILE_MANIFEST_SCHEMA,
   parseEnvelope,
 } from './manifest-admission.helper';
-import { verifiedPublicationBaselines } from './release-authority-baseline-selection.helper';
+import { verifiedPublicationBaselines } from './release-authority-store-transition.helper';
 import { revokedKeyIds } from './release-authority-revocation.helper';
 import type {
   BootPolicy,

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates all production sources to detect additional secret readers, quarantined writers, verifier imports and secret DTO fields beyond the closed classified sets.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { GUARDS_METADATA } from '@nestjs/common/constants';

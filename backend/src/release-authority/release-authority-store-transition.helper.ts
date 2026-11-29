@@ -7,7 +7,10 @@ import { storedProfileStillTrusted } from './manifest-admission.helper';
 import type {
   BootPolicy,
   ProfileManifestBody,
+  ProfileAdmissionContract,
 } from './release-authority.types';
+import { prePrincipalResponseProven } from './pre-principal-response-evidence.helper';
+import { profileEvidenceFindings } from './profile-evidence-admission.helper';
 import { isPlainObject } from './release-authority-canonical.helper';
 import {
   TransitionRefused,
@@ -30,6 +33,7 @@ export async function commitTransition(
   req: TransitionRequest,
   requestDigest: string,
   policy: BootPolicy | null,
+  contract?: ProfileAdmissionContract,
 ): Promise<TransitionOutcome> {
   const activation = await tx.release_authority_activations.findUnique({
     where: { manifest_digest: req.manifest_digest },
@@ -91,6 +95,28 @@ export async function commitTransition(
     max_enabled_sequence: fence.max_enabled_sequence,
     now,
   });
+  if (req.to === 'ENABLED') {
+    const body =
+      manifest &&
+      livePolicy &&
+      storedProfileStillTrusted(
+        manifest.manifest_bytes,
+        manifest.manifest_digest,
+        livePolicy,
+      );
+    if (!body) throw new TransitionRefused('FORBIDDEN_EDGE');
+    if (
+      body.scope.kind === 'PUBLICATION' &&
+      (!prePrincipalResponseProven(body, contract, now) ||
+        profileEvidenceFindings(
+          body,
+          contract,
+          contract?.catalogue_digest ?? '',
+          now,
+        ).length > 0)
+    )
+      throw new TransitionRefused('FORBIDDEN_EDGE');
+  }
   if (requiresEnabledBaseline(req.from, req.to, activation.cohort_id)) {
     const baselines = await enabledBaselines(tx, req.target_key, livePolicy);
     const order = baselineOrderRefusal(req.target_key, baselines, now);

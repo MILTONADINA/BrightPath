@@ -47,6 +47,8 @@ export const TCB_MODULES: Readonly<
     'owner-receipt.helper',
     // The closed PRE_PRINCIPAL list the verifier refuses baselines against.
     '../common/release-pre-principal-ids',
+    'pre-principal-response-evidence.helper',
+    'profile-evidence-admission.helper',
   ],
   BOOT_POLICY_KEY_CLOCK_READER: [
     'production-boot-policy.loader',

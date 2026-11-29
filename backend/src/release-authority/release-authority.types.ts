@@ -133,6 +133,8 @@ export interface ProfileCompatibility {
 
 /** Independently reviewed input; never populated from candidate declarations. */
 export interface ProfileAdmissionContract {
+  /** Independently reviewed producer output, never a manifest declaration. */
+  pre_principal_response_proof?: import('./pre-principal-response-evidence.helper').PrePrincipalResponseProof;
   artifact_manifest_digest: string;
   catalogue_digest: string;
   scope: TaggedProfileScope;

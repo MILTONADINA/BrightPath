@@ -10,6 +10,10 @@ import type {
   ProfileAdmissionContract,
   ProfileManifestBody,
 } from './release-authority.types';
+import {
+  PRE_PRINCIPAL_RESPONSE_ACCEPTANCE,
+  prePrincipalResponseProven,
+} from './pre-principal-response-evidence.helper';
 
 export const PROFILE_DECLARATION_SHAPES = {
   surface_channel: ['surface', 'channel'],
@@ -166,6 +170,13 @@ export function profileEvidenceFindings(
 ): string[] {
   if (!contract) return ['PROFILE_ADMISSION_CONTRACT_MISSING'];
   const f: string[] = [];
+  if (
+    b.evidence_bindings.some(
+      (binding) => binding.acceptance_id === PRE_PRINCIPAL_RESPONSE_ACCEPTANCE,
+    ) &&
+    !prePrincipalResponseProven(b, contract, now)
+  )
+    f.push('PRE_PRINCIPAL_RESPONSE_EVIDENCE_INVALID');
   if (
     contract.artifact_manifest_digest !== b.artifact_manifest_digest ||
     contract.catalogue_digest !== catalogueDigest

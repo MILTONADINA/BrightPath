@@ -16,7 +16,7 @@
 // the practice backend will run (see deploy/selfhost/practice/README.md):
 //   node gen-practice-release-root.mjs --backend /app/dist --out /out --instance <id> \
 //     --environment practice-<name> --tenant <uuid> --school <uuid> [--omit <catalogue id>]...
-import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';

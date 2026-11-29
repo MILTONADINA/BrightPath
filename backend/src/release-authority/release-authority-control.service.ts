@@ -115,7 +115,11 @@ export class ReleaseAuthorityControlService {
     if (!auth.session.owner) return refused('OWNER_REQUIRED');
     if (request.to === 'EXPIRED' || request.to === 'SUPERSEDED')
       return refused('SERVER_INITIATOR_REQUIRED');
-    return this.store.transition(request, auth.context.policy);
+    return this.store.transition(
+      request,
+      auth.context.policy,
+      auth.context.profile_contract,
+    );
   }
 
   /** D-CP-8: signed cohort revision; the server classifies and picks the signer class. */

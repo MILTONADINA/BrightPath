@@ -7,6 +7,7 @@
  * deployment-target kinds. Signed TEST receipts only (in-memory keys).
  */
 import type { PrismaService } from '../prisma/prisma.service';
+import { responseFixture } from './testing/response-evidence.fixtures';
 import type { ReleaseActivationState } from '../release-activation/release-activation-states';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 import type { TransitionRequest } from './release-authority-transition.helper';
@@ -44,17 +45,20 @@ const TARGETS: DeploymentTarget[] = ENVIRONMENTS.flatMap((environment) => [
 function world(
   target: DeploymentTarget,
   subject: { cohort_id: string | null; state: ReleaseActivationState },
+  response = responseFixture(target),
 ) {
   const key = deploymentTargetKey(target);
   const baselineBody = testBaselineBody(ART, { target });
-  const subjectBody = testProfileBody(ART, {
-    target,
-    sequence: 2,
-    profile_manifest_id: 'subject',
-    cohort: subject.cohort_id
-      ? { cohort_id: subject.cohort_id, revision: 1 }
-      : null,
-  });
+  const subjectBody = subject.cohort_id
+    ? testProfileBody(ART, {
+        target,
+        sequence: 2,
+        profile_manifest_id: 'subject',
+        cohort: subject.cohort_id
+          ? { cohort_id: subject.cohort_id, revision: 1 }
+          : null,
+      })
+    : { ...response.body, sequence: 2, profile_manifest_id: 'subject' };
   const rows = [
     {
       manifest_digest: manifestDigest(baselineBody),
@@ -137,6 +141,7 @@ function world(
     db,
     key,
     digest: manifestDigest(subjectBody),
+    contract: response.contract,
     store: new ReleaseAuthorityStore(prisma as never as PrismaService),
   };
 }
@@ -175,6 +180,61 @@ const receiptFor = (
     intent_id: `intent-${from}-${to}`,
   });
 
+describe.each(['STAGED', 'SUSPENDED'] as const)('T2 %s -> ENABLED', (from) => {
+  it.each([
+    'missing',
+    'other-artifact',
+    'stale',
+    'wrong-kind',
+    'missing-binding',
+  ] as const)(
+    'refuses %s proof without changing fence/audit',
+    async (variant) => {
+      const w = world(TARGETS[0], { cohort_id: null, state: from });
+      const contract = structuredClone(w.contract);
+      const proof = contract.pre_principal_response_proof;
+      if (!proof) throw new Error('producer returned no fixture proof');
+      if (variant === 'missing') delete contract.pre_principal_response_proof;
+      if (variant === 'other-artifact') proof.artifact_manifest_digest = ART;
+      if (variant === 'stale')
+        contract.evidence = {
+          ...contract.evidence,
+          [proof.evidence_digest]: {
+            effective_from: '2025-01-01',
+            effective_to: '2025-02-01',
+          },
+        };
+      if (variant === 'wrong-kind')
+        Reflect.set(proof, 'kind', 'unrecognized-proof');
+      if (variant === 'missing-binding')
+        contract.bindings = contract.bindings.slice(1);
+      expect(
+        await w.store.transition(
+          request(w, from, 'ENABLED', receiptFor(w, from, 'ENABLED')),
+          POLICY,
+          contract,
+        ),
+      ).toEqual({ outcome: 'REFUSED', code: 'FORBIDDEN_EDGE' });
+      expect(w.db).toEqual({ generation: 0n, audit: 0 });
+    },
+  );
+
+  it('userId in a built artifact yields no producer evidence and refuses enablement', async () => {
+    const bad = responseFixture(TARGETS[0], true);
+    expect(bad.proof).toBeNull();
+    expect(bad.error).toBe('PRE_PRINCIPAL_RESPONSE_RULE:login');
+    const w = world(TARGETS[0], { cohort_id: null, state: from }, bad);
+    expect(
+      await w.store.transition(
+        request(w, from, 'ENABLED', receiptFor(w, from, 'ENABLED')),
+        POLICY,
+        w.contract,
+      ),
+    ).toEqual({ outcome: 'REFUSED', code: 'FORBIDDEN_EDGE' });
+    expect(w.db).toEqual({ generation: 0n, audit: 0 });
+  });
+});
+
 describe.each(TARGETS.map((t) => [deploymentTargetKey(t), t] as const))(
   'AC-012 on %s: no manifest reaches ENABLED without its own owner receipt',
   (_key, target) => {
@@ -203,6 +263,7 @@ describe.each(TARGETS.map((t) => [deploymentTargetKey(t), t] as const))(
             await w.store.transition(
               request(w, from, 'ENABLED', receiptFor(w, from, 'ENABLED')),
               POLICY,
+              w.contract,
             )
           ).outcome,
         ).toBe('COMMITTED');

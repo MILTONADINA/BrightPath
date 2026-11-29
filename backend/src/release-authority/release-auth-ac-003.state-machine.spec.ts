@@ -6,6 +6,7 @@
  * suite proves the store's decisions, identifiers and lost-response handling.
  */
 import { Prisma } from '@prisma/client';
+import { responseFixture } from './testing/response-evidence.fixtures';
 import {
   RELEASE_ACTIVATION_EDGES,
   RELEASE_ACTIVATION_STATES,
@@ -16,6 +17,8 @@ import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { requiresOwnerReceipt } from './owner-receipt.helper';
 import {
   ownerReceipt,
+  manifestDigest,
+  signEnvelope,
   testPolicy,
   testSigner,
 } from './testing/release-authority.fixtures';
@@ -27,7 +30,8 @@ import {
 } from './release-authority-transition.helper';
 
 const T = 'self-hosted:test-instance-1:local-test';
-const M = `sha256:${'b'.repeat(64)}`;
+const BASELINE = responseFixture();
+const M = manifestDigest(BASELINE.body);
 
 const owner = testSigner('owner-1');
 const stranger = testSigner('stranger-1');
@@ -78,6 +82,7 @@ function fakePrisma(state: ReleaseActivationState, opts: FakeOpts = {}) {
     release_authority_manifests: {
       findUnique: async () => ({
         manifest_digest: M,
+        manifest_bytes: signEnvelope(BASELINE.body, [owner]),
         sequence: opts.sequence ?? 1n,
       }),
     },
@@ -190,7 +195,7 @@ const request = (
   ...extra,
 });
 const transition = (store: ReleaseAuthorityStore, req: TransitionRequest) =>
-  store.transition(req, POLICY);
+  store.transition(req, POLICY, BASELINE.contract);
 
 describe('RELEASE-AUTH-AC-003 exact state machine', () => {
   const pairs = RELEASE_ACTIVATION_STATES.flatMap((from) =>
@@ -205,6 +210,7 @@ describe('RELEASE-AUTH-AC-003 exact state machine', () => {
         RELEASE_ACTIVATION_EDGES[from] as readonly string[]
       ).includes(to);
       const outcome = await transition(store, request(from, to));
+      expect(outcome.outcome).toBe(allowed ? 'COMMITTED' : 'REFUSED');
       if (allowed) {
         expect(outcome).toEqual(
           expect.objectContaining({

@@ -1,0 +1,25 @@
+# Rows BP-GLOBAL-AC-008 (FR-007) and BP-RELEASE-AC-001 (FR-005), 2026-11-29
+
+Note: the job prompt names `.claude/skills/row-proof/SKILL.md`; that file does not exist in this
+checkout (`.claude/skills` has no row-proof directory). The form was taken from the
+existing credited rows (spec 18 FR-007, spec 23 FR-006) and the NOT_PROVEN convention in
+`docs/evidence/rows-e-own-feature-20261127.md`.
+
+## Feature 24 FR-007 (BP-GLOBAL-AC-008)
+
+Screens (feature 24 Screen Requirements, real pages under
+`apps/portal/src/pages/settings/locale-policy/`): LevelStructuresPage, SubjectVersionsPage,
+LocalePolicyPage, PrivacyRightsConsolePage, SafeguardingDomainsPage.
+
+Before: the portal test covered three of the five screens and the backend title said NOT_PROVEN.
+
+- Portal: `LocalePolicy.FR-007.every-screen.test.tsx` (new, 21 cases; titles start
+  `BP-GLOBAL-AC-008 FR-007`): loading, error with request reference, denied and offline (no request
+  made) for level structure, subjects and locale settings; empty states; create-form keyboard
+  order and names; privacy requests empty, loading, receipt, error, denied, offline, keyboard
+  lookup; safeguarding denied plus five separate empty areas and offline. axe on empty/ready.
+  `LocalePolicy.FR-007.test.tsx` (existing, 8 cases) stays.
+- Backend: `backend/src/locale-policy/feature-24-fr-007-screen-contract.spec.ts`, title no longer
+  NOT_PROVEN.
+- Safeguarding makes no request by design (page comment, O-24-5), so loading and error are
+  unreachable there; it renders denied, empty and offline.

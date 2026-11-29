@@ -135,13 +135,18 @@ describe('FR-001/FR-002 acquisition service', () => {
       // The stored row found by intent is the answer; it is not re-read.
       prisma.asset_receipts.findFirst.mockResolvedValueOnce({
         id: 'r1',
+        recorded_by: SCOPE.actorId,
         request_digest: digest,
       });
       prisma.asset_receipt_lines.findMany.mockResolvedValue([{ id: 'l1' }]);
       await expect(
         service.recordReceipt(SCOPE.actorId, receipt),
       ).resolves.toEqual({
-        receipt: { id: 'r1', request_digest: digest },
+        receipt: {
+          id: 'r1',
+          recorded_by: SCOPE.actorId,
+          request_digest: digest,
+        },
         lines: [{ id: 'l1' }],
         replayed: true,
       });

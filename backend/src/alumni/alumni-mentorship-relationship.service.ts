@@ -17,6 +17,7 @@ import type {
   AlumniMentorshipExitDto,
 } from './dto/alumni-mentorship.dto';
 import {
+  assertSameComplaint,
   complaintView,
   endMentorshipRelationship,
 } from './alumni-mentorship-relationship.helper';
@@ -91,7 +92,13 @@ export class AlumniMentorshipRelationshipService {
           .findFirst({
             where: { ...leafWhere(scope), intent_id: dto.intent_id },
           })
-          .then((prior) => prior && complaintView(prior)),
+          .then(
+            (prior) =>
+              prior &&
+              complaintView(
+                assertSameComplaint(prior, rel.id, scope.actorId, dto),
+              ),
+          ),
       () =>
         this.prisma.$transaction(async (tx) => {
           const row = await tx.mentorship_complaints.create({

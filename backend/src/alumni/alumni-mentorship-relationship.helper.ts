@@ -8,7 +8,10 @@ import {
   leafWhere,
   replayOrCreate,
 } from './alumni-dm-write.helper';
-import type { AlumniMentorshipExitDto } from './dto/alumni-mentorship.dto';
+import type {
+  AlumniMentorshipComplaintDto,
+  AlumniMentorshipExitDto,
+} from './dto/alumni-mentorship.dto';
 
 /**
  * Exit write of AlumniMentorshipRelationshipService.exit (after authorization):
@@ -84,4 +87,39 @@ export function complaintView(row: {
   state: string;
 }) {
   return { id: row.id, routed_to: row.routed_to, state: row.state };
+}
+
+/**
+ * API_DESIGN_SPEC:38 binds the key to "actor/scope, `intent_id` and
+ * effect-defining digest"; feature 45:181 binds key and `intent_id` to
+ * "actor/scope and semantic digest". A complaint intent is answered only to the
+ * participant who raised it, on the same relationship, with the same category
+ * and summary; anything else is the registered reused-intent 409 and never the
+ * stored complaint.
+ */
+export function assertSameComplaint<
+  T extends {
+    relationship_id: string;
+    raised_by: string;
+    category: string;
+    summary: string;
+  },
+>(
+  prior: T,
+  relationshipId: string,
+  actorId: string,
+  dto: Pick<AlumniMentorshipComplaintDto, 'category' | 'summary'>,
+): T {
+  if (
+    prior.relationship_id !== relationshipId ||
+    prior.raised_by !== actorId ||
+    prior.category !== dto.category ||
+    prior.summary !== dto.summary
+  ) {
+    throw new DomainException(
+      ErrorCode.ALUMNI_INTENT_REUSED,
+      'This intent id was already used for a different complaint.',
+    );
+  }
+  return prior;
 }

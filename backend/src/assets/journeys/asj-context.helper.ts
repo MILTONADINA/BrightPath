@@ -117,6 +117,27 @@ export function assertIntentReplay(
   return true;
 }
 
+/**
+ * API_DESIGN_SPEC:38: the key is "bound to the catalogue operation,
+ * actor/scope, `intent_id` and effect-defining digest". A stored intent is
+ * replayed only to the actor who recorded it; the same intent from another
+ * actor is the same conflict as a different request, never the stored answer.
+ */
+export function assertActorIntentReplay(
+  stored: { request_digest: string } | null,
+  digest: string,
+  recordedBy: string | undefined,
+  actorId: string,
+): boolean {
+  if (stored && recordedBy !== actorId) {
+    throw new DomainException(
+      ErrorCode.ASSET_INTENT_CONFLICT,
+      'This intent id was already used with a different request.',
+    );
+  }
+  return assertIntentReplay(stored, digest);
+}
+
 /** In-transaction audit event; carries only ids and the event name. */
 export async function writeJourneyAudit(
   tx: Prisma.TransactionClient,

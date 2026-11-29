@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
+  assertActorIntentReplay,
   assertIntentReplay,
   intentDigest,
   resolveJourneyScope,
@@ -46,7 +47,10 @@ export class AssetJourneyMaintenanceService {
     const replay = await this.prisma.maintenance_faults.findFirst({
       where: { ...where, intent_id: dto.intent_id },
     });
-    if (replay && assertIntentReplay(replay, digest)) {
+    if (
+      replay &&
+      assertActorIntentReplay(replay, digest, replay.reported_by, actorId)
+    ) {
       return readFaultReport(this.prisma, where, replay);
     }
     const asset = await this.prisma.assets.findFirst({

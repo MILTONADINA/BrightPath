@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
+  assertActorIntentReplay,
   assertIntentReplay,
   intentDigest,
   resolveJourneyScope,
@@ -96,7 +97,7 @@ export class AssetJourneyAcquisitionService {
       where: { ...where, intent_id: dto.intent_id },
     });
     if (byIntent) {
-      assertIntentReplay(byIntent, digest);
+      assertActorIntentReplay(byIntent, digest, byIntent.recorded_by, actorId);
       return receiptView(this.prisma, where, byIntent, true);
     }
     const sameNote = await this.prisma.asset_receipts.findFirst({

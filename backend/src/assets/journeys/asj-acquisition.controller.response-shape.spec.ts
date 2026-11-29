@@ -8,6 +8,8 @@ import {
   modelRow,
   uuid,
 } from '../asset-response-shape.spec-helper';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 
 jest.mock('./asj-context.helper', () => ({
   ...jest.requireActual<object>('./asj-context.helper'),
@@ -117,6 +119,47 @@ describe('INV-CONTRACT-023 asset acquisition responses match their published DTO
     expect(prisma.asset_receipt_lines.createMany).toHaveBeenCalledTimes(1);
     check('receive', first);
     check('receive', replay);
+  });
+
+  it('receive: the same intent and body from another actor is the reused-intent 409, never the first answer', async () => {
+    const prisma = fakePrisma();
+    const COMMITMENT = uuid(32);
+    prisma.purchase_commitments.findFirst.mockResolvedValue(
+      modelRow('purchase_commitments', {
+        id: COMMITMENT,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        quantity: '10',
+        unit: 'each',
+      }),
+    );
+    const svc = new AssetJourneyAcquisitionService(prisma as never);
+    const body = {
+      organizationId: SCHOOL,
+      intent_id: uuid(33),
+      commitmentId: COMMITMENT,
+      deliveryRef: 'DN-2',
+      deliveredQuantity: '5',
+      unit: 'each',
+      receivedAt: '2026-06-15T09:00:00.000Z',
+    };
+    await svc.recordReceipt(ACTOR, body);
+    const stored = (await prisma.asset_receipts.create.mock.results[0]
+      .value) as Record<string, unknown>;
+    prisma.asset_receipts.findFirst.mockResolvedValueOnce(stored);
+    prisma.asset_receipt_lines.findMany.mockClear();
+    const error = await svc.recordReceipt(uuid(34), body).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(DomainException);
+    expect((error as DomainException).code).toBe(
+      ErrorCode.ASSET_INTENT_CONFLICT,
+    );
+    expect((error as DomainException).getStatus()).toBe(409);
+    expect(JSON.stringify(error)).not.toContain(String(stored.id));
+    expect(prisma.asset_receipt_lines.findMany).not.toHaveBeenCalled();
+    expect(prisma.asset_receipts.create).toHaveBeenCalledTimes(1);
   });
 
   it.each([

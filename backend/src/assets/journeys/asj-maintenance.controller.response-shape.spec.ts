@@ -7,6 +7,8 @@ import {
   uuid,
   type FakeDelegate,
 } from '../asset-response-shape.spec-helper';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 
 jest.mock('./asj-context.helper', () => ({
   ...jest.requireActual<object>('./asj-context.helper'),
@@ -148,6 +150,43 @@ describe('INV-CONTRACT-023 asset maintenance journey responses match their publi
       check('reportFault', replay);
     },
   );
+
+  it('reportFault: the same intent and body from another actor is the reused-intent 409, never the first answer', async () => {
+    const prisma = fakePrisma();
+    prisma.assets.findFirst.mockResolvedValue({ id: ASSET });
+    const faults = rowTable(
+      prisma.maintenance_faults,
+      'maintenance_faults',
+      300,
+    );
+    const controls = rowTable(
+      prisma.maintenance_out_of_service,
+      'maintenance_out_of_service',
+      400,
+    );
+    const svc = new AssetJourneyMaintenanceService(prisma as never);
+    const body = {
+      organizationId: SCHOOL,
+      intent_id: uuid(23),
+      assetId: ASSET,
+      risk: 'HIGH',
+      description: 'Door hinge broken',
+    };
+    const first = await svc.reportFault(ACTOR, body);
+    const error = await svc.reportFault(uuid(24), body).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(DomainException);
+    expect((error as DomainException).code).toBe(
+      ErrorCode.ASSET_INTENT_CONFLICT,
+    );
+    expect((error as DomainException).getStatus()).toBe(409);
+    expect(JSON.stringify(error)).not.toContain(first.fault.id);
+    expect(faults).toHaveLength(1);
+    expect(controls).toHaveLength(1);
+    expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
+  });
 
   it.each([
     ['with a resolution', { resolution: 'Hinge replaced' }],

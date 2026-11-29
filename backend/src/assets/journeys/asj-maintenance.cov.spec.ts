@@ -53,7 +53,11 @@ describe('asset journey maintenance service coverage', () => {
   });
 
   it('reportFault replays a stored identical intent without writing', async () => {
-    const stored = { id: 'f0', request_digest: intentDigest({ ...faultDto }) };
+    const stored = {
+      id: 'f0',
+      reported_by: SCOPE.actorId,
+      request_digest: intentDigest({ ...faultDto }),
+    };
     prisma.maintenance_faults.findFirst.mockResolvedValue(stored);
     prisma.maintenance_out_of_service.findFirst.mockResolvedValue({
       id: 'oos-1',
@@ -70,6 +74,7 @@ describe('asset journey maintenance service coverage', () => {
     const stored = {
       id: 'f0',
       asset_id: ASSET,
+      reported_by: SCOPE.actorId,
       created_at: new Date('2026-06-01T08:00:00.000Z'),
       request_digest: intentDigest({ ...faultDto }),
     };
@@ -95,7 +100,11 @@ describe('asset journey maintenance service coverage', () => {
   });
 
   it('reportFault refuses a replay whose out-of-service control no longer exists', async () => {
-    const stored = { id: 'f0', request_digest: intentDigest({ ...faultDto }) };
+    const stored = {
+      id: 'f0',
+      reported_by: SCOPE.actorId,
+      request_digest: intentDigest({ ...faultDto }),
+    };
     prisma.maintenance_faults.findFirst.mockResolvedValue(stored);
     await expect(
       service.reportFault(SCOPE.actorId, { ...faultDto }),

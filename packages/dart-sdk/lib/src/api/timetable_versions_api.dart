@@ -11,7 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/timetable_version_create_draft_dto.dart';
 import 'package:brightpath_api/src/model/timetable_version_draft_controller_create200_response.dart';
-import 'package:brightpath_api/src/model/timetable_version_exception_controller_record200_response.dart';
+import 'package:brightpath_api/src/model/timetable_version_exception_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_exception_dto.dart';
 import 'package:brightpath_api/src/model/timetable_version_list_controller_exceptions200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_list_controller_list200_response.dart';
@@ -25,7 +25,7 @@ import 'package:brightpath_api/src/model/timetable_version_save_entries_dto.dart
 import 'package:brightpath_api/src/model/timetable_version_view_controller_current200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_view_controller_project_student200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_view_controller_utilization_report200_response.dart';
-import 'package:brightpath_api/src/model/timetable_version_withdraw_controller_withdraw200_response.dart';
+import 'package:brightpath_api/src/model/timetable_version_withdraw_controller_withdraw201_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_withdraw_dto.dart';
 
 class TimetableVersionsApi {
@@ -419,9 +419,9 @@ class TimetableVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [TimetableVersionExceptionControllerRecord200Response] as data
+  /// Returns a [Future] containing a [Response] with a [TimetableVersionExceptionControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<TimetableVersionExceptionControllerRecord200Response>>
+  Future<Response<TimetableVersionExceptionControllerRecord201Response>>
   timetableVersionExceptionControllerRecord({
     required String id,
     required TimetableVersionExceptionDto timetableVersionExceptionDto,
@@ -477,7 +477,7 @@ class TimetableVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    TimetableVersionExceptionControllerRecord200Response? _responseData;
+    TimetableVersionExceptionControllerRecord201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -486,9 +486,9 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionExceptionControllerRecord200Response,
+                TimetableVersionExceptionControllerRecord201Response,
               ),
-            ) as TimetableVersionExceptionControllerRecord200Response;
+            ) as TimetableVersionExceptionControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -499,7 +499,7 @@ class TimetableVersionsApi {
       );
     }
 
-    return Response<TimetableVersionExceptionControllerRecord200Response>(
+    return Response<TimetableVersionExceptionControllerRecord201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1448,9 +1448,9 @@ class TimetableVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [TimetableVersionWithdrawControllerWithdraw200Response] as data
+  /// Returns a [Future] containing a [Response] with a [TimetableVersionWithdrawControllerWithdraw201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<TimetableVersionWithdrawControllerWithdraw200Response>>
+  Future<Response<TimetableVersionWithdrawControllerWithdraw201Response>>
   timetableVersionWithdrawControllerWithdraw({
     required String id,
     required TimetableVersionWithdrawDto timetableVersionWithdrawDto,
@@ -1506,7 +1506,7 @@ class TimetableVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    TimetableVersionWithdrawControllerWithdraw200Response? _responseData;
+    TimetableVersionWithdrawControllerWithdraw201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1515,9 +1515,9 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionWithdrawControllerWithdraw200Response,
+                TimetableVersionWithdrawControllerWithdraw201Response,
               ),
-            ) as TimetableVersionWithdrawControllerWithdraw200Response;
+            ) as TimetableVersionWithdrawControllerWithdraw201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1528,7 +1528,7 @@ class TimetableVersionsApi {
       );
     }
 
-    return Response<TimetableVersionWithdrawControllerWithdraw200Response>(
+    return Response<TimetableVersionWithdrawControllerWithdraw201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

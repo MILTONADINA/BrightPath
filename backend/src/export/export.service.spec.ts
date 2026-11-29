@@ -17,6 +17,7 @@ import {
   issuanceFixture,
   pem,
   second,
+  storedArtifactBytes,
 } from '../grades/transcript-issuance-fixture.spec-helper';
 
 jest.mock('jspdf-autotable', () => {
@@ -560,7 +561,7 @@ describe('ExportService issuance authenticity', () => {
       transcriptIssueDto(),
       env.as(HOLDER),
     );
-    const bytes = Buffer.from(issued.artifact_bytes);
+    const bytes = storedArtifactBytes(env.issuances, issued.id);
     const claim = (over: Record<string, unknown> = {}) =>
       ({
         issuer_id: ISSUER,
@@ -646,7 +647,7 @@ describe('ExportService exact bytes', () => {
       transcriptIssueDto(),
       env.as(HOLDER),
     );
-    const originalBytes = Buffer.from(original.artifact_bytes);
+    const originalBytes = storedArtifactBytes(env.issuances, original.id);
     const originalSignature = original.signature;
 
     // Rotate the issuer key, then correct a source result (a new frozen projection).

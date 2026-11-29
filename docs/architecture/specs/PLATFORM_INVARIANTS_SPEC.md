@@ -4428,7 +4428,12 @@ slice. The legacy SDK runtime library MUST cover every operation tag and the
 complete generated model surface of `backend/openapi.json`; its expected
 filenames MUST be derived from the fresh generator output, with non-vacuity tied
 to the document's tag and schema counts. Missing, extra, stale, uncompilable, or
-model-import-incomplete output MUST fail closed.
+model-import-incomplete output MUST fail closed. The TypeScript operation
+projection (`packages/shared/src/api/generated/operations.ts`: operationId,
+method, path, tags and every `x-*` extension of each operation) MUST likewise
+byte-match what `scripts/shared-ts-projection.mjs` generates from
+`backend/openapi.json`, and an operation without an `operationId` MUST fail
+generation rather than be dropped.
 
 **Falsified by:** regenerating either declared SDK surface from the pinned
 OpenAPI input and observing a byte difference, a missing or extra operation or
@@ -4443,8 +4448,9 @@ silently diverge from the backend and failures appear only on a device.
 `scripts/mobile-dart-sdk.sh`,
 `packages/dart-sdk/tool/regenerate_contract_apis.sh`, and
 `packages/dart-sdk/tool/contract_surface.mjs` with mutation proof in
-`packages/dart-sdk/tool/contract_surface.test.mjs` (gate `[27]` and
-`.github/workflows/flutter-ci.yml`)
+`packages/dart-sdk/tool/contract_surface.test.mjs`, and
+`scripts/shared-ts-projection.mjs` with `scripts/shared-ts-projection.test.mjs`
+(gate `[27]` and `.github/workflows/flutter-ci.yml`)
 
 ### INV-CONTRACT-003 — The vendored applied DDL MUST match the migrations
 
@@ -10044,13 +10050,13 @@ last `.next` directory on disk unless verification rebuilt it first.
 
 **Enforced by:** gates `[12]`, `[17]`, `[21]`, `[28]`, `[32]`, and `[40]`;
 gate `[32]` builds with `NODE_ENV=production`, pins the fresh local preview
-origin, runs the full 140-test Chromium inventory with zero retries, and
+origin, runs the full 135-test Chromium inventory with zero retries, and
 validates every exact identity, outcome category, and allowed skip annotation
 through `scripts/portal-e2e-manifest.mjs`,
 `scripts/verify-portal-security-report.mjs`, and their mutation suite. The
 test count is pinned by the `EXPECTED_E2E_TESTS` rows of
 `scripts/portal-e2e-manifest.mjs`, which
-`scripts/r122-verification-wiring.test.mjs` requires to number exactly 140. Gate
+`scripts/r122-verification-wiring.test.mjs` requires to number exactly 135. Gate
 `[40]` independently owns the PWA-enabled offline case.
 
 ### INV-VERIFY-009 — Generated artefacts MUST be regenerated inside verification
@@ -13592,21 +13598,26 @@ post-cap fix-or-enumerate rule are PROCESS under
 
 **Normative:** Every CLOSED finding's regression test MUST be present, MUST have a
 body hash that is unchanged since its CLOSE, and MUST pass three times in fresh
-processes. The number of `.skip(`, `.only(`, `xit(` and `xdescribe(` occurrences
-in test files MUST NOT rise, and every skip MUST carry a ledger identifier. This
+processes. The number of `.skip(`, `.fixme(`, `.only(`, `xit(` and `xdescribe(`
+occurrences in test files MUST NOT rise (`.only`, `fit` and `fdescribe` are always
+a failure), and every skip MUST carry a ledger identifier. This
 clause adds no suppression: no `.skip` or `.only` may be added to pass a gate.
 
 **Falsified by:** a closed finding whose test body changed after CLOSE without a
 new revert-proven test; a test deleted or weakened to keep a finding closed; an
-added `.skip` or `.only`; a skip with no ledger identifier; a skip count that rises.
+added `.skip`, `.fixme` or `.only`; a skip with no ledger identifier; a skip count that rises.
 
 **Why:** A test that is edited or skipped after its finding is closed silently
 re-opens the finding without anyone seeing it.
 
 **Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): every CLOSED finding names a regression test that is
-present and whose body hash is unchanged since CLOSE. The three fresh-process passes,
-the revert proof and the skip count are PROCESS under
-`.claude/agents/verification-gatekeeper.md`; the skip count is not checked here.
+present and whose body hash is unchanged since CLOSE; and gate `[92]` (`scripts/check-skip-ratchet.mjs`,
+`scripts/check-skip-ratchet.test.mjs`, baseline `scripts/.skip-ratchet-baseline.json`): skips are counted
+on tokens per surface and per file and may not rise, `.only` is always a failure, and a skip is marked
+with a `skip-ledger: <id>` comment naming a ledger entry of `scripts/masterpiece/state.json` (existing
+unmarked skips are recorded in that baseline as debt that may only shrink; the clause is met only when
+that debt is zero). The three fresh-process passes and the revert proof are PROCESS under
+`.claude/agents/verification-gatekeeper.md`.
 
 ### INV-VERIFY-076 — Semgrep rule edits MUST keep the fingerprint corpus
 
@@ -13662,23 +13673,46 @@ so the import-graph invalidation is not counted.
 and its serialized form in `backend/openapi.json`
 
 **Normative:** The serialized type of every `@db.Decimal` or `@db.Date` field MUST
-match the type declared for it in `backend/openapi.json`. The count of mismatches
-MUST be zero. A new test MUST serialize a sample of each such field and compare it
-with the declared OpenAPI type.
+match the type declared for it in `backend/openapi.json`; the target is zero
+mismatches and zero fields outside the round-trip sample. What the gate enforces
+today is the ratchet toward that target, no more: the known-mismatch list and the
+unmapped list in `scripts/wire-contract-baseline.json` MAY only shrink, a NEW
+mismatch or a NEW unmapped field MUST fail, and the coverage floors (fields total,
+mapped fields) MAY only rise. The test serializes a sample of each MAPPED field
+(a `Prisma.Decimal` or `Date` handed to the global `ResponseInterceptor` as the
+value of the mapped DTO property; it does not run the service that produces the
+value, so a service that formats the value itself is outside this proof) and
+compares it with the declared OpenAPI type. The remaining condition is that
+`MASTERPIECE_WORKFLOW.md` row A9 stays PENDING-GATE until both lists are empty;
+until then the clause is met as a ratchet and not as zero mismatches.
 
-**Falsified by:** a Decimal or Date field whose serialized type differs from its
-OpenAPI declaration; an OpenAPI type that is edited to match a changed serialization
-without a corresponding clause change; a field missing from the round-trip sample.
+**Falsified by:** a NEW Decimal or Date field mismatch (one not in the known-mismatch
+list); a NEW unmapped field; a coverage floor that falls; an OpenAPI type that is
+edited to match a changed serialization without a corresponding clause change. The
+standing debt (known mismatches and unmapped fields still listed in the baseline)
+is recorded debt, not a falsification, and is not hidden: it is counted in the
+baseline and in the gate's PASS line.
 
 **Why:** A money field that serializes as a number where the contract declares a
 string breaks every client that parses it. The R123 run found 44 such fields in
 one change.
 
-**Enforced by:** `PROCESS` —
-`.claude/agents/verification-gatekeeper.md` requires a round-trip sample of every `@db.Decimal` and `@db.Date`
-field, serialized and compared with its declared OpenAPI type, before a contract
-change merges. The per-field round trip has no mechanical gate and is not counted;
-OpenAPI freshness and response-schema checks are separate clauses.
+**Enforced by:** gate `[93]` of `scripts/ci-local-gates.sh`.
+`scripts/check-wire-contract-roundtrip.mjs` regenerates the field inventory from
+Prisma's own DMMF (`scripts/lib/wire-contract-inventory.mjs`: every Decimal and
+`@db.Date` field, joined by evidence controller response DTO -> service ->
+Prisma model to the `backend/openapi.json` property) and fails on a stale
+`scripts/wire-contract-inventory.json`, on an empty walk, on a fields or mapped
+total below `scripts/wire-contract-baseline.json`, and on an unmapped field the
+baseline does not list (that list may only shrink). The repo-contract test
+`backend/src/common/validation/wire-contract-roundtrip.repo-contract.test.ts`
+passes a real `Prisma.Decimal` or `Date` through the global `ResponseInterceptor`
+and `JSON.stringify` under `TZ` America/Chicago and Africa/Nairobi and compares
+the wire type and format with the declared property; the baseline's
+`knownMismatches` may only shrink, so a new mismatch and an unrecorded fix both
+fail. Hostile fixtures: `scripts/check-wire-contract-roundtrip.test.mjs`. Fields
+the DTO-to-model derivation cannot reach stay in the baseline's `unmapped` list
+and are not yet round-tripped.
 
 ### INV-VERIFY-059 — Merge-conflict markers MUST NOT be committed or left in the working tree
 

@@ -11,6 +11,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from './grades-require-tenant.helper';
 import { IssueTranscriptDto } from './dto/transcript-issuance.dto';
+import { TranscriptIssuanceResponseDto } from './dto/transcript-issuance-response.dto';
 import { TranscriptIssuanceService } from './transcript-issuance.service';
 
 /**
@@ -34,7 +35,12 @@ export class TranscriptIssuanceController {
     description:
       'TRANSCRIPT.ACTIVATION.NOT_EVIDENCED (FR-026) while any pre-activation evidence case is failed or not_evidenced; also key revoked/missing and lost issuance races',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: TranscriptIssuanceResponseDto,
+    description:
+      'Issued (a same-intent replay answers the same body); the signed bytes are downloaded by capability, never returned here',
+  })
   issue(
     @Param('id') requestId: string,
     @Body() dto: IssueTranscriptDto,

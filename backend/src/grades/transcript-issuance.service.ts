@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
-  NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -19,10 +18,11 @@ import {
   startTrail,
 } from './transcript-issuance-state.helper';
 import {
-  assertSameIssuance,
+  issuanceView,
   persistIssuance,
+  replayedIssuance,
 } from './transcript-issuance-write.helper';
-import { assertRequestStudentInScope } from './transcript-issuance-scope.helper';
+import { findIssuableRequest } from './transcript-issuance-scope.helper';
 import {
   TRANSCRIPT_SIGNER,
   type TranscriptSigner,
@@ -32,7 +32,6 @@ import {
   requiredTranscriptTtlMs,
   TRANSCRIPT_RETENTION_ENV,
 } from './transcript-ttl-config.helper';
-import { transcriptRequestSchoolWhere } from './transcript-request-scope.helper';
 import { assertTranscriptActivationEvidenced } from './transcript-activation-gate.helper';
 
 const REFUSED_REQUEST_STATUSES = ['rejected', 'cancelled'];
@@ -63,29 +62,30 @@ export class TranscriptIssuanceService {
     const replay = await this.prisma.transcript_issuances.findFirst({
       where: { tenant_id: tenantId, intent_id: dto.intent_id },
     });
-    if (replay) return assertSameIssuance(replay, requestId, dto.issuer_id);
+    if (replay) {
+      // API_DESIGN_SPEC:38: the key is bound to actor/scope. The replay passes the
+      // first write's school scope (same 404 as an absent request) and answers
+      // only the actor who issued it; anyone else gets the reused-intent 409.
+      await findIssuableRequest(
+        this.prisma,
+        tenantId,
+        caller.userId,
+        requestId,
+      );
+      return replayedIssuance(replay, requestId, dto, caller.userId);
+    }
+    const request = await findIssuableRequest(
+      this.prisma,
+      tenantId,
+      caller.userId,
+      requestId,
+    );
+    // Authorize before the activation gate too: an out-of-school caller must
+    // get the same 404 for an unknown intent even while activation is blocked.
     // FR-026 / US-90.14: refused (409, nothing written) until every evidence case passed.
     await assertTranscriptActivationEvidenced();
     // FR-018: the retention window is institution configuration with no default.
     const retentionTtlMs = requiredTranscriptTtlMs(TRANSCRIPT_RETENTION_ENV);
-
-    const request = await this.prisma.transcript_requests.findFirst({
-      where: {
-        id: requestId,
-        ...(await transcriptRequestSchoolWhere(
-          this.prisma,
-          tenantId,
-          caller.userId,
-        )),
-      },
-    });
-    if (!request) throw new NotFoundException('Transcript request not found');
-    await assertRequestStudentInScope(
-      this.prisma,
-      tenantId,
-      caller.userId,
-      request.student_id,
-    );
     if (REFUSED_REQUEST_STATUSES.includes(request.status ?? '')) {
       throw new ConflictException({
         code: 'TRANSCRIPT.REQUEST.NOT_ISSUABLE',
@@ -152,6 +152,7 @@ export class TranscriptIssuanceService {
       requestId,
       intentId: dto.intent_id,
       issuerId: dto.issuer_id,
+      requestedFields: dto.requested_fields,
       schemaVersion: minimized.schema_version,
       sourceProjectionId: projection.id,
       sourceContentAddress: projection.content_address,
@@ -163,7 +164,9 @@ export class TranscriptIssuanceService {
       issuedAt,
     };
     try {
-      return await persistIssuance(this.prisma, this.audit, write);
+      return issuanceView(
+        await persistIssuance(this.prisma, this.audit, write),
+      );
     } catch (error) {
       // US-90.14: a concurrent issuance that won the issuance number leaves one complete
       // artifact; this one is the same intent replayed or an explicit conflict.
@@ -171,7 +174,9 @@ export class TranscriptIssuanceService {
       const raced = await this.prisma.transcript_issuances.findFirst({
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
-      if (raced) return assertSameIssuance(raced, requestId, dto.issuer_id);
+      if (raced) {
+        return replayedIssuance(raced, requestId, dto, caller.userId);
+      }
       throw new ConflictException({
         code: 'TRANSCRIPT.ISSUANCE.CONCURRENT',
         message:

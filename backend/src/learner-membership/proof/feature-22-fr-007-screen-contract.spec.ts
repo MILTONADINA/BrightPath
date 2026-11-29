@@ -5,8 +5,9 @@ import { LearnerMembershipDecisionDto } from '../dto/learner-membership.dto';
 
 /**
  * Feature 22 FR-007 (BP-GLOBAL-AC-008, BP-GLOBAL-AC-009). The screens are
- * portal-owned, so this backend lane can prove only the locale-neutral
- * contract behind them: a decision date is an ISO-8601 calendar date, and a
+ * portal-owned and their states, keyboard operation and names are proved by
+ * the portal BP-GLOBAL-AC-008.FR-007*.test.tsx files; this backend half proves
+ * the locale-neutral contract behind them: a decision date is an ISO-8601 calendar date, and a
  * Western display format is refused rather than guessed.
  */
 const decision = (effective_from: string) => ({
@@ -29,8 +30,8 @@ const decision = (effective_from: string) => ({
   intent_id: randomUUID(),
 });
 
-describe('feature 22 FR-007 learner-membership screen contract (unproven row, see the test title)', () => {
-  it('feature 22 BP-GLOBAL-AC-008 FR-007 NOT_PROVEN (WCAG 2.2 AA, loading/empty/error/offline/denied states, keyboard operation, screen-reader names and MUI v7 are properties of portal screens; no screen of this feature is tested in this backend lane): decision dates are ISO-8601 and a Western display date is refused', async () => {
+describe('feature 22 FR-007 learner-membership screen contract (portal screens proved in the portal lane)', () => {
+  it('feature 22 BP-GLOBAL-AC-008 FR-007 the screens are portal-owned and proved in apps/portal/src/pages/learner-membership/__tests__ (BP-GLOBAL-AC-008.FR-007*.test.tsx); the backend contract behind them: decision dates are ISO-8601 and a Western display date is refused', async () => {
     const strict = { whitelist: true, forbidNonWhitelisted: true };
     const errorsFor = async (date: string) =>
       (

@@ -25,6 +25,7 @@ import {
 } from './dto/asj-maintenance.dto';
 import {
   AssetJourneyAcceptanceRowDto,
+  AssetJourneyFaultReportDto,
   AssetJourneyWorkOrderRowDto,
 } from './dto/asj-maintenance-response.dto';
 
@@ -41,7 +42,11 @@ export class AssetJourneyMaintenanceController {
   @Post('faults')
   @AssetJourneyMutation('maintenance.fault.report')
   @ApiOperation({ summary: 'Report a fault; the asset goes out of service' })
-  @ApiResponse({ status: 201, description: 'Fault recorded (idempotent)' })
+  @ApiResponse({
+    status: 201,
+    type: AssetJourneyFaultReportDto,
+    description: 'Fault recorded (idempotent: a replay answers the same body)',
+  })
   reportFault(
     @Body() dto: AssetJourneyFaultDto,
     @Request() req: AuthedRequest,

@@ -6,7 +6,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   requestActorId,
@@ -39,7 +39,8 @@ export class TimetableVersionWithdrawController {
     summary:
       'Withdraw the current published version at an effective time with notice (idempotent by intent_id)',
   })
-  @ApiOkResponse({
+  // POST without @HttpCode: Nest sends 201, so 201 is what is documented.
+  @ApiCreatedResponse({
     type: TimetableWithdrawalViewDto,
     description: 'The withdrawal fact; the draft is retained',
   })

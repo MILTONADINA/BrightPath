@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/timetable_withdrawal_view_dto.dart';
+import 'package:brightpath_api/src/model/asset_journey_fault_report_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'timetable_version_withdraw_controller_withdraw200_response.g.dart';
+part 'asset_journey_maintenance_controller_report_fault201_response.g.dart';
 
-/// TimetableVersionWithdrawControllerWithdraw200Response
+/// AssetJourneyMaintenanceControllerReportFault201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'timetable_version_withdraw_controller_withdraw200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class TimetableVersionWithdrawControllerWithdraw200Response
+abstract class AssetJourneyMaintenanceControllerReportFault201Response
     implements
         Built<
-          TimetableVersionWithdrawControllerWithdraw200Response,
-          TimetableVersionWithdrawControllerWithdraw200ResponseBuilder
+          AssetJourneyMaintenanceControllerReportFault201Response,
+          AssetJourneyMaintenanceControllerReportFault201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  TimetableWithdrawalViewDto get data;
+  AssetJourneyFaultReportDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,43 +36,43 @@ abstract class TimetableVersionWithdrawControllerWithdraw200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  TimetableVersionWithdrawControllerWithdraw200Response._();
+  AssetJourneyMaintenanceControllerReportFault201Response._();
 
-  factory TimetableVersionWithdrawControllerWithdraw200Response([
+  factory AssetJourneyMaintenanceControllerReportFault201Response([
     void updates(
-      TimetableVersionWithdrawControllerWithdraw200ResponseBuilder b,
+      AssetJourneyMaintenanceControllerReportFault201ResponseBuilder b,
     ),
-  ]) = _$TimetableVersionWithdrawControllerWithdraw200Response;
+  ]) = _$AssetJourneyMaintenanceControllerReportFault201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionWithdrawControllerWithdraw200ResponseBuilder b,
+    AssetJourneyMaintenanceControllerReportFault201ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<TimetableVersionWithdrawControllerWithdraw200Response>
+  static Serializer<AssetJourneyMaintenanceControllerReportFault201Response>
   get serializer =>
-      _$TimetableVersionWithdrawControllerWithdraw200ResponseSerializer();
+      _$AssetJourneyMaintenanceControllerReportFault201ResponseSerializer();
 }
 
-class _$TimetableVersionWithdrawControllerWithdraw200ResponseSerializer
+class _$AssetJourneyMaintenanceControllerReportFault201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TimetableVersionWithdrawControllerWithdraw200Response
+          AssetJourneyMaintenanceControllerReportFault201Response
         > {
   @override
   final Iterable<Type> types = const [
-    TimetableVersionWithdrawControllerWithdraw200Response,
-    _$TimetableVersionWithdrawControllerWithdraw200Response,
+    AssetJourneyMaintenanceControllerReportFault201Response,
+    _$AssetJourneyMaintenanceControllerReportFault201Response,
   ];
 
   @override
   final String wireName =
-      r'TimetableVersionWithdrawControllerWithdraw200Response';
+      r'AssetJourneyMaintenanceControllerReportFault201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    TimetableVersionWithdrawControllerWithdraw200Response object, {
+    AssetJourneyMaintenanceControllerReportFault201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -83,7 +83,7 @@ class _$TimetableVersionWithdrawControllerWithdraw200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(TimetableWithdrawalViewDto),
+      specifiedType: const FullType(AssetJourneyFaultReportDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -104,7 +104,7 @@ class _$TimetableVersionWithdrawControllerWithdraw200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    TimetableVersionWithdrawControllerWithdraw200Response object, {
+    AssetJourneyMaintenanceControllerReportFault201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -119,7 +119,7 @@ class _$TimetableVersionWithdrawControllerWithdraw200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required TimetableVersionWithdrawControllerWithdraw200ResponseBuilder
+    required AssetJourneyMaintenanceControllerReportFault201ResponseBuilder
     result,
     required List<Object?> unhandled,
   }) {
@@ -137,8 +137,8 @@ class _$TimetableVersionWithdrawControllerWithdraw200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(TimetableWithdrawalViewDto),
-          ) as TimetableWithdrawalViewDto;
+            specifiedType: const FullType(AssetJourneyFaultReportDto),
+          ) as AssetJourneyFaultReportDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -164,13 +164,13 @@ class _$TimetableVersionWithdrawControllerWithdraw200ResponseSerializer
   }
 
   @override
-  TimetableVersionWithdrawControllerWithdraw200Response deserialize(
+  AssetJourneyMaintenanceControllerReportFault201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
     final result =
-        TimetableVersionWithdrawControllerWithdraw200ResponseBuilder();
+        AssetJourneyMaintenanceControllerReportFault201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

@@ -130,6 +130,9 @@ describe('UniversityExamInvigilatorLifecycleService', () => {
       invigilator_id: 'inv1',
       to_status: 'confirmed',
       operation: 'transition',
+      actor_user_id: ctx.userId,
+      reason: 'r',
+      base_version: 3,
     };
     prisma.university_exam_invigilator_transitions.findFirst.mockResolvedValue(
       stored,
@@ -156,6 +159,9 @@ describe('UniversityExamInvigilatorLifecycleService', () => {
       invigilator_id: 'inv1',
       to_status: 'confirmed',
       operation: 'transition',
+      actor_user_id: ctx.userId,
+      reason: 'r',
+      base_version: 3,
     };
     prisma.university_exam_invigilator_transitions.findFirst
       .mockResolvedValueOnce(null)
@@ -183,6 +189,9 @@ describe('UniversityExamInvigilatorLifecycleService', () => {
       invigilator_id: 'inv1',
       to_status: 'assigned',
       operation: 'correct',
+      actor_user_id: ctx.userId,
+      reason: 'r',
+      base_version: 3,
     };
     t.findFirst.mockResolvedValueOnce(stored);
     expect(await svc.correct(ctx, 'inv1', cdto)).toBe(stored);

@@ -1,0 +1,3489 @@
+{
+  "totals": {
+    "fields": 480,
+    "decimal": 198,
+    "date": 282,
+    "mappedFields": 28,
+    "mappings": 31,
+    "unmapped": 452,
+    "handlersWithResponseDto": 820
+  },
+  "mapped": [
+    {
+      "model": "alumni_wire_attempts",
+      "field": "amount_minor",
+      "kind": "Decimal",
+      "dto": "AlumniOutcomesWireAttemptDto",
+      "property": "amount_minor",
+      "dtoFile": "backend/src/alumni-outcomes/dto/alumni-outcomes-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/alumni-outcomes/alumni-international.controller.ts:82"
+    },
+    {
+      "model": "assessment_policy_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "AssessmentPolicyVersionDto",
+      "property": "effective_from",
+      "dtoFile": "backend/src/academic/dto/academic-structure.dto.ts",
+      "projected": false,
+      "handler": "backend/src/academic/academic-assessment-policy.controller.ts:91"
+    },
+    {
+      "model": "assessment_policy_versions",
+      "field": "effective_to",
+      "kind": "Date",
+      "dto": "AssessmentPolicyVersionDto",
+      "property": "effective_to",
+      "dtoFile": "backend/src/academic/dto/academic-structure.dto.ts",
+      "projected": false,
+      "handler": "backend/src/academic/academic-assessment-policy.controller.ts:91"
+    },
+    {
+      "model": "assessment_policy_versions",
+      "field": "required_total",
+      "kind": "Decimal",
+      "dto": "AssessmentPolicyVersionDto",
+      "property": "required_total",
+      "dtoFile": "backend/src/academic/dto/academic-structure.dto.ts",
+      "projected": false,
+      "handler": "backend/src/academic/academic-assessment-policy.controller.ts:91"
+    },
+    {
+      "model": "attendance_exports",
+      "field": "period_from",
+      "kind": "Date",
+      "dto": "RecordBoundariesAttendanceExportDto",
+      "property": "period_from",
+      "dtoFile": "backend/src/record-boundaries/attendance-exports/dto/attendance-export.dto.ts",
+      "projected": false,
+      "handler": "backend/src/record-boundaries/attendance-exports/attendance-exports.controller.ts:64"
+    },
+    {
+      "model": "attendance_exports",
+      "field": "period_to",
+      "kind": "Date",
+      "dto": "RecordBoundariesAttendanceExportDto",
+      "property": "period_to",
+      "dtoFile": "backend/src/record-boundaries/attendance-exports/dto/attendance-export.dto.ts",
+      "projected": false,
+      "handler": "backend/src/record-boundaries/attendance-exports/attendance-exports.controller.ts:64"
+    },
+    {
+      "model": "clinic_visits",
+      "field": "visit_date",
+      "kind": "Date",
+      "dto": "ClinicalEncounterCreateResultDto",
+      "property": "visit_date",
+      "dtoFile": "backend/src/clinic-visits/dto/clinical.dto.ts",
+      "projected": false,
+      "handler": "backend/src/clinic-visits/clinical.controller.ts:75"
+    },
+    {
+      "model": "disciplinary_hearings",
+      "field": "hearing_date",
+      "kind": "Date",
+      "dto": "ConductHearingFairProcessDto",
+      "property": "hearing_date",
+      "dtoFile": "backend/src/disciplinary/dto/conduct-case-list.dto.ts",
+      "projected": false,
+      "handler": "backend/src/disciplinary/conduct/conduct-fair-process-read.controller.ts:44"
+    },
+    {
+      "model": "enrolment_memberships",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "EnrolmentMembershipView",
+      "property": "effective_from",
+      "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/enrolment-create/enrolment-create.controller.ts:40"
+    },
+    {
+      "model": "gpa_projections",
+      "field": "gpa",
+      "kind": "Decimal",
+      "dto": "GpaProjectionResponseDto",
+      "property": "gpa",
+      "dtoFile": "backend/src/grades/dto/gpa-projection-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/grades/gpa-projection.controller.ts:66"
+    },
+    {
+      "model": "gpa_projections",
+      "field": "total_credits",
+      "kind": "Decimal",
+      "dto": "GpaProjectionResponseDto",
+      "property": "total_credits",
+      "dtoFile": "backend/src/grades/dto/gpa-projection-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/grades/gpa-projection.controller.ts:66"
+    },
+    {
+      "model": "gpa_projections",
+      "field": "total_grade_points",
+      "kind": "Decimal",
+      "dto": "GpaProjectionResponseDto",
+      "property": "total_grade_points",
+      "dtoFile": "backend/src/grades/dto/gpa-projection-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/grades/gpa-projection.controller.ts:66"
+    },
+    {
+      "model": "invoices",
+      "field": "balance",
+      "kind": "Decimal",
+      "dto": "StudentOutstandingInvoiceResponseDto",
+      "property": "balance",
+      "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48"
+    },
+    {
+      "model": "invoices",
+      "field": "due_date",
+      "kind": "Date",
+      "dto": "StudentOutstandingInvoiceResponseDto",
+      "property": "due_date",
+      "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48"
+    },
+    {
+      "model": "invoices",
+      "field": "total_amount",
+      "kind": "Decimal",
+      "dto": "StudentOutstandingInvoiceResponseDto",
+      "property": "total_amount",
+      "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48"
+    },
+    {
+      "model": "ledger_settlements",
+      "field": "captured_on",
+      "kind": "Date",
+      "dto": "FinanceAdjustmentsSettlementResponseDto",
+      "property": "captured_on",
+      "dtoFile": "backend/src/finance-adjustments/dto/finance-adjustments-settlement.dto.ts",
+      "projected": false,
+      "handler": "backend/src/finance-adjustments/finance-settlements.controller.ts:48"
+    },
+    {
+      "model": "lms_lateness_consequences",
+      "field": "deduction_points",
+      "kind": "Decimal",
+      "dto": "LmsAssignmentConsequenceViewDto",
+      "property": "deduction_points",
+      "dtoFile": "backend/src/lms/dto/lms-assignment-model-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/lms/lms-assignment-audit.controller.ts:113"
+    },
+    {
+      "model": "payments",
+      "field": "amount",
+      "kind": "Decimal",
+      "dto": "PaymentByReferenceResponseDto",
+      "property": "amount",
+      "dtoFile": "backend/src/finance/dto/payment-by-reference-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/finance/payments-gateway.controller.ts:59"
+    },
+    {
+      "model": "result_mappings",
+      "field": "points",
+      "kind": "Decimal",
+      "dto": "ResultMappingRowResponseDto",
+      "property": "points",
+      "dtoFile": "backend/src/grades/dto/result-mapping-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/grades/result-mapping.controller.ts:36"
+    },
+    {
+      "model": "result_mappings",
+      "field": "source_marks",
+      "kind": "Decimal",
+      "dto": "ResultMappingRowResponseDto",
+      "property": "source_marks",
+      "dtoFile": "backend/src/grades/dto/result-mapping-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/grades/result-mapping.controller.ts:36"
+    },
+    {
+      "model": "result_mappings",
+      "field": "source_percent",
+      "kind": "Decimal",
+      "dto": "ResultMappingRowResponseDto",
+      "property": "source_percent",
+      "dtoFile": "backend/src/grades/dto/result-mapping-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/grades/result-mapping.controller.ts:36"
+    },
+    {
+      "model": "tenant_config_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "DomainPersistenceSchoolCalendarVersionView",
+      "property": "effective_from",
+      "dtoFile": "backend/src/domain-persistence/dto/domain-persistence-config.dto.ts",
+      "projected": false,
+      "handler": "backend/src/domain-persistence/tenant-config.controller.ts:64"
+    },
+    {
+      "model": "tenant_config_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "DomainPersistenceTenantConfigVersionView",
+      "property": "effective_from",
+      "dtoFile": "backend/src/domain-persistence/dto/domain-persistence-config.dto.ts",
+      "projected": false,
+      "handler": "backend/src/domain-persistence/tenant-config.controller.ts:81"
+    },
+    {
+      "model": "tertiary_award_classifications",
+      "field": "final_score",
+      "kind": "Decimal",
+      "dto": "TertiaryAwardClassificationView",
+      "property": "final_score",
+      "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/tertiary/tertiary-award.controller.ts:49"
+    },
+    {
+      "model": "tertiary_awards",
+      "field": "awarded_on",
+      "kind": "Date",
+      "dto": "TertiaryAwardView",
+      "property": "awarded_on",
+      "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/tertiary/tertiary-award.controller.ts:68"
+    },
+    {
+      "model": "tertiary_deferral_decisions",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "TertiaryDeferralDecisionView",
+      "property": "effective_from",
+      "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/tertiary/tertiary-deferral.controller.ts:60"
+    },
+    {
+      "model": "tertiary_deferral_decisions",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "TertiaryProgrammeStatusView",
+      "property": "effective_from",
+      "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/tertiary/tertiary-deferral.controller.ts:102"
+    },
+    {
+      "model": "tertiary_deferral_decisions",
+      "field": "effective_to",
+      "kind": "Date",
+      "dto": "TertiaryDeferralDecisionView",
+      "property": "effective_to",
+      "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/tertiary/tertiary-deferral.controller.ts:60"
+    },
+    {
+      "model": "tertiary_deferral_decisions",
+      "field": "effective_to",
+      "kind": "Date",
+      "dto": "TertiaryProgrammeStatusView",
+      "property": "effective_to",
+      "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/tertiary/tertiary-deferral.controller.ts:102"
+    },
+    {
+      "model": "tertiary_progression_decisions",
+      "field": "support_end",
+      "kind": "Date",
+      "dto": "TertiaryProgressionDecisionView",
+      "property": "support_end",
+      "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/tertiary/tertiary-progression.controller.ts:51"
+    },
+    {
+      "model": "tertiary_progression_decisions",
+      "field": "support_start",
+      "kind": "Date",
+      "dto": "TertiaryProgressionDecisionView",
+      "property": "support_start",
+      "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/tertiary/tertiary-progression.controller.ts:51"
+    }
+  ],
+  "unmapped": [
+    {
+      "model": "academic_assignment_versions",
+      "table": "academic_assignment_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-assignment-current.guard.ts:44"
+    },
+    {
+      "model": "academic_assignment_versions",
+      "table": "academic_assignment_versions",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-assignment-current.guard.ts:44"
+    },
+    {
+      "model": "academic_calendar_terms",
+      "table": "academic_calendar_terms",
+      "field": "ends_on",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-calendar-draft.helper.ts:81"
+    },
+    {
+      "model": "academic_calendar_terms",
+      "table": "academic_calendar_terms",
+      "field": "starts_on",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-calendar-draft.helper.ts:81"
+    },
+    {
+      "model": "academic_departments",
+      "table": "academic_departments",
+      "field": "established_date",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-dashboard.service.ts:40"
+    },
+    {
+      "model": "academic_level_structures",
+      "table": "academic_level_structures",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/locale-policy/locale-policy-level-structure-effects.helper.ts:105"
+    },
+    {
+      "model": "academic_level_structures",
+      "table": "academic_level_structures",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/locale-policy/locale-policy-level-structure-effects.helper.ts:105"
+    },
+    {
+      "model": "academic_programs",
+      "table": "academic_programs",
+      "field": "duration_years",
+      "kind": "Decimal",
+      "serializer": "backend/src/institution-rules/institution-rules-programme.helper.ts:39"
+    },
+    {
+      "model": "academic_resource_versions",
+      "table": "academic_resource_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-resource-version-scope.helper.ts:28"
+    },
+    {
+      "model": "academic_years",
+      "table": "academic_years",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-calendar-publish.helper.ts:79"
+    },
+    {
+      "model": "academic_years",
+      "table": "academic_years",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-calendar-publish.helper.ts:79"
+    },
+    {
+      "model": "accounting_policy_versions",
+      "table": "accounting_policy_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-accounting-policy.helper.ts:118"
+    },
+    {
+      "model": "accounting_policy_versions",
+      "table": "accounting_policy_versions",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-accounting-policy.helper.ts:118"
+    },
+    {
+      "model": "accounting_policy_versions",
+      "table": "accounting_policy_versions",
+      "field": "rate",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-accounting-policy.helper.ts:118"
+    },
+    {
+      "model": "activity_assessments",
+      "table": "activity_assessments",
+      "field": "assessment_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/pre-primary-assessments.service.ts:114"
+    },
+    {
+      "model": "activity_participation",
+      "table": "activity_participation",
+      "field": "joined_date",
+      "kind": "Date",
+      "serializer": "backend/src/activities/activities-delete-guard.ts:19"
+    },
+    {
+      "model": "activity_participation",
+      "table": "activity_participation",
+      "field": "left_date",
+      "kind": "Date",
+      "serializer": "backend/src/activities/activities-delete-guard.ts:19"
+    },
+    {
+      "model": "activity_sessions",
+      "table": "activity_sessions",
+      "field": "session_date",
+      "kind": "Date",
+      "serializer": "backend/src/activities/activities-delete-guard.ts:22"
+    },
+    {
+      "model": "admission_offers",
+      "table": "admission_offers",
+      "field": "local_deadline",
+      "kind": "Date",
+      "serializer": "backend/src/admissions/admissions-application-query-helper.ts:142"
+    },
+    {
+      "model": "alumni_contributions",
+      "table": "alumni_contributions",
+      "field": "acknowledgment_date",
+      "kind": "Date",
+      "serializer": "backend/src/alumni/alumni-collection-pages.service.ts:91"
+    },
+    {
+      "model": "alumni_contributions",
+      "table": "alumni_contributions",
+      "field": "contribution_date",
+      "kind": "Date",
+      "serializer": "backend/src/alumni/alumni-collection-pages.service.ts:91"
+    },
+    {
+      "model": "alumni_contributions",
+      "table": "alumni_contributions",
+      "field": "next_contribution_date",
+      "kind": "Date",
+      "serializer": "backend/src/alumni/alumni-collection-pages.service.ts:91"
+    },
+    {
+      "model": "alumni_directory_query_budgets",
+      "table": "alumni_directory_query_budgets",
+      "field": "day",
+      "kind": "Date",
+      "serializer": "backend/src/alumni/alumni-directory-budget.helper.ts:32"
+    },
+    {
+      "model": "alumni_employment",
+      "table": "alumni_employment",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/alumni-outcomes/alumni-outcome-cohort.helper.ts:68"
+    },
+    {
+      "model": "alumni_employment",
+      "table": "alumni_employment",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/alumni-outcomes/alumni-outcome-cohort.helper.ts:68"
+    },
+    {
+      "model": "alumni_events",
+      "table": "alumni_events",
+      "field": "event_date",
+      "kind": "Date",
+      "serializer": "backend/src/alumni/alumni-collection-pages.service.ts:148"
+    },
+    {
+      "model": "alumni_metric_values",
+      "table": "alumni_metric_values",
+      "field": "denominator",
+      "kind": "Decimal",
+      "serializer": "backend/src/alumni-outcomes/alumni-metrics-state.helper.ts:31"
+    },
+    {
+      "model": "alumni_metric_values",
+      "table": "alumni_metric_values",
+      "field": "numerator",
+      "kind": "Decimal",
+      "serializer": "backend/src/alumni-outcomes/alumni-metrics-state.helper.ts:31"
+    },
+    {
+      "model": "alumni_outcome_cohorts",
+      "table": "alumni_outcome_cohorts",
+      "field": "period_end",
+      "kind": "Date",
+      "serializer": "backend/src/alumni-outcomes/alumni-employment-outcomes.service.ts:109"
+    },
+    {
+      "model": "alumni_outcome_cohorts",
+      "table": "alumni_outcome_cohorts",
+      "field": "period_start",
+      "kind": "Date",
+      "serializer": "backend/src/alumni-outcomes/alumni-employment-outcomes.service.ts:109"
+    },
+    {
+      "model": "applications_intake",
+      "table": "applications_intake",
+      "field": "applicant_date_of_birth",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "assessment_definition_versions",
+      "table": "assessment_definition_versions",
+      "field": "assessment_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:43"
+    },
+    {
+      "model": "assessment_definition_versions",
+      "table": "assessment_definition_versions",
+      "field": "max_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:43"
+    },
+    {
+      "model": "assessment_definition_versions",
+      "table": "assessment_definition_versions",
+      "field": "weight",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:43"
+    },
+    {
+      "model": "assessments",
+      "table": "assessments",
+      "field": "date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+    },
+    {
+      "model": "assessments",
+      "table": "assessments",
+      "field": "due_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+    },
+    {
+      "model": "assessments",
+      "table": "assessments",
+      "field": "max_marks_exact",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+    },
+    {
+      "model": "assessments",
+      "table": "assessments",
+      "field": "passing_marks",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+    },
+    {
+      "model": "assessments",
+      "table": "assessments",
+      "field": "weight",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
+    },
+    {
+      "model": "asset_acquisitions",
+      "table": "asset_acquisitions",
+      "field": "acquired_on",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:148"
+    },
+    {
+      "model": "asset_acquisitions",
+      "table": "asset_acquisitions",
+      "field": "purchase_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:148"
+    },
+    {
+      "model": "asset_acquisitions",
+      "table": "asset_acquisitions",
+      "field": "warranty_expiry",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:148"
+    },
+    {
+      "model": "asset_categories",
+      "table": "asset_categories",
+      "field": "depreciation_rate",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+    },
+    {
+      "model": "asset_categories",
+      "table": "asset_categories",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+    },
+    {
+      "model": "asset_categories",
+      "table": "asset_categories",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-categories.service.ts:101"
+    },
+    {
+      "model": "asset_class_policy_versions",
+      "table": "asset_class_policy_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-policy-in-force.helper.ts:31"
+    },
+    {
+      "model": "asset_class_policy_versions",
+      "table": "asset_class_policy_versions",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-policy-in-force.helper.ts:31"
+    },
+    {
+      "model": "asset_disposal_corrections",
+      "table": "asset_disposal_corrections",
+      "field": "value_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/journeys/asj-disposal-corrections.service.ts:125"
+    },
+    {
+      "model": "asset_disposal_evidence",
+      "table": "asset_disposal_evidence",
+      "field": "proceeds_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/journeys/asj-disposal-writes.helper.ts:137"
+    },
+    {
+      "model": "asset_receipt_lines",
+      "table": "asset_receipt_lines",
+      "field": "quantity",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/journeys/asj-acquisition-receipt.helper.ts:18"
+    },
+    {
+      "model": "asset_scan_intents",
+      "table": "asset_scan_intents",
+      "field": "quantity",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/journeys/asj-scan-intents.service.ts:134"
+    },
+    {
+      "model": "assets",
+      "table": "assets",
+      "field": "current_value",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:25"
+    },
+    {
+      "model": "assets",
+      "table": "assets",
+      "field": "purchase_date",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:25"
+    },
+    {
+      "model": "assets",
+      "table": "assets",
+      "field": "purchase_price",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:25"
+    },
+    {
+      "model": "assets",
+      "table": "assets",
+      "field": "warranty_expiry",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-acquisition.helper.ts:25"
+    },
+    {
+      "model": "assignment_results",
+      "table": "assignment_results",
+      "field": "score",
+      "kind": "Decimal",
+      "serializer": "backend/src/assignments/journey/legacy/lms-assignment-legacy-dual-write.helper.ts:37"
+    },
+    {
+      "model": "assignment_submissions",
+      "table": "assignment_submissions",
+      "field": "score",
+      "kind": "Decimal",
+      "serializer": "backend/src/analytics/stats-engagement-metrics.helper.ts:21"
+    },
+    {
+      "model": "assignment_versions",
+      "table": "assignment_versions",
+      "field": "max_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/assignments/journey/lms-assignment-lateness-facts.helper.ts:69"
+    },
+    {
+      "model": "attachment_logbooks",
+      "table": "attachment_logbooks",
+      "field": "entry_date",
+      "kind": "Date",
+      "serializer": "backend/src/tvet/tvet-attachments.helpers.ts:156"
+    },
+    {
+      "model": "attachment_placements",
+      "table": "attachment_placements",
+      "field": "approval_date",
+      "kind": "Date",
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:185"
+    },
+    {
+      "model": "attachment_placements",
+      "table": "attachment_placements",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:185"
+    },
+    {
+      "model": "attachment_placements",
+      "table": "attachment_placements",
+      "field": "industry_evaluation_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:185"
+    },
+    {
+      "model": "attachment_placements",
+      "table": "attachment_placements",
+      "field": "institution_evaluation_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:185"
+    },
+    {
+      "model": "attachment_placements",
+      "table": "attachment_placements",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:185"
+    },
+    {
+      "model": "attendance_records",
+      "table": "attendance_records",
+      "field": "date",
+      "kind": "Date",
+      "serializer": "backend/src/analytics/stats-trends.service.ts:40"
+    },
+    {
+      "model": "attendance_sessions",
+      "table": "attendance_sessions",
+      "field": "session_date",
+      "kind": "Date",
+      "serializer": "backend/src/attendance/attendance-configured-commit.service.ts:56"
+    },
+    {
+      "model": "attendance",
+      "table": "attendance",
+      "field": "date",
+      "kind": "Date",
+      "serializer": "backend/src/analytics/analytics-predictive-complete-read.helper.ts:79"
+    },
+    {
+      "model": "bank_transfer_requests",
+      "table": "bank_transfer_requests",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "NONE"
+    },
+    {
+      "model": "bank_transfer_requests",
+      "table": "bank_transfer_requests",
+      "field": "transfer_date",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "bed_allocations",
+      "table": "bed_allocations",
+      "field": "allocation_date",
+      "kind": "Date",
+      "serializer": "backend/src/boarding/boarding-allocations.service.ts:109"
+    },
+    {
+      "model": "bed_allocations",
+      "table": "bed_allocations",
+      "field": "deallocation_date",
+      "kind": "Date",
+      "serializer": "backend/src/boarding/boarding-allocations.service.ts:109"
+    },
+    {
+      "model": "behavior_incidents",
+      "table": "behavior_incidents",
+      "field": "incident_date",
+      "kind": "Date",
+      "serializer": "backend/src/disciplinary/conduct/conduct-appeal-decision.service.ts:70"
+    },
+    {
+      "model": "boarding_roll_calls",
+      "table": "boarding_roll_calls",
+      "field": "roll_date",
+      "kind": "Date",
+      "serializer": "backend/src/boarding/boarding-roll-call.helper.ts:140"
+    },
+    {
+      "model": "calendar_events",
+      "table": "calendar_events",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/calendar/calendar-event-access.helper.ts:35"
+    },
+    {
+      "model": "calendar_events",
+      "table": "calendar_events",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/calendar/calendar-event-access.helper.ts:35"
+    },
+    {
+      "model": "career_assessments",
+      "table": "career_assessments",
+      "field": "assessment_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/secondary-career-assessment.service.ts:43"
+    },
+    {
+      "model": "career_assessments",
+      "table": "career_assessments",
+      "field": "follow_up_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/secondary-career-assessment.service.ts:43"
+    },
+    {
+      "model": "career_exploration_activities",
+      "table": "career_exploration_activities",
+      "field": "date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/jss-assessments.service.ts:102"
+    },
+    {
+      "model": "child_milestone_progress",
+      "table": "child_milestone_progress",
+      "field": "observed_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:111"
+    },
+    {
+      "model": "class_subjects",
+      "table": "class_subjects",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/academic/academic-structure.helper.ts:229"
+    },
+    {
+      "model": "clinic_visits",
+      "table": "clinic_visits",
+      "field": "temperature",
+      "kind": "Decimal",
+      "serializer": "backend/src/clinic-visits/clinic-visit-intent.helper.ts:182"
+    },
+    {
+      "model": "clinic_visits",
+      "table": "clinic_visits",
+      "field": "weight",
+      "kind": "Decimal",
+      "serializer": "backend/src/clinic-visits/clinic-visit-intent.helper.ts:182"
+    },
+    {
+      "model": "clinical_screening_observations",
+      "table": "clinical_screening_observations",
+      "field": "measured_value",
+      "kind": "Decimal",
+      "serializer": "backend/src/clinical-screening/clinical-screening.review.helper.ts:167"
+    },
+    {
+      "model": "clinical_service_obligations",
+      "table": "clinical_service_obligations",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/clinical-billing/clinical-billing-dispatch.helper.ts:26"
+    },
+    {
+      "model": "club_memberships",
+      "table": "club_memberships",
+      "field": "joined_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/jss-club-membership.service.ts:107"
+    },
+    {
+      "model": "club_memberships",
+      "table": "club_memberships",
+      "field": "left_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/jss-club-membership.service.ts:107"
+    },
+    {
+      "model": "collection_intents",
+      "table": "collection_intents",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/subscriptions/lifecycle/saas-collection.service.ts:109"
+    },
+    {
+      "model": "collection_intents",
+      "table": "collection_intents",
+      "field": "settled_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/subscriptions/lifecycle/saas-collection.service.ts:109"
+    },
+    {
+      "model": "collection_settlements",
+      "table": "collection_settlements",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance-adjustments/finance-corrections-headroom.helper.ts:58"
+    },
+    {
+      "model": "comm_outbox",
+      "table": "comm_outbox",
+      "field": "cost_minor",
+      "kind": "Decimal",
+      "serializer": "backend/src/communication/outbox/comm-dispatch-state.service.ts:45"
+    },
+    {
+      "model": "commercial_offers",
+      "table": "commercial_offers",
+      "field": "price_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/tenancy-lifecycle/commercial-offer.service.ts:117"
+    },
+    {
+      "model": "commercial_offers",
+      "table": "commercial_offers",
+      "field": "tax_rate",
+      "kind": "Decimal",
+      "serializer": "backend/src/tenancy-lifecycle/commercial-offer.service.ts:117"
+    },
+    {
+      "model": "competency_assessments",
+      "table": "competency_assessments",
+      "field": "assessment_date",
+      "kind": "Date",
+      "serializer": "backend/src/tvet/tvet-assessment-read-helper.ts:70"
+    },
+    {
+      "model": "conduct_hearing_receipts",
+      "table": "conduct_hearing_receipts",
+      "field": "delivered_on",
+      "kind": "Date",
+      "serializer": "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:86"
+    },
+    {
+      "model": "contract_overrides",
+      "table": "contract_overrides",
+      "field": "effective_date",
+      "kind": "Date",
+      "serializer": "backend/src/misc/misc-contract-overrides.service.ts:102"
+    },
+    {
+      "model": "contract_overrides",
+      "table": "contract_overrides",
+      "field": "expiry_date",
+      "kind": "Date",
+      "serializer": "backend/src/misc/misc-contract-overrides.service.ts:102"
+    },
+    {
+      "model": "counseling_sessions",
+      "table": "counseling_sessions",
+      "field": "follow_up_date",
+      "kind": "Date",
+      "serializer": "backend/src/counseling/counseling-legacy-access.service.ts:82"
+    },
+    {
+      "model": "counseling_sessions",
+      "table": "counseling_sessions",
+      "field": "session_date",
+      "kind": "Date",
+      "serializer": "backend/src/counseling/counseling-legacy-access.service.ts:82"
+    },
+    {
+      "model": "course_enrollments",
+      "table": "course_enrollments",
+      "field": "attendance_percentage",
+      "kind": "Decimal",
+      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:11"
+    },
+    {
+      "model": "course_enrollments",
+      "table": "course_enrollments",
+      "field": "grade_points",
+      "kind": "Decimal",
+      "serializer": "backend/src/timetable/timetable-version-projection.helper.ts:11"
+    },
+    {
+      "model": "credit_note_applications",
+      "table": "credit_note_applications",
+      "field": "amount_applied",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/credit-note-redemption.helper.ts:281"
+    },
+    {
+      "model": "credit_notes",
+      "table": "credit_notes",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/credit-note-redemption.helper.ts:104"
+    },
+    {
+      "model": "credit_notes",
+      "table": "credit_notes",
+      "field": "expires_at",
+      "kind": "Date",
+      "serializer": "backend/src/finance/credit-note-redemption.helper.ts:104"
+    },
+    {
+      "model": "credit_notes",
+      "table": "credit_notes",
+      "field": "remaining_balance",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/credit-note-redemption.helper.ts:104"
+    },
+    {
+      "model": "currency_rates",
+      "table": "currency_rates",
+      "field": "effective_date",
+      "kind": "Date",
+      "serializer": "backend/src/billing/billing-currency-rates.service.ts:142"
+    },
+    {
+      "model": "currency_rates",
+      "table": "currency_rates",
+      "field": "rate",
+      "kind": "Decimal",
+      "serializer": "backend/src/billing/billing-currency-rates.service.ts:142"
+    },
+    {
+      "model": "daily_activity_reports",
+      "table": "daily_activity_reports",
+      "field": "report_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:112"
+    },
+    {
+      "model": "departments",
+      "table": "departments",
+      "field": "budget_allocated",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic/subject-department-write.helper.ts:12"
+    },
+    {
+      "model": "diagnostics_profiles",
+      "table": "diagnostics_profiles",
+      "field": "sampling",
+      "kind": "Decimal",
+      "serializer": "backend/src/analytics/provider-data-exchange-diagnostics.service.ts:33"
+    },
+    {
+      "model": "disciplinary_hearings",
+      "table": "disciplinary_hearings",
+      "field": "appeal_deadline",
+      "kind": "Date",
+      "serializer": "backend/src/disciplinary/conduct/conduct-allegation-decision.service.ts:48"
+    },
+    {
+      "model": "disciplinary_sanctions",
+      "table": "disciplinary_sanctions",
+      "field": "appeal_date",
+      "kind": "Date",
+      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:67"
+    },
+    {
+      "model": "disciplinary_sanctions",
+      "table": "disciplinary_sanctions",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:67"
+    },
+    {
+      "model": "disciplinary_sanctions",
+      "table": "disciplinary_sanctions",
+      "field": "fine_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:67"
+    },
+    {
+      "model": "disciplinary_sanctions",
+      "table": "disciplinary_sanctions",
+      "field": "served_date",
+      "kind": "Date",
+      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:67"
+    },
+    {
+      "model": "disciplinary_sanctions",
+      "table": "disciplinary_sanctions",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:67"
+    },
+    {
+      "model": "discipline_actions",
+      "table": "discipline_actions",
+      "field": "action_date",
+      "kind": "Date",
+      "serializer": "backend/src/disciplinary/disciplinary-incidents.service.ts:130"
+    },
+    {
+      "model": "discipline_actions",
+      "table": "discipline_actions",
+      "field": "completion_date",
+      "kind": "Date",
+      "serializer": "backend/src/disciplinary/disciplinary-incidents.service.ts:130"
+    },
+    {
+      "model": "driver_vehicle_assignments",
+      "table": "driver_vehicle_assignments",
+      "field": "assignment_date",
+      "kind": "Date",
+      "serializer": "backend/src/transport/transport-assignment-idempotency.helper.ts:124"
+    },
+    {
+      "model": "driver_vehicle_assignments",
+      "table": "driver_vehicle_assignments",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/transport/transport-assignment-idempotency.helper.ts:124"
+    },
+    {
+      "model": "employment_complaints",
+      "table": "employment_complaints",
+      "field": "received_on",
+      "kind": "Date",
+      "serializer": "backend/src/staff/employment-case-role.guard.ts:113"
+    },
+    {
+      "model": "employment_policy_versions",
+      "table": "employment_policy_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/staff/employment-decision-gates.helper.ts:43"
+    },
+    {
+      "model": "employment_relationships",
+      "table": "employment_relationships",
+      "field": "ends_on",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-terms.helper.ts:101"
+    },
+    {
+      "model": "employment_relationships",
+      "table": "employment_relationships",
+      "field": "starts_on",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-terms.helper.ts:101"
+    },
+    {
+      "model": "employment_term_versions",
+      "table": "employment_term_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-terms.helper.ts:144"
+    },
+    {
+      "model": "employment_transfers",
+      "table": "employment_transfers",
+      "field": "effective_date",
+      "kind": "Date",
+      "serializer": "backend/src/staff/employment-transfer.service.ts:152"
+    },
+    {
+      "model": "employment_transitions",
+      "table": "employment_transitions",
+      "field": "effective_date",
+      "kind": "Date",
+      "serializer": "backend/src/staff/employment-appeal.helper.ts:106"
+    },
+    {
+      "model": "exam_sessions",
+      "table": "exam_sessions",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/exams/exam-tenant-guard.ts:64"
+    },
+    {
+      "model": "exam_sessions",
+      "table": "exam_sessions",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/exams/exam-tenant-guard.ts:64"
+    },
+    {
+      "model": "exam_timetable_entries",
+      "table": "exam_timetable_entries",
+      "field": "exam_date",
+      "kind": "Date",
+      "serializer": "backend/src/exams/exam-tenant-guard.ts:90"
+    },
+    {
+      "model": "exam_timetable_slots",
+      "table": "exam_timetable_slots",
+      "field": "exam_date",
+      "kind": "Date",
+      "serializer": "backend/src/exams/exam-slot-create.helper.ts:25"
+    },
+    {
+      "model": "exchange_schema_versions",
+      "table": "exchange_schema_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/export/provider-data-exchange-submission.helper.ts:79"
+    },
+    {
+      "model": "exchange_schema_versions",
+      "table": "exchange_schema_versions",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/export/provider-data-exchange-submission.helper.ts:79"
+    },
+    {
+      "model": "fee_structures",
+      "table": "fee_structures",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic/grade-level-reparent.helper.ts:99"
+    },
+    {
+      "model": "feeding_logs",
+      "table": "feeding_logs",
+      "field": "log_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/pre-primary-logs.service.ts:111"
+    },
+    {
+      "model": "finance_fee_items",
+      "table": "finance_fee_items",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:133"
+    },
+    {
+      "model": "finance_obligation_batch_items",
+      "table": "finance_obligation_batch_items",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:145"
+    },
+    {
+      "model": "finance_obligation_batches",
+      "table": "finance_obligation_batches",
+      "field": "due_date",
+      "kind": "Date",
+      "serializer": "backend/src/finance-collection/obligations/finance-obligation-batch-write.helper.ts:115"
+    },
+    {
+      "model": "finance_obligation_batches",
+      "table": "finance_obligation_batches",
+      "field": "issue_date",
+      "kind": "Date",
+      "serializer": "backend/src/finance-collection/obligations/finance-obligation-batch-write.helper.ts:115"
+    },
+    {
+      "model": "finance_payment_disputes",
+      "table": "finance_payment_disputes",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance-collection/due-policy/finance-due-policy-read.helper.ts:106"
+    },
+    {
+      "model": "finance_payment_disputes",
+      "table": "finance_payment_disputes",
+      "field": "response_deadline",
+      "kind": "Date",
+      "serializer": "backend/src/finance-collection/due-policy/finance-due-policy-read.helper.ts:106"
+    },
+    {
+      "model": "finance_waivers",
+      "table": "finance_waivers",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance-collection/finance-waiver-ledger.helper.ts:124"
+    },
+    {
+      "model": "finance_writeoffs",
+      "table": "finance_writeoffs",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:100"
+    },
+    {
+      "model": "finance_writeoffs",
+      "table": "finance_writeoffs",
+      "field": "basis_amount_paid",
+      "kind": "Decimal",
+      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:100"
+    },
+    {
+      "model": "finance_writeoffs",
+      "table": "finance_writeoffs",
+      "field": "basis_total_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts:100"
+    },
+    {
+      "model": "fuel_logs",
+      "table": "fuel_logs",
+      "field": "cost",
+      "kind": "Decimal",
+      "serializer": "backend/src/transport/transport-delete-guard.helper.ts:90"
+    },
+    {
+      "model": "fuel_logs",
+      "table": "fuel_logs",
+      "field": "date",
+      "kind": "Date",
+      "serializer": "backend/src/transport/transport-delete-guard.helper.ts:90"
+    },
+    {
+      "model": "fuel_logs",
+      "table": "fuel_logs",
+      "field": "liters",
+      "kind": "Decimal",
+      "serializer": "backend/src/transport/transport-delete-guard.helper.ts:90"
+    },
+    {
+      "model": "gate_passes",
+      "table": "gate_passes",
+      "field": "valid_from",
+      "kind": "Date",
+      "serializer": "backend/src/security/security-onprem.service.ts:66"
+    },
+    {
+      "model": "gate_passes",
+      "table": "gate_passes",
+      "field": "valid_until",
+      "kind": "Date",
+      "serializer": "backend/src/security/security-onprem.service.ts:66"
+    },
+    {
+      "model": "grade_revisions",
+      "table": "grade_revisions",
+      "field": "new_marks_obtained",
+      "kind": "Decimal",
+      "serializer": "backend/src/admin/admin.controller.ts:115"
+    },
+    {
+      "model": "grade_revisions",
+      "table": "grade_revisions",
+      "field": "prior_marks_obtained",
+      "kind": "Decimal",
+      "serializer": "backend/src/admin/admin.controller.ts:115"
+    },
+    {
+      "model": "grade_versions",
+      "table": "grade_versions",
+      "field": "max_value",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:82"
+    },
+    {
+      "model": "grade_versions",
+      "table": "grade_versions",
+      "field": "value",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:82"
+    },
+    {
+      "model": "grades",
+      "table": "grades",
+      "field": "marks_obtained",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:99"
+    },
+    {
+      "model": "grades",
+      "table": "grades",
+      "field": "max_marks_exact",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:99"
+    },
+    {
+      "model": "grades",
+      "table": "grades",
+      "field": "percentage",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:99"
+    },
+    {
+      "model": "grading_rubrics",
+      "table": "grading_rubrics",
+      "field": "max_points",
+      "kind": "Decimal",
+      "serializer": "backend/src/grades/rubrics-write.service.ts:106"
+    },
+    {
+      "model": "grading_systems",
+      "table": "grading_systems",
+      "field": "max_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/grades/grades-grading-scale.service.ts:36"
+    },
+    {
+      "model": "grading_systems",
+      "table": "grading_systems",
+      "field": "min_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/grades/grades-grading-scale.service.ts:36"
+    },
+    {
+      "model": "grading_systems",
+      "table": "grading_systems",
+      "field": "passing_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/grades/grades-grading-scale.service.ts:36"
+    },
+    {
+      "model": "hod_assignments",
+      "table": "hod_assignments",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/departments/department-delete-guard.ts:47"
+    },
+    {
+      "model": "hod_assignments",
+      "table": "hod_assignments",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/departments/department-delete-guard.ts:47"
+    },
+    {
+      "model": "hostel_allocations",
+      "table": "hostel_allocations",
+      "field": "amount_due",
+      "kind": "Decimal",
+      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:45"
+    },
+    {
+      "model": "hostel_allocations",
+      "table": "hostel_allocations",
+      "field": "amount_paid",
+      "kind": "Decimal",
+      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:45"
+    },
+    {
+      "model": "hostel_allocations",
+      "table": "hostel_allocations",
+      "field": "check_in_date",
+      "kind": "Date",
+      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:45"
+    },
+    {
+      "model": "hostel_allocations",
+      "table": "hostel_allocations",
+      "field": "check_out_date",
+      "kind": "Date",
+      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:45"
+    },
+    {
+      "model": "house_points",
+      "table": "house_points",
+      "field": "awarded_date",
+      "kind": "Date",
+      "serializer": "backend/src/activities/activities-house-points.service.ts:115"
+    },
+    {
+      "model": "hr_employment_versions",
+      "table": "hr_employment_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/staff/employment-relationships-terms.helper.ts:165"
+    },
+    {
+      "model": "hr_employment_versions",
+      "table": "hr_employment_versions",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/staff/employment-relationships-terms.helper.ts:165"
+    },
+    {
+      "model": "hr_employment_versions",
+      "table": "hr_employment_versions",
+      "field": "proof_date",
+      "kind": "Date",
+      "serializer": "backend/src/staff/employment-relationships-terms.helper.ts:165"
+    },
+    {
+      "model": "hr_employments",
+      "table": "hr_employments",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/staff/employment-relationships-linkage.service.ts:157"
+    },
+    {
+      "model": "hr_employments",
+      "table": "hr_employments",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/staff/employment-relationships-linkage.service.ts:157"
+    },
+    {
+      "model": "hr_staff_assignments",
+      "table": "hr_staff_assignments",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/staff/employment-relationships-read.service.ts:52"
+    },
+    {
+      "model": "hr_staff_assignments",
+      "table": "hr_staff_assignments",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/staff/employment-relationships-read.service.ts:52"
+    },
+    {
+      "model": "identifier_mappings",
+      "table": "identifier_mappings",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/export/provider-data-exchange-import.helper.ts:82"
+    },
+    {
+      "model": "identifier_mappings",
+      "table": "identifier_mappings",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/export/provider-data-exchange-import.helper.ts:82"
+    },
+    {
+      "model": "immunization_records",
+      "table": "immunization_records",
+      "field": "administration_date",
+      "kind": "Date",
+      "serializer": "backend/src/gdpr/gdpr-clinical-erasure.helper.ts:66"
+    },
+    {
+      "model": "immunization_records",
+      "table": "immunization_records",
+      "field": "next_dose_date",
+      "kind": "Date",
+      "serializer": "backend/src/gdpr/gdpr-clinical-erasure.helper.ts:66"
+    },
+    {
+      "model": "industry_attachments",
+      "table": "industry_attachments",
+      "field": "approval_date",
+      "kind": "Date",
+      "serializer": "backend/src/tvet/tvet-attachment-approval-replay.helper.ts:43"
+    },
+    {
+      "model": "industry_attachments",
+      "table": "industry_attachments",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/tvet/tvet-attachment-approval-replay.helper.ts:43"
+    },
+    {
+      "model": "industry_attachments",
+      "table": "industry_attachments",
+      "field": "final_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/tvet/tvet-attachment-approval-replay.helper.ts:43"
+    },
+    {
+      "model": "industry_attachments",
+      "table": "industry_attachments",
+      "field": "industry_supervisor_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/tvet/tvet-attachment-approval-replay.helper.ts:43"
+    },
+    {
+      "model": "industry_attachments",
+      "table": "industry_attachments",
+      "field": "institution_assessor_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/tvet/tvet-attachment-approval-replay.helper.ts:43"
+    },
+    {
+      "model": "industry_attachments",
+      "table": "industry_attachments",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/tvet/tvet-attachment-approval-replay.helper.ts:43"
+    },
+    {
+      "model": "industry_partners",
+      "table": "industry_partners",
+      "field": "partnership_end_date",
+      "kind": "Date",
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:115"
+    },
+    {
+      "model": "industry_partners",
+      "table": "industry_partners",
+      "field": "partnership_start_date",
+      "kind": "Date",
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:115"
+    },
+    {
+      "model": "industry_partners",
+      "table": "industry_partners",
+      "field": "rating",
+      "kind": "Decimal",
+      "serializer": "backend/src/tvet/tvet-industry.service.ts:115"
+    },
+    {
+      "model": "internal_transfers",
+      "table": "internal_transfers",
+      "field": "effective_date",
+      "kind": "Date",
+      "serializer": "backend/src/record-boundaries/transfers/transfer-decision.helper.ts:137"
+    },
+    {
+      "model": "inventory_items",
+      "table": "inventory_items",
+      "field": "current_stock",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-inventory.service.ts:100"
+    },
+    {
+      "model": "inventory_items",
+      "table": "inventory_items",
+      "field": "reorder_level",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-inventory.service.ts:100"
+    },
+    {
+      "model": "inventory_items",
+      "table": "inventory_items",
+      "field": "unit_cost",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-inventory.service.ts:100"
+    },
+    {
+      "model": "inventory_items",
+      "table": "inventory_items",
+      "field": "unit_price",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-inventory.service.ts:100"
+    },
+    {
+      "model": "invoice_items",
+      "table": "invoice_items",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/fee-structure-update.helper.ts:88"
+    },
+    {
+      "model": "invoice_items",
+      "table": "invoice_items",
+      "field": "unit_price",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/fee-structure-update.helper.ts:88"
+    },
+    {
+      "model": "invoices",
+      "table": "invoices",
+      "field": "amount_paid",
+      "kind": "Decimal",
+      "serializer": "backend/src/admin/admin-cost-metrics.service.ts:98"
+    },
+    {
+      "model": "invoices",
+      "table": "invoices",
+      "field": "discount_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/admin/admin-cost-metrics.service.ts:98"
+    },
+    {
+      "model": "invoices",
+      "table": "invoices",
+      "field": "issue_date",
+      "kind": "Date",
+      "serializer": "backend/src/admin/admin-cost-metrics.service.ts:98"
+    },
+    {
+      "model": "invoices",
+      "table": "invoices",
+      "field": "issued_date",
+      "kind": "Date",
+      "serializer": "backend/src/admin/admin-cost-metrics.service.ts:98"
+    },
+    {
+      "model": "invoices",
+      "table": "invoices",
+      "field": "subtotal",
+      "kind": "Decimal",
+      "serializer": "backend/src/admin/admin-cost-metrics.service.ts:98"
+    },
+    {
+      "model": "jss_practical_assessments",
+      "table": "jss_practical_assessments",
+      "field": "assessment_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/jss-assessment-create.helper.ts:50"
+    },
+    {
+      "model": "jss_practical_assessments",
+      "table": "jss_practical_assessments",
+      "field": "max_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/institution/services/jss-assessment-create.helper.ts:50"
+    },
+    {
+      "model": "jss_practical_scores",
+      "table": "jss_practical_scores",
+      "field": "score",
+      "kind": "Decimal",
+      "serializer": "backend/src/institution/services/jss-assessments.service.ts:75"
+    },
+    {
+      "model": "kcpe_student_progress",
+      "table": "kcpe_student_progress",
+      "field": "score",
+      "kind": "Decimal",
+      "serializer": "backend/src/institution/services/kcpe-stats-query.helper.ts:37"
+    },
+    {
+      "model": "kcse_results",
+      "table": "kcse_results",
+      "field": "mean_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/analytics/kcse-analytics-scope.helper.ts:23"
+    },
+    {
+      "model": "lab_chemicals",
+      "table": "lab_chemicals",
+      "field": "expiry_date",
+      "kind": "Date",
+      "serializer": "backend/src/lab/lab-chemicals.service.ts:119"
+    },
+    {
+      "model": "lab_chemicals",
+      "table": "lab_chemicals",
+      "field": "quantity",
+      "kind": "Decimal",
+      "serializer": "backend/src/lab/lab-chemicals.service.ts:119"
+    },
+    {
+      "model": "lab_equipment",
+      "table": "lab_equipment",
+      "field": "last_maintenance",
+      "kind": "Date",
+      "serializer": "backend/src/lab/lab-chemicals.service.ts:102"
+    },
+    {
+      "model": "lab_equipment",
+      "table": "lab_equipment",
+      "field": "next_maintenance_due",
+      "kind": "Date",
+      "serializer": "backend/src/lab/lab-chemicals.service.ts:102"
+    },
+    {
+      "model": "lab_equipment",
+      "table": "lab_equipment",
+      "field": "purchase_date",
+      "kind": "Date",
+      "serializer": "backend/src/lab/lab-chemicals.service.ts:102"
+    },
+    {
+      "model": "lab_equipment",
+      "table": "lab_equipment",
+      "field": "purchase_price",
+      "kind": "Decimal",
+      "serializer": "backend/src/lab/lab-chemicals.service.ts:102"
+    },
+    {
+      "model": "lab_equipment",
+      "table": "lab_equipment",
+      "field": "warranty_expiry",
+      "kind": "Date",
+      "serializer": "backend/src/lab/lab-chemicals.service.ts:102"
+    },
+    {
+      "model": "lab_maintenance",
+      "table": "lab_maintenance",
+      "field": "cost",
+      "kind": "Decimal",
+      "serializer": "backend/src/lab/lab-chemicals.service.ts:109"
+    },
+    {
+      "model": "lab_maintenance",
+      "table": "lab_maintenance",
+      "field": "scheduled_date",
+      "kind": "Date",
+      "serializer": "backend/src/lab/lab-chemicals.service.ts:109"
+    },
+    {
+      "model": "learner_batch_items",
+      "table": "learner_batch_items",
+      "field": "date_of_birth",
+      "kind": "Date",
+      "serializer": "backend/src/enrollments/learner-batch/learner-batch-chunk.helper.ts:30"
+    },
+    {
+      "model": "learner_memberships",
+      "table": "learner_memberships",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:140"
+    },
+    {
+      "model": "learner_memberships",
+      "table": "learner_memberships",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:140"
+    },
+    {
+      "model": "leave_balance_ledger",
+      "table": "leave_balance_ledger",
+      "field": "days",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/work-leave/work-leave-leave-decision.helper.ts:182"
+    },
+    {
+      "model": "leave_decisions",
+      "table": "leave_decisions",
+      "field": "approved_days",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/work-leave/work-leave-leave-decision.helper.ts:156"
+    },
+    {
+      "model": "leave_policy_versions",
+      "table": "leave_policy_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-leave-policy.helper.ts:108"
+    },
+    {
+      "model": "leave_requests",
+      "table": "leave_requests",
+      "field": "days",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/work-leave/work-leave-leave-decision.helper.ts:137"
+    },
+    {
+      "model": "leave_requests",
+      "table": "leave_requests",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-leave-decision.helper.ts:137"
+    },
+    {
+      "model": "leave_requests",
+      "table": "leave_requests",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-leave-decision.helper.ts:137"
+    },
+    {
+      "model": "ledger_adjustments",
+      "table": "ledger_adjustments",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance-adjustments/finance-refunds-ledger.helper.ts:296"
+    },
+    {
+      "model": "ledger_allocations",
+      "table": "ledger_allocations",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance-collection/ledger/ledger-allocation.helper.ts:130"
+    },
+    {
+      "model": "library_books",
+      "table": "library_books",
+      "field": "purchase_date",
+      "kind": "Date",
+      "serializer": "backend/src/library/library-book-delete.helper.ts:39"
+    },
+    {
+      "model": "library_books",
+      "table": "library_books",
+      "field": "purchase_price",
+      "kind": "Decimal",
+      "serializer": "backend/src/library/library-book-delete.helper.ts:39"
+    },
+    {
+      "model": "library_borrowings",
+      "table": "library_borrowings",
+      "field": "borrowed_date",
+      "kind": "Date",
+      "serializer": "backend/src/library/library-allocation-capacity.helper.ts:104"
+    },
+    {
+      "model": "library_borrowings",
+      "table": "library_borrowings",
+      "field": "due_date",
+      "kind": "Date",
+      "serializer": "backend/src/library/library-allocation-capacity.helper.ts:104"
+    },
+    {
+      "model": "library_borrowings",
+      "table": "library_borrowings",
+      "field": "fine_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/library/library-allocation-capacity.helper.ts:104"
+    },
+    {
+      "model": "library_borrowings",
+      "table": "library_borrowings",
+      "field": "returned_date",
+      "kind": "Date",
+      "serializer": "backend/src/library/library-allocation-capacity.helper.ts:104"
+    },
+    {
+      "model": "library_fine_appeals",
+      "table": "library_fine_appeals",
+      "field": "decided_on",
+      "kind": "Date",
+      "serializer": "backend/src/library/library-fine-appeal.helper.ts:111"
+    },
+    {
+      "model": "library_fine_appeals",
+      "table": "library_fine_appeals",
+      "field": "disputed_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/library/library-fine-appeal.helper.ts:111"
+    },
+    {
+      "model": "library_fine_appeals",
+      "table": "library_fine_appeals",
+      "field": "filed_on",
+      "kind": "Date",
+      "serializer": "backend/src/library/library-fine-appeal.helper.ts:111"
+    },
+    {
+      "model": "library_fine_policy_versions",
+      "table": "library_fine_policy_versions",
+      "field": "max_amount_per_source",
+      "kind": "Decimal",
+      "serializer": "backend/src/library/library-fine-appeal.helper.ts:97"
+    },
+    {
+      "model": "library_fines",
+      "table": "library_fines",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/library/library-circulation.service.ts:136"
+    },
+    {
+      "model": "library_fines",
+      "table": "library_fines",
+      "field": "assessed_on",
+      "kind": "Date",
+      "serializer": "backend/src/library/library-circulation.service.ts:136"
+    },
+    {
+      "model": "library_fines",
+      "table": "library_fines",
+      "field": "paid_date",
+      "kind": "Date",
+      "serializer": "backend/src/library/library-circulation.service.ts:136"
+    },
+    {
+      "model": "library_return_facts",
+      "table": "library_return_facts",
+      "field": "returned_date",
+      "kind": "Date",
+      "serializer": "backend/src/library/library-return.helper.ts:154"
+    },
+    {
+      "model": "lms_assignment_policy_versions",
+      "table": "lms_assignment_policy_versions",
+      "field": "component_weight",
+      "kind": "Decimal",
+      "serializer": "backend/src/assignments/journey/lms-assignment-attempt.helper.ts:163"
+    },
+    {
+      "model": "lms_assignment_policy_versions",
+      "table": "lms_assignment_policy_versions",
+      "field": "max_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/assignments/journey/lms-assignment-attempt.helper.ts:163"
+    },
+    {
+      "model": "lms_assignments",
+      "table": "lms_assignments",
+      "field": "late_penalty_percent",
+      "kind": "Decimal",
+      "serializer": "backend/src/assignments/assignment-delete-guard.ts:63"
+    },
+    {
+      "model": "lms_assignments",
+      "table": "lms_assignments",
+      "field": "max_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/assignments/assignment-delete-guard.ts:63"
+    },
+    {
+      "model": "lms_measurement_evidence",
+      "table": "lms_measurement_evidence",
+      "field": "battery_pct",
+      "kind": "Decimal",
+      "serializer": "backend/src/lms/lms-offline-claims.service.ts:93"
+    },
+    {
+      "model": "lms_questions",
+      "table": "lms_questions",
+      "field": "points",
+      "kind": "Decimal",
+      "serializer": "backend/src/assessments/lms-quiz-attempt-write.helper.ts:238"
+    },
+    {
+      "model": "lms_quiz_policy_versions",
+      "table": "lms_quiz_policy_versions",
+      "field": "max_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/assessments/lms-quiz-attempt-lifecycle.helper.ts:190"
+    },
+    {
+      "model": "maintenance_completions",
+      "table": "maintenance_completions",
+      "field": "cost_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-maintenance-read.helper.ts:102"
+    },
+    {
+      "model": "maintenance_completions",
+      "table": "maintenance_completions",
+      "field": "performed_local_date",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-maintenance-read.helper.ts:102"
+    },
+    {
+      "model": "maintenance_work_orders",
+      "table": "maintenance_work_orders",
+      "field": "cost_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/journeys/asj-maintenance-writes.helper.ts:119"
+    },
+    {
+      "model": "manual_emergency_leave_records",
+      "table": "manual_emergency_leave_records",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-leave-emergency.helper.ts:120"
+    },
+    {
+      "model": "manual_emergency_leave_records",
+      "table": "manual_emergency_leave_records",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-leave-emergency.helper.ts:120"
+    },
+    {
+      "model": "material_progress",
+      "table": "material_progress",
+      "field": "progress_percent",
+      "kind": "Decimal",
+      "serializer": "backend/src/analytics/participation-indicator-prisma.store.ts:150"
+    },
+    {
+      "model": "meal_plan_school_overrides",
+      "table": "meal_plan_school_overrides",
+      "field": "date",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "mess_bills",
+      "table": "mess_bills",
+      "field": "amount_paid",
+      "kind": "Decimal",
+      "serializer": "backend/src/boarding/boarding-exeat.service.ts:180"
+    },
+    {
+      "model": "mess_bills",
+      "table": "mess_bills",
+      "field": "billing_period_end",
+      "kind": "Date",
+      "serializer": "backend/src/boarding/boarding-exeat.service.ts:180"
+    },
+    {
+      "model": "mess_bills",
+      "table": "mess_bills",
+      "field": "billing_period_start",
+      "kind": "Date",
+      "serializer": "backend/src/boarding/boarding-exeat.service.ts:180"
+    },
+    {
+      "model": "mess_bills",
+      "table": "mess_bills",
+      "field": "due_date",
+      "kind": "Date",
+      "serializer": "backend/src/boarding/boarding-exeat.service.ts:180"
+    },
+    {
+      "model": "mess_bills",
+      "table": "mess_bills",
+      "field": "total_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/boarding/boarding-exeat.service.ts:180"
+    },
+    {
+      "model": "nap_logs",
+      "table": "nap_logs",
+      "field": "log_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/pre-primary-logs.service.ts:126"
+    },
+    {
+      "model": "operational_signal_events",
+      "table": "operational_signal_events",
+      "field": "value",
+      "kind": "Decimal",
+      "serializer": "backend/src/cohort-profiles/ops-signal-emitter.service.ts:61"
+    },
+    {
+      "model": "participation_indicator_values",
+      "table": "participation_indicator_values",
+      "field": "value",
+      "kind": "Decimal",
+      "serializer": "backend/src/analytics/analytics-collection-policy-prisma.store.ts:116"
+    },
+    {
+      "model": "payment_events",
+      "table": "payment_events",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/billing/billing-bank-transfers.service.ts:156"
+    },
+    {
+      "model": "payment_history",
+      "table": "payment_history",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/payment-cleanup-resolver.service.ts:72"
+    },
+    {
+      "model": "payment_installments",
+      "table": "payment_installments",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/payment-installment-reversal.helper.ts:195"
+    },
+    {
+      "model": "payment_installments",
+      "table": "payment_installments",
+      "field": "discount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/payment-installment-reversal.helper.ts:195"
+    },
+    {
+      "model": "payment_installments",
+      "table": "payment_installments",
+      "field": "due_date",
+      "kind": "Date",
+      "serializer": "backend/src/finance/payment-installment-reversal.helper.ts:195"
+    },
+    {
+      "model": "payment_installments",
+      "table": "payment_installments",
+      "field": "late_fee",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/payment-installment-reversal.helper.ts:195"
+    },
+    {
+      "model": "payment_installments",
+      "table": "payment_installments",
+      "field": "paid_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/payment-installment-reversal.helper.ts:195"
+    },
+    {
+      "model": "payment_installments",
+      "table": "payment_installments",
+      "field": "paid_date",
+      "kind": "Date",
+      "serializer": "backend/src/finance/payment-installment-reversal.helper.ts:195"
+    },
+    {
+      "model": "payment_plans",
+      "table": "payment_plans",
+      "field": "early_payment_discount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/payment-installment-reversal.helper.ts:215"
+    },
+    {
+      "model": "payment_plans",
+      "table": "payment_plans",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/finance/payment-installment-reversal.helper.ts:215"
+    },
+    {
+      "model": "payment_plans",
+      "table": "payment_plans",
+      "field": "late_fee_percentage",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/payment-installment-reversal.helper.ts:215"
+    },
+    {
+      "model": "payment_plans",
+      "table": "payment_plans",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/finance/payment-installment-reversal.helper.ts:215"
+    },
+    {
+      "model": "payment_plans",
+      "table": "payment_plans",
+      "field": "total_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/payment-installment-reversal.helper.ts:215"
+    },
+    {
+      "model": "payment_reversal_allocations",
+      "table": "payment_reversal_allocations",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/payment-reversal-decision.helper.ts:129"
+    },
+    {
+      "model": "payment_reversals",
+      "table": "payment_reversals",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/payment-reversal-core.helper.ts:163"
+    },
+    {
+      "model": "payments",
+      "table": "payments",
+      "field": "payment_date",
+      "kind": "Date",
+      "serializer": "backend/src/billing/bank-transfer-review-projection.helper.ts:73"
+    },
+    {
+      "model": "payroll_calculations",
+      "table": "payroll_calculations",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:163"
+    },
+    {
+      "model": "payroll_calculations",
+      "table": "payroll_calculations",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:163"
+    },
+    {
+      "model": "payroll_cohort_inputs",
+      "table": "payroll_cohort_inputs",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:146"
+    },
+    {
+      "model": "payroll_corrections",
+      "table": "payroll_corrections",
+      "field": "approved_net",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/payroll/payroll-ledger-persist.helper.ts:227"
+    },
+    {
+      "model": "payroll_corrections",
+      "table": "payroll_corrections",
+      "field": "headroom_remaining",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/payroll/payroll-ledger-persist.helper.ts:227"
+    },
+    {
+      "model": "payroll_instruction_facts",
+      "table": "payroll_instruction_facts",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/payroll/payroll-ledger-persist.helper.ts:113"
+    },
+    {
+      "model": "payroll_instructions",
+      "table": "payroll_instructions",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/payroll/payroll-ledger-persist.helper.ts:87"
+    },
+    {
+      "model": "payroll_lines",
+      "table": "payroll_lines",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:285"
+    },
+    {
+      "model": "payroll_payee_accounts",
+      "table": "payroll_payee_accounts",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:305"
+    },
+    {
+      "model": "payroll_payee_accounts",
+      "table": "payroll_payee_accounts",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:305"
+    },
+    {
+      "model": "payroll_provider_evidence",
+      "table": "payroll_provider_evidence",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/payroll/payroll-provider-evidence.repository.ts:32"
+    },
+    {
+      "model": "payroll_returns",
+      "table": "payroll_returns",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/payroll/payroll-ledger-persist.helper.ts:145"
+    },
+    {
+      "model": "payroll_rule_sets",
+      "table": "payroll_rule_sets",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:343"
+    },
+    {
+      "model": "payroll_rule_sets",
+      "table": "payroll_rule_sets",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:343"
+    },
+    {
+      "model": "payroll_runs",
+      "table": "payroll_runs",
+      "field": "period_end",
+      "kind": "Date",
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:88"
+    },
+    {
+      "model": "payroll_runs",
+      "table": "payroll_runs",
+      "field": "period_start",
+      "kind": "Date",
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:88"
+    },
+    {
+      "model": "payroll_settlements",
+      "table": "payroll_settlements",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/staff/payroll/payroll-ledger-persist.helper.ts:143"
+    },
+    {
+      "model": "performance_budgets",
+      "table": "performance_budgets",
+      "field": "value",
+      "kind": "Decimal",
+      "serializer": "backend/src/cohort-profiles/profile-budgets.service.ts:105"
+    },
+    {
+      "model": "placement_assessment_schema_components",
+      "table": "placement_assessment_schema_components",
+      "field": "passing_min",
+      "kind": "Decimal",
+      "serializer": "backend/src/tvet/tvet-placement-assessment-schema.helper.ts:239"
+    },
+    {
+      "model": "placement_assessment_schema_components",
+      "table": "placement_assessment_schema_components",
+      "field": "scale_max",
+      "kind": "Decimal",
+      "serializer": "backend/src/tvet/tvet-placement-assessment-schema.helper.ts:239"
+    },
+    {
+      "model": "placement_assessment_schema_components",
+      "table": "placement_assessment_schema_components",
+      "field": "scale_min",
+      "kind": "Decimal",
+      "serializer": "backend/src/tvet/tvet-placement-assessment-schema.helper.ts:239"
+    },
+    {
+      "model": "placement_assessment_schema_components",
+      "table": "placement_assessment_schema_components",
+      "field": "weight_percent",
+      "kind": "Decimal",
+      "serializer": "backend/src/tvet/tvet-placement-assessment-schema.helper.ts:239"
+    },
+    {
+      "model": "plan_addon_catalog",
+      "table": "plan_addon_catalog",
+      "field": "price",
+      "kind": "Decimal",
+      "serializer": "backend/src/billing/billing-catalog.service.ts:34"
+    },
+    {
+      "model": "plan_definitions",
+      "table": "plan_definitions",
+      "field": "monthly_price",
+      "kind": "Decimal",
+      "serializer": "backend/src/auth-calendar-billing/auth-calendar-billing.service.ts:163"
+    },
+    {
+      "model": "plan_definitions",
+      "table": "plan_definitions",
+      "field": "yearly_price",
+      "kind": "Decimal",
+      "serializer": "backend/src/auth-calendar-billing/auth-calendar-billing.service.ts:163"
+    },
+    {
+      "model": "plan_feature_catalog",
+      "table": "plan_feature_catalog",
+      "field": "base_price",
+      "kind": "Decimal",
+      "serializer": "backend/src/billing/billing-catalog.service.ts:16"
+    },
+    {
+      "model": "plan_instances",
+      "table": "plan_instances",
+      "field": "next_billing_date",
+      "kind": "Date",
+      "serializer": "backend/src/auth-calendar-billing/auth-calendar-billing.service.ts:156"
+    },
+    {
+      "model": "practice_test_results",
+      "table": "practice_test_results",
+      "field": "score",
+      "kind": "Decimal",
+      "serializer": "backend/src/exams/practice-test-results.service.ts:34"
+    },
+    {
+      "model": "prefect_board",
+      "table": "prefect_board",
+      "field": "appointed_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:130"
+    },
+    {
+      "model": "prefect_board",
+      "table": "prefect_board",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:130"
+    },
+    {
+      "model": "prefect_duty_roster",
+      "table": "prefect_duty_roster",
+      "field": "duty_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/prefect-tenant.helper.ts:38"
+    },
+    {
+      "model": "principal_transfer_requests",
+      "table": "principal_transfer_requests",
+      "field": "effective_date",
+      "kind": "Date",
+      "serializer": "backend/src/organization/organization-transfer-write.service.ts:43"
+    },
+    {
+      "model": "programs",
+      "table": "programs",
+      "field": "duration_years",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic/academic-delete-guard.ts:268"
+    },
+    {
+      "model": "progression_decisions",
+      "table": "progression_decisions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/learner-membership/progression-batch-item.helper.ts:133"
+    },
+    {
+      "model": "progression_policy_versions",
+      "table": "progression_policy_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:65"
+    },
+    {
+      "model": "progression_reentries",
+      "table": "progression_reentries",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/learner-membership/progression-reentry-tx.helper.ts:109"
+    },
+    {
+      "model": "provider_evidence",
+      "table": "provider_evidence",
+      "field": "reported_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance-collection/provider/provider-callback-evidence.helper.ts:123"
+    },
+    {
+      "model": "provider_intents",
+      "table": "provider_intents",
+      "field": "reserved_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance-collection/provider/provider-callback-evidence.helper.ts:135"
+    },
+    {
+      "model": "provider_settlements",
+      "table": "provider_settlements",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance-collection/provider/provider-reconcile.helper.ts:359"
+    },
+    {
+      "model": "purchase_commitments",
+      "table": "purchase_commitments",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/journeys/asj-acquisition.service.ts:115"
+    },
+    {
+      "model": "purchase_commitments",
+      "table": "purchase_commitments",
+      "field": "quantity",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/journeys/asj-acquisition.service.ts:115"
+    },
+    {
+      "model": "purchase_orders",
+      "table": "purchase_orders",
+      "field": "delivery_date",
+      "kind": "Date",
+      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:62"
+    },
+    {
+      "model": "purchase_orders",
+      "table": "purchase_orders",
+      "field": "expected_delivery",
+      "kind": "Date",
+      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:62"
+    },
+    {
+      "model": "purchase_orders",
+      "table": "purchase_orders",
+      "field": "order_date",
+      "kind": "Date",
+      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:62"
+    },
+    {
+      "model": "purchase_orders",
+      "table": "purchase_orders",
+      "field": "total_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:62"
+    },
+    {
+      "model": "purchase_requisitions",
+      "table": "purchase_requisitions",
+      "field": "estimated_cost",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/journeys/asj-acquisition.service.ts:52"
+    },
+    {
+      "model": "reading_levels",
+      "table": "reading_levels",
+      "field": "accuracy_percent",
+      "kind": "Decimal",
+      "serializer": "backend/src/institution/services/portal-reading-assessment-create.helper.ts:25"
+    },
+    {
+      "model": "reading_levels",
+      "table": "reading_levels",
+      "field": "assessment_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/portal-reading-assessment-create.helper.ts:25"
+    },
+    {
+      "model": "reading_levels",
+      "table": "reading_levels",
+      "field": "comprehension_score",
+      "kind": "Decimal",
+      "serializer": "backend/src/institution/services/portal-reading-assessment-create.helper.ts:25"
+    },
+    {
+      "model": "recruitment_employment_relationships",
+      "table": "recruitment_employment_relationships",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/recruitment/recruitment-conversion.service.ts:59"
+    },
+    {
+      "model": "recruitment_offers",
+      "table": "recruitment_offers",
+      "field": "compensation_max",
+      "kind": "Decimal",
+      "serializer": "backend/src/recruitment/recruitment-offer-issue.helper.ts:52"
+    },
+    {
+      "model": "recruitment_offers",
+      "table": "recruitment_offers",
+      "field": "compensation_min",
+      "kind": "Decimal",
+      "serializer": "backend/src/recruitment/recruitment-offer-issue.helper.ts:52"
+    },
+    {
+      "model": "recruitment_offers",
+      "table": "recruitment_offers",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/recruitment/recruitment-offer-issue.helper.ts:52"
+    },
+    {
+      "model": "recruitment_requisitions",
+      "table": "recruitment_requisitions",
+      "field": "compensation_max",
+      "kind": "Decimal",
+      "serializer": "backend/src/recruitment/recruitment-application-inbox.service.ts:78"
+    },
+    {
+      "model": "recruitment_requisitions",
+      "table": "recruitment_requisitions",
+      "field": "compensation_min",
+      "kind": "Decimal",
+      "serializer": "backend/src/recruitment/recruitment-application-inbox.service.ts:78"
+    },
+    {
+      "model": "refunds",
+      "table": "refunds",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance-collection/finance-dispute-ledger.helper.ts:75"
+    },
+    {
+      "model": "regulator_authority_versions",
+      "table": "regulator_authority_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/institution-rules/institution-rules-regulator.service.ts:52"
+    },
+    {
+      "model": "research_calendar_intervals",
+      "table": "research_calendar_intervals",
+      "field": "end_day",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-research-calendar.service.ts:139"
+    },
+    {
+      "model": "research_calendar_intervals",
+      "table": "research_calendar_intervals",
+      "field": "start_day",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-research-calendar.service.ts:139"
+    },
+    {
+      "model": "research_projects",
+      "table": "research_projects",
+      "field": "approval_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/research-project-delete.helper.ts:38"
+    },
+    {
+      "model": "research_projects",
+      "table": "research_projects",
+      "field": "defense_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/research-project-delete.helper.ts:38"
+    },
+    {
+      "model": "research_projects",
+      "table": "research_projects",
+      "field": "proposal_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/research-project-delete.helper.ts:38"
+    },
+    {
+      "model": "research_projects",
+      "table": "research_projects",
+      "field": "submission_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/research-project-delete.helper.ts:38"
+    },
+    {
+      "model": "rubric_criteria",
+      "table": "rubric_criteria",
+      "field": "max_points",
+      "kind": "Decimal",
+      "serializer": "backend/src/grades/rubrics-scoring-write.helper.ts:77"
+    },
+    {
+      "model": "rubric_criteria",
+      "table": "rubric_criteria",
+      "field": "weight",
+      "kind": "Decimal",
+      "serializer": "backend/src/grades/rubrics-scoring-write.helper.ts:77"
+    },
+    {
+      "model": "rubric_levels",
+      "table": "rubric_levels",
+      "field": "points",
+      "kind": "Decimal",
+      "serializer": "backend/src/grades/rubrics-scoring-write.helper.ts:91"
+    },
+    {
+      "model": "semesters",
+      "table": "semesters",
+      "field": "add_drop_deadline",
+      "kind": "Date",
+      "serializer": "backend/src/grades/grades-enrollments.service.ts:119"
+    },
+    {
+      "model": "semesters",
+      "table": "semesters",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/grades/grades-enrollments.service.ts:119"
+    },
+    {
+      "model": "semesters",
+      "table": "semesters",
+      "field": "registration_end",
+      "kind": "Date",
+      "serializer": "backend/src/grades/grades-enrollments.service.ts:119"
+    },
+    {
+      "model": "semesters",
+      "table": "semesters",
+      "field": "registration_start",
+      "kind": "Date",
+      "serializer": "backend/src/grades/grades-enrollments.service.ts:119"
+    },
+    {
+      "model": "semesters",
+      "table": "semesters",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/grades/grades-enrollments.service.ts:119"
+    },
+    {
+      "model": "sports_team_members",
+      "table": "sports_team_members",
+      "field": "joined_date",
+      "kind": "Date",
+      "serializer": "backend/src/activities/activities-sports.service.ts:15"
+    },
+    {
+      "model": "staff_leave_requests",
+      "table": "staff_leave_requests",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/principal/principal-approvals-list.service.ts:91"
+    },
+    {
+      "model": "staff_leave_requests",
+      "table": "staff_leave_requests",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/principal/principal-approvals-list.service.ts:91"
+    },
+    {
+      "model": "staff",
+      "table": "staff",
+      "field": "contract_end_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-assignment-version.helper.ts:98"
+    },
+    {
+      "model": "staff",
+      "table": "staff",
+      "field": "date_of_birth",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-assignment-version.helper.ts:98"
+    },
+    {
+      "model": "staff",
+      "table": "staff",
+      "field": "hire_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-assignment-version.helper.ts:98"
+    },
+    {
+      "model": "staff",
+      "table": "staff",
+      "field": "probation_end_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-assignment-version.helper.ts:98"
+    },
+    {
+      "model": "staff",
+      "table": "staff",
+      "field": "resignation_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-assignment-version.helper.ts:98"
+    },
+    {
+      "model": "staff",
+      "table": "staff",
+      "field": "salary",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic-versions/academic-assignment-version.helper.ts:98"
+    },
+    {
+      "model": "staff",
+      "table": "staff",
+      "field": "termination_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-assignment-version.helper.ts:98"
+    },
+    {
+      "model": "statement_receipts",
+      "table": "statement_receipts",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/record-boundaries/finance/statement-receipt-delivery.helper.ts:183"
+    },
+    {
+      "model": "stock_advisories",
+      "table": "stock_advisories",
+      "field": "observed",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/journeys/asj-advisories.service.ts:45"
+    },
+    {
+      "model": "stock_advisories",
+      "table": "stock_advisories",
+      "field": "threshold",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/journeys/asj-advisories.service.ts:45"
+    },
+    {
+      "model": "stock_counts",
+      "table": "stock_counts",
+      "field": "counted_quantity",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-stock-count.helper.ts:157"
+    },
+    {
+      "model": "stock_counts",
+      "table": "stock_counts",
+      "field": "expected_on_hand",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-stock-count.helper.ts:157"
+    },
+    {
+      "model": "stock_movements",
+      "table": "stock_movements",
+      "field": "expiry",
+      "kind": "Date",
+      "serializer": "backend/src/assets/asset-stock-balance.helper.ts:25"
+    },
+    {
+      "model": "stock_movements",
+      "table": "stock_movements",
+      "field": "quantity",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-stock-balance.helper.ts:25"
+    },
+    {
+      "model": "stock_reservations",
+      "table": "stock_reservations",
+      "field": "quantity",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-stock-balance.helper.ts:34"
+    },
+    {
+      "model": "stock_variances",
+      "table": "stock_variances",
+      "field": "variance_quantity",
+      "kind": "Decimal",
+      "serializer": "backend/src/assets/asset-stock-count.helper.ts:123"
+    },
+    {
+      "model": "stripe_financial_effects",
+      "table": "stripe_financial_effects",
+      "field": "active_amount",
+      "kind": "Decimal",
+      "serializer": "NONE"
+    },
+    {
+      "model": "student_achievements",
+      "table": "student_achievements",
+      "field": "achievement_date",
+      "kind": "Date",
+      "serializer": "backend/src/students/students-profile-records.helper.ts:54"
+    },
+    {
+      "model": "student_certificates",
+      "table": "student_certificates",
+      "field": "issued_date",
+      "kind": "Date",
+      "serializer": "backend/src/students/students-profile-records.helper.ts:25"
+    },
+    {
+      "model": "student_certificates",
+      "table": "student_certificates",
+      "field": "valid_until",
+      "kind": "Date",
+      "serializer": "backend/src/students/students-profile-records.helper.ts:25"
+    },
+    {
+      "model": "student_course_enrollments",
+      "table": "student_course_enrollments",
+      "field": "credits_earned",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic/enrollment-delete-guard.ts:120"
+    },
+    {
+      "model": "student_course_enrollments",
+      "table": "student_course_enrollments",
+      "field": "enrollment_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/enrollment-delete-guard.ts:120"
+    },
+    {
+      "model": "student_enrollments",
+      "table": "student_enrollments",
+      "field": "completion_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:69"
+    },
+    {
+      "model": "student_enrollments",
+      "table": "student_enrollments",
+      "field": "enrollment_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:69"
+    },
+    {
+      "model": "student_house_assignments",
+      "table": "student_house_assignments",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/activities/activities-houses.service.ts:161"
+    },
+    {
+      "model": "student_house_assignments",
+      "table": "student_house_assignments",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/activities/activities-houses.service.ts:161"
+    },
+    {
+      "model": "student_pathway_selections",
+      "table": "student_pathway_selections",
+      "field": "selection_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/institution-jss-pathway.service.ts:33"
+    },
+    {
+      "model": "student_program_enrollments",
+      "table": "student_program_enrollments",
+      "field": "cumulative_gpa",
+      "kind": "Decimal",
+      "serializer": "backend/src/academic/program-enrollments.service.ts:66"
+    },
+    {
+      "model": "student_subject_combinations",
+      "table": "student_subject_combinations",
+      "field": "enrolled_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/secondary-subject-combination.service.ts:104"
+    },
+    {
+      "model": "students",
+      "table": "students",
+      "field": "date_of_birth",
+      "kind": "Date",
+      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
+    },
+    {
+      "model": "students",
+      "table": "students",
+      "field": "enrollment_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
+    },
+    {
+      "model": "students",
+      "table": "students",
+      "field": "graduation_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
+    },
+    {
+      "model": "students",
+      "table": "students",
+      "field": "withdrawal_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
+    },
+    {
+      "model": "subject_catalog",
+      "table": "subject_catalog",
+      "field": "weighting",
+      "kind": "Decimal",
+      "serializer": "backend/src/billing/billing-subject-catalog.helper.ts:19"
+    },
+    {
+      "model": "submission_rubric_scores",
+      "table": "submission_rubric_scores",
+      "field": "points_awarded",
+      "kind": "Decimal",
+      "serializer": "backend/src/grades/rubric-delete-guard.ts:34"
+    },
+    {
+      "model": "subscription_addons",
+      "table": "subscription_addons",
+      "field": "price_monthly",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/finance-subscription-catalog.service.ts:56"
+    },
+    {
+      "model": "subscription_invoices",
+      "table": "subscription_invoices",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/finance-email.service.ts:109"
+    },
+    {
+      "model": "subscription_invoices",
+      "table": "subscription_invoices",
+      "field": "billing_period_end",
+      "kind": "Date",
+      "serializer": "backend/src/finance/finance-email.service.ts:109"
+    },
+    {
+      "model": "subscription_invoices",
+      "table": "subscription_invoices",
+      "field": "billing_period_start",
+      "kind": "Date",
+      "serializer": "backend/src/finance/finance-email.service.ts:109"
+    },
+    {
+      "model": "subscription_invoices",
+      "table": "subscription_invoices",
+      "field": "due_date",
+      "kind": "Date",
+      "serializer": "backend/src/finance/finance-email.service.ts:109"
+    },
+    {
+      "model": "subscription_invoices",
+      "table": "subscription_invoices",
+      "field": "tax_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/finance-email.service.ts:109"
+    },
+    {
+      "model": "subscription_invoices",
+      "table": "subscription_invoices",
+      "field": "total_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/finance-email.service.ts:109"
+    },
+    {
+      "model": "subscription_payments",
+      "table": "subscription_payments",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/finance-platform-writes.service.ts:175"
+    },
+    {
+      "model": "subscription_plans",
+      "table": "subscription_plans",
+      "field": "price_annually",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/finance-platform-writes.service.ts:68"
+    },
+    {
+      "model": "subscription_plans",
+      "table": "subscription_plans",
+      "field": "price_monthly",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/finance-platform-writes.service.ts:68"
+    },
+    {
+      "model": "subscription_terms",
+      "table": "subscription_terms",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/subscriptions/lifecycle/saas-collection.service.ts:139"
+    },
+    {
+      "model": "suppliers",
+      "table": "suppliers",
+      "field": "rating",
+      "kind": "Decimal",
+      "serializer": "backend/src/finance/finance-procurement-analytics.helper.ts:69"
+    },
+    {
+      "model": "tenant_usage_snapshots",
+      "table": "tenant_usage_snapshots",
+      "field": "snapshot_date",
+      "kind": "Date",
+      "serializer": "backend/src/billing/billing-usage-history.service.ts:27"
+    },
+    {
+      "model": "terms",
+      "table": "terms",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/academic-delete-guard.ts:198"
+    },
+    {
+      "model": "terms",
+      "table": "terms",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/academic/academic-delete-guard.ts:198"
+    },
+    {
+      "model": "tertiary_academic_period_versions",
+      "table": "tertiary_academic_period_versions",
+      "field": "add_drop_end",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-academic-period-read.service.ts:33"
+    },
+    {
+      "model": "tertiary_academic_period_versions",
+      "table": "tertiary_academic_period_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-academic-period-read.service.ts:33"
+    },
+    {
+      "model": "tertiary_academic_period_versions",
+      "table": "tertiary_academic_period_versions",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-academic-period-read.service.ts:33"
+    },
+    {
+      "model": "tertiary_academic_period_versions",
+      "table": "tertiary_academic_period_versions",
+      "field": "exam_end",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-academic-period-read.service.ts:33"
+    },
+    {
+      "model": "tertiary_academic_period_versions",
+      "table": "tertiary_academic_period_versions",
+      "field": "exam_start",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-academic-period-read.service.ts:33"
+    },
+    {
+      "model": "tertiary_academic_period_versions",
+      "table": "tertiary_academic_period_versions",
+      "field": "mid_break_end",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-academic-period-read.service.ts:33"
+    },
+    {
+      "model": "tertiary_academic_period_versions",
+      "table": "tertiary_academic_period_versions",
+      "field": "mid_break_start",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-academic-period-read.service.ts:33"
+    },
+    {
+      "model": "tertiary_academic_period_versions",
+      "table": "tertiary_academic_period_versions",
+      "field": "registration_end",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-academic-period-read.service.ts:33"
+    },
+    {
+      "model": "tertiary_academic_period_versions",
+      "table": "tertiary_academic_period_versions",
+      "field": "registration_start",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-academic-period-read.service.ts:33"
+    },
+    {
+      "model": "tertiary_academic_period_versions",
+      "table": "tertiary_academic_period_versions",
+      "field": "result_publication_date",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-academic-period-read.service.ts:33"
+    },
+    {
+      "model": "tertiary_academic_period_versions",
+      "table": "tertiary_academic_period_versions",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-academic-period-read.service.ts:33"
+    },
+    {
+      "model": "tertiary_browse_policies",
+      "table": "tertiary_browse_policies",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-offering-browse.service.ts:93"
+    },
+    {
+      "model": "tertiary_delivery_providers",
+      "table": "tertiary_delivery_providers",
+      "field": "admitted_from",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-offering-publication.helper.ts:120"
+    },
+    {
+      "model": "tertiary_lecturer_qualifications",
+      "table": "tertiary_lecturer_qualifications",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-catalogue-reads.helper.ts:176"
+    },
+    {
+      "model": "tertiary_lecturer_qualifications",
+      "table": "tertiary_lecturer_qualifications",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-catalogue-reads.helper.ts:176"
+    },
+    {
+      "model": "tertiary_programme_versions",
+      "table": "tertiary_programme_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-catalogue-reads.helper.ts:133"
+    },
+    {
+      "model": "tertiary_programme_versions",
+      "table": "tertiary_programme_versions",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-catalogue-reads.helper.ts:133"
+    },
+    {
+      "model": "tertiary_registration_fee_obligations",
+      "table": "tertiary_registration_fee_obligations",
+      "field": "amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/university/university-registration-outcome.helper.ts:185"
+    },
+    {
+      "model": "tertiary_registration_policies",
+      "table": "tertiary_registration_policies",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-course-draft.helper.ts:134"
+    },
+    {
+      "model": "tertiary_section_policies",
+      "table": "tertiary_section_policies",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-registration-draft.service.ts:100"
+    },
+    {
+      "model": "tertiary_waitlist_policies",
+      "table": "tertiary_waitlist_policies",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-waitlist.helper.ts:44"
+    },
+    {
+      "model": "tertiary_workload_rule_versions",
+      "table": "tertiary_workload_rule_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-lecturer-assignment.helper.ts:19"
+    },
+    {
+      "model": "thesis_submissions",
+      "table": "thesis_submissions",
+      "field": "defense_date",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-dvc-dashboard.helper.ts:129"
+    },
+    {
+      "model": "thesis_submissions",
+      "table": "thesis_submissions",
+      "field": "submission_date",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-dvc-dashboard.helper.ts:129"
+    },
+    {
+      "model": "time_observations",
+      "table": "time_observations",
+      "field": "work_date",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-capture.helper.ts:107"
+    },
+    {
+      "model": "timesheet_entries",
+      "table": "timesheet_entries",
+      "field": "work_date",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-timesheet.helper.ts:196"
+    },
+    {
+      "model": "timesheets",
+      "table": "timesheets",
+      "field": "period_end",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-payroll-input.helper.ts:46"
+    },
+    {
+      "model": "timesheets",
+      "table": "timesheets",
+      "field": "period_start",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-payroll-input.helper.ts:46"
+    },
+    {
+      "model": "timetable_version_slots",
+      "table": "timetable_version_slots",
+      "field": "local_date_from",
+      "kind": "Date",
+      "serializer": "backend/src/timetable/timetable-version-draft-write.helper.ts:161"
+    },
+    {
+      "model": "timetable_version_slots",
+      "table": "timetable_version_slots",
+      "field": "local_date_to",
+      "kind": "Date",
+      "serializer": "backend/src/timetable/timetable-version-draft-write.helper.ts:161"
+    },
+    {
+      "model": "timetables",
+      "table": "timetables",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/timetable/timetable-activation.service.ts:32"
+    },
+    {
+      "model": "timetables",
+      "table": "timetables",
+      "field": "effective_to",
+      "kind": "Date",
+      "serializer": "backend/src/timetable/timetable-activation.service.ts:32"
+    },
+    {
+      "model": "toilet_training_logs",
+      "table": "toilet_training_logs",
+      "field": "log_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/pre-primary-logs.service.ts:161"
+    },
+    {
+      "model": "transport_assignments",
+      "table": "transport_assignments",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/enrollments/enrolment-exit-write.helper.ts:134"
+    },
+    {
+      "model": "transport_assignments",
+      "table": "transport_assignments",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/enrollments/enrolment-exit-write.helper.ts:134"
+    },
+    {
+      "model": "transport_drivers",
+      "table": "transport_drivers",
+      "field": "date_of_birth",
+      "kind": "Date",
+      "serializer": "backend/src/transport/transport-delete.helper.ts:174"
+    },
+    {
+      "model": "transport_drivers",
+      "table": "transport_drivers",
+      "field": "hire_date",
+      "kind": "Date",
+      "serializer": "backend/src/transport/transport-delete.helper.ts:174"
+    },
+    {
+      "model": "transport_drivers",
+      "table": "transport_drivers",
+      "field": "license_expiry",
+      "kind": "Date",
+      "serializer": "backend/src/transport/transport-delete.helper.ts:174"
+    },
+    {
+      "model": "transport_routes",
+      "table": "transport_routes",
+      "field": "monthly_fee",
+      "kind": "Decimal",
+      "serializer": "backend/src/transport/transport-assignment-idempotency.helper.ts:159"
+    },
+    {
+      "model": "transport_trips",
+      "table": "transport_trips",
+      "field": "trip_date",
+      "kind": "Date",
+      "serializer": "backend/src/transport/transport-access.helper.ts:153"
+    },
+    {
+      "model": "transport_vehicles",
+      "table": "transport_vehicles",
+      "field": "insurance_expiry",
+      "kind": "Date",
+      "serializer": "backend/src/transport/transport-access.helper.ts:158"
+    },
+    {
+      "model": "transport_vehicles",
+      "table": "transport_vehicles",
+      "field": "last_service_date",
+      "kind": "Date",
+      "serializer": "backend/src/transport/transport-access.helper.ts:158"
+    },
+    {
+      "model": "transport_vehicles",
+      "table": "transport_vehicles",
+      "field": "next_service_due",
+      "kind": "Date",
+      "serializer": "backend/src/transport/transport-access.helper.ts:158"
+    },
+    {
+      "model": "university_applications",
+      "table": "university_applications",
+      "field": "application_date",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:142"
+    },
+    {
+      "model": "university_applications",
+      "table": "university_applications",
+      "field": "deadline",
+      "kind": "Date",
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:142"
+    },
+    {
+      "model": "university_applications",
+      "table": "university_applications",
+      "field": "scholarship_amount",
+      "kind": "Decimal",
+      "serializer": "backend/src/institution/services/institution-stats.service.ts:142"
+    },
+    {
+      "model": "university_exam_mark_entries",
+      "table": "university_exam_mark_entries",
+      "field": "mark",
+      "kind": "Decimal",
+      "serializer": "backend/src/university/university-exam-reports-sittings.service.ts:64"
+    },
+    {
+      "model": "university_exam_periods",
+      "table": "university_exam_periods",
+      "field": "end_date",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-exam-components.service.ts:72"
+    },
+    {
+      "model": "university_exam_periods",
+      "table": "university_exam_periods",
+      "field": "start_date",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-exam-components.service.ts:72"
+    },
+    {
+      "model": "university_exam_timetable",
+      "table": "university_exam_timetable",
+      "field": "exam_date",
+      "kind": "Date",
+      "serializer": "backend/src/university/university-exam-accommodation.service.ts:96"
+    },
+    {
+      "model": "university_hostels",
+      "table": "university_hostels",
+      "field": "fee_per_semester",
+      "kind": "Decimal",
+      "serializer": "backend/src/boarding/boarding-hostels.service.ts:31"
+    },
+    {
+      "model": "work_schedule_versions",
+      "table": "work_schedule_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/staff/work-leave/work-leave-schedule.helper.ts:109"
+    }
+  ]
+}

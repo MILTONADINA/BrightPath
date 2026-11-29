@@ -1,3 +1,4 @@
+import { assertSameInvigilatorIntent } from './university-exam-invigilator-replay.helper';
 import {
   ConflictException,
   Injectable,
@@ -35,12 +36,14 @@ export class UniversityExamInvigilatorLifecycleService {
     const { tenantId, userId } = context;
     const replay = await this.findReplay(tenantId, dto.intent_id);
     if (replay) {
-      return this.sameOrConflict(
-        replay,
+      return assertSameInvigilatorIntent(replay, {
         invigilatorId,
-        dto.to_status,
-        'transition',
-      );
+        operation: 'transition',
+        toStatus: dto.to_status,
+        actorUserId: userId,
+        reason: dto.reason,
+        expectedVersion: dto.expected_version,
+      });
     }
     const row = await this.loadAtVersion(
       tenantId,
@@ -70,12 +73,14 @@ export class UniversityExamInvigilatorLifecycleService {
     const { tenantId, userId } = context;
     const replay = await this.findReplay(tenantId, dto.intent_id);
     if (replay) {
-      return this.sameOrConflict(
-        replay,
+      return assertSameInvigilatorIntent(replay, {
         invigilatorId,
-        replay.to_status,
-        'correct',
-      );
+        operation: 'correct',
+        toStatus: null,
+        actorUserId: userId,
+        reason: dto.reason,
+        expectedVersion: dto.expected_version,
+      });
     }
     const row = await this.loadAtVersion(
       tenantId,
@@ -146,12 +151,14 @@ export class UniversityExamInvigilatorLifecycleService {
       if ((error as { code?: unknown })?.code !== 'P2002') throw error;
       const winner = await this.findReplay(tenantId, change.intentId);
       if (winner)
-        return this.sameOrConflict(
-          winner,
-          row.id,
-          change.toStatus,
-          change.operation,
-        );
+        return assertSameInvigilatorIntent(winner, {
+          invigilatorId: row.id,
+          operation: change.operation,
+          toStatus: change.toStatus,
+          actorUserId: change.actorUserId,
+          reason: change.reason,
+          expectedVersion: row.lifecycle_version,
+        });
       throw error;
     });
   }
@@ -160,23 +167,5 @@ export class UniversityExamInvigilatorLifecycleService {
     return this.prisma.university_exam_invigilator_transitions.findFirst({
       where: { tenant_id: tenantId, intent_id: intentId },
     });
-  }
-
-  private sameOrConflict(
-    existing: { invigilator_id: string; to_status: string; operation: string },
-    invigilatorId: string,
-    toStatus: string,
-    operation: string,
-  ) {
-    if (
-      existing.invigilator_id !== invigilatorId ||
-      existing.to_status !== toStatus ||
-      existing.operation !== operation
-    ) {
-      throw new ConflictException(
-        'intent_id was already used for another transition',
-      );
-    }
-    return existing;
   }
 }

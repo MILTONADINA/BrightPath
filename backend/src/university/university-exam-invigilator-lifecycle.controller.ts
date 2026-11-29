@@ -9,12 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -37,6 +32,7 @@ import {
   ApiInvigilatorAcknowledgmentCreated,
   ApiInvigilatorCorrectionCreated,
   ApiInvigilatorPolicyCreated,
+  ApiInvigilatorReplacementCreated,
   ApiInvigilatorTransitionCreated,
 } from './university-exam-invigilator-docs.helper';
 
@@ -124,11 +120,7 @@ export class UniversityExamInvigilatorLifecycleController {
   @ApiOperation({
     summary: 'Replace an invigilator under the acknowledgment policy',
   })
-  @ApiResponse({ status: 201, description: 'Replacement recorded' })
-  @ApiResponse({
-    status: 409,
-    description: 'Policy, authority or lifecycle refusal',
-  })
+  @ApiInvigilatorReplacementCreated()
   replace(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReplaceInvigilatorDto,

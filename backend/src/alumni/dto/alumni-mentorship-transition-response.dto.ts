@@ -65,6 +65,17 @@ export class AlumniMentorshipReviewResultResponseDto {
   relationship!: AlumniMentorshipRelationshipRowResponseDto | null;
 }
 
+/** `complaintView`: a raised complaint, first write and intent replay (no summary). */
+export class AlumniMentorshipComplaintResponseDto {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({
+    type: String,
+    description: 'Routing target (database default SAFEGUARDING)',
+  })
+  routed_to!: string;
+  @ApiProperty({ type: String }) state!: string;
+}
+
 /** mentorship_relationship_exits row (`endMentorshipRelationship`, replay). */
 export class AlumniMentorshipExitResponseDto {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;

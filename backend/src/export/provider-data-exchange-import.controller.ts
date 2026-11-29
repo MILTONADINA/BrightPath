@@ -37,11 +37,14 @@ export class ProviderDataExchangeImportController {
 
   @Post('imports')
   @ApiImportResults()
-  // Refusal-only in release 1: the reserved success status is declared here.
+  // Refusal-only in release 1 (O-74-3: no import connection; the
+  // exchange.import.create grant is empty), so no 2xx is published: feature 74
+  // defines no import success body. The 403 every caller receives today is
+  // declared here, on the route.
   @ApiResponse({
-    status: 201,
+    status: 403,
     description:
-      'Reserved. No import connection is admitted in release 1 (O-74-3), so this route never answers 2xx; nothing is persisted as authoritative.',
+      'CAPABILITY_REQUIRED (exchange.import.create, deny-by-default)',
   })
   importResults(
     @Req() req: AuthenticatedRequest,

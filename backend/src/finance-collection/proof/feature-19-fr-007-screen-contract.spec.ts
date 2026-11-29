@@ -4,12 +4,13 @@ import { toDisputeResponse } from '../finance-dispute-ledger.helper';
 
 /**
  * Feature 19 FR-007 (BP-GLOBAL-AC-008, BP-GLOBAL-AC-009). The screens are
- * portal-owned, so this backend lane can prove only the locale-neutral data
- * the screens render: money is an exact decimal string with its ISO 4217
+ * portal-owned and their states, keyboard operation and names are proved by
+ * the portal collection FR-007 tests; this backend half proves the
+ * locale-neutral data the screens render: money is an exact decimal string with its ISO 4217
  * code, and dates are ISO-8601, never a Western display format.
  */
-describe('feature 19 FR-007 finance-collection screen contract (unproven row, see the test title)', () => {
-  it('feature 19 BP-GLOBAL-AC-008 FR-007 NOT_PROVEN (WCAG 2.2 AA, loading/empty/error/offline/denied states, keyboard operation, screen-reader names and MUI v7 are properties of portal screens; no screen of this feature is tested in this backend lane): waiver and dispute views render money as exact decimal strings with a currency code and dates as ISO-8601', () => {
+describe('feature 19 FR-007 finance-collection screen contract (portal screens proved in the portal lane)', () => {
+  it('feature 19 BP-GLOBAL-AC-008 FR-007 the screens are portal-owned and proved in apps/portal/src/pages/finance/collection (BP-GLOBAL-AC-008.FR-007.every-screen.test.tsx, FeeDraftsPage.fr-007.test.tsx); the backend data behind them: waiver and dispute views render money as exact decimal strings with a currency code and dates as ISO-8601', () => {
     const waiver = toWaiverResponse({
       id: 'w-1',
       invoice_id: 'i-1',

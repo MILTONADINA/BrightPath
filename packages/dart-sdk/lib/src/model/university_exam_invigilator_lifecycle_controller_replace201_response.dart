@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/timetable_exception_view_dto.dart';
+import 'package:brightpath_api/src/model/university_exam_invigilator_replacement_view.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'timetable_version_exception_controller_record200_response.g.dart';
+part 'university_exam_invigilator_lifecycle_controller_replace201_response.g.dart';
 
-/// TimetableVersionExceptionControllerRecord200Response
+/// UniversityExamInvigilatorLifecycleControllerReplace201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'timetable_version_exception_controller_record200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class TimetableVersionExceptionControllerRecord200Response
+abstract class UniversityExamInvigilatorLifecycleControllerReplace201Response
     implements
         Built<
-          TimetableVersionExceptionControllerRecord200Response,
-          TimetableVersionExceptionControllerRecord200ResponseBuilder
+          UniversityExamInvigilatorLifecycleControllerReplace201Response,
+          UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  TimetableExceptionViewDto get data;
+  UniversityExamInvigilatorReplacementView get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,41 +36,45 @@ abstract class TimetableVersionExceptionControllerRecord200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  TimetableVersionExceptionControllerRecord200Response._();
+  UniversityExamInvigilatorLifecycleControllerReplace201Response._();
 
-  factory TimetableVersionExceptionControllerRecord200Response([
-    void updates(TimetableVersionExceptionControllerRecord200ResponseBuilder b),
-  ]) = _$TimetableVersionExceptionControllerRecord200Response;
+  factory UniversityExamInvigilatorLifecycleControllerReplace201Response([
+    void updates(
+      UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder b,
+    ),
+  ]) = _$UniversityExamInvigilatorLifecycleControllerReplace201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionExceptionControllerRecord200ResponseBuilder b,
+    UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<TimetableVersionExceptionControllerRecord200Response>
+  static Serializer<
+    UniversityExamInvigilatorLifecycleControllerReplace201Response
+  >
   get serializer =>
-      _$TimetableVersionExceptionControllerRecord200ResponseSerializer();
+      _$UniversityExamInvigilatorLifecycleControllerReplace201ResponseSerializer();
 }
 
-class _$TimetableVersionExceptionControllerRecord200ResponseSerializer
+class _$UniversityExamInvigilatorLifecycleControllerReplace201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TimetableVersionExceptionControllerRecord200Response
+          UniversityExamInvigilatorLifecycleControllerReplace201Response
         > {
   @override
   final Iterable<Type> types = const [
-    TimetableVersionExceptionControllerRecord200Response,
-    _$TimetableVersionExceptionControllerRecord200Response,
+    UniversityExamInvigilatorLifecycleControllerReplace201Response,
+    _$UniversityExamInvigilatorLifecycleControllerReplace201Response,
   ];
 
   @override
   final String wireName =
-      r'TimetableVersionExceptionControllerRecord200Response';
+      r'UniversityExamInvigilatorLifecycleControllerReplace201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    TimetableVersionExceptionControllerRecord200Response object, {
+    UniversityExamInvigilatorLifecycleControllerReplace201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -81,7 +85,7 @@ class _$TimetableVersionExceptionControllerRecord200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(TimetableExceptionViewDto),
+      specifiedType: const FullType(UniversityExamInvigilatorReplacementView),
     );
     if (object.message != null) {
       yield r'message';
@@ -102,7 +106,7 @@ class _$TimetableVersionExceptionControllerRecord200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    TimetableVersionExceptionControllerRecord200Response object, {
+    UniversityExamInvigilatorLifecycleControllerReplace201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -117,7 +121,8 @@ class _$TimetableVersionExceptionControllerRecord200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required TimetableVersionExceptionControllerRecord200ResponseBuilder result,
+    required UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder
+    result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -134,8 +139,10 @@ class _$TimetableVersionExceptionControllerRecord200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(TimetableExceptionViewDto),
-          ) as TimetableExceptionViewDto;
+            specifiedType: const FullType(
+              UniversityExamInvigilatorReplacementView,
+            ),
+          ) as UniversityExamInvigilatorReplacementView;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -161,13 +168,13 @@ class _$TimetableVersionExceptionControllerRecord200ResponseSerializer
   }
 
   @override
-  TimetableVersionExceptionControllerRecord200Response deserialize(
+  UniversityExamInvigilatorLifecycleControllerReplace201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
     final result =
-        TimetableVersionExceptionControllerRecord200ResponseBuilder();
+        UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

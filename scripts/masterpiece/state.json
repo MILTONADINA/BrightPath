@@ -4459,7 +4459,7 @@
       "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-records.service.ts:159 [1d560e15c] Hard delete of a completed (non-approved) register cascades entries with no audit row; may be intended, open product question. | evidence: backend/src/attendance/attendance-records.service.ts:156-158 (code comment: an approved register is the official record; this delete predicate excludes only approved). Non-approved register delete reproduces, but no clause says completed registers must be undeletable. | decision: CTO 2026-11-29 02:55 CST: a committed register is never deleted, it is corrected; a draft may be discarded and the discard writes an audit fact in the same transaction. | fixed by commit 186c7ea12e (docs/evidence/fixq-ledger-attendance-20261129.md)",
       "regression_test": {
         "path": "backend/src/attendance/attendance-5.register-discard.audit.spec.ts",
-        "body_sha256": "7c117ca192b468c7bde54cd81e1b278bf014e82f28d32ea7a20013e39bb2bde8",
+        "body_sha256": "01e57f2f669f84b9b97c6bcd389143baf1f5be6596618d37dcfa95b5a05e09a1",
         "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (186c7ea12e): mutation backend/src/attendance/attendance-records.service.ts and backend/src/sync/sync-attendance-record-delete.helper.ts: restored the pre-fix delete of any non-approved register (git show HEAD:path); run over this spec and backend/src/sync/attendance-5.sync-register-discard.spec.ts; reverted: Tests:       7 failed, 3 passed, 10 total (pre-fix run of the pinned spec alone: Tests:       4 failed, 2 passed, 6 total); restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
       },
       "owner_decision_id": null
@@ -4515,7 +4515,7 @@
       "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-entry-transaction.helper.ts:63 [1d560e15c] Entry status is overwritten in place with no per-student history, so a prior mark is unrecoverable. | evidence: backend/src/attendance/attendance-entry-transaction.helper.ts:63 status: entry.status, (in-place overwrite). Marks on non-approved registers are not official per the code's own definition; no clause requires per-student history. | decision: CTO 2026-11-29 02:55 CST: before commit a mark may be overwritten in place; after commit a change is a correction with a reason that keeps the prior value. | fixed by commit e00968493d (docs/evidence/fixq-ledger-attendance-20261129.md)",
       "regression_test": {
         "path": "backend/src/attendance/attendance-9.entry-correction.spec.ts",
-        "body_sha256": "6c71f87f6682f6a1a43d84952b92af332a57583af2d2e76ecbcc02c4ad1a6453",
+        "body_sha256": "2f8df2c137c9263faba5301e1a626633a5615f08ddf890a0d6b8166bf3c0e54f",
         "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (e00968493d): mutation backend/src/attendance/attendance-entry-transaction.helper.ts, attendance-record-version.helper.ts and backend/src/sync/sync-upsert.runners.ts: restored the in-place overwrite (git show HEAD:path); run over this spec and backend/src/sync/attendance-9.sync-entry-correction.spec.ts; reverted: Tests:       7 failed, 8 passed, 15 total (pre-fix run of the pinned spec alone: Tests:       6 failed, 6 passed, 12 total); restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
       },
       "owner_decision_id": null

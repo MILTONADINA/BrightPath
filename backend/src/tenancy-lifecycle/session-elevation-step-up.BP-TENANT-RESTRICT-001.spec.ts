@@ -139,6 +139,7 @@ function world(nowMs = T0 + 60_000) {
     activation as never,
     trials as never,
     {} as never,
+    { invalidateTenantCache: jest.fn() } as never,
   );
   return {
     grant,

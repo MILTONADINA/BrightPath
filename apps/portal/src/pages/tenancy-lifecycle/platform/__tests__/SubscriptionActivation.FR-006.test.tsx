@@ -18,7 +18,7 @@ vi.mock('../platform-lifecycle-shared', async () => {
 });
 
 import SubscriptionActivationDialog from '../SubscriptionActivationDialog';
-import { NO_OFFER_COPY } from '../platform-lifecycle-shared';
+import { NO_OFFER_COPY, formatInstant } from '../platform-lifecycle-shared';
 import { TENANT_ID, TENANT_NAME, approvedOffer, refusal, renderWithClient } from './render-helpers';
 
 function renderDialog(onDone = vi.fn()) {
@@ -72,6 +72,17 @@ describe('FR-006 subscription activation dialog', () => {
     expect(
       await screen.findByText(`${NO_OFFER_COPY} Only the first 100 approved offers were checked.`),
     ).toBeInTheDocument();
+  });
+
+  it('BP-SAAS-ACTIVATE-001 FR-006: each activation choice names the entitlement end the tenant subscription will run to', async () => {
+    const ends = '2027-06-30T00:00:00.000Z';
+    mockGet.mockResolvedValue({
+      data: { items: [approvedOffer({ price_amount: '0', entitlement_ends_at: ends })], truncated: false },
+    });
+    renderDialog();
+    fireEvent.mouseDown(await screen.findByRole('combobox'));
+    const option = within(screen.getByRole('listbox')).getByText(/first-school v2/);
+    expect(option).toHaveTextContent(`entitlement ends ${formatInstant(ends)}`);
   });
 
   it('requires evidence for a charged offer and sends intent_id with a matching Idempotency-Key', async () => {

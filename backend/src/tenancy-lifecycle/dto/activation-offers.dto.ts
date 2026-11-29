@@ -83,6 +83,13 @@ export class TenancyLifecycleActivationOfferDto {
   valid_to!: string;
 
   @ApiProperty({
+    format: 'date-time',
+    description:
+      'Entitlement end copied to the tenant subscription on activation (always set on a choice)',
+  })
+  entitlement_ends_at!: string;
+
+  @ApiProperty({
     description: 'sha256 terms digest to present unaltered on activation',
   })
   terms_digest!: string;

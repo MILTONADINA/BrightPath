@@ -62,6 +62,15 @@ import type { Locator, Page } from '@playwright/test';
  * catalogue (saas.catalog.manage, list C); synthetic-seed.sql seeds one
  * approved no-charge offer for the synthetic tenant; the operator activates it
  * under the PLATFORM_TENANT_LIFECYCLE step-up and the server answers active.
+ * OWNER_DECISIONS_2026-10-07.md:2541: activation creates or sets the
+ * tenant_subscription row SubscriptionGuard reads, with the offer's explicit
+ * entitlement term (entitlement_ends_at; an offer without one is refused), so
+ * the activation answer carries that subscription and a subscription-guarded
+ * read by a member of the tenant (the synthetic grade approver, its own
+ * browser context, GET /students on the learner list) answers 200. The seed
+ * also pre-seeds an active zero-cost subscription for the other journeys, so
+ * the discriminating check is current_period_end equal to the chosen offer's
+ * entitlement_ends_at, which the seeded row does not carry.
  * The read-back is the server's refusal of a second activation
  * (SAAS.TERMS.ALREADY_ACTIVE). It needs a freshly seeded stack, as the MFA
  * journeys already do: an earlier run's active terms make the first
@@ -133,6 +142,13 @@ const activationOffersRead = (page: Page) =>
     { timeout: 60_000 },
   );
 
+/** A subscription-guarded tenant read: the learner list's GET /students (SubscriptionGuard is global). */
+const guardedStudentsRead = (page: Page) =>
+  page.waitForResponse(
+    (r) => r.request().method() === 'GET' && new URL(r.url()).pathname.endsWith('/api/v1/students'),
+    { timeout: 60_000 },
+  );
+
 const activationPost = (page: Page) =>
   page.waitForResponse(
     (r) =>
@@ -174,7 +190,7 @@ const restrictionPost = (page: Page) =>
     { timeout: 60_000 },
   );
 
-declareListAJourney('platform operator tenant lifecycle and signals', ['operator'], {}, () =>
+declareListAJourney('platform operator tenant lifecycle and signals', ['operator', 'gradeApprover'], {}, () =>
   test.describe('list A platform journeys', () => {
     test.describe.configure({ mode: 'serial' });
 
@@ -287,8 +303,9 @@ declareListAJourney('platform operator tenant lifecycle and signals', ['operator
       await expect(alertWith(page, CONFLICT_COPY)).toHaveCount(0);
     });
 
-    test('BP-SAAS-ACTIVATE-001: the platform operator chooses the approved no-charge terms from the activation read, activates them under the step-up ceremony, and the server records them active', async ({
+    test('BP-SAAS-ACTIVATE-001: the platform operator chooses the approved no-charge terms from the activation read, activates them under the step-up ceremony, the server records them active with the tenant subscription until the offer entitlement end, and a subscription-guarded read of that tenant succeeds', async ({
       operatorPage: page,
+      gradeApproverPage: member,
     }) => {
       test.setTimeout(STEP_UP_JOURNEY_TIMEOUT_MS);
       const choices = activationOffersRead(page);
@@ -300,9 +317,14 @@ declareListAJourney('platform operator tenant lifecycle and signals', ['operator
       // The choices are the server's answer to the activation's own supporting read (saas.activate), not the
       // catalogue (saas.catalog.manage): exactly the seeded approved offer addressed to this tenant.
       const read = (await (await choices).json()) as {
-        data?: { items?: Array<{ id?: string; offer_key?: string; version?: number; eligible_tenant_id?: string }>; truncated?: boolean };
+        data?: {
+          items?: Array<{ id?: string; offer_key?: string; version?: number; eligible_tenant_id?: string; entitlement_ends_at?: string }>;
+          truncated?: boolean;
+        };
       };
       const items = read.data?.items ?? [];
+      const chosen = items.find((o) => o.id === SEEDED_OFFER.id);
+      expect(chosen?.entitlement_ends_at, 'the choice carries its explicit entitlement term').toMatch(/^\d{4}-\d{2}-\d{2}T/);
       expect(items.map((o) => o.id), 'the activation read lists the seeded approved offer').toContain(SEEDED_OFFER.id);
       expect(items.every((o) => o.eligible_tenant_id === SEEDED_TENANT.id), 'only offers addressed to this tenant').toBe(true);
       expect(read.data?.truncated).toBe(false);
@@ -319,15 +341,36 @@ declareListAJourney('platform operator tenant lifecycle and signals', ['operator
       await stepUpIfAsked(page, activated);
       const response = await recorded;
       const envelope = (await response.json()) as {
-        data?: { id?: string; state?: string; offer_id?: string; offer_version?: number } | null;
+        data?: {
+          id?: string;
+          state?: string;
+          offer_id?: string;
+          offer_version?: number;
+          subscription?: { id?: string; status?: string; current_period_end?: string } | null;
+        } | null;
       };
       const terms = envelope.data ?? {};
       expect(terms.state, 'the server recorded the terms active').toBe('active');
       expect(terms.offer_id, 'the terms are the chosen approved offer').toBe(SEEDED_OFFER.id);
       expect(terms.offer_version).toBe(1);
       expect(terms.id, 'the server returned the terms id').toMatch(/^[0-9a-f-]{36}$/);
+      // OWNER_DECISIONS_2026-10-07.md:2541: the activation created or set the row SubscriptionGuard reads.
+      expect(terms.subscription?.status, 'the tenant subscription is active').toBe('active');
+      expect(terms.subscription?.id, 'the server returned the subscription id').toMatch(/^[0-9a-f-]{36}$/);
+      expect(
+        new Date(terms.subscription?.current_period_end ?? '').toISOString(),
+        'the subscription runs until the chosen offer entitlement end',
+      ).toBe(new Date(chosen?.entitlement_ends_at ?? '').toISOString());
       await expect(dialog).toBeHidden({ timeout: 15_000 });
       await expect(activated).toBeVisible({ timeout: 15_000 });
+
+      // A subscription-guarded read by a member of the same tenant now succeeds (never 402 SUBSCRIPTION.INACTIVE).
+      const guarded = guardedStudentsRead(member);
+      await skipToursLikeAUser(member);
+      await member.goto('/students', { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(member, '/students', /student management/i);
+      const guardedAnswer = await guarded;
+      expect(guardedAnswer.status(), 'the subscription-guarded tenant read is admitted').toBe(200);
 
       // Read back after reload (the operator holds no tenant.lifecycle.read, so the timeline is not readable):
       // a second activation with a new intent is refused by the server because these terms are now active.

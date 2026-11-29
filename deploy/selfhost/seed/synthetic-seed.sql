@@ -116,14 +116,18 @@ ON CONFLICT (tenant_id) DO UPDATE SET plan_id = EXCLUDED.plan_id, status = 'acti
 -- account (kind 46, n = 2) and the synthetic operator (kind 13, n = 1) as approver. The entitlement keys are not
 -- specified anywhere yet, so the object is empty. commercial_offers_immutable forbids changing an approved row,
 -- so a rerun keeps the first insert. The window is relative to the seed run: a staging stack is seeded fresh.
+-- entitlement_ends_at (migration 20261128200000) is the explicit entitlement term activation copies into
+-- tenant_subscription.current_period_end (OWNER_DECISIONS_2026-10-07.md:2541); an offer without it is refused.
+-- The value is SYNTHETIC and relative (210 days, after the offer window), not the decided 2027-06-30. A stack
+-- seeded before that migration keeps its term-less v1 row (insert-only), so activation refuses it: reseed fresh.
 INSERT INTO public.commercial_offers (id, offer_key, version, plan_code, tenant_id, cohort, country_code, currency,
   price_amount, billing_period, tax_code, tax_rate, entitlements, trial_days, trial_conversion, terms_ref, state,
-  authored_by, approved_by, approved_at, valid_from, valid_to, intent_id, request_digest)
+  authored_by, approved_by, approved_at, valid_from, valid_to, entitlement_ends_at, intent_id, request_digest)
 VALUES (pg_temp.bp_uuid(46, 1), 'synthetic-staging-no-charge', 1, 'synthetic-staging-zero-cost', pg_temp.bp_uuid(1, 1),
         NULL, 'KE', 'KES', 0, 'agreement', 'EXEMPT', 0, '{}'::jsonb, NULL, NULL,
         'SYNTHETIC staging rehearsal of OWNER-COMMERCIAL-001 Option A (no-charge); not the signed agreement',
         'approved', pg_temp.bp_uuid(46, 2), pg_temp.bp_uuid(13, 1), now(), now() - interval '1 day',
-        now() + interval '180 days', 'seed:synthetic-staging-no-charge:v1',
+        now() + interval '180 days', now() + interval '210 days', 'seed:synthetic-staging-no-charge:v1',
         encode(sha256(convert_to('seed:synthetic-staging-no-charge:v1', 'UTF8')), 'hex'))
 ON CONFLICT (offer_key, version) DO NOTHING;
 
@@ -372,7 +376,8 @@ BEGIN
   IF got <> 1 THEN RAISE EXCEPTION 'seed check: active zero-cost subscription=% want 1', got; END IF;
   SELECT count(*) INTO got FROM public.commercial_offers o
    WHERE o.tenant_id = t AND o.state = 'approved' AND o.cohort IS NULL AND o.price_amount = 0
-     AND o.country_code = 'KE' AND o.currency = 'KES' AND o.valid_from <= now() AND o.valid_to > now();
+     AND o.country_code = 'KE' AND o.currency = 'KES' AND o.valid_from <= now() AND o.valid_to > now()
+     AND o.entitlement_ends_at > now();
   IF got <> 1 THEN RAISE EXCEPTION 'seed check: live approved no-charge offers=% want 1', got; END IF;
   SELECT count(*) INTO got FROM public.academic_years WHERE tenant_id = t;
   IF got <> 1 THEN RAISE EXCEPTION 'seed check: academic_years=% want 1', got; END IF;

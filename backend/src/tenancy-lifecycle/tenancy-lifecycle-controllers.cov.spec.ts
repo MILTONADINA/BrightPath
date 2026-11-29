@@ -72,6 +72,7 @@ describe('operator catalogue and subscription controllers', () => {
       activation as never,
       trials as never,
       {} as never,
+      { invalidateTenantCache: jest.fn() } as never,
     );
     await c.activate(TENANT, dto, req);
     expect(a.assert).toHaveBeenCalledWith(ACTOR, 'saas.activate', req);

@@ -43,6 +43,7 @@ import {
   TenantSubscriptionTermsView,
   TenantTrialView,
 } from './dto/tenancy-lifecycle-response.dto';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 
 /**
  * BP-SAAS-ACTIVATE-001 and BP-SAAS-TRIAL-001 operator transitions (feature 36
@@ -66,6 +67,7 @@ export class TenantSubscriptionTermsController {
     private readonly activation: SubscriptionActivationService,
     private readonly trials: TenantTrialService,
     private readonly activationOffers: ActivationOffersService,
+    private readonly subscriptionCache: SubscriptionCacheService,
   ) {}
 
   /** INV-AUTHZ-046: the activation input's choices, admitted by saas.activate only. */
@@ -99,7 +101,8 @@ export class TenantSubscriptionTermsController {
   @ApiResponse({
     status: 201,
     type: TenantSubscriptionTermsView,
-    description: 'Terms active, or pending_evidence for a charged offer',
+    description:
+      'Terms active with the tenant_subscription row set until the offer entitlement end, or pending_evidence (subscription null) for a charged offer',
   })
   @ApiConflictResponse({
     description:
@@ -112,7 +115,10 @@ export class TenantSubscriptionTermsController {
   ) {
     const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.activate', req);
-    return this.activation.activate(tenantId, actor, dto);
+    const result = await this.activation.activate(tenantId, actor, dto);
+    // SubscriptionGuard may hold this tenant's earlier 402 snapshot for 60 s.
+    await this.subscriptionCache.invalidateTenantCache(tenantId);
+    return result;
   }
 
   @Post('trials')

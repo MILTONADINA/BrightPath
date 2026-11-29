@@ -19,6 +19,7 @@ import {
   ACTIVATION_OFFER_LIMIT,
   fetchActivationOffers,
   fetchOfferCatalogue,
+  formatInstant,
   offerLabel,
   platformRefusalMessage,
   presentableOffers,
@@ -103,6 +104,7 @@ export default function OfferChoiceField({
         <MenuItem key={offer.id} value={offer.id}>
           {offerLabel(offer)}
           {requireTrialTerms && offer.trial_days !== null ? ` — ${offer.trial_days}-day trial` : ''}
+          {source === 'activation' ? ` — entitlement ends ${formatInstant(offer.entitlement_ends_at)}` : ''}
         </MenuItem>
       ))}
     </TextField>

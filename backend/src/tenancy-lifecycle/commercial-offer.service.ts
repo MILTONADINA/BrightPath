@@ -45,6 +45,15 @@ export class CommercialOfferService {
         'valid_to must be after valid_from',
       );
     }
+    const endsAt = dto.entitlement_ends_at
+      ? new Date(dto.entitlement_ends_at)
+      : null;
+    if (endsAt && endsAt.getTime() <= new Date(dto.valid_from).getTime()) {
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'entitlement_ends_at must be after valid_from',
+      );
+    }
     if (
       (dto.trial_days === undefined) !==
       (dto.trial_conversion === undefined)
@@ -78,6 +87,7 @@ export class CommercialOfferService {
             trial_conversion: terms.trial_conversion ?? null,
             valid_from: new Date(terms.valid_from),
             valid_to: new Date(terms.valid_to),
+            entitlement_ends_at: endsAt,
             version: (latest?.version ?? 0) + 1,
             state: 'draft',
             authored_by: actorUserId,

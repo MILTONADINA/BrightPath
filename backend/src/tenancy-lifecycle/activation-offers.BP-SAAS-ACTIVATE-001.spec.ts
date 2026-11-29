@@ -106,6 +106,7 @@ function controllerFor(holds: (actor: string, op: string) => boolean) {
     activation as never,
     {} as never,
     reads as never,
+    { invalidateTenantCache: jest.fn() } as never,
   );
   return { ctl, reads, activation, resolver };
 }

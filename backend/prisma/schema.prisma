@@ -14421,6 +14421,8 @@ model commercial_offers {
   approved_at        DateTime? @db.Timestamptz(6)
   valid_from         DateTime  @db.Timestamptz(6)
   valid_to           DateTime  @db.Timestamptz(6)
+  /// BP-SAAS-ACTIVATE-001 (20261128200000): entitlement end copied to tenant_subscription.current_period_end; NULL is refused.
+  entitlement_ends_at DateTime? @db.Timestamptz(6)
   intent_id          String    @unique(map: "commercial_offers_intent_key") @db.VarChar(128)
   request_digest     String    @db.VarChar(64)
   created_at         DateTime  @default(now()) @db.Timestamptz(6)

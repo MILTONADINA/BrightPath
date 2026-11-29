@@ -21,6 +21,7 @@ import { CommercialOfferService } from './commercial-offer.service';
 import { TenantOffersController } from './tenant-offers.controller';
 import { TenantSubscriptionTermsController } from './tenant-subscription-terms.controller';
 import { SubscriptionActivationService } from './subscription-activation.service';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { ActivationOffersService } from './activation-offers.service';
 import { TenantTrialService } from './tenant-trial.service';
 import { SchoolRenameController } from './school-rename.controller';
@@ -99,6 +100,8 @@ import { StaffTransferService } from './staff-transfer.service';
     TenantRestrictionService,
     CommercialOfferService,
     SubscriptionActivationService,
+    // Clears SubscriptionGuard's per-tenant snapshot after an activation.
+    SubscriptionCacheService,
     ActivationOffersService,
     TenantTrialService,
     SchoolRenameService,

@@ -7,6 +7,7 @@ import {
   evaluateOfferAsTerms,
   offerTermsDigest,
 } from './commercial-offer-terms.helper';
+import { activationEntitlementEnd } from './subscription-entitlement.helper';
 
 /** At most 100 choices per read (INV-AUTHZ-046 bounded reference list). */
 export const ACTIVATION_OFFER_LIMIT = 100;
@@ -35,7 +36,8 @@ function choice(offer: CommercialOfferRow): ActivationOfferChoice {
  * accept it unaltered (`evaluateOfferAsTerms`, the activation's own rule):
  * approved, the newest approved version of its key, inside its window,
  * addressed to this tenant (explicit tenant predicate; offers carry no school),
- * no cohort, the tenant's country and currency, and priced. This is not the
+ * no cohort, the tenant's country and currency, priced, and carrying a future
+ * entitlement end (`activationEntitlementEnd`, deny by default). This is not the
  * BP-SAAS-CATALOG-001 catalogue: drafts, retired, expired, superseded and
  * other tenants' offers are never returned, and nothing is written.
  */
@@ -78,7 +80,7 @@ export class ActivationOffersService {
               offer_version: o.version,
               terms_digest: offerTermsDigest(o),
             },
-          }).ok,
+          }).ok && activationEntitlementEnd(o, now).ok,
       )
       .map(choice);
     return { items, truncated: rows.length > take };

@@ -85,7 +85,11 @@ describe('US-58.1 acquire assets and stock through separate stages', () => {
     const digest = intentDigest({ ...receipt, intent_id: undefined });
     prisma.asset_receipts.findFirst
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'first', request_digest: digest });
+      .mockResolvedValueOnce({
+        id: 'first',
+        recorded_by: SCOPE.actorId,
+        request_digest: digest,
+      });
     const service = new AssetJourneyAcquisitionService(
       prisma as unknown as PrismaService,
     );

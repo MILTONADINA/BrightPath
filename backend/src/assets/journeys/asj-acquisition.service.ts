@@ -15,6 +15,7 @@ import {
   assertCommitmentApproval,
   assertUnitMatches,
   planReceiptLines,
+  assertDuplicateNoteActor,
   resolveDuplicateDelivery,
 } from './asj-acquisition.helper';
 import { receiptView } from './asj-acquisition-receipt.helper';
@@ -107,6 +108,7 @@ export class AssetJourneyAcquisitionService {
         delivery_ref: dto.deliveryRef,
       },
     });
+    assertDuplicateNoteActor(sameNote, actorId);
     if (sameNote && resolveDuplicateDelivery(sameNote, digest)) {
       return receiptView(this.prisma, where, sameNote, true);
     }

@@ -154,6 +154,23 @@ export function assertUnitMatches(expected: string, given: string): void {
 }
 
 /**
+ * API_DESIGN_SPEC:38: the key is bound to actor/scope. A recorded delivery note
+ * is replayed or compared only for the actor who recorded it; another actor
+ * gets the intent conflict, which names no receipt and no quantity.
+ */
+export function assertDuplicateNoteActor(
+  existing: { recorded_by: string } | null,
+  actorId: string,
+): void {
+  if (existing && existing.recorded_by !== actorId) {
+    throw new DomainException(
+      ErrorCode.ASSET_INTENT_CONFLICT,
+      'This intent id was already used with a different request.',
+    );
+  }
+}
+
+/**
  * Same delivery reference: an identical request returns the first receipt;
  * a different request is a conflict naming the first receipt, never merged.
  */

@@ -1,5 +1,15 @@
-import { Logger, type ServiceUnavailableException } from '@nestjs/common';
-import { releaseAuthorityUnavailable } from './release-admission.guard';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
+
+/** The single registered response for an unadmitted operation (today's form). */
+export function releaseAuthorityUnavailable(): ServiceUnavailableException {
+  return new ServiceUnavailableException({
+    statusCode: 503,
+    error: 'Service Unavailable',
+    code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+    message:
+      'This BrightPath release is not authorized to serve product traffic.',
+  });
+}
 
 /**
  * ADR-007 section 7 (AC-006, no oracle): every 503 a caller can receive from

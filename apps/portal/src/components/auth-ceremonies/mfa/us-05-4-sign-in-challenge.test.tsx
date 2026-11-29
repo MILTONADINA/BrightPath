@@ -179,13 +179,17 @@ describe('BPA-AUTH-CEREMONIES US-05.4 web-session assurance projection', () => {
   const json = (data: unknown, status = 200) =>
     new Response(JSON.stringify({ success: true, data }), { status, headers: { 'Content-Type': 'application/json' } });
 
+  /** A fetch double whose recorded calls are typed (url, init): no cast is needed to read them. */
+  const typedFetch = (answer: (url: string) => Response) =>
+    vi.fn(async (url: string, _init: RequestInit) => answer(url));
+
   beforeEach(() => __resetWebSessionForTests());
   afterEach(() => vi.unstubAllGlobals());
 
   const ADMIN = { userId: '20000000-0000-4000-8000-00000000000a', tenantId: '20000000-0000-4000-8000-00000000000b', role: 'school_admin', mustChangePassword: false };
   /** ADR-007 §7: sign-in answers the reference and the CSRF value only; the status read answers the principal. */
   const wire = (status: Record<string, unknown>, answer: Record<string, unknown> = answerBodyOf(ADMIN, 'c'.repeat(43))) =>
-    vi.fn(async (url: string) => json(isStatusUrl(url) ? statusBodyOf({ ...ADMIN, ...status }, 'c'.repeat(43)) : answer));
+    typedFetch((url) => json(isStatusUrl(url) ? statusBodyOf({ ...ADMIN, ...status }, 'c'.repeat(43)) : answer));
 
   it('login projects only server assurance and mfaRequired, read from the status read (ADR-007 §7)', async () => {
     // The real BFF login path (core-session-wire -> createBffWebSessionClient)
@@ -196,7 +200,7 @@ describe('BPA-AUTH-CEREMONIES US-05.4 web-session assurance projection', () => {
     vi.stubGlobal('fetch', fetchMock);
     const p = await webSessionLogin('a@school.test', 'pw');
     expect(p).toEqual({ ...ADMIN, assurance: 'aal1', mfaRequired: true, subjectReference: subjectRefOf(ADMIN.userId) });
-    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>;
+    const calls = fetchMock.mock.calls;
     expect(calls.map(([u]) => u)).toEqual(['/api/v1/auth/web-session/login', '/api/v1/auth/web-session/status']);
     const [url, init] = calls[0];
     expect(url).toBe('/api/v1/auth/web-session/login');
@@ -231,13 +235,13 @@ describe('BPA-AUTH-CEREMONIES US-05.4 web-session assurance projection', () => {
 
   it('factors() is a cookie GET without Authorization and keeps only the active factor reference', async () => {
     const ref = '0b8f6a52-3c1e-4c5a-9d55-8f0f2b1c7a10';
-    const fetchMock = vi.fn(async () => json([
+    const fetchMock = typedFetch(() => json([
       { factor_ref: ref, friendly_name: 'Work', secret: 'S3CRET', otpauth_uri: 'otpauth://x' },
     ]));
     vi.stubGlobal('fetch', fetchMock);
     const list = await webSessionMfa.factors();
     expect(list).toEqual([{ factor_id: ref, friendly_name: null, verified: true }]);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0];
     // INV-SEC-075: the cookie-session route, never the native bearer ceremony.
     expect(url).toBe('/api/v1/auth/web-session/mfa/factors');
     expect(init.method).toBe('GET');

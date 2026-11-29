@@ -1,5 +1,7 @@
-import type { Prisma } from '@prisma/client';
-import { liveSchoolGrantRows } from '../auth/role-grants/school-capability-grants.helper';
+import {
+  liveSchoolGrantRows,
+  type SchoolCapabilityClient,
+} from '../auth/role-grants/school-capability-grants.helper';
 import { SCHOOL_ROLES } from '../auth/role-grants/first-school-role.catalogue';
 import {
   FINANCE_ADJUSTMENTS_GRANTS,
@@ -16,11 +18,6 @@ export type ReferralRoleGrants = Parameters<
   typeof financeAdjustmentsCapabilitiesForRole
 >[1];
 
-type GrantClient = Pick<
-  Prisma.TransactionClient,
-  'access_grants' | 'access_grant_revocations' | 'organizations'
->;
-
 /**
  * Does `recipientId` hold, NOW, a live SCHOOL grant at `organizationId` of
  * `tenantId` whose role carries `finance.plan.referral.read`?
@@ -34,7 +31,7 @@ type GrantClient = Pick<
  * part of. No role is mapped today, so the answer is false for everyone.
  */
 export async function recipientHoldsReferralCapability(
-  client: GrantClient,
+  client: SchoolCapabilityClient,
   scope: { tenantId: string; organizationId: string },
   recipientId: string,
   grants: ReferralRoleGrants = FINANCE_ADJUSTMENTS_GRANTS,

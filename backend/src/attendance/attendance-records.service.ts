@@ -56,7 +56,7 @@ export class AttendanceRecordsService {
     return runAttendanceSerializableTransaction(this.prisma, async (tx) => {
       await assertCanMarkEntries(tx, [data], tenantId, userId, roles);
       await assertSingleEntryEnrolled(tx, data, tenantId);
-      return upsertSingleAttendanceEntryWithVersion(tx, data, tenantId);
+      return upsertSingleAttendanceEntryWithVersion(tx, data, tenantId, userId);
     });
   }
   async findAllRecords(

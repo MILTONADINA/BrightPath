@@ -69,6 +69,8 @@ describe('AttendanceService', () => {
     attendance: {
       findMany: jest.fn(),
     },
+    // attendance-5: a discard writes its audit fact in the same transaction.
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     attendance_entries: {
       findMany: jest.fn(),
       upsert: jest.fn(),
@@ -230,6 +232,9 @@ describe('AttendanceService', () => {
     tx.access_grant_revocations ??= mockPrismaService.access_grant_revocations;
     tx.organizations ??= mockPrismaService.organizations;
     tx.student_enrollments ??= mockPrismaService.student_enrollments;
+    // attendance-9: the single-entry write reads the prior mark first.
+    tx.attendance_entries ??= {};
+    tx.attendance_entries.findFirst ??= jest.fn().mockResolvedValue(null);
     tx.attendance_records ??= {};
     tx.attendance_records.findMany ??= jest
       .fn()
@@ -1075,6 +1080,8 @@ describe('AttendanceService', () => {
       mockPrismaService.attendance_records.findFirst.mockResolvedValue({
         id: 'rec-1',
         organization_id: 'organization-1',
+        class_id: 'class-1',
+        date: new Date('2026-08-14T00:00:00.000Z'),
       });
       (mockPrismaService.attendance_records as any).deleteMany = jest
         .fn()

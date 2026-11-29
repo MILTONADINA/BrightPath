@@ -17,7 +17,10 @@ import {
   throwSyncConflict,
 } from './sync-upsert.helpers';
 import { SyncGradeAuthority } from './sync-grade-authority.helper';
-import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
+import {
+  rewritesCommittedMark,
+  upsertSyncedAttendanceEntries,
+} from './sync-attendance-entries';
 import {
   assertAttendanceLeaf,
   resolveMarkableClassLeaf,
@@ -243,6 +246,11 @@ export async function upsertAttendance(
             existing.status === 'approved' &&
             (dto.entries ?? []).length > 0
           ) {
+            throwSyncConflict(existing);
+          }
+          // attendance-9: a replay carries no correction reason, so it cannot
+          // overwrite an existing mark of a committed register.
+          if (rewritesCommittedMark(existing, dto.entries ?? [])) {
             throwSyncConflict(existing);
           }
           await writeEntries(existing.id);

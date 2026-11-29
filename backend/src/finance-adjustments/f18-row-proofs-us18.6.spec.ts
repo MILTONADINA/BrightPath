@@ -335,6 +335,7 @@ describe('US-18.6 debt actions and payment plans are separate governed operation
     ).toBe(true);
   });
 
+  // skip-ledger: finance-S2
   it.todo(
     'NOT_PROVEN US-18.6: the FR-026 referral bullet is not built — no payment-plan referral record or minimum-field allowlist exists in this backend, so "only the separately authorized minimum referral fields are disclosed" and its revocation cannot be observed',
   );

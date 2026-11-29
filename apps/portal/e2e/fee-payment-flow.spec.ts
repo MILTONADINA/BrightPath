@@ -76,6 +76,7 @@ function requireFinanceView(page: Page, what: string): boolean {
   }
 
   test.info().annotations.push({ type: 'not-verified', description: message });
+  // skip-ledger: finance-S1
   test.skip(true, message);
   return false;
 }
@@ -96,6 +97,7 @@ test.describe('Fee Payment Flow', () => {
     // tests are marked skipped before the authedPage fixture is ever built.
     // Deliberately NOT skipped when E2E_REQUIRE_API=true — there the missing
     // credentials must surface as a failure from auth.fixture, not a skip.
+    // skip-ledger: finance-S1
     test.skip(
       !HAS_E2E_CREDENTIALS && !API_REQUIRED,
       NOT_VERIFIED_NO_SESSION,

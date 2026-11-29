@@ -531,6 +531,7 @@ describe('US-18.7 aid is separate evidence, decision, award and appeal states', 
     expectCode(twice, ErrorCode.FINANCE_STATE_INVALID);
   });
 
+  // skip-ledger: finance-S3
   it.todo(
     'NOT_PROVEN US-18.7: no sponsor-facing read path exists, so FR-016\'s "a sponsor cannot read family or academic details by funding it" — and the minimum disclosure of a funded credit — cannot be observed in this backend',
   );

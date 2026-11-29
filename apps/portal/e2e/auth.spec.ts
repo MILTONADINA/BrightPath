@@ -124,6 +124,7 @@ test.describe('Authentication', () => {
 });
 
 authenticatedTest.describe('Authenticated session journeys', () => {
+  // skip-ledger: auth-S1
   authenticatedTest.skip(
     !authRequirements.default.available,
     authRequirements.default.notVerified,

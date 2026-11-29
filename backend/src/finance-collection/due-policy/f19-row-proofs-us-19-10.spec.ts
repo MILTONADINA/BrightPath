@@ -162,6 +162,7 @@ describe('US-19.10 BP-PAYMENT-ACCESSIBLE-UX-001 payment outcomes stay honest', (
     expect(h.db.provider_settlements.rows).toHaveLength(0);
   });
 
+  // skip-ledger: finance-S4
   it.todo(
     'NOT_PROVEN US-19.10: BP-PAYMENT-ACCESSIBLE-UX-001 the shared-device low-literacy payer presentation (localized exact-fee view, safe alternatives on client surfaces) is not backend behaviour — no server operation implements or admits it; the backend half (honest indeterminate outcome, zero learner restrictions) is proven by the tests above',
   );

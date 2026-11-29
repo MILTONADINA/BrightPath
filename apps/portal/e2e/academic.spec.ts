@@ -11,6 +11,7 @@ import { expectAuthenticatedView, realPageErrors } from './authenticated-view';
 test.describe('Academic Flow', () => {
   test.describe('Authenticated academic routes', () => {
     test.describe('teacher principal', () => {
+      // skip-ledger: academic-S1
       test.skip(
         !authRequirements.teacher.available,
         authRequirements.teacher.notVerified,
@@ -40,6 +41,7 @@ test.describe('Academic Flow', () => {
     });
 
     test.describe('admin principal', () => {
+      // skip-ledger: academic-S1
       test.skip(
         !authRequirements.admin.available,
         authRequirements.admin.notVerified,

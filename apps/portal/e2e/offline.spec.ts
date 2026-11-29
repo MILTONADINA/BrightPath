@@ -51,6 +51,7 @@ test.describe('Offline Capabilities', () => {
         type: 'not-verified',
         description: NO_SERVICE_WORKER_MESSAGE,
       });
+      // skip-ledger: audit-S1
       test.skip(true, NO_SERVICE_WORKER_MESSAGE);
       return;
     }

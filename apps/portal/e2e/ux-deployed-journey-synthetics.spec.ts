@@ -49,6 +49,7 @@ async function renderClaim(page: Page, records: UxEvidenceRecord[], claim: { env
 }
 
 test.describe('BPA-UX-ACCESSIBILITY D3', () => {
+  // skip-ledger: audit-S1
   test.skip(process.env.E2E_SERVE_BUILD === 'true', 'NOT VERIFIED here: the UX harness is served only by the Vite dev server.');
 
   test('BP-UX-OUTCOME-OBSERVATION-AC-001: green component test cannot claim user success; deployed synthetics and observation support only their environment', async ({ browser }) => {
@@ -100,6 +101,7 @@ test.describe('BPA-UX-ACCESSIBILITY D3', () => {
   test('a deployed-journey synthetic binds the artifact it ran against and alone supports no claim', async ({ browser }) => {
     const target = process.env.UX_SYNTHETIC_TARGET_URL;
     const environment = process.env.UX_SYNTHETIC_ENVIRONMENT;
+    // skip-ledger: audit-S1
     test.skip(!target || !environment, 'NOT VERIFIED: UX_SYNTHETIC_TARGET_URL and UX_SYNTHETIC_ENVIRONMENT are unset (no deployed target).');
     if (!target || !environment) return; // test.skip throws; this only narrows the types
     const context = await browser.newContext({ baseURL: target });

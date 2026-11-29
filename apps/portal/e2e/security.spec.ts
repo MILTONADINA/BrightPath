@@ -403,6 +403,7 @@ test.describe('Clickjacking Prevention', () => {
     const response = await page.goto(APP_URL, { waitUntil: 'domcontentloaded' });
 
     if (!response) {
+      // skip-ledger: audit-S1
       test.skip(true, 'App not reachable — skipping');
       return;
     }
@@ -522,6 +523,7 @@ test.describe('Security Headers via Browser', () => {
     const response = await page.goto(APP_URL, { waitUntil: 'domcontentloaded' });
 
     if (!response) {
+      // skip-ledger: audit-S1
       test.skip(true, 'App not reachable — skipping');
       return;
     }

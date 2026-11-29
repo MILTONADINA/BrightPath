@@ -6405,6 +6405,116 @@
       "artifact": "REFUTED (grades-f, HANDOVER 2026-11-08 21:50): no promised audit is dropped. assertHodSubjectAuthorityAudited never uses its _audit parameter, and since 1868c5d56 an unmapped relationship is denied rather than allowed with an audit. Residual LOW (rename function or drop the parameter) and an owner policy question on durably auditing HOD denials are not findings.",
       "regression_test": null,
       "owner_decision_id": null
+    },
+    {
+      "id": "academic-S1",
+      "module": "academic",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E journeys E2E-ACADEMIC-01..03 (teacher grade entry, admin publish) skip unless E2E teacher/admin credentials exist; run only on the CTO staging stack with credentials. Skipped tests: apps/portal/e2e/academic.spec.ts:14,43. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "attendance-S1",
+      "module": "attendance",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E journeys attendance tracker (teacher) and attendance admin, plus the 50-learner low-end attendance usability journey (needs E2E_ATTENDANCE_CLASS_ID seeded class), skip without credentials/seed; run on the CTO staging stack. Skipped tests: apps/portal/e2e/attendance.spec.ts:13,36; apps/portal/e2e/ux-attendance-lowend-usability.spec.ts:80,144,145. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "auth-S1",
+      "module": "auth",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E auth journeys (authenticated session, MFA TOTP enrolment, session expiry, invitee password recovery BP-IDENTITY-RECOVERY-001) skip unless default/admin credentials or the invitation journey invitee exist; run on the CTO staging stack. Skipped tests: apps/portal/e2e/auth.spec.ts:127; apps/portal/e2e/auth-mfa-totp.spec.ts:72; apps/portal/e2e/session-expiry.spec.ts:37; apps/portal/e2e/list-a-recovery-acceptance.spec.ts:218. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "users-S1",
+      "module": "users",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E role-dashboard, notifications and communications journeys (admin, teacher, parent, student, finance principals) skip unless that role credential exists; run on the CTO staging stack. Skipped tests: apps/portal/e2e/dashboard.spec.ts:5; apps/portal/e2e/multi-role-dashboard.spec.ts:91,98,105,112,119; apps/portal/e2e/notifications.spec.ts:13; apps/portal/e2e/communications.spec.ts:14,26. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "students-S1",
+      "module": "students",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E student-enrollment journeys skip unless admin credentials and E2E_BACKEND_URL exist; run on the CTO staging stack. Skipped tests: apps/portal/e2e/student-enrollment.spec.ts:30,79,80. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "finance-S1",
+      "module": "finance",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E fee-payment journeys skip when no finance session exists or the finance API redirects (NOT VERIFIED annotation); run on the CTO staging stack with E2E_REQUIRE_API=true. Skipped tests: apps/portal/e2e/fee-payment-flow.spec.ts:79,99. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "audit-S1",
+      "module": "audit",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E release-evidence journeys skip unless a deployed target, service worker, Vite dev-server UX harness, UX_RELEASE_EVIDENCE_FILE or app reachability exists (security headers, clickjacking, offline service worker, UX accessibility/responsive/effect-confirmation/release-gate/deployed synthetics); run on the CTO staging stack. Skipped tests: apps/portal/e2e/security.spec.ts:406,525; apps/portal/e2e/offline.spec.ts:54; apps/portal/e2e/ux-accessibility-critical-journeys.spec.ts:129,215,222; apps/portal/e2e/ux-deployed-journey-synthetics.spec.ts:52,103; apps/portal/e2e/ux-effect-confirmation.spec.ts:64; apps/portal/e2e/ux-release-gate-evidence.spec.ts:48,118; apps/portal/e2e/ux-responsive-layout.spec.ts:36. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "audit-S2",
+      "module": "audit",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): Flutter native device-lab integration tests (root/jailbreak signal, distribution channel, transport-trust TLS fixtures) skip when the lab --dart-define input is empty; run only on the device lab. Skipped tests: apps/flutter/integration_test/native_target_artifact_matrix_test.dart:55,63; apps/flutter/integration_test/native_transport_trust_test.dart:50. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "finance-S2",
+      "module": "finance",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): NOT_PROVEN US-18.6 FR-026: no payment-plan referral record or minimum-field allowlist exists in this backend (backend/src/finance-adjustments/f18-row-proofs-us18.6.spec.ts it.todo). Skipped tests: backend/src/finance-adjustments/f18-row-proofs-us18.6.spec.ts:338. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "finance-S3",
+      "module": "finance",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): NOT_PROVEN US-18.7 FR-016: no sponsor-facing read path exists in this backend (backend/src/finance-adjustments/f18-row-proofs-us18.7.spec.ts it.todo). Skipped tests: backend/src/finance-adjustments/f18-row-proofs-us18.7.spec.ts:534. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "finance-S4",
+      "module": "finance",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): NOT_PROVEN US-19.10 BP-PAYMENT-ACCESSIBLE-UX-001: shared-device low-literacy payer presentation is client behaviour with no server operation (backend/src/finance-collection/due-policy/f19-row-proofs-us-19-10.spec.ts it.todo). Skipped tests: backend/src/finance-collection/due-policy/f19-row-proofs-us-19-10.spec.ts:165. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
     }
   ],
   "cycles": {

@@ -215,6 +215,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
       browser,
       baseURL,
     }) => {
+      // skip-ledger: auth-S1
       test.skip(!invitee.created, 'needs the invitee the invitation journey created');
       const newPassword = strongPassword('Recovered');
       const known = await sinkMessageIds(invitee.email);

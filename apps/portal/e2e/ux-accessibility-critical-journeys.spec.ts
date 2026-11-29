@@ -126,6 +126,7 @@ const SEEDED: Record<UxDefectClass, string> = {
 };
 
 test.describe('BPA-UX-ACCESSIBILITY D3', () => {
+  // skip-ledger: audit-S1
   test.skip(process.env.E2E_SERVE_BUILD === 'true', 'NOT VERIFIED here: the UX harness is served only by the Vite dev server.');
 
   test('BP-UX-ACCESSIBILITY-AC-001: automated and manual checks catch focus, chart-only, gesture-only and target-size defects', async ({ page }) => {
@@ -212,6 +213,7 @@ test.describe('BPA-UX-ACCESSIBILITY D3 real portal routes', () => {
     }
   }
 
+  // skip-ledger: audit-S1
   test.skip(process.env.E2E_SERVE_BUILD === 'true', 'NOT VERIFIED here: the audit module is loaded from the Vite dev server.');
 
   test('public sign-in journey is scanned at 360, 768 and 1280 px', async ({ page }) => {
@@ -219,6 +221,7 @@ test.describe('BPA-UX-ACCESSIBILITY D3 real portal routes', () => {
   });
 
   test.describe('teacher principal', () => {
+    // skip-ledger: audit-S1
     test.skip(!authRequirements.teacher.available, authRequirements.teacher.notVerified);
     test('teacher attendance journey is scanned at 360, 768 and 1280 px', async ({ teacherPage }) => {
       await scan(teacherPage, '/teacher/attendance');

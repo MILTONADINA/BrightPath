@@ -45,6 +45,7 @@ async function renderGate(page: Page, records: UxEvidenceRecord[]) {
 }
 
 test.describe('BPA-UX-ACCESSIBILITY D3', () => {
+  // skip-ledger: audit-S1
   test.skip(process.env.E2E_SERVE_BUILD === 'true', 'NOT VERIFIED here: the UX harness is served only by the Vite dev server.');
 
   test('BP-UX-DESIGN-RELEASE-GATES-AC-001: reviewed wireflow cannot close release acceptance', async ({ browser }) => {
@@ -115,6 +116,7 @@ test.describe('BPA-UX-ACCESSIBILITY D3', () => {
 
   test('recorded release evidence (when supplied) is evaluated by the same gate', async () => {
     const file = process.env.UX_RELEASE_EVIDENCE_FILE;
+    // skip-ledger: audit-S1
     test.skip(!file, 'NOT VERIFIED: UX_RELEASE_EVIDENCE_FILE (release-tooling export of ux_evidence_records) is unset.');
     const records = JSON.parse(readFileSync(file!, 'utf8')) as UxEvidenceRecord[];
     const journeys = Array.from(new Set(records.map((r) => r.journeyId)));

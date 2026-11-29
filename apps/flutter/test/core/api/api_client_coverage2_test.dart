@@ -23,7 +23,6 @@ void main() {
         expect(adapter, isA<IOHttpClientAdapter>());
         expect((adapter as IOHttpClientAdapter).createHttpClient, isNull);
       },
-      skip: kIsWeb,
     );
 
     test(
@@ -39,7 +38,6 @@ void main() {
         expect(firstAdapter.createHttpClient, isNull);
         expect(secondAdapter.createHttpClient, isNull);
       },
-      skip: kIsWeb,
     );
 
     test('the default endpoint is HTTPS in a test/debug runtime', () {

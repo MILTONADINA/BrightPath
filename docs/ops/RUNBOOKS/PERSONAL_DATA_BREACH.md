@@ -18,6 +18,11 @@ deadline. The legal deadline per country is TO BE ESTABLISHED (section 7).
 
 Related: general incident process `docs/incident-response.md` (severity table
 at lines 13-22; its contact table at lines 294-303 holds placeholders only).
+The older generic technical breach runbook is `docs/runbooks/security-breach.md`
+(containment, assessment and evidence steps for a hosted setup). Its
+notification section leaves every deadline as a counsel-owned placeholder
+(`docs/runbooks/security-breach.md:245-261`). This runbook adds the clock, the
+decision table and the local tabletop, and uses only controls found on this branch.
 
 ## 1. The clock
 

@@ -1,6 +1,9 @@
 import 'reflect-metadata';
 import type * as NestTesting from '@nestjs/testing';
-import type { ReleaseApplicationNamespace } from './release-artifact.builder';
+import {
+  RELEASE_ARTIFACT_MEMBER,
+  type ReleaseApplicationNamespace,
+} from './release-artifact.builder';
 import type * as ReleaseArtifactGraph from './release-artifact-graph';
 
 type GraphModule = typeof ReleaseArtifactGraph;
@@ -28,6 +31,10 @@ const PLACEHOLDER_ENV: Readonly<Record<string, string>> = {
 };
 
 describe('Feature 13 FR-003 verification: the release-restricted module graph resolves', () => {
+  it('verifies the member the shipped release-artifact builder names as the backend artifact', () => {
+    expect(RELEASE_ARTIFACT_MEMBER).toBe('backend');
+  });
+
   it('compiles the real AppModule under NODE_ENV=production with every family module registering no controller', async () => {
     const previous: Record<string, string | undefined> = {};
     for (const key of Object.keys(PLACEHOLDER_ENV)) {

@@ -67,8 +67,11 @@ export async function resolvePromotionSource(
     where: { id: toClassSectionId, tenant_id: tenantId },
     select: { classes: { select: { organization_id: true } } },
   });
-  if (!section) throw new NotFoundException('Target class section not found');
-  const organizationId = section.classes.organization_id;
+  // A section with no class has no school: fail closed.
+  const organizationId = section?.classes?.organization_id;
+  if (!organizationId) {
+    throw new NotFoundException('Target class section not found');
+  }
   if (sourceAcademicYearId) {
     const known = await prisma.academic_years.findFirst({
       where: { id: sourceAcademicYearId, tenant_id: tenantId },

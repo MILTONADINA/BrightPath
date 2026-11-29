@@ -1,8 +1,6 @@
 import { subjectPerformance } from './grades-academic-performance.helper';
 import { GradesTranscriptService } from './grades-transcript.service';
 import { AssessmentWeightsIncompleteException } from './grades-average.helper';
-import type { GradesCrudService } from './grades-crud.service';
-import type { PrismaService } from '../prisma/prisma.service';
 
 // INV-VERIFY-013 sweep of assessments-11 / grades-3 into the grades module:
 // a subject "pass" is judged against the school pass mark (grading_systems
@@ -42,7 +40,7 @@ function performancePrisma(averages: number[], systems: unknown[]) {
       aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: 55 } }),
     },
     grading_systems: { findMany: jest.fn().mockResolvedValue(systems) },
-  } as unknown as PrismaService;
+  } as never;
 }
 
 describe('grades sweep: subjectPerformance pass mark', () => {
@@ -113,10 +111,7 @@ describe('grades sweep: transcript weights', () => {
       loadGradeRanges: jest.fn().mockResolvedValue([]),
       calculateLetterGrade: jest.fn().mockReturnValue('B'),
     };
-    return new GradesTranscriptService(
-      prisma as unknown as PrismaService,
-      crud as unknown as GradesCrudService,
-    );
+    return new GradesTranscriptService(prisma as never, crud as never);
   }
 
   it('refuses a subject where some assessments are weighted and some are not, naming them', async () => {

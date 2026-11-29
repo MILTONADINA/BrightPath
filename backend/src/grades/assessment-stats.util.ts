@@ -71,7 +71,7 @@ export async function aggregateAssessmentStatistics(
   assessmentId: string,
   tenantId: string,
   loadAssessment: (id: string) => Promise<{
-    max_marks: unknown;
+    max_marks: Prisma.Decimal | number | string | null | undefined;
     passing_marks?: Prisma.Decimal | number | string | null;
     organization_id?: string | null;
   }>,

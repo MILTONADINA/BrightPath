@@ -16,6 +16,7 @@ import {
   testPolicy,
   testProfileBody,
   testProfileContract,
+  testPublicationScope,
   testSigner,
   withPrePrincipalContract,
   withPrePrincipalOps,
@@ -332,7 +333,7 @@ it.each([
 );
 
 it.each<TaggedProfileScope>([
-  { kind: 'PUBLICATION', publication_id: 'publication-1' },
+  testPublicationScope(),
   { kind: 'TENANT', tenant_id: 'tenant-1' },
   { kind: 'SCHOOL', tenant_id: 'tenant-1', leaf_school_id: 'school-1' },
 ])(

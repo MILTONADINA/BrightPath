@@ -498,9 +498,10 @@ describe('ADR-007 exact execution envelope', () => {
     s.definition.authentication = 'PUBLIC';
     s.definition.scope_kind = 'PUBLICATION';
     s.state.identity.authentication = 'PUBLIC';
+    // ADR-007 section 6 (T1): the PUBLICATION value is the target key.
     s.state.identity.scope = {
       kind: 'PUBLICATION',
-      publication_id: 'public-host',
+      publication_id: TARGET,
     };
     s.state.manifests = [row({ scope: s.state.identity.scope })];
     Reflect.deleteProperty(s.input, 'user');

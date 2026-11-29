@@ -43,6 +43,7 @@ import {
 import {
   RELEASE_AUTHORITY_ACTION_ROLES,
   RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
+  deploymentTargetKey,
   type AdmissionReceipt,
   type ArtifactManifestBody,
   type ArtifactBuildObservation,
@@ -280,6 +281,12 @@ export function admitProfileManifest(
     f.push('IDENTIFIER_INVALID');
   if (f.length === 0 && !sameTarget(b.target, ctx.target))
     f.push('WRONG_TARGET');
+  if (
+    f.length === 0 &&
+    b.scope.kind === 'PUBLICATION' &&
+    !isTargetPublication(b)
+  )
+    f.push('PUBLICATION_SCOPE_NOT_TARGET_KEY');
   if (!admittedArtifactDigests.has(b.artifact_manifest_digest))
     f.push('ARTIFACT_NOT_ADMITTED');
   const cohort = cohortFindings(b.cohort);
@@ -430,16 +437,28 @@ function cohortBaselineFindings(
     !sameTarget(baseline.target, b.target) ||
     !isStringArray(baseline.enabled_operations) ||
     windowFindings(baseline, now).length > 0 ||
-    baselinePrePrincipalFindings(baseline).length > 0
+    baselinePrePrincipalFindings(baseline).length > 0 ||
+    !isTargetPublication(baseline)
   )
     return ['COHORT_BASELINE_UNRESOLVED'];
-  if (baseline.scope.kind !== 'PUBLICATION') return [];
   const enabled = new Set(
     isStringArray(b.enabled_operations) ? b.enabled_operations : [],
   );
   return baseline.enabled_operations
     .filter((op) => !enabled.has(op))
     .map((op) => `COHORT_BASELINE_NOT_CONTAINED:${op}`);
+}
+
+/**
+ * ADR-007 section 6 (T1): "the `PUBLICATION` scope value is the
+ * deployment-target key of the first bullet", so a baseline is a
+ * `PUBLICATION` manifest whose `publication_id` is its own target's key.
+ */
+function isTargetPublication(b: ProfileManifestBody): boolean {
+  return (
+    b.scope.kind === 'PUBLICATION' &&
+    b.scope.publication_id === deploymentTargetKey(b.target)
+  );
 }
 
 /**

@@ -115,6 +115,12 @@ export function baselineOrderRefusal(
   const body = baselines.length === 1 ? baselines[0] : null;
   if (!body || body.cohort !== null) return 'FORBIDDEN_EDGE';
   if (deploymentTargetKey(body.target) !== targetKey) return 'FORBIDDEN_EDGE';
+  // T1: the baseline is PUBLICATION-scoped with this target's key as its value.
+  if (
+    body.scope.kind !== 'PUBLICATION' ||
+    body.scope.publication_id !== targetKey
+  )
+    return 'FORBIDDEN_EDGE';
   const from = Date.parse(body.effective_from);
   const to = Date.parse(body.effective_to);
   const current =

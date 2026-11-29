@@ -23,6 +23,7 @@ import {
   manifestDigest,
   ownerReceipt,
   signEnvelope,
+  testBaselineBody,
   testPolicy,
   testProfileBody,
   testSigner,
@@ -43,7 +44,7 @@ const POLICY = testPolicy([
 const NOW = new Date('2026-06-02T00:00:00Z');
 
 const baselineBody = (over: Partial<ProfileManifestBody> = {}) =>
-  testProfileBody(ART, { profile_manifest_id: 'baseline', ...over });
+  testBaselineBody(ART, over);
 const COHORT_BODY = testProfileBody(ART, {
   profile_manifest_id: 'pilot',
   sequence: 2,
@@ -286,6 +287,27 @@ describe('T3 (iii) a cohort goes DISABLED -> STAGED only while its target baseli
         ),
     ],
     [
+      'the only ENABLED cohort-free manifest is TENANT-scoped, not the PUBLICATION baseline (T1)',
+      () =>
+        fakeStore([
+          baseline('ENABLED', {
+            scope: { kind: 'TENANT', tenant_id: 'tenant-1' },
+          }),
+        ]),
+    ],
+    [
+      "the ENABLED baseline's publication_id is not this target's key (T1)",
+      () =>
+        fakeStore([
+          baseline('ENABLED', {
+            scope: {
+              kind: 'PUBLICATION',
+              publication_id: 'self-hosted:other-instance:local-test',
+            },
+          }),
+        ]),
+    ],
+    [
       'two ENABLED cohort-free manifests make the baseline ambiguous',
       () =>
         fakeStore([
@@ -355,6 +377,21 @@ describe('T3 (iii) a cohort goes DISABLED -> STAGED only while its target baseli
       baselineOrderRefusal(
         T,
         [baselineBody({ cohort: { cohort_id: 'pilot', revision: 1 } })],
+        NOW,
+      ),
+    ).toBe('FORBIDDEN_EDGE');
+    // T1: the baseline's PUBLICATION value is this target's key.
+    expect(
+      baselineOrderRefusal(
+        T,
+        [baselineBody({ scope: { kind: 'TENANT', tenant_id: 'tenant-1' } })],
+        NOW,
+      ),
+    ).toBe('FORBIDDEN_EDGE');
+    expect(
+      baselineOrderRefusal(
+        T,
+        [baselineBody({ scope: { kind: 'PUBLICATION', publication_id: 'x' } })],
         NOW,
       ),
     ).toBe('FORBIDDEN_EDGE');

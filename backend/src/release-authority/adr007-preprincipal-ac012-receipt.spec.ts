@@ -18,6 +18,7 @@ import {
   manifestDigest,
   ownerReceipt,
   signEnvelope,
+  testBaselineBody,
   testPolicy,
   testProfileBody,
   testSigner,
@@ -45,10 +46,7 @@ function world(
   subject: { cohort_id: string | null; state: ReleaseActivationState },
 ) {
   const key = deploymentTargetKey(target);
-  const baselineBody = testProfileBody(ART, {
-    target,
-    profile_manifest_id: 'baseline',
-  });
+  const baselineBody = testBaselineBody(ART, { target });
   const subjectBody = testProfileBody(ART, {
     target,
     sequence: 2,

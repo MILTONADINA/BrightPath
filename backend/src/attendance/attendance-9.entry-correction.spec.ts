@@ -172,6 +172,7 @@ describe.each(WRITERS)('attendance-9: %s', (_name, write) => {
   it('never sends the correction_reason field to the entries table', async () => {
     const w = world('completed');
     await write(w, { correction_reason: 'Marked the wrong learner' });
+    expect(w.writes).toHaveLength(1);
     for (const data of w.writes)
       expect(data).not.toHaveProperty('correction_reason');
   });

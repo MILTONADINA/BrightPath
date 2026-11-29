@@ -13600,13 +13600,12 @@ post-cap fix-or-enumerate rule are PROCESS under
 body hash that is unchanged since its CLOSE, and MUST pass three times in fresh
 processes. The number of `.skip(`, `.fixme(`, `.only(`, `xit(` and `xdescribe(`
 occurrences in test files MUST NOT rise (`.only`, `fit` and `fdescribe` are always
-a failure), and every NEW skip MUST carry a ledger identifier; the skips that
-exist unmarked today are baseline debt that MAY only shrink. This
+a failure), and every skip MUST carry a ledger identifier. This
 clause adds no suppression: no `.skip` or `.only` may be added to pass a gate.
 
 **Falsified by:** a closed finding whose test body changed after CLOSE without a
 new revert-proven test; a test deleted or weakened to keep a finding closed; an
-added `.skip`, `.fixme` or `.only`; a NEW skip with no ledger identifier; a skip count that rises.
+added `.skip`, `.fixme` or `.only`; a skip with no ledger identifier; a skip count that rises.
 
 **Why:** A test that is edited or skipped after its finding is closed silently
 re-opens the finding without anyone seeing it.
@@ -13616,7 +13615,8 @@ present and whose body hash is unchanged since CLOSE; and gate `[92]` (`scripts/
 `scripts/check-skip-ratchet.test.mjs`, baseline `scripts/.skip-ratchet-baseline.json`): skips are counted
 on tokens per surface and per file and may not rise, `.only` is always a failure, and a skip is marked
 with a `skip-ledger: <id>` comment naming a ledger entry of `scripts/masterpiece/state.json` (existing
-unmarked skips are baseline debt that may only shrink). The three fresh-process passes and the revert proof are PROCESS under
+unmarked skips are recorded in that baseline as debt that may only shrink; the clause is met only when
+that debt is zero). The three fresh-process passes and the revert proof are PROCESS under
 `.claude/agents/verification-gatekeeper.md`.
 
 ### INV-VERIFY-076 — Semgrep rule edits MUST keep the fingerprint corpus

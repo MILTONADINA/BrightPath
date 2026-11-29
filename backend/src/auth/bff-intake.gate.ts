@@ -44,11 +44,22 @@ export function assertUnambiguousCredentials(
 }
 
 /**
- * ADR-007 (the three session routes): "a Bearer token and no portal cookie is
- * denied at stage two, before the handler, with the registered 503 (AC-006)".
- * Cookie plus Bearer was refused as ambiguous before this runs. A request that
- * lacks Origin, Fetch Metadata or a CSRF token gets the same refusal, so the
- * intake checks of cookie requests cannot tell a caller anything about it.
+ * ADR-007 section 7 (the three session routes): "a Bearer token and no portal
+ * cookie is denied at stage two, before the handler, with the registered 503
+ * (AC-006)". Cookie plus Bearer was refused as ambiguous before this runs.
+ *
+ * It runs for every route declared `@BffRoute('login')`, which is exactly six:
+ * sign-in (`POST auth/web-session/login`), the two provider-ceremony routes
+ * (`auth/web-session/provider/start`, `auth/web-session/provider/callback`) and
+ * the three recovery-ceremony routes (`auth/web-session/recovery/start`,
+ * `auth/web-session/recovery/complete`, `auth/web-session/setup/complete`); and
+ * for the two cookie-handle routes, refresh and logout (mode `handle`), through
+ * the branch below. The five ceremony routes are NOT named by the signed
+ * sentence (the ADR admits no id for them): covering them is a deliberate
+ * fail-closed widening, pinned by `adr007-bearer-alone-ceremony-routes.spec.ts`.
+ * A request that lacks Origin,
+ * Fetch Metadata or a CSRF token gets the same refusal, so the intake checks
+ * of cookie requests cannot tell a caller anything about it.
  */
 function refuseBearerAlone(request: Request): void {
   const presented = presentedCredentials(request);

@@ -2188,7 +2188,7 @@ echo "     A PR that deletes or renames a file must not leave a product task or"
 echo "     boundary naming it: the engineering graph would refuse later, far from"
 echo "     the cause. Read paths must be tracked at HEAD; write paths need a HEAD"
 echo "     parent directory. The working tree is never consulted."
-python3 scripts/check-declared-paths-exist.py
+python3 scripts/check-declared-paths-exist.py --selftest && python3 scripts/check-declared-paths-exist.py
 [ $? -ne 0 ] && fail=1
 python_test_floor 'declared-path gate mutation proofs' 14 scripts/masterpiece/test_declared_paths_exist.py
 [ $? -ne 0 ] && fail=1

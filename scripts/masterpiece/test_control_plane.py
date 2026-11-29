@@ -5795,6 +5795,15 @@ class ControlPlaneTests(unittest.TestCase):
             ]["qualified_repeats"]),
             2,
         )
+        # The ledger-integrity derivation (INV-VERIFY-053) runs before the
+        # receipt check; give this fixture a valid empty ledger so the test
+        # reaches the canonical-receipt refusal it means to prove.
+        with_ledger = json.loads(state.read_text())
+        with_ledger["ledger"] = []
+        with_ledger["cycles"] = {}
+        with_ledger["redesigns"] = {}
+        write_json(state, with_ledger)
+        publish_control_state(fixture.root, "publish empty convergence ledger")
         with self.assertRaisesRegex(
             control.ContractError,
             "masterpiece convergence is NOT_COMPLETE: .*canonical backend receipt is not CURRENT",

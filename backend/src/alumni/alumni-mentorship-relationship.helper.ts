@@ -9,6 +9,7 @@ import {
   replayOrCreate,
 } from './alumni-dm-write.helper';
 import type {
+  AlumniMentorshipCheckInDto,
   AlumniMentorshipComplaintDto,
   AlumniMentorshipExitDto,
 } from './dto/alumni-mentorship.dto';
@@ -24,10 +25,7 @@ export function endMentorshipRelationship(
   dto: AlumniMentorshipExitDto,
 ) {
   return replayOrCreate(
-    () =>
-      prisma.mentorship_relationship_exits.findFirst({
-        where: { ...leafWhere(scope), intent_id: dto.intent_id },
-      }),
+    () => findExitReplay(prisma, scope, rel.id, dto),
     () =>
       prisma.$transaction(async (tx) => {
         const ended = await tx.mentorship_relationships.updateMany({
@@ -122,4 +120,79 @@ export function assertSameComplaint<
     );
   }
   return prior;
+}
+
+function intentReused(what: string): DomainException {
+  return new DomainException(
+    ErrorCode.ALUMNI_INTENT_REUSED,
+    `This intent id was already used for a different ${what}.`,
+  );
+}
+
+/**
+ * API_DESIGN_SPEC:38: a check-in intent is answered only to the participant who
+ * recorded it, on the same relationship, with the same status and time.
+ */
+export function assertSameCheckIn<
+  T extends {
+    relationship_id: string;
+    actor_id: string;
+    status: string;
+    occurred_at: Date;
+  },
+>(
+  prior: T,
+  relationshipId: string,
+  actorId: string,
+  dto: Pick<AlumniMentorshipCheckInDto, 'status' | 'occurred_at'>,
+): T {
+  if (
+    prior.relationship_id !== relationshipId ||
+    prior.actor_id !== actorId ||
+    prior.status !== dto.status ||
+    prior.occurred_at.getTime() !== new Date(dto.occurred_at).getTime()
+  ) {
+    throw intentReused('check-in');
+  }
+  return prior;
+}
+
+/** An exit intent is answered only to the actor who recorded it, for the same relationship, mode and reason. */
+export function assertSameExit<
+  T extends {
+    relationship_id: string;
+    actor_id: string;
+    mode: string;
+    reason_code: string;
+  },
+>(
+  prior: T,
+  relationshipId: string,
+  actorId: string,
+  dto: Pick<AlumniMentorshipExitDto, 'mode' | 'reason_code'>,
+): T {
+  if (
+    prior.relationship_id !== relationshipId ||
+    prior.actor_id !== actorId ||
+    prior.mode !== dto.mode ||
+    prior.reason_code !== dto.reason_code
+  ) {
+    throw intentReused('exit');
+  }
+  return prior;
+}
+
+/** The recorded exit for this intent, bound to actor, relationship and body; null when none. */
+export function findExitReplay(
+  prisma: PrismaService,
+  scope: AlumniDmScope,
+  relationshipId: string,
+  dto: AlumniMentorshipExitDto,
+) {
+  return prisma.mentorship_relationship_exits
+    .findFirst({ where: { ...leafWhere(scope), intent_id: dto.intent_id } })
+    .then(
+      (prior) =>
+        prior && assertSameExit(prior, relationshipId, scope.actorId, dto),
+    );
 }

@@ -17,7 +17,9 @@ import type {
   AlumniMentorshipExitDto,
 } from './dto/alumni-mentorship.dto';
 import {
+  assertSameCheckIn,
   assertSameComplaint,
+  findExitReplay,
   complaintView,
   endMentorshipRelationship,
 } from './alumni-mentorship-relationship.helper';
@@ -46,9 +48,14 @@ export class AlumniMentorshipRelationshipService {
     ]);
     return replayOrCreate(
       () =>
-        this.prisma.mentorship_check_ins.findFirst({
-          where: { ...leafWhere(scope), intent_id: dto.intent_id },
-        }),
+        this.prisma.mentorship_check_ins
+          .findFirst({
+            where: { ...leafWhere(scope), intent_id: dto.intent_id },
+          })
+          .then(
+            (prior) =>
+              prior && assertSameCheckIn(prior, rel.id, scope.actorId, dto),
+          ),
       () =>
         this.prisma.$transaction(async (tx) => {
           const row = await tx.mentorship_check_ins.create({
@@ -136,9 +143,7 @@ export class AlumniMentorshipRelationshipService {
 
   /** Exit ends the relationship; REASSIGN also reopens the learner request. */
   async exit(scope: AlumniDmScope, id: string, dto: AlumniMentorshipExitDto) {
-    const prior = await this.prisma.mentorship_relationship_exits.findFirst({
-      where: { ...leafWhere(scope), intent_id: dto.intent_id },
-    });
+    const prior = await findExitReplay(this.prisma, scope, id, dto);
     if (prior) return prior;
     const rel = await this.authorize(scope, id, 'PARTICIPANT_OR_REVIEWER', [
       'ACTIVE',

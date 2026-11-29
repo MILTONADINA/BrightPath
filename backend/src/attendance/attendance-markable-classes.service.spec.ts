@@ -1,7 +1,9 @@
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
 
 describe('AttendanceMarkableClassesService', () => {
   const prisma = {
+    ...captureGrantStore([{ organizationId: 'school-a' }]),
     classes: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -56,13 +58,16 @@ describe('AttendanceMarkableClassesService', () => {
 
     expect(result).toEqual({
       data: [{ id: 'class-homeroom' }, { id: 'class-subject' }],
-      meta: { page: 1, limit: 100, hasMore: false },
+      meta: { page: 1, limit: 100, hasMore: false, nextCursor: null },
     });
     expect(prisma.classes.findMany).toHaveBeenCalledWith({
-      where: { tenant_id: 'tenant-a' },
+      where: {
+        tenant_id: 'tenant-a',
+        organization_id: { in: ['school-a'] },
+        academic_years: { tenant_id: 'tenant-a', is_current: true },
+      },
       select: { id: true },
       orderBy: { id: 'asc' },
-      skip: 0,
       take: 100,
     });
   });
@@ -86,7 +91,7 @@ describe('AttendanceMarkableClassesService', () => {
 
     expect(result).toEqual({
       data: [],
-      meta: { page: 2, limit: 2, hasMore: false },
+      meta: { page: 2, limit: 2, hasMore: false, nextCursor: null },
     });
   });
 
@@ -118,13 +123,17 @@ describe('AttendanceMarkableClassesService', () => {
 
     expect(result).toEqual({
       data: [{ id: 'class-valid-a' }, { id: 'class-valid-b' }],
-      meta: { page: 1, limit: 2, hasMore: false },
+      meta: { page: 1, limit: 2, hasMore: false, nextCursor: null },
     });
     expect(prisma.classes.findMany).toHaveBeenNthCalledWith(2, {
-      where: { tenant_id: 'tenant-a' },
+      where: {
+        tenant_id: 'tenant-a',
+        organization_id: { in: ['school-a'] },
+        academic_years: { tenant_id: 'tenant-a', is_current: true },
+        id: { gt: 'foreign-99' },
+      },
       select: { id: true },
       orderBy: { id: 'asc' },
-      skip: 100,
       take: 100,
     });
   });

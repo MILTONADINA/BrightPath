@@ -6,16 +6,26 @@ import {
   type ActorRoleRow,
 } from '../common/organization-scope.helper';
 import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-class-ownership.helper';
+import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
 
 interface MarkableClassesPage {
   data: Array<{ id: string }>;
-  meta: { page: number; limit: number; hasMore: boolean };
+  meta: {
+    page: number;
+    limit: number;
+    hasMore: boolean;
+    nextCursor: string | null;
+  };
 }
 
 /**
  * Lists only class ids accepted by the canonical attendance write guard.
  *
- * The candidate scan is tenant-bounded and authorization is not reimplemented
+ * The candidate scan predicates the tenant, the schools where the caller holds
+ * a live attendance-capture grant (read from the grant store, never from a
+ * client value) and the tenant's current academic year; a caller with no grant
+ * is refused before any class is read. The answer is a keyset (class id)
+ * cursor page of at most `limit` ids. Authorization is not reimplemented
  * here: every returned id has passed the same predicate as `assertCanMarkClass`
  * (used by online marking and offline replay), evaluated against one per-request
  * snapshot of the caller's role rows instead of one lookup per class. Raw candidates are scanned in
@@ -33,9 +43,17 @@ export class AttendanceMarkableClassesService {
     roles: readonly AppRole[],
     page: number,
     limit: number,
+    cursor?: string,
   ): Promise<MarkableClassesPage> {
     const normalizedLimit = Math.max(1, limit);
-    const targetStart = Math.max(0, page - 1) * normalizedLimit;
+    const captureGrants = await requireAttendanceCaptureGrants(
+      this.prisma,
+      userId,
+      tenantId,
+    );
+    const schoolIds = [...new Set(captureGrants.map((g) => g.organizationId))];
+    // A cursor names where the page starts; `page` only offsets without one.
+    const targetStart = cursor ? 0 : Math.max(0, page - 1) * normalizedLimit;
     const targetCount = targetStart + normalizedLimit + 1;
     const batchSize = 100;
     const authorized: Array<{ id: string }> = [];
@@ -46,18 +64,22 @@ export class AttendanceMarkableClassesService {
       tenantId,
       userId,
     );
-    let offset = 0;
+    let lastId = cursor;
     let exhausted = false;
 
     while (!exhausted && authorized.length < targetCount) {
       const candidates = await this.prisma.classes.findMany({
-        where: { tenant_id: tenantId },
+        where: {
+          tenant_id: tenantId,
+          organization_id: { in: schoolIds },
+          academic_years: { tenant_id: tenantId, is_current: true },
+          ...(lastId ? { id: { gt: lastId } } : {}),
+        },
         select: { id: true },
         orderBy: { id: 'asc' },
-        skip: offset,
         take: batchSize,
       });
-      offset += candidates.length;
+      if (candidates.length > 0) lastId = candidates[candidates.length - 1].id;
       exhausted = candidates.length < batchSize;
       for (const candidate of candidates) {
         try {
@@ -68,6 +90,7 @@ export class AttendanceMarkableClassesService {
             tenantId,
             roleRows,
             [...roles],
+            captureGrants,
           );
           authorized.push(candidate);
         } catch (error) {
@@ -78,12 +101,14 @@ export class AttendanceMarkableClassesService {
     }
 
     const data = authorized.slice(targetStart, targetStart + normalizedLimit);
+    const hasMore = authorized.length > targetStart + normalizedLimit;
     return {
       data,
       meta: {
         page,
         limit: normalizedLimit,
-        hasMore: authorized.length > targetStart + normalizedLimit,
+        hasMore,
+        nextCursor: hasMore ? data[data.length - 1].id : null,
       },
     };
   }

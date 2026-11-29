@@ -6,7 +6,8 @@
 // bind/logout and revoke over the real dart:io client; a cookie offered by the
 // server and a revoke retry; a logout while a real provider refresh is in
 // flight; a second logout; the production port selection with the real (off)
-// kill switch; and what a failed bind leaves behind. CI logic evidence only,
+// kill switch; and what a failed bind leaves behind (since draft amendment
+// A2: nothing; the sign-in is undone). CI logic evidence only,
 // not device custody evidence.
 import 'dart:async';
 import 'dart:convert';
@@ -27,6 +28,7 @@ import 'package:brightpath/core/auth/native_session_authority.dart';
 import 'package:brightpath/core/auth/native_session_binding.dart';
 import 'package:brightpath/core/auth/native_session_lock.dart';
 import 'package:brightpath/core/auth/native_session_sdk_bridge.dart';
+import 'package:brightpath/core/auth/native_unbound_session.dart';
 import 'package:brightpath/core/auth/revocation_tombstone.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
@@ -606,17 +608,23 @@ void main() {
 
     test(
         'a bind answered 401 is not re-sent: one refresh with no usable '
-        'credential, and the device ends signed out with no capability',
-        () async {
+        'credential, then the sign-in is undone (draft A2): one provider '
+        'sign-out and nothing held', () async {
       rig.authority.sdkBridge.sdkStartedOnSecureStore(value: true);
       rig.api.answer = Answer.unauthorized;
-      await gatedPrimaryAuthentication(
-        rig.authority,
-        () async => rig.signedIn(),
-        sessionPort: rig.port(),
+      var providerSignOuts = 0;
+      await expectLater(
+        gatedPrimaryAuthentication(
+          rig.authority,
+          () async => rig.signedIn(),
+          sessionPort: rig.port(),
+          providerSignOut: () async => providerSignOuts++,
+        ),
+        throwsA(isA<NativeSignInIncomplete>()),
       );
       expect(rig.api.requests, hasLength(1));
       expect(rig.refresher.calls, 1);
+      expect(providerSignOuts, 1);
       expect(
         rig.keychain.keys,
         isNot(contains(revocationCapabilityKey(providerId))),
@@ -630,26 +638,31 @@ void main() {
       Answer.dropped,
     ]) {
       test(
-          'a bind answered ${answer.name} stores no capability; the sign-in '
-          'stays, and a later online logout then cannot reach the server',
-          () async {
+          'a bind answered ${answer.name} stores no capability and undoes the '
+          'sign-in (draft A2); a later logout has nothing to send', () async {
         rig.authority.sdkBridge.sdkStartedOnSecureStore(value: true);
         rig.api.answer = answer;
-        await gatedPrimaryAuthentication(
-          rig.authority,
-          () async => rig.signedIn(),
-          sessionPort: rig.port(),
+        var providerSignOuts = 0;
+        await expectLater(
+          gatedPrimaryAuthentication(
+            rig.authority,
+            () async => rig.signedIn(),
+            sessionPort: rig.port(),
+            providerSignOut: () async => providerSignOuts++,
+          ),
+          throwsA(isA<NativeSignInIncomplete>()),
         );
         expect(rig.api.requests, hasLength(1));
         expect(rig.refresher.calls, 0);
+        expect(providerSignOuts, 1);
         expect(
           rig.keychain.keys,
           isNot(contains(revocationCapabilityKey(providerId))),
         );
         expect(
           await rig.authority.accessTokenForTransport(),
-          accessToken,
-          reason: 'a failed bind does not undo the sign-in',
+          isNull,
+          reason: 'a failed bind undoes the sign-in (draft A2)',
         );
 
         rig.api.requests.clear();
@@ -658,7 +671,7 @@ void main() {
         expect(
           rig.api.requests,
           isEmpty,
-          reason: 'no backend session id: online logout sends nothing',
+          reason: 'nothing is held: online logout sends nothing',
         );
         expect(result.status, LogoutStatus.revocationPending);
         expect(await rig.holdsNoCredential(), isTrue);

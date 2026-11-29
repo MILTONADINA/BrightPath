@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
 import { authRequirements, expect, test } from './auth.fixture';
@@ -10,6 +11,12 @@ import {
   type UxSurfaceReport,
 } from '../src/lib/ux/ux-a11y-audit';
 import { UX_APPROVED_WIDTHS } from '../src/lib/ux/ux-layout';
+import {
+  UX_AUDIT_MODULE_PATH,
+  UX_HARNESS_NOT_SERVED,
+  uxAuditModuleServed,
+  uxHarnessServed,
+} from './ux-harness-served';
 
 /**
  * Feature 40 FR-001 / FR-002 / US-40.1 (SC-002, SC-003).
@@ -43,7 +50,9 @@ type AuditWindow = Window & {
 };
 
 async function runAxe(page: Page): Promise<AxeViolation[]> {
-  await page.addScriptTag({ path: axeSourcePath() });
+  // The page keeps its real CSP (script-src 'self'): an injected <script> is blocked, so the engine is
+  // evaluated through the protocol instead, which is how @axe-core/playwright loads it too.
+  await page.evaluate(readFileSync(axeSourcePath(), 'utf8'));
   return page.evaluate(async (tags) => {
     const w = window as AuditWindow;
     const result = await w.axe!.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
@@ -128,8 +137,13 @@ const SEEDED: Record<UxDefectClass, string> = {
 test.describe('BPA-UX-ACCESSIBILITY D3', () => {
   // skip-ledger: audit-S1
   test.skip(process.env.E2E_SERVE_BUILD === 'true', 'NOT VERIFIED here: the UX harness is served only by the Vite dev server.');
-
+  test.beforeEach(async ({ request }) => {
+    test.skip(!(await uxHarnessServed(request)), UX_HARNESS_NOT_SERVED);
+  });
   test('BP-UX-ACCESSIBILITY-AC-001: automated and manual checks catch focus, chart-only, gesture-only and target-size defects', async ({ page }) => {
+    // Nine axe scans (3 widths x 3 variants), a per-row hover sweep and five seeded scenarios do not fit the
+    // 30 s default: the staging run timed out here with the harness already loaded.
+    test.setTimeout(240_000);
     const reports: UxSurfaceReport[] = [];
 
     // 1. The clean critical journey passes at every approved width, at 200
@@ -193,14 +207,13 @@ test.describe('BPA-UX-ACCESSIBILITY D3 real portal routes', () => {
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       await page.waitForLoadState('networkidle').catch(() => undefined);
       const violations = await runAxe(page);
-      await page.addScriptTag({ type: 'module', content: `import * as a from '/src/lib/ux/ux-a11y-audit.ts'; window.__uxAudit = a;` });
-      await page.waitForFunction(() => Boolean((window as AuditWindow).__uxAudit));
+      // Same-origin dynamic import: allowed by script-src 'self', unlike an inline module script.
       const findings = await page.evaluate(
-        ({ v, id }) => {
-          const a = (window as AuditWindow).__uxAudit!;
+        async ({ v, id, module }) => {
+          const a: typeof import('../src/lib/ux/ux-a11y-audit') = await import(/* @vite-ignore */ module);
           return [...a.axeFindings(v), ...a.auditDom(document, id).findings];
         },
-        { v: violations, id: `${path}@${width}` },
+        { v: violations, id: `${path}@${width}`, module: UX_AUDIT_MODULE_PATH },
       );
       const verdict = journeyVerdict({ surface: 'web', journeyId: `${path}@${width}`, findings });
       test.info().annotations.push({
@@ -215,6 +228,9 @@ test.describe('BPA-UX-ACCESSIBILITY D3 real portal routes', () => {
 
   // skip-ledger: audit-S1
   test.skip(process.env.E2E_SERVE_BUILD === 'true', 'NOT VERIFIED here: the audit module is loaded from the Vite dev server.');
+  test.beforeEach(async ({ request }) => {
+    test.skip(!(await uxAuditModuleServed(request)), UX_HARNESS_NOT_SERVED);
+  });
 
   test('public sign-in journey is scanned at 360, 768 and 1280 px', async ({ page }) => {
     await scan(page, '/auth');

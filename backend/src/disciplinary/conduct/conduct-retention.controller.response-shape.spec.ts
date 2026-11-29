@@ -1,3 +1,5 @@
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { routeResponseMismatches } from '../../common/testing/response-shape.spec-helper';
 import { ConductAggregateService } from './conduct-aggregate.service';
 import { ConductLegalHoldService } from './conduct-legal-hold.service';
@@ -60,5 +62,41 @@ describe('INV-CONTRACT-023 retention responses match their published DTOs', () =
       route('placeHold', replay),
       route('learnerStatus', cells),
     ]).toEqual([[], [], []]);
+  });
+
+  it('executeRun publishes no 2xx: its only answer in this build is the typed 503 refusal', () => {
+    const db = conductWorld();
+    const prisma = db.client();
+    const controller = new ConductRetentionController(
+      new ConductLegalHoldService(prisma),
+      new ConductAggregateService(
+        prisma,
+        new ConductPolicyVersionService(prisma),
+      ),
+    );
+    let refusal: unknown;
+    try {
+      controller.executeRun(
+        {} as never,
+        {
+          user: { tenant_id: TENANT, sub: ACTOR },
+        } as never,
+      );
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal).toBeInstanceOf(DomainException);
+    expect((refusal as DomainException).code).toBe(
+      ErrorCode.CONDUCT_RETENTION_CONCURRENCY_UNAVAILABLE,
+    );
+    expect((refusal as DomainException).getStatus()).toBe(503);
+    const statuses = Object.keys(
+      (Reflect.getMetadata(
+        'swagger/apiResponse',
+        ConductRetentionController.prototype.executeRun,
+      ) ?? {}) as Record<string, unknown>,
+    );
+    expect(statuses.filter((status) => /^2\d\d$/.test(status))).toEqual([]);
+    expect(statuses).toContain('503');
   });
 });

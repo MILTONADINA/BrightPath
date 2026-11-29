@@ -12,12 +12,12 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiConflictResponse,
   ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -67,8 +67,12 @@ export class LmsOfflineContentController {
     summary: 'Offline quiz package; unavailable until every proof exists',
   })
   @ApiParam({ name: 'quizId', format: 'uuid' })
-  @ApiOkResponse({ description: 'Bounded, key-free package' })
-  @ApiConflictResponse({
+  // No 2xx is published: in this build the only bound quiz source is
+  // `noOfflineQuizSource`, so every request answers 409 or 404, and feature 69
+  // names no package fields ("bounded projection plus manifest"). A success
+  // body is published when BPB-LMS-QUIZ-MODEL defines one.
+  @ApiResponse({
+    status: 409,
     description: 'LMS_OFFLINE.QUIZ.UNAVAILABLE with a connected recovery path',
   })
   @ApiNotFoundResponse({

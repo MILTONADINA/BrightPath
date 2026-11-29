@@ -172,7 +172,15 @@ describe('FinancialService', () => {
         },
         {
           provide: ConfigService,
-          useValue: { get: jest.fn().mockReturnValue(undefined) },
+          // An admitted https callback destination is the precondition of any
+          // initiation (row 77); every other key stays unconfigured.
+          useValue: {
+            get: jest.fn((key: string) =>
+              key === 'MPESA_CALLBACK_URL'
+                ? 'https://callbacks.example.org/mpesa'
+                : undefined,
+            ),
+          },
         },
       ],
     }).compile();

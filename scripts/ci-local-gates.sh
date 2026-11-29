@@ -2462,7 +2462,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 229
+jest_repo_contract_floor 234
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-097: no jest-collected backend spec may resolve a path above
@@ -2763,6 +2763,34 @@ node_test_floor 'skip ratchet hostile fixtures' scripts/check-skip-ratchet.test.
 [ $? -ne 0 ] && fail=1
 node scripts/check-skip-ratchet.mjs
 [ $? -ne 0 ] && fail=1
+
+hr; echo "[93] The wire contract round-trips the declared serialized type (INV-VERIFY-078)."
+echo "     Every @db.Decimal / @db.Date field is inventoried from Prisma's DMMF and mapped"
+echo "     (controller response DTO -> service -> Prisma model, never by name alone) to its"
+echo "     openapi.json property, or listed as unmapped with the file:line of the first Prisma"
+echo "     call on its model. scripts/check-wire-contract-roundtrip.mjs fails on a stale"
+echo "     inventory, a fields/mapped total below the floor in scripts/wire-contract-baseline.json,"
+echo "     an empty walk, or an unmapped field the baseline does not list (the list only shrinks)."
+echo "     The repo-contract jest then passes a real Prisma.Decimal / Date through the global"
+echo "     ResponseInterceptor and JSON.stringify under TZ America/Chicago and Africa/Nairobi and"
+echo "     compares the wire type and format with the declared one; known mismatches are the"
+echo "     shrink-only knownMismatches list, so a new mismatch and an unrecorded fix both fail."
+node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 13
+[ $? -ne 0 ] && fail=1
+node scripts/check-wire-contract-roundtrip.mjs
+[ $? -ne 0 ] && fail=1
+_wc_out=$(cd backend && npx jest -c jest.repo-contract.config.js --maxWorkers=2 --silent wire-contract-roundtrip 2>&1)
+_wc_status=$?
+_wc_total=$(printf '%s\n' "$_wc_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) total.*/\1/p' | tail -1)
+_wc_pass=$(printf '%s\n' "$_wc_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) passed.*/\1/p' | tail -1)
+_wc_total=${_wc_total:-0}; _wc_pass=${_wc_pass:-0}
+if [ "$_wc_status" -ne 0 ] || [ "$_wc_total" -lt 5 ] || [ "$_wc_pass" -ne "$_wc_total" ]; then
+  echo "FAIL: wire-contract round-trip jest (exit $_wc_status, $_wc_pass/$_wc_total, floor 5):"
+  printf '%s\n' "$_wc_out" | tail -n 60
+  fail=1
+else
+  echo "PASS: wire-contract round-trip jest ($_wc_pass/$_wc_total, floor 5)"
+fi
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

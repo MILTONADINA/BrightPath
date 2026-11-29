@@ -13683,11 +13683,22 @@ without a corresponding clause change; a field missing from the round-trip sampl
 string breaks every client that parses it. The R123 run found 44 such fields in
 one change.
 
-**Enforced by:** `PROCESS` —
-`.claude/agents/verification-gatekeeper.md` requires a round-trip sample of every `@db.Decimal` and `@db.Date`
-field, serialized and compared with its declared OpenAPI type, before a contract
-change merges. The per-field round trip has no mechanical gate and is not counted;
-OpenAPI freshness and response-schema checks are separate clauses.
+**Enforced by:** gate `[93]` of `scripts/ci-local-gates.sh`.
+`scripts/check-wire-contract-roundtrip.mjs` regenerates the field inventory from
+Prisma's own DMMF (`scripts/lib/wire-contract-inventory.mjs`: every Decimal and
+`@db.Date` field, joined by evidence controller response DTO -> service ->
+Prisma model to the `backend/openapi.json` property) and fails on a stale
+`scripts/wire-contract-inventory.json`, on an empty walk, on a fields or mapped
+total below `scripts/wire-contract-baseline.json`, and on an unmapped field the
+baseline does not list (that list may only shrink). The repo-contract test
+`backend/src/common/validation/wire-contract-roundtrip.repo-contract.test.ts`
+passes a real `Prisma.Decimal` or `Date` through the global `ResponseInterceptor`
+and `JSON.stringify` under `TZ` America/Chicago and Africa/Nairobi and compares
+the wire type and format with the declared property; the baseline's
+`knownMismatches` may only shrink, so a new mismatch and an unrecorded fix both
+fail. Hostile fixtures: `scripts/check-wire-contract-roundtrip.test.mjs`. Fields
+the DTO-to-model derivation cannot reach stay in the baseline's `unmapped` list
+and are not yet round-tripped.
 
 ### INV-VERIFY-059 — Merge-conflict markers MUST NOT be committed or left in the working tree
 

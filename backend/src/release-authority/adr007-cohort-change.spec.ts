@@ -405,7 +405,7 @@ describe('ADR007 D-CP-8 cohort change', () => {
       authorityOf(
         [assigned(A, 'pilot', revision, 6)],
         scope,
-        (await liveManifests(fakeTx({ live }).tx, T, NOW)) ?? [],
+        (await liveManifests(fakeTx({ live }).tx, T, NOW, ctx)) ?? [],
         ctx,
         T,
         NOW,
@@ -425,7 +425,7 @@ describe('ADR007 D-CP-8 cohort change', () => {
   });
 
   it('the three PRE_PRINCIPAL operations are served by the baseline to a member and a non-member alike (ADR-007 section 6 (i))', async () => {
-    const live = (await liveManifests(fakeTx().tx, T, NOW)) ?? [];
+    const live = (await liveManifests(fakeTx().tx, T, NOW, ctx)) ?? [];
     const scope = { tenant_id: A, school_id: null };
     const outside = authorityOf([], scope, live, ctx, T, NOW);
     const member = authorityOf(

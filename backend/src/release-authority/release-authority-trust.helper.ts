@@ -58,6 +58,7 @@ export function trustedSelectable(
         Math.min(m.effective_to.getTime(), Date.parse(body.effective_to)),
       ),
       enabled_operations: [...body.enabled_operations],
+      scope_kind: body.scope.kind,
       stream_bounds: { ...body.stream_bounds },
     });
   }

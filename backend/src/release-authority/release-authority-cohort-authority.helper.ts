@@ -59,11 +59,15 @@ export async function currentAssignments(
   }));
 }
 
-/** STAGED/ENABLED profiles of the target effective now; null over the live ceiling. */
+/**
+ * STAGED/ENABLED profiles of the target effective now; null over the live
+ * ceiling. `scope_kind` comes only from bytes that verify under this boot.
+ */
 export async function liveManifests(
   tx: Prisma.TransactionClient,
   targetKey: string,
   now: Date,
+  ctx: Pick<AdmissionContext, 'policy' | 'policy_digest'>,
 ): Promise<SelectableManifest[] | null> {
   const activations = await tx.release_authority_activations.findMany({
     where: { target_key: targetKey, state: { in: ['STAGED', 'ENABLED'] } },
@@ -106,6 +110,14 @@ export async function liveManifests(
       policy_digest: m.policy_digest,
       artifact_manifest_digest: m.artifact_manifest_digest ?? '',
       manifest_bytes: m.manifest_bytes,
+      scope_kind:
+        m.policy_digest === ctx.policy_digest
+          ? storedProfileStillTrusted(
+              m.manifest_bytes,
+              m.manifest_digest,
+              ctx.policy,
+            )?.scope.kind
+          : undefined,
     });
   }
   return out;
@@ -158,6 +170,9 @@ export function authorityOf(
 ): Set<string> | null {
   const cohort = resolveCohort(assignments, scope, now);
   if (cohort.kind !== 'RESOLVED') return null;
+  // A missing verified scope must not turn corrupt live authority into an
+  // empty baseline and classify a change against that fabricated absence.
+  if (manifests.some((m) => !grantsOf(m, ctx))) return null;
   const at = (context: CohortContext) =>
     selectProfile({ target_key: targetKey, cohort: context, now }, manifests);
   const selection = at(cohort);

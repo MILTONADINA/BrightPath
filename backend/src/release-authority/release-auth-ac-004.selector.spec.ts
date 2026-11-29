@@ -24,6 +24,7 @@ const m = (
   target_key: T,
   state: 'ENABLED',
   cohort: null,
+  scope_kind: 'PUBLICATION',
   effective_from: FROM,
   effective_to: TO,
   enabled_operations: ['op'],
@@ -45,6 +46,16 @@ const staged = m('staged', {
 });
 
 describe('RELEASE-AUTH-AC-004 deterministic profile selection', () => {
+  it.each(['TENANT', 'SCHOOL', undefined] as const)(
+    'D10-3 denies a cohort-free ENABLED %s row before service',
+    (scope_kind) => {
+      expect(
+        selectProfile(ctx({ kind: 'RESOLVED', assignment: null }), [
+          m('business', { scope_kind }),
+        ]),
+      ).toEqual({ selected: false, reason: 'NO_MATCH' });
+    },
+  );
   it('a matching staged cohort replaces the enabled baseline (never a union)', () => {
     const r = selectProfile(
       ctx({

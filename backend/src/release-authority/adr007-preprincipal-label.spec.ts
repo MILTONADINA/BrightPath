@@ -131,6 +131,7 @@ function selectable(
     target_key: T,
     state,
     cohort: body.cohort,
+    scope_kind: body.scope.kind,
     effective_from: new Date(body.effective_from),
     effective_to: new Date(body.effective_to),
     enabled_operations: body.enabled_operations,

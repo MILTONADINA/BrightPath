@@ -99,7 +99,7 @@ export async function commitCohortChange(
   if (fence && now.getTime() < fence.last_transition_at.getTime())
     return { outcome: 'REFUSED', code: 'CLOCK_ROLLBACK' };
   const before = await currentAssignments(tx, targetKey);
-  const manifests = await liveManifests(tx, targetKey, now);
+  const manifests = await liveManifests(tx, targetKey, now, ctx);
   if (!before || !manifests)
     return { outcome: 'REFUSED', code: 'COHORT_SET_TOO_LARGE' };
 

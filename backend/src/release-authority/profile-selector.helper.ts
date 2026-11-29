@@ -4,7 +4,10 @@
  * is never unioned with another. For one selection context:
  *   1. the one STAGED cohort manifest whose cohort id AND revision exactly
  *      match the current durable assignment;
- *   2. otherwise the one cohort-free ENABLED manifest;
+ *   2. otherwise the one cohort-free ENABLED manifest, "which may only be the
+ *      `PUBLICATION` baseline: no cohort-free `ENABLED` manifest may serve a
+ *      `TENANT` or `SCHOOL` operation (D10-3)": only a row whose verified
+ *      signed scope is PUBLICATION is a tier-2 match;
  *   3. otherwise deny; more than one match at either tier denies.
  * The context is built only from trusted server state. Request headers,
  * query, token claims, paths and callback payloads are never read here.
@@ -86,7 +89,10 @@ export function selectProfile(
       return { selected: true, manifest: matches[0], tier: 'STAGED_COHORT' };
   }
   const baseline = eligible.filter(
-    (m) => m.state === 'ENABLED' && m.cohort === null,
+    (m) =>
+      m.state === 'ENABLED' &&
+      m.cohort === null &&
+      m.scope_kind === 'PUBLICATION',
   );
   if (baseline.length > 1) return { selected: false, reason: 'AMBIGUOUS' };
   if (baseline.length === 1)

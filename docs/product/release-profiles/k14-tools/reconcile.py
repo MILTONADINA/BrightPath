@@ -11,6 +11,16 @@ Run from the repository root:
     python3 docs/product/release-profiles/k14-tools/reconcile.py          # write + print counts
     python3 docs/product/release-profiles/k14-tools/reconcile.py --check  # exit 1 if outputs drifted
 
+MANUAL CHECK, run by no gate. No script in scripts/, no section of
+scripts/ci-local-gates.sh and no workflow calls this tool, and no clause of
+docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md owns K14 reconciliation, so
+a stale reconciliation is caught only by a person. Whoever edits the product
+requirement register, the profile, PRODUCT_SPEC.md, the owner decisions file or
+either subset review record runs `--check` before committing that edit, and the
+reviewer of a PROFILE-R2 signing packet runs it again before the owner is asked
+to sign. Wiring it into a gate needs a spec clause that does not exist yet; none
+is invented here.
+
 Rules (LB-06-K14 reconciliation rule and LB-06-F03 rule, as applied here):
   - Row verdicts: equal -> that verdict; different -> the stricter one
     (ACCEPT < ACCEPT_WITH_CHANGES < REJECT). A control with no first-record

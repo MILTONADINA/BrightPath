@@ -12,6 +12,7 @@ import {
   appendInvigilatorTransition,
   casInvigilatorStatus,
 } from './university-exam-invigilator-transition.helper';
+import { assertSameInvigilatorIntent } from './university-exam-invigilator-replay.helper';
 import { UniversityExamInvigilatorLifecycleService } from './university-exam-invigilator-lifecycle.service';
 import {
   readReplacement,
@@ -44,15 +45,21 @@ export class UniversityExamInvigilatorReplaceService {
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
     if (replay) {
-      if (
-        replay.invigilator_id !== invigilatorId ||
-        replay.operation !== 'replace'
-      ) {
+      assertSameInvigilatorIntent(replay, {
+        invigilatorId,
+        operation: 'replace',
+        toStatus: 'replaced',
+        actorUserId: userId,
+        reason: dto.reason,
+        expectedVersion: dto.expected_version,
+      });
+      const answer = await readReplacement(this.prisma, tenantId, replay);
+      if (answer.replacement.staff_id !== dto.replacement_staff_id) {
         throw new ConflictException(
           'intent_id was already used for another transition',
         );
       }
-      return readReplacement(this.prisma, tenantId, replay);
+      return answer;
     }
 
     const row = await this.lifecycle.loadAtVersion(

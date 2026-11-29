@@ -194,6 +194,9 @@ describe('FR-011 invigilator lifecycle, replacement and policy', () => {
         invigilator_id: INV,
         to_status: 'assigned',
         operation: 'transition',
+        actor_user_id: ACTOR,
+        reason: 'Office allocation',
+        base_version: 1,
       };
       prisma.university_exam_invigilator_transitions.findFirst.mockResolvedValue(
         original,
@@ -453,6 +456,10 @@ describe('FR-011 invigilator lifecycle, replacement and policy', () => {
         id: TRANSITION,
         invigilator_id: INV,
         operation: 'replace',
+        to_status: 'replaced',
+        actor_user_id: ACTOR,
+        reason: 'Staff on leave',
+        base_version: 1,
       };
       const successor = row({
         id: REPLACEMENT,

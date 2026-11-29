@@ -7,6 +7,7 @@ import {
 } from '../common/organization-scope.helper';
 import { studentReadScopeWhere } from '../common/guards/school-scoped-resource.guards';
 import { studentReadRelationshipHolds } from '../common/guards/student-read-relationship';
+import { requireActorId } from '../common/require-actor-id';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertClassInOrganizationScope } from '../classes/class-organization-access.helper';
 
@@ -35,8 +36,9 @@ export async function assertSyncStudentDeletable(
   userId: string | undefined,
   routeRoles: readonly string[],
 ): Promise<void> {
+  const actorId = requireActorId(userId);
   const rows = roleRowsAuthorizingCapabilities(
-    await resolveActorRoleRows(prisma, tenantId, userId ?? ''),
+    await resolveActorRoleRows(prisma, tenantId, actorId),
     routeRoles,
   );
   if (rows.length === 0) {
@@ -57,7 +59,7 @@ export async function assertSyncStudentDeletable(
     !student ||
     !(await studentReadRelationshipHolds(
       prisma,
-      { tenantId, userId: userId ?? '', authorizedRoleRows: rows },
+      { tenantId, userId: actorId, authorizedRoleRows: rows },
       student,
     ))
   ) {
@@ -81,7 +83,7 @@ export async function assertSyncClassDeletable(
   const scope = await resolveActorCapabilityOrganizationScope(
     prisma,
     tenantId,
-    userId ?? '',
+    requireActorId(userId),
     routeRoles,
   );
   await assertClassInOrganizationScope(prisma, id, tenantId, scope);

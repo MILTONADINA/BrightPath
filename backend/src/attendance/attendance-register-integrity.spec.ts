@@ -83,8 +83,6 @@ function txFake(recordStatus = 'draft') {
     },
     attendance_entries: {
       findMany: jest.fn().mockResolvedValue([]),
-      // attendance-9: the single-entry write reads the prior mark first.
-      findFirst: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue({}),
       update: jest.fn().mockResolvedValue({}),
     },

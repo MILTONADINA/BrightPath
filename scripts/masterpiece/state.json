@@ -4451,9 +4451,13 @@
       "module": "attendance",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-records.service.ts:159 [1d560e15c] Hard delete of a completed (non-approved) register cascades entries with no audit row; may be intended, open product question. | evidence: backend/src/attendance/attendance-records.service.ts:156-158 (code comment: an approved register is the official record; this delete predicate excludes only approved). Non-approved register delete reproduces, but no clause says completed registers must be undeletable.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-records.service.ts:159 [1d560e15c] Hard delete of a completed (non-approved) register cascades entries with no audit row; may be intended, open product question. | evidence: backend/src/attendance/attendance-records.service.ts:156-158 (code comment: an approved register is the official record; this delete predicate excludes only approved). Non-approved register delete reproduces, but no clause says completed registers must be undeletable. | decision: CTO 2026-11-29 02:55 CST: a committed register is never deleted, it is corrected; a draft may be discarded and the discard writes an audit fact in the same transaction. | fixed by commit 186c7ea12e (docs/evidence/fixq-ledger-attendance-20261129.md)",
+      "regression_test": {
+        "path": "backend/src/attendance/attendance-5.register-discard.audit.spec.ts",
+        "body_sha256": "7c117ca192b468c7bde54cd81e1b278bf014e82f28d32ea7a20013e39bb2bde8",
+        "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (186c7ea12e): mutation backend/src/attendance/attendance-records.service.ts and backend/src/sync/sync-attendance-record-delete.helper.ts: restored the pre-fix delete of any non-approved register (git show HEAD:path); run over this spec and backend/src/sync/attendance-5.sync-register-discard.spec.ts; reverted: Tests:       7 failed, 3 passed, 10 total (pre-fix run of the pinned spec alone: Tests:       4 failed, 2 passed, 6 total); restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
+      },
       "owner_decision_id": null
     },
     {
@@ -4475,9 +4479,13 @@
       "module": "attendance",
       "category": "general",
       "severity": "medium",
-      "status": "BINDING",
-      "artifact": "BINDING @ 52f9d0c20: backend/src/attendance/attendance-markable-classes.service.ts:52 [52f9d0c20] Markable-classes scan has no ceiling; a caller with no authorized class walks every class of the tenant and the scan never reports an exceeded ceiling as an error (INV-TRUTH-006). | evidence: docs/evidence/ledger-adjudicate-hypotheses-20261129/attendance-7.attendance-markable-classes-scan-ceiling.repro.spec.ts.txt (copy to backend/src/attendance/attendance-markable-classes-scan-ceiling.repro.spec.ts; cd backend && npx jest <it> --maxWorkers=2 --coverage=false); failing line: 'Expected: not \"SCAN_UNBOUNDED\"' (a mock tenant of 1000 batches of 100 unauthorized classes is walked to the end with no error). The clause gives no number; the spec accepts any ceiling up to 100,000 classes.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 52f9d0c20: backend/src/attendance/attendance-markable-classes.service.ts:52 [52f9d0c20] Markable-classes scan has no ceiling; a caller with no authorized class walks every class of the tenant and the scan never reports an exceeded ceiling as an error (INV-TRUTH-006). | evidence: docs/evidence/ledger-adjudicate-hypotheses-20261129/attendance-7.attendance-markable-classes-scan-ceiling.repro.spec.ts.txt (copy to backend/src/attendance/attendance-markable-classes-scan-ceiling.repro.spec.ts; cd backend && npx jest <it> --maxWorkers=2 --coverage=false); failing line: 'Expected: not \"SCAN_UNBOUNDED\"' (a mock tenant of 1000 batches of 100 unauthorized classes is walked to the end with no error). The clause gives no number; the spec accepts any ceiling up to 100,000 classes. | decision: CTO 2026-11-29 05:16 CST: the feed predicates tenant + the schools where the caller holds the capture grant + the current academic year, cursor-paginated (max 100), no tenant-wide scan; no grant = one refusal. | fixed by commit ee4c4c98c1 (docs/evidence/fixq-ledger-attendance-20261129.md)",
+      "regression_test": {
+        "path": "backend/src/attendance/attendance-7.markable-classes-scope.INV-TRUTH-006.spec.ts",
+        "body_sha256": "720fe69fc513d823ec1b182448ffeed06b85bd09f76b35c3a4ddb91019e897eb",
+        "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (ee4c4c98c1): mutation backend/src/attendance/attendance-markable-classes.service.ts: restored the pre-fix tenant-wide, offset-paged scan (git show HEAD:path); reverted: Tests:       3 failed, 3 total; restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
+      },
       "owner_decision_id": null
     },
     {
@@ -4485,9 +4493,13 @@
       "module": "attendance",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-mark.service.ts:72 [1d560e15c] Guardian absence alerts are fire-and-forget after commit and have no retry path. | evidence: backend/src/attendance/attendance-mark.service.ts:72 void this.notifyGuardiansOfAbsence(; :126 await Promise.allSettled(. No clause in PLATFORM_INVARIANTS_SPEC requires durable absence alerts; loss on serverless freeze is an environment claim not reproduced here.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-mark.service.ts:72 [1d560e15c] Guardian absence alerts are fire-and-forget after commit and have no retry path. | evidence: backend/src/attendance/attendance-mark.service.ts:72 void this.notifyGuardiansOfAbsence(; :126 await Promise.allSettled(. No clause in PLATFORM_INVARIANTS_SPEC requires durable absence alerts; loss on serverless freeze is an environment claim not reproduced here. | decision: CTO 2026-11-29 02:55 CST: the alert is written to the communication outbox in the same transaction as the mark (at-least-once, idempotent on the mark identity), through the outbox gates; no void notify. | fixed by commit 695ce65a71 (docs/evidence/fixq-ledger-attendance-20261129.md)",
+      "regression_test": {
+        "path": "backend/src/attendance/attendance-8.absence-alert-outbox.spec.ts",
+        "body_sha256": "e6f3d4617950ba3f9973ed51bd454309fc756297c55d3973c92be3d68ec0cd7e",
+        "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (695ce65a71): mutation backend/src/attendance/attendance-mark.service.ts and attendance-mark-transaction.helper.ts: restored the pre-fix `void this.notifyGuardiansOfAbsence(` after commit (git show HEAD:path); wiring tests are the attendance-8 block of attendance-mark.service.spec.ts; reverted: Tests:       2 failed, 17 skipped, 1 passed, 20 total (pinned spec before the helper existed: Cannot find module './attendance-absence-alert.helper'); restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
+      },
       "owner_decision_id": null
     },
     {
@@ -4495,9 +4507,13 @@
       "module": "attendance",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-entry-transaction.helper.ts:63 [1d560e15c] Entry status is overwritten in place with no per-student history, so a prior mark is unrecoverable. | evidence: backend/src/attendance/attendance-entry-transaction.helper.ts:63 status: entry.status, (in-place overwrite). Marks on non-approved registers are not official per the code's own definition; no clause requires per-student history.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-entry-transaction.helper.ts:63 [1d560e15c] Entry status is overwritten in place with no per-student history, so a prior mark is unrecoverable. | evidence: backend/src/attendance/attendance-entry-transaction.helper.ts:63 status: entry.status, (in-place overwrite). Marks on non-approved registers are not official per the code's own definition; no clause requires per-student history. | decision: CTO 2026-11-29 02:55 CST: before commit a mark may be overwritten in place; after commit a change is a correction with a reason that keeps the prior value. | fixed by commit e00968493d (docs/evidence/fixq-ledger-attendance-20261129.md)",
+      "regression_test": {
+        "path": "backend/src/attendance/attendance-9.entry-correction.spec.ts",
+        "body_sha256": "6c71f87f6682f6a1a43d84952b92af332a57583af2d2e76ecbcc02c4ad1a6453",
+        "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (e00968493d): mutation backend/src/attendance/attendance-entry-transaction.helper.ts, attendance-record-version.helper.ts and backend/src/sync/sync-upsert.runners.ts: restored the in-place overwrite (git show HEAD:path); run over this spec and backend/src/sync/attendance-9.sync-entry-correction.spec.ts; reverted: Tests:       7 failed, 8 passed, 15 total (pre-fix run of the pinned spec alone: Tests:       6 failed, 6 passed, 12 total); restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
+      },
       "owner_decision_id": null
     },
     {
@@ -4525,9 +4541,13 @@
       "module": "attendance",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance.controller.ts:111 [1d560e15c] Swagger for PATCH/DELETE register documents only 404; the 409 conflict responses are undocumented. | evidence: attendance.controller.ts:111 status: 404, documents only 404; records.service.ts:128 throws ConflictException (409). No clause in API_DESIGN_SPEC requires documenting all error responses.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance.controller.ts:111 [1d560e15c] Swagger for PATCH/DELETE register documents only 404; the 409 conflict responses are undocumented. | evidence: attendance.controller.ts:111 status: 404, documents only 404; records.service.ts:128 throws ConflictException (409). No clause in API_DESIGN_SPEC requires documenting all error responses. | decision: CTO 2026-11-29 02:55 CST: every typed refusal a handler own path can send is documented in OpenAPI. | fixed by commit 6c86426727 (docs/evidence/fixq-ledger-attendance-20261129.md)",
+      "regression_test": {
+        "path": "backend/src/attendance/attendance-12.documented-refusals.INV-CONTRACT-001.spec.ts",
+        "body_sha256": "909a2d9c7a8dbfbae4fbe82ad1e4d5cd2ca974465a62208e1bd1dc821229ca1d",
+        "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (6c86426727): mutation backend/src/attendance/attendance.controller.ts, attendance-write.controller.ts and attendance-sessions.controller.ts: restored the pre-fix decorators (git show HEAD:path); reverted: Tests:       10 failed, 10 total; restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
+      },
       "owner_decision_id": null
     },
     {

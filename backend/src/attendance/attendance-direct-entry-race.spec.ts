@@ -77,8 +77,6 @@ function directEntryPrisma(store: Store, revokeBeforeTx: boolean) {
     attendance_entries: {
       // Existing-row lookup of the bulk write path: no prior entries.
       findMany: jest.fn().mockResolvedValue([]),
-      // attendance-9: the single-entry write reads the prior mark first.
-      findFirst: jest.fn().mockResolvedValue(null),
       upsert: jest.fn(async (args: { create: Record<string, unknown> }) => {
         entries.push(args.create);
         return { id: 'e-1', ...args.create };

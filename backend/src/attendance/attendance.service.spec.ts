@@ -234,7 +234,7 @@ describe('AttendanceService', () => {
     tx.student_enrollments ??= mockPrismaService.student_enrollments;
     // attendance-9: the single-entry write reads the prior mark first.
     tx.attendance_entries ??= {};
-    tx.attendance_entries.findFirst ??= jest.fn().mockResolvedValue(null);
+    tx.attendance_entries.findMany ??= jest.fn().mockResolvedValue([]);
     tx.attendance_records ??= {};
     tx.attendance_records.findMany ??= jest
       .fn()

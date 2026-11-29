@@ -76,13 +76,14 @@ export async function upsertSingleAttendanceEntryWithVersion(
   // FR-016: the entry's leaf is its register's leaf, never the client's.
   const organizationId = leafFor(leaves, data.attendance_record_id);
   // attendance-9: after commit a change to an existing mark is a correction.
-  const prior = await tx.attendance_entries.findFirst({
+  const [prior] = await tx.attendance_entries.findMany({
     where: {
       attendance_record_id: data.attendance_record_id,
       student_id: data.student_id,
       tenant_id: tenantId,
       organization_id: organizationId,
     },
+    take: 1,
   });
   const corrections = planEntryCorrections(
     [input],

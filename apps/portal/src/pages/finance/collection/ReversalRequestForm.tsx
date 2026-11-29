@@ -14,7 +14,8 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { requestReversal, type ReversalRecord } from './collection-reversal-api';
-import { CollectionFailureNotice, MoneyText, TARGET_SX } from './CollectionStates';
+import { CollectionFailureNotice, MoneyText } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import {
   emptyReversalFields,
   reversalFieldError,

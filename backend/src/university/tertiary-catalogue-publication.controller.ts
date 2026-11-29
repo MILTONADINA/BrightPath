@@ -20,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PublishCatalogueClosureDto } from './dto/tertiary-catalogue-publication.dto';
 import { UniversityCataloguePublicationService } from './university-catalogue-publication.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityTertiaryCataloguePublicationView } from './dto/university-tertiary-response.dto';
 
 const CATALOGUE_ROLES = [
   UserRole.ADMIN,
@@ -49,7 +50,11 @@ export class TertiaryCataloguePublicationController {
     summary:
       'Publish one reviewed, dependency-closed catalogue manifest atomically (FR-021)',
   })
-  @ApiResponse({ status: 200, description: 'Closure published or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryCataloguePublicationView,
+    description: 'Closure published or replayed',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
     status: 403,

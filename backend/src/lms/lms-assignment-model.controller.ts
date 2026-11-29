@@ -78,7 +78,11 @@ export class LmsAssignmentModelController {
     description:
       'ASSIGNMENT_VERSION_CONFLICT, ASSIGNMENT_CREATOR_STALE, or LMS.ACCOMMODATION_POLICY.NOT_CONFIGURED (no accommodation partition in this school; LB-07 open)',
   })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({
+    status: 200,
+    type: LmsAssignmentPublishViewDto,
+    description: 'OK',
+  })
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsAssignmentModelPublishDto,

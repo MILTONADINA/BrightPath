@@ -16,7 +16,8 @@ import Typography from '@mui/material/Typography';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import { classifyCounselingError, newIntentId } from '@/lib/api/counseling-cases';
 import { useSaveSupportPlan } from '@/hooks/useCounselingCases';
-import { CounselingDenied, OfflineBanner, TOUCH_TARGET, useOnlineStatus } from '../CounselingStates';
+import { CounselingDenied, OfflineBanner } from '../CounselingStates';
+import { TOUCH_TARGET, useOnlineStatus } from '../counseling-states.shared';
 import SupportShareSection from './SupportShareSection';
 import SafetyActionForm from './SafetyActionForm';
 

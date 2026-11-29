@@ -1,5 +1,6 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { WEB_CEREMONY_BOUNDS } from '../auth/web-ceremonies/ceremony-bounds.config';
 
 /**
  * FR-025 (AUTH-CEREMONY-LIFETIMES): ceremony lifetimes and budgets come from
@@ -47,7 +48,13 @@ function readPositiveInt(
     throw new IdentityCeremonyConfigError(key);
   }
   const value = Number(raw.trim());
-  if (!Number.isSafeInteger(value) || value > MAX_VALUE) {
+  const bound = WEB_CEREMONY_BOUNDS[key];
+  if (
+    !Number.isSafeInteger(value) ||
+    value > MAX_VALUE ||
+    (bound?.max !== undefined && value > bound.max) ||
+    (bound?.min !== undefined && value < bound.min)
+  ) {
     throw new IdentityCeremonyConfigError(key);
   }
   return value;

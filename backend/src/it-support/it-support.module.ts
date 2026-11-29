@@ -10,6 +10,17 @@ import { IctReleaseGuard } from './tickets/ict-release.guard';
 import { IctDevicesModule } from './devices/ict-devices.module';
 import { IctServicesModule } from './services/ict-services.module';
 import { IctIntegrationChangesModule } from './integration-changes/ict-integration-changes.module';
+import { familyControllersInBuild } from '../common/department-family-release.helper';
+
+/**
+ * Feature 13 FR-003 (LB-06-F15): the ICT family (BP-DEPT-ICT-001) is
+ * absent from FIRST_SCHOOL_PORTAL_V1, so a release-restricted runtime
+ * registers none of these controllers (router 404, no OpenAPI path).
+ */
+export const IT_SUPPORT_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-ICT-001',
+  [ItSupportController],
+);
 
 /**
  * Feature 20. The ICT grant source is deny-all until OWNER-GRANT-001 and
@@ -19,7 +30,7 @@ import { IctIntegrationChangesModule } from './integration-changes/ict-integrati
  */
 @Module({
   imports: [IctDevicesModule, IctServicesModule, IctIntegrationChangesModule],
-  controllers: [ItSupportController],
+  controllers: [...IT_SUPPORT_CONTROLLERS],
   providers: [
     ItSupportService,
     PrismaService,

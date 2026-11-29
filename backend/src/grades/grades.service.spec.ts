@@ -17,6 +17,20 @@ import { AuditService } from '../audit/audit.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
 
+/**
+ * Grade review capability (BP-GRADE-APPROVE-001 in the assessment's school,
+ * FR-014 separation) is stubbed as held here; it is proven against a
+ * predicate-applying fake in hod/grade-review-target.FR-014.spec.ts. This
+ * suite pins the legacy graph / ownership / HOD-binding behaviour after it.
+ */
+jest.mock('../hod/grade-review-target.helper', () => ({
+  ...jest.requireActual<object>('../hod/grade-review-target.helper'),
+  assertAssessmentReviewable: jest.fn().mockResolvedValue(undefined),
+  // Release / batch publish (APPROVE + PUBLISH): proven in
+  // hod/grade-release-target.FR-009.spec.ts.
+  assertAssessmentsReviewable: jest.fn().mockResolvedValue(undefined),
+}));
+
 // ─── transcript aggregate: a Postgres-faithful INTERPRETER, not a re-write ───
 //
 // INV-VERIFY-023. Every function below reads the statement the subject actually

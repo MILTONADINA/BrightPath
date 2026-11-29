@@ -14,14 +14,20 @@ import 'package:brightpath_api/src/model/native_offline_journeys_controller_regi
 import 'package:brightpath_api/src/model/native_offline_journeys_error_envelope_dto.dart';
 import 'package:brightpath_api/src/model/native_offline_journeys_register_intent_dto.dart';
 import 'package:brightpath_api/src/model/offline_pack_request_dto.dart';
+import 'package:brightpath_api/src/model/sync_conflict_read_controller_get_conflict200_response.dart';
+import 'package:brightpath_api/src/model/sync_conflict_read_controller_resolve201_response.dart';
 import 'package:brightpath_api/src/model/sync_conflict_resolution_dto.dart';
 import 'package:brightpath_api/src/model/sync_dataset_preload_controller_preload200_response.dart';
 import 'package:brightpath_api/src/model/sync_dataset_preload_controller_renew200_response.dart';
 import 'package:brightpath_api/src/model/sync_lease_renew_dto.dart';
 import 'package:brightpath_api/src/model/sync_offline_controller_get_offline_pack200_response.dart';
 import 'package:brightpath_api/src/model/sync_operation_batch_dto.dart';
+import 'package:brightpath_api/src/model/sync_operation_controller_status200_response.dart';
+import 'package:brightpath_api/src/model/sync_operation_controller_submit_batch201_response.dart';
 import 'package:brightpath_api/src/model/sync_operation_record_dto.dart';
+import 'package:brightpath_api/src/model/sync_operation_result_view.dart';
 import 'package:brightpath_api/src/model/sync_record_controller_sync_record_create_request.dart';
+import 'package:brightpath_api/src/model/sync_repair_advisory_controller_acknowledge201_response.dart';
 import 'package:brightpath_api/src/model/sync_repair_advisory_dto.dart';
 import 'package:brightpath_api/src/model/sync_retained_report_controller_read200_response.dart';
 import 'package:brightpath_api/src/model/typed_offline_operation_intake_dto.dart';
@@ -341,9 +347,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncConflictReadControllerGetConflict200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncConflictReadControllerGetConflict({
+  Future<Response<SyncConflictReadControllerGetConflict200Response>>
+  syncConflictReadControllerGetConflict({
     required String conflictId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -382,7 +389,38 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncConflictReadControllerGetConflict200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SyncConflictReadControllerGetConflict200Response,
+              ),
+            ) as SyncConflictReadControllerGetConflict200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncConflictReadControllerGetConflict200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read the authorized current row for offline conflict detection
@@ -467,9 +505,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncConflictReadControllerResolve201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncConflictReadControllerResolve({
+  Future<Response<SyncConflictReadControllerResolve201Response>>
+  syncConflictReadControllerResolve({
     required String conflictId,
     required SyncConflictResolutionDto syncConflictResolutionDto,
     CancelToken? cancelToken,
@@ -528,7 +567,38 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncConflictReadControllerResolve201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SyncConflictReadControllerResolve201Response,
+              ),
+            ) as SyncConflictReadControllerResolve201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncConflictReadControllerResolve201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Disabled: generic table envelopes are not accepted; submit a generated intent to POST /sync/intents
@@ -935,9 +1005,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncOperationControllerStatus200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncOperationControllerStatus({
+  Future<Response<SyncOperationControllerStatus200Response>>
+  syncOperationControllerStatus({
     required String intentId,
     String? xSyncUserID,
     String? xTenantID,
@@ -982,7 +1053,38 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncOperationControllerStatus200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SyncOperationControllerStatus200Response,
+              ),
+            ) as SyncOperationControllerStatus200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncOperationControllerStatus200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Submit one generated offline operation record
@@ -1000,9 +1102,9 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncOperationResultView] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncOperationControllerSubmit({
+  Future<Response<SyncOperationResultView>> syncOperationControllerSubmit({
     required String idempotencyKey,
     required SyncOperationRecordDto syncOperationRecordDto,
     String? xSyncUserID,
@@ -1059,7 +1161,36 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncOperationResultView? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(SyncOperationResultView),
+            ) as SyncOperationResultView;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncOperationResultView>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Submit up to 100 generated operations; typed result per item
@@ -1077,9 +1208,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncOperationControllerSubmitBatch201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncOperationControllerSubmitBatch({
+  Future<Response<SyncOperationControllerSubmitBatch201Response>>
+  syncOperationControllerSubmitBatch({
     required String idempotencyKey,
     required SyncOperationBatchDto syncOperationBatchDto,
     String? xSyncUserID,
@@ -1136,7 +1268,38 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncOperationControllerSubmitBatch201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SyncOperationControllerSubmitBatch201Response,
+              ),
+            ) as SyncOperationControllerSubmitBatch201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncOperationControllerSubmitBatch201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Push offline sync record (Flutter create)
@@ -1413,9 +1576,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncRepairAdvisoryControllerAcknowledge201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncRepairAdvisoryControllerAcknowledge({
+  Future<Response<SyncRepairAdvisoryControllerAcknowledge201Response>>
+  syncRepairAdvisoryControllerAcknowledge({
     required SyncRepairAdvisoryDto syncRepairAdvisoryDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1464,7 +1628,38 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncRepairAdvisoryControllerAcknowledge201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SyncRepairAdvisoryControllerAcknowledge201Response,
+              ),
+            ) as SyncRepairAdvisoryControllerAcknowledge201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncRepairAdvisoryControllerAcknowledge201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read a retained offline report as-of identity; lock and purge at expiry or revocation (FR-005)

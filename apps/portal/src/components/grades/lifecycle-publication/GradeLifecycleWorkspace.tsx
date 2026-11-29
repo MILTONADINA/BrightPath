@@ -19,7 +19,8 @@ import type {
 } from '@/lib/api/academic-publication/grade-publication';
 import { AppealsPanel } from './AppealsPanel';
 import { GradeHistoryPanel } from './GradeHistoryPanel';
-import { PublishedGradesTable, publishedGradesKey } from './PublishedGradesTable';
+import { PublishedGradesTable } from './PublishedGradesTable';
+import { publishedGradesKey } from './PublishedGradesTable.helpers';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

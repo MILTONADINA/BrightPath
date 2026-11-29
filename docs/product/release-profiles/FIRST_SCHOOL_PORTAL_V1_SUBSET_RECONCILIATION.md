@@ -6,10 +6,10 @@ Records compared: first record FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT.json 
 
 ## 0. Inputs and digests
 
-- R1 docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md sha256 356a3f2f3081b3181da3cb84294d95f83bfb7e0cc205f63edb51801fea4381ce (DIFFERS from brief v2)
-- R2 docs/product/PRODUCT_SPEC.md sha256 24f25601c80f164f2039bd74666a9de8e8528b2a90ffd21d52d53bc249938c2a (DIFFERS from brief v2)
-- R3 docs/product/PRODUCT_REQUIREMENT_REGISTER.csv sha256 da27cf792f323aceb218a38803a88fbd5cf01f2bb135971d04548d0643ccdc87 (DIFFERS from brief v2)
-- R4 docs/architecture/BLUEPRINT_RECONCILIATION.json sha256 3d907c46987fd099828a9cf08a30441260865151dc1121e09ec19dd2f494e942 (DIFFERS from brief v2)
+- R1 docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md sha256 13083608e88536ef6215a465401a6d8e87776095a6f16d914d023b5b87bbf786 (DIFFERS from brief v2)
+- R2 docs/product/PRODUCT_SPEC.md sha256 1fcd65e4d1b8a04827a30799403a3200fddef40e0a05233a8ff6bb41041fe9fb (DIFFERS from brief v2)
+- R3 docs/product/PRODUCT_REQUIREMENT_REGISTER.csv sha256 1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9 (DIFFERS from brief v2)
+- R4 docs/architecture/BLUEPRINT_RECONCILIATION.json sha256 7cb012e534150b9593083ea6456b684537abbbea222574c414754809b10bdb03 (DIFFERS from brief v2)
 - R5 docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md sha256 3b2d97ff89d3b38acb46936ad92ddf0fdeb22eb6e7317b5c285c2ca6faaf9b95 (matches brief v2)
 - R6 docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_V2.md @ 1033ef052 sha256 a459a9191302245ce7b81d828151d0a1c174f5cb80a381a0e9c218438817233d
 
@@ -19,7 +19,7 @@ Rows: list A 46. Verdicts agreed 22, disagreed 24. Reconciled list A: ACCEPT 10,
 Conditional and added rows with a first-record verdict: 6. K14-only rows (no first verdict): 5.
 Controls: 29 in subject. First-record verdict fields present: 0 (controls carry a note, not a verdict). NOT_COMPARABLE: 27. Not in the first record (F02): 2.
 Register PENDING cells in subject: 346. AGREE: 220. DISAGREE: 78. K14 only (first record did not propose): 48. Reconciled APPLIES (agreed): 194. Reconciled N/A, receipt not issued (agreed): 26. Reconciled PENDING: 126.
-Outside the PENDING universe (register already APPLIES): 18 cells. Not in register, K14 only: 39 cells.
+Outside the PENDING universe (register already APPLIES): 18 cells. Rows the K14 record created, K14 only: 39 cells (26 now in the register, 13 not in the register).
 Brief section 10 reproduced: narrow 72, wide 288, wide with C5 311.
 
 ## 2. Rows (match by requirement ID)
@@ -80,8 +80,8 @@ Brief section 10 reproduced: narrow 72, wide 288, wide with C5 311.
 | BP-CRASH-EVENT-001 | added_list_A (register) | ACCEPT_WITH_CHANGES | ACCEPT_WITH_CHANGES | AGREE | ACCEPT_WITH_CHANGES | 0 | attached |
 | BP-FEE-POLICY-DRAFT-001 | added_list_A (register) | - | ACCEPT | NO_FIRST_VERDICT | ACCEPT | 0 | attached |
 | BP-FEE-POLICY-PUBLISH-001 | added_list_A (register) | - | ACCEPT | NO_FIRST_VERDICT | ACCEPT | 0 | attached |
-| BP-LEARNER-ONBOARD-001 | added_onboarding (not in register) | - | ACCEPT_WITH_CHANGES | NO_FIRST_VERDICT | ACCEPT_WITH_CHANGES | 0 | attached |
-| BP-LEARNER-ONBOARD-BATCH-001 | added_onboarding (not in register) | - | ACCEPT_WITH_CHANGES | NO_FIRST_VERDICT | ACCEPT_WITH_CHANGES | 0 | attached |
+| BP-LEARNER-ONBOARD-001 | added_onboarding (register) | - | ACCEPT_WITH_CHANGES | NO_FIRST_VERDICT | ACCEPT_WITH_CHANGES | 0 | attached |
+| BP-LEARNER-ONBOARD-BATCH-001 | added_onboarding (register) | - | ACCEPT_WITH_CHANGES | NO_FIRST_VERDICT | ACCEPT_WITH_CHANGES | 0 | attached |
 | PROPOSED-THIRD-ROW-ENROLMENT-BATCH | proposed third row (not in register) | - | ACCEPT_WITH_CHANGES | NO_FIRST_VERDICT | ACCEPT_WITH_CHANGES | 0 | attached |
 
 ## 3. Controls (match by ID)
@@ -218,7 +218,7 @@ Per-cell rows are in the JSON (cells[]). Disagreements below. The reconciled val
 | BP-NATIVE-DISTRIBUTION-001 | AC-012 | N/A:RG-C6 | APPLIES | DISAGREE (register APPLIES) | PENDING (proposed change) | register currently APPLIES |
 | BP-NATIVE-DISTRIBUTION-001 | AC-013 | N/A:RG-C6 | APPLIES | DISAGREE (register APPLIES) | PENDING (proposed change) | register currently APPLIES |
 
-One-sided proposals (48 K14-only cells) and cells for rows not in the register (39) are PENDING by rule; see the JSON.
+One-sided proposals (48 K14-only cells) and cells for rows the K14 record created (39; 26 now in the register, 13 not) are PENDING by rule; see the JSON.
 
 Cell groups: list_A: AGREE 66, DISAGREE 6; added_list_A (register): AGREE 5, DISAGREE 1, K14_ONLY 24; conditional_grade: AGREE 4; control: AGREE 145, DISAGREE 71, K14_ONLY 24.
 
@@ -376,7 +376,7 @@ A token is listed as issuable only when every cell that names it is AGREE. Every
 - A-5 Receipt tokens differ between records (RG-C3 versus RG-C3-addendum; RG-A2 only in the first record; J-C05 is not a group in the first record). A token mismatch makes the cell PENDING (rule interpretation).
 - A-6 Fifteen register cells are APPLIES (native C4, AC-007 and AC-010 to AC-013). The first record proposes N/A and K14 keeps APPLIES. The reconciled value is PENDING as a proposed change. Nothing in the register is edited.
 - A-7 The first record did not review BP-FEE-POLICY-DRAFT-001, BP-FEE-POLICY-PUBLISH-001 or the two F02 controls. Their cells are PENDING by rule, not by disagreement.
-- A-8 Thirty-nine cells belong to rows not in the register (two onboarding rows, the proposed third row). K14 proposes them; the reconciliation holds them PENDING.
+- A-8 39 cells belong to rows the K14 record created (two onboarding rows, the proposed third row). 26 are now register cells (BP-LEARNER-ONBOARD-001, BP-LEARNER-ONBOARD-BATCH-001); 13 belong to rows not in the register (PROPOSED-THIRD-ROW-ENROLMENT-BATCH). K14 proposes them; the reconciliation holds them PENDING.
 - A-9 The K14 record's own tally (18 ACCEPT_WITH_CHANGES, 37 ACCEPT) disagrees with its rows array (19 and 38 across 57 rows). Both are reported; neither is chosen.
 - A-10 The brief is not in this checkout. It was read with git show from 1033ef052 (origin/chore/sw-briefv2-20261107). K14 cites commit 00a85e5, which this clone does not contain.
 - A-11 This reconciliation does not re-review fit. The seat-capacity texts, the 0470-R04 text and the control definitions were not read beyond what the two records quote.

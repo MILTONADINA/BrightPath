@@ -12,7 +12,11 @@
  *  - expired link: refused generically and no provider call is made.
  */
 import { ceremonyDigest, createCeremonyToken } from './ceremony-digest.helper';
-import { linkLifetimeMs, type LinkCeremony } from './ceremony-catalogue';
+import type { LinkCeremony } from './ceremony-catalogue';
+import {
+  linkLifetimeMs,
+  type WebCeremonyLimits,
+} from './ceremony-limits.config';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
 import type { LinkClaim } from './ceremony-link.store';
 import {
@@ -24,6 +28,17 @@ import type {
   CeremonyLinkMailPort,
 } from './ceremony-link-mailer.helper';
 import type { MfaTokenValidator } from './gotrue-mfa-provider.helper';
+
+/** Configured values for this suite (the store reads no constant, FR-013). */
+const LIMITS: WebCeremonyLimits = {
+  recoveryLinkMs: 1800 * 1000,
+  setupLinkMs: 259200 * 1000,
+  issueLimit: 3,
+  issueWindowMs: 3600 * 1000,
+  claimAttempts: 3,
+  verifyLimit: 3,
+  verifyWindowMs: 900 * 1000,
+};
 
 const ORIGIN = 'https://auth.example.test';
 const PORTAL = 'https://portal.example.test';
@@ -289,7 +304,7 @@ class MemoryLinks {
       id,
       purpose: ceremony === 'PASSWORD_RECOVERY' ? 'RECOVERY' : 'SETUP',
       origin,
-      expiresAt: nowMs + linkLifetimeMs(ceremony),
+      expiresAt: nowMs + linkLifetimeMs(ceremony, LIMITS),
       consumedAt: null,
       intent: null,
       completedIntent: null,
@@ -419,7 +434,7 @@ describe('recovery ceremony through the production provider (single use)', () =>
   it('refuses an expired link generically and never calls the provider', async () => {
     const h = harness();
     const token = await delivered(h);
-    h.clock.now = NOW + linkLifetimeMs('PASSWORD_RECOVERY') + 1;
+    h.clock.now = NOW + linkLifetimeMs('PASSWORD_RECOVERY', LIMITS) + 1;
     await expect(
       h
         .ceremony()

@@ -16,7 +16,8 @@ import {
   type MfaFactorSummary,
   type WebSessionPrincipal,
 } from '@/lib/api/auth/web-session';
-import { SignInMfaStep, SIGN_IN_MFA_COPY } from './SignInMfaStep';
+import { SignInMfaStep } from './SignInMfaStep';
+import { SIGN_IN_MFA_COPY } from './SignInMfaStep.helpers';
 import { MFA_MESSAGES } from './mfa-messages';
 import { MfaTransportError } from './mfa-transport';
 

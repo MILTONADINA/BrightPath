@@ -18,28 +18,28 @@
     {
       "id": "R1",
       "path": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md",
-      "sha256": "356a3f2f3081b3181da3cb84294d95f83bfb7e0cc205f63edb51801fea4381ce",
+      "sha256": "13083608e88536ef6215a465401a6d8e87776095a6f16d914d023b5b87bbf786",
       "expected_by_brief_v2": "44ff67b6052f056ad9b160efc992383554912b79c7911347ba78057ef88cb2b2",
       "match": false
     },
     {
       "id": "R2",
       "path": "docs/product/PRODUCT_SPEC.md",
-      "sha256": "24f25601c80f164f2039bd74666a9de8e8528b2a90ffd21d52d53bc249938c2a",
+      "sha256": "1fcd65e4d1b8a04827a30799403a3200fddef40e0a05233a8ff6bb41041fe9fb",
       "expected_by_brief_v2": "34bd6adf9b2470617b2b06a28718eac0a449432e771cd4138cc54f79e86957a2",
       "match": false
     },
     {
       "id": "R3",
       "path": "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
-      "sha256": "da27cf792f323aceb218a38803a88fbd5cf01f2bb135971d04548d0643ccdc87",
+      "sha256": "1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9",
       "expected_by_brief_v2": "5d5cc38b321122a88fe48114a43cd90746714522386263fa872e7c3e145185d3",
       "match": false
     },
     {
       "id": "R4",
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "3d907c46987fd099828a9cf08a30441260865151dc1121e09ec19dd2f494e942",
+      "sha256": "7cb012e534150b9593083ea6456b684537abbbea222574c414754809b10bdb03",
       "expected_by_brief_v2": "af1b87eb724b477db0b87cd6c159dd40190887514761581ed2f51d4ae40b26a4",
       "match": false
     },
@@ -1426,7 +1426,7 @@
     },
     {
       "id": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "first_verdict": null,
       "k14_verdict": "ACCEPT_WITH_CHANGES",
       "verdict_agreement": "NO_FIRST_VERDICT",
@@ -1445,7 +1445,7 @@
     },
     {
       "id": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "first_verdict": null,
       "k14_verdict": "ACCEPT_WITH_CHANGES",
       "verdict_agreement": "NO_FIRST_VERDICT",
@@ -6488,289 +6488,289 @@
   "cells_not_in_register": [
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-001",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-002",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-003",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-004",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-005",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-006",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-007",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-008",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-009",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-010",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-011",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-012",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-013",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-001",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-002",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-003",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-004",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-005",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-006",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-007",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-008",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-009",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-010",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-011",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-012",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "BP-LEARNER-ONBOARD-BATCH-001",
-      "group": "added_onboarding (not in register)",
+      "group": "added_onboarding (register)",
       "criterion": "AC-013",
-      "register_current": "NOT IN REGISTER",
+      "register_current": "PENDING",
       "first_record": null,
       "k14": "APPLIES",
       "status": "K14_ONLY_NEW_ROW",
       "reconciled": "PENDING",
-      "reason": "row created by the review; no first-record proposal; cell not yet in register"
+      "reason": "row created by the review; no first-record proposal; register row added later, cell PENDING"
     },
     {
       "row_or_control": "PROPOSED-THIRD-ROW-ENROLMENT-BATCH",
@@ -7656,7 +7656,7 @@
     "A-5 Receipt tokens differ between records (RG-C3 versus RG-C3-addendum; RG-A2 only in the first record; J-C05 is not a group in the first record). A token mismatch makes the cell PENDING (rule interpretation).",
     "A-6 Fifteen register cells are APPLIES (native C4, AC-007 and AC-010 to AC-013). The first record proposes N/A and K14 keeps APPLIES. The reconciled value is PENDING as a proposed change. Nothing in the register is edited.",
     "A-7 The first record did not review BP-FEE-POLICY-DRAFT-001, BP-FEE-POLICY-PUBLISH-001 or the two F02 controls. Their cells are PENDING by rule, not by disagreement.",
-    "A-8 Thirty-nine cells belong to rows not in the register (two onboarding rows, the proposed third row). K14 proposes them; the reconciliation holds them PENDING.",
+    "A-8 39 cells belong to rows the K14 record created (two onboarding rows, the proposed third row). 26 are now register cells (BP-LEARNER-ONBOARD-001, BP-LEARNER-ONBOARD-BATCH-001); 13 belong to rows not in the register (PROPOSED-THIRD-ROW-ENROLMENT-BATCH). K14 proposes them; the reconciliation holds them PENDING.",
     "A-9 The K14 record's own tally (18 ACCEPT_WITH_CHANGES, 37 ACCEPT) disagrees with its rows array (19 and 38 across 57 rows). Both are reported; neither is chosen.",
     "A-10 The brief is not in this checkout. It was read with git show from 1033ef052 (origin/chore/sw-briefv2-20261107). K14 cites commit 00a85e5, which this clone does not contain.",
     "A-11 This reconciliation does not re-review fit. The seat-capacity texts, the 0470-R04 text and the control definitions were not read beyond what the two records quote."

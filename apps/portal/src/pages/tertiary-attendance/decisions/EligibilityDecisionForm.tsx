@@ -25,7 +25,8 @@ import {
 import type { TertiaryDecisionContext } from './decision-context';
 import { AttendanceSummaryView } from './AttendanceSummaryPanel';
 import { DecisionHistoryDialog } from './DecisionHistoryDialog';
-import { EligibilityStateChip, ELIGIBILITY_STATE_DISPLAY } from './EligibilityStateChip';
+import { EligibilityStateChip } from './EligibilityStateChip';
+import { ELIGIBILITY_STATE_DISPLAY } from './EligibilityStateChip.helpers';
 import {
   allowedKinds,
   buildDecisionInput,

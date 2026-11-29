@@ -7,6 +7,7 @@ import {
 import { Request, Response } from 'express';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { SentryService } from '../common/monitoring/sentry.service';
+import { routeTemplateOf } from '../common/route-template.helper';
 import { redactBoardingValue } from './boarding-redaction.helper';
 import { logBoardingRefusal } from './boarding-refusal-log.helper';
 
@@ -31,7 +32,7 @@ export class BoardingRedactingExceptionFilter implements ExceptionFilter {
     // FR-013: every boarding denial (guard, pipe, service) is logged here, once,
     // with status, code and the route template only.
     logBoardingRefusal(
-      `${request.method} ${request.route?.path ?? 'unmatched'}`,
+      `${request.method} ${routeTemplateOf(request) ?? 'unmatched'}`,
       exception,
     );
     const redacting = redactingResponse(response);
@@ -59,7 +60,9 @@ function redactingResponse(response: Response): Response {
         return (body: unknown) => target.json(redactBoardingValue(body));
       }
       const value: unknown = Reflect.get(target, prop, target);
-      return typeof value === 'function' ? value.bind(target) : value;
+      return typeof value === 'function'
+        ? (value as (...args: unknown[]) => unknown).bind(target)
+        : value;
     },
   });
   return proxy;

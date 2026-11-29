@@ -13,8 +13,6 @@ import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOperation,
-  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -40,6 +38,12 @@ import {
   EmploymentRelationshipsListQueryDto,
   EmploymentRelationshipsVersionDto,
 } from './dto/employment-relationships.dto';
+import {
+  ApiEmploymentCreated,
+  ApiEmploymentOk,
+  ApiEmploymentPageOk,
+  ApiEmploymentVersionCreated,
+} from './employment-relationships-docs.helper';
 
 /**
  * feature-17 employment relationships (BP-EMPLOYMENT-TERMS-001). Every route is
@@ -52,9 +56,16 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Capability missing' })
-@ApiNotFoundResponse({ description: 'Unknown, out-of-scope or disabled operation' })
+@ApiNotFoundResponse({
+  description: 'Unknown, out-of-scope or disabled operation',
+})
 @Controller('hr/employments')
-@UseGuards(EmploymentAdmissionGuard, SupabaseGuard, RolesGuard, EmploymentCapabilityGuard)
+@UseGuards(
+  EmploymentAdmissionGuard,
+  SupabaseGuard,
+  RolesGuard,
+  EmploymentCapabilityGuard,
+)
 @Roles(UserRole.ADMIN)
 export class EmploymentRelationshipsController {
   constructor(
@@ -63,12 +74,15 @@ export class EmploymentRelationshipsController {
   ) {}
 
   @Post()
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.CREATE, EMPLOYMENT_CAPABILITIES.EMPLOYMENT_CREATE)
-  @ApiOperation({ summary: 'Create an employment relationship (grants no access)' })
-  @ApiResponse({ status: 201, description: 'Created; access_granted is always false' })
-  @ApiResponse({ status: 409, description: 'Overlapping active employment or intent reuse' })
-  @ApiResponse({ status: 422, description: 'Missing contract proof' })
-  create(@Body() dto: EmploymentRelationshipsCreateDto, @Req() req: RoleScopedRequest) {
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.CREATE,
+    EMPLOYMENT_CAPABILITIES.EMPLOYMENT_CREATE,
+  )
+  @ApiEmploymentCreated()
+  create(
+    @Body() dto: EmploymentRelationshipsCreateDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return this.terms.create(
       requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
@@ -78,10 +92,11 @@ export class EmploymentRelationshipsController {
   }
 
   @Post(':id/versions')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.VERSION, EMPLOYMENT_CAPABILITIES.EMPLOYMENT_VERSION)
-  @ApiOperation({ summary: 'Append an effective-dated terms version (compare-and-set)' })
-  @ApiResponse({ status: 201, description: 'Version appended' })
-  @ApiResponse({ status: 409, description: 'Version conflict or overlap' })
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.VERSION,
+    EMPLOYMENT_CAPABILITIES.EMPLOYMENT_VERSION,
+  )
+  @ApiEmploymentVersionCreated()
   addVersion(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EmploymentRelationshipsVersionDto,
@@ -97,28 +112,38 @@ export class EmploymentRelationshipsController {
   }
 
   @Get()
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.LIST, EMPLOYMENT_CAPABILITIES.EMPLOYMENT_READ)
-  @ApiOperation({ summary: 'List employments (minimized projection, keyset page <= 100)' })
-  @ApiResponse({ status: 200, description: 'One page of employments' })
-  list(@Query() query: EmploymentRelationshipsListQueryDto, @Req() req: RoleScopedRequest) {
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.LIST,
+    EMPLOYMENT_CAPABILITIES.EMPLOYMENT_READ,
+  )
+  @ApiEmploymentPageOk()
+  list(
+    @Query() query: EmploymentRelationshipsListQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return this.reads.list(
       requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
       query,
-      (req.authorizedRoles ?? []) as string[],
+      req.authorizedRoles ?? [],
     );
   }
 
   @Get(':id')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.READ, EMPLOYMENT_CAPABILITIES.EMPLOYMENT_READ)
-  @ApiOperation({ summary: 'Read one employment (assignment projection only)' })
-  @ApiResponse({ status: 200, description: 'Minimized employment projection' })
-  findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest) {
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.READ,
+    EMPLOYMENT_CAPABILITIES.EMPLOYMENT_READ,
+  )
+  @ApiEmploymentOk()
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ) {
     return this.reads.findOne(
       requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
       id,
-      (req.authorizedRoles ?? []) as string[],
+      req.authorizedRoles ?? [],
     );
   }
 }

@@ -37,8 +37,8 @@ import {
   EmptyState,
   LoadingRows,
   RetryError,
-  caseStatusLabel,
 } from './AdmissionStates';
+import { caseStatusLabel } from './AdmissionStates.helpers';
 
 const NO_FILTERS: QueueFilters = { offeringId: '', status: '', conflicted: '' };
 

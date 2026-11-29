@@ -29,10 +29,11 @@ import {
   type MentorshipExitRecord,
 } from '@/lib/api/alumni-mentorship';
 import type { MentorshipError } from './mentorship-errors';
-import { CONTROL_SX, MentorshipErrorAlert, TARGET_SX } from './mentorship-ui';
+import { MentorshipErrorAlert } from './mentorship-ui';
+import { CONTROL_SX, TARGET_SX } from './mentorship-ui.helpers';
 import { useMentorshipIntent } from './useMentorshipIntent';
 
-export const EXIT_REASON_LABEL: Record<MentorshipExitReason, string> = {
+const EXIT_REASON_LABEL: Record<MentorshipExitReason, string> = {
   PARTICIPANT_WITHDREW: 'A participant chose to withdraw',
   CONFLICT_FOUND: 'A conflict was found',
   ELIGIBILITY_CHANGED: 'Eligibility changed',

@@ -89,6 +89,7 @@ describe('clinical detail reads', () => {
         organization_id: 'o',
         student_id: 'l',
         deleted_at: null,
+        restricted_at: null,
       },
     );
   });

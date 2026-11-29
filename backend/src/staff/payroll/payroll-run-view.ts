@@ -50,7 +50,7 @@ export function normalizeMember(m: PayrollMemberDto): PayrollRunMember {
     base: {
       amount: m.base.amount ?? undefined,
       currency: m.base.currency ?? undefined,
-    } as PayrollRunMember['base'],
+    },
     adjustments: m.adjustments.map((a) => ({
       id: a.id,
       amount: a.amount ?? undefined,

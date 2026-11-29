@@ -28,6 +28,10 @@ import {
   ActivityCorrectResultDto,
   RecordResultDto,
 } from './dto/activity-records.dto';
+import {
+  ActivityResultCorrectionViewDto,
+  ActivityResultRecordViewDto,
+} from './dto/activity-records-response.dto';
 
 /** BP-ACTIVITY-ACHIEVEMENT-RECORD-001 routes (FR-004). Recording a result publishes nothing. */
 @ApiTags('Activities')
@@ -51,7 +55,11 @@ export class ActivitiesResultsController {
     summary: 'Record a private result (recognition stays WITHHELD)',
   })
   @ApiParam({ name: 'eventId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Result recorded at version 1' })
+  @ApiResponse({
+    status: 201,
+    type: ActivityResultRecordViewDto,
+    description: 'Result recorded at version 1',
+  })
   @ApiResponse({ status: 422, description: 'ACTIVITY.RESULT.NOT_PARTICIPANT' })
   async recordResult(
     @Param('eventId', ParseUUIDPipe) eventId: string,
@@ -73,7 +81,12 @@ export class ActivitiesResultsController {
     summary: 'Append a correction from base_version (prior versions kept)',
   })
   @ApiParam({ name: 'resultId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Correction appended' })
+  @ApiResponse({
+    status: 201,
+    type: ActivityResultCorrectionViewDto,
+    description:
+      'Correction appended (a same-intent replay answers the same body)',
+  })
   @ApiResponse({ status: 409, description: 'ACTIVITY.RESULT.STALE_SOURCE' })
   @ApiResponse({
     status: 403,

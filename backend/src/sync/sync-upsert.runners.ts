@@ -14,10 +14,9 @@ import {
   assertNoConflict,
   assertOwnedInTenant,
   assertGradeRefsOwned,
-  assertSyncGradeAuthorized,
-  assertSyncGradeMutable,
   throwSyncConflict,
 } from './sync-upsert.helpers';
+import { SyncGradeAuthority } from './sync-grade-authority.helper';
 import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
 import {
   assertAttendanceLeaf,
@@ -41,6 +40,7 @@ import {
 } from './sync-grade-withdrawal';
 import { ATTENDANCE_RECORD_STATUS } from '../attendance/attendance-record-status';
 import { atTimestampVersion } from '../common/timestamp-version';
+import { NO_TARGET_ANSWER, SyncTargetAdmitted } from './sync-target-admitted';
 
 export interface SyncUpsertResult {
   success: true;
@@ -137,6 +137,7 @@ export async function upsertAttendance(
   userId: string,
   tenantId: string,
   roles?: string[],
+  admitted: SyncTargetAdmitted = NO_TARGET_ANSWER,
 ): Promise<SyncUpsertResult> {
   // INV-AUTHZ-037: only an approver may push status 'approved' (update or create).
   assertCanApproveAttendance(dto.status, roles);
@@ -202,6 +203,9 @@ export async function upsertAttendance(
           dto.status,
           roles,
         );
+        // Admitted for the persisted target: only now may an answer depend on
+        // whether the record exists (sync-target-admitted).
+        await admitted();
         if (existingById) assertSameAttendanceIdentity(existingById, dto);
         // The per-student marks of an offline submission, written inside this
         // same transaction. The update path writes them BEFORE the status UPDATE
@@ -359,8 +363,13 @@ export async function upsertGrade(
   dto: SyncPushGradeDto,
   userId: string,
   tenantId: string,
-  roles?: string[],
+  authority: SyncGradeAuthority,
+  admitted: SyncTargetAdmitted = NO_TARGET_ANSWER,
 ): Promise<SyncUpsertResult> {
+  // The direct route's grant comes first (BP-GRADE-DRAFT-001 in the
+  // assessment's school), before any target read, so a caller without it
+  // learns nothing about the references (sync-grade-authority.helper).
+  await authority.assertDraftGrant(dto.assessment_id);
   // Every FK (student, assessment, subject, class-section, term) must belong to
   // the caller's tenant — blocks cross-tenant FK injection from an offline
   // client — canonicalizes the assessment-linked subject/term and per-student
@@ -369,7 +378,10 @@ export async function upsertGrade(
   // Object-level authz must run AFTER canonicalization: legacy Flutter payloads
   // carry assessments.class_section_id (a parent classes.id), but teacher
   // assignments are keyed by the student's real class_sections.id.
-  await assertSyncGradeAuthorized(prisma, dto, tenantId, userId, roles);
+  await authority.assertCreatable(dto);
+  // The grant, references and assignment narrowing have admitted the caller:
+  // only now may an answer depend on whether the grade exists.
+  await admitted();
   // Validate against the assessment's REAL max_marks, not the client-supplied
   // dto.max_marks (a client could send a large max_marks to dodge the range
   // check). Mirrors the online assertGradeMarksWithinAssessmentMax.
@@ -449,14 +461,7 @@ export async function upsertGrade(
         // no sync client can be handed a token for it. Object-level authz still
         // runs first, so an unauthorized caller learns nothing new from the 409.
         if (existing.withdrawn_at) {
-          await assertSyncGradeMutable(
-            prisma,
-            tenantId,
-            existing.subject_id,
-            existing.entered_by,
-            userId,
-            roles,
-          );
+          await authority.assertUpdatable(existing);
           throw gradeWithdrawnConflict(existing);
         }
 
@@ -484,14 +489,7 @@ export async function upsertGrade(
           // Do not disclose a usable capability until ordinary optimistic and
           // object-level authorization checks pass.
           assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-          await assertSyncGradeMutable(
-            prisma,
-            tenantId,
-            existing.subject_id,
-            existing.entered_by,
-            userId,
-            roles,
-          );
+          await authority.assertUpdatable(existing);
           throw new DomainException(
             ErrorCode.SYNC_CONFLICT,
             'Deleted grade requires explicit revival confirmation',
@@ -516,14 +514,7 @@ export async function upsertGrade(
           // A base-bearing tombstone edit still gets ordinary 409 detection, but
           // even a non-stale replay cannot resurrect without positive intent.
           assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-          await assertSyncGradeMutable(
-            prisma,
-            tenantId,
-            existing.subject_id,
-            existing.entered_by,
-            userId,
-            roles,
-          );
+          await authority.assertUpdatable(existing);
           if (
             existing.deleted_at == null &&
             !gradeReplayEffectMatches(existing, dto, lockedMax ?? dto.max_marks)
@@ -552,19 +543,12 @@ export async function upsertGrade(
             `Grade ${existing.id} is verified and cannot be modified`,
             { gradeId: existing.id },
           );
-        // Object-level authz for UPDATE-by-id: mirror the online PATCH
-        // /grades/:id ownership gate (assertCanMutate). The assignment gate above
-        // (assertSyncGradeAuthorized) is the CREATE/import mirror; on update a
+        // Object-level authz for UPDATE-by-id: the online PATCH /grades/:id
+        // grant and ownership gate (assertCanMutate). The assignment gate above
+        // (assertCanImport) is the CREATE/import mirror; on update a
         // non-privileged teacher may only overwrite a grade THEY entered, so a
         // co-teacher on the same (class, subject) cannot clobber it via /sync.
-        await assertSyncGradeMutable(
-          prisma,
-          tenantId,
-          existing.subject_id,
-          existing.entered_by,
-          userId,
-          roles,
-        );
+        await authority.assertUpdatable(existing);
         let u: { updated_at: Date };
         try {
           u = await tx.grades.update({

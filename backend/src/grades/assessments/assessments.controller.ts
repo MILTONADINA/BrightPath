@@ -30,6 +30,7 @@ import {
   ApiGradesAssessments,
 } from '../grades-assessment-route-caller.helper';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { isImpersonatedRequest } from '../../common/request-identity';
 import { ApiAssessmentDelete } from '../../assessments/assessment-delete-responses.decorator';
 
 @ApiGradesAssessments()
@@ -142,6 +143,7 @@ export class GradesAssessmentsController {
     return this.gradesService.updateAssessmentStatus(id, tenantId, dto.status, {
       userId: req.user.sub,
       roles: authorizedAssessmentRoles(req),
+      impersonated: isImpersonatedRequest(req),
     });
   }
 }

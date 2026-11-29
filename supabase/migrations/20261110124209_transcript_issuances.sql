@@ -11,7 +11,8 @@
 --   Reversal is a new migration that removes, in this order, the table transcript_issuances, then
 --   the function transcript_issuances_append_only().
 --   Revert first the later migrations that mention these objects
---   (20261110124215_transcript_retrieval_custody).
+--   (20261129070000_transcript_issuance_requested_fields_digest,
+--   20261110124215_transcript_retrieval_custody).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

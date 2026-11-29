@@ -28,6 +28,12 @@ import {
 } from './dto/asj-acquisition.dto';
 import { AssetJourneyPageQueryDto } from './dto/asj-common.dto';
 import { AssetJourneyClassActivationDto } from './dto/asj-reports.dto';
+import {
+  AssetJourneyAdvisoryPageDto,
+  AssetJourneyClassActivationRowDto,
+  AssetJourneyCommitmentRowDto,
+  AssetJourneyReceiptResultDto,
+} from './dto/asj-acquisition-response.dto';
 
 type AuthedRequest = { user: { sub: string } };
 
@@ -49,7 +55,11 @@ export class AssetJourneyAcquisitionController {
     summary: 'Record an exact purchase commitment (no payment effect)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Commitment recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: AssetJourneyCommitmentRowDto,
+    description: 'Commitment recorded or replayed',
+  })
   @ApiResponse({ status: 422, description: 'ASSET.APPROVAL.MISSING' })
   commit(
     @Param('id', ParseUUIDPipe) id: string,
@@ -66,6 +76,7 @@ export class AssetJourneyAcquisitionController {
   })
   @ApiResponse({
     status: 201,
+    type: AssetJourneyReceiptResultDto,
     description: 'Receipt recorded, or the first receipt for a duplicate note',
   })
   @ApiResponse({ status: 422, description: 'ASSET.UNIT.MISMATCH' })
@@ -78,7 +89,11 @@ export class AssetJourneyAcquisitionController {
   @ApiOperation({
     summary: 'List replenishment advisories (no ordering effect)',
   })
-  @ApiResponse({ status: 200, description: 'Keyset page of advisories' })
+  @ApiResponse({
+    status: 200,
+    type: AssetJourneyAdvisoryPageDto,
+    description: 'Keyset page of advisories',
+  })
   listAdvisories(
     @Query() query: AssetJourneyPageQueryDto,
     @Request() req: AuthedRequest,
@@ -96,7 +111,11 @@ export class AssetJourneyAcquisitionController {
   @ApiOperation({
     summary: 'Record the operating inputs that activate an asset class',
   })
-  @ApiResponse({ status: 201, description: 'Input set version recorded' })
+  @ApiResponse({
+    status: 201,
+    type: AssetJourneyClassActivationRowDto,
+    description: 'Input set version recorded',
+  })
   activateClass(
     @Body() dto: AssetJourneyClassActivationDto,
     @Request() req: AuthedRequest,

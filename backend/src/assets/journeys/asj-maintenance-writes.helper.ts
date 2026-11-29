@@ -11,6 +11,7 @@ import {
   planOutOfService,
   versionsAfterAcceptance,
 } from './asj-maintenance.helper';
+import { faultReportBody } from './asj-fault-report.helper';
 import type {
   AssetJourneyAcceptanceDto,
   AssetJourneyFaultDto,
@@ -67,7 +68,7 @@ export function writeFaultReport(
         out_of_service_id: controlId,
       },
     );
-    return { fault, outOfServiceId: controlId };
+    return faultReportBody(fault, controlId);
   });
 }
 

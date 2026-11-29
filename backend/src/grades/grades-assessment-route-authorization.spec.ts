@@ -5,6 +5,20 @@ import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.
 import { GradesAssessmentDetailService } from './grades-assessment-detail.service';
 import { assertAssessmentPublishBatch } from './grades-assessment-publish-authz.helper';
 
+/**
+ * Grade review capability (BP-GRADE-APPROVE-001 in the assessment's school,
+ * FR-014 separation) is stubbed as held here; it is proven against a
+ * predicate-applying fake in hod/grade-review-target.FR-014.spec.ts. This
+ * suite pins the legacy graph / ownership / HOD-binding behaviour after it.
+ */
+jest.mock('../hod/grade-review-target.helper', () => ({
+  ...jest.requireActual<object>('../hod/grade-review-target.helper'),
+  assertAssessmentReviewable: jest.fn().mockResolvedValue(undefined),
+  // The import's BP-GRADE-DRAFT-001 grant is held here; it is proven in
+  // grades-write-authority.FR-004.spec.ts. This suite pins the narrowing.
+  assertAssessmentsReviewable: jest.fn().mockResolvedValue(undefined),
+}));
+
 const TENANT = 'tenant-1';
 const ASSESSMENT = 'assessment-b';
 const MIXED_CALLER = {

@@ -35,6 +35,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import {
+  LibraryLicencePageView,
+  LibraryLicenceView,
+} from './dto/library-write-response.dto';
 
 /**
  * US-23.3 / BP-LIBRARY-LICENCE-REGISTER-001. Licence register and change routes
@@ -58,6 +62,7 @@ export class LibraryLicencesController {
   @ApiOperation({ summary: 'List digital licences (cursor page, max 100)' })
   @ApiResponse({
     status: 200,
+    type: LibraryLicencePageView,
     description:
       'A page of licences with its cursor; each row carries active_seats (seats granted and not released)',
   })
@@ -75,7 +80,11 @@ export class LibraryLicencesController {
   @ApiOperation({
     summary: 'Register a digital licence under its exact entitlement',
   })
-  @ApiResponse({ status: 201, description: 'Licence registered' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryLicenceView,
+    description: 'Licence registered',
+  })
   @ApiResponse({ status: 409, description: 'Entitlement already registered' })
   async registerLicence(
     @Body() data: RegisterLibraryLicenceDto,
@@ -109,7 +118,11 @@ export class LibraryLicencesController {
     status: 409,
     description: 'Stale version or limit below active seats',
   })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({
+    status: 200,
+    type: LibraryLicenceView,
+    description: 'OK',
+  })
   changeLicence(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: ChangeLibraryLicenceDto,

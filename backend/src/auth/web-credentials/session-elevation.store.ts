@@ -160,6 +160,7 @@ export class SessionElevationStore {
         tenantId: principal.tenantId ?? undefined,
         now,
         transactionClient: true,
+        custodyActor: 'SERVER_POLICY',
       });
     });
   }

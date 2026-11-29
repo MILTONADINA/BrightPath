@@ -32,6 +32,11 @@ import {
 } from './dto/library-fine-appeal.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiFineAppealDecisionCreated } from './library-fine-appeals-docs.helper';
+import {
+  LibraryFineAppealView,
+  LibraryFinePolicyVersionView,
+} from './dto/library-write-response.dto';
 
 /**
  * US-23.8 / FR-014 / FR-015. Behind the library release gate (FR-005): every
@@ -51,7 +56,11 @@ export class LibraryFineAppealsController {
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @RequireLibraryCapability('library.fine.assess')
   @ApiOperation({ summary: 'Publish the next fine policy version of a school' })
-  @ApiResponse({ status: 201, description: 'Policy version published' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryFinePolicyVersionView,
+    description: 'Policy version published',
+  })
   @ApiResponse({
     status: 409,
     description: 'Concurrent publish or intent reused',
@@ -93,7 +102,11 @@ export class LibraryFineAppealsController {
   @RequireLibraryCapability('library.fine.assess')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({ summary: 'File an appeal against a pending fine' })
-  @ApiResponse({ status: 201, description: 'Appeal filed; fine is disputed' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryFineAppealView,
+    description: 'Appeal filed; fine is disputed',
+  })
   @ApiResponse({
     status: 422,
     description: 'Window closed or no policy binding',
@@ -116,7 +129,7 @@ export class LibraryFineAppealsController {
   @RequireLibraryCapability('library.fine.decide-appeal')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({ summary: 'Decide an open appeal by a distinct reviewer' })
-  @ApiResponse({ status: 201, description: 'Decision recorded' })
+  @ApiFineAppealDecisionCreated()
   @ApiResponse({
     status: 403,
     description: 'Reviewer is the assessor or appellant',

@@ -30,12 +30,12 @@ import { TopicDraftDialog } from './TopicDraftDialog';
 
 export type ForumCardData = LmsForumView;
 
-export const LMS_TOPIC_CAP = {
+const LMS_TOPIC_CAP = {
   DRAFT: 'lms.discussion.topic.draft',
   PUBLISH: 'lms.discussion.topic.publish',
 } as const;
 
-export function forumGrants(forum: LmsForumView, cap: string): boolean {
+function forumGrants(forum: LmsForumView, cap: string): boolean {
   return Array.isArray(forum.viewer_capabilities) && forum.viewer_capabilities.includes(cap);
 }
 

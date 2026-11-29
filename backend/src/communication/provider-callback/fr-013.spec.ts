@@ -98,7 +98,7 @@ describe('FR-013', () => {
       const body = statusBody();
       const { rawBody, headers } = signed(body);
       await expect(
-        service.receive(PROVIDER, rawBody, headers, body),
+        service.receive(PROVIDER, rawBody, headers),
       ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
@@ -107,7 +107,7 @@ describe('FR-013', () => {
       const body = statusBody();
       const { rawBody, headers } = signed(body);
       await expect(
-        service.receive('other', rawBody, headers, body),
+        service.receive('other', rawBody, headers),
       ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
@@ -133,7 +133,7 @@ describe('FR-013', () => {
       const body = statusBody();
       const { headers } = signed(body);
       await expect(
-        service.receive(PROVIDER, undefined, headers, body),
+        service.receive(PROVIDER, undefined, headers),
       ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 

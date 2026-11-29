@@ -11,6 +11,7 @@ import {
   findTermAssessments,
 } from './teacher-assessment-reads.helper';
 import { teacherAssessmentReadWhere } from './teacher-assessment-read-scope.helper';
+import { assertGradeDraftsAuthorable } from '../grades/grades-write-authority.helper';
 import {
   createTeacherAssessment,
   deleteTeacherAssessment,
@@ -120,13 +121,19 @@ export class TeacherAssessmentsService {
       query,
     );
   }
-  saveGrades(
+  /** A grade draft write (FR-004): BP-GRADE-DRAFT-001 in the assessment's
+   *  school first, as POST /grades (grades-write-authority.helper); the
+   *  teaching-assignment check in gradesService.saveGrades only narrows. */
+  async saveGrades(
     assessmentId: string,
     grades: { student_id: string; marks: number; grade?: string }[],
     enteredBy: string,
     tenantId: string,
     roles?: string[],
   ) {
+    await assertGradeDraftsAuthorable(this.prisma, tenantId, enteredBy, [
+      assessmentId,
+    ]);
     return this.gradesService.saveGrades(
       assessmentId,
       grades,

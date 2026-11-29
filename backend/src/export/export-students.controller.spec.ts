@@ -32,6 +32,7 @@ import {
   issuanceFixture,
   pem,
   second,
+  storedArtifactBytes,
 } from '../grades/transcript-issuance-fixture.spec-helper';
 import { ExportLifecycleGuard } from './export-lifecycle-guard';
 
@@ -541,7 +542,7 @@ describe('ExportStudentsController', () => {
       issueDto(),
       env.as(HOLDER),
     );
-    const originalBytes = Buffer.from(original.artifact_bytes);
+    const originalBytes = storedArtifactBytes(env.issuances, original.id);
 
     await env.keys.register(TRANSCRIPT_TENANT, PREPARER, {
       intent_id: randomUUID(),
@@ -576,7 +577,9 @@ describe('ExportStudentsController', () => {
     );
     const retrieved = await readStream(file);
     expect(retrieved.equals(originalBytes)).toBe(true);
-    expect(retrieved.equals(Buffer.from(corrected.artifact_bytes))).toBe(false);
+    expect(
+      retrieved.equals(storedArtifactBytes(env.issuances, corrected.id)),
+    ).toBe(false);
 
     // Those bytes verify against the historical key version, now superseded.
     await expect(

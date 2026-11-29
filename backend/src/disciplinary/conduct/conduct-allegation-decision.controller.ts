@@ -27,6 +27,7 @@ import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { ConductAllegationDecisionService } from './conduct-allegation-decision.service';
 import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
+import { ConductCommandReceiptView } from '../dto/conduct-response.dto';
 
 /**
  * FR-011 / US-60.4: one reasoned decision per allegation of a hearing. Finalizing
@@ -46,7 +47,11 @@ export class ConductAllegationDecisionController {
   @Roles(...DISCIPLINE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Record a reasoned decision for one allegation' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Decision recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ConductCommandReceiptView,
+    description: 'Decision recorded or replayed',
+  })
   @ApiResponse({ status: 404, description: 'Hearing or allegation not found' })
   @ApiResponse({ status: 409, description: 'Hearing final, or intent reused' })
   @ApiResponse({

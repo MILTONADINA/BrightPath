@@ -355,18 +355,24 @@ describe('FR-009 clinical release gate', () => {
       code: ErrorCode.RELEASE_OPERATION_DISABLED,
     });
     await expect(
-      controller.syncRecordCreate(req as never, 'clinic_visits', payload),
-    ).rejects.toEqual(disabled);
-    await expect(
-      controller.syncRecordUpdate(
+      controller.syncRecordCreate(
         req as never,
-        'clinic_visits',
-        'v-1',
+        { table: 'clinic_visits' },
         payload,
       ),
     ).rejects.toEqual(disabled);
     await expect(
-      controller.syncRecordDelete(req as never, 'clinic_visits', 'v-1'),
+      controller.syncRecordUpdate(
+        req as never,
+        { table: 'clinic_visits', id: 'v-1' },
+        payload,
+      ),
+    ).rejects.toEqual(disabled);
+    await expect(
+      controller.syncRecordDelete(req as never, {
+        table: 'clinic_visits',
+        id: 'v-1',
+      }),
     ).rejects.toEqual(disabled);
     expect(upsert.upsert).not.toHaveBeenCalled();
     expect(deleteAuthz.assertCanDelete).not.toHaveBeenCalled();
@@ -452,7 +458,7 @@ describe('FR-009 clinical release gate', () => {
     await expect(
       records.syncRecordCreate(
         { user: { sub: 'u', tenant_id: 't' }, userRoles: ['nurse'] } as never,
-        'clinic_visits',
+        { table: 'clinic_visits' },
         { id: 'v-1', treatment: 'x' } as never,
       ),
     ).rejects.toEqual(

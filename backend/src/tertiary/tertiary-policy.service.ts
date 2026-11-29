@@ -14,6 +14,7 @@ import {
   tertiaryClock,
 } from './tertiary-db.helper';
 import { policyBodyValid } from './tertiary-policy-bodies.helper';
+import { toJsonObject } from './tertiary-json.helper';
 import {
   resolveTertiaryCtx,
   scopeWhere,
@@ -80,7 +81,7 @@ export class TertiaryPolicyService {
               policy_kind: dto.policy_kind,
               version_no: (latest?.version_no ?? 0) + 1,
               status: 'published',
-              body: dto.body as object,
+              body: toJsonObject(dto.body),
               published_by: ctx.actorId,
               intent_id: dto.intent_id,
             },

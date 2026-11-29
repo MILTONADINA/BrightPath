@@ -346,9 +346,17 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
 else echo "PASS"; fi
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     G2.2 INV-AUTHZ-028: the build rejects a missing/duplicate/orphan operation against the"
+echo "     built artifact and writes the hashed catalogue receipt (dist/operation-catalogue.build.json)."
+node_test_floor 'backend build operation catalogue' scripts/backend-build-catalogue.test.mjs 9
+[ $? -ne 0 ] && fail=1
 echo "     ADR-007 LB-06-F15: the built backend emits the release artifact module the"
 echo "     observation measures, and a route/OpenAPI set that differs from the allowlist fails."
 node_test_floor 'release artifact build emission' scripts/release-artifact-build.test.mjs 6
+[ $? -ne 0 ] && fail=1
+echo "     PREFLIGHT G0.1/G0.4: the candidate input inventory hashes HEAD, the index, every instruction file"
+echo "     and the receipts, and keeps existing worktree changes apart from the change since base."
+node_test_floor 'candidate input inventory' scripts/candidate-input-inventory.test.mjs 13
 [ $? -ne 0 ] && fail=1
 echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
 echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
@@ -356,6 +364,17 @@ node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft
 [ $? -ne 0 ] && fail=1
 echo "     ADR-007: every backend route, Edge entrypoint and scheduled job is in backend/operation-catalogue.json."
 node_test_floor 'operation catalogue completeness' scripts/operation-catalogue.test.mjs 13
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-090 (feature 39 FR-008/FR-012): every typed release-catalogue entry binds"
+echo "     exactly one catalogued backend route, once, with one meaning; every boot route kind"
+echo "     is classed. The selftest proves each detector fires before the real tree is read."
+node scripts/check-release-catalogue.mjs --selftest && node scripts/check-release-catalogue.mjs
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-090 (row 84c): every Edge Function and control-plane operation enumerated from source has a"
+echo "     typed release-catalogue row or a shrink-only allowlist entry; an empty walk fails closed."
+node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 16
+[ $? -ne 0 ] && fail=1
+node scripts/check-edge-control-plane-rows.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
@@ -1284,7 +1303,7 @@ else
   printf '%s\n' "$OPENAPI_FRESHNESS_OUT"
 fi
 
-hr; echo "[27] Generated Dart SDKs match their declared canonical OpenAPI surfaces."
+hr; echo "[27] Generated Dart SDKs and the TypeScript operation projection match their declared canonical OpenAPI surfaces."
 # This is the real pinned generator + build_runner comparison, not merely a
 # workflow-text guard. Capture its exit code so missing Dart/Java/network fails
 # closed and the remaining gates can still report their own results.
@@ -1298,6 +1317,20 @@ else
   printf '%s\n' "$MOBILE_SDK_OUT"
 fi
 node_test_floor 'legacy Dart SDK full-surface proof' packages/dart-sdk/tool/contract_surface.test.mjs 10
+[ $? -ne 0 ] && fail=1
+
+# The TypeScript client projection of the same operation vocabulary
+# (packages/shared/src/api/generated/operations.ts) must match backend/openapi.json.
+SHARED_TS_OUT=$(node scripts/shared-ts-projection.mjs --check 2>&1)
+SHARED_TS_STATUS=$?
+if [ "$SHARED_TS_STATUS" -ne 0 ]; then
+  echo "FAIL: shared TypeScript operation projection freshness (exit $SHARED_TS_STATUS):"
+  printf '%s\n' "$SHARED_TS_OUT"
+  fail=1
+else
+  printf '%s\n' "$SHARED_TS_OUT"
+fi
+node_test_floor 'shared TypeScript operation projection proof' scripts/shared-ts-projection.test.mjs 7
 [ $? -ne 0 ] && fail=1
 
 LEGACY_SDK_OUT=$(bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check 2>&1)
@@ -1476,7 +1509,7 @@ hr; echo "[32] Portal full Chromium E2E executes against a fresh production buil
 # `if (!response) continue` when the API was unreachable, so all four probes
 # skipped their expect() and Playwright reported PASS — on the production
 # deploy path. Retain that mutation-sensitive contract check, then run the
-# complete 32-file Chromium suite. API- and credential-backed probes are
+# complete 31-file Chromium suite. API- and credential-backed probes are
 # deliberately given no live service or secrets and may skip only with the
 # verifier's exact NOT VERIFIED allocation. The PWA case likewise runs here
 # but is NOT VERIFIED because gate [40] separately rebuilds with PWA enabled
@@ -2080,7 +2113,18 @@ node scripts/check-gate-floors.mjs
 hr; echo "[60] Migrations rebuild the schema from empty and match Prisma (INV-DATA-001)."
 # First the Docker-free specs: the drift diff (every mutation kind incl. @ignore) and
 # the replay script's fail-closed paths (dead daemon, failed stop, empty/partial log).
-node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs scripts/check-migration-replay.test.mjs scripts/migration-replay-known-lists.test.mjs
+# scripts/pglite-whole-chain-replay.test.mjs proves the PGlite-tier replay's corpus floor (gate [35]).
+# Each spec runs under its own test-count floor: `node --test` silently skips a path
+# that no longer exists, so a deleted spec must fail here rather than shrink the total.
+node_test_floor 'Prisma schema drift diff' scripts/prisma-schema-drift.test.mjs 41
+[ $? -ne 0 ] && fail=1
+node_test_floor 'Prisma schema drift attributes' scripts/prisma-schema-drift-attrs.test.mjs 62
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration replay fail-closed paths' scripts/check-migration-replay.test.mjs 15
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration replay known lists' scripts/migration-replay-known-lists.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'PGlite whole-chain replay corpus floor' scripts/pglite-whole-chain-replay.test.mjs 5
 [ $? -ne 0 ] && fail=1
 # Then the real replay. Needs a running Docker daemon + backend deps. A dead daemon
 # exits 2 and FAILS the gate: an empty replay log must never read as green. Leaves
@@ -2111,10 +2155,14 @@ echo "     hash pins are derived from state.json by ledger_integrity.py. Clauses
 echo "     INV-VERIFY-066/068/070/071/072/076/077/078 are PROCESS, not checked here."
 echo "     INV-VERIFY-053(2): the module-convergence decision and the REPEAT-2 close-on-COMPLETE"
 echo "     refusal are proven by test_convergence_decision.py and test_graph_lifecycle_convergence.py."
-python_test_floor 'ledger-integrity derivation and convergence decision proofs' 67 \
+echo "     INV-VERIFY-053/077 (G8.3): test_anchor_invalidation.py changes one bound source,"
+echo "     control, evidence or clause input in a real git fixture and proves the active anchor"
+echo "     is refused as historical and the scheduler restarts at ZERO (ANCHOR_INVALIDATION)."
+python_test_floor 'ledger-integrity derivation, convergence decision and anchor invalidation proofs' 80 \
   scripts/masterpiece/test_ledger_integrity.py \
   scripts/masterpiece/test_convergence_decision.py \
-  scripts/masterpiece/test_graph_lifecycle_convergence.py
+  scripts/masterpiece/test_graph_lifecycle_convergence.py \
+  scripts/masterpiece/test_anchor_invalidation.py
 [ $? -ne 0 ] && fail=1
 python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .
 [ $? -ne 0 ] && fail=1
@@ -2193,16 +2241,19 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/synthetic-seed.test.mjs) ;; # run by regression.sh (test_synthetic_seed_contract)
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
     deploy/selfhost/tests/backup-restore.test.mjs) ;; # P6 restore proof, disposable db container below
+    deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
 done
 node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/crontab-example.test.mjs 3
 [ $? -ne 0 ] && fail=1
-node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 5
+node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 7
 [ $? -ne 0 ] && fail=1
 node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost/tests/staging-release-root.test.mjs 3
 [ $? -ne 0 ] && fail=1
 node_test_floor 'release-authority read-only preflight refuses without boot material (ADR-007 AC-012)' deploy/selfhost/tests/release-authority-preflight.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'optional edge runtime profile: off by default, internal network only, pinned, read-only' deploy/selfhost/tests/edge-functions-profile.test.mjs 6
 [ $? -ne 0 ] && fail=1
 # The backup -> fresh-restore proof needs a database container and SKIPS without one; a skip is
 # not an executed test (INV-VERIFY-086). The runner owns a disposable container of the pinned
@@ -2421,7 +2472,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 101
+jest_repo_contract_floor 248
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-097: no jest-collected backend spec may resolve a path above
@@ -2523,7 +2574,7 @@ echo "     verify fails on a missing SBOM, wrong format, zero components, a lock
 echo "     digest different from the committed lockfile, or components that do not"
 echo "     cover the surface's production closure in that lockfile."
 node_test_floor 'FR-022 SBOM evaluation, lockfile binding, closure coverage and surface floor' \
-  scripts/feature-80-fr-022-sbom.test.mjs 12
+  scripts/feature-80-fr-022-sbom.test.mjs 13
 [ $? -ne 0 ] && fail=1
 SC_SBOM_DIR=$(sc_scratch sbom)
 if [ -z "$SC_SBOM_DIR" ]; then
@@ -2706,6 +2757,50 @@ echo "     occurs or a catalogue edit without a re-pin fails."
 node scripts/check-tenancy-invariants.mjs --selftest \
   && node scripts/check-tenancy-invariants.mjs
 [ $? -ne 0 ] && fail=1
+
+hr; echo "[92] Skipped tests may not rise and every skip carries a ledger identifier (INV-VERIFY-075, row A13)."
+echo "     Skips (.skip, .skipIf, xit/xdescribe/xtest, it.todo, {skip}/{ignore} options,"
+echo "     unittest/pytest skips, Dart skip:) are counted on tokens, never raw text, in"
+echo "     every backend, portal, shared, supabase/functions, scripts and Flutter test."
+echo "     .only is always a failure. Per-surface totals and a per-file inventory are"
+echo "     pinned in scripts/.skip-ratchet-baseline.json, which may only shrink; a new"
+echo "     skip in any file fails even if one was removed elsewhere. A skip is marked"
+echo "     with a comment 'skip-ledger: <id>' naming an entry of the binding-finding"
+echo "     ledger (scripts/masterpiece/state.json); unmarked skips are baseline debt."
+echo "     Every surface has a test-file floor, so a moved tree fails instead of"
+echo "     certifying a tree it never read."
+node_test_floor 'skip ratchet hostile fixtures' scripts/check-skip-ratchet.test.mjs 33
+[ $? -ne 0 ] && fail=1
+node scripts/check-skip-ratchet.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[93] The wire contract round-trips the declared serialized type (INV-VERIFY-078)."
+echo "     Every @db.Decimal / @db.Date field is inventoried from Prisma's DMMF and mapped"
+echo "     (controller response DTO -> service -> Prisma model, never by name alone) to its"
+echo "     openapi.json property, or listed as unmapped with the file:line of the first Prisma"
+echo "     call on its model. scripts/check-wire-contract-roundtrip.mjs fails on a stale"
+echo "     inventory, a fields/mapped total below the floor in scripts/wire-contract-baseline.json,"
+echo "     an empty walk, or an unmapped field the baseline does not list (the list only shrinks)."
+echo "     The repo-contract jest then passes a real Prisma.Decimal / Date through the global"
+echo "     ResponseInterceptor and JSON.stringify under TZ America/Chicago and Africa/Nairobi and"
+echo "     compares the wire type and format with the declared one; known mismatches are the"
+echo "     shrink-only knownMismatches list, so a new mismatch and an unrecorded fix both fail."
+node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 22
+[ $? -ne 0 ] && fail=1
+node scripts/check-wire-contract-roundtrip.mjs
+[ $? -ne 0 ] && fail=1
+_wc_out=$(cd backend && npx jest -c jest.repo-contract.config.js --maxWorkers=2 --silent wire-contract-roundtrip 2>&1)
+_wc_status=$?
+_wc_total=$(printf '%s\n' "$_wc_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) total.*/\1/p' | tail -1)
+_wc_pass=$(printf '%s\n' "$_wc_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) passed.*/\1/p' | tail -1)
+_wc_total=${_wc_total:-0}; _wc_pass=${_wc_pass:-0}
+if [ "$_wc_status" -ne 0 ] || [ "$_wc_total" -lt 5 ] || [ "$_wc_pass" -ne "$_wc_total" ]; then
+  echo "FAIL: wire-contract round-trip jest (exit $_wc_status, $_wc_pass/$_wc_total, floor 5):"
+  printf '%s\n' "$_wc_out" | tail -n 60
+  fail=1
+else
+  echo "PASS: wire-contract round-trip jest ($_wc_pass/$_wc_total, floor 5)"
+fi
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

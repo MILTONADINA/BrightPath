@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ErrorCode } from '../../common/errors/error-codes';
 import { WebNativeCredentialsController } from '../web-native-credentials.controller';
 import {
@@ -8,9 +7,7 @@ import {
 import { sessionRevokeRef } from './session-facts.helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
-const OTHER_TENANT = '22222222-2222-4222-8222-222222222222';
 const P = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const Q = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const KEY = Buffer.alloc(32, 9);
 const IDLE_MS = HOUR_MS();
 function HOUR_MS() {

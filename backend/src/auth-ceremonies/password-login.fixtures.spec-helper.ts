@@ -10,6 +10,7 @@ import {
   loadPasswordLoginBudgetConfig,
   PasswordLoginBudget,
 } from './password-login-budget.helper';
+import { scalarText } from '../common/scalar-text.helper';
 
 /** O-05-3 planning values, supplied as env in tests (never code defaults). */
 export const PASSWORD_BUDGET_ENV: Record<string, string> = {
@@ -31,14 +32,14 @@ export function sharedBudgetTable() {
   const seen: unknown[][] = [];
   let failing = false;
   const db = {
-    $queryRaw: async (sql: { values?: unknown[] }) => {
-      if (failing) throw new Error('connection reset');
+    $queryRaw: (sql: { values?: unknown[] }) => {
+      if (failing) return Promise.reject(new Error('connection reset'));
       const values = sql.values ?? [];
       seen.push(values);
       const k = String(values[0]);
       const n = (rows.get(k) ?? 0) + 1;
       rows.set(k, n);
-      return [{ count: n }];
+      return Promise.resolve([{ count: n }]);
     },
   };
   return {
@@ -91,19 +92,24 @@ export class SandboxPasswordProvider {
     if (a) a.password = password;
   }
 
-  async password(email: string, password: string) {
+  password(email: string, password: string) {
     this.calls.push({ email, password });
     if (this.outage) {
-      throw new ServiceUnavailableException('Identity provider is unavailable');
+      return Promise.reject(
+        new ServiceUnavailableException('Identity provider is unavailable'),
+      );
     }
     const a = this.accounts.get(email);
     if (!a || a.disabled || a.password === null || a.password !== password) {
-      throw new UnauthorizedException('Authentication failed');
+      return Promise.reject(new UnauthorizedException('Authentication failed'));
     }
-    return { accessToken: `access:${a.id}`, refreshToken: `refresh:${a.id}` };
+    return Promise.resolve({
+      accessToken: `access:${a.id}`,
+      refreshToken: `refresh:${a.id}`,
+    });
   }
-  async refresh(): Promise<never> {
-    throw new UnauthorizedException('Authentication failed');
+  refresh(): Promise<never> {
+    return Promise.reject(new UnauthorizedException('Authentication failed'));
   }
 }
 
@@ -128,46 +134,48 @@ export function passwordLoginHarness(
   const budgetTable = sharedBudgetTable();
   const writes: unknown[] = [];
   const db = {
-    $queryRaw: async (sql: { values?: unknown[] }) => {
-      const email = String(sql.values?.[0] ?? '').toLowerCase();
+    $queryRaw: (sql: { values?: unknown[] }) => {
+      const email = scalarText(sql.values?.[0]).toLowerCase();
       const a = provider.accounts.get(email);
-      return a ? [{ id: a.id }] : [];
+      return Promise.resolve(a ? [{ id: a.id }] : []);
     },
   };
   const store = {
-    beginLogin: async (userId: string) => {
+    beginLogin: (userId: string) => {
       writes.push({ op: 'beginLogin', userId });
-      return 'attempt';
+      return Promise.resolve('attempt');
     },
-    create: async (_a: unknown, binding: unknown, credentials: unknown) => {
+    create: (_a: unknown, binding: unknown, credentials: unknown) => {
       writes.push({ op: 'create', binding, credentials });
-      return { handle: 'opaque-handle', binding };
+      return Promise.resolve({ handle: 'opaque-handle', binding });
     },
-    load: async () => {
-      throw new UnauthorizedException();
+    load: () => {
+      return Promise.reject(new UnauthorizedException());
     },
-    claimRefresh: async () => {
-      throw new UnauthorizedException();
+    claimRefresh: () => {
+      return Promise.reject(new UnauthorizedException());
     },
-    finishRefresh: async () => {
-      throw new UnauthorizedException();
+    finishRefresh: () => {
+      return Promise.reject(new UnauthorizedException());
     },
-    failRefresh: async () => true,
-    revoke: async () => true,
+    failRefresh: () => Promise.resolve(true),
+    revoke: () => Promise.resolve(true),
   };
   const strategy = {
-    validateProviderAccessToken: async (token: string) => ({
-      userId: token.slice('access:'.length),
-      sub: token.slice('access:'.length),
-      tenant_id: TENANT_ID,
-    }),
+    validateProviderAccessToken: (token: string) =>
+      Promise.resolve({
+        userId: token.slice('access:'.length),
+        sub: token.slice('access:'.length),
+        tenant_id: TENANT_ID,
+      }),
   };
   const authenticator = {
-    authenticate: async () => ({
-      userId: STAFF_ID,
-      tenant_id: TENANT_ID,
-      role: 'teacher',
-    }),
+    authenticate: () =>
+      Promise.resolve({
+        userId: STAFF_ID,
+        tenant_id: TENANT_ID,
+        role: 'teacher',
+      }),
   };
   const lifecycle = new BffSessionLifecycle(
     db as never,

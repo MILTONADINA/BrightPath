@@ -17,6 +17,7 @@ import { CommitCopyLoanDto } from './dto/library-loan.dto';
 import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { LibraryCopyLoanView } from './dto/library-write-response.dto';
 
 /**
  * FR-017 / BP-LIBRARY-LOAN-001. The copy-bound loan route sits behind the library
@@ -39,7 +40,11 @@ export class LibraryCopyLoansController {
   @ApiOperation({
     summary: 'Commit a loan that binds one physical copy and one borrower',
   })
-  @ApiResponse({ status: 201, description: 'Loan committed' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryCopyLoanView,
+    description: 'Loan committed',
+  })
   @ApiResponse({
     status: 409,
     description: 'Copy custody changed, copy already on loan, or intent reused',

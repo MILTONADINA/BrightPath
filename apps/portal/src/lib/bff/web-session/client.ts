@@ -13,6 +13,7 @@
  *   Web Storage, IndexedDB, script-visible cookies or the Cache API.
  */
 import { unwrap } from '@/lib/api/auth/web-session-helpers';
+import { boundedFetch } from '@/lib/web-session/bounded-fetch';
 import {
   BFF_CSRF_HEADER,
   BFF_WEB_SESSION_PATHS,
@@ -56,10 +57,12 @@ export function createBffWebSessionClient(
   currentProof?: () => string | null,
 ): BffWebSessionClient {
   let csrf: string | null = null;
+  // Feature 42 FR-012: a hung session request ends as a lost response (bounded-fetch.ts).
+  const bounded = boundedFetch(fetchImpl);
 
   async function send(path: string, init: RequestInit): Promise<Response> {
     try {
-      return await fetchImpl(path, { ...BASE_INIT, ...init });
+      return await bounded(path, { ...BASE_INIT, ...init });
     } catch {
       throw new BffWebSessionError('unavailable', null);
     }

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:a0b81da50c674679a68d44016a64191b194bec7a4e348285806f26e7a5942df5",
-  "count": 3296,
+  "digest": "sha256:1efdcea98c3bab27acfe69ce637aa133dcf2d006a0f5ae69724cbbe78380f2ac",
+  "count": 3302,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1209,6 +1209,7 @@
       "owning_module": "security",
       "auth_class": "supabase-session",
       "guards": [
+        "LegacyCredentialWriteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -9809,6 +9810,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -9977,6 +9979,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10048,6 +10051,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -10161,6 +10165,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10176,6 +10181,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10205,6 +10211,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10220,6 +10227,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10235,6 +10243,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10280,6 +10289,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10295,6 +10305,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10310,6 +10321,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -16569,6 +16581,7 @@
       "owning_module": "academic",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -30226,6 +30239,84 @@
       "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/acknowledge",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/acknowledge",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/cancel",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/cancel",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/close",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/close",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/confirm",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/confirm",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/escalate",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/escalate",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/emergency/incidents/:id/exception",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/emergency/incidents/:id/exception",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/emergency/comm-emergency.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/enrollments",
       "surface": "backend-http",
       "method": "POST",
@@ -39653,6 +39744,7 @@
       "owning_module": "security",
       "auth_class": "supabase-session",
       "guards": [
+        "LegacyCredentialWriteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],

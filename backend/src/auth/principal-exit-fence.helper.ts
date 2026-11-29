@@ -56,7 +56,11 @@ export function exitDisposition(
   return kept.length === grant.operations.length ? 'KEEP' : 'NARROW';
 }
 
-/** Fences every live grant of the principal at the fence's school. */
+/**
+ * Fences every live grant of the principal at the fence's school that one
+ * (capped) read returned. `complete` is false when that read hit its cap: the
+ * grants it saw are fenced, but "every live grant is fenced" is not proven.
+ */
 export async function fenceGrants(
   store: GrantStore,
   fence: {
@@ -67,8 +71,8 @@ export async function fenceGrants(
     created_by: string;
   },
   now: Date,
-): Promise<number> {
-  const live = await store.findLiveGrants({
+): Promise<{ fenced: number; complete: boolean }> {
+  const { grants: live, complete } = await store.findLiveGrantSet({
     tenantId: fence.tenant_id,
     principalId: fence.principal_id,
     organizationId: fence.organization_id,
@@ -109,7 +113,7 @@ export async function fenceGrants(
     }
     fenced += 1;
   }
-  return fenced;
+  return { fenced, complete };
 }
 
 /**
@@ -203,11 +207,22 @@ export async function runExitFence(
   let grantsDone = !pending.has('GRANTS');
   if (pending.has('GRANTS')) {
     try {
+      let complete = false;
       await run(async (tx) => {
-        const fenced = await fenceGrants(storeFor(tx), fence, now);
-        await setItem(tx, fence, 'GRANTS', 'DONE', `FENCED_${fenced}`);
+        const read = await fenceGrants(storeFor(tx), fence, now);
+        complete = read.complete;
+        const fenced = read.fenced;
+        // The exit proceeds only on a complete read: the fenced grants commit,
+        // the item stays retryable and the sessions item keeps waiting.
+        await setItem(
+          tx,
+          fence,
+          'GRANTS',
+          complete ? 'DONE' : 'FAILED',
+          complete ? `FENCED_${fenced}` : 'INCOMPLETE_READ',
+        );
       });
-      grantsDone = true;
+      grantsDone = complete;
     } catch {
       await setItem(prisma, fence, 'GRANTS', 'FAILED', 'RETRY');
     }
@@ -229,6 +244,7 @@ export async function runExitFence(
             tenantId: fence.tenant_id,
             now,
             transactionClient: true,
+            custodyActor: 'SERVER_POLICY',
           });
         }
         await setItem(

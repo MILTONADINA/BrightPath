@@ -61,7 +61,11 @@ export class AlumniChaptersController {
     summary:
       'Create a regional chapter pending separate approval; no inferred members',
   })
-  @ApiResponse({ status: 201, description: 'Chapter pending approval' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniOutcomesChapterViewDto,
+    description: 'Chapter pending approval',
+  })
   create(
     @Body() dto: AlumniOutcomesCreateChapterDto,
     @Req() req: RoleScopedRequest,

@@ -34,7 +34,7 @@ export const ALUMNI_OUTCOME_GRANT_READER = Symbol(
 
 @Injectable()
 export class NoAlumniOutcomeGrantsReader implements AlumniOutcomeGrantReader {
-  async grantedAlumni(): Promise<Set<string>> {
-    return new Set<string>();
+  grantedAlumni(): Promise<Set<string>> {
+    return Promise.resolve(new Set<string>());
   }
 }

@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import {
   loadProjectForCaller,

@@ -105,6 +105,7 @@ describe('SyncOperationController (FR-008)', () => {
       'user-1',
       'tenant-1',
       ['teacher'],
+      expect.any(Function),
     );
   });
 

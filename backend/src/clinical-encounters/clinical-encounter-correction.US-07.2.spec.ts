@@ -200,6 +200,13 @@ describe('US-07.2 clinical encounter correction', () => {
       ENCOUNTER,
       correction(),
     );
+    // An erasure-restricted encounter is not found, so it is never corrected.
+    expect(prisma.clinic_visits.findFirst.mock.calls[0][0].where).toEqual({
+      id: ENCOUNTER,
+      tenant_id: TENANT,
+      deleted_at: null,
+      restricted_at: null,
+    });
     const where =
       prisma.clinic_visits.updateManyAndReturn.mock.calls[0][0].where;
     expect(where).toEqual({
@@ -209,6 +216,7 @@ describe('US-07.2 clinical encounter correction', () => {
       student_id: STUDENT,
       version_no: 1,
       deleted_at: null,
+      restricted_at: null,
     });
     const version = prisma.clinic_visit_versions.create.mock.calls[0][0].data;
     expect(version).toMatchObject({

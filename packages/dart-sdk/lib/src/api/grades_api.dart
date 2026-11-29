@@ -31,7 +31,7 @@ import 'package:brightpath_api/src/model/decide_grade_revision_dto.dart';
 import 'package:brightpath_api/src/model/decide_standing_appeal_dto.dart';
 import 'package:brightpath_api/src/model/enrollment_publication_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/file_standing_appeal_dto.dart';
-import 'package:brightpath_api/src/model/gpa_projection_controller_current200_response.dart';
+import 'package:brightpath_api/src/model/gpa_projection_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/gpa_projection_dto.dart';
 import 'package:brightpath_api/src/model/gpa_rule_controller_activate_rule201_response.dart';
 import 'package:brightpath_api/src/model/gpa_rule_controller_current_rule200_response.dart';
@@ -76,6 +76,7 @@ import 'package:brightpath_api/src/model/transcript_disclosure_controller_select
 import 'package:brightpath_api/src/model/transcript_fee_controller_fee_total200_response.dart';
 import 'package:brightpath_api/src/model/transcript_fee_controller_record_obligation201_response.dart';
 import 'package:brightpath_api/src/model/transcript_fee_controller_retrieval_access200_response.dart';
+import 'package:brightpath_api/src/model/transcript_issuance_controller_issue201_response.dart';
 import 'package:brightpath_api/src/model/transcript_issuance_record_controller_record200_response.dart';
 import 'package:brightpath_api/src/model/transcript_issuer_controller_approve_schema201_response.dart';
 import 'package:brightpath_api/src/model/transcript_issuer_controller_issue_minimized201_response.dart';
@@ -916,9 +917,9 @@ class GradesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [GpaProjectionControllerCurrent200Response] as data
+  /// Returns a [Future] containing a [Response] with a [GpaProjectionControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<GpaProjectionControllerCurrent200Response>>
+  Future<Response<GpaProjectionControllerPublish201Response>>
   gpaProjectionControllerCurrent({
     required String studentId,
     CancelToken? cancelToken,
@@ -959,7 +960,7 @@ class GradesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    GpaProjectionControllerCurrent200Response? _responseData;
+    GpaProjectionControllerPublish201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -968,9 +969,9 @@ class GradesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                GpaProjectionControllerCurrent200Response,
+                GpaProjectionControllerPublish201Response,
               ),
-            ) as GpaProjectionControllerCurrent200Response;
+            ) as GpaProjectionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -981,7 +982,7 @@ class GradesApi {
       );
     }
 
-    return Response<GpaProjectionControllerCurrent200Response>(
+    return Response<GpaProjectionControllerPublish201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1006,9 +1007,10 @@ class GradesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [GpaProjectionControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> gpaProjectionControllerPublish({
+  Future<Response<GpaProjectionControllerPublish201Response>>
+  gpaProjectionControllerPublish({
     required String studentId,
     required GpaProjectionDto gpaProjectionDto,
     CancelToken? cancelToken,
@@ -1068,7 +1070,38 @@ class GradesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    GpaProjectionControllerPublish201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                GpaProjectionControllerPublish201Response,
+              ),
+            ) as GpaProjectionControllerPublish201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<GpaProjectionControllerPublish201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Activate a new GPA rule version; refused (422, names missing elements) unless every treatment element is stated
@@ -2044,10 +2077,10 @@ class GradesApi {
   ///
   /// Parameters:
   /// * [studentId]
-  /// * [termId]
-  /// * [learnerOnly]
-  /// * [page]
-  /// * [limit]
+  /// * [termId] - Filter by term
+  /// * [learnerOnly] - Only learner-visible (published) grades
+  /// * [page] - Page number (1-based) for offset pagination
+  /// * [limit] - Number of grades per page
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2060,10 +2093,10 @@ class GradesApi {
   Future<Response<GradesControllerGetStudentDetailed200Response>>
   gradesControllerGetStudentDetailed({
     required String studentId,
-    JsonObject? termId,
-    JsonObject? learnerOnly,
-    JsonObject? page,
-    JsonObject? limit,
+    String? termId,
+    String? learnerOnly,
+    int? page,
+    int? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2098,25 +2131,21 @@ class GradesApi {
         r'termId': encodeQueryParameter(
           _serializers,
           termId,
-          const FullType(JsonObject),
+          const FullType(String),
         ),
       if (learnerOnly != null)
         r'learnerOnly': encodeQueryParameter(
           _serializers,
           learnerOnly,
-          const FullType(JsonObject),
+          const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(
-          _serializers,
-          page,
-          const FullType(JsonObject),
-        ),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(JsonObject),
+          const FullType(int),
         ),
     };
 
@@ -6339,9 +6368,10 @@ class GradesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TranscriptIssuanceControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transcriptIssuanceControllerIssue({
+  Future<Response<TranscriptIssuanceControllerIssue201Response>>
+  transcriptIssuanceControllerIssue({
     required String id,
     required IssueTranscriptDto issueTranscriptDto,
     CancelToken? cancelToken,
@@ -6396,7 +6426,38 @@ class GradesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TranscriptIssuanceControllerIssue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TranscriptIssuanceControllerIssue201Response,
+              ),
+            ) as TranscriptIssuanceControllerIssue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TranscriptIssuanceControllerIssue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read an official transcript issuance record: issuer, issued_at, exact-bytes digest, algorithm, key version and supersession, with the digest recomputed and the signature re-verified against the bound key version. 404 outside the caller school scope; 409 when the stored bytes do not match the digest.

@@ -9034,6 +9034,11 @@ model clinic_visits {
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
   updated_at      DateTime  @default(now()) @db.Timestamptz(6)
   consent_policy_version_id String? @db.Uuid
+  /// Erasure restriction (20261128103000): set when an erasure keeps a visit
+  /// whose guarded history cannot be deleted. A restricted visit is withheld
+  /// from every ordinary read and frozen by trigger.
+  restricted_at      DateTime? @db.Timestamptz(6)
+  restriction_reason String?   @db.Text
 
   clinic_visit_intents clinic_visit_intents[]
 
@@ -18251,6 +18256,8 @@ model transcript_issuances {
   issued_by              String   @db.Uuid
   issued_at              DateTime @db.Timestamptz(6)
   retrieval_expires_at   DateTime @db.Timestamptz(6)
+  /// sha256 of the sorted unique requested_fields: the replay binding. Null on rows issued before it.
+  requested_fields_digest String?
 
   @@unique([tenant_id, intent_id], map: "transcript_issuances_intent_unique")
   @@unique([tenant_id, request_id, issuance_no], map: "transcript_issuances_request_no_unique")
@@ -20229,6 +20236,7 @@ model identity_invitations {
   updated_at              DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, issued_by, issue_intent_id], map: "identity_invitations_issue_intent_key")
+  @@unique([tenant_id, revoke_intent_id], map: "identity_invitations_revoke_intent_key", where: raw("(revoke_intent_id IS NOT NULL)"))
   @@index([tenant_id, issued_by, created_at], map: "identity_invitations_issuer_idx")
   @@index([tenant_id, organization_id, state, expires_at], map: "identity_invitations_leaf_pending_idx")
   @@schema("public")

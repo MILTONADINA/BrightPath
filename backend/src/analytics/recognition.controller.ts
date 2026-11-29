@@ -32,6 +32,7 @@ import {
   PublishRecognitionAwardDto,
 } from './dto/recognition.dto';
 import { RecognitionAwardsService } from './recognition-awards.service';
+import { RecognitionAwardRefView } from './dto/recognition-response.dto';
 
 /**
  * FR-010: appends a corrected award version. The school of the award is read
@@ -54,7 +55,11 @@ export class RecognitionController {
   @ApiOperation({
     summary: 'Award a learner under an approved recognition definition',
   })
-  @ApiResponse({ status: 201, description: 'Award published or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: RecognitionAwardRefView,
+    description: 'Award published or replayed',
+  })
   @ApiResponse({ status: 403, description: 'Caller not scoped to the school' })
   @ApiResponse({ status: 404, description: 'Learner not found in scope' })
   @ApiResponse({ status: 409, description: 'Consent stale or intent reused' })
@@ -91,7 +96,11 @@ export class RecognitionController {
       'Append a corrected recognition award version (prior versions kept)',
   })
   @ApiParam({ name: 'awardId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Corrected version appended' })
+  @ApiResponse({
+    status: 201,
+    type: RecognitionAwardRefView,
+    description: 'Corrected version appended',
+  })
   @ApiResponse({ status: 403, description: 'Caller not scoped to the school' })
   @ApiResponse({ status: 404, description: 'Award not found in scope' })
   @ApiResponse({ status: 409, description: 'Stale version or reused intent' })

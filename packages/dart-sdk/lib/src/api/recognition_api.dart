@@ -12,6 +12,9 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/correct_recognition_award_dto.dart';
 import 'package:brightpath_api/src/model/create_recognition_definition_dto.dart';
 import 'package:brightpath_api/src/model/publish_recognition_award_dto.dart';
+import 'package:brightpath_api/src/model/recognition_audience_controller_list_student_awards200_response.dart';
+import 'package:brightpath_api/src/model/recognition_controller_publish_award201_response.dart';
+import 'package:brightpath_api/src/model/recognition_definitions_controller_create_definition201_response.dart';
 
 class RecognitionApi {
   final Dio _dio;
@@ -34,9 +37,10 @@ class RecognitionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecognitionAudienceControllerListStudentAwards200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recognitionAudienceControllerListStudentAwards({
+  Future<Response<RecognitionAudienceControllerListStudentAwards200Response>>
+  recognitionAudienceControllerListStudentAwards({
     required String studentId,
     num? limit = 25,
     String? after,
@@ -93,7 +97,38 @@ class RecognitionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecognitionAudienceControllerListStudentAwards200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecognitionAudienceControllerListStudentAwards200Response,
+              ),
+            ) as RecognitionAudienceControllerListStudentAwards200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecognitionAudienceControllerListStudentAwards200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append a corrected recognition award version (prior versions kept)
@@ -109,9 +144,10 @@ class RecognitionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecognitionControllerPublishAward201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recognitionControllerCorrectAward({
+  Future<Response<RecognitionControllerPublishAward201Response>>
+  recognitionControllerCorrectAward({
     required String awardId,
     required CorrectRecognitionAwardDto correctRecognitionAwardDto,
     CancelToken? cancelToken,
@@ -171,7 +207,38 @@ class RecognitionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecognitionControllerPublishAward201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecognitionControllerPublishAward201Response,
+              ),
+            ) as RecognitionControllerPublishAward201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecognitionControllerPublishAward201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Award a learner under an approved recognition definition
@@ -186,9 +253,10 @@ class RecognitionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecognitionControllerPublishAward201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recognitionControllerPublishAward({
+  Future<Response<RecognitionControllerPublishAward201Response>>
+  recognitionControllerPublishAward({
     required PublishRecognitionAwardDto publishRecognitionAwardDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -237,7 +305,38 @@ class RecognitionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecognitionControllerPublishAward201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecognitionControllerPublishAward201Response,
+              ),
+            ) as RecognitionControllerPublishAward201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecognitionControllerPublishAward201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create an unapproved recognition definition in the caller school
@@ -252,9 +351,10 @@ class RecognitionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecognitionDefinitionsControllerCreateDefinition201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recognitionDefinitionsControllerCreateDefinition({
+  Future<Response<RecognitionDefinitionsControllerCreateDefinition201Response>>
+  recognitionDefinitionsControllerCreateDefinition({
     required CreateRecognitionDefinitionDto createRecognitionDefinitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -303,6 +403,39 @@ class RecognitionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecognitionDefinitionsControllerCreateDefinition201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecognitionDefinitionsControllerCreateDefinition201Response,
+              ),
+            ) as RecognitionDefinitionsControllerCreateDefinition201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      RecognitionDefinitionsControllerCreateDefinition201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

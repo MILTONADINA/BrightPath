@@ -25,6 +25,12 @@ import {
   AssetJourneyReservationDto,
   AssetJourneyTransitionDto,
 } from './dto/asj-custody.dto';
+import {
+  AssetJourneyHandoverAckRowDto,
+  AssetJourneyHandoverRowDto,
+  AssetJourneyReservationRowDto,
+  AssetJourneyTransitionRowDto,
+} from './dto/asj-custody-response.dto';
 
 type AuthedRequest = { user: { sub: string } };
 
@@ -44,6 +50,7 @@ export class AssetJourneyCustodyController {
   @ApiOperation({ summary: 'Create (or replay) a handover for a reservation' })
   @ApiResponse({
     status: 201,
+    type: AssetJourneyHandoverRowDto,
     description: 'Handover awaiting acknowledgement',
   })
   handover(
@@ -57,7 +64,11 @@ export class AssetJourneyCustodyController {
   @AssetJourneyMutation('asset.handover.acknowledge')
   @ApiOperation({ summary: 'Recipient acknowledgement of a handover' })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Handover id' })
-  @ApiResponse({ status: 201, description: 'Acknowledged (or replayed)' })
+  @ApiResponse({
+    status: 201,
+    type: AssetJourneyHandoverAckRowDto,
+    description: 'Acknowledged (or replayed)',
+  })
   @ApiResponse({ status: 403, description: 'Not the named recipient' })
   @ApiResponse({ status: 410, description: 'ASSET.HANDOVER.EXPIRED' })
   acknowledge(
@@ -72,7 +83,11 @@ export class AssetJourneyCustodyController {
   @AssetJourneyMutation('asset.reservation.create')
   @ApiOperation({ summary: 'Reserve an asset at a base custody version' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Reservation created or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: AssetJourneyReservationRowDto,
+    description: 'Reservation created or replayed',
+  })
   reserve(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AssetJourneyReservationDto,
@@ -87,6 +102,7 @@ export class AssetJourneyCustodyController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: AssetJourneyTransitionRowDto,
     description: 'APPLIED, PENDING or CONFLICT transition appended',
   })
   transition(

@@ -10,10 +10,13 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/attendance_commit_read_controller_committed200_response.dart';
+import 'package:brightpath_api/src/model/attendance_configured_commit_controller_commit201_response.dart';
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_open201_response.dart';
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_roster200_response.dart';
+import 'package:brightpath_api/src/model/attendance_correction_controller_correct201_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_create_draft201_response.dart';
+import 'package:brightpath_api/src/model/attendance_policy_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/attendance_sessions_controller_list_sessions200_response.dart';
 import 'package:brightpath_api/src/model/bulk_mark_attendance_dto.dart';
 import 'package:brightpath_api/src/model/commit_configured_session_dto.dart';
@@ -157,9 +160,10 @@ class AttendanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AttendanceConfiguredCommitControllerCommit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> attendanceConfiguredCommitControllerCommit({
+  Future<Response<AttendanceConfiguredCommitControllerCommit201Response>>
+  attendanceConfiguredCommitControllerCommit({
     required String id,
     required CommitConfiguredSessionDto commitConfiguredSessionDto,
     CancelToken? cancelToken,
@@ -219,7 +223,38 @@ class AttendanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AttendanceConfiguredCommitControllerCommit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceConfiguredCommitControllerCommit201Response,
+              ),
+            ) as AttendanceConfiguredCommitControllerCommit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AttendanceConfiguredCommitControllerCommit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get one configured session aggregate
@@ -1036,9 +1071,10 @@ class AttendanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AttendanceCorrectionControllerCorrect201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> attendanceCorrectionControllerCorrect({
+  Future<Response<AttendanceCorrectionControllerCorrect201Response>>
+  attendanceCorrectionControllerCorrect({
     required String id,
     required CorrectAttendanceMarkDto correctAttendanceMarkDto,
     CancelToken? cancelToken,
@@ -1093,7 +1129,38 @@ class AttendanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AttendanceCorrectionControllerCorrect201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceCorrectionControllerCorrect201Response,
+              ),
+            ) as AttendanceCorrectionControllerCorrect201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AttendanceCorrectionControllerCorrect201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List class IDs the authenticated caller may mark for attendance
@@ -1381,9 +1448,10 @@ class AttendanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AttendancePolicyControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> attendancePolicyControllerList({
+  Future<Response<AttendancePolicyControllerList200Response>>
+  attendancePolicyControllerList({
     num? limit = 20,
     num? beforeVersionNo,
     CancelToken? cancelToken,
@@ -1430,7 +1498,38 @@ class AttendanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AttendancePolicyControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AttendancePolicyControllerList200Response,
+              ),
+            ) as AttendancePolicyControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AttendancePolicyControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish a draft policy and supersede the previous one (idempotent by intent_id)

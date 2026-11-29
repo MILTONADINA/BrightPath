@@ -245,12 +245,12 @@ function fileSpecs(report, file) {
   return allSpecs(wrapped);
 }
 
-test('accepts the exact 32-file, 140-test, and 14/7 security contract', () => {
+test('accepts the exact 31-file, 135-test, and 14/7 security contract', () => {
   assert.deepEqual(verifyPortalSecurityReport(validReport()), {
-    files: 32,
-    tests: 140,
+    files: 31,
+    tests: 135,
     passed: 74,
-    skipped: 66,
+    skipped: 61,
     securityPassed: 14,
     securitySkipped: 7,
   });
@@ -283,7 +283,7 @@ test('rejects a narrowed file or altered per-file outcome allocation', () => {
             .suites[0].specs.pop();
         })
       ),
-    /expected 140 test records/
+    /expected 135 test records/
   );
   assert.throws(
     () =>
@@ -389,14 +389,13 @@ test('rejects unannotated, unknown, and wrong-file skip reasons', () => {
   }
 });
 
-test('pins every spec file the gate runs, including the 13 added after the 19-file pin', () => {
+test('pins every spec file the gate runs, including the 12 added after the 19-file pin that still run here', () => {
   for (const file of [
     'auth-mfa-totp.spec.ts',
     'auth-password-signin.spec.ts',
     'auth-recovery.spec.ts',
     'bff-credential-canary.spec.ts',
     'full-commercial-platform.spec.ts',
-    'full-school-ops-a.spec.ts',
     'pwa-offline-boundary.spec.ts',
     'ux-accessibility-critical-journeys.spec.ts',
     'ux-attendance-lowend-usability.spec.ts',
@@ -438,17 +437,67 @@ test('rejects a stale principal requirement label', () => {
   );
 });
 
+const STAGING_ONLY_FILE = 'full-school-ops-a.spec.ts';
+
+test('the staging-only full-school-ops-a journeys are not part of the gate [32] inventory', () => {
+  // full-school-ops-a.spec.ts declares its journeys through declareListAJourney
+  // (E2E_LIST_A_JOURNEYS=true, loopback APP_URL, seeded principals), so in this
+  // gate it declares no test at all; the staging journey lane runs it.
+  assert.equal(Object.hasOwn(EXPECTED_E2E_FILE_OUTCOMES, STAGING_ONLY_FILE), false);
+  assert.equal(
+    EXPECTED_E2E_TESTS.some(([manifestFile]) => manifestFile === STAGING_ONLY_FILE),
+    false
+  );
+  assert.equal(
+    EXPECTED_E2E_TESTS.some(([, , kind]) => kind === 'not_proven'),
+    false,
+    'no gate [32] manifest row admits a NOT_PROVEN skip'
+  );
+  const withStagingFile = (skippedTotal) =>
+    mutate((report) => {
+      const root = { title: STAGING_ONLY_FILE, file: STAGING_ONLY_FILE, specs: [], suites: [] };
+      addManifestSpec(
+        root,
+        'Boarding custody transitions: not proven in the browser › NOT_PROVEN: BP-BOARDING-PLACE-001 placement',
+        'not_proven'
+      );
+      report.suites.push(root);
+      report.stats.skipped = skippedTotal;
+    });
+  assert.throws(
+    () => verifyPortalSecurityReport(withStagingFile(66)),
+    /skip total is 66/,
+    'the pre-move 66-skip allocation must be refused'
+  );
+  assert.throws(
+    () => verifyPortalSecurityReport(withStagingFile(61)),
+    /file inventory identity mismatch/,
+    'the staging-only file must not reappear in the gate [32] report'
+  );
+});
+
 test('rejects a not-proven skip without its title marker or with an invented reason', () => {
-  const notProven = () =>
-    fileSpecs(validReport(), 'full-school-ops-a.spec.ts').find((spec) =>
-      spec.title.startsWith('NOT_PROVEN: ')
-    );
-  assert.ok(notProven(), 'the manifest pins NOT_PROVEN skips');
+  const skippedAuth = (report) =>
+    fileSpecs(report, 'auth.spec.ts').find((spec) => spec.tests[0].status === 'skipped').tests[0];
+  assert.ok(skippedAuth(validReport()), 'auth.spec.ts carries a pinned explicit skip');
   assert.throws(
     () =>
       verifyPortalSecurityReport(
         mutate((report) => {
-          const target = fileSpecs(report, 'full-school-ops-a.spec.ts')[0].tests[0];
+          const target = skippedAuth(report);
+          // A description-less NOT_PROVEN-shaped skip in a file whose row is not not_proven.
+          for (const annotations of [target.annotations, target.results[0].annotations]) {
+            delete annotations[0].description;
+          }
+        })
+      ),
+    /NOT VERIFIED reason changed/
+  );
+  assert.throws(
+    () =>
+      verifyPortalSecurityReport(
+        mutate((report) => {
+          const target = skippedAuth(report);
           target.annotations[0].description = 'NOT VERIFIED: vague';
           target.results[0].annotations[0].description = 'NOT VERIFIED: vague';
         })
@@ -459,13 +508,13 @@ test('rejects a not-proven skip without its title marker or with an invented rea
     () =>
       verifyPortalSecurityReport(
         mutate((report) => {
-          const target = fileSpecs(report, 'full-school-ops-a.spec.ts')[0].tests[0];
+          const target = skippedAuth(report);
           for (const annotations of [target.annotations, target.results[0].annotations]) {
             annotations[0].location.file = '/checkout/apps/portal/e2e/other.spec.ts';
           }
         })
       ),
-    /skip did not originate in full-school-ops-a\.spec\.ts/
+    /skip did not originate in auth\.spec\.ts/
   );
 });
 
@@ -645,7 +694,7 @@ test('CLI propagates exact valid and invalid report verdicts', () => {
       encoding: 'utf8',
     });
     assert.equal(accepted.status, 0, accepted.stderr);
-    assert.match(accepted.stdout, /binds 140 tests in 32 files/);
+    assert.match(accepted.stdout, /binds 135 tests in 31 files/);
 
     const invalid = mutate((report) => {
       report.config.grep = { r: 'security' };

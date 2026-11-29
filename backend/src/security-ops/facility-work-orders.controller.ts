@@ -30,6 +30,10 @@ import {
   SecurityOpsWorkOrderCompleteDto,
   SecurityOpsWorkOrderCreateDto,
 } from './dto/security-operations.dto';
+import {
+  FacilityWorkOrderPage,
+  FacilityWorkOrderView,
+} from './dto/security-operations-response.dto';
 
 /**
  * Facility work orders under facilities authority (US-33.4). No security
@@ -52,7 +56,11 @@ export class FacilityWorkOrdersController {
   @ApiOperation({
     summary: 'Create a facility work order (intent replay-safe)',
   })
-  @ApiResponse({ status: 201, description: 'Created or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: FacilityWorkOrderView,
+    description: 'Created or replayed',
+  })
   @ApiResponse({
     status: 409,
     description: 'Type unconfigured or intent reused',
@@ -70,7 +78,11 @@ export class FacilityWorkOrdersController {
     'facility.workorder.complete',
   )
   @ApiOperation({ summary: "List work orders for the caller's school" })
-  @ApiResponse({ status: 200, description: 'Keyset page (at most 100)' })
+  @ApiResponse({
+    status: 200,
+    type: FacilityWorkOrderPage,
+    description: 'Keyset page (at most 100)',
+  })
   async list(
     @Query() query: SecurityOpsCursorQueryDto,
     @Request() req: ExpressRequest,
@@ -87,7 +99,7 @@ export class FacilityWorkOrdersController {
     summary: 'One work order with its separate site-safety state',
   })
   @ApiResponse({ status: 404, description: 'Not found in your school' })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({ status: 200, type: FacilityWorkOrderView, description: 'OK' })
   async get(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: ExpressRequest,
@@ -101,7 +113,11 @@ export class FacilityWorkOrdersController {
   @ApiOperation({
     summary: 'Assign a work order to a member of the same school',
   })
-  @ApiResponse({ status: 200, description: 'Assigned or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: FacilityWorkOrderView,
+    description: 'Assigned or replayed',
+  })
   async assign(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SecurityOpsWorkOrderAssignDto,
@@ -114,7 +130,11 @@ export class FacilityWorkOrdersController {
   @HttpCode(200)
   @RequireSecurityCapability('facility.workorder.complete')
   @ApiOperation({ summary: 'Close a work order with its configured evidence' })
-  @ApiResponse({ status: 200, description: 'Completed or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: FacilityWorkOrderView,
+    description: 'Completed or replayed',
+  })
   @ApiResponse({
     status: 422,
     description: 'FACILITY.WORK_ORDER.EVIDENCE_REQUIRED',

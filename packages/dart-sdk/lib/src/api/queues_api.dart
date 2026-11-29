@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/provider_sandbox_records_controller_list200_response.dart';
 
 class QueuesApi {
   final Dio _dio;
@@ -86,9 +87,10 @@ class QueuesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProviderSandboxRecordsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> providerSandboxRecordsControllerList({
+  Future<Response<ProviderSandboxRecordsControllerList200Response>>
+  providerSandboxRecordsControllerList({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -135,7 +137,38 @@ class QueuesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProviderSandboxRecordsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderSandboxRecordsControllerList200Response,
+              ),
+            ) as ProviderSandboxRecordsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProviderSandboxRecordsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Queue health: pending/failed counts + last errors

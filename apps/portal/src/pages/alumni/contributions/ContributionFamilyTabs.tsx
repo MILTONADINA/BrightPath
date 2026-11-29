@@ -24,8 +24,10 @@ import {
   shortRef,
   type ContributionTab,
 } from './contribution-labels';
-import { ContributionTable, contributionRowId } from './ContributionTable';
-import { actionTriggerId, type ContributionAction } from './ContributionRowActions';
+import { ContributionTable } from './ContributionTable';
+import { contributionRowId } from './ContributionTable.helpers';
+import type { ContributionAction } from './ContributionRowActions';
+import { actionTriggerId } from './ContributionRowActions.helpers';
 import { ContributionListDenied } from './ContributionListStates';
 import { OfferContributionDialog } from './OfferContributionDialog';
 import { AcceptContributionDialog } from './AcceptContributionDialog';

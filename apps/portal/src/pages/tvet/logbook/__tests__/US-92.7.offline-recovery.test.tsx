@@ -12,9 +12,10 @@ vi.mock('@/hooks/useTvet/logbookAttest', () => ({
   useRoutePlacementCase: () => ({ mutate, isPending: false, error: null }),
 }));
 
-import { RecoveryCasePanel, routesFor } from '../RecoveryCasePanel';
+import { RecoveryCasePanel } from '../RecoveryCasePanel';
+import { routesFor } from '../RecoveryCasePanel.helpers';
 import { SyncProvenancePanel } from '../SyncProvenancePanel';
-import { attestBlockReason } from '../SupervisorEntryCard';
+import { attestBlockReason } from '../SupervisorEntryCard.helpers';
 import { claimDisplay, deviceLossText } from '../logbook-view-helpers';
 import { classifyLogbookError } from '../logbook-errors';
 

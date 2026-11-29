@@ -24,7 +24,6 @@ export const EXPECTED_E2E_FILE_OUTCOMES = Object.freeze({
   'dashboard.spec.ts': Object.freeze({ tests: 3, passed: 0, skipped: 3 }),
   'fee-payment-flow.spec.ts': Object.freeze({ tests: 7, passed: 3, skipped: 4 }),
   'full-commercial-platform.spec.ts': Object.freeze({ tests: 2, passed: 2, skipped: 0 }),
-  'full-school-ops-a.spec.ts': Object.freeze({ tests: 5, passed: 0, skipped: 5 }),
   'marketing-to-portal.spec.ts': Object.freeze({ tests: 5, passed: 5, skipped: 0 }),
   'multi-role-dashboard.spec.ts': Object.freeze({ tests: 10, passed: 5, skipped: 5 }),
   'navigation.spec.ts': Object.freeze({ tests: 4, passed: 4, skipped: 0 }),
@@ -141,8 +140,10 @@ const UX_AUDIT_SKIP_REASON =
   'NOT VERIFIED here: the audit module is loaded from the Vite dev server.';
 const ATTENDANCE_CLASS_SKIP_REASON =
   'NOT VERIFIED: E2E_ATTENDANCE_CLASS_ID (a seeded class with at least 50 enrolled learners) is unset.';
-// full-school-ops-a.spec.ts declares unproven requirements as `test.skip(title)`:
-// one description-less skip located in the spec, and the title names the gap.
+// A `test.skip(title)` whose title names the gap: one description-less skip
+// located in the spec. No gate-[32] manifest row uses it since
+// full-school-ops-a.spec.ts became a staging journey (declareListAJourney): it
+// declares no test without E2E_LIST_A_JOURNEYS=true and its seeded principals.
 const NOT_PROVEN_TITLE_PREFIX = 'NOT_PROVEN: ';
 const BFF_BUILD_NOT_VERIFIED =
   'E2E_BFF_WEB_SESSION is not true: this run did not use a BFF-mode portal build.';

@@ -155,7 +155,7 @@ const REQUIRED_TEXT: Array<keyof DataClassEncryptionPolicy> = [
 
 export function policyProblems(p: DataClassEncryptionPolicy): string[] {
   const problems = REQUIRED_TEXT.filter(
-    (k) => typeof p[k] !== 'string' || !(p[k] as string).trim(),
+    (k) => typeof p[k] !== 'string' || !p[k].trim(),
   ).map(String);
   if (!p.call_sites.length) problems.push('call_sites');
   if (p.searchable && !p.searchable.leakage.trim()) problems.push('leakage');

@@ -13,9 +13,9 @@ import Typography from '@mui/material/Typography';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import type { EmploymentError } from './employmentErrors';
+import { wrapTextSx } from './EmploymentStatePanels.helpers';
 
 /** Long and multi-part names wrap; no name-order assumption (BP-GLOBAL-AC-009). */
-export const wrapTextSx = { overflowWrap: 'anywhere', wordBreak: 'break-word' } as const;
 
 export function EmploymentLoading({ label }: { label: string }) {
   return (
@@ -114,9 +114,4 @@ export function EmploymentDisabled({ what }: { what: string }) {
       </Typography>
     </Box>
   );
-}
-
-/** Format a server date or instant without locale assumptions: YYYY-MM-DD. */
-export function isoDate(value: string | null | undefined): string {
-  return value ? value.slice(0, 10) : '-';
 }

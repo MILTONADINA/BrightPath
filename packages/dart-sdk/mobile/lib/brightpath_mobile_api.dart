@@ -16,6 +16,8 @@ export 'package:brightpath_mobile_api/src/api/grades_api.dart';
 
 export 'package:brightpath_mobile_api/src/model/app_role.dart';
 export 'package:brightpath_mobile_api/src/model/attendance_commit_read_controller_committed200_response.dart';
+export 'package:brightpath_mobile_api/src/model/attendance_commit_view_dto.dart';
+export 'package:brightpath_mobile_api/src/model/attendance_configured_commit_controller_commit201_response.dart';
 export 'package:brightpath_mobile_api/src/model/bright_path_response_meta.dart';
 export 'package:brightpath_mobile_api/src/model/commit_configured_session_dto.dart';
 export 'package:brightpath_mobile_api/src/model/commit_mark_dto.dart';

@@ -10,6 +10,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Request, Response } from 'express';
 import { markHandlerStarted } from '../filters/pool-saturation.helper';
+import { routeTemplateOf } from '../route-template.helper';
 import { stripStatusColours } from '../ux/ux-status-semantics.helper';
 import {
   RESPONSE_DTO_KEY,
@@ -188,9 +189,7 @@ export class ResponseInterceptor<T> implements NestInterceptor<
   private semanticOnly(raw: T, request: Request): T {
     const { payload, stripped } = stripStatusColours(raw);
     if (stripped.length > 0) {
-      const route =
-        (request as Request & { route?: { path?: string } }).route?.path ??
-        request.path;
+      const route = routeTemplateOf(request) ?? request.path;
       this.logger.warn(
         JSON.stringify({
           event: 'ux_status_colour_stripped',

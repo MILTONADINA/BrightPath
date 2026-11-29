@@ -152,7 +152,7 @@ export async function requireCurrentCaseRole(
   complaint: { id: string; complainant_staff_id: string };
 }> {
   const roles: readonly EmploymentCaseRole[] =
-    typeof role === 'string' ? [role as EmploymentCaseRole] : role;
+    typeof role === 'string' ? [role] : role;
   const result = await evaluateCaseRole(tx, scope, caseId, actorId, roles);
   if (result.status === 'none') caseNotFound();
   if (result.status === 'conflicted') {

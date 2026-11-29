@@ -38,6 +38,7 @@ import {
   AlumniEventPolicyVersionDto,
 } from './dto/alumni-event-model.dto';
 import { AlumniEventModelPolicyVersionResponseDto } from './dto/alumni-event-model-response.dto';
+import { AlumniEventModelLocationRefResponseDto } from './dto/alumni-event-command-response.dto';
 
 /** BPB-ALUMNI-EVENT-MODEL FR-002 and FR-005: locations and registration policies. */
 @ApiTags('Alumni Events')
@@ -59,7 +60,11 @@ export class AlumniEventSetupController {
   @ApiUnprocessableEntityResponse({
     description: 'A policy value is missing or refused',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniEventModelPolicyVersionResponseDto,
+    description: 'Created',
+  })
   createPolicy(
     @Body() body: AlumniEventPolicyCreateDto,
     @Req() req: RoleScopedRequest,
@@ -101,7 +106,11 @@ export class AlumniEventSetupController {
   @ApiUnprocessableEntityResponse({
     description: 'Location cannot be validated',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniEventModelLocationRefResponseDto,
+    description: 'Created',
+  })
   validateLocation(
     @Body() body: AlumniEventLocationValidateDto,
     @Req() req: RoleScopedRequest,

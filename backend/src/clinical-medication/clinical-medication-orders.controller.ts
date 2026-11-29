@@ -18,6 +18,7 @@ import {
   ClinicalEffectCardinality,
   ZERO_OR_ONE,
 } from '../clinical-effects/clinical-effect.contract';
+import { ClinicalMedicationOrderView } from './dto/clinical-medication-response.dto';
 
 type MedicationOrderRequest = Request & RoleScopedRequest;
 
@@ -39,7 +40,11 @@ export class ClinicalMedicationOrderController {
   @ApiResponse({ status: 403, description: 'No prescriber authority' })
   @ApiResponse({ status: 404, description: 'Learner not found' })
   @ApiResponse({ status: 409, description: 'Intent used for another order' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: ClinicalMedicationOrderView,
+    description: 'Created',
+  })
   record(
     @Body() dto: RecordMedicationOrderDto,
     @Req() req: MedicationOrderRequest,

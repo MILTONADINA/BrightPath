@@ -143,6 +143,7 @@ describe('FR-010 clinic visit organization scope', () => {
       tenant_id: TENANT,
       organization_id: SCHOOL_A,
       deleted_at: null,
+      restricted_at: null,
       student_id: STUDENT_A,
     });
   });

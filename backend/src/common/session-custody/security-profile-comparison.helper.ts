@@ -72,7 +72,7 @@ export function compareWithApprovedProfile(
       unbound.push(key);
     } else if (!configured && rule !== undefined) {
       unconfigured.push(key);
-    } else if (configured && rule && !valueSatisfiesRule(eff.value!, rule)) {
+    } else if (configured && rule && !valueSatisfiesRule(eff.value, rule)) {
       outOfSet.push(key);
     }
   }

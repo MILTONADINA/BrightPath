@@ -25,6 +25,10 @@ import {
   CohortProfilesApproveSignalInventoryDto,
   CohortProfilesJourneyParamDto,
 } from './dto/cohort-profiles-signals.dto';
+import {
+  OpsJourneySignalsView,
+  OpsSignalInventoryView,
+} from './dto/cohort-profiles-response.dto';
 
 type IdentityRequest = { user?: { sub?: string | null } };
 
@@ -50,7 +54,11 @@ export class OpsSignalsController {
     summary:
       'Approve one operational signal inventory (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Approved or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: OpsSignalInventoryView,
+    description: 'Approved or replayed',
+  })
   @ApiResponse({
     status: 409,
     description: 'PROFILE.INTENT.CONFLICT or OPS.SIGNAL.INVENTORY_EXISTS',
@@ -74,6 +82,7 @@ export class OpsSignalsController {
     summary: 'Redacted signal state, outcome and drop counts for one journey',
   })
   @ApiOkResponse({
+    type: OpsJourneySignalsView,
     description: 'UNKNOWN or MISSING states are alerting, never healthy',
   })
   @ApiResponse({ status: 404, description: 'OPS.SIGNAL.JOURNEY_NOT_FOUND' })

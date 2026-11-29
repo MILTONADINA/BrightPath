@@ -848,7 +848,9 @@ describe('BP-SESSION-REVOKE-001 FR-015 revocation proof', () => {
       { userId: USER },
     );
     // The identity-wide transition is the real product path, not a flag.
-    await revokeAllUserSessions(db as never, USER);
+    await revokeAllUserSessions(db as never, USER, {
+      custodyActor: 'SESSION_OWNER',
+    });
     expect(db.epochs.get(USER)).toBe(1);
     validator.mockClear();
     await expect(instanceB.authenticate(session.handle)).rejects.toBeInstanceOf(
@@ -1180,7 +1182,9 @@ describe('BP-SESSION-REVOKE-001 FR-015 revocation proof', () => {
       refreshing.handle,
       new Date(Date.now() + 30_000),
     );
-    await revokeAllUserSessions(db as never, USER);
+    await revokeAllUserSessions(db as never, USER, {
+      custodyActor: 'SESSION_OWNER',
+    });
     await expect(
       instanceB.finishRefresh(
         claim,

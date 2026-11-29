@@ -28,6 +28,8 @@ function buildHarness(participant: Record<string, unknown> | null) {
     },
     // FR-010 moderation: no live message restriction.
     comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
+    // FR-016: no report, so no restored version is projected.
+    comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
     conversation_messages: {
       findMany: jest.fn().mockResolvedValue([
         {

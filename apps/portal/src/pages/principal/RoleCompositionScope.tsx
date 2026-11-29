@@ -20,16 +20,12 @@ import Typography from "@mui/material/Typography";
 import { backendApi } from "@/lib/api/backendApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { type ComposerOptions, errorCode, OPERATION_DISABLED, operationLabel } from "./accessCapabilities";
+import { delegableOnly } from "./RoleCompositionScope.helpers";
 
 export interface CompositionDraft {
   name: string;
   operations: string[];
   forbiddenPurposes: string[];
-}
-
-/** Drops anything the server did not offer, so a stale draft can never submit it. */
-export function delegableOnly(draft: CompositionDraft, offered: readonly string[]): CompositionDraft {
-  return { ...draft, operations: draft.operations.filter((o) => offered.includes(o)) };
 }
 
 export function RoleCompositionScopeView({

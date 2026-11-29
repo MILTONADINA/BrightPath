@@ -179,10 +179,14 @@ describe(`${TITLE} unknown state is shown as unknown and no client value is auth
     expect(isLearnerOnly(['student'])).toBe(true);
     expect(isLearnerOnly(['student', 'teacher'])).toBe(false);
     const learner = learnerGradeVisibilityWhere(true);
-    expect(learner.OR).toEqual([
-      { verified_at: { not: null } },
-      { assessments: { status: 'released' } },
-    ]);
+    // F-1 containment (d3af5601a1, feature 01 FR-014, O-01-2): a learner-only
+    // read matches no legacy grade row; neither `verified_at` (approval
+    // evidence) nor the legacy `released` status publishes to a learner.
+    expect(learner).toEqual({
+      assessments: { deleted_at: null },
+      id: { in: [] },
+    });
+    expect(learner).not.toHaveProperty('OR');
     expect(learnerGradeVisibilityWhere(false)).not.toHaveProperty('OR');
   });
 });

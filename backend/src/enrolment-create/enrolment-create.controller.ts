@@ -21,6 +21,7 @@ import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { EnrolmentCreateService } from './enrolment-create.service';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
+import { EnrolmentMembershipView } from './dto/enrolment-response.dto';
 
 /**
  * POST /enrolment-memberships (BP-ENROLMENT-CREATE-001). Tenant and actor are
@@ -42,6 +43,7 @@ export class EnrolmentCreateController {
       'Create one learner-school-period-cohort membership from an authorized prerequisite (idempotent by intent_id)',
   })
   @ApiCreatedResponse({
+    type: EnrolmentMembershipView,
     description:
       'The membership. A replay of the same intent_id returns the same membership with no second effect.',
   })

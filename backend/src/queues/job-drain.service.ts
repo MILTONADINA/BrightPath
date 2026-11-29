@@ -9,24 +9,11 @@ import { ReportProcessor } from './processors/report.processor';
 import { ImportProcessor } from './processors/import.processor';
 import { JobReaperService } from './job-reaper.service';
 import { SentryService } from '../common/monitoring/sentry.service';
-import { reportPermanentFailure } from './job-failure-reporter';
-import { persistJobCompletion } from './job-completion';
-import {
-  dispatchExternalDeliveryOnce,
-  isExternalDelivery,
-} from './job-external-effect.helper';
-import {
-  claimLeasedJobs,
-  JobLeaseLostError,
-  type LeasedJob,
-} from './job-lease.helper';
-import { recheckGateOrBlock } from './job-gate.helper';
+import { claimLeasedJobs, type LeasedJob } from './job-lease.helper';
 import { JOB_OPERATION_POLICIES } from './job-operation-policy';
-import { handleJobFailure } from './job-drain-failure.helper';
 import { loadDrainPolicy, reportStarvation } from './job-drain-fairness.helper';
-import { admitTenantJob } from '../domain-persistence/tenant-archive-admission.helper';
 import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
-import { refuseUnmodelledExecution } from '../release-authority/release-authority-execution-boundary.helper';
+import { type DrainOutcome, runDrainJob } from './job-drain-run.helper';
 export interface DrainResult {
   processed: number;
   failed: number;
@@ -35,7 +22,7 @@ export interface DrainResult {
   disabled?: boolean;
 }
 
-type Outcome = 'done' | 'failed' | 'retry' | 'blocked' | 'lost';
+type Outcome = DrainOutcome;
 
 /**
  * Drains durable jobs under compare-and-set leases (US-95.1, FR-002..FR-005,
@@ -126,47 +113,13 @@ export class JobDrainService {
     });
   }
 
-  private async runJob(job: LeasedJob): Promise<Outcome> {
-    await refuseUnmodelledExecution(JobDrainService.prototype.runJob, job);
-    try {
-      await admitTenantJob(this.prisma, job); // FR-011: archived tenant => no new job effect
-      const gate = await recheckGateOrBlock(this.prisma, job);
-      if (!gate.open) return 'blocked';
-      if ((await this.intentAuthority.admit(job)) !== 'execute')
-        return 'failed'; // FR-003 (system jobs pass)
-      if (isExternalDelivery(job)) {
-        return await dispatchExternalDeliveryOnce(
-          this.prisma,
-          job,
-          () => this.dispatch(job),
-          (stage) => {
-            const message = `External ${job.queue} job ${job.id} has an uncertain ${stage} outcome; reconcile by effect id`;
-            this.logger.error(message);
-            reportPermanentFailure(this.logger, this.sentry, job, message);
-          },
-        );
-      }
-      const result = await this.dispatch(job);
-      await persistJobCompletion(this.prisma, job, result);
-      return 'done';
-    } catch (error) {
-      if (error instanceof JobLeaseLostError) return 'lost';
-      const message = error instanceof Error ? error.message : String(error);
-      try {
-        return (await handleJobFailure(
-          this.prisma,
-          this.logger,
-          this.sentry,
-          job,
-          message,
-        ))
-          ? 'failed'
-          : 'retry';
-      } catch (inner) {
-        if (inner instanceof JobLeaseLostError) return 'lost';
-        throw inner;
-      }
-    }
+  private runJob(job: LeasedJob): Promise<Outcome> {
+    const { prisma, logger, sentry, intentAuthority } = this;
+    const dispatch = (j: LeasedJob) => this.dispatch(j);
+    return runDrainJob(
+      { prisma, logger, sentry, intentAuthority, dispatch },
+      job,
+    );
   }
 
   private async dispatch(job: LeasedJob): Promise<unknown> {

@@ -70,6 +70,7 @@ describe('HealthProfileService', () => {
         organization_id: 'school-a',
         student_id: 'stu-1',
         deleted_at: null,
+        restricted_at: null,
       },
       orderBy: { visit_date: 'desc' },
       take: 1000,

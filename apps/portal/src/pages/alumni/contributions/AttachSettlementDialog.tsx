@@ -13,7 +13,8 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useLinkAlumniFinanceContribution } from '@/hooks/queries/useAlumniContributions';
 import type { ContributionFinanceLinkInput, ContributionItem } from '@/lib/api/alumni-contributions';
-import { ContributionDialogShell, TARGET_SX } from './ContributionDialogShell';
+import { ContributionDialogShell } from './ContributionDialogShell';
+import { TARGET_SX } from './ContributionDialogShell.helpers';
 import { ContributionDialogFeedback } from './ContributionDialogFeedback';
 import { useContributionSubmit } from './useContributionSubmit';
 

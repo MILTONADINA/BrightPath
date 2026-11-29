@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/analytics_collection_policy_controller_configure201_response.dart';
 import 'package:brightpath_api/src/model/analytics_controller_get_dashboard_stats200_response.dart';
 import 'package:brightpath_api/src/model/analytics_controller_get_financial_trends200_response.dart';
 import 'package:brightpath_api/src/model/analytics_controller_get_insights200_response.dart';
@@ -19,10 +20,14 @@ import 'package:brightpath_api/src/model/configure_collection_policy_dto.dart';
 import 'package:brightpath_api/src/model/create_onboarding_state_dto.dart';
 import 'package:brightpath_api/src/model/generate_support_cue_dto.dart';
 import 'package:brightpath_api/src/model/lms_analytics_indicator_contest_dto.dart';
+import 'package:brightpath_api/src/model/participation_contests_controller_raise201_response.dart';
+import 'package:brightpath_api/src/model/participation_contests_controller_review200_response.dart';
 import 'package:brightpath_api/src/model/participation_indicator_contests_controller_raise201_response.dart';
+import 'package:brightpath_api/src/model/participation_indicators_controller_read_indicators200_response.dart';
 import 'package:brightpath_api/src/model/raise_participation_contest_dto.dart';
 import 'package:brightpath_api/src/model/review_participation_contest_dto.dart';
 import 'package:brightpath_api/src/model/review_support_cue_dto.dart';
+import 'package:brightpath_api/src/model/support_cues_controller_generate_from_value201_response.dart';
 import 'package:brightpath_api/src/model/support_cues_review_controller_list_queue200_response.dart';
 import 'package:brightpath_api/src/model/support_cues_review_controller_review_cue200_response.dart';
 import 'package:brightpath_api/src/model/track_onboarding_event_dto.dart';
@@ -425,9 +430,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsCollectionPolicyControllerConfigure201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsCollectionPolicyControllerConfigure({
+  Future<Response<AnalyticsCollectionPolicyControllerConfigure201Response>>
+  analyticsCollectionPolicyControllerConfigure({
     required ConfigureCollectionPolicyDto configureCollectionPolicyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -476,7 +482,38 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsCollectionPolicyControllerConfigure201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsCollectionPolicyControllerConfigure201Response,
+              ),
+            ) as AnalyticsCollectionPolicyControllerConfigure201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsCollectionPolicyControllerConfigure201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw the participation collection: stop, delete indicator copies, reconcile recognition audience
@@ -491,9 +528,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsCollectionPolicyControllerConfigure201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsCollectionPolicyControllerWithdraw({
+  Future<Response<AnalyticsCollectionPolicyControllerConfigure201Response>>
+  analyticsCollectionPolicyControllerWithdraw({
     required WithdrawCollectionPolicyDto withdrawCollectionPolicyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -543,7 +581,38 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsCollectionPolicyControllerConfigure201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsCollectionPolicyControllerConfigure201Response,
+              ),
+            ) as AnalyticsCollectionPolicyControllerConfigure201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsCollectionPolicyControllerConfigure201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get academic performance data
@@ -2140,9 +2209,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ParticipationContestsControllerRaise201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> participationContestsControllerRaise({
+  Future<Response<ParticipationContestsControllerRaise201Response>>
+  participationContestsControllerRaise({
     required RaiseParticipationContestDto raiseParticipationContestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2191,7 +2261,38 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ParticipationContestsControllerRaise201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ParticipationContestsControllerRaise201Response,
+              ),
+            ) as ParticipationContestsControllerRaise201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ParticipationContestsControllerRaise201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a human review outcome for an open contest
@@ -2207,9 +2308,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ParticipationContestsControllerReview200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> participationContestsControllerReview({
+  Future<Response<ParticipationContestsControllerReview200Response>>
+  participationContestsControllerReview({
     required String contestId,
     required ReviewParticipationContestDto reviewParticipationContestDto,
     CancelToken? cancelToken,
@@ -2269,7 +2371,38 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ParticipationContestsControllerReview200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ParticipationContestsControllerReview200Response,
+              ),
+            ) as ParticipationContestsControllerReview200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ParticipationContestsControllerReview200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Contest an indicator value (spec path, human-reviewed, idempotent)
@@ -2401,9 +2534,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ParticipationIndicatorsControllerReadIndicators200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> participationIndicatorsControllerReadIndicators({
+  Future<Response<ParticipationIndicatorsControllerReadIndicators200Response>>
+  participationIndicatorsControllerReadIndicators({
     required String classId,
     required String definitionId,
     required DateTime from,
@@ -2477,7 +2611,38 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ParticipationIndicatorsControllerReadIndicators200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ParticipationIndicatorsControllerReadIndicators200Response,
+              ),
+            ) as ParticipationIndicatorsControllerReadIndicators200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ParticipationIndicatorsControllerReadIndicators200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Generate a SUGGESTED support cue from a partial indicator value
@@ -2493,9 +2658,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SupportCuesControllerGenerateFromValue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> supportCuesControllerGenerateFromValue({
+  Future<Response<SupportCuesControllerGenerateFromValue201Response>>
+  supportCuesControllerGenerateFromValue({
     required String valueId,
     required GenerateSupportCueDto generateSupportCueDto,
     CancelToken? cancelToken,
@@ -2556,7 +2722,38 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SupportCuesControllerGenerateFromValue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SupportCuesControllerGenerateFromValue201Response,
+              ),
+            ) as SupportCuesControllerGenerateFromValue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SupportCuesControllerGenerateFromValue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Support cue review queue (spec path, &lt;&#x3D; 100)

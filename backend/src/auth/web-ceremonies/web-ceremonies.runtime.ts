@@ -21,6 +21,7 @@ import { CeremonyBudgetStore } from './ceremony-budget.store';
 import { webCeremoniesRegistered } from './ceremony-config.helper';
 import type { CeremonyContextDeps } from './ceremony-context.helper';
 import { CeremonyLinkStore } from './ceremony-link.store';
+import { loadWebCeremonyLimits } from './ceremony-limits.config';
 import {
   DisabledWebCeremonyProvider,
   type WebCeremonyProviderPort,
@@ -119,14 +120,17 @@ export function createWebCeremoniesRuntime(
       })
     ).length > 0;
   const bindings = new MfaBindingStore(prisma);
-  const budget = new CeremonyBudgetStore(prisma);
+  // FR-013: link and budget values come from configuration; invalid = null,
+  // and both stores then refuse every operation (fail closed).
+  const limits = loadWebCeremonyLimits(env);
+  const budget = new CeremonyBudgetStore(prisma, limits);
   const elevations = new SessionElevationStore(prisma);
   return {
     policy: bff.policy,
     context: { policy: bff.policy, store: sessions, crypto },
     recovery: new RecoveryCeremony({
       db: prisma,
-      links: new CeremonyLinkStore(prisma),
+      links: new CeremonyLinkStore(prisma, limits),
       provider,
       sessions,
       signals,

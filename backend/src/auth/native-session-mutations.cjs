@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const mutations = {
   throttle: ['native-session.controller.ts', '@Throttle({ long: { ttl: 60000, limit: 10 } })', ''],
   dto: ['dto/native-session.dto.ts', '@Matches(NATIVE_CAPABILITY_PATTERN)', ''],
-  cutoff: ['native-session.service.ts', 'UPDATE public.user_sessions SET is_active = false,\n        ended_at = COALESCE(ended_at, clock_timestamp())', 'UPDATE public.user_sessions SET is_active = true,\n        ended_at = NULL'],
+  cutoff: ['native-session-cutoff.helper.ts', 'UPDATE public.user_sessions SET is_active = false,\n      ended_at = COALESCE(ended_at, clock_timestamp())', 'UPDATE public.user_sessions SET is_active = true,\n      ended_at = NULL'],
   provider: ['native-session.service.ts', 'await this.online.revoke(accessToken);', 'void accessToken;'],
   capability: ['native-session.service.ts', 'AND capability_hash = ${digest(capability)} FOR UPDATE', 'AND capability_hash = capability_hash FOR UPDATE'],
   replay: ['native-session.service.ts', 'if (row.consumed_at) return ack(row.provider_pending);', 'void row.consumed_at;'],

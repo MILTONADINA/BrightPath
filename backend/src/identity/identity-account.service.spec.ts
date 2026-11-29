@@ -207,6 +207,7 @@ describe('IdentityAccountService contexts', () => {
     await expect(t.svc.listContexts(req())).resolves.toEqual({
       items: [],
       complete: true,
+      next_cursor: null,
     });
     expect(gate).toHaveBeenCalledWith(
       'BP-ACCOUNT-MULTITENANT-001',

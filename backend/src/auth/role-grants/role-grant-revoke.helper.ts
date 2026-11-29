@@ -93,7 +93,7 @@ async function authorize(
 ): Promise<GrantWithVersion> {
   const notFound = (): never =>
     refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
-  const grant = (await prisma.access_grants.findFirst({
+  const grant: GrantWithVersion | null = await prisma.access_grants.findFirst({
     where: {
       id: grantId,
       tenant_id: tenantId,
@@ -101,7 +101,7 @@ async function authorize(
       role: { not: null },
     },
     select: GRANT_SELECT,
-  })) as GrantWithVersion | null;
+  });
   if (!grant || !isSchoolRole(grant.role) || !grant.organization_id)
     return notFound();
   const grantor = await grantorAuthorized(prisma, {

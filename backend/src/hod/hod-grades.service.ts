@@ -5,7 +5,7 @@ import { logGradeMutation } from '../grades/grade-audit.helper';
 import { departmentStaffWhere } from './hod-department-match.helper';
 import {
   assertCanVerifyGrades,
-  assertDepartmentPermission,
+  assertPendingGradeQueueReadable,
   HodCaller,
 } from './hod-headship';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
@@ -44,20 +44,16 @@ export class HodGradesService {
     caller?: HodCaller,
     page?: PendingGradesPage,
   ) {
-    // Object-level auth: a privileged role (ADMIN/PRINCIPAL/…) keeps school-wide
-    // scope, but a plain HOD may only read pending grades for a department they
-    // head — symmetric with verifyGrades / assertCanVerifyGrades. Without this,
-    // any HOD heading one department could read every unverified grade (and
-    // student PII) across all departments in the tenant.
+    // Object-level auth, symmetric with verifyGrades: the BP-GRADE-APPROVE-001
+    // grant in the department's school, then headship/delegation/role-row
+    // narrowing. Grades the caller entered are not listed: they may not verify
+    // them (FR-014).
     if (caller) {
-      await assertDepartmentPermission(
+      await assertPendingGradeQueueReadable(
         this.prisma,
         departmentId,
         tenantId,
-        caller.userId,
-        caller.roles,
-        'verify_grades',
-        caller.roleRows ?? [],
+        caller,
       );
     } else {
       const dept = await findAppliedHodDepartment(this.prisma, {
@@ -75,6 +71,7 @@ export class HodGradesService {
           tenant_id: tenantId,
           verified_at: null,
           subjects: { is: { department_id: departmentId } },
+          ...(caller ? { entered_by: { not: caller.userId } } : {}),
         },
         page,
       ),

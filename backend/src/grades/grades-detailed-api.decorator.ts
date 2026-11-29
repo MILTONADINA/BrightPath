@@ -6,11 +6,14 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { StudentGradesDetailedResponseDto } from './dto/student-grades-detailed-response.dto';
 
-/** Swagger contract for GET grades/student/:studentId/detailed. */
+/**
+ * Swagger contract for GET grades/student/:studentId/detailed. The query keys
+ * are published from StudentGradesDetailedQueryDto, the type the handler binds,
+ * so the documented keys and the validated whitelist cannot drift apart.
+ */
 export const ApiStudentGradesDetailed = () =>
   applyDecorators(
     ApiOperation({ summary: 'Get detailed grades for a student' }),
@@ -18,15 +21,11 @@ export const ApiStudentGradesDetailed = () =>
     ApiOkResponse({ type: StudentGradesDetailedResponseDto }),
     ApiBadRequestResponse({
       description:
-        'Malformed studentId, termId, page or limit (mapped from a Prisma validation error)',
+        'Invalid or unknown query key (termId, learnerOnly, page, limit 1-100), or a malformed studentId',
     }),
     ApiForbiddenResponse({
       description:
         'Tenant context or grade read roles missing, or the caller may not read this student',
     }),
     ApiNotFoundResponse({ description: 'Student not found in this tenant' }),
-    ApiQuery({ name: 'termId', required: false, format: 'uuid' }),
-    ApiQuery({ name: 'learnerOnly', required: false }),
-    ApiQuery({ name: 'page', required: false }),
-    ApiQuery({ name: 'limit', required: false, maximum: 100 }),
   );

@@ -13,7 +13,8 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { reconcileIntent } from './collection-api';
 import type { ProviderIntent, ReconcileResult } from './collection-types';
-import { CollectionFailureNotice, MoneyText, TARGET_SX } from './CollectionStates';
+import { CollectionFailureNotice, MoneyText } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { PaymentStatusIndicator } from './PaymentStatusIndicator';
 import { useCollectionAction } from './use-collection-action';
 

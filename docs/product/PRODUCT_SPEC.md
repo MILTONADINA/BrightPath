@@ -574,6 +574,22 @@ registry, clock, state store or audit receipt is unavailable or inconsistent,
 new activation fails closed while already initiated reconciliation and the
 approved containment path remain possible.
 
+`BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001` — Control prerequisite under
+`BP-RELEASE-TCB-001`, derived from ADR-007 §5 and §7 as amended by TRUST-R4.
+A transition of the `PUBLICATION` baseline to `ENABLED` is refused until the
+artifact set it binds serves the response rule for sign-in
+(`auth.bff.web_session_login`), refresh (`auth.bff.web_session_refresh`) and
+logout (`auth.bff.web_session_logout`), the subject-reference rule included: a
+response of any of the three carries nothing beyond an opaque per-account
+subject reference, the CSRF token and the outcome, and no tenant, school or
+role content; the outcome is only success or a typed refusal, without the
+session's assurance level, a must-change-password flag or an MFA-required
+flag; a raw account identifier is never returned; the subject reference is
+derived with a server-held key, and with that key absent sign-in and refresh
+are refused and no key is generated at boot. The generic `BP-RELEASE-TCB-001`
+acceptance cannot tell an artifact built before this response rule from one
+built after it; this row's acceptance does.
+
 `BP-RELEASE-COEXISTENCE-001` — The ADR/schema defines minimum/maximum compatible
 server, web, native, API, SDK, database and manifest versions and the measured
 old-client coexistence/deprecation window. Activation proves old/new clients
@@ -694,6 +710,17 @@ manifest. Tests remove or corrupt each TCB dependency, deny its network/storage
 permission, skew its clock and lose its response; no product operation becomes
 available by default and the approved disable/reconciliation path remains
 usable.
+
+`BP-RELEASE-PRE-PRINCIPAL-RESPONSE-AC-001` — Against the exact artifact set the
+`PUBLICATION` baseline binds, the sign-in and refresh answers carry only the
+opaque per-account subject reference, the CSRF token and success or a typed
+refusal, and the logout answer carries nothing beyond those three; no answer
+of the three carries tenant, school or role content, the session's assurance
+level, a must-change-password flag, an MFA-required flag or a raw account
+identifier; with the subject-reference key absent, sign-in and refresh are
+refused and no key is generated at boot. An artifact that fails any of these
+checks, including one built before the response change, keeps the baseline's
+transition to `ENABLED` refused.
 
 `BP-RELEASE-AC-008` — Every allowed activation transition and every forbidden
 edge in `BP-RELEASE-ACTIVATION-001` is independently tested under concurrent
@@ -1006,6 +1033,9 @@ no operation allowlist or profile authority.
 | `BP-ADMISSION-DECIDE-001` | Record one authorized human admission decision and reason | `BP-ADMISSION-DECIDE-AC-001`: stale evidence/capacity, conflict of interest, unauthorized reviewer, duplicate decision and notification failure retain one appealable decision without auto-enrolment |
 | `BP-OFFER-RESPOND-001` | Accept, decline or withdraw one current offer under the configured authority | `BP-OFFER-RESPOND-AC-001`: expiry, replay, identity mismatch, concurrent withdrawal and lost response produce one response state and do not create membership/payment/guardian authority |
 | `BP-ENROLMENT-CREATE-001` | Create one exact learner-school-period-cohort membership from an authorized prerequisite | `BP-ENROLMENT-CREATE-AC-001`: concurrent/replayed enrolment, capacity/period change, cross-school cohort and partial conversion yield one membership or a typed refusal without orphan records |
+| `BP-LEARNER-ONBOARD-001` | Create one learner record in the administrator's own school from typed or pasted minimum data, without creating a membership | `BP-LEARNER-ONBOARD-AC-001`: the record carries minimum data only (name, school learner number, status; date of birth or sex only if the LB-08 matrix requires them); a file, a period/cohort membership, a guardian or payer link, a login and imported history are refused or absent; after success the learner has no membership until `BP-ENROLMENT-CREATE-001` creates one |
+| `BP-LEARNER-ONBOARD-BATCH-001` | Validate, then commit, one bounded batch of at most 1,500 typed or pasted learner items that creates learner records without memberships | `BP-LEARNER-ONBOARD-BATCH-AC-001`: 1,500 items are accepted and 1,501 are refused before any effect; a no-effect validation pass reports duplicates and format errors per item; each item keeps one stable identity (item id plus school learner number; a name-only match never merges) and one outcome (`committed`, `rejected`, `conflicted`, `indeterminate` or `skipped_duplicate`); the batch is never reported committed unless every item is; a restart with the same `intent_id` re-applies no committed item; no membership is created and no file is accepted |
+| `BP-ENROLMENT-BATCH-001` | Enrol one bounded batch of at most 1,500 already-onboarded learners into one period and cohort through `BP-ENROLMENT-CREATE-001` semantics, deniable independently of `BP-LEARNER-ONBOARD-BATCH-001` | `BP-ENROLMENT-BATCH-AC-001`: each item yields one membership or a typed refusal under `BP-ENROLMENT-CREATE-AC-001`; a capacity, enrolment-policy or period change between validation and commit is decided per item at its commit and fails only that item, recording its policy version and reason; the batch is never reported committed unless every item is; a restart with the same `intent_id` re-applies no committed item; the batch creates no learner record, and it runs for already-onboarded learners while `BP-LEARNER-ONBOARD-BATCH-001` is denied |
 | `BP-GUARDIAN-LINK-001` | Establish/narrow/end one learner relationship for an approved guardian purpose | `BP-GUARDIAN-LINK-AC-001`: identity, consent/authority, custody dispute, effective time and sibling-learner cases independently gate each projection/action and preserve disputed history |
 | `BP-PAYER-LINK-001` | Establish/narrow/end one learner-obligation relationship for an external payer/sponsor purpose | `BP-PAYER-LINK-AC-001`: the payer sees/settles only delegated obligations; ending payer scope changes neither guardian authority nor settled financial history |
 | `BP-PROGRESSION-PROMOTE-001` | Promote one learner through an authorized, reasoned transition | `BP-PROGRESSION-PROMOTE-AC-001`: scores/attendance/balance are evidence only; replay, exception, appeal and correction never decide automatically or rewrite history |

@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { recordNativeSessionEnds } from '../auth/native-custody-session-end.helper';
 import type { ContactChannel } from './identity-contact-change-crypto.helper';
 import {
   casState,
@@ -68,6 +69,13 @@ export async function completeContactChange(
         ...(ctx.sessionId ? { session_token: { not: ctx.sessionId } } : {}),
       },
       data: { is_active: false, ended_at: ctx.now, updated_at: ctx.now },
+    });
+    // ADR-012 F18: a native-bound session ended here is audited in this tx.
+    await recordNativeSessionEnds(tx, {
+      userId: ctx.principalId,
+      tenantId: ctx.tenantId,
+      endedAt: ctx.now,
+      actor: 'SERVER_POLICY',
     });
     await tx.audit_logs.create({
       data: {

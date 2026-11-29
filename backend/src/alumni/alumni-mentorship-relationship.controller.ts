@@ -20,6 +20,11 @@ import {
   AlumniMentorshipExitDto,
   AlumniMentorshipIdParamDto,
 } from './dto/alumni-mentorship.dto';
+import { AlumniMentorshipCheckInResponseDto } from './dto/alumni-mentorship-response.dto';
+import {
+  AlumniMentorshipComplaintResponseDto,
+  AlumniMentorshipExitResponseDto,
+} from './dto/alumni-mentorship-transition-response.dto';
 
 /** Feature 45 FR-006 relationship evidence and safe exit routes. */
 @ApiTags('Alumni Mentorship')
@@ -42,7 +47,11 @@ export class AlumniMentorshipRelationshipController {
   @ApiOperation({
     summary: 'Record a periodic check-in (participant or reviewer)',
   })
-  @ApiResponse({ status: 201, description: 'Check-in evidence recorded' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniMentorshipCheckInResponseDto,
+    description: 'Check-in evidence recorded',
+  })
   async checkIn(
     @Req() req: Request,
     @Param() p: AlumniMentorshipIdParamDto,
@@ -60,7 +69,12 @@ export class AlumniMentorshipRelationshipController {
   @ApiOperation({
     summary: 'Raise a complaint; suspends and routes to safeguarding',
   })
-  @ApiResponse({ status: 201, description: 'Complaint routed to safeguarding' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniMentorshipComplaintResponseDto,
+    description:
+      'Complaint routed to safeguarding (a replay answers the same body)',
+  })
   async complain(
     @Req() req: Request,
     @Param() p: AlumniMentorshipIdParamDto,
@@ -75,7 +89,11 @@ export class AlumniMentorshipRelationshipController {
   @ApiOperation({
     summary: 'Withdraw or reassign safely (no contact details exposed)',
   })
-  @ApiResponse({ status: 201, description: 'Relationship ended' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniMentorshipExitResponseDto,
+    description: 'Relationship ended',
+  })
   @ApiResponse({ status: 409, description: 'MENTORSHIP.VERSION_CONFLICT' })
   async exit(
     @Req() req: Request,

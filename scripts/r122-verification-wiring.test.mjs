@@ -229,8 +229,8 @@ test('every current migration semantic suite is pinned at the current file and t
   const files = readdirSync(new URL('../supabase/migrations/tests/', import.meta.url)).filter(
     (name) => name.endsWith('.test.mjs')
   );
-  assert.equal(files.length, 166);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=166/);
+  assert.equal(files.length, 171);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=171/);
   assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=831/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
@@ -404,6 +404,33 @@ test('the invitation re-issue PostgreSQL proof is floored by its owning runner (
     'utf8'
   );
   assert.match(proof, /20261108121000_expire_legacy_pending_invitation_tokens\.sql/);
+  assert.doesNotMatch(proof, /(?:test|describe|it)\.skip|(?:test|describe|it)\.only|SKIP:/);
+});
+
+test('the ledger headroom PostgreSQL proof is floored by its owning runner on the writer database (G4.4)', () => {
+  assert.match(
+    financePostgresRunner,
+    /LEDGER_HEADROOM_JEST_TEST_FILE="src\/finance-collection\/ledger\/ledger-headroom\.postgres\.integration\.spec\.ts"/
+  );
+  assert.match(financePostgresRunner, /LEDGER_HEADROOM_JEST_TEST_FLOOR=8\b/);
+  assert.match(financePostgresRunner, /"backend\/\$LEDGER_HEADROOM_JEST_TEST_FILE"/);
+  assert.match(
+    financePostgresRunner,
+    /R124_WRITER_POSTGRES_URL="\$WRITER_POSTGRES_URL"[\s\S]*--runTestsByPath "\$LEDGER_HEADROOM_JEST_TEST_FILE"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /require_jest_floor \\\s*\n\s*"ledger headroom PostgreSQL proof \(G4\.4\)"/
+  );
+  assert.match(financePostgresRunner, /ledger headroom Jest floor rejected a complete suite/);
+  const proof = readFileSync(
+    new URL(
+      '../backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  assert.match(proof, /brightpath_r124_lock_/);
   assert.doesNotMatch(proof, /(?:test|describe|it)\.skip|(?:test|describe|it)\.only|SKIP:/);
 });
 
@@ -699,8 +726,8 @@ test('portal full-suite wiring rejects production-mode and suite-narrowing mutat
 function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
     manifest.match(/^  Object\.freeze\(\[/gm)?.length,
-    140,
-    'the exact portal E2E manifest must bind all 140 tests'
+    135,
+    'the exact portal E2E manifest must bind all 135 tests'
   );
   assert.match(verifier, /import \{ EXPECTED_E2E_TESTS \} from '\.\/portal-e2e-manifest\.mjs'/);
   assert.match(

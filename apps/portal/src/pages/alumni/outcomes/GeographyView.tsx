@@ -20,8 +20,10 @@ import {
   type AlumniGeographyProjection,
 } from '@/lib/api/alumni-outcomes';
 import { ChapterPanel } from './ChapterPanel';
-import { CountTable, PLATFORM_MIN_COHORT } from './CountTable';
-import { formatAsOf, OutcomeStateNotice, stateForError, useOutcomeScope } from './OutcomeStates';
+import { CountTable } from './CountTable';
+import { PLATFORM_MIN_COHORT } from './CountTable.helpers';
+import { OutcomeStateNotice } from './OutcomeStates';
+import { formatAsOf, stateForError, useOutcomeScope } from './OutcomeStates.helpers';
 
 type CoarseLevel = (typeof COARSE_GEOGRAPHY_LEVELS)[number];
 const LEVEL_LABELS: Record<CoarseLevel, string> = { COUNTRY: 'Country', REGION: 'Region (state or province)' };

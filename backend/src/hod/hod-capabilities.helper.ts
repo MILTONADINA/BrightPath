@@ -9,6 +9,7 @@ import {
 import {
   findAuthorizedDepartmentIds,
   findPrivilegedBootstrapDepartment,
+  findVerifiableDepartmentIds,
   resolveCallerStaffId,
 } from './hod-headship';
 
@@ -73,17 +74,25 @@ export async function findCallerHodDepartment(
     : null;
 }
 
+/**
+ * The verify capability read follows the grant: `verifyGrades` lists exactly
+ * the departments POST /hod/grades/verify admits, i.e. those in a school where
+ * the caller holds BP-GRADE-APPROVE-001 now, narrowed by the write's own
+ * predicate (departmentNarrowingAdmits: privileged role row there, headship or
+ * live delegation). It never offers an action the write would refuse, and
+ * never hides one the write would admit (feature 13 FR-002, FR-004;
+ * OWNER-GRANT-001 option A).
+ */
 export async function resolveHodCapabilities(
   prisma: PrismaService,
   userId: string,
   tenantId: string,
   roleRows: readonly ActorRoleRow[] = [],
 ) {
-  const departmentIds = await findAuthorizedDepartmentIds(
+  const departmentIds = await findVerifiableDepartmentIds(
     prisma,
     tenantId,
     userId,
-    'verify_grades',
     roleRows,
   );
   return { verifyGrades: departmentIds.length > 0, departmentIds };

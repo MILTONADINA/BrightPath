@@ -2,8 +2,10 @@ import {
   BadGatewayException,
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -21,13 +23,31 @@ import {
   requestMpesaSubscriptionCollection,
   resolveMpesaSubscriptionProviderConfig,
 } from './subscription-mpesa-provider.helper';
+import {
+  MPESA_SUBSCRIPTION_CALLBACK_ADMISSION,
+  NoAdmittedMpesaSubscriptionCallback,
+  type MpesaSubscriptionCallbackAdmission,
+} from './subscription-mpesa-callback-admission.helper';
 
 @Injectable()
 export class SubscriptionMpesaPaymentService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly callbacks: MpesaSubscriptionCallbackAdmission;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(MPESA_SUBSCRIPTION_CALLBACK_ADMISSION)
+    callbacks?: MpesaSubscriptionCallbackAdmission,
+  ) {
+    this.callbacks = callbacks ?? new NoAdmittedMpesaSubscriptionCallback();
+  }
 
   async initiate(tenantId: string, invoiceId: string, phoneNumber: string) {
-    const config = resolveMpesaSubscriptionProviderConfig(process.env);
+    // No admitted NestJS callback contract (O-55-6): refuse before Daraja is
+    // contacted and before any pending row is reserved.
+    const config = this.callbacks.admitsCallback()
+      ? resolveMpesaSubscriptionProviderConfig(process.env)
+      : null;
     if (!config) {
       throw new ServiceUnavailableException({
         code: 'PROVIDER_NOT_CONFIGURED',

@@ -9,6 +9,11 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/principal_capabilities_controller_delegable200_response.dart';
+import 'package:brightpath_api/src/model/principal_capabilities_controller_deliveries200_response.dart';
+import 'package:brightpath_api/src/model/principal_capabilities_controller_issue201_response.dart';
+import 'package:brightpath_api/src/model/principal_capabilities_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/principal_capabilities_controller_revoke201_response.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_issue_grant_dto.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_narrow_grant_dto.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_reinstate_grant_dto.dart';
@@ -34,9 +39,10 @@ class AccessGrantsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalCapabilitiesControllerDelegable200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalCapabilitiesControllerDelegable({
+  Future<Response<PrincipalCapabilitiesControllerDelegable200Response>>
+  principalCapabilitiesControllerDelegable({
     required String scopeKind,
     String? organizationId,
     CancelToken? cancelToken,
@@ -82,7 +88,38 @@ class AccessGrantsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalCapabilitiesControllerDelegable200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalCapabilitiesControllerDelegable200Response,
+              ),
+            ) as PrincipalCapabilitiesControllerDelegable200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalCapabilitiesControllerDelegable200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Notification delivery facts for one grant (never acceptance)
@@ -97,9 +134,10 @@ class AccessGrantsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalCapabilitiesControllerDeliveries200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalCapabilitiesControllerDeliveries({
+  Future<Response<PrincipalCapabilitiesControllerDeliveries200Response>>
+  principalCapabilitiesControllerDeliveries({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -134,7 +172,38 @@ class AccessGrantsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalCapabilitiesControllerDeliveries200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalCapabilitiesControllerDeliveries200Response,
+              ),
+            ) as PrincipalCapabilitiesControllerDeliveries200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalCapabilitiesControllerDeliveries200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Issue one effective-dated grant within the caller ceiling
@@ -149,9 +218,10 @@ class AccessGrantsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalCapabilitiesControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalCapabilitiesControllerIssue({
+  Future<Response<PrincipalCapabilitiesControllerIssue201Response>>
+  principalCapabilitiesControllerIssue({
     required PrincipalCapabilitiesIssueGrantDto
     principalCapabilitiesIssueGrantDto,
     CancelToken? cancelToken,
@@ -201,7 +271,38 @@ class AccessGrantsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalCapabilitiesControllerIssue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalCapabilitiesControllerIssue201Response,
+              ),
+            ) as PrincipalCapabilitiesControllerIssue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalCapabilitiesControllerIssue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List grants at one school (keyset, at most 100)
@@ -219,9 +320,10 @@ class AccessGrantsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalCapabilitiesControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalCapabilitiesControllerList({
+  Future<Response<PrincipalCapabilitiesControllerList200Response>>
+  principalCapabilitiesControllerList({
     required String organizationId,
     String? principalId,
     String? cursor,
@@ -281,7 +383,38 @@ class AccessGrantsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalCapabilitiesControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalCapabilitiesControllerList200Response,
+              ),
+            ) as PrincipalCapabilitiesControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalCapabilitiesControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Narrow one live grant at an effective boundary (disabled in V1)
@@ -297,9 +430,10 @@ class AccessGrantsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalCapabilitiesControllerRevoke201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalCapabilitiesControllerNarrow({
+  Future<Response<PrincipalCapabilitiesControllerRevoke201Response>>
+  principalCapabilitiesControllerNarrow({
     required String id,
     required PrincipalCapabilitiesNarrowGrantDto
     principalCapabilitiesNarrowGrantDto,
@@ -355,7 +489,38 @@ class AccessGrantsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalCapabilitiesControllerRevoke201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalCapabilitiesControllerRevoke201Response,
+              ),
+            ) as PrincipalCapabilitiesControllerRevoke201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalCapabilitiesControllerRevoke201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reinstate a revoked grant; a racing revocation gets a typed conflict
@@ -371,9 +536,10 @@ class AccessGrantsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalCapabilitiesControllerRevoke201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalCapabilitiesControllerReinstate({
+  Future<Response<PrincipalCapabilitiesControllerRevoke201Response>>
+  principalCapabilitiesControllerReinstate({
     required String id,
     required PrincipalCapabilitiesReinstateGrantDto
     principalCapabilitiesReinstateGrantDto,
@@ -429,7 +595,38 @@ class AccessGrantsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalCapabilitiesControllerRevoke201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalCapabilitiesControllerRevoke201Response,
+              ),
+            ) as PrincipalCapabilitiesControllerRevoke201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalCapabilitiesControllerRevoke201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Revoke one grant at a boundary; the principal and other grants stay
@@ -445,9 +642,10 @@ class AccessGrantsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PrincipalCapabilitiesControllerRevoke201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> principalCapabilitiesControllerRevoke({
+  Future<Response<PrincipalCapabilitiesControllerRevoke201Response>>
+  principalCapabilitiesControllerRevoke({
     required String id,
     required PrincipalCapabilitiesRevokeGrantDto
     principalCapabilitiesRevokeGrantDto,
@@ -503,6 +701,37 @@ class AccessGrantsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PrincipalCapabilitiesControllerRevoke201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalCapabilitiesControllerRevoke201Response,
+              ),
+            ) as PrincipalCapabilitiesControllerRevoke201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PrincipalCapabilitiesControllerRevoke201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

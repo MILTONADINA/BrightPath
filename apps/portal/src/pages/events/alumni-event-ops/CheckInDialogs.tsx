@@ -13,9 +13,10 @@ import {
   recordAlumniEventCheckIn,
   type AlumniEventOpsCheckIn,
 } from '@/lib/api/alumni-event-ops';
-import { OpsDialog, localInputToIso, nowLocalInput } from './OpsDialog';
+import { OpsDialog } from './OpsDialog';
+import { localInputToIso, nowLocalInput } from './OpsDialog.helpers';
 import { OpsOutcome } from './OpsOutcome';
-import { useAlumniEventOpsContext } from './ops-shared';
+import { useAlumniEventOpsContext } from './ops-shared.helpers';
 import { useOpsAction } from './useOpsAction';
 
 export function NoPermissionGranted() {

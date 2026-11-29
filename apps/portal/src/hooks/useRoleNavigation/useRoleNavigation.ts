@@ -8,12 +8,40 @@ import { useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useEntitlements } from "@/hooks/useEntitlements";
-import type { NavItem } from "./types";
+import type { CanAccessRouteFn, NavItem } from "./types";
 import { addPlatformOwnerNavItems } from "./nav-platform-owner";
 import { addAdminNavItems } from "./nav-admin";
 import { addAcademicNavItems } from "./nav-academic";
 import { addSupportNavItems, addFallbackNavItem } from "./nav-support";
 import { selectHighestAuthorityRole } from "@/lib/rbac-constants";
+import { currentBuildMode } from "@/routes/release-profile-routes";
+import { navigationEntryInBuild } from "@/routes/release-profile-families";
+
+/**
+ * The candidate navigation for a principal, without duplicates. Feature 13
+ * FR-003: an entry that opens a specialist department-family screen is left
+ * out of a release build unless the release profile enables its family.
+ */
+export function buildNavigationItems(
+  canAccessRoute: CanAccessRouteFn,
+  mode: string = currentBuildMode(),
+): NavItem[] {
+  const items: NavItem[] = [];
+  const seenRoutes = new Set<string>(); // Track unique routes to avoid duplicates
+  const addItem = (item: NavItem) => {
+    if (!navigationEntryInBuild(item.href, mode)) return;
+    if (!seenRoutes.has(item.href)) {
+      seenRoutes.add(item.href);
+      items.push(item);
+    }
+  };
+  addPlatformOwnerNavItems(addItem, canAccessRoute);
+  addAdminNavItems(addItem, canAccessRoute);
+  addAcademicNavItems(addItem, canAccessRoute);
+  addSupportNavItems(addItem, canAccessRoute);
+  addFallbackNavItem(addItem, canAccessRoute, items.length);
+  return items;
+}
 
 export function useRoleNavigation() {
   const { roles, profile } = useAuth();
@@ -25,9 +53,6 @@ export function useRoleNavigation() {
   }, [roles]);
 
   const navigationItems = useMemo(() => {
-    const items: NavItem[] = [];
-    const seenRoutes = new Set<string>(); // Track unique routes to avoid duplicates
-
     // Debug logging
     if (roles.length === 0) {
       import("@/lib/production-logger")
@@ -40,19 +65,7 @@ export function useRoleNavigation() {
         .catch(() => {});
     }
 
-    // Helper to add item if route not already added
-    const addItem = (item: NavItem) => {
-      if (!seenRoutes.has(item.href)) {
-        seenRoutes.add(item.href);
-        items.push(item);
-      }
-    };
-
-    addPlatformOwnerNavItems(addItem, canAccessRoute);
-    addAdminNavItems(addItem, canAccessRoute);
-    addAcademicNavItems(addItem, canAccessRoute);
-    addSupportNavItems(addItem, canAccessRoute);
-    addFallbackNavItem(addItem, canAccessRoute, items.length);
+    const items = buildNavigationItems(canAccessRoute);
 
     // Final warning if still no items
     if (items.length === 0) {

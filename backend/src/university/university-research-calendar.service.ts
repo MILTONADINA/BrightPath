@@ -20,10 +20,7 @@ import {
   latestTimeZonePolicy,
   noTimeZonePolicy,
 } from './university-research-calendar.helper';
-import type {
-  RecordCalendarIntervalDto,
-  RecordSchoolTimePolicyDto,
-} from './dto/university-research-calendar.dto';
+import type { RecordCalendarIntervalDto } from './dto/university-research-calendar.dto';
 
 type Db = Prisma.TransactionClient;
 

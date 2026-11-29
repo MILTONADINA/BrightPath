@@ -9,6 +9,10 @@ import { createAttendanceMarkAuthorization } from './attendance-mark-authorizati
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from './attendance-capture-grant.spec-helper';
 
 // Authz gates are exercised by their own specs; these tests isolate the WRITE
 // predicates, the transaction boundary and the replay policy.
@@ -274,6 +278,8 @@ describe('C8: direct entry enrolment check runs inside the write transaction', (
   };
   const makePrisma = (tx: ReturnType<typeof txFake>) => {
     const root = {
+      // FR-002: the capture grant is read before the entry refs.
+      ...captureGrantStore(ANY_TEACHER_CAPTURE),
       attendance_records: {
         findMany: jest
           .fn()
@@ -503,6 +509,8 @@ describe('F2/F3/F4: entry writes into an approved register are refused', () => {
     return tx;
   };
   const rootWith = (tx: ReturnType<typeof txFake>) => ({
+    // FR-002: the capture grant is read before the entry refs.
+    ...captureGrantStore(ANY_TEACHER_CAPTURE),
     attendance_records: { findMany: jest.fn().mockResolvedValue([]) },
     student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn((cb: any) => cb(tx)),

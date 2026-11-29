@@ -7,6 +7,7 @@ import {
 } from './first-school-role.catalogue';
 import {
   isLiveOperatorProfile,
+  livePlatformRoleGrantRead,
   livePlatformRoleGrants,
   type RoleGrantRow,
 } from './role-grant.resolver';
@@ -79,11 +80,7 @@ async function replay(
     where: { grant_id: prior.id },
     select: { revoked_at: true },
   });
-  return toRoleGrantView(
-    prior as RoleGrantRow,
-    revoked?.revoked_at ?? null,
-    true,
-  );
+  return toRoleGrantView(prior, revoked?.revoked_at ?? null, true);
 }
 
 export async function issuePlatformGrant(
@@ -142,11 +139,13 @@ export async function issuePlatformGrant(
     if (!target || !isLiveOperatorProfile(target)) {
       refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
     }
-    const held = await livePlatformRoleGrants(tx, {
+    const held = await livePlatformRoleGrantRead(tx, {
       principalId: dto.principal_id,
       now,
     });
-    if (held.length > 0) {
+    // "No identical grant exists" is a set decision: an incomplete read cannot
+    // prove it, so it refuses (nothing written), like the school duty check.
+    if (held.rows.length > 0 || !held.complete) {
       refuse(
         ErrorCode.ACCESS_GRANT_DUPLICATE,
         'An identical grant already exists',

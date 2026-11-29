@@ -14,7 +14,10 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { resolveIdentityContextRows } from './identity-context-rows.helper';
+import {
+  listContextPage,
+  resolveIdentityContextRows,
+} from './identity-context-rows.helper';
 import { assertIdentityCapability } from '../common/capabilities/identity.capabilities';
 import {
   assertRequirementAdmitted,
@@ -25,13 +28,13 @@ import {
   isSelfReactivationForbidden,
   parseAccountStatus,
 } from './identity-account-status.rules';
-import { contextsFromRoleRows } from './identity-contexts.helper';
 import { selectBoundContext } from './identity-context-selection.helper';
 import type {
   IdentityAccountStatusTransitionDto,
   IdentityAuthorityTransitionDto,
   IdentityContactChangeDto,
   IdentityContextListDto,
+  IdentityContextListQueryDto,
   IdentityContextSelectDto,
   IdentityPrincipalBindingDto,
 } from './dto/identity-account.dto';
@@ -144,21 +147,18 @@ export class IdentityAccountService {
     throw operationDisabled();
   }
 
-  async listContexts(req: RoleScopedRequest): Promise<IdentityContextListDto> {
+  async listContexts(
+    req: RoleScopedRequest,
+    query: IdentityContextListQueryDto = {},
+  ): Promise<IdentityContextListDto> {
     assertRequirementAdmitted(
       'BP-ACCOUNT-MULTITENANT-001',
       this.release.admitted,
       this.release.cellOverrides,
     );
     const tenantId = requireTenantId(req.user?.tenant_id);
-    // Label rows AND current role grants (FR-015; OWNER-GRANT-001).
-    const rows = await resolveIdentityContextRows(
-      this.prisma,
-      tenantId,
-      this.actor(req),
-      req,
-    );
-    return { items: contextsFromRoleRows(tenantId, rows), complete: true };
+    // Label rows AND current role grants (FR-015); refused when incomplete.
+    return listContextPage(this.prisma, tenantId, this.actor(req), req, query);
   }
 
   async selectContext(req: RoleScopedRequest, body: IdentityContextSelectDto) {

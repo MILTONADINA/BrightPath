@@ -1,6 +1,15 @@
 import { ConflictException } from '@nestjs/common';
 import { transitionAssessmentStatus } from './assessment-status-transition';
 
+// The release grant (BP-GRADE-APPROVE-001 + BP-GRADE-PUBLISH-001 in the
+// assessment's school) is stubbed as held; it is proven against a
+// predicate-applying fake in hod/grade-release-target.FR-009.spec.ts. This
+// suite pins the release evidence stamp after it.
+jest.mock('../hod/grade-review-target.helper', () => ({
+  ...jest.requireActual<object>('../hod/grade-review-target.helper'),
+  assertAssessmentReviewable: jest.fn().mockResolvedValue(undefined),
+}));
+
 /**
  * INV-AUTHZ-023: the generic PATCH /assessments/:id/status to `released` must
  * stamp the grade rows' release evidence (grades/grades-assessment-transition

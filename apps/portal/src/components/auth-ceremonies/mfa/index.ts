@@ -1,6 +1,8 @@
 export { ProviderMfaCeremony, REQUIRED_FACTORS, type ProviderMfaCeremonyProps } from './ProviderMfaCeremony';
-export { MfaEnrolPanel, setupKeyFrom, type VerifiedFactor } from './MfaEnrolPanel';
-export { MfaChallengeForm, normaliseTotpCode } from './MfaChallengeForm';
+export { MfaEnrolPanel, type VerifiedFactor } from './MfaEnrolPanel';
+export { setupKeyFrom } from './MfaEnrolPanel.helpers';
+export { MfaChallengeForm } from './MfaChallengeForm';
+export { normaliseTotpCode } from './MfaChallengeForm.helpers';
 export { MfaFactorList, type SessionFactor } from './MfaFactorList';
 export { MfaLostDevicePanel, MfaOnlineNotice, MfaSignedOutNotice } from './MfaNotices';
 export { MFA_MESSAGES, type MfaErrorKind } from './mfa-messages';

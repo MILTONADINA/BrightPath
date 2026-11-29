@@ -29,7 +29,7 @@ abstract class SyncOperationRecordDto
     implements Built<SyncOperationRecordDto, SyncOperationRecordDtoBuilder> {
   @BuiltValueField(wireName: r'operation_id')
   SyncOperationRecordDtoOperationIdEnum get operationId;
-  // enum operationIdEnum {  attendance_records.upsert,  grades.upsert,  security_rounds.upsert,  attendance_records.delete,  grades.delete,  security_rounds.delete,  students.delete,  classes.delete,  };
+  // enum operationIdEnum {  attendance_records.upsert,  grades.upsert,  security_rounds.upsert,  attendance_records.delete,  grades.delete,  security_rounds.delete,  };
 
   /// Stable client intent identity (not a transport request id)
   @BuiltValueField(wireName: r'intent_id')
@@ -305,12 +305,6 @@ class SyncOperationRecordDtoOperationIdEnum extends EnumClass {
   static const SyncOperationRecordDtoOperationIdEnum
   securityRoundsPeriodDelete =
       _$syncOperationRecordDtoOperationIdEnum_securityRoundsPeriodDelete;
-  @BuiltValueEnumConst(wireName: r'students.delete')
-  static const SyncOperationRecordDtoOperationIdEnum studentsPeriodDelete =
-      _$syncOperationRecordDtoOperationIdEnum_studentsPeriodDelete;
-  @BuiltValueEnumConst(wireName: r'classes.delete')
-  static const SyncOperationRecordDtoOperationIdEnum classesPeriodDelete =
-      _$syncOperationRecordDtoOperationIdEnum_classesPeriodDelete;
 
   static Serializer<SyncOperationRecordDtoOperationIdEnum> get serializer =>
       _$syncOperationRecordDtoOperationIdEnumSerializer;

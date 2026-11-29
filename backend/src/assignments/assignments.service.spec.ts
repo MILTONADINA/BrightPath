@@ -37,7 +37,6 @@ jest.mock('./journey/lms-assignment-notification.helper', () => {
     enqueueExternalDeliveries: jest.fn(actual.enqueueExternalDeliveries),
   };
 });
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const notification =
   require('./journey/lms-assignment-notification.helper') as {
     enqueueExternalDeliveries: jest.Mock;

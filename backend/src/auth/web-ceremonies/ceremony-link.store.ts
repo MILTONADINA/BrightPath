@@ -1,13 +1,12 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
-import {
-  CEREMONY_LIMITS,
-  linkLifetimeMs,
-  linkPurpose,
-  type LinkCeremony,
-} from './ceremony-catalogue';
+import { linkPurpose, type LinkCeremony } from './ceremony-catalogue';
 import { ceremonyDigest, createCeremonyToken } from './ceremony-digest.helper';
 import { ceremonyUnavailable } from './ceremony-errors.helper';
+import {
+  linkLifetimeMs,
+  type WebCeremonyLimits,
+} from './ceremony-limits.config';
 
 /** In-flight claim lease; longer than the 10000 ms provider timeout. */
 const CLAIM_LEASE_MS = 30_000;
@@ -36,12 +35,22 @@ export type LinkClaim =
  * Feature 42 recovery/setup links (`bff_ceremony_links`, closed class
  * PRE_PRINCIPAL_IDENTITY_CEREMONY: identity-scoped, no tenant exists yet;
  * scope is the server-resolved auth.users id, never caller input).
- * Single-use, time-bounded (recovery and setup link lifetimes), origin-bound, at most 3 claim
- * attempts, at most 3 issues per 3600 s per account and purpose. Only the
- * token digest is stored.
+ * Single-use, time-bounded (recovery and setup link lifetimes), origin-bound,
+ * with a bounded number of claim attempts and issues per account and purpose.
+ * Every bound is the configured value (FR-013); without a valid configuration
+ * every operation refuses before touching the database. Only the token digest
+ * is stored.
  */
 export class CeremonyLinkStore {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly configured: WebCeremonyLimits | null,
+  ) {}
+
+  private get limits(): WebCeremonyLimits {
+    if (!this.configured) throw ceremonyUnavailable();
+    return this.configured;
+  }
 
   private static digest(ceremony: LinkCeremony, token: string): string {
     return ceremonyDigest(`link:${linkPurpose(ceremony)}`, token);
@@ -54,6 +63,7 @@ export class CeremonyLinkStore {
     origin: string,
     nowMs: number,
   ): Promise<{ token: string; linkId: string } | null> {
+    const limits = this.limits;
     const purpose = linkPurpose(ceremony);
     const now = new Date(nowMs);
     const token = createCeremonyToken();
@@ -67,11 +77,11 @@ export class CeremonyLinkStore {
             user_id: userId,
             purpose,
             created_at: {
-              gte: new Date(nowMs - CEREMONY_LIMITS.issueWindowMs),
+              gte: new Date(nowMs - limits.issueWindowMs),
             },
           },
         });
-        if (recent >= CEREMONY_LIMITS.issueLimit) return null;
+        if (recent >= limits.issueLimit) return null;
         // One live link per account and purpose: a new link retires the old.
         await tx.bff_ceremony_links.updateMany({
           where: {
@@ -89,7 +99,7 @@ export class CeremonyLinkStore {
             token_digest: CeremonyLinkStore.digest(ceremony, token),
             origin,
             created_at: now,
-            expires_at: new Date(nowMs + linkLifetimeMs(ceremony)),
+            expires_at: new Date(nowMs + linkLifetimeMs(ceremony, limits)),
           },
           select: { id: true },
         });
@@ -111,6 +121,7 @@ export class CeremonyLinkStore {
     intentId: string,
     nowMs: number,
   ): Promise<LinkClaim> {
+    const { claimAttempts } = this.limits;
     const purpose = linkPurpose(ceremony);
     const now = new Date(nowMs);
     let row;
@@ -145,7 +156,7 @@ export class CeremonyLinkStore {
           consumed_at: null,
           invalidated_at: null,
           expires_at: { gt: now },
-          claim_attempts: { lt: CEREMONY_LIMITS.claimAttempts },
+          claim_attempts: { lt: claimAttempts },
           OR: [
             { claim_intent_id: null },
             { claim_intent_id: intentId },
@@ -160,7 +171,7 @@ export class CeremonyLinkStore {
       }),
     );
     if (!reserved) {
-      const live = row.claim_attempts + 1 < CEREMONY_LIMITS.claimAttempts;
+      const live = row.claim_attempts + 1 < claimAttempts;
       if (live)
         return {
           outcome: 'INVALID',
@@ -194,13 +205,14 @@ export class CeremonyLinkStore {
 
   /** Invalidate after the last permitted failed claim or an attack signal. */
   async failClaim(linkId: string, nowMs: number): Promise<void> {
+    const { claimAttempts } = this.limits;
     try {
       await this.db.bff_ceremony_links.updateMany({
         where: {
           id: linkId,
           consumed_at: null,
           invalidated_at: null,
-          claim_attempts: { gte: CEREMONY_LIMITS.claimAttempts },
+          claim_attempts: { gte: claimAttempts },
         },
         data: { invalidated_at: new Date(nowMs) },
       });

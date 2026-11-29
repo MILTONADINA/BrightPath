@@ -24,13 +24,17 @@ import {
 } from './session-tracking.helper';
 import { revokeAllBffSessionsInTransaction } from './web-credentials/bff-revocation.helper';
 import {
+  ownerFact,
+  recordNativeCustodyRefusal,
+} from './native-custody-audit.helper';
+import { recordNativeSessionEnds } from './native-custody-session-end.helper';
+import {
   SESSION_FACTS_PAGE_LIMIT,
   securityActorListDecision,
   sessionRevokeRef,
   toSessionFacts,
   type SessionFact,
   type SessionSourceRow,
-  type SessionSurface,
 } from './web-credentials/session-facts.helper';
 import {
   resolveCeremonyContext,
@@ -247,7 +251,7 @@ export class WebNativeSessionService {
           resource_id: targetUserId,
           changes: {
             reason: (input.reason ?? '').trim(),
-          } as Prisma.InputJsonValue,
+          },
           status: 'SUCCESS',
         },
       });
@@ -408,6 +412,11 @@ export class WebNativeSessionService {
       this.logger.warn(
         'session revoke reference did not resolve in caller scope',
       );
+      // ADR-012 F18: the refusal is recorded without the presented reference.
+      await recordNativeCustodyRefusal(
+        this.db,
+        ownerFact('REJECTED', tenantId, caller.userId, null),
+      );
       throw sessionRefNotFound();
     }
     const current =
@@ -420,7 +429,7 @@ export class WebNativeSessionService {
         await revokePortalSession(tx, caller.userId, tenantId, target.id);
       } else {
         const now = new Date();
-        await tx.user_sessions.updateMany({
+        const ended = await tx.user_sessions.updateMany({
           where: {
             id: target.id,
             user_id: caller.userId,
@@ -429,6 +438,18 @@ export class WebNativeSessionService {
           },
           data: { is_active: false, ended_at: now, updated_at: now },
         });
+        // ADR-012 F18 / INV-SEC-088: one custody row, in this transaction,
+        // only when this request ended the device session (a lost race is a
+        // replay: no row) AND the row is native-bound; a portal-only device
+        // row is not native custody and gets none.
+        if (ended.count === 1)
+          await recordNativeSessionEnds(tx, {
+            userId: caller.userId,
+            tenantId,
+            sessionIds: [target.id],
+            endedAt: now,
+            actor: 'SESSION_OWNER',
+          });
       }
       await audit(tx, caller, tenantId, 'SESSION_REVOKED', {
         surface: target.surface,
@@ -448,14 +469,11 @@ export class WebNativeSessionService {
   async revokeAll(caller: WebNativeCaller): Promise<WebNativeRevokeOutcome> {
     const tenantId = requireTenant(caller);
     await this.db.$transaction(async (tx) => {
-      await revokeAllUserSessions(
-        tx as unknown as PrismaService,
-        caller.userId,
-        {
-          tenantId,
-          transactionClient: true,
-        },
-      );
+      await revokeAllUserSessions(tx, caller.userId, {
+        tenantId,
+        transactionClient: true,
+        custodyActor: 'SESSION_OWNER',
+      });
       const outcome = await revokeAllBffSessionsInTransaction(
         tx,
         caller.userId,
@@ -513,7 +531,7 @@ async function audit(
       action,
       resource_type: 'user_session',
       resource_id: null,
-      changes: changes as Prisma.InputJsonValue,
+      changes: changes,
       status: 'SUCCESS',
     },
   });
@@ -578,12 +596,7 @@ function resolveRef(
   let found: OwnRow | null = null;
   for (const row of rows) {
     // Constant work per row; no early exit on a match.
-    const candidate = sessionRevokeRef(
-      key,
-      principalId,
-      row.surface as SessionSurface,
-      row.id,
-    );
+    const candidate = sessionRevokeRef(key, principalId, row.surface, row.id);
     if (sameRef(candidate, ref) && found === null) found = row;
   }
   return found;

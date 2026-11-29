@@ -30,6 +30,7 @@ import {
 } from './competency/tvet-competency-controller.helper';
 import { TvetCompetencyProgrammeReferencesService } from './competency/tvet-competency-programme-references.service';
 import { TvetCompetencyCreateProgrammeReferenceDto } from './dto/tvet-competency-versions.dto';
+import { TvetCompetencyProgrammeReferenceView } from './dto/tvet-competency-response.dto';
 
 /** Feature 91 (FR-015): programmes reference exact unit versions. */
 @ApiTags('TVET')
@@ -52,7 +53,11 @@ export class TvetCompetencyProgrammesController {
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({ summary: 'Reference an exact unit version from a programme' })
   @ApiParam({ name: 'programId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'The programme reference' })
+  @ApiResponse({
+    status: 201,
+    type: TvetCompetencyProgrammeReferenceView,
+    description: 'The programme reference',
+  })
   @ApiResponse({
     status: 422,
     description: 'COMPETENCY.UNIT_WRONG_SCHOOL_REFERENCE',

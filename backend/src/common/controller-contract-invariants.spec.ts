@@ -266,6 +266,16 @@ function spreadClassesFor(
     const whenFalse = spreadClassesFor(checker, candidate.whenFalse, visited);
     return whenTrue && whenFalse ? [...whenTrue, ...whenFalse] : undefined;
   }
+  // Feature 13 FR-003: familyControllersInBuild(family, [...]) registers its
+  // literal list in development and test (the scanned graph) and none in a
+  // release-restricted runtime; the list is the registration to inspect.
+  if (
+    ts.isCallExpression(candidate) &&
+    calledSymbolName(checker, candidate) === 'familyControllersInBuild' &&
+    candidate.arguments.length >= 2
+  ) {
+    return spreadClassesFor(checker, candidate.arguments[1], visited);
+  }
   if (!ts.isIdentifier(candidate)) return undefined;
   const declarations = aliasedSymbol(checker, candidate)?.declarations ?? [];
   const variable = declarations.find(ts.isVariableDeclaration);

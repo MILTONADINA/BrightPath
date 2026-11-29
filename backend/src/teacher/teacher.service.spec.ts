@@ -411,6 +411,37 @@ describe('TeacherService', () => {
 
   describe('saveGrades', () => {
     beforeEach(() => {
+      // FR-004: the route needs a current BP-GRADE-DRAFT-001 grant (a teacher
+      // grant) in the assessment's school before any narrowing below; every
+      // caller in this block holds one in organization-1. The no-grant and
+      // sibling-school refusals are in teacher-save-grades-draft-grant.FR-004.spec.ts.
+      mockPrismaService.access_grants = {
+        findMany: jest.fn(({ where }: any) =>
+          Promise.resolve([
+            {
+              id: `grant-${where.principal_id}`,
+              organization_id: 'organization-1',
+              role: 'teacher',
+            },
+          ]),
+        ),
+      };
+      mockPrismaService.access_grant_revocations = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+      mockPrismaService.organizations = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'organization-1',
+            type: 'school',
+            is_active: true,
+            archived_at: null,
+          },
+        ]),
+      };
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'assessment-1' },
+      ]);
       mockPrismaService.class_subjects.findMany.mockResolvedValue([
         {
           class_section_id: 'class-1',
@@ -424,9 +455,10 @@ describe('TeacherService', () => {
         },
       ]);
     });
-    afterEach(() =>
-      mockPrismaService.class_subjects.findMany.mockResolvedValue([]),
-    );
+    afterEach(() => {
+      mockPrismaService.class_subjects.findMany.mockResolvedValue([]);
+      mockPrismaService.assessments.findMany.mockReset();
+    });
     it('should throw NotFoundException when assessment not found', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue(null);
 
@@ -519,8 +551,9 @@ describe('TeacherService', () => {
       expect(mockPrismaService.grades.upsert).not.toHaveBeenCalled();
     });
 
-    // Privileged role bypasses the assignment check.
-    it('allows an admin (privileged) to save even if unassigned', async () => {
+    // Privileged role bypasses the assignment check (narrowing only; the
+    // BP-GRADE-DRAFT-001 grant set up above is still required).
+    it('allows an admin (privileged) holding the draft grant to save even if unassigned', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'assessment-1',
         tenant_id: 'tenant-1',

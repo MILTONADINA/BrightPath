@@ -23,6 +23,7 @@ import {
   CONDUCT_INTAKE_THROTTLE,
   assertConductSchoolIntakeBudget,
 } from './conduct-throttle';
+import { ConductAllegationIntakeView } from '../dto/conduct-response.dto';
 
 /**
  * FR-001 / FR-020: conduct intake. The body is validated strictly (unknown
@@ -48,7 +49,11 @@ export class ConductIntakeController {
   @ApiOperation({
     summary: 'Record a conduct allegation (intake, never a finding)',
   })
-  @ApiResponse({ status: 201, description: 'Allegation recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ConductAllegationIntakeView,
+    description: 'Allegation recorded or replayed',
+  })
   @ApiResponse({
     status: 409,
     description: 'intent_id reused for another request',

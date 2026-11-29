@@ -116,10 +116,8 @@ describe('BP-GRANT-BOOTSTRAP-001 first platform operator (local CLI only)', () =
   });
 
   it('BP-GRANT-BOOTSTRAP-005: no HTTP route issues a platform operator grant', () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { readFileSync, readdirSync } =
       require('node:fs') as typeof import('node:fs');
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { join } = require('node:path') as typeof import('node:path');
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

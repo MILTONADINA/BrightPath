@@ -150,13 +150,8 @@ export class ProviderReconcileService {
     scope: ActorOrganizationScope,
     id: string,
   ): Promise<ReconcileIntentRow> {
-    const tx = db as Prisma.TransactionClient;
-    return (await loadIntentInScope(
-      tx,
-      tenantId,
-      scope,
-      id,
-    )) as ReconcileIntentRow;
+    const tx = db;
+    return await loadIntentInScope(tx, tenantId, scope, id);
   }
 
   /**

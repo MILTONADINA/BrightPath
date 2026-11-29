@@ -23,6 +23,7 @@ import { PayrollAggregateQueryDto } from './dto/payroll.dto';
 import { PayrollLogInterceptor } from './payroll/payroll-log.interceptor';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollAggregateService } from './payroll/payroll-aggregate.service';
+import { StaffPayrollAggregateResponseDto } from './dto/staff-payroll-command-response.dto';
 
 /** Payroll aggregates with small-cohort and purpose protection (FR-028). */
 @ApiTags('Payroll')
@@ -44,7 +45,11 @@ export class PayrollAggregateController {
     status: 422,
     description: 'Disclosure threshold not configured',
   })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({
+    status: 200,
+    type: StaffPayrollAggregateResponseDto,
+    description: 'OK',
+  })
   aggregate(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,

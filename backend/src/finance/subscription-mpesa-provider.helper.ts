@@ -24,9 +24,17 @@ export type MpesaSubscriptionProviderResponse = {
   CustomerMessage: string;
 };
 
-/** CTO ruling R-M1: mirrors MIN_WEBHOOK_SECRET_LENGTH in the mpesa-webhook edge function. */
+/** CTO ruling R-M1: the callback URL secret floor (32 characters). */
 export const MIN_MPESA_WEBHOOK_SECRET_LENGTH = 32;
 
+/**
+ * The configured callback must be an https URL without userinfo that carries the
+ * webhook secret. It deliberately names no endpoint: the former requirement that
+ * the path end in `functions/v1/mpesa-webhook` pointed Daraja at an Edge Function
+ * O-55-6 says is never deployed, and the NestJS callback contract that replaces it
+ * is not yet decided (SubscriptionMpesaPaymentService refuses until one is
+ * admitted; subscription-mpesa-callback-admission.helper.ts).
+ */
 function secretBearingCallbackUrl(
   configuredUrl: string,
   webhookSecret: string,
@@ -38,16 +46,9 @@ function secretBearingCallbackUrl(
     return null;
   }
   if (url.protocol !== 'https:' || url.username || url.password) return null;
-  const segments = url.pathname.split('/').filter(Boolean);
-  const queryTarget =
-    segments.slice(-3).join('/') === 'functions/v1/mpesa-webhook';
-  const pathTarget =
-    segments.slice(-4, -1).join('/') === 'functions/v1/mpesa-webhook';
-  if (!queryTarget && !pathTarget) return null;
   const querySecret =
     url.searchParams.get('s') ?? url.searchParams.get('secret');
-  const pathSecret = pathTarget ? segments.at(-1) : null;
-  return (querySecret ?? pathSecret) === webhookSecret ? url.toString() : null;
+  return querySecret === webhookSecret ? url.toString() : null;
 }
 
 export function resolveMpesaSubscriptionProviderConfig(

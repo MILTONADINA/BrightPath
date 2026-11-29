@@ -385,9 +385,6 @@ function f78World(facts: number) {
   return db;
 }
 /** A backup/restore: a deep copy of the primary store; the mirror is NOT restored. */
-function f78Restore(prisma: { db: F78Db }) {
-  return f78Prisma(structuredClone(prisma.db));
-}
 function f78Fact(n: number): F78Row {
   return {
     id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,

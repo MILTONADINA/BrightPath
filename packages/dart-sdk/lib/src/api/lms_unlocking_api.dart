@@ -9,6 +9,8 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/lms_unlocking_controller_override201_response.dart';
+import 'package:brightpath_api/src/model/lms_unlocking_controller_save_graph200_response.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_controller_state200_response.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_graph_dto.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_override_dto.dart';
@@ -35,9 +37,10 @@ class LMSUnlockingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsUnlockingControllerOverride201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsUnlockingControllerOverride({
+  Future<Response<LmsUnlockingControllerOverride201Response>>
+  lmsUnlockingControllerOverride({
     required String id,
     required LmsUnlockingOverrideDto lmsUnlockingOverrideDto,
     CancelToken? cancelToken,
@@ -92,7 +95,38 @@ class LMSUnlockingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsUnlockingControllerOverride201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsUnlockingControllerOverride201Response,
+              ),
+            ) as LmsUnlockingControllerOverride201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsUnlockingControllerOverride201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Save a prerequisite graph version (cycle-checked, compare-and-set)
@@ -108,9 +142,10 @@ class LMSUnlockingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsUnlockingControllerSaveGraph200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsUnlockingControllerSaveGraph({
+  Future<Response<LmsUnlockingControllerSaveGraph200Response>>
+  lmsUnlockingControllerSaveGraph({
     required String id,
     required LmsUnlockingGraphDto lmsUnlockingGraphDto,
     CancelToken? cancelToken,
@@ -165,7 +200,38 @@ class LMSUnlockingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsUnlockingControllerSaveGraph200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsUnlockingControllerSaveGraph200Response,
+              ),
+            ) as LmsUnlockingControllerSaveGraph200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsUnlockingControllerSaveGraph200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// The caller&#39;s computed module access state

@@ -150,7 +150,7 @@ export async function finishPass(
         jurisdiction: plan.jurisdiction,
         policy_ref: plan.policy_ref,
         policy_version: plan.policy_version,
-        disclosed_omissions: omissions as Prisma.InputJsonValue,
+        disclosed_omissions: omissions,
       },
     });
   }

@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createBffSessionClient } from "./bff-session-client";
 import { createBffTransportHooks } from "./bff-transport";
 import { BFF_COPY } from "./bff-session-types";
-import { noticeForState } from "./SessionNotice";
+import { noticeForState } from "./SessionNotice.helpers";
 
 const A = "20000000-0000-4000-8000-00000000000a";
 const body = (csrf: string) => ({

@@ -23,6 +23,11 @@ import {
   AssetJourneyFaultDto,
   AssetJourneyWorkOrderDto,
 } from './dto/asj-maintenance.dto';
+import {
+  AssetJourneyAcceptanceRowDto,
+  AssetJourneyFaultReportDto,
+  AssetJourneyWorkOrderRowDto,
+} from './dto/asj-maintenance-response.dto';
 
 type AuthedRequest = { user: { sub: string } };
 
@@ -37,7 +42,11 @@ export class AssetJourneyMaintenanceController {
   @Post('faults')
   @AssetJourneyMutation('maintenance.fault.report')
   @ApiOperation({ summary: 'Report a fault; the asset goes out of service' })
-  @ApiResponse({ status: 201, description: 'Fault recorded (idempotent)' })
+  @ApiResponse({
+    status: 201,
+    type: AssetJourneyFaultReportDto,
+    description: 'Fault recorded (idempotent: a replay answers the same body)',
+  })
   reportFault(
     @Body() dto: AssetJourneyFaultDto,
     @Request() req: AuthedRequest,
@@ -48,7 +57,11 @@ export class AssetJourneyMaintenanceController {
   @Post('work-orders')
   @AssetJourneyMutation('maintenance.workorder.issue')
   @ApiOperation({ summary: 'Issue a work order with parts, cost and evidence' })
-  @ApiResponse({ status: 201, description: 'Work order issued' })
+  @ApiResponse({
+    status: 201,
+    type: AssetJourneyWorkOrderRowDto,
+    description: 'Work order issued',
+  })
   @ApiResponse({ status: 403, description: 'Not authorized to issue' })
   issue(@Body() dto: AssetJourneyWorkOrderDto, @Request() req: AuthedRequest) {
     return this.maintenance.issueWorkOrder(req.user.sub, dto);
@@ -60,7 +73,11 @@ export class AssetJourneyMaintenanceController {
     summary: 'Independent acceptance; returns the asset to service',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Acceptance recorded' })
+  @ApiResponse({
+    status: 201,
+    type: AssetJourneyAcceptanceRowDto,
+    description: 'Acceptance recorded',
+  })
   @ApiResponse({
     status: 403,
     description: 'Performer cannot be the inspector',

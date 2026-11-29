@@ -21,7 +21,8 @@ import {
   type AlumniEventOpsThanksDispatch,
 } from '@/lib/api/alumni-event-ops';
 import { OpsOutcome } from './OpsOutcome';
-import { ConsentIndicator, ListNotAvailable, NoActionsHeld, OpsButton, useAlumniEventOpsContext, useOpAllowed } from './ops-shared';
+import { ConsentIndicator, ListNotAvailable, NoActionsHeld, OpsButton } from './ops-shared';
+import { useAlumniEventOpsContext, useOpAllowed } from './ops-shared.helpers';
 import { useOpsAction } from './useOpsAction';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

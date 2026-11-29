@@ -11,8 +11,6 @@ import Typography from "@mui/material/Typography";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { labelFailingInput, type LmsModelError } from "@/lib/api/lmsAssignmentModel-errors";
 
-export const TOUCH_TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
-
 export function LmsSkeletonRows({ rows = 3, label = "Loading" }: { rows?: number; label?: string }) {
   return (
     <Box role="status" aria-live="polite" aria-label={label} sx={{ display: "flex", flexDirection: "column", gap: 1 }}>

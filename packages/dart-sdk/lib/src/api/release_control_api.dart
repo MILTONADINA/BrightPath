@@ -9,6 +9,10 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/cohort_profile_release_control_controller_admit201_response.dart';
+import 'package:brightpath_api/src/model/cohort_profile_release_control_controller_cohorts200_response.dart';
+import 'package:brightpath_api/src/model/cohort_profile_release_control_controller_manifests200_response.dart';
+import 'package:brightpath_api/src/model/cohort_profile_release_control_controller_transition201_response.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_admit_manifest_dto.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_transition_dto.dart';
 import 'package:brightpath_api/src/model/release_control_activate_dto.dart';
@@ -38,9 +42,10 @@ class ReleaseControlApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CohortProfileReleaseControlControllerAdmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> cohortProfileReleaseControlControllerAdmit({
+  Future<Response<CohortProfileReleaseControlControllerAdmit201Response>>
+  cohortProfileReleaseControlControllerAdmit({
     required CohortProfilesAdmitManifestDto cohortProfilesAdmitManifestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -89,7 +94,38 @@ class ReleaseControlApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CohortProfileReleaseControlControllerAdmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CohortProfileReleaseControlControllerAdmit201Response,
+              ),
+            ) as CohortProfileReleaseControlControllerAdmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CohortProfileReleaseControlControllerAdmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Cohort membership, newest first (max 100 per page)
@@ -105,9 +141,10 @@ class ReleaseControlApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CohortProfileReleaseControlControllerCohorts200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> cohortProfileReleaseControlControllerCohorts({
+  Future<Response<CohortProfileReleaseControlControllerCohorts200Response>>
+  cohortProfileReleaseControlControllerCohorts({
     String? cursor,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -154,7 +191,38 @@ class ReleaseControlApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CohortProfileReleaseControlControllerCohorts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CohortProfileReleaseControlControllerCohorts200Response,
+              ),
+            ) as CohortProfileReleaseControlControllerCohorts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CohortProfileReleaseControlControllerCohorts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Manifests of this environment, newest first (max 100 per page)
@@ -170,9 +238,10 @@ class ReleaseControlApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CohortProfileReleaseControlControllerManifests200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> cohortProfileReleaseControlControllerManifests({
+  Future<Response<CohortProfileReleaseControlControllerManifests200Response>>
+  cohortProfileReleaseControlControllerManifests({
     String? cursor,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -219,7 +288,38 @@ class ReleaseControlApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CohortProfileReleaseControlControllerManifests200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CohortProfileReleaseControlControllerManifests200Response,
+              ),
+            ) as CohortProfileReleaseControlControllerManifests200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CohortProfileReleaseControlControllerManifests200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Transition a manifest under its role quorum (compare-and-set)
@@ -235,9 +335,10 @@ class ReleaseControlApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CohortProfileReleaseControlControllerTransition201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> cohortProfileReleaseControlControllerTransition({
+  Future<Response<CohortProfileReleaseControlControllerTransition201Response>>
+  cohortProfileReleaseControlControllerTransition({
     required String id,
     required CohortProfilesTransitionDto cohortProfilesTransitionDto,
     CancelToken? cancelToken,
@@ -292,7 +393,38 @@ class ReleaseControlApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CohortProfileReleaseControlControllerTransition201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CohortProfileReleaseControlControllerTransition201Response,
+              ),
+            ) as CohortProfileReleaseControlControllerTransition201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CohortProfileReleaseControlControllerTransition201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Activate an admitted manifest (release.control.activate); fails closed without the TCB

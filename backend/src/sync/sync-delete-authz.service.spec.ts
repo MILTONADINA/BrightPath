@@ -3,6 +3,11 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { UNIVERSITY_INSTRUCTOR_ROLES } from '../grades/grades-access';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  capturingTeacher,
+  ORGANIZATION_1_TEACHER_CAPTURE,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const T = 'tenant-1';
 const ME = 'user-1';
@@ -31,6 +36,7 @@ describe('SyncDeleteAuthzService', () => {
 
   beforeEach(async () => {
     prisma = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       // FR-011 archive gate: no lifecycle transition => tenant not archived.
       tenant_lifecycle_transitions: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -100,11 +106,11 @@ describe('SyncDeleteAuthzService', () => {
     it('rejects a teacher deleting a security round', async () => {
       await expect(
         service.assertCanDelete('security_rounds', 'r1', T, ME, ['teacher']),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
     });
 
     it.each(UNIVERSITY_INSTRUCTOR_ROLES)(
-      'admits online grade writer %s to delete their own unverified grade',
+      'refuses online grade writer %s deleting even their own unverified grade (DELETE /grades/:id is refused for everyone)',
       async (role) => {
         prisma.grades.findFirst.mockResolvedValue({
           entered_by: ME,
@@ -115,7 +121,8 @@ describe('SyncDeleteAuthzService', () => {
 
         await expect(
           service.assertCanDelete('grades', 'grade-1', T, ME, [role]),
-        ).resolves.toBeUndefined();
+        ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+        expect(prisma.grades.findFirst).not.toHaveBeenCalled();
       },
     );
 
@@ -153,17 +160,20 @@ describe('SyncDeleteAuthzService', () => {
       await expect(
         service.assertCanDelete('students', 'foreign', T, ME, ['admin']),
       ).rejects.toBeInstanceOf(NotFoundException);
+      // DELETE /students/:id's predicate: tenant, a live student, and the
+      // caller's schools (a tenant-wide admin row here: no school narrowing).
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign', tenant_id: T },
-        select: { id: true },
+        where: { id: 'foreign', tenant_id: T, deleted_at: null },
+        select: { id: true, organization_id: true },
       });
     });
 
-    it('throws NotFound for a foreign-tenant grade', async () => {
+    it('refuses a foreign-tenant grade with the same body as an own one (no existence read)', async () => {
       prisma.grades.findFirst.mockResolvedValue(null);
       await expect(
         service.assertCanDelete('grades', 'foreign', T, ME, ['admin']),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+      expect(prisma.grades.findFirst).not.toHaveBeenCalled();
     });
 
     it('allows ADMIN to delete an in-tenant class', async () => {
@@ -173,7 +183,7 @@ describe('SyncDeleteAuthzService', () => {
       ).resolves.toBeUndefined();
     });
 
-    it('allows an ADMIN to delete an in-tenant attendance record', async () => {
+    it('allows an ADMIN to delete an in-tenant attendance record only with the capture grant and an assignment to the class', async () => {
       prisma.attendance_records.findFirst.mockResolvedValue({
         id: 'a1',
         class_id: 'c1',
@@ -184,6 +194,12 @@ describe('SyncDeleteAuthzService', () => {
         class_teacher_id: null,
         organization_id: 'organization-1',
       });
+      // FR-002: the admin row alone (no assignment) no longer admits; F-5:
+      // it gets the no-grant refusal, like a missing register.
+      await expect(
+        service.assertCanDelete('attendance_records', 'a1', T, ME, ['admin']),
+      ).rejects.toThrow('The capability for this operation is not granted.');
+      prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' });
       await expect(
         service.assertCanDelete('attendance_records', 'a1', T, ME, ['admin']),
       ).resolves.toBeUndefined();
@@ -217,20 +233,21 @@ describe('SyncDeleteAuthzService', () => {
     });
   });
 
-  // ── grades ownership (plain teacher only their own entries) ─────────────
-  describe('grades ownership', () => {
+  // ── grades: DELETE /grades/:id names no capability, so the sync delete is
+  // refused for everyone, before any read (refuseGradeDelete) ─────────────
+  describe('grades delete (refused for everyone, as the direct route)', () => {
     it('rejects a teacher deleting a grade entered by someone else', async () => {
       prisma.grades.findFirst.mockResolvedValue({ entered_by: 'other' });
       await expect(
         service.assertCanDelete('grades', 'g1', T, ME, ['teacher']),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
     });
 
-    it('allows a teacher to delete a grade they entered', async () => {
+    it('refuses a teacher deleting a grade they entered', async () => {
       prisma.grades.findFirst.mockResolvedValue({ entered_by: ME });
       await expect(
         service.assertCanDelete('grades', 'g1', T, ME, ['teacher']),
-      ).resolves.toBeUndefined();
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
     });
 
     it('R15: a LIVE verified/published grade is LOCKED even for its owner (GRADE_LOCKED, mirrors online)', async () => {
@@ -245,15 +262,15 @@ describe('SyncDeleteAuthzService', () => {
       ).rejects.toBeInstanceOf(DomainException);
     });
 
-    it('R76: allows a dept-matching HOD to delete a grade in their department', async () => {
+    it('R76: refuses even a dept-matching HOD (no label admits a grade delete)', async () => {
       prisma.grades.findFirst.mockResolvedValue({
         entered_by: 'other',
         subject_id: 'subj-x',
       });
-      // Guard defaults: HOD heads dept-x, subject maps to dept-x → allowed.
+      // Guard defaults: HOD heads dept-x, subject maps to dept-x.
       await expect(
         service.assertCanDelete('grades', 'g1', T, ME, ['hod']),
-      ).resolves.toBeUndefined();
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
     });
 
     it('R76: FORBIDS a foreign-department HOD deleting a grade', async () => {
@@ -266,45 +283,51 @@ describe('SyncDeleteAuthzService', () => {
       ]);
       await expect(
         service.assertCanDelete('grades', 'g1', T, ME, ['hod']),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
     });
 
-    it('still allows ADMIN to delete any grade tenant-wide', async () => {
+    it('refuses an ADMIN label too (a role label grants no grade delete)', async () => {
       prisma.grades.findFirst.mockResolvedValue({
         entered_by: 'other',
         subject_id: 'subj-x',
       });
       await expect(
         service.assertCanDelete('grades', 'g1', T, ME, ['admin']),
-      ).resolves.toBeUndefined();
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+      expect(prisma.grades.findFirst).not.toHaveBeenCalled();
     });
   });
 
-  // ── security_rounds ownership (plain SECURITY only their own) ───────────
-  describe('security_rounds ownership', () => {
+  // ── security_rounds: no direct route deletes a round ──────────────────
+  // There is no DELETE /security-ops/rounds/:id, so the sync delete is
+  // refused for everyone, the owner and admin included, before any read.
+  describe('security_rounds delete is refused for everyone', () => {
     it("rejects a security officer deleting another officer's round", async () => {
       prisma.security_rounds.findFirst.mockResolvedValue({
         officer_id: 'other',
       });
       await expect(
         service.assertCanDelete('security_rounds', 'r1', T, ME, ['security']),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+      expect(prisma.security_rounds.findFirst).not.toHaveBeenCalled();
     });
 
-    it('allows a security officer to delete their own round', async () => {
+    it('rejects a security officer deleting their own round', async () => {
       prisma.security_rounds.findFirst.mockResolvedValue({ officer_id: ME });
       await expect(
         service.assertCanDelete('security_rounds', 'r1', T, ME, ['security']),
-      ).resolves.toBeUndefined();
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+      expect(prisma.security_rounds.findFirst).not.toHaveBeenCalled();
     });
 
-    it('allows ADMIN to delete any officer round', async () => {
+    it('rejects ADMIN deleting any officer round', async () => {
       prisma.security_rounds.findFirst.mockResolvedValue({
         officer_id: 'other',
       });
       await expect(
         service.assertCanDelete('security_rounds', 'r1', T, ME, ['admin']),
-      ).resolves.toBeUndefined();
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+      expect(prisma.security_rounds.findFirst).not.toHaveBeenCalled();
     });
   });
 });

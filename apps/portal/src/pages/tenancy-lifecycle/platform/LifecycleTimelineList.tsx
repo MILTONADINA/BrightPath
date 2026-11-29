@@ -18,6 +18,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import { isDenied } from '../lifecycle-screen-shared';
 import { DENIED_COPY, formatInstant, platformRefusalMessage } from './platform-lifecycle-shared';
+import { timelineQueryKey } from './LifecycleTimelineList.helpers';
 
 export interface TimelineEntry {
   id: string;
@@ -37,17 +38,13 @@ export interface TimelinePage {
 
 export const TIMELINE_PAGE_SIZE = 100;
 
-export const SOURCE_LABEL: Record<string, string> = {
+const SOURCE_LABEL: Record<string, string> = {
   restriction: 'Restriction',
   suspension: 'Entitlement suspension',
   cancellation: 'Service cancellation',
   subscription_terms: 'Subscription terms',
   trial: 'Trial',
 };
-
-export function timelineQueryKey(tenantId: string) {
-  return ['platform', 'tenant', tenantId, 'lifecycle'];
-}
 
 interface LifecycleTimelineListProps {
   tenantId: string;

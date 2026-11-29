@@ -30,6 +30,7 @@ import {
   verifyWithTrustedRegistry,
 } from './release-control-runtime.helper';
 import { RELEASE_CONTROL_MAX_MANIFEST_OPERATIONS } from './dto/release-control.dto';
+import { isReadonlyArray } from '../common/readonly-array.helper';
 
 export type ReleaseAction =
   'ADMIT' | 'ACTIVATE' | 'ROLLBACK' | 'EMERGENCY_DISABLE';
@@ -122,7 +123,7 @@ export async function buildManifestContext(
   targetTenantId: string,
   now: Date,
 ): Promise<ManifestContext> {
-  const opIds = Array.isArray(manifest.activate_operation_ids)
+  const opIds = isReadonlyArray(manifest.activate_operation_ids)
     ? manifest.activate_operation_ids
     : [];
   if (opIds.length > RELEASE_CONTROL_MAX_MANIFEST_OPERATIONS) {

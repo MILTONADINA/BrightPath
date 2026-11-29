@@ -85,12 +85,28 @@ export const PORTAL_RELEASE_PROFILE_ROUTES: Readonly<
   "/alumni/journeys": "ABSENT",
   "/alumni/international": "ABSENT",
   "/admin/alumni": "ABSENT",
+  // Feature 10 FR-009 (LB-06-F15): no counseling operation is in
+  // FIRST_SCHOOL_PORTAL_V1 (profile section 2), so neither counseling route
+  // family, nor the code behind it, is in a release bundle
+  // (`counselor.routes.tsx`, `counseling-bundle.FR-009.test.ts`).
+  "/counselor/dashboard": "ABSENT",
+  "/counselor/sessions": "ABSENT",
+  "/counselor/welfare": "ABSENT",
+  "/portal/counseling/referrals/new": "ABSENT",
+  "/portal/counseling/referrals/mine": "ABSENT",
+  "/portal/counseling/cases/:caseId": "ABSENT",
+  "/portal/counseling/disclosures/received": "ABSENT",
 });
 
 const NON_RELEASE_BUILD_MODES: ReadonlySet<string> = new Set([
   "development",
   "test",
 ]);
+
+/** True only for an explicit development or test build; anything else is a release build. */
+export function isNonReleaseBuildMode(mode: string = currentBuildMode()): boolean {
+  return NON_RELEASE_BUILD_MODES.has(mode);
+}
 
 /** The Vite build mode of this bundle (`production` for a release build). */
 export function currentBuildMode(): string {

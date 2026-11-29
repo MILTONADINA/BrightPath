@@ -26,6 +26,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { requireTenantId } from '../common/require-tenant-id';
+import { isImpersonatedRequest } from '../common/request-identity';
 import {
   ApiAssessmentDeleteErrors,
   ApiAssessmentUpdateErrors,
@@ -77,6 +78,7 @@ export class AssessmentsController {
     return this.assessmentsService.update(id, tenantId, updateDto, {
       userId: req.user.sub,
       roles: req.authorizedRoles ?? req.userRoles,
+      impersonated: isImpersonatedRequest(req),
     });
   }
 
@@ -107,6 +109,7 @@ export class AssessmentsController {
     return this.assessmentsService.updateStatus(id, tenantId, dto.status, {
       userId: req.user.sub,
       roles: req.authorizedRoles ?? req.userRoles,
+      impersonated: isImpersonatedRequest(req),
     });
   }
 

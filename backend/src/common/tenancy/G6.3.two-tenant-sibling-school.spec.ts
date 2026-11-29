@@ -12,6 +12,12 @@ import {
   invoiceOrganizationWhere,
   paymentOrganizationWhere,
 } from '../../finance/finance-organization-scope.helper';
+import { GradeDraftService } from '../../academic-publication/grade-draft.service';
+import { loadScopedAssessment } from '../../academic-publication/grade-target.helper';
+import type { AcademicActor } from '../../academic-publication/academic-publication-actor.helper';
+import { ACADEMIC_PUBLICATION_OPERATIONS } from '../capabilities/academic-publication.capabilities';
+import { issueRoleGrant } from '../../auth/role-grants/role-grant-issue.helper';
+import { ErrorCode } from '../errors/error-codes';
 
 /**
  * PREFLIGHT G6.3 (INV-TENANCY-001/002/013): two tenants, two sibling schools.
@@ -82,6 +88,11 @@ function fakePrisma(tables: Record<string, Row[]>) {
         if (table === '$transaction')
           return async (arg: unknown) =>
             typeof arg === 'function' ? arg(prisma) : arg;
+        if (table === '$executeRaw')
+          return async () => {
+            seen.push({ table, op: 'raw', where: undefined });
+            return 0;
+          };
         const rows = (tables[table] ??= []);
         const rec =
           (op: string, fn: (a?: { where?: Where }) => unknown) =>
@@ -98,6 +109,12 @@ function fakePrisma(tables: Record<string, Row[]>) {
             pick(a).slice(0, (a as { take?: number })?.take),
           ),
           count: rec('count', (a) => pick(a).length),
+          create: rec('create', (a) => {
+            const data = (a as { data?: Row })?.data ?? {};
+            const row = { id: `${table}-${rows.length + 1}`, ...data };
+            rows.push(row);
+            return row;
+          }),
           updateMany: rec('updateMany', (a) => {
             const hit = pick(a);
             const data = (a as { data?: Row })?.data ?? {};
@@ -525,6 +542,219 @@ describe('G6.3 two tenants and two sibling schools (INV-TENANCY-001/002/013)', (
       ];
       const where = paymentOrganizationWhere(scopeA1, TENANT_A) as Where;
       expect(visible(rows, where)).toEqual(['p-a1']);
+    });
+  });
+
+  describe('grade upsert: PUT /academic-publication/grades/drafts/:assessmentId/:learnerId', () => {
+    const definition = (id: string, tenant: string, org: string) => ({
+      id,
+      tenant_id: tenant,
+      organization_id: org,
+      cohort_id: `cohort-${id}`,
+      subject_id: `subject-${id}`,
+    });
+    const version = (id: string, tenant: string, org: string) => ({
+      definition_id: id,
+      tenant_id: tenant,
+      organization_id: org,
+      max_score: '100',
+      version: 1,
+    });
+    const tables = () => ({
+      assessment_definitions: [
+        definition('ad-a1', TENANT_A, A1),
+        definition('ad-a2', TENANT_A, A2),
+        definition('ad-b1', TENANT_B, B1),
+      ],
+      assessment_definition_versions: [
+        version('ad-a1', TENANT_A, A1),
+        version('ad-a2', TENANT_A, A2),
+        version('ad-b1', TENANT_B, B1),
+      ],
+      // Legacy gradable rows with the same ids: the fallback read must not
+      // admit them across scope either.
+      assessments: [
+        {
+          id: 'ad-a2',
+          tenant_id: TENANT_A,
+          organization_id: A2,
+          deleted_at: null,
+          class_section_id: 'c-a2',
+          subject_id: 's',
+          max_marks_exact: '100',
+        },
+        {
+          id: 'ad-b1',
+          tenant_id: TENANT_B,
+          organization_id: B1,
+          deleted_at: null,
+          class_section_id: 'c-b1',
+          subject_id: 's',
+          max_marks_exact: '100',
+        },
+      ],
+    });
+    const actorA1: AcademicActor = {
+      actorId: USER_A1,
+      tenantId: TENANT_A,
+      organizationId: A1,
+      roles: ['teacher'],
+      operation: ACADEMIC_PUBLICATION_OPERATIONS.GRADE_DRAFT_SAVE,
+    };
+    const draft = {
+      intent_id: 'intent-grade-1',
+      value: '50',
+      drafted_max_value: '100',
+    } as never;
+
+    it('G6.3 grade upsert: the A1 teacher resolves its own A1 assessment as the gradable target (control)', async () => {
+      const f = fakePrisma(tables());
+      await expect(
+        loadScopedAssessment(f.prisma, actorA1, 'ad-a1'),
+      ).resolves.toMatchObject({ id: 'ad-a1', definitionVersion: 1 });
+    });
+
+    it('G6.3 grade upsert: a sibling A2 or tenant-B assessment id answers GRADE assessment not-found before any write', async () => {
+      for (const id of ['ad-a2', 'ad-b1']) {
+        const f = fakePrisma(tables());
+        await expect(
+          new GradeDraftService(f.prisma).saveDraft(
+            actorA1,
+            id,
+            'learner-1',
+            draft,
+          ),
+        ).rejects.toMatchObject({ code: ErrorCode.GRADE_ASSESSMENT_NOT_FOUND });
+        expect(f.seen.every((s) => s.op === 'findFirst')).toBe(true);
+        expect(JSON.stringify(f.seen)).not.toContain('grade_versions');
+      }
+    });
+
+    it('G6.3 grade upsert: every target read carries tenant_id and the leaf-school predicate', async () => {
+      const f = fakePrisma(tables());
+      await new GradeDraftService(f.prisma)
+        .saveDraft(actorA1, 'ad-b1', 'learner-1', draft)
+        .catch(() => undefined);
+      expect(f.seen.map((s) => s.table)).toEqual([
+        'assessment_definitions',
+        'assessments',
+      ]);
+      for (const s of f.seen)
+        expect(s.where).toMatchObject({
+          id: 'ad-b1',
+          tenant_id: TENANT_A,
+          organization_id: A1,
+        });
+    });
+  });
+
+  describe('grant issue: POST /access/role-grants', () => {
+    const NOW = new Date('2026-11-28T12:00:00Z');
+    const TEACHER_A = 'user-teacher-a';
+    const PERSON_B = 'user-person-b';
+    const adminGrant = (tenant: string, org: string) => ({
+      id: `admin-${tenant}-${org}`,
+      tenant_id: tenant,
+      organization_id: org,
+      scope_kind: 'SCHOOL',
+      principal_id: USER_A1,
+      role: 'school_administrator',
+      status: 'ACTIVE',
+      effective_from: new Date('2026-01-01T00:00:00Z'),
+      effective_to: null,
+    });
+    const tables = (revoked = false) => ({
+      access_grants: [adminGrant(TENANT_A, A1), adminGrant(TENANT_B, B1)],
+      access_grant_revocations: revoked
+        ? [{ tenant_id: TENANT_A, grant_id: `admin-${TENANT_A}-${A1}` }]
+        : [],
+      access_grant_events: [],
+      audit_logs: [],
+      organizations: [
+        { id: A1, tenant_id: TENANT_A, type: 'school', is_active: true },
+        { id: A2, tenant_id: TENANT_A, type: 'school', is_active: true },
+        { id: B1, tenant_id: TENANT_B, type: 'school', is_active: true },
+      ],
+      profiles: [
+        { id: TEACHER_A, tenant_id: TENANT_A },
+        { id: PERSON_B, tenant_id: TENANT_B },
+      ],
+    });
+    const actor = {
+      tenantId: TENANT_A,
+      principalId: USER_A1,
+      impersonated: false,
+    };
+    const issue = (
+      f: ReturnType<typeof fakePrisma>,
+      dto: Record<string, unknown>,
+    ) =>
+      issueRoleGrant(
+        f.prisma,
+        actor,
+        {
+          intent_id: 'intent-grant-1',
+          principal_id: TEACHER_A,
+          role: 'teacher',
+          organization_id: A1,
+          ...dto,
+        } as never,
+        NOW,
+      );
+    const writes = (f: ReturnType<typeof fakePrisma>) =>
+      f.seen.filter((s) => s.op === 'create');
+
+    it('G6.3 grant issue: an A1 school administrator grants a tenant-A teacher at A1 (control)', async () => {
+      const f = fakePrisma(tables());
+      await expect(issue(f, {})).resolves.toMatchObject({
+        tenant_id: TENANT_A,
+        organization_id: A1,
+        principal_id: TEACHER_A,
+        state: 'ACTIVE',
+      });
+      expect(writes(f).map((s) => s.table)).toEqual([
+        'access_grants',
+        'access_grant_events',
+        'audit_logs',
+      ]);
+    });
+
+    it('G6.3 grant issue: the A1 administrator cannot grant at sibling school A2 (no write)', async () => {
+      const f = fakePrisma(tables());
+      await expect(issue(f, { organization_id: A2 })).rejects.toMatchObject({
+        code: ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
+      });
+      expect(writes(f)).toEqual([]);
+    });
+
+    it('G6.3 grant issue: naming tenant B (even where the same principal administers B1) is refused with no write', async () => {
+      const f = fakePrisma(tables());
+      await expect(
+        issue(f, { tenant_id: TENANT_B, organization_id: B1 }),
+      ).rejects.toMatchObject({
+        code: ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
+      });
+      expect(writes(f)).toEqual([]);
+      const reads = f.seen.filter((s) => s.table === 'access_grants');
+      expect(reads.every((s) => (s.where as Row).tenant_id !== TENANT_B)).toBe(
+        true,
+      );
+    });
+
+    it('G6.3 grant issue: a grantee from tenant B answers not-found and nothing is written', async () => {
+      const f = fakePrisma(tables());
+      await expect(issue(f, { principal_id: PERSON_B })).rejects.toMatchObject({
+        code: ErrorCode.ACCESS_GRANT_NOT_FOUND,
+      });
+      expect(writes(f)).toEqual([]);
+    });
+
+    it('G6.3 grant issue: a revoked A1 administrator grant no longer authorizes issuing at A1', async () => {
+      const f = fakePrisma(tables(true));
+      await expect(issue(f, {})).rejects.toMatchObject({
+        code: ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
+      });
+      expect(writes(f)).toEqual([]);
     });
   });
 

@@ -20,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AllocateSectionDto } from './dto/tertiary-section-allocation.dto';
 import { UniversitySectionAllocationService } from './university-section-allocation.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityTertiarySectionAllocationView } from './dto/university-tertiary-registration-response.dto';
 
 /**
  * Route access only; TERTIARY_SECTION_PLACE and the programme's versioned
@@ -55,7 +56,11 @@ export class TertiarySectionAllocationController {
     summary:
       'Allocate a learner to one section exactly once under the placement policy (FR-018)',
   })
-  @ApiResponse({ status: 200, description: 'Allocated or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiarySectionAllocationView,
+    description: 'Allocated or replayed',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
     status: 403,

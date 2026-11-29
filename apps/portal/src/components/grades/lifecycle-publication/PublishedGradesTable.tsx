@@ -20,15 +20,11 @@ import {
   type PublishedGradeRow,
 } from '@/lib/api/academic-publication/grade-publication';
 import { describeLifecycleError } from './lifecycle-errors';
-import { formatGradeValue, LifecycleErrorAlert, OneCurrentStateBanner } from './LifecycleAlerts';
+import { LifecycleErrorAlert, OneCurrentStateBanner } from './LifecycleAlerts';
+import { formatGradeValue } from './LifecycleAlerts.helpers';
+import { publishedGradesKey, PUBLISHED_COLUMNS } from './PublishedGradesTable.helpers';
 
 export const PUBLISHED_PAGE_SIZE = 50;
-
-export const publishedGradesKey = (assessmentId: string) =>
-  ['academic-publication', 'published', assessmentId] as const;
-
-/** The only columns this table may render (allowlist; FR-001). */
-export const PUBLISHED_COLUMNS = ['Learner', 'Version', 'Value', 'History'] as const;
 
 interface Props {
   assessmentId: string;

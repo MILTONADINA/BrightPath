@@ -11,11 +11,16 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/lms_quiz_answer_save_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_attempt_allocate_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_attempts_controller_allocate201_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_attempts_controller_get200_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_attempts_controller_save200_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_create_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_key_write_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_keys_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_keys_controller_write200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_model_controller_add_question201_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_model_controller_bind_policy200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_model_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_model_controller_reorder200_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_policy_bind_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_question_create_dto.dart';
@@ -42,9 +47,10 @@ class LMSQuizzesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsQuizAttemptsControllerAllocate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsQuizAttemptsControllerAllocate({
+  Future<Response<LmsQuizAttemptsControllerAllocate201Response>>
+  lmsQuizAttemptsControllerAllocate({
     required String id,
     required LmsQuizAttemptAllocateDto lmsQuizAttemptAllocateDto,
     CancelToken? cancelToken,
@@ -99,7 +105,38 @@ class LMSQuizzesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsQuizAttemptsControllerAllocate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizAttemptsControllerAllocate201Response,
+              ),
+            ) as LmsQuizAttemptsControllerAllocate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsQuizAttemptsControllerAllocate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// The caller&#39;s own attempt on its bound version
@@ -330,9 +367,10 @@ class LMSQuizzesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsQuizKeysControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsQuizKeysControllerRead({
+  Future<Response<LmsQuizKeysControllerRead200Response>>
+  lmsQuizKeysControllerRead({
     required String id,
     required String questionId,
     required String purpose,
@@ -393,7 +431,38 @@ class LMSQuizzesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsQuizKeysControllerRead200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizKeysControllerRead200Response,
+              ),
+            ) as LmsQuizKeysControllerRead200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsQuizKeysControllerRead200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Write a protected answer key or rubric reference
@@ -410,9 +479,10 @@ class LMSQuizzesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsQuizKeysControllerWrite200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsQuizKeysControllerWrite({
+  Future<Response<LmsQuizKeysControllerWrite200Response>>
+  lmsQuizKeysControllerWrite({
     required String id,
     required String questionId,
     required LmsQuizKeyWriteDto lmsQuizKeyWriteDto,
@@ -483,7 +553,38 @@ class LMSQuizzesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsQuizKeysControllerWrite200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizKeysControllerWrite200Response,
+              ),
+            ) as LmsQuizKeysControllerWrite200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsQuizKeysControllerWrite200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Add a typed question with exact points
@@ -499,9 +600,10 @@ class LMSQuizzesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsQuizModelControllerAddQuestion201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsQuizModelControllerAddQuestion({
+  Future<Response<LmsQuizModelControllerAddQuestion201Response>>
+  lmsQuizModelControllerAddQuestion({
     required String id,
     required LmsQuizQuestionCreateDto lmsQuizQuestionCreateDto,
     CancelToken? cancelToken,
@@ -556,7 +658,38 @@ class LMSQuizzesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsQuizModelControllerAddQuestion201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizModelControllerAddQuestion201Response,
+              ),
+            ) as LmsQuizModelControllerAddQuestion201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsQuizModelControllerAddQuestion201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Bind an immutable policy version
@@ -676,9 +809,10 @@ class LMSQuizzesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsQuizModelControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsQuizModelControllerCreate({
+  Future<Response<LmsQuizModelControllerCreate201Response>>
+  lmsQuizModelControllerCreate({
     required LmsQuizCreateDto lmsQuizCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -727,7 +861,38 @@ class LMSQuizzesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsQuizModelControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizModelControllerCreate201Response,
+              ),
+            ) as LmsQuizModelControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsQuizModelControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reorder questions; after publication this creates a new version
@@ -848,9 +1013,10 @@ class LMSQuizzesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsQuizModelControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsQuizModelControllerUpdate({
+  Future<Response<LmsQuizModelControllerCreate201Response>>
+  lmsQuizModelControllerUpdate({
     required String id,
     required LmsQuizUpdateDto lmsQuizUpdateDto,
     CancelToken? cancelToken,
@@ -905,6 +1071,37 @@ class LMSQuizzesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsQuizModelControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizModelControllerCreate201Response,
+              ),
+            ) as LmsQuizModelControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsQuizModelControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

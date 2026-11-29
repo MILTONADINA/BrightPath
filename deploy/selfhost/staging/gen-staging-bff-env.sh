@@ -59,7 +59,11 @@ tmp="$OUT.tmp"
   # AUTH-CEREMONY-LIFETIMES (feature 05 FR-013, feature 21 FR-025): the reviewed release-1 values,
   # never defaults in code (backend/src/identity/identity-ceremony.config.ts refuses when one is
   # missing, so the invitation routes answer 503 IDENTITY.CONFIG.UNAVAILABLE without them). The setup
-  # link never outlives the invitation it completes: both are 72 h.
+  # link never outlives the invitation it completes: both are 72 h. The BFF web-ceremony reader
+  # (backend/src/auth/web-ceremonies/ceremony-limits.config.ts) also requires the recovery-link
+  # lifetime; without it password recovery refuses. tests/ceremony-settings.test.mjs checks that this
+  # file carries every name that reader's WEB_CEREMONY_ENV map lists.
+  echo "BFF_RECOVERY_LINK_SECONDS=1800"
   echo "BFF_INVITATION_EXPIRY_SECONDS=259200"
   echo "BFF_SETUP_LINK_SECONDS=259200"
   echo "BFF_CEREMONY_ISSUE_LIMIT=3"

@@ -28,6 +28,7 @@ import {
   CohortProfilesCheckClaimsDto,
   CohortProfilesClaimsViewDto,
 } from './dto/cohort-profiles-claims.dto';
+import { ProfileClaimsCheckView } from './dto/cohort-profiles-response.dto';
 
 type IdentityRequest = {
   user?: { sub?: string | null; tenant_id?: string | null };
@@ -72,7 +73,10 @@ export class ProfileClaimsController {
   @ApiOperation({
     summary: 'Check public text against the profile cells (no effect)',
   })
-  @ApiOkResponse({ description: 'Every named claim is evidenced' })
+  @ApiOkResponse({
+    type: ProfileClaimsCheckView,
+    description: 'Every named claim is evidenced',
+  })
   @ApiResponse({
     status: 422,
     description: 'PROFILE.CLAIM.UNSUPPORTED with the unsupported list',

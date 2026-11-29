@@ -27,6 +27,7 @@ import { ENROLMENT_POLICY_WRITE_ROLES } from './enrolment-policy-helper';
 import { EnrolmentPolicyService } from './enrolment-policy.service';
 import { CreateEnrolmentPolicyDraftDto } from './dto/create-enrolment-policy-draft.dto';
 import { PublishEnrolmentPolicyDto } from './dto/publish-enrolment-policy.dto';
+import { EnrolmentPolicyVersionView } from './dto/enrolment-response.dto';
 
 /**
  * School-administrator operations for the enrolment-prerequisite policy
@@ -48,6 +49,7 @@ export class EnrolmentPolicyController {
       'Draft a new enrolment-prerequisite policy version for a school (idempotent by intent_id)',
   })
   @ApiCreatedResponse({
+    type: EnrolmentPolicyVersionView,
     description:
       'The draft version. A replay of the same intent_id returns the same draft with no second effect.',
   })
@@ -73,6 +75,7 @@ export class EnrolmentPolicyController {
       'Publish a draft enrolment-prerequisite policy; supersedes the previous published version (idempotent by intent_id)',
   })
   @ApiCreatedResponse({
+    type: EnrolmentPolicyVersionView,
     description:
       'The published version. Published versions are immutable; a replay of the same intent_id returns the same version.',
   })

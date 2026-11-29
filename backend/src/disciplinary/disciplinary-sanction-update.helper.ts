@@ -54,7 +54,7 @@ export function studentLeafWhere(
   return {
     tenant_id: tenantId,
     ...requiredOrganizationRecordScopeWhere(scope),
-  } as Prisma.studentsWhereInput;
+  };
 }
 
 /** Live incident of the tenant whose student is in the caller's schools. */

@@ -23,6 +23,10 @@ import {
 import { pullOfflineTable } from './sync-pull.util';
 import { upsertAttendance } from './sync-upsert.runners';
 import type { SyncLeaseRow } from './sync-authorization-lease.policy';
+import {
+  capturingTeacher,
+  ORGANIZATION_1_TEACHER_CAPTURE,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const TENANT = 'tenant-1';
 const SCHOOL_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -252,6 +256,7 @@ describe('feature 57 pull rows FR-017..FR-019', () => {
     const FOREIGN_RECORD = '99999999-9999-4999-8999-999999999999';
     const update = jest.fn();
     const tx = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       attendance_records: {
         findFirst: jest.fn(
           async ({ where }: { where: { tenant_id: string } }) =>
@@ -274,6 +279,7 @@ describe('feature 57 pull rows FR-017..FR-019', () => {
       },
     };
     const prisma = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       ...tx,
       user_roles: {
         findMany: jest

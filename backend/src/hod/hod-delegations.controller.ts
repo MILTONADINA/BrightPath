@@ -108,7 +108,10 @@ export class HodDelegationsController {
     @Req() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.hodService.findPendingGrades(id, tenantId, this.caller(req));
+    // The queue is read with the verifier's own grant: never while impersonating.
+    const userId = gradeVerifierPrincipalId(req);
+    const caller = { ...this.caller(req), userId };
+    return this.hodService.findPendingGrades(id, tenantId, caller);
   }
 
   @Post('grades/verify')

@@ -1,8 +1,9 @@
 import {
   DART_PROJECTION_ROOT,
-  TS_PROJECTION_ROOT,
   featureApiPaths,
+  featureOperations,
   projectionMentions,
+  tsProjectionProblems,
 } from '../common/testing/feature-projection-scan.spec-helper';
 import { moduleControllers } from '../common/testing/feature-route-dto-census.spec-helper';
 import { IdentityModule } from './identity.module';
@@ -17,13 +18,15 @@ import {
  * Feature 21 FR-008 (BP-GLOBAL-AC-013). What IS true: each owned row carries
  * exactly one APPLIES/PENDING cell per global criterion under one register
  * profile, and a PENDING cell refuses activation even when a profile names the
- * row. What is NOT: the row also requires the vocabulary to be consumed
- * unchanged by the generated TypeScript projection, and packages/shared
- * publishes no operation of this feature.
+ * row. The operation vocabulary is consumed unchanged by both
+ * generated projections: every operation of the feature is in the generated
+ * TypeScript table (packages/shared) with the method, path, tags and x-*
+ * vocabulary of backend/openapi.json, and its path is in the generated Dart
+ * projection.
  */
 
-describe('feature 21 FR-008 applicability and projections (unproven row, see the test title)', () => {
-  it('feature 21 BP-GLOBAL-AC-013 FR-008 NOT_PROVEN (the generated TypeScript projection packages/shared carries no operation of this feature; the portal calls hand-written wrappers, and regenerating the projection is outside this backend lane): one cell per criterion, PENDING blocks activation, backend vocabulary; the TypeScript projection is absent', () => {
+describe('feature 21 FR-008 applicability and projections', () => {
+  it('feature 21 BP-GLOBAL-AC-013 FR-008 one cell per criterion, PENDING blocks activation, and the backend operation vocabulary is carried unchanged by the generated TypeScript and Dart projections', () => {
     expect(Object.keys(IDENTITY_REQUIREMENT_APPLICABILITY).sort()).toEqual(
       [...IDENTITY_REQUIREMENT_IDS].sort(),
     );
@@ -35,10 +38,16 @@ describe('feature 21 FR-008 applicability and projections (unproven row, see the
       expect(Object.values(row.cells)).toContain('PENDING');
       expect(isRequirementAdmitted(id, new Set([id]))).toBe(false);
     }
-    const paths = featureApiPaths(moduleControllers(IdentityModule));
+    const controllers = moduleControllers(IdentityModule);
+    const paths = featureApiPaths(controllers);
     expect(paths.length).toBe(22);
-    expect(projectionMentions(TS_PROJECTION_ROOT, paths)).toEqual([]);
-    // The generated Dart projection carries every path; the TypeScript one none.
+    // Every operation of the feature is in the generated TypeScript table with
+    // the method, path, tags and x-* vocabulary of backend/openapi.json.
+    const operations = featureOperations(controllers);
+    expect(operations.length).toBeGreaterThan(0);
+    expect(operations.length).toBeGreaterThanOrEqual(paths.length);
+    expect(tsProjectionProblems(operations)).toEqual([]);
+    // ... and the generated Dart projection carries every path.
     expect(projectionMentions(DART_PROJECTION_ROOT, paths)).toEqual(paths);
   });
 });

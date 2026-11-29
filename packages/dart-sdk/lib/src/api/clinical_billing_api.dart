@@ -8,6 +8,7 @@ import 'package:built_value/json_object.dart';
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
+import 'package:brightpath_api/src/model/clinical_billing_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/create_clinical_obligation_dto.dart';
 
 class ClinicalBillingApi {
@@ -29,9 +30,10 @@ class ClinicalBillingApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ClinicalBillingControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> clinicalBillingControllerCreate({
+  Future<Response<ClinicalBillingControllerCreate201Response>>
+  clinicalBillingControllerCreate({
     required CreateClinicalObligationDto createClinicalObligationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -80,6 +82,37 @@ class ClinicalBillingApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ClinicalBillingControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalBillingControllerCreate201Response,
+              ),
+            ) as ClinicalBillingControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ClinicalBillingControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

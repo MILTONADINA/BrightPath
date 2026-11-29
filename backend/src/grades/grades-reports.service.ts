@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { GradesCrudService } from './grades-crud.service';
-import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
+import { staffReportedGradeWhere } from './grades-learner-visibility.helper';
 import { calculateWeightedAverage } from './grades-average.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
 
@@ -76,7 +76,7 @@ export class GradesReportsService {
             student_id: studentId,
             term_id: termId,
             tenant_id: tenantId,
-            ...learnerGradeVisibilityWhere(true),
+            ...staffReportedGradeWhere(),
           },
           include: {
             subjects: { select: { id: true, name: true, code: true } },

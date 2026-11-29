@@ -32,6 +32,11 @@ import { noStore } from './lms-assignment-journey-http.helper';
 import { LmsAssignmentLearnerReadService } from './lms-assignment-learner-read.service';
 import { LmsAssignmentResultService } from './lms-assignment-result.service';
 import { LmsAssignmentJourneyPageQueryDto } from '../dto/lms-assignment-journey.dto';
+import {
+  LmsAssignmentJourneyLearnerAttemptPageDto,
+  LmsAssignmentJourneyLearnerResultsDto,
+  LmsAssignmentJourneyPublishedVersionDto,
+} from '../dto/lms-assignment-journey-response.dto';
 
 /**
  * Feature 64 learner reads. The learner is always the verified principal (FR-013); every
@@ -57,7 +62,11 @@ export class LmsAssignmentJourneyLearnerController {
   @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.SUBMIT_ATTEMPT)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({ summary: 'The exact published version the learner may read' })
-  @ApiResponse({ status: 200, description: 'Published version' })
+  @ApiResponse({
+    status: 200,
+    type: LmsAssignmentJourneyPublishedVersionDto,
+    description: 'Published version',
+  })
   publishedVersion(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
@@ -75,7 +84,11 @@ export class LmsAssignmentJourneyLearnerController {
   @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.SUBMIT_ATTEMPT)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({ summary: "The caller's attempts with file states" })
-  @ApiResponse({ status: 200, description: 'Cursor page of attempts' })
+  @ApiResponse({
+    status: 200,
+    type: LmsAssignmentJourneyLearnerAttemptPageDto,
+    description: 'Cursor page of attempts',
+  })
   myAttempts(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: LmsAssignmentJourneyPageQueryDto,
@@ -97,7 +110,11 @@ export class LmsAssignmentJourneyLearnerController {
   @ApiOperation({
     summary: 'Released results with separate delivery and read state',
   })
-  @ApiResponse({ status: 200, description: 'Released result versions' })
+  @ApiResponse({
+    status: 200,
+    type: LmsAssignmentJourneyLearnerResultsDto,
+    description: 'Released result versions',
+  })
   myResults(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,

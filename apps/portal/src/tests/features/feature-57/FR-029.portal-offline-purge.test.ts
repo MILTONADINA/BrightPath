@@ -186,19 +186,34 @@ describe('feature 57 FR-029 portal: no generic offline queue or stale service wo
     expect(opened).toEqual([]);
   });
 
-  it('NOT_PROVEN: BP-OFFLINE-STORAGE-ARCHITECTURE-001 FR-029 caches of a non-legacy worker are not deleted at start-up; deny by default by unregistering every worker that could serve them', async () => {
-    // Start-up deletes only LEGACY_SW_CACHE_NAMES; unknown-named caches are
-    // cleared on session revocation (purgeAllCacheStorage), not on load. Whether
-    // activation must also clear them is undecided, so only the deny-by-default
-    // half is proven: no worker survives to serve or replay from any cache.
-    const { live, container } = workerContainer([`${location.origin}/foreign-sw.js`]);
+  it('BP-OFFLINE-STORAGE-ARCHITECTURE-001 FR-029 a non-legacy worker and every cache it wrote are purged at start-up, the worker unregistered before any cache is deleted', async () => {
+    // Feature 27 FR-011: with PWA mode off "an already installed worker is
+    // unregistered within one visit and all stores are purged", so start-up
+    // deletes unknown-named caches too, not only LEGACY_SW_CACHE_NAMES.
+    const order: string[] = [];
+    const { live, registrations, container } = workerContainer([`${location.origin}/foreign-sw.js`]);
+    registrations[0].unregister.mockImplementation(async () => {
+      order.push('unregister');
+      return live.delete(`${location.origin}/foreign-sw.js`);
+    });
+    const { present, store } = recordingCaches(['foreign-runtime', 'workbox-precache-v2']);
+    store.delete.mockImplementation(async (name: string) => {
+      order.push(`delete:${name}`);
+      return present.delete(name);
+    });
     installServiceWorker(container);
-    vi.stubGlobal('caches', recordingCaches(['foreign-runtime']).store);
+    vi.stubGlobal('caches', store);
     vi.stubGlobal('indexedDB', legacyQueueIdb().factory);
     vi.resetModules();
 
     await import('@/retire-legacy-sw');
 
-    await vi.waitFor(() => expect(live.size).toBe(0));
+    await vi.waitFor(() => expect(present.size).toBe(0));
+    expect(live.size).toBe(0);
+    const firstForeignDelete = order.findIndex((step) => step.startsWith('delete:foreign') || step.startsWith('delete:workbox'));
+    expect(order.indexOf('unregister')).toBeGreaterThan(-1);
+    expect(order.indexOf('unregister')).toBeLessThan(firstForeignDelete);
+    // Names-and-delete only: no cached request or body is ever opened.
+    expect(store.open).not.toHaveBeenCalled();
   });
 });

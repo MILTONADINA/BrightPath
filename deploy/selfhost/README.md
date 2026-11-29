@@ -10,7 +10,8 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
 
 - docker-compose.yml: the stack. Image tags are pinned, and every one is published for linux/arm64.
   No host ports are published. Cloudflare Tunnel is the only ingress. Studio, Realtime, analytics,
-  imgproxy, Supavisor and edge-runtime are omitted by design.
+  imgproxy and Supavisor are omitted by design. The edge runtime is an optional profile, off by default
+  (see Edge Functions (optional profile)).
 - .env.example and generate-secrets.sh: the secrets. generate-secrets.sh writes .env (mode 600),
   refuses to overwrite it, and never prints values.
 - Caddyfile: path routing and the Helmet-equivalent security headers.
@@ -303,11 +304,17 @@ Three things the bring-up needs that the base .env does not supply by itself (al
 - staging/gen-staging-bff-env.sh writes BFF_WEB_SESSION_ENABLED=true and BFF_CEREMONIES_ENABLED=true. Both are
   required: with the ceremony switch off, /auth/web-session/mfa/* is not registered (404), so a seeded admin or
   operator can never enrol MFA and never reaches a dashboard, and elevation refuses (ceremony-config.helper.ts).
-  It also writes the AUTH-CEREMONY-LIFETIMES values the invitation routes read
-  (BFF_INVITATION_EXPIRY_SECONDS/BFF_SETUP_LINK_SECONDS 259200, BFF_CEREMONY_ISSUE_LIMIT 3,
-  BFF_CEREMONY_ISSUE_WINDOW_SECONDS 3600, BFF_CEREMONY_CLAIM_ATTEMPTS 3, BFF_VERIFICATION_LIMIT 3,
-  BFF_VERIFICATION_WINDOW_SECONDS 900). Backend code has no defaults for them: unset, issuing an
-  invitation answers 503 IDENTITY.CONFIG.UNAVAILABLE (identity-ceremony.config.ts).
+  It also writes the AUTH-CEREMONY-LIFETIMES values the invitation and web-ceremony routes read
+  (BFF_RECOVERY_LINK_SECONDS 1800, BFF_INVITATION_EXPIRY_SECONDS/BFF_SETUP_LINK_SECONDS 259200,
+  BFF_CEREMONY_ISSUE_LIMIT 3, BFF_CEREMONY_ISSUE_WINDOW_SECONDS 3600, BFF_CEREMONY_CLAIM_ATTEMPTS 3,
+  BFF_VERIFICATION_LIMIT 3, BFF_VERIFICATION_WINDOW_SECONDS 900). Backend code has no defaults for
+  them: unset, issuing an invitation answers 503 IDENTITY.CONFIG.UNAVAILABLE
+  (identity-ceremony.config.ts) and recovery/setup links and MFA verification answer the generic 503
+  AUTH.CEREMONY.UNAVAILABLE (web-ceremonies/ceremony-limits.config.ts). docker-compose.yml passes the
+  same names value-less, so the self-host and practice stacks take them from .env (.env.example sets
+  the approved values); docker-compose.staging.yml resets those entries so bff.env supplies them here.
+  tests/ceremony-settings.test.mjs fails if any name the reader's WEB_CEREMONY_ENV map lists is
+  missing from the generated bff.env, the compose files, .env.example or this README.
 - .env: BP_API_REPLAY_RETENTION_MS, TRANSCRIPT_RETENTION_MS and TRANSCRIPT_RETRIEVAL_TTL_MS have no default in
   backend/src and this directory ships no numbers for them; generate-secrets.sh names them and leaves the value to
   you. Each is a positive integer of milliseconds (the replay retention strictly longer than the replay window,
@@ -420,6 +427,37 @@ supabase/postgres:17.6.1.136 containers, removed afterwards.
 - Backup, restore drill and restore: a backup of a seeded database restores into a fresh
   container, and the row counts match. A tampered manifest and a corrupted archive both fail.
   restore.sh refuses without --force.
+
+## Edge Functions (optional profile) [V on local staging B, 2026-11-27]
+
+Off by default: `docker compose up -d` starts no edge runtime. The profile adds three services:
+
+- `functions`: `supabase/edge-runtime:v1.77.9` (the tag upstream pins at the vendored commit), pinned by
+  digest. It serves `../../supabase/functions` read-only with the vendored `main` router
+  (`volumes/functions/main`, see `volumes/VENDORED.md`). `/functions/v1/*` reaches it through the existing
+  gateway (`api-gw`, route `functions-v1-all`).
+- `functions-loopback`: owns the runtime's network namespace and joins only the internal `functions`
+  network, so the runtime has no route out. It forwards the runtime's `127.0.0.1:8000` to `api-gw:8000`.
+  The runtime needs a loopback `SUPABASE_URL` because every function refuses with 503 otherwise
+  (`supabase/functions/_shared/release-contained-serve.ts`).
+- `functions-warm` (profile `functions-warm`): a one-shot cache fill with internet, no secret and no
+  `SUPABASE_URL`, run only by `./functions-warm-cache.sh`.
+
+JWT secret, anon and service keys come from the stack's existing env (`JWT_SECRET`, `ANON_KEY`,
+`SERVICE_ROLE_KEY`). No provider key is passed. The one change to the default stack: `api-gw` also joins
+the internal `functions` network, which has no other member until the profile runs.
+
+```bash
+./functions-warm-cache.sh                                   # fills functions-deno-cache; expects 67/67
+docker compose --profile functions up -d --no-deps functions-loopback functions
+# On a stack whose api-gw was created before this change, attach it once instead of recreating it:
+docker network connect --alias api-gw <project>_functions <project>-api-gw-1
+docker compose --profile functions stop functions functions-loopback
+sh ../../scripts/edge-function-digests.sh                   # source digests to compare a deploy against
+```
+
+Measured on stack B: `docs/evidence/edge-functions-local-runtime-20261127.md`. Which functions a launch
+should deploy at all: `docs/evidence/edge-functions-inventory-20261127.md`.
 
 ## Open items
 

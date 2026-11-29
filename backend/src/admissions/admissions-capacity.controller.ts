@@ -28,6 +28,7 @@ import {
 import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsCapacityService } from './admissions-capacity.service';
 import { ReserveCapacityDto } from './dto/reserve-capacity.dto';
+import { AdmissionsCapacityReservationView } from './dto/admissions-command-response.dto';
 
 /**
  * BP-ADMISSION-CAPACITY-RESERVE-001 route. AdmissionsReleaseGuard runs first and
@@ -57,6 +58,7 @@ export class AdmissionsCapacityController {
   @ApiParam({ name: 'id', description: 'Offer id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: AdmissionsCapacityReservationView,
     description: 'Place reserved (or original replayed)',
   })
   @ApiResponse({

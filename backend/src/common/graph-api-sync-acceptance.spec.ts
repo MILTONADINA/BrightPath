@@ -85,6 +85,10 @@ import {
   transactionalFixture,
   withOperationDefaults,
 } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 // ------------------------------------------------------------------ fixtures
 
@@ -259,15 +263,24 @@ function statusServiceWith(
   return new SyncOperationStatusService(
     withOperationDefaults(
       {
-        sync_operation_intents: {
-          findFirst: jest.fn(({ where }: { where: { principal_id: string } }) =>
-            Promise.resolve(where.principal_id === 'user-1' ? intent : null),
-          ),
-        },
-        sync_conflicts: {
-          findFirst: jest.fn(({ where }: { where: { principal_id: string } }) =>
-            Promise.resolve(where.principal_id === 'user-1' ? conflict : null),
-          ),
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...{
+          sync_operation_intents: {
+            findFirst: jest.fn(
+              ({ where }: { where: { principal_id: string } }) =>
+                Promise.resolve(
+                  where.principal_id === 'user-1' ? intent : null,
+                ),
+            ),
+          },
+          sync_conflicts: {
+            findFirst: jest.fn(
+              ({ where }: { where: { principal_id: string } }) =>
+                Promise.resolve(
+                  where.principal_id === 'user-1' ? conflict : null,
+                ),
+            ),
+          },
         },
       },
       ADMIN_ROWS,
@@ -280,33 +293,38 @@ function repairFixture() {
   const audits: Array<Record<string, unknown>> = [];
   const prisma = withOperationDefaults(
     {
-      sync_repair_advisories: {
-        createMany: jest.fn(
-          ({ data }: { data: Array<Record<string, unknown>> }) => {
-            let count = 0;
-            for (const d of data) {
-              if (!rows.some((r) => r.intent_id === d.intent_id)) {
-                rows.push({
-                  id: '12121212-1212-4212-8212-121212121212',
-                  created_at: SERVER_NOW,
-                  ...d,
-                });
-                count += 1;
+      ...captureGrantStore(ANY_TEACHER_CAPTURE),
+      ...{
+        sync_repair_advisories: {
+          createMany: jest.fn(
+            ({ data }: { data: Array<Record<string, unknown>> }) => {
+              let count = 0;
+              for (const d of data) {
+                if (!rows.some((r) => r.intent_id === d.intent_id)) {
+                  rows.push({
+                    id: '12121212-1212-4212-8212-121212121212',
+                    created_at: SERVER_NOW,
+                    ...d,
+                  });
+                  count += 1;
+                }
               }
-            }
-            return Promise.resolve({ count });
-          },
-        ),
-        findFirstOrThrow: jest.fn(
-          ({ where }: { where: { intent_id: string } }) =>
-            Promise.resolve(rows.find((r) => r.intent_id === where.intent_id)),
-        ),
-      },
-      audit_logs: {
-        create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
-          audits.push(data);
-          return Promise.resolve(data);
-        }),
+              return Promise.resolve({ count });
+            },
+          ),
+          findFirstOrThrow: jest.fn(
+            ({ where }: { where: { intent_id: string } }) =>
+              Promise.resolve(
+                rows.find((r) => r.intent_id === where.intent_id),
+              ),
+          ),
+        },
+        audit_logs: {
+          create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
+            audits.push(data);
+            return Promise.resolve(data);
+          }),
+        },
       },
     },
     ADMIN_ROWS,
@@ -332,10 +350,16 @@ function retainedReportService(report: Record<string, unknown> | null) {
   return new SyncRetainedReportService(
     withOperationDefaults(
       {
-        sync_retained_reports: {
-          findFirst: jest.fn(({ where }: { where: { principal_id: string } }) =>
-            Promise.resolve(where.principal_id === 'user-1' ? report : null),
-          ),
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...{
+          sync_retained_reports: {
+            findFirst: jest.fn(
+              ({ where }: { where: { principal_id: string } }) =>
+                Promise.resolve(
+                  where.principal_id === 'user-1' ? report : null,
+                ),
+            ),
+          },
         },
       },
       ADMIN_ROWS,
@@ -427,7 +451,9 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0303-R01-AC-001: An installable surface without an admitted journey queues nothing', async () => {
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const unlisted = { ...SYNC_OFFLINE_RELEASE_PROFILE, operations: [] };
     const err = await caught(() =>
       serviceOn(outer).submit(
@@ -447,7 +473,9 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0303-R02-AC-001: An installable surface without an admitted journey queues nothing', async () => {
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const journeys = { ...SYNC_OPERATION_JOURNEYS };
     delete (journeys as Partial<typeof journeys>)['attendance_records.upsert'];
     const err = await caught(() =>
@@ -467,7 +495,9 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0303-R03-AC-001: An installable surface without an admitted journey queues nothing', async () => {
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
     await serviceOn(outer).submit(attendance(), 'user-1', TENANT, ['admin']);
     // The declared attendance intent commits server-side only; the local
@@ -749,7 +779,9 @@ describe('graph api-sync acceptance', () => {
   // ------------------------------------------------------------ US-57.2
 
   it('BP-OFFLINE-INTENT-AC-001: One visible intent survives process death and duplicate gestures', async () => {
-    const { outer, inner, durable } = transactionalFixture();
+    const { outer, inner, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
     const op = attendance();
     await serviceOn(outer).submit(op, 'user-1', TENANT, ['admin']);
@@ -792,7 +824,9 @@ describe('graph api-sync acceptance', () => {
 
   it('BP-BLUEPRINT-0018-R02-AC-001: An unreachable backend keeps the intent pending until foreground recovery', async () => {
     // Foreground recovery: the send completes later and only then is COMMITTED.
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
     expect(policy.shouldReconcile('foreground_resume', false)).toBe(true);
     await serviceOn(outer).submit(attendance(), 'user-1', TENANT, ['admin']);
@@ -894,7 +928,9 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0185-R02-AC-001: A drafted grade conflicts with a changed server assignment and never publishes', async () => {
-    const { outer } = transactionalFixture();
+    const { outer } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockRejectedValue(
       new DomainException(ErrorCode.SYNC_CONFLICT, 'assignment changed', {
         server_id: RECORD_ID,
@@ -964,7 +1000,9 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0312-R01-AC-001: A generated command keeps identity across restart', async () => {
-    const { outer, inner, durable } = transactionalFixture();
+    const { outer, inner, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
     const op = attendance({ sequence: 4 });
     await serviceOn(outer).submit(op, 'user-1', TENANT, ['admin']);
@@ -996,7 +1034,9 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0318-R02-AC-001: A replayed local message yields one append or a visible rejection', async () => {
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const message = command('messages.append', { body: 'hello' });
     const results = await batchOn(outer).submitBatch(
       [message, message],
@@ -1074,7 +1114,9 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0407-R02-AC-001: A mixed batch gets a typed result per item and no credential in the payload', async () => {
-    const { outer, durable, audits } = transactionalFixture();
+    const { outer, durable, audits } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockResolvedValueOnce({ success: true, id: RECORD_ID });
     const results = await batchOn(outer).submitBatch(
       [
@@ -1214,7 +1256,7 @@ describe('graph api-sync acceptance', () => {
 
   it('BP-OFFLINE-SEND-AC-001: Crash, lost response and authorization change never create a second effect', async () => {
     // Crash inside the effect: rolled back, INDETERMINATE, nothing claimed.
-    const crash = transactionalFixture();
+    const crash = transactionalFixture(captureGrantStore(ANY_TEACHER_CAPTURE));
     upsert.upsert.mockRejectedValueOnce(new Error('connection reset'));
     const [first] = await batchOn(crash.outer).submitBatch(
       [attendance()],
@@ -1246,7 +1288,9 @@ describe('graph api-sync acceptance', () => {
     expect(crash.durable).toHaveLength(1);
     // Authorization change: typed before any effect.
     upsert.upsert.mockClear();
-    const changed = transactionalFixture();
+    const changed = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const [auth] = await batchOn(changed.outer).submitBatch(
       [attendance({ captured_authority: changedProfileTuple })],
       'user-1',
@@ -1258,7 +1302,9 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0313-R01-AC-001: A changed role or roster yields a typed outcome before any effect', async () => {
-    const { outer, durable, audits } = transactionalFixture();
+    const { outer, durable, audits } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const err = await caught(() =>
       serviceOn(outer).submit(
         attendance({ captured_authority: rosterTuple }),
@@ -1314,7 +1360,10 @@ describe('graph api-sync acceptance', () => {
       conflict_id: 'c1',
     });
     // Before reconnect a role change is UNAUTHORIZED, with no effect.
-    const noRoles = transactionalFixture({}, []);
+    const noRoles = transactionalFixture(
+      { ...captureGrantStore(ANY_TEACHER_CAPTURE), ...{} },
+      [],
+    );
     const [r] = await batchOn(noRoles.outer).submitBatch(
       [attendance()],
       'user-1',
@@ -1326,7 +1375,9 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0320-R01-AC-001: An uncertain effect stays indeterminate until authenticated status resolves it', async () => {
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockRejectedValueOnce(new Error('malformed proxy response'));
     const [first] = await batchOn(outer).submitBatch(
       [attendance()],
@@ -1369,7 +1420,9 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0623-FRESH021-AC-001: A log authored under limits yields one intent and duplicate sync adds no work evidence', async () => {
-    const { outer, inner, durable } = transactionalFixture();
+    const { outer, inner, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
     // Out of order: the dependent arrives first and waits, nothing written.
     const dependent = attendance({
@@ -1680,45 +1733,48 @@ describe('graph api-sync acceptance', () => {
     const resolutions: Array<Record<string, unknown>> = [];
     const prisma = withOperationDefaults(
       {
-        sync_conflicts: {
-          createMany: jest.fn(
-            ({ data }: { data: Array<Record<string, unknown>> }) => {
-              for (const d of data) {
-                if (!conflicts.some((c) => c.intent_id === d.intent_id)) {
-                  conflicts.push({
-                    id: '99999999-9999-4999-8999-999999999999',
-                    created_at: new Date('2026-11-10T10:00:01.000Z'),
-                    ...d,
-                  });
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...{
+          sync_conflicts: {
+            createMany: jest.fn(
+              ({ data }: { data: Array<Record<string, unknown>> }) => {
+                for (const d of data) {
+                  if (!conflicts.some((c) => c.intent_id === d.intent_id)) {
+                    conflicts.push({
+                      id: '99999999-9999-4999-8999-999999999999',
+                      created_at: new Date('2026-11-10T10:00:01.000Z'),
+                      ...d,
+                    });
+                  }
                 }
-              }
-              return Promise.resolve({ count: 1 });
-            },
-          ),
-          findFirst: jest.fn(
-            ({ where }: { where: { id?: string; intent_id?: string } }) =>
-              Promise.resolve(
-                conflicts.find((c) =>
-                  where.id
-                    ? c.id === where.id
-                    : c.intent_id === where.intent_id,
-                ) ?? null,
-              ),
-          ),
-          findFirstOrThrow: jest.fn(() => Promise.resolve(conflicts[0])),
-        },
-        sync_conflict_resolutions: {
-          findFirst: jest.fn().mockResolvedValue(null),
-          findMany: jest.fn(() => Promise.resolve(resolutions)),
-          count: jest.fn(() => Promise.resolve(resolutions.length)),
-          create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
-            const row = {
-              ...data,
-              created_at: new Date('2026-11-10T11:00:00.000Z'),
-            };
-            resolutions.push(row);
-            return Promise.resolve(row);
-          }),
+                return Promise.resolve({ count: 1 });
+              },
+            ),
+            findFirst: jest.fn(
+              ({ where }: { where: { id?: string; intent_id?: string } }) =>
+                Promise.resolve(
+                  conflicts.find((c) =>
+                    where.id
+                      ? c.id === where.id
+                      : c.intent_id === where.intent_id,
+                  ) ?? null,
+                ),
+            ),
+            findFirstOrThrow: jest.fn(() => Promise.resolve(conflicts[0])),
+          },
+          sync_conflict_resolutions: {
+            findFirst: jest.fn().mockResolvedValue(null),
+            findMany: jest.fn(() => Promise.resolve(resolutions)),
+            count: jest.fn(() => Promise.resolve(resolutions.length)),
+            create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
+              const row = {
+                ...data,
+                created_at: new Date('2026-11-10T11:00:00.000Z'),
+              };
+              resolutions.push(row);
+              return Promise.resolve(row);
+            }),
+          },
         },
       },
       ADMIN_ROWS,
@@ -1775,7 +1831,9 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0315-R01-AC-001: Noncommutative edits on two devices keep both intents', async () => {
-    const { outer } = transactionalFixture();
+    const { outer } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert
       .mockResolvedValueOnce({ success: true, id: RECORD_ID })
       .mockRejectedValueOnce(
@@ -1815,9 +1873,11 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0408-R01-AC-001: A roster intent replayed after revocation, migration and reordering conflicts explicitly', async () => {
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const roster = command(
-      'students.delete',
+      'attendance_records.delete',
       {},
       { captured_authority: rosterTuple, base_version: undefined },
     );
@@ -1830,7 +1890,7 @@ describe('graph api-sync acceptance', () => {
     expect(durable).toEqual([
       expect.objectContaining({
         status: 'CHANGED_AUTHORITY',
-        operation_id: 'students.delete',
+        operation_id: 'attendance_records.delete',
       }),
     ]);
     // A schema migration: an operation the profile no longer lists is unsupported.
@@ -1845,9 +1905,11 @@ describe('graph api-sync acceptance', () => {
   });
 
   it('BP-BLUEPRINT-0408-R02-AC-001: A roster intent replayed after revocation, migration and reordering conflicts explicitly', async () => {
-    const { outer, inner, durable } = transactionalFixture();
+    const { outer, inner, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const roster = command(
-      'students.delete',
+      'attendance_records.delete',
       {},
       { captured_authority: rosterTuple, base_version: undefined },
     );
@@ -1864,7 +1926,9 @@ describe('graph api-sync acceptance', () => {
     expect(codeOf(replay)).toBe(ErrorCode.SYNC_AUTHORITY_CHANGED);
     expect(durable).toHaveLength(1);
     // Reordered dependencies wait (PENDING) and are preserved.
-    const reordered = transactionalFixture();
+    const reordered = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const [r] = await batchOn(reordered.outer).submitBatch(
       [
         attendance({
@@ -1888,7 +1952,9 @@ describe('graph api-sync acceptance', () => {
       plainToInstance(SyncOperationRecordDto, proposal),
     );
     expect(errors.map((e) => e.property)).toContain('operation_id');
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const [r] = await batchOn(outer).submitBatch(
       [proposal as unknown as SyncOperationRecordDto],
       'user-1',
@@ -2146,7 +2212,7 @@ describe('graph api-sync acceptance', () => {
     // Mutant 4 - duplicate operation identity: without the stored-intent lookup
     // a replay applies a second effect; with it, one.
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
-    const real = transactionalFixture();
+    const real = transactionalFixture(captureGrantStore(ANY_TEACHER_CAPTURE));
     await serviceOn(real.outer).submit(dto, 'user-1', TENANT, ['admin']);
     (
       real.inner.sync_operation_intents.findFirst as jest.Mock
@@ -2154,7 +2220,7 @@ describe('graph api-sync acceptance', () => {
     await serviceOn(real.outer).submit(dto, 'user-1', TENANT, ['admin']);
     const realEffects = upsert.upsert.mock.calls.length;
     upsert.upsert.mockClear();
-    const mutant = transactionalFixture(); // identity lookup always misses
+    const mutant = transactionalFixture(captureGrantStore(ANY_TEACHER_CAPTURE)); // identity lookup always misses
     await serviceOn(mutant.outer).submit(dto, 'user-1', TENANT, ['admin']);
     await serviceOn(mutant.outer).submit(dto, 'user-1', TENANT, ['admin']);
     const mutantEffects = upsert.upsert.mock.calls.length;

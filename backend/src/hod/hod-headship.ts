@@ -25,7 +25,11 @@ import {
   scopeCoversOrganization,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
-import { assertGradeVerifyCapability } from './hod-grade-verify-capability.helper';
+import { assertGradesReviewable } from './grade-review-target.helper';
+import {
+  gradeReviewSchools,
+  requireGradeReviewSchools,
+} from './hod-grade-verify-capability.helper';
 
 /**
  * Object-level authorization for HOD department/grade writes.
@@ -141,7 +145,7 @@ function assertRouteRoleCoversDepartment(
 
 function hasPrivilegedRoleAtDepartment(
   roleRows: readonly ActorRoleRow[] | undefined,
-  department: HodDepartmentTarget,
+  department: Pick<HodDepartmentTarget, 'organization_id'>,
 ): boolean {
   const privileged = privilegedRoleRows(roleRows);
   return (
@@ -328,7 +332,7 @@ export async function assertDepartmentPermission(
     tenantId,
   );
   assertRouteRoleCoversDepartment(roleRows, department);
-  if (hasPrivilegedRoleAtDepartment(roleRows, department)) return;
+  if (departmentNarrowingAdmits(roleRows, department, [])) return;
   const ids = await findAuthorizedDepartmentIds(
     prisma,
     tenantId,
@@ -336,7 +340,7 @@ export async function assertDepartmentPermission(
     permissionKey,
     roleRows,
   );
-  if (!ids.includes(departmentId)) {
+  if (!departmentNarrowingAdmits(roleRows, department, ids)) {
     throw new ForbiddenException(
       `Missing delegated ${permissionKey} permission`,
     );
@@ -344,9 +348,41 @@ export async function assertDepartmentPermission(
 }
 
 /**
- * Throw unless the caller may verify EVERY grade in `gradeIds`. Each grade's
- * subject department is checked independently against the caller's role row,
- * headship, or live verify-grades delegation before the bulk write begins.
+ * The narrowing step of assertDepartmentPermission as a predicate, shared by
+ * the verify write and the GET /hod/capabilities read so they cannot drift: a
+ * route-authorizing role row must cover the department's school, and then a
+ * privileged role row there, headship or a live delegation (`authorizedIds`,
+ * from findAuthorizedDepartmentIds) narrows the holder to that department.
+ * None of these grants the right; BP-GRADE-APPROVE-001 does (decided first).
+ */
+export function departmentNarrowingAdmits(
+  roleRows: readonly ActorRoleRow[] | undefined,
+  department: Pick<HodDepartmentTarget, 'id' | 'organization_id'>,
+  authorizedIds: readonly string[],
+): boolean {
+  if (!roleRows?.length) return false;
+  if (
+    !scopeCoversOrganization(
+      scopeFromRoleRows(roleRows),
+      department.organization_id,
+    )
+  ) {
+    return false;
+  }
+  return (
+    hasPrivilegedRoleAtDepartment(roleRows, department) ||
+    authorizedIds.includes(department.id)
+  );
+}
+
+/**
+ * Throw unless the caller may verify EVERY grade in `gradeIds`. The
+ * BP-GRADE-APPROVE-001 grant is decided first and the grades are read inside
+ * the granted schools (grade-review-target.helper: a missing, sibling-school,
+ * foreign-tenant or department-less grade is the same 404; a self-entered
+ * grade is refused, FR-014). Each grade's subject department is then checked
+ * against the caller's role row, headship, or live verify-grades delegation
+ * before the bulk write begins.
  */
 export async function assertCanVerifyGrades(
   prisma: PrismaService,
@@ -357,45 +393,13 @@ export async function assertCanVerifyGrades(
   roleRows: readonly ActorRoleRow[] = [],
 ): Promise<string[]> {
   if (!userId || !gradeIds.length) return [];
-  const ids = [...new Set(gradeIds)];
-  const grades = await requireAppliedSchema(
-    'HOD grade verification',
-    PENDING_MIGRATION.HOD_AUTHORITY_AND_SCOPING,
-    () =>
-      prisma.grades.findMany({
-        where: {
-          deleted_at: null,
-          id: { in: ids },
-          tenant_id: tenantId,
-        },
-        select: {
-          id: true,
-          subjects: { select: { department_id: true } },
-        },
-        take: ids.length,
-      }),
-  );
-  if (grades.length !== ids.length) {
-    throw new NotFoundException('One or more grades were not found');
-  }
-  const departmentIds = [
-    ...new Set(
-      grades.flatMap(({ subjects }) =>
-        subjects.department_id ? [subjects.department_id] : [],
-      ),
-    ),
-  ];
-  if (
-    departmentIds.length === 0 ||
-    grades.some((g) => !g.subjects.department_id)
-  ) {
-    throw new ForbiddenException(
-      'You can only verify grades for a department you head',
-    );
-  }
   // The capability grants the right; headship, a delegation or a privileged
   // role row below only narrows which department's grades (feature 13 FR-002).
-  await assertGradeVerifyCapability(prisma, tenantId, userId, departmentIds);
+  const departmentIds = await requireAppliedSchema(
+    'HOD grade verification',
+    PENDING_MIGRATION.HOD_AUTHORITY_AND_SCOPING,
+    () => assertGradesReviewable(prisma, tenantId, { userId }, gradeIds),
+  );
   for (const departmentId of departmentIds) {
     await assertDepartmentPermission(
       prisma,
@@ -408,6 +412,87 @@ export async function assertCanVerifyGrades(
     );
   }
   return departmentIds;
+}
+
+/**
+ * The departments POST /hod/grades/verify would admit for this caller, for the
+ * GET /hod/capabilities read: every department of a school where the caller
+ * holds BP-GRADE-APPROVE-001 now (the right), kept only when
+ * departmentNarrowingAdmits (the same narrowing the write applies). Never
+ * throws for "nowhere"; a caller with no grant gets [].
+ */
+export async function findVerifiableDepartmentIds(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  roleRows: readonly ActorRoleRow[],
+): Promise<string[]> {
+  const schools = await gradeReviewSchools(prisma, tenantId, userId);
+  if (schools.length === 0 || roleRows.length === 0) return [];
+  const departments = await completeIdScan((cursorArgs, take) =>
+    prisma.departments.findMany({
+      ...cursorArgs,
+      where: { tenant_id: tenantId, organization_id: { in: schools } },
+      select: { id: true, organization_id: true, created_at: true },
+      orderBy: { id: 'asc' },
+      take,
+    }),
+  );
+  // Headship / delegations are read only when a privileged role row does not
+  // already narrow every department, exactly as the write reads them.
+  const needsLookup = departments.some(
+    (department) => !departmentNarrowingAdmits(roleRows, department, []),
+  );
+  const authorizedIds = needsLookup
+    ? await findAuthorizedDepartmentIds(
+        prisma,
+        tenantId,
+        userId,
+        'verify_grades',
+        roleRows,
+      )
+    : [];
+  return departments
+    .filter((department) =>
+      departmentNarrowingAdmits(roleRows, department, authorizedIds),
+    )
+    .map(({ id }) => id);
+}
+
+/**
+ * Throw unless the caller may read a department's pending-grade verification
+ * queue: the same BP-GRADE-APPROVE-001 grant the verify write needs, in the
+ * department's school (decided first; a sibling-school or foreign department
+ * is the same 404 as a missing one), then the headship / delegation / role-row
+ * narrowing. Headship alone never lists grades the caller cannot act on.
+ */
+export async function assertPendingGradeQueueReadable(
+  prisma: PrismaService,
+  departmentId: string,
+  tenantId: string,
+  caller: HodCaller,
+): Promise<void> {
+  const schools = await requireGradeReviewSchools(prisma, tenantId, {
+    userId: caller.userId,
+  });
+  const inGrantedSchool = await prisma.departments.findFirst({
+    where: {
+      id: departmentId,
+      tenant_id: tenantId,
+      organization_id: { in: schools },
+    },
+    select: { id: true },
+  });
+  if (!inGrantedSchool) throw new NotFoundException('Department not found');
+  await assertDepartmentPermission(
+    prisma,
+    departmentId,
+    tenantId,
+    caller.userId,
+    caller.roles,
+    'verify_grades',
+    caller.roleRows ?? [],
+  );
 }
 
 /**

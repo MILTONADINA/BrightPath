@@ -76,6 +76,8 @@ function prisma() {
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     user_sessions: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    // ADR-012 F18: the native custody row for an ended native-bound session.
+    $executeRaw: jest.fn().mockResolvedValue(0),
   };
   const db = {
     identity_contact_changes: changes,

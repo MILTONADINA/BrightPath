@@ -79,6 +79,9 @@ export const IDENTITY_COPY = {
     choose: "Use this school",
     current: "Current",
     empty: "You have no school you can open. Ask your school administrator.",
+    showMore: "Show more",
+    showingMore: "Loading more schools",
+    more: "More schools exist than are shown here. If the school you need is missing, ask your school administrator.",
   },
   relationships: {
     title: "Learner relationships",

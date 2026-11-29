@@ -247,31 +247,6 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
     'pass',
   ]),
   Object.freeze([
-    'full-school-ops-a.spec.ts',
-    'Boarding custody transitions: not proven in the browser › NOT_PROVEN: BP-BOARDING-PLACE-001 placement needs a seeded placement reviewer, bed and eligible learner; no such seed row or principal exists',
-    'not_proven',
-  ]),
-  Object.freeze([
-    'full-school-ops-a.spec.ts',
-    'Boarding custody transitions: not proven in the browser › NOT_PROVEN: BP-BOARDING-OCCUPANCY-001 occupancy needs seeded placements and observations and the writes need the in-memory CSRF proof',
-    'not_proven',
-  ]),
-  Object.freeze([
-    'full-school-ops-a.spec.ts',
-    'Boarding custody transitions: not proven in the browser › NOT_PROVEN: BP-BOARDING-ROLL-CALL-001 roll call needs a seeded house parent (warden or matron) principal and a versioned roster',
-    'not_proven',
-  ]),
-  Object.freeze([
-    'full-school-ops-a.spec.ts',
-    'Boarding custody transitions: not proven in the browser › NOT_PROVEN: BP-BOARDING-LEAVE-APPROVE-001 leave decision needs a seeded approver, leave request and custody snapshot',
-    'not_proven',
-  ]),
-  Object.freeze([
-    'full-school-ops-a.spec.ts',
-    'Boarding custody transitions: not proven in the browser › NOT_PROVEN: BP-BOARDING-DEPART-001 BP-BOARDING-HANDOVER-001 BP-BOARDING-RETURN-001 the three transitions need an approved leave, an authorized recipient and a house parent principal',
-    'not_proven',
-  ]),
-  Object.freeze([
     'marketing-to-portal.spec.ts',
     'Marketing Site to Portal Flow › marketing homepage loads without crashing',
     'pass',

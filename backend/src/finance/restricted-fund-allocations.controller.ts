@@ -45,6 +45,7 @@ import {
   RestrictedFundAllocationCreateDto,
   RestrictedFundAllocationIdParamDto,
 } from './dto/restricted-fund-allocation.dto';
+import { RestrictedFundAllocationView } from './dto/restricted-fund-allocation-response.dto';
 
 /**
  * Feature 48 FR-005 / FR-006: restricted-fund allocation of settled money.
@@ -83,7 +84,11 @@ export class RestrictedFundAllocationsController {
     summary:
       'Allocate a settled contribution to a restricted fund (finance.fund.allocate)',
   })
-  @ApiResponse({ status: 201, description: 'Allocation appended' })
+  @ApiResponse({
+    status: 201,
+    type: RestrictedFundAllocationView,
+    description: 'Allocation appended',
+  })
   async allocate(
     @Body() body: RestrictedFundAllocationCreateDto,
     @Req() req: RoleScopedRequest,
@@ -108,7 +113,11 @@ export class RestrictedFundAllocationsController {
     summary:
       'Append a linked correction to an allocation (finance.fund.correct)',
   })
-  @ApiResponse({ status: 201, description: 'Correction appended' })
+  @ApiResponse({
+    status: 201,
+    type: RestrictedFundAllocationView,
+    description: 'Correction appended',
+  })
   async correct(
     @Param() params: RestrictedFundAllocationIdParamDto,
     @Body() body: RestrictedFundAllocationCorrectionDto,

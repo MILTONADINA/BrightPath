@@ -24,13 +24,11 @@ import { LeaveDecisionDialog } from './LeaveDecisionDialog';
 import { LeaveEvidenceDialog } from './LeaveEvidenceDialog';
 import {
   DisabledOrDeniedState,
-  LEAVE_ERROR_COPY,
   LeaveStatusChip,
   LoadErrorState,
   OfflineState,
-  TARGET_SX,
-  dayOf,
 } from './leave-ui';
+import { LEAVE_ERROR_COPY, TARGET_SX, dayOf } from './leave-ui.helpers';
 import { useLeaveList } from './useLeaveList';
 
 const DECIDABLE = ['REQUESTED', 'APPEALED'];

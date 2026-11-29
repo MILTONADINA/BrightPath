@@ -28,9 +28,18 @@ import {
   SyncIntentStatusResult,
   SyncOperationStatusService,
 } from './sync-operation-status.service';
-import { ApiSyncPushBody } from './sync-push-body.decorator';
+import {
+  ApiSyncBatchCreated,
+  ApiSyncCreated,
+  ApiSyncIntentStatusOk,
+  ApiSyncPushBody,
+} from './sync-push-body.decorator';
 import { ApiSyncIntentReplay } from './sync-intent-replay-policy.helper';
 import { OfflineRecoveryOperationGate } from '../offline/offline-recovery.helper';
+import {
+  assertSyncWritePrincipal,
+  impersonatedSyncWriteRefusal,
+} from './sync-impersonation.helper';
 import {
   SyncOperationResult,
   SyncOperationService,
@@ -73,7 +82,7 @@ export class SyncOperationController {
   @ApiSyncIntentReplay()
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Submit one generated offline operation record' })
-  @ApiResponse({ status: 201, description: 'Operation applied' })
+  @ApiSyncCreated()
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
@@ -88,6 +97,7 @@ export class SyncOperationController {
   ): Promise<SyncOperationResult> {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
+    assertSyncWritePrincipal(req); // the principal acts only as itself
     return this.operations.submit(dto, req.user.sub, tenantId, req.userRoles);
   }
 
@@ -98,12 +108,7 @@ export class SyncOperationController {
   @ApiOperation({
     summary: 'Submit up to 100 generated operations; typed result per item',
   })
-  @ApiResponse({
-    status: 201,
-    description: 'Per-item SyncBatchItemResult (FR-012)',
-  })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncBatchCreated()
   async submitBatch(
     @Request() req: AuthenticatedRequest,
     @Body() dto: SyncOperationBatchDto,
@@ -115,6 +120,7 @@ export class SyncOperationController {
       req.user.sub,
       tenantId,
       req.userRoles,
+      () => impersonatedSyncWriteRefusal(req),
     );
   }
 
@@ -124,15 +130,7 @@ export class SyncOperationController {
     summary:
       'Authenticated status of one intent (FR-012, INDETERMINATE recovery)',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'COMMITTED, PENDING, CONFLICTED or CHANGED_AUTHORITY',
-  })
-  @ApiResponse({
-    status: 404,
-    description:
-      'Unknown, another principal, tenant or school: always the identical 404',
-  })
+  @ApiSyncIntentStatusOk()
   status(
     @Request() req: AuthenticatedRequest,
     @Param() params: SyncIntentStatusParamsDto,

@@ -174,14 +174,12 @@ describe('ConsentsController', () => {
 describe('ConsentScopeController (feature 83 scoped consent)', () => {
   // Imported lazily so the legacy suite above stays independent of the new
   // module wiring (consent-scope.capabilities is applied by the integrator).
-  /* eslint-disable @typescript-eslint/no-var-requires */
   const { ConsentScopeController } = require('./consent-scope.controller');
   const { ConsentScopeService } = require('./consent-scope.service');
   const {
     ConsentQueuedRecheckService,
     UnregisteredLawfulExceptionVerifier,
   } = require('./consent-queued-recheck.service');
-  /* eslint-enable @typescript-eslint/no-var-requires */
 
   const reflector = new Reflector();
   const proto = ConsentScopeController.prototype;
@@ -440,7 +438,6 @@ describe('graph-alumni-directory-mentorship D3 contract', () => {
       $transaction: jest.fn((cb: (t: typeof tx) => unknown) => cb(tx)),
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const ctrl = new ConsentsController(new ConsentsService(prisma as any));
     return { ctrl, prisma, tx };
   }

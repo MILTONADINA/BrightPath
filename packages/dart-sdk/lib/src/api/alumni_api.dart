@@ -24,7 +24,10 @@ import 'package:brightpath_api/src/model/alumni_community_link_withdraw_dto.dart
 import 'package:brightpath_api/src/model/alumni_contribution_accept_request_dto.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_complete_request_dto.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_custody_controller_complete200_response.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_custody_controller_correct201_response.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_index_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_model_controller_accept200_response.dart';
+import 'package:brightpath_api/src/model/alumni_contribution_model_controller_link_finance201_response.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_model_controller_offer201_response.dart';
 import 'package:brightpath_api/src/model/alumni_contribution_read_controller_get200_response.dart';
 import 'package:brightpath_api/src/model/alumni_contributions_controller_find_donations200_response.dart';
@@ -1146,9 +1149,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionCustodyControllerCorrect201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniContributionCustodyControllerCorrect({
+  Future<Response<AlumniContributionCustodyControllerCorrect201Response>>
+  alumniContributionCustodyControllerCorrect({
     required String id,
     required CorrectInKindDto correctInKindDto,
     CancelToken? cancelToken,
@@ -1203,7 +1207,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniContributionCustodyControllerCorrect201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionCustodyControllerCorrect201Response,
+              ),
+            ) as AlumniContributionCustodyControllerCorrect201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionCustodyControllerCorrect201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List an alumnus contribution families with separate authoritative instants (US-44.1, FR-007)
@@ -1220,9 +1255,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionIndexControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniContributionIndexControllerList({
+  Future<Response<AlumniContributionIndexControllerList200Response>>
+  alumniContributionIndexControllerList({
     required String alumniId,
     num? limit = 25,
     String? after,
@@ -1279,7 +1315,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniContributionIndexControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionIndexControllerList200Response,
+              ),
+            ) as AlumniContributionIndexControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionIndexControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Accept by family: in-kind versioned acceptance (FR-008) or engagement OFFERED -&gt; SCHEDULED (FR-001)
@@ -1400,9 +1467,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniContributionModelControllerLinkFinance201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniContributionModelControllerLinkFinance({
+  Future<Response<AlumniContributionModelControllerLinkFinance201Response>>
+  alumniContributionModelControllerLinkFinance({
     required LinkFinanceContributionDto linkFinanceContributionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1451,7 +1519,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniContributionModelControllerLinkFinance201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniContributionModelControllerLinkFinance201Response,
+              ),
+            ) as AlumniContributionModelControllerLinkFinance201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniContributionModelControllerLinkFinance201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an in-kind or engagement offer (OFFERED; never settled money).

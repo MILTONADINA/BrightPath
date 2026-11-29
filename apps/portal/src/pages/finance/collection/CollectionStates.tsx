@@ -17,8 +17,7 @@ import type { ReactNode } from 'react';
 import type { CollectionFailure } from './collection-errors';
 import type { CollectionMoney } from './collection-types';
 import { formatCollectionMoney, moneyAccessibleName } from './collection-money';
-
-export const TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
+import { TARGET_SX } from './CollectionStates.helpers';
 
 export function CollectionLoading({ label, rows = 3 }: { label: string; rows?: number }) {
   return (

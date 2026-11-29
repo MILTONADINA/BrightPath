@@ -9,11 +9,6 @@ import Chip from '@mui/material/Chip';
 import type { GradeVersionState } from '@/lib/api/academic-publication/grade-publication';
 import type { LifecycleErrorView } from './lifecycle-errors';
 
-export function formatGradeValue(value: string | null, maxValue?: string | null): string {
-  if (value === null || value === undefined) return 'Not entered';
-  return maxValue ? `${value} / ${maxValue}` : value;
-}
-
 const STATE_COLOR: Record<
   GradeVersionState,
   'default' | 'info' | 'success' | 'warning' | 'error' | 'secondary'

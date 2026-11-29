@@ -58,6 +58,7 @@ export async function endIdentityAssuranceInTransaction(
   await revokeAllUserSessions(tx, principal.userId, {
     now,
     transactionClient: true,
+    custodyActor: 'SERVER_POLICY',
   });
 }
 

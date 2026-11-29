@@ -255,6 +255,15 @@ export async function acceptIdentityInvitation(
           data: { tenant_id: row.tenant_id, updated_at: session.now },
         });
         if (bound.count !== 1) throw new TenantMembershipLost();
+      } else {
+        // INV-TENANCY: the session claim is not the authority. The stored
+        // profile must already belong to the invitation's tenant, or nothing
+        // is granted and the generic refusal answers.
+        const member = await tx.profiles.findFirst({
+          where: { id: session.subjectId, tenant_id: row.tenant_id },
+          select: { id: true },
+        });
+        if (!member) throw new TenantMembershipLost();
       }
       const isGuardian = row.purpose === 'guardian';
       // P3 G-10: a guardian invitation binds exactly one unbound guardian

@@ -1,4 +1,3 @@
-import { externalResourceState } from './lms-content.helper';
 import { loadExternalRegistry } from './lms-content-config.helper';
 import { externalLabelsFor } from './lms-material-external-label.helper';
 

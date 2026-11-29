@@ -10,11 +10,15 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/payroll_acceptance_dto.dart';
+import 'package:brightpath_api/src/model/payroll_aggregate_controller_aggregate200_response.dart';
 import 'package:brightpath_api/src/model/payroll_bank_export_create_dto.dart';
 import 'package:brightpath_api/src/model/payroll_controller_accept_batch201_response.dart';
 import 'package:brightpath_api/src/model/payroll_controller_approve201_response.dart';
+import 'package:brightpath_api/src/model/payroll_controller_calculate201_response.dart';
 import 'package:brightpath_api/src/model/payroll_controller_create_instructions201_response.dart';
+import 'package:brightpath_api/src/model/payroll_controller_create_run201_response.dart';
 import 'package:brightpath_api/src/model/payroll_controller_source_change201_response.dart';
+import 'package:brightpath_api/src/model/payroll_correction_controller_correct201_response.dart';
 import 'package:brightpath_api/src/model/payroll_correction_dto.dart';
 import 'package:brightpath_api/src/model/payroll_documents_controller_issue201_response.dart';
 import 'package:brightpath_api/src/model/payroll_documents_controller_list_mine200_response.dart';
@@ -22,8 +26,12 @@ import 'package:brightpath_api/src/model/payroll_documents_controller_read200_re
 import 'package:brightpath_api/src/model/payroll_export_controller_generate201_response.dart';
 import 'package:brightpath_api/src/model/payroll_export_controller_retrieve200_response.dart';
 import 'package:brightpath_api/src/model/payroll_initiation_dto.dart';
+import 'package:brightpath_api/src/model/payroll_payslip_controller_payslip200_response.dart';
 import 'package:brightpath_api/src/model/payroll_payslip_issue_dto.dart';
+import 'package:brightpath_api/src/model/payroll_reconciliation_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/payroll_reconciliation_dto.dart';
+import 'package:brightpath_api/src/model/payroll_recovery_controller_instruction_states200_response.dart';
+import 'package:brightpath_api/src/model/payroll_return_controller_record_return201_response.dart';
 import 'package:brightpath_api/src/model/payroll_return_dto.dart';
 import 'package:brightpath_api/src/model/payroll_run_create_dto.dart';
 import 'package:brightpath_api/src/model/payroll_runs_read_controller_get200_response.dart';
@@ -50,9 +58,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollAggregateControllerAggregate200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollAggregateControllerAggregate({
+  Future<Response<PayrollAggregateControllerAggregate200Response>>
+  payrollAggregateControllerAggregate({
     required String runId,
     required String purpose,
     CancelToken? cancelToken,
@@ -101,7 +110,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollAggregateControllerAggregate200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollAggregateControllerAggregate200Response,
+              ),
+            ) as PayrollAggregateControllerAggregate200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollAggregateControllerAggregate200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record authenticated sandbox batch acceptance (FR-029, FR-030)
@@ -314,9 +354,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollControllerCalculate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollControllerCalculate({
+  Future<Response<PayrollControllerCalculate201Response>>
+  payrollControllerCalculate({
     required String runId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -355,7 +396,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollControllerCalculate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollControllerCalculate201Response,
+              ),
+            ) as PayrollControllerCalculate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollControllerCalculate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create per-employee instructions and attempt each once under one intent (FR-016)
@@ -479,9 +551,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollControllerCreateRun201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollControllerCreateRun({
+  Future<Response<PayrollControllerCreateRun201Response>>
+  payrollControllerCreateRun({
     required PayrollRunCreateDto payrollRunCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -530,7 +603,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollControllerCreateRun201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollControllerCreateRun201Response,
+              ),
+            ) as PayrollControllerCreateRun201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollControllerCreateRun201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Instructed, accepted and settled value kept distinct (FR-030)
@@ -743,9 +847,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollCorrectionControllerCorrect201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollCorrectionControllerApproveCorrection({
+  Future<Response<PayrollCorrectionControllerCorrect201Response>>
+  payrollCorrectionControllerApproveCorrection({
     required String runId,
     required String correctionId,
     CancelToken? cancelToken,
@@ -797,7 +902,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollCorrectionControllerCorrect201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollCorrectionControllerCorrect201Response,
+              ),
+            ) as PayrollCorrectionControllerCorrect201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollCorrectionControllerCorrect201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append a linked correction version and report exact remaining payable headroom (FR-007, FR-008)
@@ -813,9 +949,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollCorrectionControllerCorrect201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollCorrectionControllerCorrect({
+  Future<Response<PayrollCorrectionControllerCorrect201Response>>
+  payrollCorrectionControllerCorrect({
     required String runId,
     required PayrollCorrectionDto payrollCorrectionDto,
     CancelToken? cancelToken,
@@ -874,7 +1011,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollCorrectionControllerCorrect201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollCorrectionControllerCorrect201Response,
+              ),
+            ) as PayrollCorrectionControllerCorrect201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollCorrectionControllerCorrect201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Issue per-employee payslips from the approved run (FR-023)
@@ -1415,9 +1583,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollPayslipControllerPayslip200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollPayslipControllerPayslip({
+  Future<Response<PayrollPayslipControllerPayslip200Response>>
+  payrollPayslipControllerPayslip({
     required String runId,
     required String employeeId,
     CancelToken? cancelToken,
@@ -1468,7 +1637,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollPayslipControllerPayslip200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollPayslipControllerPayslip200Response,
+              ),
+            ) as PayrollPayslipControllerPayslip200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollPayslipControllerPayslip200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record SETTLED or RETURNED only by citing an authenticated provider evidence row (FR-008, FR-017)
@@ -1483,9 +1683,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollReconciliationControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollReconciliationControllerRecord({
+  Future<Response<PayrollReconciliationControllerRecord201Response>>
+  payrollReconciliationControllerRecord({
     required PayrollReconciliationDto payrollReconciliationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1534,7 +1735,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollReconciliationControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollReconciliationControllerRecord201Response,
+              ),
+            ) as PayrollReconciliationControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollReconciliationControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Restricted view of initiated instructions for reconciliation (FR-018)
@@ -1549,9 +1781,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollRecoveryControllerInstructionStates200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollRecoveryControllerInstructionStates({
+  Future<Response<PayrollRecoveryControllerInstructionStates200Response>>
+  payrollRecoveryControllerInstructionStates({
     required String runId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1591,7 +1824,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollRecoveryControllerInstructionStates200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollRecoveryControllerInstructionStates200Response,
+              ),
+            ) as PayrollRecoveryControllerInstructionStates200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollRecoveryControllerInstructionStates200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an authenticated return as a new fact; triggers employee-safe recovery (FR-019, FR-020)
@@ -1607,9 +1871,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollReturnControllerRecordReturn201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollReturnControllerRecordReturn({
+  Future<Response<PayrollReturnControllerRecordReturn201Response>>
+  payrollReturnControllerRecordReturn({
     required String runId,
     required PayrollReturnDto payrollReturnDto,
     CancelToken? cancelToken,
@@ -1668,7 +1933,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollReturnControllerRecordReturn201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollReturnControllerRecordReturn201Response,
+              ),
+            ) as PayrollReturnControllerRecordReturn201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollReturnControllerRecordReturn201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// One payroll run: state, digests and counts

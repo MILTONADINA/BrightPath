@@ -25,7 +25,12 @@
 // the release allowlist exactly; any difference fails the build. A caller
 // supplied observation file is still accepted for retained-evidence reruns.
 //
+// `--selftest` (INV-VERIFY-001, gate [86] order rule) classifies a table of
+// hostile catalogues before the gate certifies the real tree: a complete one
+// passes with its unmapped routes counted, and each defect above fails alone.
+//
 // Usage:
+//   node scripts/check-release-catalogue.mjs --selftest
 //   node scripts/check-release-catalogue.mjs
 //   node scripts/check-release-catalogue.mjs --entries <ts> --inventory <json> [--json]
 //   node scripts/check-release-catalogue.mjs --release-build <artifact-observation.json>
@@ -231,7 +236,68 @@ function checkReleaseArtifactObservation(args) {
   }
 }
 
+/** One valid entry per boot route kind, plus one ordinary operation. */
+function selftestCatalogue() {
+  const entry = (id, binding, extra = {}) => ({
+    catalogue_operation_id: id,
+    binding,
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    semantic_digest: `sha256:${id}`,
+    operation_class: 'READ',
+    scope_kind: 'TENANT',
+    effect_class: 'NONE',
+    ...extra,
+  });
+  const entries = BOOT_ROUTE_KINDS.map((kind, i) =>
+    entry(`selftest.boot.${i}`, `GET /api/v1/selftest/boot/${i}`, { boot_route_kind: kind }),
+  );
+  entries.push(entry('selftest.read', 'GET /api/v1/selftest/read'));
+  const inventory = new Set([...entries.map((e) => e.binding), 'POST /api/v1/selftest/unmapped']);
+  return { entries, inventory, entry };
+}
+
+/** Hostile cases; returns the number that misclassified (0 = detector proven). */
+export function selftest(write = (line) => process.stdout.write(`${line}\n`)) {
+  const { entries, inventory, entry } = selftestCatalogue();
+  const clean = checkReleaseCatalogue(entries, inventory);
+  let wrong = 0;
+  if (!clean.ok || clean.unmapped_count !== 1 || clean.entry_count !== entries.length) {
+    write(`SELFTEST FAIL: a complete catalogue was not admitted with 1 unmapped route (${JSON.stringify(clean)})`);
+    wrong += 1;
+  }
+  const withEntry = (extra) => [...entries, extra];
+  const cases = [
+    ['UNRECOGNIZED_BINDING', withEntry(entry('selftest.ghost', 'GET /api/v1/selftest/ghost'))],
+    ['DUPLICATE_BINDING', withEntry(entry('selftest.twin', 'GET /api/v1/selftest/read'))],
+    ['DUPLICATE_ID', withEntry(entry('selftest.read', 'GET /api/v1/selftest/read'))],
+    [
+      'ALIAS_SEMANTICS_DIFFER',
+      withEntry(entry('selftest.read', 'POST /api/v1/selftest/unmapped', { operation_class: 'WRITE' })),
+    ],
+    ['WRONG_ARTIFACT', withEntry(entry('selftest.web', 'POST /api/v1/selftest/unmapped', { artifact_member: 'portal' }))],
+    ['FAMILY_ONLY_BINDING', withEntry(entry('selftest.family', 'GET /api/v1/selftest/*'))],
+    ['BOOT_ROUTE_UNCLASSED', entries.filter((e) => e.boot_route_kind !== 'HEALTH')],
+  ];
+  for (const [defect, hostile] of cases) {
+    const verdict = checkReleaseCatalogue(hostile, new Set([...inventory, 'GET /api/v1/selftest/*']));
+    if (verdict.ok || !verdict.failures.some((f) => f.defect === defect)) {
+      write(`SELFTEST FAIL: ${defect} was not detected`);
+      wrong += 1;
+    }
+  }
+  write(
+    wrong === 0
+      ? `release-catalogue selftest: PASS (${cases.length + 1} cases)`
+      : `release-catalogue selftest: FAIL (${wrong} misclassified)`,
+  );
+  return wrong;
+}
+
 export function main(argv = process.argv.slice(2)) {
+  if (argv[0] === '--selftest') {
+    if (argv.length !== 1) throw new Error('usage: --selftest takes no arguments');
+    return selftest() === 0 ? 0 : 1;
+  }
   // Release artifacts require independently measured router, discovery and
   // published sets. Never interpret the development inventory as that proof.
   if (argv[0] === '--release-build') {

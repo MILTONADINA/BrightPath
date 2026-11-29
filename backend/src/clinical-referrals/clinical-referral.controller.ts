@@ -30,6 +30,7 @@ import {
   ClinicalEffectCardinality,
   ZERO_OR_ONE,
 } from '../clinical-effects/clinical-effect.contract';
+import { ClinicalReferralView } from './dto/clinical-referral-response.dto';
 
 type ReferralRequest = Request & RoleScopedRequest;
 
@@ -54,7 +55,11 @@ export class ClinicalReferralController {
   })
   @ApiResponse({ status: 404, description: 'Learner not found' })
   @ApiResponse({ status: 409, description: 'Intent used for another referral' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: ClinicalReferralView,
+    description: 'Created',
+  })
   issue(@Body() dto: IssueClinicalReferralDto, @Req() req: ReferralRequest) {
     return this.referrals.issue(
       requireTenantId(req.user?.tenant_id),
@@ -79,7 +84,11 @@ export class ClinicalReferralController {
     status: 409,
     description: 'Stale base version or intent conflict',
   })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({
+    status: 200,
+    type: ClinicalReferralView,
+    description: 'OK',
+  })
   update(
     @Param('referral_id', ParseUUIDPipe) referralId: string,
     @Body() dto: UpdateClinicalReferralDto,

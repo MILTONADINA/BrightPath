@@ -65,7 +65,10 @@ export interface IdentityContext {
 
 export interface IdentityContextList {
   items: IdentityContext[];
+  /** False when the server holds more contexts than this page (at most 100). */
   complete: boolean;
+  /** School id to pass as the next cursor; null on the last page. */
+  next_cursor: string | null;
 }
 
 export interface IdentityContextSelectBody {

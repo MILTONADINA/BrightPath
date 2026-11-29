@@ -27,6 +27,7 @@ import {
   ClinicalEffectCardinality,
   ZERO_OR_ONE,
 } from '../clinical-effects/clinical-effect.contract';
+import { ClinicalEncounterCorrectionView } from './dto/clinical-encounters-response.dto';
 
 type EncounterRequest = Request & RoleScopedRequest;
 
@@ -53,7 +54,11 @@ export class ClinicalEncountersController {
   })
   @ApiResponse({ status: 409, description: 'Stale base version' })
   @ApiResponse({ status: 422, description: 'Learner assent not recorded' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: ClinicalEncounterCorrectionView,
+    description: 'Created',
+  })
   correct(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CorrectClinicalEncounterDto,

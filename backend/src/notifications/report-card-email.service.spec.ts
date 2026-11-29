@@ -1,6 +1,17 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReportCardEmailService } from './report-card-email.service';
 
+// Follow-up 2 (FR-014): these cases exercise delivery once the publication
+// gate admits (every covered grade published to a learner/guardian audience,
+// which no FIRST_SCHOOL_PORTAL_V1 grade is). The gate itself is proved in
+// learner-grade-notification.FR-014.spec.ts.
+jest.mock('../academic-publication/learner-grade-publication.helper', () => ({
+  ...jest.requireActual(
+    '../academic-publication/learner-grade-publication.helper',
+  ),
+  assertLearnerGradesPublished: jest.fn().mockResolvedValue(undefined),
+}));
+
 const TENANT = '11111111-1111-1111-1111-111111111111';
 const USER = '22222222-2222-2222-2222-222222222222';
 const STUDENT = '33333333-3333-3333-3333-333333333333';

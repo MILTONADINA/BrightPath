@@ -2,7 +2,9 @@ import { Logger, NotFoundException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { HodDelegationsController } from './hod-delegations.controller';
+import { HodController } from './hod.controller';
 import { HodGradesService } from './hod-grades.service';
+import { resolveHodCapabilities } from './hod-capabilities.helper';
 
 /**
  * Feature 13 (BP-BLUEPRINT-0160-001) FR-002 "`HOD` is an assignment fact, not
@@ -29,6 +31,7 @@ function matches(row: Row | undefined, where: Row): boolean {
     const ops = want as Row;
     if ('is' in ops) return matches(have as Row, ops.is as Row);
     const time = (v: unknown) => (v instanceof Date ? v.getTime() : v);
+    if ('not' in ops) return have !== ops.not;
     const known = ['in', 'lte', 'gte', 'gt'];
     if (!Object.keys(ops).some((k) => known.includes(k)))
       return matches(have as Row, ops);
@@ -49,6 +52,7 @@ function table(rows: Row[]) {
       .filter((r) => matches(r, args.where ?? {}))
       .slice(0, args.take ?? rows.length);
   return {
+    rows,
     findMany: jest.fn((args: { where?: Row; take?: number }) =>
       Promise.resolve(pick(args)),
     ),
@@ -162,16 +166,21 @@ function world(input: {
     ),
     grades: table(
       [
-        ['g-A', T, 'dept-A'],
-        ['g-B', T, 'dept-B'],
-        ['g-N', T, 'dept-N'],
-        ['g-T', T2, 'dept-T'],
-      ].map(([id, tenant, dept]) => ({
+        ['g-A', T, 'dept-A', ORG_A],
+        ['g-B', T, 'dept-B', ORG_B],
+        ['g-N', T, 'dept-N', null],
+        ['g-T', T2, 'dept-T', 'org-X'],
+      ].map(([id, tenant, dept, org]) => ({
         id,
         tenant_id: tenant,
         deleted_at: null,
         verified_at: null,
-        subjects: { department_id: dept },
+        entered_by: 'teacher-of-record',
+        subjects: {
+          tenant_id: tenant,
+          department_id: dept,
+          departments: { tenant_id: tenant, organization_id: org },
+        },
       })),
     ),
     access_grants: table(input.grants ?? []),
@@ -260,21 +269,57 @@ describe('Feature 13 FR-002/FR-004 grade verification needs the BP-GRADE-APPROVE
     ).resolves.toEqual({ count: 1 });
   });
 
-  it('BP-BLUEPRINT-0160-001 FR-002: a grant in one school never reaches a department of a sibling school', async () => {
+  it('BP-BLUEPRINT-0160-001 FR-002: a grant in one school never reaches a department of a sibling school (the same 404 as a missing grade)', async () => {
     const { db, service } = world({ grants: [grant('hod-user', ORG_A)] });
-    await refusedNotPermitted(
+    await expect(
       service.verifyGrades(['g-A', 'g-B'], 'hod-user', T, ['hod'], HOD_AB),
-    );
-    await refusedNotPermitted(
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
       service.verifyGrades(['g-B'], 'hod-user', T, ['hod'], HOD_AB),
-    );
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(db.grades.updateMany).not.toHaveBeenCalled();
   });
 
-  it('BP-BLUEPRINT-0160-001 FR-002: a department with no school is never covered by a grant', async () => {
+  it('BP-BLUEPRINT-0160-001 FR-002: a department with no school is never covered by a grant (the same 404 as a missing grade)', async () => {
     const { db, service } = world({ grants: [grant('hod-user', ORG_A)] });
-    await refusedNotPermitted(
+    await expect(
       service.verifyGrades(['g-N'], 'hod-user', T, ['hod'], HOD_A),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.grades.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('BP-BLUEPRINT-0160-001 FR-002: "not yours" and "not there" are indistinguishable (no existence oracle)', async () => {
+    const answer = async (ids: string[]) => {
+      const { service } = world({ grants: [grant('hod-user', ORG_A)] });
+      const error: unknown = await service
+        .verifyGrades(ids, 'hod-user', T, ['hod'], HOD_AB)
+        .then(
+          () => null,
+          (e: unknown) => e,
+        );
+      expect(error).toBeInstanceOf(NotFoundException);
+      const http = error as NotFoundException;
+      return JSON.stringify([http.getStatus(), http.getResponse()]);
+    };
+    const missing = await answer(['g-missing']);
+    expect(await answer(['g-B'])).toBe(missing);
+    expect(await answer(['g-N'])).toBe(missing);
+    expect(await answer(['g-T'])).toBe(missing);
+    // A caller with no grant anywhere gets one 403 for every id.
+    for (const ids of [['g-A'], ['g-B'], ['g-missing']]) {
+      await refusedNotPermitted(
+        world({}).service.verifyGrades(ids, 'hod-user', T, ['hod'], HOD_AB),
+      );
+    }
+  });
+
+  it('LB-07-ACADEMIC FR-014: the person who entered a grade may not verify it, whatever they hold', async () => {
+    const { db, service } = world({
+      grants: [grant('teacher-of-record', ORG_A)],
+    });
+    db.staff.findFirst.mockResolvedValue({ id: 'staff-hod' });
+    await refusedNotPermitted(
+      service.verifyGrades(['g-A'], 'teacher-of-record', T, ['hod'], HOD_A),
     );
     expect(db.grades.updateMany).not.toHaveBeenCalled();
   });
@@ -350,7 +395,7 @@ describe('Feature 13 FR-002/FR-004 grade verification needs the BP-GRADE-APPROVE
       await refusedNotPermitted(
         world({}).service.verifyGrades(['g-A'], 'hod-user', T, ['hod'], HOD_A),
       );
-      await refusedNotPermitted(
+      await expect(
         world({ grants: [grant('hod-user', ORG_A)] }).service.verifyGrades(
           ['g-B'],
           'hod-user',
@@ -358,7 +403,7 @@ describe('Feature 13 FR-002/FR-004 grade verification needs the BP-GRADE-APPROVE
           ['hod'],
           HOD_AB,
         ),
-      );
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(() =>
         new HodDelegationsController({} as never).verifyGrades(
           { gradeIds: ['g-A'] } as never,
@@ -404,4 +449,246 @@ describe('Feature 13 FR-002/FR-004 grade verification needs the BP-GRADE-APPROVE
     );
     expect(hod.verifyGrades).not.toHaveBeenCalled();
   });
+});
+
+describe('Feature 13 FR-002/FR-004 the HOD capability read and pending queue follow the grant, not headship', () => {
+  it('BP-BLUEPRINT-0160-001 FR-002: headship of every department without the grant advertises no verifyGrades', async () => {
+    const { db } = world({});
+    await expect(
+      resolveHodCapabilities(db as never, 'hod-user', T, HOD_AB),
+    ).resolves.toEqual({ verifyGrades: false, departmentIds: [] });
+  });
+
+  it('BP-BLUEPRINT-0160-001 FR-004: a live delegation without the grant advertises no verifyGrades', async () => {
+    const { db } = world({ delegations: [delegation()] });
+    await expect(
+      resolveHodCapabilities(db as never, 'teacher-user', T, TEACHER_A),
+    ).resolves.toEqual({ verifyGrades: false, departmentIds: [] });
+  });
+
+  it('BP-BLUEPRINT-0160-001 FR-002: only departments in a school carrying the grant are advertised', async () => {
+    const { db } = world({ grants: [grant('hod-user', ORG_A)] });
+    await expect(
+      resolveHodCapabilities(db as never, 'hod-user', T, HOD_AB),
+    ).resolves.toEqual({ verifyGrades: true, departmentIds: ['dept-A'] });
+    for (const input of [
+      { grants: [grant('hod-user', ORG_A, { effective_to: yesterday })] },
+      { grants: [grant('hod-user', ORG_A)], revoked: ['grant-hod-user-org-A'] },
+      { grants: [grant('hod-user', ORG_A, { role: 'teacher' })] },
+      { grants: [grant('hod-user', 'org-X', { tenant_id: T2 })] },
+    ]) {
+      await expect(
+        resolveHodCapabilities(world(input).db as never, 'hod-user', T, HOD_AB),
+      ).resolves.toEqual({ verifyGrades: false, departmentIds: [] });
+    }
+  });
+
+  it('BP-BLUEPRINT-0160-001 FR-002: the capability read is refused while impersonating', async () => {
+    const hod = { getCapabilities: jest.fn() };
+    await refusedNotPermitted(
+      new HodController(hod as never).capabilities({
+        user: { sub: 'hod-user', tenant_id: T, actorSub: 'operator-user' },
+        authorizedRoleRows: HOD_A,
+      } as never),
+    );
+    expect(hod.getCapabilities).not.toHaveBeenCalled();
+  });
+
+  it('BP-BLUEPRINT-0160-001 FR-002: headship alone never lists a pending queue', async () => {
+    const { db, service } = world({});
+    await refusedNotPermitted(
+      service.findPendingGrades('dept-A', T, {
+        userId: 'hod-user',
+        roles: ['hod'],
+        roleRows: HOD_A,
+      }),
+    );
+    expect(db.grades.findMany).not.toHaveBeenCalled();
+  });
+
+  it('BP-BLUEPRINT-0160-001 FR-002: a sibling-school or school-less department queue is the same 404 as a missing one', async () => {
+    for (const dept of ['dept-B', 'dept-N', 'dept-T', 'dept-missing']) {
+      const { db, service } = world({ grants: [grant('hod-user', ORG_A)] });
+      await expect(
+        service.findPendingGrades(dept, T, {
+          userId: 'hod-user',
+          roles: ['hod'],
+          roleRows: HOD_AB,
+        }),
+      ).rejects.toThrow(new NotFoundException('Department not found'));
+      expect(db.grades.findMany).not.toHaveBeenCalled();
+    }
+  });
+
+  it('LB-07-ACADEMIC FR-014: the queue omits grades the caller entered and lists the rest', async () => {
+    const { db, service } = world({ grants: [grant('hod-user', ORG_A)] });
+    db.grades.rows.push({
+      id: 'g-A-own',
+      tenant_id: T,
+      deleted_at: null,
+      verified_at: null,
+      entered_by: 'hod-user',
+      subjects: {
+        tenant_id: T,
+        department_id: 'dept-A',
+        departments: { tenant_id: T, organization_id: ORG_A },
+      },
+    });
+    const rows = (await service.findPendingGrades('dept-A', T, {
+      userId: 'hod-user',
+      roles: ['hod'],
+      roleRows: HOD_A,
+    })) as Array<{ id: string }>;
+    expect(rows.map(({ id }) => id)).toEqual(['g-A']);
+  });
+
+  it('BP-BLUEPRINT-0160-001 FR-002: the pending queue is refused while impersonating', () => {
+    const hod = { findPendingGrades: jest.fn() };
+    expect(() =>
+      new HodDelegationsController(hod as never).findPendingGrades('dept-A', {
+        user: { sub: 'hod-user', tenant_id: T, actorSub: 'operator-user' },
+        authorizedRoleRows: HOD_A,
+      } as never),
+    ).toThrow(DomainException);
+    expect(hod.findPendingGrades).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * GET /hod/capabilities must agree with POST /hod/grades/verify: the read lists
+ * a department exactly when the write would verify that department's grade.
+ * Before this, the read intersected headship/delegation with the grant, so a
+ * BP-GRADE-APPROVE-001 holder narrowed by a privileged role row in the school
+ * (no headship) was told `verifyGrades: false` while the write admitted them.
+ */
+describe('Feature 13 FR-002: GET /hod/capabilities equals what POST /hod/grades/verify admits', () => {
+  const ADMIN_A = [{ role: 'admin', organization_id: ORG_A }];
+  const ADMIN_B = [{ role: 'admin', organization_id: ORG_B }];
+  const ADMIN_TENANT = [{ role: 'admin', organization_id: null }];
+  const GRADE_OF: Record<string, string> = {
+    'dept-A': 'g-A',
+    'dept-B': 'g-B',
+    'dept-N': 'g-N',
+  };
+  const CASES: Array<{
+    name: string;
+    user: string;
+    roles: string[];
+    roleRows: Array<{ role: string; organization_id: string | null }>;
+    input: Parameters<typeof world>[0];
+    expected: string[];
+  }> = [
+    {
+      name: 'grant + privileged role row in the school, no headship',
+      user: 'admin-user',
+      roles: ['admin'],
+      roleRows: ADMIN_A,
+      input: { grants: [grant('admin-user', ORG_A)] },
+      expected: ['dept-A'],
+    },
+    {
+      name: 'grant in both schools + tenant-wide privileged row',
+      user: 'admin-user',
+      roles: ['admin'],
+      roleRows: ADMIN_TENANT,
+      input: {
+        grants: [grant('admin-user', ORG_A), grant('admin-user', ORG_B)],
+      },
+      expected: ['dept-A', 'dept-B'],
+    },
+    {
+      name: 'grant in school A, privileged row only in sibling school B',
+      user: 'admin-user',
+      roles: ['admin'],
+      roleRows: ADMIN_B,
+      input: { grants: [grant('admin-user', ORG_A)] },
+      expected: [],
+    },
+    {
+      name: 'grant + headship of every department',
+      user: 'hod-user',
+      roles: ['hod'],
+      roleRows: HOD_AB,
+      input: { grants: [grant('hod-user', ORG_A)] },
+      expected: ['dept-A'],
+    },
+    {
+      name: 'grant + live delegation',
+      user: 'teacher-user',
+      roles: ['teacher'],
+      roleRows: TEACHER_A,
+      input: {
+        grants: [grant('teacher-user', ORG_A)],
+        delegations: [delegation()],
+      },
+      expected: ['dept-A'],
+    },
+    {
+      name: 'grant, no headship, no delegation, no privileged row',
+      user: 'teacher-user',
+      roles: ['teacher'],
+      roleRows: TEACHER_A,
+      input: { grants: [grant('teacher-user', ORG_A)] },
+      expected: [],
+    },
+    {
+      name: 'privileged role label with no grant',
+      user: 'admin-user',
+      roles: ['admin'],
+      roleRows: ADMIN_TENANT,
+      input: {},
+      expected: [],
+    },
+    {
+      name: 'expired grant',
+      user: 'admin-user',
+      roles: ['admin'],
+      roleRows: ADMIN_A,
+      input: {
+        grants: [grant('admin-user', ORG_A, { effective_to: yesterday })],
+      },
+      expected: [],
+    },
+    {
+      name: 'revoked grant',
+      user: 'admin-user',
+      roles: ['admin'],
+      roleRows: ADMIN_A,
+      input: {
+        grants: [grant('admin-user', ORG_A)],
+        revoked: ['grant-admin-user-org-A'],
+      },
+      expected: [],
+    },
+  ];
+
+  it.each(CASES)(
+    'BP-BLUEPRINT-0160-001 FR-002: $name',
+    async ({ user, roles, roleRows, input, expected }) => {
+      const read = await resolveHodCapabilities(
+        world(input).db as never,
+        user,
+        T,
+        roleRows,
+      );
+      expect(read).toEqual({
+        verifyGrades: expected.length > 0,
+        departmentIds: expected,
+      });
+      // Every department: the write admits it iff the read listed it.
+      for (const [department, gradeId] of Object.entries(GRADE_OF)) {
+        const { service } = world(input);
+        const admitted = await service
+          .verifyGrades([gradeId], user, T, roles, roleRows)
+          .then(
+            () => true,
+            () => false,
+          );
+        expect([department, admitted]).toEqual([
+          department,
+          read.departmentIds.includes(department),
+        ]);
+      }
+    },
+  );
 });

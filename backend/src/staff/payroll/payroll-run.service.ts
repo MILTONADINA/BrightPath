@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import {
-  type ActorOrganizationScope,
-  scopeCoversOrganization,
-} from '../../common/organization-scope.helper';
+import { scopeCoversOrganization } from '../../common/organization-scope.helper';
 import {
   PayrollRunCreateDto,
   PayrollSourceChangeDto,

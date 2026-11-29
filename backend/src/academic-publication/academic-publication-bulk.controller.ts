@@ -41,6 +41,10 @@ import {
   AcademicPublicationBulkDraftConfirmDto,
   AcademicPublicationBulkDraftPreviewDto,
 } from './dto/academic-publication-bulk.dto';
+import {
+  AcademicPublicationBulkPreviewDto,
+  AcademicPublicationIntentVersionsDto,
+} from './dto/academic-publication-grade-response.dto';
 
 /**
  * Bulk operations of feature 01 (BP-ATTENDANCE-BULK-001, BP-GRADE-BULK-DRAFT-001).
@@ -69,7 +73,11 @@ export class AcademicPublicationBulkController {
     summary:
       'Preview exact before/after values of a bulk draft change (disabled)',
   })
-  @ApiResponse({ status: 201, description: 'Preview with digest' })
+  @ApiResponse({
+    status: 201,
+    type: AcademicPublicationBulkPreviewDto,
+    description: 'Preview with digest',
+  })
   async preview(
     @Req() req: AcademicPublicationRequest,
     @Param('assessmentId', ParseUUIDPipe) assessmentId: string,
@@ -86,7 +94,11 @@ export class AcademicPublicationBulkController {
   @Post('grades/drafts/:assessmentId/bulk-transform')
   @Throttle(ACADEMIC_PUBLICATION_THROTTLES.lifecycle)
   @ApiOperation({ summary: 'Confirm a previewed bulk draft change (disabled)' })
-  @ApiResponse({ status: 201, description: 'Draft versions appended' })
+  @ApiResponse({
+    status: 201,
+    type: AcademicPublicationIntentVersionsDto,
+    description: 'Draft versions appended',
+  })
   @ApiResponse({ status: 409, description: 'GRADE.BULK.PREVIEW_STALE' })
   async confirm(
     @Req() req: AcademicPublicationRequest,

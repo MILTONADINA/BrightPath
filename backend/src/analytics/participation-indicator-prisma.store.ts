@@ -186,11 +186,13 @@ export class ParticipationIndicatorPrismaStore implements ParticipationIndicator
       },
     );
     if (existing) return existing.id;
+    // A JSON round trip yields the plain-JSON object the column stores.
+    const completeness: unknown = JSON.parse(JSON.stringify(row.completeness));
     const created = await this.prisma.participation_indicator_values.create({
       data: {
         ...key,
         value: row.value,
-        completeness: JSON.parse(JSON.stringify(row.completeness)),
+        completeness: completeness as Prisma.InputJsonObject,
       },
       select: { id: true },
     });

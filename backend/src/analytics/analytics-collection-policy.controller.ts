@@ -26,6 +26,7 @@ import {
   ConfigureCollectionPolicyDto,
   WithdrawCollectionPolicyDto,
 } from './dto/participation.dto';
+import { AnalyticsCollectionPolicyResultView } from './dto/participation-response.dto';
 
 /**
  * FR-004 / LB-07: configures or withdraws the school's participation collection.
@@ -48,6 +49,7 @@ export class AnalyticsCollectionPolicyController {
   })
   @ApiResponse({
     status: 201,
+    type: AnalyticsCollectionPolicyResultView,
     description: 'ACTIVE version recorded or replayed',
   })
   @ApiResponse({
@@ -86,6 +88,7 @@ export class AnalyticsCollectionPolicyController {
   })
   @ApiResponse({
     status: 201,
+    type: AnalyticsCollectionPolicyResultView,
     description: 'WITHDRAWN version recorded with purge counts',
   })
   @ApiResponse({

@@ -53,7 +53,7 @@ const STATUS_COLOR: Record<ChecklistStatus, 'success' | 'warning' | 'error' | 'd
 export const RECORD_EVIDENCE_DISABLED_REASON =
   'Adding evidence from the portal is not available yet: there is no approved way to upload the evidence document.';
 
-export const evidenceGapsKey = (id: string) => [...placementDetailKeys.all(id), 'evidence-gaps'] as const;
+const evidenceGapsKey = (id: string) => [...placementDetailKeys.all(id), 'evidence-gaps'] as const;
 
 export interface EvidenceChecklistProps {
   /** When given, statuses are read from the server evidence-gap read. */

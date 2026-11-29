@@ -24,7 +24,7 @@ import { ParticipationContestDialog } from "./ParticipationContestDialog";
 const PAGE_SIZE = 50;
 
 /** Completeness chip text (Screen Requirements): never colour alone. */
-export const COMPLETENESS_LABEL: Record<ParticipationIndicatorStatus, string> = {
+const COMPLETENESS_LABEL: Record<ParticipationIndicatorStatus, string> = {
   COMPLETE: "Complete",
   PARTIAL: "Partial",
   NO_DATA: "No data",

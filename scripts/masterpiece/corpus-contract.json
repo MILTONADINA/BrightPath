@@ -800,6 +800,9 @@
     "INV-SEC-087": [
       "c2"
     ],
+    "INV-SEC-088": [
+      "c2"
+    ],
     "INV-STORAGE-001": [
       "c9"
     ],
@@ -1317,7 +1320,7 @@
       "c9"
     ]
   },
-  "contract_id": "ceef0fb31e38d572015fd330506c03efeef6b33901c0c65583982eacc99b6974",
+  "contract_id": "06a9e981ae67543ead99983cebaa8624474a19661557a6b4ecc7353b3b9aa86d",
   "historical_entries": [
     {
       "authoritative_successors": [
@@ -1473,7 +1476,7 @@
   "kind": "MASTERPIECE_CORPUS_CONTRACT",
   "lifecycle": {
     "path": "docs/architecture/MASTERPIECE_WORKFLOW.md",
-    "sha256": "3ffeb8f3d88d9143b7afc91229bba077a0fe79c7062c8bd1a94c5b234fcbaf74"
+    "sha256": "6046e6d1f233c32e42179f316d10747952cef2190f3c3691f7a9d68f6f82846d"
   },
   "replay_controls": {
     "historical-control": {
@@ -1651,26 +1654,26 @@
     "class_counts": {
       "historical-control": 9,
       "mechanically-derived": 6,
-      "opaque": 43,
-      "semantic": 31847
+      "opaque": 44,
+      "semantic": 33769
     },
-    "classified_sha256": "ca2f92f90021555529fe47525b2a1c2d02cc606e251b3316d1d98cd6e3a32c42",
-    "count": 31905,
+    "classified_sha256": "4d12d318750917d47cfce9b3fa7c039cf4e64bfd2006550b7392ec8c0d7bc44b",
+    "count": 33828,
     "lens_counts": {
-      "c1": 1844,
-      "c2": 1360,
+      "c1": 1855,
+      "c2": 1412,
       "c3": 478,
       "c4": 468,
-      "c5": 7757,
-      "c6": 12473,
-      "c7": 4927,
-      "c8": 979,
-      "c9": 1561
+      "c5": 7945,
+      "c6": 13001,
+      "c7": 5892,
+      "c8": 981,
+      "c9": 1737
     },
-    "paths_sha256": "eb897ec4f0867d961db1a896d0b03e578b38c2d7a1f5ffa3c0e1cd82a8ed8ab4"
+    "paths_sha256": "8839a7b32d0b0d02f5979fe548d1be89438f3dd4961363f4788cd227d04b285d"
   },
   "specification": {
     "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-    "sha256": "53a37c08ee1ea6804f28b11dfcb651958d753db286fc6201270e6888bb8816f6"
+    "sha256": "d2e3052354bd6f7c322162a18dc812dba46fd8d98eceb6a7bd46ddbe261eff66"
   }
 }

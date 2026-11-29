@@ -16,7 +16,8 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { resumeObligationBatch } from './collection-api';
 import type { ObligationBatch, ObligationItemPage } from './collection-types';
-import { CollectionEmpty, CollectionFailureNotice, TARGET_SX } from './CollectionStates';
+import { CollectionEmpty, CollectionFailureNotice } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { batchStatusText, obligationItemText } from './obligation-refusals';
 import { useCollectionAction } from './use-collection-action';
 

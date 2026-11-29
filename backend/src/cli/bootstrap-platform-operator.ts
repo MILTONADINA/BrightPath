@@ -51,6 +51,8 @@ const REFUSALS: Record<
 > = {
   LIVE_OPERATOR_EXISTS:
     'refused: a live platform operator already exists; further operators are not a bootstrap',
+  OPERATOR_READ_INCOMPLETE:
+    'refused: the platform operator grant read hit its row cap and cannot prove that no operator exists; the bootstrap stays closed',
   PRINCIPAL_NOT_FOUND: 'refused: no profile exists for that principal',
   PRINCIPAL_INACTIVE:
     'refused: that profile is disabled, archived or not active',
@@ -167,14 +169,14 @@ export async function runBootstrapCli(
 
 /* istanbul ignore next -- process entry; runBootstrapCli carries the logic */
 if (require.main === module) {
-  runBootstrapCli(process.argv.slice(2), {
+  void runBootstrapCli(process.argv.slice(2), {
     createClient: (databaseUrl) => {
       const pool = new Pool({ connectionString: databaseUrl, max: 1 });
       const prisma = new PrismaClient({
         adapter: new PrismaPg(pool, { schema: 'public' }),
       });
       return {
-        client: prisma as unknown as PlatformGrantRoot,
+        client: prisma,
         close: async () => {
           await prisma.$disconnect();
           await pool.end();

@@ -282,13 +282,18 @@ export function flattenComponents(doc) {
  * first few offending components.
  */
 export function closureMismatch(doc, { required, reachable }) {
+  // Corpus floor (gate [35]): a lockfile closure that resolved to nothing is a
+  // failed read, not a surface with nothing to cover. Every shipped surface has
+  // production dependencies, so an empty closure may never certify an SBOM.
+  const requiredIds = [...required];
+  if (requiredIds.length === 0) return { rule: 'SBOM_CLOSURE_EMPTY', detail: 'the lockfile production closure is empty' };
   const ids = new Set();
   for (const c of flattenComponents(doc)) {
     const id = componentId(c);
     if (!id) return { rule: 'SBOM_COMPONENT_UNIDENTIFIED', detail: JSON.stringify(c?.name ?? c) };
     ids.add(id);
   }
-  const missing = [...required].filter((id) => !ids.has(id)).sort();
+  const missing = requiredIds.filter((id) => !ids.has(id)).sort();
   if (missing.length) return { rule: 'SBOM_COMPONENT_MISSING', detail: `${missing.length}: ${missing.slice(0, 5).join(', ')}` };
   const unknown = [...ids].filter((id) => !reachable.has(id)).sort();
   if (unknown.length) return { rule: 'SBOM_COMPONENT_UNKNOWN', detail: `${unknown.length}: ${unknown.slice(0, 5).join(', ')}` };

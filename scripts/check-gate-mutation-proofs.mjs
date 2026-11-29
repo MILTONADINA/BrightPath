@@ -29,6 +29,12 @@
  *   node scripts/check-gate-mutation-proofs.mjs
  *   node scripts/check-gate-mutation-proofs.mjs --selftest
  *   node scripts/check-gate-mutation-proofs.mjs --gate-script <path>
+ *   node scripts/check-gate-mutation-proofs.mjs --list-unproven
+ *
+ * `--list-unproven` is a read-only inventory (preflight G6.2): it prints every
+ * checker invocation whose script has no `--selftest`, i.e. the invocations a
+ * revert-fail/restore-pass proof must cover some other way. It certifies
+ * nothing and always exits 0 when the gate script parses.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
@@ -136,6 +142,12 @@ export function analyze(gateText, supportsSelftest) {
   return { findings, gateCount, invocationCount: invocations.length, mutationProofs };
 }
 
+/** Invocations whose checker has no in-gate mutation proof (`--selftest`). */
+export function unprovenInvocations(gateText, supportsSelftest) {
+  const { invocations } = gateInvocations(gateText);
+  return invocations.filter((invocation) => !supportsSelftest(invocation.script));
+}
+
 function supportsSelftestInRepo(script) {
   const path = resolve(REPO_ROOT, script);
   try {
@@ -234,6 +246,12 @@ function runSelftest() {
       passed += 1;
     }
   }
+  const unproven = unprovenInvocations(SELFTEST_GATE, supports).map((item) => `${item.gate} ${item.script}`);
+  if (unproven.length !== 1 || unproven[0] !== '3 scripts/probe-plain.mjs') {
+    failures.push(`the unproven inventory is wrong: expected ["3 scripts/probe-plain.mjs"], got ${JSON.stringify(unproven)}`);
+  } else {
+    passed += 1;
+  }
   const { findings, gateCount, mutationProofs } = analyze(SELFTEST_GATE, supports);
   if (findings.length > 0 || gateCount !== 4 || mutationProofs !== 1) {
     failures.push(
@@ -250,7 +268,27 @@ function runSelftest() {
   }
   console.log(
     `PASS: INV-VERIFY-001 self-test — ${passed} cases (missing proof, proof after the plain run, masked ` +
-      'status, piped status, exempt checker, unreadable checker, documentation vs invocation) behave',
+      'status, piped status, exempt checker, unreadable checker, documentation vs invocation, ' +
+      'unproven inventory) behave',
+  );
+  return 0;
+}
+
+function listUnproven(gateText) {
+  let unproven;
+  let total;
+  try {
+    unproven = unprovenInvocations(gateText, supportsSelftestInRepo);
+    total = gateInvocations(gateText).invocations.length;
+  } catch (error) {
+    console.log(`FAIL: ${error.message}`);
+    return 1;
+  }
+  for (const item of unproven) console.log(`gate [${item.gate}] ${item.script}${item.args.trimEnd()}`);
+  const scripts = new Set(unproven.map((item) => item.script)).size;
+  console.log(
+    `INVENTORY: INV-VERIFY-001 — ${unproven.length} of ${total} checker invocations (${scripts} scripts) ` +
+      'have no in-gate mutation proof (--selftest)',
   );
   return 0;
 }
@@ -266,6 +304,7 @@ function main(argv) {
     console.log(`FAIL: cannot read ${relative(REPO_ROOT, gatePath)}: ${error.message}`);
     return 1;
   }
+  if (argv.includes('--list-unproven')) return listUnproven(gateText);
   let result;
   try {
     result = analyze(gateText, supportsSelftestInRepo);

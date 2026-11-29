@@ -77,7 +77,6 @@ function rel(learner: string, purpose: string, over: Partial<Rel> = {}): Rel {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Args = { where?: any };
 
 function inList(filter: unknown, value: string): boolean {
@@ -275,10 +274,15 @@ const PATHS: Record<string, (p: World, learner: string) => Promise<boolean>> = {
         staffCapabilities: ['admin'],
       }),
     ),
+  // F-1 containment closes the report card to a parent-only session (no
+  // learner or guardian sees grades in the first profile, feature 01 FR-014),
+  // so the relationship gate is probed through the path that stays open: a
+  // staff member who is also this learner's guardian.
   reportCard: (p, l) =>
     allow(() =>
       assertReportCardStudentAccess(p, T, l, 'term-1', PARENT_USER, [
         APP_ROLES.PARENT,
+        APP_ROLES.TEACHER,
       ]),
     ),
   reportCardEmail: (p, l) =>

@@ -14,20 +14,13 @@ import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
 import Skeleton from "@mui/material/Skeleton";
 import { useAuth } from "@/contexts/AuthContext";
-import { type AccessDecision, checkOperations } from "./accessCapabilities";
+import { checkOperations } from "./accessCapabilities";
+import { filterEntitledActions } from "./RevokedEntitlementNavigation.helpers";
 
 export interface EntitledAction {
   label: string;
   to: string;
   operationId: string;
-}
-
-/** Keeps only actions the server allowed; a missing decision is a denial. */
-export function filterEntitledActions(
-  actions: readonly EntitledAction[],
-  decisions: Record<string, AccessDecision | undefined>,
-): EntitledAction[] {
-  return actions.filter((a) => decisions[a.operationId]?.allowed === true);
 }
 
 function useOperationDecisions(operationIds: readonly string[]) {

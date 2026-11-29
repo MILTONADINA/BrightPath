@@ -40,10 +40,16 @@ import {
   ENABLED_ACTIVITY_OPERATIONS,
 } from './activities-operations';
 import { PrismaModule } from '../prisma/prisma.module';
+import { familyControllersInBuild } from '../common/department-family-release.helper';
 
-@Module({
-  imports: [PrismaModule],
-  controllers: [
+/**
+ * Feature 13 FR-003 (LB-06-F15): the activities family (BP-DEPT-ACTIVITY-001) is
+ * absent from FIRST_SCHOOL_PORTAL_V1, so a release-restricted runtime
+ * registers none of these controllers (router 404, no OpenAPI path).
+ */
+export const ACTIVITIES_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-ACTIVITY-001',
+  [
     // Literal GET events/participations/results must register before GET :id.
     ActivitiesListsController,
     ActivitiesController,
@@ -59,6 +65,11 @@ import { PrismaModule } from '../prisma/prisma.module';
     ActivitiesPublicationsController,
     ActivitiesResultsController,
   ],
+);
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [...ACTIVITIES_CONTROLLERS],
   providers: [
     ActivitiesService,
     ActivitiesCoreService,

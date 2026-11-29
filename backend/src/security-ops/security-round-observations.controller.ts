@@ -27,6 +27,11 @@ import {
   SecurityOpsCursorQueryDto,
   SecurityOpsRoundObservationDto,
 } from './dto/security-operations.dto';
+import {
+  SecurityRoundAssignmentPage,
+  SecurityRoundObservationRecordView,
+  SecurityRoundView,
+} from './dto/security-operations-response.dto';
 
 /**
  * Assigned guard rounds (US-33.2). `security.round.record` opens ONLY the
@@ -47,7 +52,11 @@ export class SecurityRoundObservationsController {
   @Get('round-assignments')
   @RequireSecurityCapability('security.round.record')
   @ApiOperation({ summary: "The caller's own round assignments" })
-  @ApiResponse({ status: 200, description: 'Keyset page (at most 100)' })
+  @ApiResponse({
+    status: 200,
+    type: SecurityRoundAssignmentPage,
+    description: 'Keyset page (at most 100)',
+  })
   async listOwn(
     @Query() query: SecurityOpsCursorQueryDto,
     @Request() req: ExpressRequest,
@@ -65,6 +74,7 @@ export class SecurityRoundObservationsController {
   })
   @ApiResponse({
     status: 200,
+    type: SecurityRoundView,
     description: 'Round view (own observations only)',
   })
   @ApiResponse({
@@ -86,6 +96,7 @@ export class SecurityRoundObservationsController {
   })
   @ApiResponse({
     status: 201,
+    type: SecurityRoundObservationRecordView,
     description: 'Recorded, or the duplicate reconciled',
   })
   @ApiResponse({ status: 400, description: 'SYNC.ROUND_TIME_AHEAD' })

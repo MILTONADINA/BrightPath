@@ -38,6 +38,7 @@ import {
   SecurityAuditApproveGrantDto,
   SecurityAuditRequestGrantDto,
 } from './dto/security-audit.dto';
+import { AuditAccessGrantView } from './dto/security-audit-response.dto';
 
 /**
  * FR-010 exceptional support disclosure: request, second-person approval
@@ -81,6 +82,7 @@ export class AuditAccessGrantsController {
   })
   @ApiResponse({
     status: 201,
+    type: AuditAccessGrantView,
     description: 'Grant pending second-person approval',
   })
   @ApiResponse({ status: 409, description: 'AUDIT.INTENT.CONFLICT' })
@@ -100,7 +102,11 @@ export class AuditAccessGrantsController {
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Approve a grant (a second, distinct principal)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Grant active until its expiry' })
+  @ApiResponse({
+    status: 200,
+    type: AuditAccessGrantView,
+    description: 'Grant active until its expiry',
+  })
   @ApiResponse({ status: 404, description: 'AUDIT.GRANT.NOT_FOUND' })
   @ApiResponse({
     status: 422,
@@ -123,7 +129,11 @@ export class AuditAccessGrantsController {
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Revoke a grant; delivered bytes are not recalled' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Grant revoked' })
+  @ApiResponse({
+    status: 200,
+    type: AuditAccessGrantView,
+    description: 'Grant revoked',
+  })
   @ApiResponse({ status: 404, description: 'AUDIT.GRANT.NOT_FOUND' })
   revoke(
     @Param('id', ParseUUIDPipe) id: string,

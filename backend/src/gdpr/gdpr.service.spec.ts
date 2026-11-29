@@ -7,6 +7,25 @@ import { GdprErasureService } from './gdpr-erasure.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 
+// Follow-up 3 (FR-014): these export cases exercise completeness once every
+// grade is published to the learner (no FIRST_SCHOOL_PORTAL_V1 grade is). The
+// withholding itself is proved in gdpr-export-grades.FR-014.spec.ts.
+jest.mock('../academic-publication/learner-grade-publication.helper', () => {
+  const actual = jest.requireActual(
+    '../academic-publication/learner-grade-publication.helper',
+  );
+  return {
+    ...actual,
+    learnerPublishedGradeKeys: jest.fn(
+      (
+        _db: unknown,
+        _tenant: string,
+        grades: Parameters<typeof actual.legacyGradeKey>[0][],
+      ) => Promise.resolve(new Set(grades.map(actual.legacyGradeKey))),
+    ),
+  };
+});
+
 const APPROVED_CASE_ID = '00000000-0000-4000-8000-0000000000ca';
 
 describe('GdprService', () => {
@@ -126,6 +145,7 @@ describe('GdprService', () => {
             // Additional clinical PII erased in the same tx (R55).
             clinic_visits: {
               deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+              count: jest.fn().mockResolvedValue(0),
             },
             immunization_records: {
               deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -141,7 +161,13 @@ describe('GdprService', () => {
             },
             // Feature 36 FR-003: the authority-generation bump is audited in-tx.
             audit_logs: { create: jest.fn().mockResolvedValue({}) },
-            security_audit_events: { create: jest.fn() },
+            // C1: no completion is recorded yet for the approved case.
+            security_audit_events: {
+              create: jest.fn(),
+              findFirst: jest.fn().mockResolvedValue(null),
+              // FR-015: no completed erasure holds restricted copies.
+              findMany: jest.fn().mockResolvedValue([]),
+            },
             // Feature 36 FR-003: erasing roles bumps the principal's authority
             // generation in-tx (INSERT .. RETURNING generation); every other raw
             // read is the auth.users identity lock.

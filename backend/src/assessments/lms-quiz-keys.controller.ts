@@ -27,6 +27,10 @@ import {
   LmsQuizKeyReadQueryDto,
   LmsQuizKeyWriteDto,
 } from './dto/lms-quiz-model.dto';
+import {
+  LmsQuizKeyReadViewDto,
+  LmsQuizKeyWriteAckDto,
+} from './dto/lms-quiz-keys-pages-response.dto';
 
 /**
  * BPB-LMS-QUIZ-MODEL protected key partition (FR-004). Route admission only;
@@ -49,6 +53,7 @@ export class LmsQuizKeysController {
   @ApiParam({ name: 'questionId', format: 'uuid' })
   @ApiResponse({
     status: 200,
+    type: LmsQuizKeyWriteAckDto,
     description: 'Acknowledged; the key is never echoed',
   })
   @ApiResponse({ status: 403, description: 'KEY_ACCESS_DENIED' })
@@ -70,7 +75,7 @@ export class LmsQuizKeysController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'questionId', format: 'uuid' })
   @ApiResponse({ status: 403, description: 'KEY_ACCESS_DENIED' })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({ status: 200, type: LmsQuizKeyReadViewDto, description: 'OK' })
   read(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('questionId', ParseUUIDPipe) questionId: string,

@@ -2017,7 +2017,12 @@ fixed; the identity must be absent) and `IDENTITY_LIFECYCLE` (must also be a
 sanctioned allowlist entry). The triage is content-addressed
 (`TRIAGE_SIZE`/`TRIAGE_SHA256`), a `BASELINE` row that stops occurring fails, and
 a `FIX` row that comes back fails — that is what keeps the record from becoming a
-wildcard. The enrollment update
+wildcard. Each row's first `file:line` citation must also name the query it
+justifies (`triageCitationProblems`): the citation must be in the identity's own
+file and the cited line, or one of the three after it, must hold the
+`model.method` call on the AST (a `FIX` row may instead cite the predicate it
+added, inside that now-scoped call; a `TENANCY-003` row must cite its
+declaration), so a citation left behind when code moves fails the gate. The enrollment update
 write keyed by tenant and id is
 proven by `backend/src/grades/grades-enrollments-tenancy.spec.ts`; the
 soft-delete write carries the tenant and live-row predicates and is covered by
@@ -4423,7 +4428,12 @@ slice. The legacy SDK runtime library MUST cover every operation tag and the
 complete generated model surface of `backend/openapi.json`; its expected
 filenames MUST be derived from the fresh generator output, with non-vacuity tied
 to the document's tag and schema counts. Missing, extra, stale, uncompilable, or
-model-import-incomplete output MUST fail closed.
+model-import-incomplete output MUST fail closed. The TypeScript operation
+projection (`packages/shared/src/api/generated/operations.ts`: operationId,
+method, path, tags and every `x-*` extension of each operation) MUST likewise
+byte-match what `scripts/shared-ts-projection.mjs` generates from
+`backend/openapi.json`, and an operation without an `operationId` MUST fail
+generation rather than be dropped.
 
 **Falsified by:** regenerating either declared SDK surface from the pinned
 OpenAPI input and observing a byte difference, a missing or extra operation or
@@ -4438,8 +4448,9 @@ silently diverge from the backend and failures appear only on a device.
 `scripts/mobile-dart-sdk.sh`,
 `packages/dart-sdk/tool/regenerate_contract_apis.sh`, and
 `packages/dart-sdk/tool/contract_surface.mjs` with mutation proof in
-`packages/dart-sdk/tool/contract_surface.test.mjs` (gate `[27]` and
-`.github/workflows/flutter-ci.yml`)
+`packages/dart-sdk/tool/contract_surface.test.mjs`, and
+`scripts/shared-ts-projection.mjs` with `scripts/shared-ts-projection.test.mjs`
+(gate `[27]` and `.github/workflows/flutter-ci.yml`)
 
 ### INV-CONTRACT-003 — The vendored applied DDL MUST match the migrations
 
@@ -4677,10 +4688,23 @@ generation.
 
 **Enforced by:** `scripts/scan-query-contract-drift.mjs` (gate
 `[53]`) joins controller bindings, class-validator metadata and
-`backend/openapi.json` with non-vacuity floors and positive/negative self-tests;
-behavioral proofs in
-`backend/src/enrollments/enrollments-query-validation.spec.ts` and
-`backend/src/finance/list-filter-validation.spec.ts`
+`backend/openapi.json` with non-vacuity floors and positive/negative self-tests.
+The key-coverage floor counts the published query keys the scan read from the
+code, whichever way each is declared: an `@ApiQuery` name on the handler or
+controller, or a class-validator-whitelisted property of the bound query DTO,
+once per (handler, key) pair. It is `publishedKeysReadFromCode: 1880` (84
+decorator-only, 1794 DTO-property-only, 2 both). It replaced the decorator-only
+`apiQueryNames: 90` floor after query DTOs replaced 20 `@ApiQuery` names, each
+still read and verified from its DTO. The `@ApiQuery` reader itself is proven
+by a self-test fixture, not a production count. Behavioral proofs:
+`backend/src/enrollments/enrollments-query-validation.spec.ts`,
+`backend/src/finance/list-filter-validation.spec.ts` and
+`backend/src/grades/grades-detailed-query.integration.spec.ts`
+
+The floor re-key (old count 94 at c29d40b099, the 20 named moves, the new
+total and the reader mutations) is recorded in
+`docs/evidence/gate-53-floor-rekey-20261127.md`; that record is evidence, not
+an enforcement path.
 
 ### INV-CONTRACT-010 — A literal route MUST outrank a matching parameter route
 
@@ -10026,13 +10050,13 @@ last `.next` directory on disk unless verification rebuilt it first.
 
 **Enforced by:** gates `[12]`, `[17]`, `[21]`, `[28]`, `[32]`, and `[40]`;
 gate `[32]` builds with `NODE_ENV=production`, pins the fresh local preview
-origin, runs the full 140-test Chromium inventory with zero retries, and
+origin, runs the full 135-test Chromium inventory with zero retries, and
 validates every exact identity, outcome category, and allowed skip annotation
 through `scripts/portal-e2e-manifest.mjs`,
 `scripts/verify-portal-security-report.mjs`, and their mutation suite. The
 test count is pinned by the `EXPECTED_E2E_TESTS` rows of
 `scripts/portal-e2e-manifest.mjs`, which
-`scripts/r122-verification-wiring.test.mjs` requires to number exactly 140. Gate
+`scripts/r122-verification-wiring.test.mjs` requires to number exactly 135. Gate
 `[40]` independently owns the PWA-enabled offline case.
 
 ### INV-VERIFY-009 — Generated artefacts MUST be regenerated inside verification
@@ -13574,21 +13598,26 @@ post-cap fix-or-enumerate rule are PROCESS under
 
 **Normative:** Every CLOSED finding's regression test MUST be present, MUST have a
 body hash that is unchanged since its CLOSE, and MUST pass three times in fresh
-processes. The number of `.skip(`, `.only(`, `xit(` and `xdescribe(` occurrences
-in test files MUST NOT rise, and every skip MUST carry a ledger identifier. This
+processes. The number of `.skip(`, `.fixme(`, `.only(`, `xit(` and `xdescribe(`
+occurrences in test files MUST NOT rise (`.only`, `fit` and `fdescribe` are always
+a failure), and every skip MUST carry a ledger identifier. This
 clause adds no suppression: no `.skip` or `.only` may be added to pass a gate.
 
 **Falsified by:** a closed finding whose test body changed after CLOSE without a
 new revert-proven test; a test deleted or weakened to keep a finding closed; an
-added `.skip` or `.only`; a skip with no ledger identifier; a skip count that rises.
+added `.skip`, `.fixme` or `.only`; a skip with no ledger identifier; a skip count that rises.
 
 **Why:** A test that is edited or skipped after its finding is closed silently
 re-opens the finding without anyone seeing it.
 
 **Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): every CLOSED finding names a regression test that is
-present and whose body hash is unchanged since CLOSE. The three fresh-process passes,
-the revert proof and the skip count are PROCESS under
-`.claude/agents/verification-gatekeeper.md`; the skip count is not checked here.
+present and whose body hash is unchanged since CLOSE; and gate `[92]` (`scripts/check-skip-ratchet.mjs`,
+`scripts/check-skip-ratchet.test.mjs`, baseline `scripts/.skip-ratchet-baseline.json`): skips are counted
+on tokens per surface and per file and may not rise, `.only` is always a failure, and a skip is marked
+with a `skip-ledger: <id>` comment naming a ledger entry of `scripts/masterpiece/state.json` (existing
+unmarked skips are recorded in that baseline as debt that may only shrink; the clause is met only when
+that debt is zero). The three fresh-process passes and the revert proof are PROCESS under
+`.claude/agents/verification-gatekeeper.md`.
 
 ### INV-VERIFY-076 — Semgrep rule edits MUST keep the fingerprint corpus
 
@@ -13644,23 +13673,46 @@ so the import-graph invalidation is not counted.
 and its serialized form in `backend/openapi.json`
 
 **Normative:** The serialized type of every `@db.Decimal` or `@db.Date` field MUST
-match the type declared for it in `backend/openapi.json`. The count of mismatches
-MUST be zero. A new test MUST serialize a sample of each such field and compare it
-with the declared OpenAPI type.
+match the type declared for it in `backend/openapi.json`; the target is zero
+mismatches and zero fields outside the round-trip sample. What the gate enforces
+today is the ratchet toward that target, no more: the known-mismatch list and the
+unmapped list in `scripts/wire-contract-baseline.json` MAY only shrink, a NEW
+mismatch or a NEW unmapped field MUST fail, and the coverage floors (fields total,
+mapped fields) MAY only rise. The test serializes a sample of each MAPPED field
+(a `Prisma.Decimal` or `Date` handed to the global `ResponseInterceptor` as the
+value of the mapped DTO property; it does not run the service that produces the
+value, so a service that formats the value itself is outside this proof) and
+compares it with the declared OpenAPI type. The remaining condition is that
+`MASTERPIECE_WORKFLOW.md` row A9 stays PENDING-GATE until both lists are empty;
+until then the clause is met as a ratchet and not as zero mismatches.
 
-**Falsified by:** a Decimal or Date field whose serialized type differs from its
-OpenAPI declaration; an OpenAPI type that is edited to match a changed serialization
-without a corresponding clause change; a field missing from the round-trip sample.
+**Falsified by:** a NEW Decimal or Date field mismatch (one not in the known-mismatch
+list); a NEW unmapped field; a coverage floor that falls; an OpenAPI type that is
+edited to match a changed serialization without a corresponding clause change. The
+standing debt (known mismatches and unmapped fields still listed in the baseline)
+is recorded debt, not a falsification, and is not hidden: it is counted in the
+baseline and in the gate's PASS line.
 
 **Why:** A money field that serializes as a number where the contract declares a
 string breaks every client that parses it. The R123 run found 44 such fields in
 one change.
 
-**Enforced by:** `PROCESS` —
-`.claude/agents/verification-gatekeeper.md` requires a round-trip sample of every `@db.Decimal` and `@db.Date`
-field, serialized and compared with its declared OpenAPI type, before a contract
-change merges. The per-field round trip has no mechanical gate and is not counted;
-OpenAPI freshness and response-schema checks are separate clauses.
+**Enforced by:** gate `[93]` of `scripts/ci-local-gates.sh`.
+`scripts/check-wire-contract-roundtrip.mjs` regenerates the field inventory from
+Prisma's own DMMF (`scripts/lib/wire-contract-inventory.mjs`: every Decimal and
+`@db.Date` field, joined by evidence controller response DTO -> service ->
+Prisma model to the `backend/openapi.json` property) and fails on a stale
+`scripts/wire-contract-inventory.json`, on an empty walk, on a fields or mapped
+total below `scripts/wire-contract-baseline.json`, and on an unmapped field the
+baseline does not list (that list may only shrink). The repo-contract test
+`backend/src/common/validation/wire-contract-roundtrip.repo-contract.test.ts`
+passes a real `Prisma.Decimal` or `Date` through the global `ResponseInterceptor`
+and `JSON.stringify` under `TZ` America/Chicago and Africa/Nairobi and compares
+the wire type and format with the declared property; the baseline's
+`knownMismatches` may only shrink, so a new mismatch and an unrecorded fix both
+fail. Hostile fixtures: `scripts/check-wire-contract-roundtrip.test.mjs`. Fields
+the DTO-to-model derivation cannot reach stay in the baseline's `unmapped` list
+and are not yet round-tripped.
 
 ### INV-VERIFY-059 — Merge-conflict markers MUST NOT be committed or left in the working tree
 
@@ -14721,6 +14773,40 @@ an escape at the sink removes that dependency.
 **Enforced by:** `backend/src/auth/signup-intents-resume-email.spec.ts` (markup is
 sent as escaped text, and an ordinary name stays readable).
 
+### INV-SEC-088 — Every end of a native-bound session MUST write exactly one custody event in the same transaction
+
+**Applies to:** backend, database
+
+**Normative:** A native-bound session is a `user_sessions` row that has a
+`native_session_revocations` row. Every code path that ends one (sets
+`is_active = false` or `ended_at`) MUST, in the same database transaction as
+that update, append exactly one row to `native_session_custody_events` for
+that session, carrying the session id, the session's own tenant and user, an
+outcome, the time and an actor class from the table's closed set
+(`NATIVE_SESSION_HOLDER`, `CAPABILITY_PRESENTER`, `SESSION_OWNER`,
+`TENANT_ADMINISTRATOR`, `SERVER_POLICY`, `IDENTITY_PROVIDER`). If the event
+cannot be written, the end MUST NOT commit. Re-ending an ended session MUST
+NOT write a second row. A session that is not native-bound MUST NOT get a row
+from these paths. No row or log line may hold a token, a capability or a
+capability digest. The actor class is how the caller proved itself, never a
+role label and never authority.
+
+**Falsified by:** any route or helper that ends a native-bound session and
+commits with zero custody rows, two rows, or a row written outside the
+ending transaction (an injected failure after the row leaves the session
+ended or the row present); an actor class outside the closed set accepted by
+the database.
+
+**Why:** ADR-012 F18 and threat T11 (insider revoke). The 2026-11-28
+verification found the security console routes ending native-bound sessions
+with no custody row.
+
+**Enforced by:** `backend/src/auth/adr012-f18-custody-audit.repo-contract.test.ts`
+(whole-chain PGlite falsifier, gate [84]): the native routes, the security
+console routes, the bulk paths, the replay, rollback and portal-only cases
+and the actor CHECKs; `backend/src/auth/native-custody-session-end.helper.spec.ts`
+(statement shape and transaction order, canonical mount).
+
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate
 
 **Applies to:** every `*.test.mjs` and `*.sh` file directly under `deploy/selfhost/tests/`,
@@ -14850,7 +14936,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** No gate enumerated the backend entry points, so a route, scheduled job or Edge Function could be added or dropped with no build-time signal, and a controller that no module registers was catalogued as if it were reachable. ADR-007 requires each operation to carry a stable `catalogue_operation_id` before release admission can bind to it. The Edge Functions declare no auth class in the repository, so that gap is recorded rather than guessed; the generator never assigns one.
 
-**Enforced by:** gate `operation catalogue completeness` of `scripts/ci-local-gates.sh`, which runs `scripts/operation-catalogue.test.mjs` under a test-count floor. The test proves that the committed catalogue equals the source enumeration and its fresh generation, that the digest and the unclassified count are content-addressed, that the scanner fails closed on non-literal routes, duplicate ids, orphan cron jobs and missing entrypoints, that an unregistered controller fails generation, and that the Known gap list is exactly the set of unclassified operations.
+**Enforced by:** gate `operation catalogue completeness` of `scripts/ci-local-gates.sh`, which runs `scripts/operation-catalogue.test.mjs` under a test-count floor. The test proves that the committed catalogue equals the source enumeration and its fresh generation, that the digest and the unclassified count are content-addressed, that the scanner fails closed on non-literal routes, duplicate ids, orphan cron jobs and missing entrypoints, that an unregistered controller fails generation, and that the Known gap list is exactly the set of unclassified operations. Gate `[6]` also runs `node scripts/check-release-catalogue.mjs --selftest` and then `node scripts/check-release-catalogue.mjs`: release admission binds to this catalogue, so a typed release-catalogue entry (`RELEASE_CATALOGUE_ENTRIES`) whose binding is not a catalogued backend route (UNRECOGNIZED_BINDING), a binding or id used twice, one id with two meanings, a non-backend artifact member, a family/wildcard binding, or a boot route kind with no classed entry fails the gate. Catalogued routes with no entry are counted, not failed (they are denied at request time in a release-restricted runtime). Gate `[6]` also runs `scripts/edge-control-plane-rows.test.mjs` under a test-count floor and `node scripts/check-edge-control-plane-rows.mjs`: every Edge Function and control-plane operation enumerated from source MUST have a typed release-catalogue row (binding equal to its operation id) or an entry in the shrink-only `scripts/edge-control-plane-rows.allowlist.json`; an operation with neither (NO_ROW), an entry for an operation that no longer exists (STALE), an allowlisted operation that already has a row (ROW_EXISTS), a repeated entry (DUPLICATE), a list longer than its recorded ceiling (GROWN) and an empty walk of either surface (EMPTY_WALK) fail the gate.
 
 ### INV-VERIFY-091 — A department atomic row MUST NOT be admitted without explicit applicability and independent success-path and adverse-case evidence
 
@@ -14862,7 +14948,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** Release containment answered `503` for every specialist route, so a "production denies the route" test passed for every department outcome and could be cited as acceptance evidence although no valid success path had been proved (feature 12, contradiction C1). One instance found means the rest are unchecked; the list and the verdict rule therefore live in one clause, and weakening either requires editing this text.
 
-**Enforced by:** `backend/src/common/graph-department-acceptance-policy-helper.spec.ts` (one fixture per reason code, frozen category list, typed malformed-input errors, determinism under shuffled input, report copy) and `backend/src/common/graph-department-acceptance-acceptance.spec.ts` (register-fixture run producing every reason code plus the complete row; removing any required category re-opens exactly that category), with the departments exemplar anchors in `backend/src/departments/departments.service.spec.ts` and `backend/src/departments/departments.controller.spec.ts`. The feature 12 CI report wrapper reads each row's implementation authors from the commits it names (feature 12 FR-005); no CI gate runs it yet (report-only until a row has a target profile, feature 12 Rollout), and `backend/src/common/graph-department-acceptance-fr006.repo-contract.test.ts` (gate [84]) fails when this clause stops naming the categories or the verdict rule, or when any gate runs the validator without citing this clause.
+**Enforced by:** `backend/src/common/graph-department-acceptance-policy-helper.spec.ts` (one fixture per reason code, frozen category list, typed malformed-input errors, determinism under shuffled input, report copy) and `backend/src/common/graph-department-acceptance-acceptance.spec.ts` (register-fixture run producing every reason code plus the complete row; removing any required category re-opens exactly that category), with the departments exemplar anchors in `backend/src/departments/departments.service.spec.ts` and `backend/src/departments/departments.controller.spec.ts`. The feature 12 CI report wrapper reads each row's implementation authors from the commits it names, and refuses any named commit that is a merge, is not in HEAD's history or changes none of the D3/D4 write paths `docs/product/PRODUCT_DEVELOPMENT_TASKS.json` declares for the row's requirement (feature 12 FR-005, proven by `backend/src/common/graph-department-acceptance-boundary.helper.spec.ts` and `backend/src/common/graph-department-acceptance-fr005.repo-contract.test.ts`); no CI gate runs it yet (report-only until a row has a target profile, feature 12 Rollout), and `backend/src/common/graph-department-acceptance-fr006.repo-contract.test.ts` (gate [84]) fails when this clause stops naming the categories or the verdict rule, or when any gate runs the validator without citing this clause.
 1=
 ### INV-VERIFY-092 — A release label MUST NOT be claimed without verified receipts from a configured receipt source
 
@@ -14890,7 +14976,7 @@ ci-local-gates receipt blocks Tier A.
 
 ### INV-VERIFY-095 — Every setting the backend declares MUST reach the self-hosted backend container
 
-**Applies to:** every `export const <NAME>_ENV = '<VAR>'` declaration under `backend/src` (excluding specs), the `backend` service's `environment:` mapping in `deploy/selfhost/docker-compose.yml`, and `deploy/selfhost/.env.example`.
+**Applies to:** every `export const <NAME>_ENV = '<VAR>'` declaration in a `backend/src` file the production build ships — a file `backend/tsconfig.build.json` does not exclude, plus every excluded file (a `*.fixture.ts`, a spec helper) that a shipped file imports, because tsc's `exclude` only removes roots and an imported file still compiles into the image — the `backend` service's `environment:` mapping in `deploy/selfhost/docker-compose.yml`, and `deploy/selfhost/.env.example`.
 
 **Normative:** Each declared setting MUST be passed to the self-hosted backend container by the compose `environment:` mapping and MUST be documented in `.env.example`, unless it is listed, with a reason, as not a deployment setting. Each listed exception MUST still be declared by the backend. Each pass-through MUST use the value-less form (`NAME:`), so a setting absent from the deployment's environment stays unset in the container and is never handed an empty string.
 
@@ -14898,7 +14984,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** Measured on local staging 2026-11-19 (dev 81d94b430e): the compose file passed neither `BP_API_REPLAY_WINDOW_MS` nor `BP_API_REPLAY_RETENTION_MS`, so every idempotent write failed closed with 503 `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`, and the roster batch journey could not validate one row. The same sweep found eight more declared settings with no pass-through, including the transcript TTLs, which refuse every transcript with 422 when unset. A fail-closed setting that a deployment cannot set is an outage, not a safeguard. The first fix passed them as `${NAME:-}`; staging then restart-looped because the boot schema refuses an empty `PURPOSE_KEY_LEGACY_DIGEST_UNTIL`, so an absent setting must stay absent.
 
-**Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails).
+**Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails). The shipped set equals the file list of `tsc -p backend/tsconfig.build.json --listFilesOnly` under `backend/src` (7,523 files on 2026-11-28); a setting planted in `full-platform-coverage-register.fixture.ts`, an excluded file a service imports, fails the pass-through test, and the same constant in a spec-only helper does not.
 
 ### INV-VERIFY-097 — A backend jest test MUST NOT read a path outside `backend/`
 

@@ -245,11 +245,16 @@ describe('FR-010 legacy generic sync routes are denied unless the profile enable
     expect(isReconciliationHandler('SyncConflictReadController', 'read')).toBe(
       true,
     );
-    expect(isReconciliationHandler('SyncController', 'syncTable')).toBe(false);
+    expect(
+      isReconciliationHandler('SyncController', 'refuseTableEnvelope'),
+    ).toBe(false);
   });
 
   it('FR-010 legacy routes are denied by default and allowed only by explicit enablement', () => {
-    const id = legacyGenericSyncOperationId('SyncController', 'syncTable');
+    const id = legacyGenericSyncOperationId(
+      'SyncController',
+      'refuseTableEnvelope',
+    );
     expect(legacyGenericSyncVerdict(id, new Set())).toBe('DENY');
     expect(legacyGenericSyncVerdict(id, new Set([id!]))).toBe('ALLOW_COMPAT');
     expect(legacyGenericSyncVerdict(null, new Set())).toBe('NOT_LEGACY');

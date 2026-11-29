@@ -27,7 +27,7 @@ import {
   membershipOriginLabel,
   membershipStatusLabel,
 } from '../progression-copy';
-import { TARGET_SX, WRAP_SX } from './ProgressionStateViews';
+import { TARGET_SX, WRAP_SX } from './ProgressionStateViews.helpers';
 
 const RESTRICTED_REASON = 'The reason is visible only to the person who decided, the reviewer and staff allowed to read reasons.';
 

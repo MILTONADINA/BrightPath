@@ -96,7 +96,7 @@ export function findIntentByIntentId(
     where: {
       tenant_id_intent_id: { tenant_id: tenantId, intent_id: intentId },
     },
-  }) as Promise<IntentRow | null>;
+  });
 }
 
 /** Scoped lookup; another tenant's or school's id answers like an absent id. */
@@ -106,7 +106,7 @@ export async function findScopedIntent(
   organizationIds: readonly string[] | 'tenant-wide',
   id: string,
 ): Promise<IntentRow> {
-  const row = (await db.operation_intents.findFirst({
+  const row: IntentRow | null = await db.operation_intents.findFirst({
     where: {
       id,
       tenant_id: tenantId,
@@ -114,7 +114,7 @@ export async function findScopedIntent(
         ? {}
         : { organization_id: { in: [...organizationIds] } }),
     },
-  })) as IntentRow | null;
+  });
   if (!row) {
     throw new DomainException(
       ErrorCode.PROVIDER_OPERATION_NOT_FOUND,
@@ -161,7 +161,7 @@ export async function insertIntentWithEffect(
   tx: ProviderOperationDb,
   data: NewIntentData,
 ): Promise<{ intent: IntentRow; effect: EffectRow }> {
-  const intent = (await tx.operation_intents.create({
+  const intent: IntentRow = await tx.operation_intents.create({
     data: {
       tenant_id: data.tenantId,
       organization_id: data.organizationId,
@@ -181,7 +181,7 @@ export async function insertIntentWithEffect(
       obligation_ref: data.obligationRef,
       requested_by: data.requestedBy,
     },
-  })) as IntentRow;
+  });
   const effect = await tx.operation_effects.create({
     data: {
       tenant_id: data.tenantId,

@@ -9,9 +9,17 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/activities_event_schedule_controller_schedule201_response.dart';
 import 'package:brightpath_api/src/model/activities_lists_controller_events200_response.dart';
 import 'package:brightpath_api/src/model/activities_lists_controller_participations200_response.dart';
 import 'package:brightpath_api/src/model/activities_lists_controller_results200_response.dart';
+import 'package:brightpath_api/src/model/activities_publications_controller_publish_media201_response.dart';
+import 'package:brightpath_api/src/model/activities_publications_controller_publish_recognition201_response.dart';
+import 'package:brightpath_api/src/model/activities_publications_controller_withdraw_media201_response.dart';
+import 'package:brightpath_api/src/model/activities_publications_controller_withdraw_recognition201_response.dart';
+import 'package:brightpath_api/src/model/activities_records_controller_enrol201_response.dart';
+import 'package:brightpath_api/src/model/activities_results_controller_correct201_response.dart';
+import 'package:brightpath_api/src/model/activities_results_controller_record_result201_response.dart';
 import 'package:brightpath_api/src/model/activities_sports_controller_create_sports_event201_response.dart';
 import 'package:brightpath_api/src/model/activities_sports_controller_create_sports_team201_response.dart';
 import 'package:brightpath_api/src/model/activity_correct_result_dto.dart';
@@ -411,9 +419,10 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesEventScheduleControllerSchedule201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesEventScheduleControllerChange({
+  Future<Response<ActivitiesEventScheduleControllerSchedule201Response>>
+  activitiesEventScheduleControllerChange({
     required String eventId,
     required ChangeEventDto changeEventDto,
     CancelToken? cancelToken,
@@ -469,7 +478,38 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesEventScheduleControllerSchedule201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesEventScheduleControllerSchedule201Response,
+              ),
+            ) as ActivitiesEventScheduleControllerSchedule201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ActivitiesEventScheduleControllerSchedule201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Schedule an event (creates no enrolment, transport, consent or publication)
@@ -485,9 +525,10 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesEventScheduleControllerSchedule201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesEventScheduleControllerSchedule({
+  Future<Response<ActivitiesEventScheduleControllerSchedule201Response>>
+  activitiesEventScheduleControllerSchedule({
     required String activityId,
     required ScheduleEventDto scheduleEventDto,
     CancelToken? cancelToken,
@@ -546,7 +587,38 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesEventScheduleControllerSchedule201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesEventScheduleControllerSchedule201Response,
+              ),
+            ) as ActivitiesEventScheduleControllerSchedule201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ActivitiesEventScheduleControllerSchedule201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Award points to a house
@@ -1718,9 +1790,10 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesPublicationsControllerPublishMedia201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesPublicationsControllerPublishMedia({
+  Future<Response<ActivitiesPublicationsControllerPublishMedia201Response>>
+  activitiesPublicationsControllerPublishMedia({
     required PublishMediaDto publishMediaDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1766,7 +1839,38 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesPublicationsControllerPublishMedia201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesPublicationsControllerPublishMedia201Response,
+              ),
+            ) as ActivitiesPublicationsControllerPublishMedia201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ActivitiesPublicationsControllerPublishMedia201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish a minimized recognition projection under current consent
@@ -1782,9 +1886,12 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesPublicationsControllerPublishRecognition201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesPublicationsControllerPublishRecognition({
+  Future<
+    Response<ActivitiesPublicationsControllerPublishRecognition201Response>
+  >
+  activitiesPublicationsControllerPublishRecognition({
     required String resultId,
     required PublishRecognitionDto publishRecognitionDto,
     CancelToken? cancelToken,
@@ -1844,7 +1951,41 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesPublicationsControllerPublishRecognition201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesPublicationsControllerPublishRecognition201Response,
+              ),
+            ) as ActivitiesPublicationsControllerPublishRecognition201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      ActivitiesPublicationsControllerPublishRecognition201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw a media publication (private evidence retained)
@@ -1860,9 +2001,10 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesPublicationsControllerWithdrawMedia201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesPublicationsControllerWithdrawMedia({
+  Future<Response<ActivitiesPublicationsControllerWithdrawMedia201Response>>
+  activitiesPublicationsControllerWithdrawMedia({
     required String id,
     required WithdrawPublicationDto withdrawPublicationDto,
     CancelToken? cancelToken,
@@ -1922,7 +2064,38 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesPublicationsControllerWithdrawMedia201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesPublicationsControllerWithdrawMedia201Response,
+              ),
+            ) as ActivitiesPublicationsControllerWithdrawMedia201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ActivitiesPublicationsControllerWithdrawMedia201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw a published recognition (result row unchanged)
@@ -1938,9 +2111,12 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesPublicationsControllerWithdrawRecognition201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesPublicationsControllerWithdrawRecognition({
+  Future<
+    Response<ActivitiesPublicationsControllerWithdrawRecognition201Response>
+  >
+  activitiesPublicationsControllerWithdrawRecognition({
     required String id,
     required WithdrawPublicationDto withdrawPublicationDto,
     CancelToken? cancelToken,
@@ -1995,7 +2171,41 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesPublicationsControllerWithdrawRecognition201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesPublicationsControllerWithdrawRecognition201Response,
+              ),
+            ) as ActivitiesPublicationsControllerWithdrawRecognition201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      ActivitiesPublicationsControllerWithdrawRecognition201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one consented participation (replay-safe on intent_id)
@@ -2011,9 +2221,10 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesRecordsControllerEnrol201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesRecordsControllerEnrol({
+  Future<Response<ActivitiesRecordsControllerEnrol201Response>>
+  activitiesRecordsControllerEnrol({
     required String activityId,
     required EnrolParticipationDto enrolParticipationDto,
     CancelToken? cancelToken,
@@ -2072,7 +2283,38 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesRecordsControllerEnrol201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesRecordsControllerEnrol201Response,
+              ),
+            ) as ActivitiesRecordsControllerEnrol201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ActivitiesRecordsControllerEnrol201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw a participation (no conduct or ability judgment is created)
@@ -2088,9 +2330,10 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesRecordsControllerEnrol201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesRecordsControllerWithdraw({
+  Future<Response<ActivitiesRecordsControllerEnrol201Response>>
+  activitiesRecordsControllerWithdraw({
     required String id,
     required WithdrawParticipationDto withdrawParticipationDto,
     CancelToken? cancelToken,
@@ -2145,7 +2388,38 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesRecordsControllerEnrol201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesRecordsControllerEnrol201Response,
+              ),
+            ) as ActivitiesRecordsControllerEnrol201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ActivitiesRecordsControllerEnrol201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append a correction from base_version (prior versions kept)
@@ -2161,9 +2435,10 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesResultsControllerCorrect201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesResultsControllerCorrect({
+  Future<Response<ActivitiesResultsControllerCorrect201Response>>
+  activitiesResultsControllerCorrect({
     required String resultId,
     required ActivityCorrectResultDto activityCorrectResultDto,
     CancelToken? cancelToken,
@@ -2223,7 +2498,38 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesResultsControllerCorrect201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesResultsControllerCorrect201Response,
+              ),
+            ) as ActivitiesResultsControllerCorrect201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ActivitiesResultsControllerCorrect201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a private result (recognition stays WITHHELD)
@@ -2239,9 +2545,10 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesResultsControllerRecordResult201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesResultsControllerRecordResult({
+  Future<Response<ActivitiesResultsControllerRecordResult201Response>>
+  activitiesResultsControllerRecordResult({
     required String eventId,
     required RecordResultDto recordResultDto,
     CancelToken? cancelToken,
@@ -2297,7 +2604,38 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesResultsControllerRecordResult201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesResultsControllerRecordResult201Response,
+              ),
+            ) as ActivitiesResultsControllerRecordResult201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ActivitiesResultsControllerRecordResult201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Cancel a session with reason

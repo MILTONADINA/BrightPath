@@ -12,6 +12,17 @@ import {
   DisabledIctIntegrationProviderAdapter,
   ICT_INTEGRATION_PROVIDER_ADAPTER,
 } from './ict-integration-provider.adapter';
+import { familyControllersInBuild } from '../../common/department-family-release.helper';
+
+/**
+ * Feature 13 FR-003 (LB-06-F15): the ICT family (BP-DEPT-ICT-001) is
+ * absent from FIRST_SCHOOL_PORTAL_V1, so a release-restricted runtime
+ * registers none of these controllers (router 404, no OpenAPI path).
+ */
+export const ICT_INTEGRATION_CHANGES_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-ICT-001',
+  [IctIntegrationChangesController],
+);
 
 /**
  * Feature 20 US-20.5 / FR-012. The provider adapter is bound to the disabled
@@ -20,7 +31,7 @@ import {
  * route refuses by default.
  */
 @Module({
-  controllers: [IctIntegrationChangesController],
+  controllers: [...ICT_INTEGRATION_CHANGES_CONTROLLERS],
   providers: [
     IctIntegrationChangesService,
     IctIntegrationApplyService,

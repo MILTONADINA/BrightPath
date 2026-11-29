@@ -7,7 +7,9 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124124_clinic_visit_version_intent_digest,
---   20261110124133_clinical_consent_policy_versions).
+--   20261110124133_clinical_consent_policy_versions,
+--   20261128103000_clinic_visit_erasure_restriction,
+--   20261128160000_clinic_visit_restriction_full_freeze).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   First it undoes the changes to earlier objects: remove column clinic_visits.version_no (its

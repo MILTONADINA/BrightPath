@@ -21,6 +21,7 @@ import {
   assertRegisterEntriesEnrolledOnDate,
   auditRegisterApproval,
 } from './attendance-register-update.helper';
+import { discardDraftAttendanceRegister } from './attendance-register-discard.helper';
 import { assertCanApproveAttendanceRecord } from './attendance-approval-authz.helper';
 import { upsertSingleAttendanceEntryWithVersion } from './attendance-record-version.helper';
 import {
@@ -157,23 +158,13 @@ export class AttendanceRecordsService {
     roles?: string[],
   ) {
     const organization_id = await resolveMutableAttendanceRecordLeaf(this.prisma, id, tenantId, userId, roles); // prettier-ignore
-    // An approved register is the official record and is never hard-deleted.
-    // The status predicate sits in the DELETE itself, so an approval committed
-    // after the mutability check still blocks the delete.
-    const removed = await this.prisma.attendance_records.deleteMany({
-      where: {
-        id,
-        tenant_id: tenantId,
-        organization_id,
-        status: { not: ATTENDANCE_RECORD_STATUS.APPROVED },
-      },
-    });
-    if (removed.count === 0) {
-      throw new ConflictException(
-        'Attendance register is approved or changed concurrently and cannot be deleted',
-      );
-    }
-    return removed;
+    // A committed register is corrected, never deleted; only a draft is
+    // discarded, with its audit fact in the same transaction (attendance-5).
+    return discardDraftAttendanceRegister(
+      this.prisma,
+      { recordId: id, tenantId, organizationId: organization_id },
+      userId,
+    );
   }
   async findOneRecord(
     id: string,

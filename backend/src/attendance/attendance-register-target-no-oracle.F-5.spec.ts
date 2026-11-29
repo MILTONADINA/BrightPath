@@ -43,6 +43,7 @@ const REGISTERS: Record<string, Record<string, unknown>> = {
     tenant_id: T,
     class_id: CLASS,
     organization_id: 'org-A',
+    date: new Date('2026-08-14T00:00:00.000Z'),
     status: 'draft',
   },
   [SIBLING_REGISTER]: {
@@ -50,6 +51,7 @@ const REGISTERS: Record<string, Record<string, unknown>> = {
     tenant_id: T,
     class_id: SIBLING_CLASS,
     organization_id: 'org-B',
+    date: new Date('2026-08-14T00:00:00.000Z'),
     status: 'draft',
   },
 };
@@ -66,6 +68,7 @@ function world(grants: CaptureGrantHolder[], assigned: boolean) {
   const writes = jest.fn().mockResolvedValue({ count: 1 });
   const prisma = {
     ...captureGrantStore(grants),
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     tenant_lifecycle_transitions: {
       findFirst: jest.fn().mockResolvedValue(null),
     },

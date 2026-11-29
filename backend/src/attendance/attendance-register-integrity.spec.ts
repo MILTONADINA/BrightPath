@@ -182,35 +182,50 @@ describe('C6: attendance register UPDATE carries the tenant predicate', () => {
   });
 });
 
-describe('C5: an approved (official) register cannot be hard-deleted', () => {
+describe('C5: a committed (official) register cannot be hard-deleted', () => {
   type Row = { id: string; tenant_id: string; status: string };
-  const makePrisma = (rows: Row[]) => ({
-    attendance_records: {
-      deleteMany: jest.fn(async ({ where }: any) => {
-        const doomed = rows.filter(
-          (r) =>
-            r.id === where.id &&
-            r.tenant_id === where.tenant_id &&
-            (where.status?.not === undefined || r.status !== where.status.not),
-        );
-        for (const row of doomed) rows.splice(rows.indexOf(row), 1);
-        return { count: doomed.length };
-      }),
+  type Where = { id: string; tenant_id: string; status?: string };
+  const makePrisma = (rows: Row[]) => {
+    const inScope = (r: Row, where: Where) =>
+      r.id === where.id &&
+      r.tenant_id === where.tenant_id &&
+      (where.status === undefined || r.status === where.status);
+    const prisma = {
+      attendance_records: {
+        findFirst: jest.fn(({ where }: { where: Where }) =>
+          Promise.resolve(
+            rows
+              .filter((r) => inScope(r, where))
+              .map((r) => ({ ...r, class_id: CLASS, date: DATE }))[0] ?? null,
+          ),
+        ),
+        deleteMany: jest.fn(({ where }: { where: Where }) => {
+          const doomed = rows.filter((r) => inScope(r, where));
+          for (const row of doomed) rows.splice(rows.indexOf(row), 1);
+          return Promise.resolve({ count: doomed.length });
+        }),
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
+    };
+    return prisma;
+  };
+
+  it.each(['approved', 'completed', 'submitted'])(
+    'refuses to delete a %s register and keeps the row',
+    async (status) => {
+      const rows: Row[] = [{ id: RECORD, tenant_id: TENANT, status }];
+      const svc = new AttendanceRecordsService(
+        makePrisma(rows) as unknown as PrismaService,
+      );
+      await expect(
+        svc.removeRecord(RECORD, TENANT, 'user-1', ['admin']),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(rows).toHaveLength(1);
     },
-  });
+  );
 
-  it('refuses to delete an approved register and keeps the row', async () => {
-    const rows: Row[] = [{ id: RECORD, tenant_id: TENANT, status: 'approved' }];
-    const svc = new AttendanceRecordsService(
-      makePrisma(rows) as unknown as PrismaService,
-    );
-    await expect(
-      svc.removeRecord(RECORD, TENANT, 'user-1', ['admin']),
-    ).rejects.toBeInstanceOf(ConflictException);
-    expect(rows).toHaveLength(1);
-  });
-
-  it('still deletes a non-approved register', async () => {
+  it('still discards a draft register', async () => {
     const rows: Row[] = [{ id: RECORD, tenant_id: TENANT, status: 'draft' }];
     const svc = new AttendanceRecordsService(
       makePrisma(rows) as unknown as PrismaService,

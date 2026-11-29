@@ -4475,8 +4475,8 @@
       "module": "attendance",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-markable-classes.service.ts:52 [1d560e15c] Markable-classes scan has no ceiling; a large page or a teacher with no assignments walks the whole tenant class list. | evidence: backend/src/attendance/attendance-markable-classes.service.ts:39 const targetCount = targetStart + normalizedLimit + 1; and :52 while (!exhausted && authorized.length < targetCount) {. Clause INV-TRUTH-006 forbids an exhaustive pager with no ceiling, but gives no numeric ceiling to test against.",
+      "status": "BINDING",
+      "artifact": "BINDING @ 52f9d0c20: backend/src/attendance/attendance-markable-classes.service.ts:52 [52f9d0c20] Markable-classes scan has no ceiling; a caller with no authorized class walks every class of the tenant and the scan never reports an exceeded ceiling as an error (INV-TRUTH-006). | evidence: docs/evidence/ledger-adjudicate-hypotheses-20261129/attendance-7.attendance-markable-classes-scan-ceiling.repro.spec.ts.txt (copy to backend/src/attendance/attendance-markable-classes-scan-ceiling.repro.spec.ts; cd backend && npx jest <it> --maxWorkers=2 --coverage=false); failing line: 'Expected: not \"SCAN_UNBOUNDED\"' (a mock tenant of 1000 batches of 100 unauthorized classes is walked to the end with no error). The clause gives no number; the spec accepts any ceiling up to 100,000 classes.",
       "regression_test": null,
       "owner_decision_id": null
     },
@@ -6323,8 +6323,8 @@
       "module": "students",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS (no reproducing artifact): getByProfileWithEnrollments has the same include-based notes exposure that PR #495 fixed for students-profile.service.ts:112. Source: PR #495 body 'Follow-up candidates ... not yet findings, because each one needs a reproducing test first'.",
+      "status": "BINDING",
+      "artifact": "BINDING @ 52f9d0c20: backend/src/students/students-profile.service.ts:143 [52f9d0c20] getByProfileWithEnrollments reads students with a bare include, so students.notes is returned; getByProfile uses the studentByProfileSelect allowlist whose header says notes cannot escape (INV-TENANCY-013 allowlist parity). | evidence: docs/evidence/ledger-adjudicate-hypotheses-20261129/students-F1.students-by-profile-enrollments-notes.repro.spec.ts.txt (copy to backend/src/students/students-by-profile-enrollments-notes.repro.spec.ts; cd backend && npx jest <it> --maxWorkers=2 --coverage=false); failing line: 'expect(args.select).toBeDefined()' 'Received: undefined'. Positive control on getByProfile passes (Tests: 1 failed, 1 passed, 2 total). The route GET /students/by-profile/:profileId/with-enrollments is open to student and parent callers.",
       "regression_test": null,
       "owner_decision_id": null
     },
@@ -6333,8 +6333,8 @@
       "module": "students",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS (no reproducing artifact): StudentTranscript calls record.subjects.map on an object (portal crash). Source: PR #495 body 'Follow-up candidates ... needs a reproducing test first'.",
+      "status": "BINDING",
+      "artifact": "BINDING @ 52f9d0c20: apps/portal/src/components/students/StudentTranscript.tsx:239 [52f9d0c20] The transcript renders record.subjects.map (:119, :239) and reduce, but GET /students/:id/transcript-history (backend/src/students/students-transcript.service.ts grades select) sends one grades row whose subjects is a single object, so the page throws a TypeError (INV-CONTRACT-004: a client must decode the shape the server sends). | evidence: docs/evidence/ledger-adjudicate-hypotheses-20261129/students-F2.StudentTranscript.history-row-shape.repro.test.tsx.txt (copy to apps/portal/src/tests/components/students/StudentTranscript.history-row-shape.repro.test.tsx; cd apps/portal && npx vitest run <it> --maxWorkers=3); failing line: 'TypeError: record.subjects.map is not a function'.",
       "regression_test": null,
       "owner_decision_id": null
     },

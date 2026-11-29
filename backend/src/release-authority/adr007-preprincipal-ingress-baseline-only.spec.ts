@@ -283,4 +283,37 @@ describe('ADR-007 section 6: ingress serves the three by the ENABLED cohort-free
       expect(handled).toHaveLength(1);
     });
   });
+
+  /**
+   * Review F7 (low, design; signed behaviour, no code change): logout is one of
+   * the three, so while the baseline is not ENABLED stage one refuses it with
+   * the registered 503 BEFORE the handler: the server session is not revoked
+   * and no cookie is cleared. A person on a shared device cannot log out
+   * during a suspension. The second amendment proposes "logout always served".
+   */
+  describe('F7: logout is not served while the baseline is not ENABLED (signed behaviour, pinned)', () => {
+    const LOGOUT = '/api/v1/auth/web-session/logout';
+    it.each<[string, () => SelectableManifest[]]>([
+      ['SUSPENDED', () => [baselineWith('SUSPENDED')]],
+      ['DISABLED', () => [baselineWith('DISABLED')]],
+      ['STAGED', () => [baselineWith('STAGED')]],
+      ['REVOKED', () => [baselineWith('REVOKED')]],
+      ['past its window', () => [pastWindow]],
+    ])(
+      'baseline %s: the registered 503, the handler never runs, no Set-Cookie',
+      async (_name, build) => {
+        const res = await seen(LOGOUT, build());
+        expect(res.status).toBe(503);
+        expect(res.headers['set-cookie']).toBeUndefined();
+        expect(res.reasons).toEqual(NOT_ENABLED);
+        expect(handled).toEqual([]);
+      },
+    );
+
+    it('baseline ENABLED: logout reaches its handler', async () => {
+      const res = await seen(LOGOUT, [baselineWith('ENABLED')]);
+      expect(res.status).toBeLessThan(300);
+      expect(handled).toEqual(['logout']);
+    });
+  });
 });

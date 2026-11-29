@@ -156,3 +156,116 @@ byte-identical backup copied back, `cmp` clean):
 > artifact; signed projection end to end; `/departments`-style portal modules
 > beyond the profile's ABSENT list. Closer: ENG (catalogue orphans, then rerun
 > on the profile allowlist), API owner (`meta.path`), release receipt.
+
+## G3.3 / 78
+
+Criterion: current server principal/capability and exact
+tenant/school/resource/relationship/purpose authorization.
+
+Before: PARTIAL. Part 1's `G3.3.catalogue-scope-census.spec.ts` proved the
+positive/negative matrix for the 23 SchoolCapabilityGuard operations and pinned
+the deciders of all 75 catalogued tenant operations; the record named the
+missing piece: the same matrix for the 42 operations decided by
+FinanceAdjustmentsAdmissionGuard and FinanceCollectionCapabilityGuard.
+
+### Built
+
+`backend/src/common/tenancy/G3.3.finance-guard-scope-matrix.spec.ts` (7 tests,
+one table-driven spec). The set is enumerated, not hand-listed: every
+`RELEASE_CATALOGUE_ENTRIES` entry whose one compiled handler in the full
+AppModule graph carries one of the two finance guards. Each row's need is read
+from the guard's own metadata (`FINANCE_COLLECTION_CAPABILITY_KEY`,
+`FINANCE_ADJUSTMENTS_OPERATION_KEY`) and resolved through the guards' own maps
+(`FINANCE_COLLECTION_LIST_A`, `FINANCE_COLLECTION_APPROVAL_LIST_A`,
+`FINANCE_ADJUSTMENTS_LIST_A`) to the school roles that hold it. Derived, then
+pinned unconditionally: 42 operations (19 collection, of which 10 have a
+capability a school role holds; 23 adjustments, of which 7 have a held list A
+capability), 42 distinct bindings, none undeclared.
+
+Per operation, the real guard, a grant store double that applies the real
+Prisma `where` (`access_grants`, `access_grant_revocations`, `organizations`),
+NODE_ENV=production and the ADR-007 ingress decision for exactly that binding
+on the request:
+
+- FinanceCollectionCapabilityGuard, held capability (10): a live grant at A1
+  admits with scope exactly `[A1]`; a same-principal grant in tenant B, an
+  impersonated subject, and (same guard, same store) the request after a
+  committed revocation are refused 403.
+- FinanceCollectionCapabilityGuard, capability held by no school role (9:
+  credits x2, waivers x2, provider initiate/reconcile, disputes x2, due
+  policies): a grant of every school role at A1 is refused 403. These
+  operations have no positive path on this tree.
+- FinanceAdjustmentsAdmissionGuard as compiled (23): every case, including a
+  grant of every school role, answers `404 RELEASE.OPERATION.DISABLED` with zero
+  grant-store reads (PENDING register cells / live legacy writers keep
+  `isFinanceAdjustmentsOperationAdmitted` false). No positive path today.
+- FinanceAdjustmentsAdmissionGuard with ONLY that admission predicate held open
+  (jest spy, labelled): the 7 held operations admit at A1 with principal school
+  exactly A1 and refuse tenant B, impersonation and the post-revocation request
+  with `403 FINANCE.CAPABILITY.DENIED`; a grant at both A1 and A2 is ambiguous
+  and refused; the 16 operations with no list A capability refuse every school
+  role.
+
+Sibling school (finding): naming A2 by query (`organization_id`,
+`school_id`), body or `x-school-id` while the grant is at A1 is NOT refused by
+either finance guard. Both derive the scope from grants and read no named
+school, so the request is admitted with scope exactly `[A1]` (collection) or
+principal school A1 (adjustments) and A2 never enters it. SchoolCapabilityGuard,
+by contrast, refuses a named ungranted school (`assertNamedSchoolsGranted`).
+Whether each finance service then refuses or silently re-targets a request that
+names A2 is not proven here. The spec pins today's behaviour; making the
+finance guards refuse a named ungranted school is a security/API decision for
+the finance owner.
+
+### Commands and result lines
+
+    npx jest src/common/tenancy/G3.3.finance-guard-scope-matrix.spec.ts \
+      src/common/tenancy/G3.3.catalogue-scope-census.spec.ts --maxWorkers=2
+    Test Suites: 2 passed, 2 total
+    Tests:       17 passed, 17 total
+
+Mutation proofs (each file restored from a byte-identical backup; `git diff
+--stat` empty afterwards):
+
+    tenant predicate removed from the access_grants where
+    (school-capability-grants.helper.ts):
+    Tests:       2 failed, 5 passed, 7 total
+      -     "foreignTenant": "403",
+      +     "foreignTenant": "ADMIT:a1a1a1a1-0000-4000-8000-00000000a001",
+
+    impersonation refusal disabled in finance-adjustments-admission.guard.ts:
+    Tests:       1 failed, 6 passed, 7 total
+      -     "impersonated": "403 FINANCE.CAPABILITY.DENIED",
+      +     "impersonated": "ADMIT:a1a1a1a1-0000-4000-8000-00000000a001",
+
+    npx eslint --max-warnings=0 src/common/tenancy/G3.3.finance-guard-scope-matrix.spec.ts
+    (exit 0)
+    npx prettier --check src/common/tenancy/G3.3.finance-guard-scope-matrix.spec.ts
+    All matched files use Prettier code style!
+
+### Proposed evidence cell (status PARTIAL)
+
+> 2026-11-28 (`docs/evidence/preflight-w2-a-release-census-finance-scope-20261128.md`):
+> `backend/src/common/tenancy/G3.3.finance-guard-scope-matrix.spec.ts` (7
+> tests, mutation-proved) enumerates the 42 finance-guard operations from the
+> catalogue and the guards' metadata (size pinned) and runs each through the
+> real guard over a where-applying grant store, release-restricted. Collection
+> (19): the 10 with a held capability admit at the granted school only and
+> refuse a tenant-B grant, impersonation and the request after revocation; the
+> 9 others are held by no school role and refuse every role. Adjustments (23):
+> as compiled every operation answers 404 RELEASE.OPERATION.DISABLED before any
+> grant read; with only the admission predicate held open the 7 held ones
+> admit at the granted school only and refuse tenant B, impersonation,
+> revocation and two-school ambiguity. Together with
+> `G3.3.catalogue-scope-census.spec.ts` the guard-level matrix now covers 65
+> of the 75 catalogued tenant operations. Still open: neither finance guard
+> refuses a client-named sibling school (scope stays the granted school; the
+> services' handling of a named sibling is unproven; owner decision whether the
+> guard must refuse); 32 of the 42 have no positive path on this tree (9
+> collection operations held by no school role; all 23 adjustments operations,
+> refused by the admission term, 16 of them also without a list A capability);
+> the locale-policy (5)
+> and in-handler grant reads (5); resource, relationship and purpose
+> predicates inside each service; a Gate [28] canonical receipt. Closer: ENG
+> (remaining deciders, canonical run), finance owner (named-sibling refusal,
+> capability mapping), release owner (adjustments admission).

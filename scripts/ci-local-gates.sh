@@ -1079,7 +1079,7 @@ hr; echo "[21] Web surfaces build from this tree and their real suites pass."
 # The old include was rooted at src/tests/, so colocated tests under hooks/ and
 # lib/ existed but no runner could see them. Compare Vitest's actual discovery
 # to the filesystem inventory first; this fails if the include narrows again.
-node scripts/test-portal-vitest-discovery.mjs
+node scripts/test-portal-vitest-discovery.mjs --selftest && node scripts/test-portal-vitest-discovery.mjs
 [ $? -ne 0 ] && fail=1
 
 # R124 then exposed the larger hole: the local CI mirror never RAN the portal

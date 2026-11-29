@@ -78,6 +78,10 @@ export interface World {
   providerDown: boolean;
   /** Plain (non-HTTP) failure of the principal validation. */
   strategyFails: boolean;
+  /** The provider's token belongs to another account (a real refusal, 401). */
+  strategyOtherAccount?: boolean;
+  /** Plain (non-HTTP) failure of the session store's revoke. */
+  revokeFails?: boolean;
   /** Bearer token and no cookie (the credential-channel refusal). */
   bearerOnly: boolean;
   /** Answers one provider request by its JSON body; default is a success. */
@@ -173,7 +177,10 @@ export function runtimeOf(world: World): BffWebSessionRuntime {
     finishRefresh: () =>
       Promise.resolve({ handle: 'h2', binding: material.binding }),
     failRefresh: () => Promise.resolve(true),
-    revoke: () => Promise.resolve(true),
+    revoke: () =>
+      world.revokeFails
+        ? Promise.reject(new Error(`revoke ${ACCOUNT_ID}`))
+        : Promise.resolve(true),
   };
   const store = world.store === 'real' ? new BffSessionStore(db, crypto) : stub;
   const provider = new BffProviderExchange(
@@ -205,7 +212,12 @@ export function runtimeOf(world: World): BffWebSessionRuntime {
   strategy.validateProviderAccessToken.mockImplementation(() =>
     world.strategyFails
       ? Promise.reject(new Error(`boom ${ACCOUNT_ID}`))
-      : Promise.resolve({ userId: ACCOUNT_ID, tenant_id: TENANT_ID }),
+      : Promise.resolve({
+          userId: world.strategyOtherAccount
+            ? '20000000-0000-4000-8000-0000000000ff'
+            : ACCOUNT_ID,
+          tenant_id: TENANT_ID,
+        }),
   );
   const authenticator = new BffSessionAuthenticator(stub, strategy);
   return {
@@ -463,6 +475,18 @@ export const CAUSES: Cause[] = (['login', 'refresh', 'logout'] as const)
       route: 'login',
       token: 'sign_in_unclassified_failure',
       world: { strategyFails: true },
+    },
+    {
+      name: 'refresh: principal validation failed with a non-HTTP error',
+      route: 'refresh',
+      token: 'refresh_unclassified_failure',
+      world: { strategyFails: true },
+    },
+    {
+      name: 'logout: session revoke failed with a non-HTTP error',
+      route: 'logout',
+      token: 'logout_unclassified_failure',
+      world: { revokeFails: true },
     },
   ]);
 

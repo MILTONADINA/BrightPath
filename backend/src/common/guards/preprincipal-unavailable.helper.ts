@@ -17,6 +17,8 @@ export type PreprincipalUnavailableCause =
   | 'session_store_unavailable'
   | 'session_schema_pending'
   | 'sign_in_unclassified_failure'
+  | 'refresh_unclassified_failure'
+  | 'logout_unclassified_failure'
   | 'identity_provider_probe_succeeded'
   | 'pool_saturated'
   | 'dependency_unavailable';

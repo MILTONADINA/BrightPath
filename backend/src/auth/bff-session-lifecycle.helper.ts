@@ -1,4 +1,5 @@
 import {
+  HttpException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -39,6 +40,22 @@ function registered(error: unknown): unknown {
   if (error instanceof PendingMigrationException)
     return preprincipalUnavailable('session_schema_pending');
   return error;
+}
+
+/**
+ * A failure that is not an HTTP exception is neither a refusal nor a typed
+ * unavailability: it becomes the registered 503 with its own cause token, as
+ * sign-in does, so a caller cannot tell an internal fault (500) from an
+ * unavailability. Every HTTP exception passes unchanged (a 401 refusal stays
+ * a 401; `registered` then handles the rest).
+ */
+function classified(
+  error: unknown,
+  cause: 'refresh_unclassified_failure' | 'logout_unclassified_failure',
+): unknown {
+  return error instanceof HttpException
+    ? error
+    : preprincipalUnavailable(cause);
 }
 
 /** Private orchestration; callers must apply the separate HTTP ceremony policy. */
@@ -180,7 +197,7 @@ export class BffSessionLifecycle {
     try {
       return await this.rotate(handle, onEnded);
     } catch (error) {
-      throw registered(error);
+      throw registered(classified(error, 'refresh_unclassified_failure'));
     }
   }
 
@@ -224,6 +241,7 @@ export class BffSessionLifecycle {
         absoluteExpiresAt: claim.absoluteExpiresAt,
       };
     } catch (error) {
+      const failure = classified(error, 'refresh_unclassified_failure');
       await this.fenceFailedRefresh(claim);
       // Finalization may have COMMITTED before its acknowledgement was lost.
       // Old-generation failure then cannot fence ACTIVE custody. The historical
@@ -232,8 +250,8 @@ export class BffSessionLifecycle {
       // ADR-007 §7: a refusal here (a gone tenant link included) ends the
       // session, so the caller also clears the browser cookie.
       // An unavailability carries no Set-Cookie, like every other 503 (AC-006).
-      if (!(error instanceof ServiceUnavailableException)) onEnded?.();
-      throw error;
+      if (!(failure instanceof ServiceUnavailableException)) onEnded?.();
+      throw failure;
     }
   }
 
@@ -246,7 +264,7 @@ export class BffSessionLifecycle {
   async logout(handle: string): Promise<void> {
     // A matching historical handle may revoke, but can never load/refresh.
     await this.store.revoke(handle).catch((error: unknown) => {
-      throw registered(error);
+      throw registered(classified(error, 'logout_unclassified_failure'));
     });
   }
 }

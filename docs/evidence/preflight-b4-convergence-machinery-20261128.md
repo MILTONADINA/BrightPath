@@ -87,3 +87,84 @@ Gap list line for G8.3, new wording:
 >   `test_anchor_invalidation.py`). Closer: ENG. Next: module-granular
 >   invalidation from the TypeScript import graph (INV-VERIFY-077), then bind
 >   a new anchor through the canonical lifecycle.
+
+## G6.2 — every controlling check authoritative and revert-fail/restore-pass proven
+
+### Before (re-measured on this tree)
+
+- `node scripts/check-gate-mutation-proofs.mjs --selftest` →
+  `PASS: INV-VERIFY-001 self-test — 8 cases …`; the real run →
+  `PASS: INV-VERIFY-001 — 98 gates, 133 checker invocations, 53 mutation proofs run before the checkers they certify, no masked status`
+  (the gap's figures, 129 / 51, are from an older dev).
+- The gap's "78 invocations with no mutation proof" (129 − 51) mixed two
+  units: 53 counts distinct selftest-capable scripts, 133 counts invocations.
+  Measured directly, 28 of 133 invocations (26 scripts) run a checker that has
+  no `--selftest`; the other 105 either run a selftest-capable checker or
+  repeat one already proven earlier in the battery.
+
+### Built
+
+- `scripts/check-gate-mutation-proofs.mjs --list-unproven`: a read-only
+  inventory of every checker invocation whose script has no `--selftest`
+  (certifies nothing, exit 0), backed by an exported `unprovenInvocations`
+  and a new self-test case that pins the inventory on the built-in fixture.
+  `node scripts/check-gate-mutation-proofs.mjs --list-unproven` →
+  `INVENTORY: INV-VERIFY-001 — 28 of 133 checker invocations (26 scripts) have no in-gate mutation proof (--selftest)`.
+  The 28: gates [5] code-quality-subgates.py unbounded-queries, [7b]
+  check-react-router-rsc-exposure.mjs, [9] portal-typecheck-ratchet.sh, [12]
+  validate-mpesa-allowlist.sh (×2), [21] test-portal-vitest-discovery.mjs,
+  [22] test-flutter-workflow-guards.sh, [29] check-portal-csp.mjs, [30]
+  test-deploy-smoke-workflows.py, test-security-workflow-guards.py,
+  test-schema-validation-guards.py, test-branch-graph-recurrence.py,
+  test_brightpath_semgrep_rules.py, [41] check-masterpiece-lifecycle.mjs,
+  build_blueprint_task_catalog.py --check, blueprint_reconciliation.py
+  --structure, [45] scan-edge-unchecked-writes.mjs, [48] reachability.py
+  --check, loop.py --self-test, loop.py status, [69]
+  check-migration-order.mjs, [67] check-declared-paths-exist.py, [75]
+  check-public-secret-prefix.mjs, [76] secret-canary-scan.mjs build, [77]
+  check-supply-chain-exceptions.mjs, [78] check-override-consistency.mjs,
+  [79] sbom.mjs all, [81] check-container-iac-scan.mjs.
+- Self-test: `PASS: INV-VERIFY-001 self-test — 9 cases (… unproven inventory) behave`.
+  Mutation (the `--selftest` filter in `unprovenInvocations` removed):
+  `FAIL: INV-VERIFY-001 self-test (1 case(s))`, exit 1; restored → the 9-case
+  PASS line again, exit 0.
+- Revert-fail/restore-pass proofs for 6 of the 26 scripts (6 gates), recorded
+  in `docs/evidence/preflight-b4-g62-revert-proofs-20261128.json`. Each broke
+  the guarded control in the working tree, ran the gate command, restored the
+  exact bytes (porcelain empty afterwards), and ran it again:
+
+| Gate | Control broken | Reverted (exit 1) | Restored (exit 0) |
+| --- | --- | --- | --- |
+| [5] | new backend helper with a `findMany` and no top-level `take` | `FAIL: unbounded findMany queries (no top-level \`take\`)` | `PASS: 7850 backend files, 1636 findMany calls, zero unbounded` |
+| [7b] | new portal file re-exporting `unstable_RSCHydratedRouter` | `FAIL: GHSA-qwww-vcr4-c8h2 is no longer non-applicable; remove the audit exception:` | `PASS: GHSA-qwww-vcr4-c8h2 applicability guard found no React Router RSC APIs or runtime dependencies (8198 source files scanned)` |
+| [29] | `vercel.json` report-only CSP gains `'unsafe-inline'` in `script-src` | `FAIL: portal CSP: vercel.json Content-Security-Policy-Report-Only: script-src 'unsafe-inline': unsafe source` | `PASS: portal CSP is singular in vercel.json (rollout step 5), the target policy matches profile FIRST_SCHOOL_PORTAL_V1, and no other portal header layer exists` |
+| [41] | `MASTERPIECE_WORKFLOW.md` loses the `### Stopping condition (INV-VERIFY-053, INV-VERIFY-056)` heading | `FAIL: masterpiece lifecycle contract: docs/architecture/MASTERPIECE_WORKFLOW.md omits required text: ### Stopping condition (INV-VERIFY-053, INV-VERIFY-056)` | `PASS: masterpiece lifecycle contract brightpath-masterpiece-lifecycle-v2 sha256=88a1ea72…` |
+| [75] | new portal file reading `import.meta.env.VITE_B4_PROBE_SECRET_TOKEN` | `public-secret-prefix: FAIL VITE_B4_PROBE_SECRET_TOKEN in apps/portal/src/b4SecretPrefixProbe.ts` | `public-secret-prefix: PASS files=8220 names=40` |
+| [78] | `backend/package.json` override `axios` set to `0.0.0-b4-mutation` | `override-consistency: FAIL axios: package.json=1.20.0 backend/package.json=0.0.0-b4-mutation` | `override-consistency: PASS overrides=102` |
+
+Not attempted here: [69] and [67] read git objects only, so a working-tree
+revert cannot reach them (each has its own mutation suite in the gate:
+`check-migration-order.test.mjs` floor 20, `test_declared_paths_exist.py`
+floor 14); [9], [12], [21], [22], [30], [45], [48], [76], [77], [79], [81]
+remain without a recorded revert proof.
+
+### Proposed evidence cell (G6.2 / 153) — PARTIAL
+
+> 2026-11-28 section B4 (notes `docs/evidence/preflight-b4-convergence-machinery-20261128.md`):
+> re-measured `PASS: INV-VERIFY-001 — 98 gates, 133 checker invocations, 53 mutation proofs …`.
+> New `check-gate-mutation-proofs.mjs --list-unproven` names the per-control
+> gap: `28 of 133 checker invocations (26 scripts) have no in-gate mutation proof (--selftest)`
+> (self-test 9 cases; mutation-proven). Revert-fail/restore-pass proofs on
+> `ef4c19816d` now cover 6 of those scripts (gates [5], [7b], [29], [41],
+> [75], [78]; `docs/evidence/preflight-b4-g62-revert-proofs-20261128.json`).
+> Still PARTIAL: 20 scripts (gates [9], [12], [21], [22], [30] ×5, [41] ×2, [45],
+> [48] ×2, [67], [69], [76], [77], [79], [81]) have no recorded revert proof, the proofs
+> are one-time observations rather than re-runnable selftests, and none is a
+> source-bound canonical receipt. Closer: ENG.
+
+Gap list line for G6.2, new wording:
+
+> - G6.2 (PARTIAL) — 28 of 133 checker invocations (26 scripts) have no
+>   `--selftest`; 6 now carry a recorded revert-fail/restore-pass proof.
+>   Closer: ENG. Next: `node scripts/check-gate-mutation-proofs.mjs --list-unproven`,
+>   then a `--selftest` (or a recorded revert proof) for each remaining script.

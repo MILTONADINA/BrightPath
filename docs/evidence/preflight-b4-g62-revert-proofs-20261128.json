@@ -1,0 +1,124 @@
+{
+ "schema": "brightpath.preflight-b4.gate-revert-proofs.v1",
+ "date": "2026-11-28",
+ "base_head": "ef4c19816d",
+ "method": "For each gate checker that has no --selftest (node scripts/check-gate-mutation-proofs.mjs --list-unproven), the control it guards was broken in the working tree, the gate command was run (expected non-zero), the exact original bytes were restored (or the probe file deleted), git status --porcelain for the touched path was checked empty, and the gate command was run again (expected exit 0). Not a re-runnable selftest: this is a one-time source-bound observation on base_head.",
+ "proofs": [
+  {
+   "id": "5-unbounded-queries",
+   "gate": "5",
+   "command": "python3 scripts/code-quality-subgates.py unbounded-queries",
+   "change": "new backend/src/b4-mutation-probe.helper.ts with a findMany that has no top-level take",
+   "mutated": {
+    "exit": 1,
+    "tail": [
+     "FAIL: unbounded findMany queries (no top-level `take`)",
+     "  backend/src/b4-mutation-probe.helper.ts:2"
+    ]
+   },
+   "restored": {
+    "exit": 0,
+    "tail": [
+     "PASS: 7850 backend files, 1636 findMany calls, zero unbounded"
+    ]
+   },
+   "restored_status_porcelain": ""
+  },
+  {
+   "id": "7b-react-router-rsc",
+   "gate": "7b",
+   "command": "node scripts/check-react-router-rsc-exposure.mjs",
+   "change": "new apps/portal/src/b4MutationProbe.ts re-exporting unstable_RSCHydratedRouter",
+   "mutated": {
+    "exit": 1,
+    "tail": [
+     "FAIL: GHSA-qwww-vcr4-c8h2 is no longer non-applicable; remove the audit exception:",
+     "  apps/portal/src/b4MutationProbe.ts:1: React Router unstable RSC API"
+    ]
+   },
+   "restored": {
+    "exit": 0,
+    "tail": [
+     "PASS: GHSA-qwww-vcr4-c8h2 applicability guard found no React Router RSC APIs or runtime dependencies (8198 source files scanned)"
+    ]
+   },
+   "restored_status_porcelain": ""
+  },
+  {
+   "id": "29-portal-csp",
+   "gate": "29",
+   "command": "node scripts/check-portal-csp.mjs",
+   "change": "vercel.json Content-Security-Policy-Report-Only: script-src 'self' -> script-src 'self' 'unsafe-inline'",
+   "mutated": {
+    "exit": 1,
+    "tail": [
+     "FAIL: portal CSP: vercel.json Content-Security-Policy-Report-Only: script-src 'unsafe-inline': unsafe source"
+    ]
+   },
+   "restored": {
+    "exit": 0,
+    "tail": [
+     "PASS: portal CSP is singular in vercel.json (rollout step 5), the target policy matches profile FIRST_SCHOOL_PORTAL_V1, and no other portal header layer exists"
+    ]
+   },
+   "restored_status_porcelain": ""
+  },
+  {
+   "id": "41-masterpiece-lifecycle",
+   "gate": "41",
+   "command": "node scripts/check-masterpiece-lifecycle.mjs",
+   "change": "docs/architecture/MASTERPIECE_WORKFLOW.md: removed the '### Stopping condition (INV-VERIFY-053, INV-VERIFY-056)' heading",
+   "mutated": {
+    "exit": 1,
+    "tail": [
+     "FAIL: masterpiece lifecycle contract: docs/architecture/MASTERPIECE_WORKFLOW.md omits required text: ### Stopping condition (INV-VERIFY-053, INV-VERIFY-056)"
+    ]
+   },
+   "restored": {
+    "exit": 0,
+    "tail": [
+     "PASS: masterpiece lifecycle contract brightpath-masterpiece-lifecycle-v2 sha256=88a1ea72f1726b305cba07ff84e76aa312b987ab938259973d55a384ef62f5f9"
+    ]
+   },
+   "restored_status_porcelain": ""
+  },
+  {
+   "id": "75-public-secret-prefix",
+   "gate": "75",
+   "command": "node scripts/check-public-secret-prefix.mjs",
+   "change": "new apps/portal/src/b4SecretPrefixProbe.ts reading import.meta.env.VITE_B4_PROBE_SECRET_TOKEN",
+   "mutated": {
+    "exit": 1,
+    "tail": [
+     "public-secret-prefix: FAIL VITE_B4_PROBE_SECRET_TOKEN in apps/portal/src/b4SecretPrefixProbe.ts"
+    ]
+   },
+   "restored": {
+    "exit": 0,
+    "tail": [
+     "public-secret-prefix: PASS files=8220 names=40"
+    ]
+   },
+   "restored_status_porcelain": ""
+  },
+  {
+   "id": "78-override-consistency",
+   "gate": "78",
+   "command": "node scripts/check-override-consistency.mjs",
+   "change": "backend/package.json: first string override (sorted) set to 0.0.0-b4-mutation",
+   "mutated": {
+    "exit": 1,
+    "tail": [
+     "override-consistency: FAIL axios: package.json=1.20.0 backend/package.json=0.0.0-b4-mutation"
+    ]
+   },
+   "restored": {
+    "exit": 0,
+    "tail": [
+     "override-consistency: PASS overrides=102"
+    ]
+   },
+   "restored_status_porcelain": ""
+  }
+ ]
+}

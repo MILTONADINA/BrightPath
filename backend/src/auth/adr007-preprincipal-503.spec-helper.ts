@@ -16,7 +16,7 @@ import {
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { PassportModule } from '@nestjs/passport';
 import { Test } from '@nestjs/testing';
-import request = require('supertest');
+import request from 'supertest';
 import { configureApp } from '../app-setup';
 import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
 import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
@@ -76,12 +76,14 @@ export interface World {
 export const healthy: World = {
   fault: null,
   keyed: true,
-  query: async (sql) =>
-    sql.includes('auth.users')
-      ? [{ id: ACCOUNT_ID }]
-      : sql.includes('bff_begin_login')
-        ? [{ epoch: 1 }]
-        : [{ ok: true }],
+  query: (sql) =>
+    Promise.resolve(
+      sql.includes('auth.users')
+        ? [{ id: ACCOUNT_ID }]
+        : sql.includes('bff_begin_login')
+          ? [{ epoch: 1 }]
+          : [{ ok: true }],
+    ),
   store: 'stub',
   providerDown: false,
   strategyFails: false,
@@ -140,36 +142,36 @@ function runtimeOf(world: World): BffWebSessionRuntime {
     absoluteExpiresAt: new Date(now + 3_600_000),
   };
   const stub = {
-    beginLogin: async () => 'attempt',
-    create: async () => ({ handle: 'h', binding: material.binding }),
-    load: async () => material,
-    claimRefresh: async () => ({ ...material, attemptId: 'attempt' }),
-    finishRefresh: async () => ({ handle: 'h2', binding: material.binding }),
-    failRefresh: async () => true,
-    revoke: async () => true,
+    beginLogin: () => Promise.resolve('attempt'),
+    create: () => Promise.resolve({ handle: 'h', binding: material.binding }),
+    load: () => Promise.resolve(material),
+    claimRefresh: () => Promise.resolve({ ...material, attemptId: 'attempt' }),
+    finishRefresh: () =>
+      Promise.resolve({ handle: 'h2', binding: material.binding }),
+    failRefresh: () => Promise.resolve(true),
+    revoke: () => Promise.resolve(true),
   };
   const store = world.store === 'real' ? new BffSessionStore(db, crypto) : stub;
-  const provider = new BffProviderExchange(
-    ORIGIN,
-    'anon-key-test',
-    1000,
-    async () => {
-      if (world.providerDown) throw new Error(`down ${EMAIL} ${PASSWORD}`);
-      return new Response(
-        JSON.stringify({
-          token_type: 'bearer',
-          access_token: 'a',
-          refresh_token: 'r',
-        }),
-        { status: 200 },
-      );
-    },
+  const provider = new BffProviderExchange(ORIGIN, 'anon-key-test', 1000, () =>
+    world.providerDown
+      ? Promise.reject(new Error(`down ${EMAIL} ${PASSWORD}`))
+      : Promise.resolve(
+          new Response(
+            JSON.stringify({
+              token_type: 'bearer',
+              access_token: 'a',
+              refresh_token: 'r',
+            }),
+            { status: 200 },
+          ),
+        ),
   );
   const strategy = { validateProviderAccessToken: jest.fn() };
-  strategy.validateProviderAccessToken.mockImplementation(async () => {
-    if (world.strategyFails) throw new Error(`boom ${ACCOUNT_ID}`);
-    return { userId: ACCOUNT_ID, tenant_id: TENANT_ID };
-  });
+  strategy.validateProviderAccessToken.mockImplementation(() =>
+    world.strategyFails
+      ? Promise.reject(new Error(`boom ${ACCOUNT_ID}`))
+      : Promise.resolve({ userId: ACCOUNT_ID, tenant_id: TENANT_ID }),
+  );
   const authenticator = new BffSessionAuthenticator(stub, strategy);
   return {
     policy,
@@ -213,7 +215,7 @@ export async function buildApp(world: World): Promise<INestApplication> {
       { provide: PrismaService, useValue: { $queryRaw: jest.fn() } },
       {
         provide: AbuseBudgetService,
-        useValue: { reserve: async () => ({ allowed: true }) },
+        useValue: { reserve: () => Promise.resolve({ allowed: true }) },
       },
     ],
   })
@@ -232,7 +234,7 @@ export function call(
   route: Route,
   world: World,
 ): request.Test {
-  const agent = request(app.getHttpServer());
+  const agent = request(app.getHttpServer() as Parameters<typeof request>[0]);
   const path = `/api/v1/auth/web-session/${route}`;
   if (world.bearerOnly)
     return agent
@@ -266,6 +268,7 @@ export function seen(r: request.Response): unknown {
   const headers: Record<string, unknown> = { ...r.headers };
   for (const k of PER_REQUEST) delete headers[k];
   const body = r.body as {
+    success?: boolean;
     error?: Record<string, unknown>;
     meta?: Record<string, unknown>;
   };
@@ -291,12 +294,11 @@ export interface Cause {
   world: Partial<World>;
 }
 
-const down = async (): Promise<never> => {
-  throw new Error(`connection refused ${EMAIL} ${ACCOUNT_ID}`);
-};
+const down = (): Promise<never> =>
+  Promise.reject(new Error(`connection refused ${EMAIL} ${ACCOUNT_ID}`));
 const only =
   (needle: string) =>
-  async (sql: string): Promise<unknown> =>
+  (sql: string): Promise<unknown> =>
     sql.includes(needle) ? down() : healthy.query(sql);
 
 export const CAUSES: Cause[] = (['login', 'refresh', 'logout'] as const)
@@ -339,16 +341,16 @@ export const CAUSES: Cause[] = (['login', 'refresh', 'logout'] as const)
       token: 'session_schema_pending',
       world: {
         store: 'real',
-        query: async (sql) => {
+        query: (sql) => {
           const bad =
             route === 'login'
               ? 'bff_begin_login'
               : route === 'refresh'
                 ? 'bff_read_session'
                 : 'bff_revoke_session';
-          if (sql.includes(bad))
-            throw new Error('function public.bff does not exist');
-          return healthy.query(sql);
+          return sql.includes(bad)
+            ? Promise.reject(new Error('function public.bff does not exist'))
+            : healthy.query(sql);
         },
       },
     },

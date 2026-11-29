@@ -17,6 +17,7 @@ import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { PrismaService } from '../prisma/prisma.service';
+import { releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
 import { Test } from '@nestjs/testing';
 import { PassportModule } from '@nestjs/passport';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -1462,6 +1463,31 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       expect(providerStub.refresh).not.toHaveBeenCalled();
       expect(store.rows.get(session.handle)?.state).toBe('ACTIVE');
       expect(login.body.error.code).toBe(refresh.body.error.code);
+    });
+
+    it('a missing subject-reference key answers the status read with the registered 503 (code and message), and sign-in and refresh with the same', async () => {
+      const registered = releaseAuthorityUnavailable().getResponse() as {
+        code: string;
+        message: string;
+      };
+      await build(liveRuntime(), production);
+      const session = await signIn();
+      await app.close();
+      await build(liveRuntime(unkeyed), production);
+      const status = await request(app.getHttpServer())
+        .get('/auth/web-session/status')
+        .set({ ...browser, Cookie: session.cookie })
+        .expect(503);
+      assertPreprincipal('status without key', status);
+      const login = await request(app.getHttpServer())
+        .post('/auth/web-session/login')
+        .set(browser)
+        .send({ email: 'staff@school.example', password })
+        .expect(503);
+      for (const res of [status, login]) {
+        expect(res.body.error.code).toBe(registered.code);
+        expect(res.body.error.message).toBe(registered.message);
+      }
     });
 
     it('a throttled sign-in answers only the typed refusal', async () => {

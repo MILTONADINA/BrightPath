@@ -6040,6 +6040,7 @@
 "backend/src/auth/role-grants/dto/role-grant-list.dto.ts",
 "backend/src/auth/role-grants/dto/role-grants.dto.ts",
 "backend/src/auth/role-grants/first-school-role.catalogue.ts",
+"backend/src/auth/role-grants/live-grant-pages.helper.ts",
 "backend/src/auth/role-grants/platform-grant-issue.helper.ts",
 "backend/src/auth/role-grants/platform-grant-revoke.helper.ts",
 "backend/src/auth/role-grants/request-school-capability-grants.helper.ts",

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// INV-VERIFY-038-SHRINK-ONLY: CLI mutations are proved by
+// scripts/check-skip-ratchet.test.mjs.
 /**
  * Skip ratchet (INV-VERIFY-075, masterpiece scorecard row A13).
  *
@@ -16,9 +18,11 @@
  * does not run), reported under its own kind.
  *
  * Baseline: scripts/.skip-ratchet-baseline.json holds per-surface totals and a
- * per-file inventory. It may only shrink: `--update` lowers it and refuses to
- * raise anything; a count below the baseline fails until it is lowered, so a
- * removed skip cannot be traded for a new one in the same file.
+ * per-file inventory. It may only shrink: `--update` lowers it through the
+ * shared shrink-only helper (scripts/shrink-only-ratchet.mjs), which refuses to
+ * raise any count or add any per-file entry; a count below the baseline fails
+ * until it is lowered, so a removed skip cannot be traded for a new one in the
+ * same file.
  *
  * Fails closed: no tests walked on a surface, a missing baseline or ledger, or
  * a file that does not parse is a FAIL, never a pass.
@@ -26,13 +30,13 @@
  * Usage:
  *   node scripts/check-skip-ratchet.mjs            check
  *   node scripts/check-skip-ratchet.mjs --update   lower the baseline
- *   node scripts/check-skip-ratchet.mjs --init     create the baseline (once)
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { compareIdentityDebt, updateShrinkOnlyRatchet } from './shrink-only-ratchet.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const BASELINE_PATH = 'scripts/.skip-ratchet-baseline.json';
@@ -430,7 +434,7 @@ export function readLedgerIds(root) {
 
 export function readBaseline(root) {
   const p = join(root, BASELINE_PATH);
-  if (!existsSync(p)) throw new Error(`baseline missing: ${BASELINE_PATH} (run --init once)`);
+  if (!existsSync(p)) throw new Error(`baseline missing: ${BASELINE_PATH}`);
   const b = JSON.parse(readFileSync(p, 'utf8'));
   if (!b || typeof b.files !== 'object' || typeof b.surfaces !== 'object') throw new Error(`${BASELINE_PATH}: malformed`);
   return b;
@@ -518,6 +522,57 @@ export function lower(result, baseline) {
   return { baseline: { _provenance: baseline._provenance, surfaces, files }, raised };
 }
 
+/**
+ * The ratchet's debt as identities for the shared helper: one identity per
+ * counted value (`skips:<file>`, `unmarked:<file>`, `surface-skips:<surface>`,
+ * `surface-unmarked:<surface>`), valued by its count. A count that rises or an
+ * identity that appears (a new per-file entry or surface) is growth.
+ */
+export function debtOf(files, surfaces) {
+  const debt = new Map();
+  const put = (identity, count) => { if (count > 0) debt.set(identity, count); };
+  for (const [path, f] of Object.entries(files)) {
+    if (!(f.skips > 0)) continue;
+    put(`skips:${path}`, f.skips);
+    put(`unmarked:${path}`, f.unmarked);
+  }
+  for (const [surface, t] of Object.entries(surfaces)) {
+    put(`surface-skips:${surface}`, t.skips);
+    put(`surface-unmarked:${surface}`, t.unmarked);
+  }
+  return debt;
+}
+
+function parseBaselineDebt(text) {
+  const b = JSON.parse(text);
+  if (!b || typeof b.files !== 'object' || typeof b.surfaces !== 'object') throw new Error('malformed');
+  return debtOf(b.files, b.surfaces);
+}
+
+/**
+ * `--update`: the only baseline writer, and it is the shared shrink-only
+ * transition. Growth of any count, a new per-file entry or a new surface is
+ * refused by scripts/shrink-only-ratchet.mjs, not here.
+ */
+export function updateBaseline(root, result) {
+  const baselinePath = join(root, BASELINE_PATH);
+  const current = debtOf(
+    Object.fromEntries(Object.entries(result.files).filter(([, f]) => f.skips > 0)),
+    surfaceTotals(result.files),
+  );
+  return updateShrinkOnlyRatchet({
+    baselinePath,
+    current,
+    parseBaseline: parseBaselineDebt,
+    compare: compareIdentityDebt,
+    serialize: (_current, _reviewed, original) => {
+      const { baseline } = lower(result, JSON.parse(original));
+      return `${JSON.stringify(baseline, null, 2)}\n`;
+    },
+    label: BASELINE_PATH,
+  });
+}
+
 function gitFiles(root) {
   const out = execFileSync('git', ['ls-files', '-z'], { cwd: root, maxBuffer: 1 << 28 }).toString();
   return out.split('\0').filter(Boolean);
@@ -551,24 +606,16 @@ function main(argv) {
   report(result);
   const floors = floorFailures(result.scanned);
   if (floors.length > 0) { for (const f of floors) console.error(`FAIL: ${f}`); return 1; }
-  if (mode === '--init') {
-    if (existsSync(join(root, BASELINE_PATH))) { console.error('FAIL: baseline exists; use --update (lower only)'); return 1; }
-    if (result.errors.length > 0) { for (const e of result.errors) console.error(`FAIL: unparseable: ${e}`); return 1; }
-    const onlyFiles = Object.entries(result.files).filter(([, f]) => f.only > 0);
-    if (onlyFiles.length > 0) { for (const [p] of onlyFiles) console.error(`FAIL: ${p}: .only() present`); return 1; }
-    const provenance = 'A13 INV-VERIFY-075: measured at creation; may only shrink (node scripts/check-skip-ratchet.mjs --update). unmarked = skips with no valid skip-ledger id.';
-    writeFileSync(join(root, BASELINE_PATH), `${JSON.stringify(buildBaseline(result, provenance), null, 2)}\n`);
-    console.log(`wrote ${BASELINE_PATH}`);
-    return 0;
-  }
   let baseline;
   try { baseline = readBaseline(root); } catch (e) { console.error(`FAIL: ${e instanceof Error ? e.message : e}`); return 1; }
   if (mode === '--update') {
     if (result.errors.length > 0) { for (const e of result.errors) console.error(`FAIL: unparseable: ${e}`); return 1; }
-    const { baseline: next, raised } = lower(result, baseline);
-    if (raised.length > 0) { for (const r of raised) console.error(`FAIL: refusing to raise the baseline: ${r}`); return 1; }
-    writeFileSync(join(root, BASELINE_PATH), `${JSON.stringify(next, null, 2)}\n`);
-    console.log(`lowered ${BASELINE_PATH}`);
+    const onlyFiles = Object.entries(result.files).filter(([, f]) => f.only > 0);
+    if (onlyFiles.length > 0) { for (const [p] of onlyFiles) console.error(`FAIL: ${p}: .only() present`); return 1; }
+    try {
+      const transition = updateBaseline(root, result);
+      console.log(`${transition.changed ? 'lowered' : 'unchanged'} ${BASELINE_PATH}`);
+    } catch (e) { console.error(`FAIL: ${e instanceof Error ? e.message : e}`); return 1; }
     return 0;
   }
   const fails = compare(result, baseline);

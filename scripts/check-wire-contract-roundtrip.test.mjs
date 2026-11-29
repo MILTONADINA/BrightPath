@@ -2,7 +2,10 @@
 // Passes on good input; fails on each defect class; fails on an empty input.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate } from './check-wire-contract-roundtrip.mjs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { evaluate, updateBaseline } from './check-wire-contract-roundtrip.mjs';
 
 const mapping = { model: 'invoices', field: 'amount', kind: 'Decimal', dto: 'D', property: 'amount' };
 const un = (model, field) => ({ model, field, kind: 'Date', serializer: 'backend/src/x.ts:1' });
@@ -108,4 +111,79 @@ test('inconsistent totals fail', () => {
   g.fresh.totals.mappedFields = 2;
   g.committed = JSON.parse(JSON.stringify(g.fresh));
   fails(g, 'inconsistent');
+});
+
+// --update goes only through scripts/shrink-only-ratchet.mjs: the helper, not
+// private code, refuses growth.
+function baselineFile(baseline) {
+  const path = join(mkdtempSync(join(tmpdir(), 'wire-baseline-')), 'wire-contract-baseline.json');
+  writeFileSync(path, `${JSON.stringify(baseline, null, 2)}\n`);
+  return path;
+}
+const reviewed = (over = {}) => ({
+  inventoryFloor: 3, mappedFloor: 1, unmapped: ['a.x', 'b.y'], knownMismatches: [], ...over,
+});
+const update = (baseline, mutate = () => {}, knownMismatches = baseline.knownMismatches) => {
+  const fresh = good().fresh;
+  mutate(fresh);
+  const baselinePath = baselineFile(baseline);
+  const before = readFileSync(baselinePath, 'utf8');
+  return { baselinePath, before, run: () => updateBaseline({ baselinePath, fresh, knownMismatches }) };
+};
+
+test('--update lowers the unmapped list and keeps the baseline parseable', () => {
+  const u = update(reviewed({ unmapped: ['a.x', 'b.y', 'c.z'] }));
+  const out = u.run();
+  assert.equal(out.changed, true);
+  const after = JSON.parse(readFileSync(u.baselinePath, 'utf8'));
+  assert.deepEqual(after.unmapped, ['a.x', 'b.y']);
+  assert.deepEqual(evaluate({ ...good(), baseline: after }), []);
+});
+
+test('--update on an equal baseline is a byte-for-byte no-op', () => {
+  const u = update(reviewed());
+  assert.equal(u.run().changed, false);
+  assert.equal(readFileSync(u.baselinePath, 'utf8'), u.before);
+});
+
+test('--update refuses to grow the unmapped list (helper refusal, file untouched)', () => {
+  const u = update(reviewed({ unmapped: ['a.x'] }));
+  assert.throws(u.run, /refusing baseline growth.*unmapped b\.y grew 0 -> 1/);
+  assert.equal(readFileSync(u.baselinePath, 'utf8'), u.before);
+});
+
+test('--update refuses to re-add a field already removed from the unmapped list', () => {
+  const u = update(reviewed({ unmapped: ['b.y'] }), (fresh) => { fresh.unmapped = [un('a', 'x'), un('b', 'y')]; });
+  assert.throws(u.run, /unmapped a\.x grew 0 -> 1/);
+  assert.equal(readFileSync(u.baselinePath, 'utf8'), u.before);
+});
+
+test('--update refuses to add a known mismatch', () => {
+  const u = update(reviewed(), () => {}, ['invoices.amount']);
+  assert.throws(u.run, /known mismatch invoices\.amount grew 0 -> 1/);
+  assert.equal(readFileSync(u.baselinePath, 'utf8'), u.before);
+});
+
+test('--update refuses a measured total below a reviewed floor', () => {
+  const u = update(reviewed({ inventoryFloor: 4 }));
+  assert.throws(u.run, /inventoryFloor fell 4 -> 3/);
+  assert.equal(readFileSync(u.baselinePath, 'utf8'), u.before);
+});
+
+test('--update refuses a missing or malformed baseline instead of creating one', () => {
+  const u = update(reviewed());
+  writeFileSync(u.baselinePath, '{"unmapped":[]}\n');
+  assert.throws(u.run, /reviewed baseline is malformed/);
+  assert.throws(() => updateBaseline({
+    baselinePath: join(tmpdir(), 'wire-baseline-does-not-exist.json'), fresh: good().fresh, knownMismatches: [],
+  }), /cannot read an existing reviewed baseline/);
+});
+
+test('a hand-edited larger baseline fails the check', () => {
+  const g = good();
+  g.baseline.unmapped = ['a.x', 'b.y', 'extra.field'];
+  fails(g, 'extra.field');
+  const h = good();
+  h.baseline.inventoryFloor = 99;
+  fails(h, 'inventory floor');
 });

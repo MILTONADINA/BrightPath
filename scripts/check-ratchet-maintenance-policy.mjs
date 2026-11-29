@@ -115,6 +115,10 @@ const REGISTRY = Object.freeze({
     proof: 'scripts/tests/semgrep-gates-regression.sh',
     proposalModes: ['--propose'], proposalProof: PROPOSAL_PROOF,
   },
+  'scripts/check-skip-ratchet.mjs': {
+    strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
+    proof: 'scripts/check-skip-ratchet.test.mjs',
+  },
   'scripts/check-spec-traceability.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchetBundle', modes: ['--update'],
   },
@@ -127,6 +131,10 @@ const REGISTRY = Object.freeze({
   'scripts/check-web-mui-only.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
     proposalModes: ['--snapshot-head'], proposalProof: PROPOSAL_PROOF,
+  },
+  'scripts/check-wire-contract-roundtrip.mjs': {
+    strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
+    proof: 'scripts/check-wire-contract-roundtrip.test.mjs',
   },
   'scripts/portal-floating-promises-ratchet.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// INV-VERIFY-038-SHRINK-ONLY: CLI mutations are proved by
+// scripts/check-wire-contract-roundtrip.test.mjs.
 /**
  * INV-VERIFY-078 / gate [93]: the wire-contract inventory ratchet.
  *
@@ -12,17 +14,18 @@
  *     baseline, and an empty walk is a FAIL, never a pass;
  *   - the `unmapped` list may only shrink: a field that becomes unmapped and is
  *     not in the baseline fails; a baseline entry that is now mapped must be
- *     removed (--update-baseline), so the debt cannot be quietly re-grown.
+ *     removed (--update), so the debt cannot be quietly re-grown.
  *
  * Usage:
  *   node scripts/check-wire-contract-roundtrip.mjs                  check
  *   node scripts/check-wire-contract-roundtrip.mjs --write          regenerate inventory
- *   node scripts/check-wire-contract-roundtrip.mjs --update-baseline  tighten (shrink-only)
+ *   node scripts/check-wire-contract-roundtrip.mjs --update         tighten (shrink-only, shared helper)
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildInventory, loadDmmfModels } from './lib/wire-contract-inventory.mjs';
+import { compareIdentityDebt, updateShrinkOnlyRatchet } from './shrink-only-ratchet.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const INVENTORY_PATH = 'scripts/wire-contract-inventory.json';
@@ -61,13 +64,73 @@ export function evaluate({ fresh, committed, baseline }) {
   const current = new Set(fresh.unmapped.map(key));
   for (const k of current) if (!allowed.has(k)) failures.push(`new unmapped field not in baseline: ${k}`);
   for (const k of allowed) {
-    if (!current.has(k)) failures.push(`baseline lists ${k} as unmapped but it is mapped or gone: run --update-baseline`);
+    if (!current.has(k)) failures.push(`baseline lists ${k} as unmapped but it is mapped or gone: run --update`);
   }
   if (!isObj(committed)) failures.push(`committed ${INVENTORY_PATH} is missing or malformed`);
   else if (JSON.stringify(committed) !== JSON.stringify(fresh)) {
     failures.push(`committed ${INVENTORY_PATH} is stale: run node scripts/check-wire-contract-roundtrip.mjs --write`);
   }
   return failures;
+}
+
+const identity = (v) => (typeof v === 'string' ? v : JSON.stringify(v));
+
+/**
+ * Shared-helper comparator. The identity debts (unmapped fields, known
+ * mismatches) use the shared identity comparison: an identity that appears is
+ * growth. The floors are not debt: a measured total below a reviewed floor is a
+ * regression, a total above it is the tightening an update seals.
+ */
+export function compareWireContract(current, baseline) {
+  const unmapped = compareIdentityDebt(current.unmapped, baseline.unmapped);
+  const mismatches = compareIdentityDebt(current.knownMismatches.map(identity), baseline.knownMismatches.map(identity));
+  const regressions = [
+    ...unmapped.regressions.map((r) => `unmapped ${r}`),
+    ...mismatches.regressions.map((r) => `known mismatch ${r}`),
+  ];
+  const improvements = [
+    ...unmapped.improvements.map((i) => `unmapped ${i}`),
+    ...mismatches.improvements.map((i) => `known mismatch ${i}`),
+  ];
+  for (const [name, now, reviewed] of [
+    ['inventoryFloor', current.inventoryFloor, baseline.inventoryFloor],
+    ['mappedFloor', current.mappedFloor, baseline.mappedFloor],
+  ]) {
+    if (now < reviewed) regressions.push(`${name} fell ${reviewed} -> ${now}`);
+    if (now > reviewed) improvements.push(`${name} rose ${reviewed} -> ${now}`);
+  }
+  return { regressions, improvements };
+}
+
+function parseWireBaseline(text) {
+  const b = JSON.parse(text);
+  const isObj = b !== null && typeof b === 'object' && !Array.isArray(b);
+  if (!isObj || !Number.isInteger(b.inventoryFloor) || !Number.isInteger(b.mappedFloor)
+    || !Array.isArray(b.unmapped) || !Array.isArray(b.knownMismatches)) {
+    throw new Error('need inventoryFloor, mappedFloor, unmapped[], knownMismatches[]');
+  }
+  return { ...b, unmapped: b.unmapped.map(identity) };
+}
+
+/**
+ * `--update`: the only baseline writer, and it is the shared shrink-only
+ * transition (scripts/shrink-only-ratchet.mjs). Growth of the unmapped list or
+ * the known mismatches, or a floor that fell, is refused by the helper.
+ */
+export function updateBaseline({ baselinePath, fresh, knownMismatches }) {
+  return updateShrinkOnlyRatchet({
+    baselinePath,
+    current: {
+      inventoryFloor: fresh.totals.fields,
+      mappedFloor: fresh.totals.mappedFields,
+      unmapped: fresh.unmapped.map(key).sort(),
+      knownMismatches,
+    },
+    parseBaseline: parseWireBaseline,
+    compare: compareWireContract,
+    serialize: (current) => `${JSON.stringify(current, null, 2)}\n`,
+    label: 'wire-contract baseline',
+  });
 }
 
 function readJson(path) {
@@ -93,23 +156,14 @@ function main(argv) {
     return 0;
   }
   const baseline = readJson(BASELINE_PATH);
-  if (argv.includes('--update-baseline')) {
-    const next = {
-      inventoryFloor: fresh.totals.fields,
-      mappedFloor: fresh.totals.mappedFields,
-      unmapped: fresh.unmapped.map(key).sort(),
+  if (argv.includes('--update')) {
+    const transition = updateBaseline({
+      baselinePath: resolve(REPO_ROOT, BASELINE_PATH),
+      fresh,
       knownMismatches: baseline?.knownMismatches ?? [],
-    };
-    if (baseline) {
-      const grew = next.unmapped.filter((k) => !baseline.unmapped.includes(k));
-      if (grew.length > 0 || next.inventoryFloor < baseline.inventoryFloor
-        || next.mappedFloor < baseline.mappedFloor) {
-        console.error(`FAIL: the baseline may only tighten; refusing to grow it (${grew.length} new unmapped)`);
-        return 1;
-      }
-    }
-    writeFileSync(resolve(REPO_ROOT, BASELINE_PATH), `${JSON.stringify(next, null, 2)}\n`);
-    console.log(`baseline: floor ${next.inventoryFloor}, mapped floor ${next.mappedFloor}, unmapped ${next.unmapped.length}`);
+    });
+    console.log(`${transition.changed ? 'tightened' : 'unchanged'} baseline: floor ${fresh.totals.fields}, `
+      + `mapped floor ${fresh.totals.mappedFields}, unmapped ${fresh.unmapped.length}`);
     return 0;
   }
   const failures = evaluate({ fresh, committed: readJson(INVENTORY_PATH), baseline });

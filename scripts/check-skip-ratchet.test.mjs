@@ -1,11 +1,12 @@
 // Hostile-fixture proofs for the skip ratchet (INV-VERIFY-075, row A13).
 // Passes on good input; fails on each defect class; fails on empty input.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import {
+  BASELINE_PATH,
   buildBaseline,
   compare,
   floorFailures,
@@ -14,6 +15,7 @@ import {
   scan,
   scanFile,
   surfaceOf,
+  updateBaseline,
 } from './check-skip-ratchet.mjs';
 
 const LEDGER = new Set(['academic-0', 'R103-c9-1']);
@@ -231,4 +233,82 @@ test('file and surface classification', () => {
   assert.ok(!isTestFile('backend/src/a.service.ts'));
   assert.equal(surfaceOf('packages/shared/src/a.test.ts'), 'shared');
   assert.equal(surfaceOf('supabase/functions/a/b_test.ts'), 'supabase-functions');
+});
+
+// --update goes only through scripts/shrink-only-ratchet.mjs: the helper, not
+// private code, refuses growth.
+const SKIP = (n) => Array.from({ length: n }, (_, i) => `it.skip('s${i}', () => {});`).join('\n');
+const baselineOf = (skips, unmarked = skips) => ({
+  _provenance: 'x',
+  surfaces: { backend: { skips, unmarked } },
+  files: { 'backend/src/a.spec.ts': { surface: 'backend', skips, unmarked } },
+});
+
+function updateFixture(baseline, files) {
+  const { root, paths } = fixture(files);
+  mkdirSync(dirname(join(root, BASELINE_PATH)), { recursive: true });
+  writeFileSync(join(root, BASELINE_PATH), `${JSON.stringify(baseline, null, 2)}\n`);
+  const before = readFileSync(join(root, BASELINE_PATH), 'utf8');
+  const result = scan(root, paths, LEDGER);
+  return {
+    root,
+    before,
+    result,
+    run: () => updateBaseline(root, result),
+    after: () => readFileSync(join(root, BASELINE_PATH), 'utf8'),
+  };
+}
+
+test('--update lowers through the shared helper and the lowered baseline passes the check', () => {
+  const u = updateFixture(baselineOf(2), { 'backend/src/a.spec.ts': `${SKIP(1)}\n` });
+  assert.equal(u.run().changed, true);
+  const lowered = JSON.parse(u.after());
+  assert.equal(lowered._provenance, 'x');
+  assert.equal(lowered.files['backend/src/a.spec.ts'].skips, 1);
+  assert.equal(lowered.surfaces.backend.skips, 1);
+  assert.deepEqual(compare(u.result, lowered), []);
+});
+
+test('--update drops a file whose skips are gone and an equal baseline is a no-op', () => {
+  const gone = updateFixture(baselineOf(1), { 'backend/src/a.spec.ts': "it('a', () => {});\n" });
+  gone.run();
+  assert.deepEqual(JSON.parse(gone.after()), { _provenance: 'x', surfaces: {}, files: {} });
+  const same = updateFixture(baselineOf(1), { 'backend/src/a.spec.ts': `${SKIP(1)}\n` });
+  assert.equal(same.run().changed, false);
+  assert.equal(same.after(), same.before);
+});
+
+test('--update refuses to grow a count (helper refusal, file untouched)', () => {
+  const u = updateFixture(baselineOf(1), { 'backend/src/a.spec.ts': `${SKIP(3)}\n` });
+  assert.throws(u.run, /refusing baseline growth.*skips:backend\/src\/a\.spec\.ts grew 1 -> 3/);
+  assert.equal(u.after(), u.before);
+});
+
+test('--update refuses to add a per-file entry', () => {
+  const u = updateFixture(baselineOf(1), {
+    'backend/src/a.spec.ts': `${SKIP(1)}\n`,
+    'backend/src/n.spec.ts': `${SKIP(1)}\n`,
+  });
+  assert.throws(u.run, /skips:backend\/src\/n\.spec\.ts grew 0 -> 1/);
+  assert.equal(u.after(), u.before);
+});
+
+test('--update refuses to raise unmarked skips even when the skip total is unchanged', () => {
+  const u = updateFixture(baselineOf(1, 0), { 'backend/src/a.spec.ts': `${SKIP(1)}\n` });
+  assert.throws(u.run, /unmarked:backend\/src\/a\.spec\.ts grew 0 -> 1/);
+  assert.equal(u.after(), u.before);
+});
+
+test('--update refuses a missing or malformed baseline instead of creating one', () => {
+  const u = updateFixture(baselineOf(1), { 'backend/src/a.spec.ts': `${SKIP(1)}\n` });
+  writeFileSync(join(u.root, BASELINE_PATH), '{"surfaces":1}\n');
+  assert.throws(u.run, /reviewed baseline is malformed/);
+  const { root } = fixture({ 'backend/src/a.spec.ts': `${SKIP(1)}\n` });
+  assert.throws(() => updateBaseline(root, u.result), /cannot read an existing reviewed baseline/);
+});
+
+test('a hand-edited larger baseline fails the check', () => {
+  const { fails } = run({ 'backend/src/a.spec.ts': `${SKIP(1)}\n` }, baselineOf(2));
+  assert.ok(fails.some((f) => /below baseline/.test(f)), fails.join('\n'));
+  assert.ok(fails.some((f) => /run --update to lower it/.test(f)), fails.join('\n'));
 });

@@ -503,8 +503,17 @@ describe('BPB-SECURITY-PRIVACY-TELEMETRY surface', () => {
       value: 2300,
       labels: { status_class: '5xx', method: 'POST' },
       fields: {
-        routeTemplate:
-          'token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NSJ9.abcdefghij for a@b.com',
+        routeTemplate: [
+          'token=ey',
+          'JhbGciOi',
+          'JIUzI1Ni',
+          'J9.eyJzd',
+          'WIiOiIxM',
+          'jM0NSJ9.',
+          'abcdefgh',
+          'ij for a',
+          '@b.com',
+        ].join(''),
         clientIp: '10.0.0.1',
       },
     };

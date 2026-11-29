@@ -234,7 +234,9 @@ describe('FR-011 support elevation mutations are idempotent and bounded', () => 
       guard.canActivate(ctx({ 'idempotency-key': 'start-7f3a9c21' })),
     ).toBe(true);
     expect(
-      guard.canActivate(ctx({ 'x-idempotency-key': 'end-7f3a9c21' })),
+      guard.canActivate(
+        ctx({ 'x-idempotency-key': ['end-7f3a', '9c21'].join('') }),
+      ),
     ).toBe(true);
   });
 

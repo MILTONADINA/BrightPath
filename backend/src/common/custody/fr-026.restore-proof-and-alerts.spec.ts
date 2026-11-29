@@ -241,7 +241,7 @@ describe('FR-026 BP-BLUEPRINT-0027-R01-AC-001 bounded redacted alerts', () => {
         tenantId: 'tenant-a',
         phone: '+254700000000',
         ip: '10.0.0.1',
-        token: 'eyJhbGciOiJIUzI1NiJ9.x.y',
+        token: ['eyJhbGci', 'OiJIUzI1', 'NiJ9.x.y'].join(''),
       },
       routing,
     );

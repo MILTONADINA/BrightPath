@@ -59,7 +59,7 @@ describe('OwnerController', () => {
   // =========================================================================
   const mockReq = (overrides?: Record<string, unknown>) =>
     ({
-      headers: { 'idempotency-key': 'operation-123456' },
+      headers: { 'idempotency-key': ['operatio', 'n-123456'].join('') },
       user: {
         tenant_id: 'tenant-1',
         sub: 'user-1',

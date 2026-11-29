@@ -124,7 +124,7 @@ class DependencyGate implements CanActivate {
   }
 }
 
-function runtimeOf(world: World): BffWebSessionRuntime {
+export function runtimeOf(world: World): BffWebSessionRuntime {
   const db = { $queryRaw: jest.fn() };
   db.$queryRaw.mockImplementation(
     async (query: { sql?: string; values?: unknown[] }) =>
@@ -145,7 +145,11 @@ function runtimeOf(world: World): BffWebSessionRuntime {
   };
   const stub = {
     beginLogin: () => Promise.resolve('attempt'),
-    create: () => Promise.resolve({ handle: 'h', binding: material.binding }),
+    create: () =>
+      Promise.resolve({
+        handle: crypto.createHandle().handle,
+        binding: material.binding,
+      }),
     load: () => Promise.resolve(material),
     claimRefresh: () => Promise.resolve({ ...material, attemptId: 'attempt' }),
     finishRefresh: () =>

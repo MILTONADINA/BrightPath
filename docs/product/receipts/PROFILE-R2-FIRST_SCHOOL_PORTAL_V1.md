@@ -52,6 +52,56 @@ history.
    classify rows 46, 9, 50, 51 and 55.
 10. It grants no activation, no key and no hosting (section 6).
 
+## What the owner would be deciding (owner-only dispositions; plain lines)
+
+No agent and no delegated decision settles these two. They are listed so the
+owner sees them; signing this receipt does not decide them unless the owner
+writes a value in the owner block.
+
+11. Row 16 `BP-ACADEMIC-LEVEL-001`: global cells `BP-GLOBAL-AC-005` and
+    `BP-GLOBAL-AC-006`.
+    - Now: both `PENDING` in the register (line 5 of
+      `PRODUCT_REQUIREMENT_REGISTER.csv`; the other 11 cells are `APPLIES`).
+    - Why it is the owner's: feature 24 line 350, `STRUCT-GLOBAL-AC-PENDING`
+      (OWNER-ONLY): "no atomic requirement is activated ... until each
+      `BP-GLOBAL-AC-001..012` cell is APPLIES with evidence or
+      `N/A:<decision-receipt-ref>`" and "Stays open, owner-only".
+    - Candidate values: `APPLIES` for both, or keep `PENDING`. `N/A` is not a
+      candidate: no decision receipt carries a reason for either cell.
+    - Evidence for `APPLIES`: both review records propose it and the
+      reconciliation records the two cells as AGREE → APPLIES. For AC-005 the
+      K14 reason is "Online-only (LB-18, J-C23): local-intent and restart
+      clauses are vacuous; degraded-network half applies". For AC-006 the
+      first record's reason is "level structures are versioned with
+      effective dates tied to the school calendar; historical labels are
+      resolved by period".
+    - Evidence it is implemented but not admitted: the create and supersede
+      routes are in `backend/src/locale-policy/locale-policy-level-structure.controller.ts`
+      (`docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md` line 70), and
+      `docs/release/V1_LIST_A_INVENTORY.md` line 51 records the row as
+      `NOT_PROVEN` because release admission is off.
+    - Still open whatever the owner chooses: LB-07 (status "OPEN; needs LB-04
+      first"; feature 24 `LB-07-VALUES` names "curriculum, calendar and levels
+      (24)").
+12. Row 17 `BP-ACADEMIC-SUBJECT-001`: global cells `BP-GLOBAL-AC-005` and
+    `BP-GLOBAL-AC-006`.
+    - Now: both `PENDING` (register line 6; the other 11 cells are
+      `APPLIES`).
+    - Why it is the owner's: the same feature 24 line 350 rule. Feature 24
+      line 96 lists rows 16 and 17 with `PENDING` 005..006.
+    - Candidate values: `APPLIES` for both, or keep `PENDING`; no `N/A`
+      receipt exists.
+    - Evidence for `APPLIES`: both records propose it, and the reconciliation
+      records AGREE → APPLIES. The AC-005 reason is the same online-only K14
+      reason. The AC-006 first-record reason is "subject and curriculum
+      versions are effective-dated (BP-AFR-CURRICULUM-001): effective-date
+      semantics in school-local dates".
+    - Evidence it is implemented but not admitted: the create, supersede and
+      archive routes are in `backend/src/locale-policy/locale-policy-subject.controller.ts`
+      (operation map line 71); the inventory line 52 records `NOT_PROVEN`
+      because release admission is off.
+    - Still open: LB-07, as for row 16.
+
 ## 1. Rows that change and how
 
 | Row | ID | Change from R1's bound bytes | Classification (two independent records, resolved in `docs/audit/RECLASS_COMPARISON_20261128.md`) |
@@ -259,6 +309,8 @@ It does not grant or do any of the following:
 | Rows 50/51/55 amendment (ACCEPT / ACCEPT WITH CHANGES / REJECT) | |
 | CTO's delegated Q1 / Q2 / Q3 decisions of 2026-11-28 confirmed (yes / no) | |
 | Schedule facts in section 4 re-affirmed (yes / no) | |
+| Row 16 `BP-ACADEMIC-LEVEL-001` AC-005 / AC-006 (APPLIES / keep PENDING), item 11 | |
+| Row 17 `BP-ACADEMIC-SUBJECT-001` AC-005 / AC-006 (APPLIES / keep PENDING), item 12 | |
 | Decision (CONFIRM / CONFIRM WITH CHANGES / REJECT) | |
 | Owner name | |
 | Date | |

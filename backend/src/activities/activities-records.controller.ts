@@ -92,7 +92,11 @@ export class ActivitiesRecordsController {
     summary:
       'Withdraw a participation (no conduct or ability judgment is created)',
   })
-  @ApiResponse({ status: 201, description: 'Participation withdrawn' })
+  @ApiResponse({
+    status: 201,
+    type: ActivityParticipationRecordDto,
+    description: 'Participation withdrawn (or the same-intent replay)',
+  })
   @ApiResponse({ status: 409, description: 'Already withdrawn' })
   async withdraw(
     @Param('id', ParseUUIDPipe) id: string,

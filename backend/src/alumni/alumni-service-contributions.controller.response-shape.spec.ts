@@ -1,12 +1,13 @@
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import {
   acceptServiceOffer,
+  completeServiceOffer,
   scheduleServiceOffer,
 } from './alumni-service-contribution.helper';
 import { AlumniServiceContributionsController } from './alumni-service-contributions.controller';
 import { shapeAudit, shapeDb } from './alumni-shape.spec-helper';
 
-/** INV-CONTRACT-023: engagement accept and schedule publish what their helpers return. */
+/** INV-CONTRACT-023: engagement accept, schedule and complete publish what their helpers return. */
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
 const STAFF = '44444444-4444-4444-8444-444444444444';
@@ -44,6 +45,7 @@ describe('INV-CONTRACT-023 alumni service contribution responses match their pub
       capabilities: new Set([
         'alumni.contribution.accept',
         'alumni.contribution.schedule',
+        'alumni.contribution.verify',
       ]),
     } as never;
     const id = family.id as string;
@@ -65,5 +67,36 @@ describe('INV-CONTRACT-023 alumni service contribution responses match their pub
     expect(scheduleReplay).toEqual(scheduled);
     for (const value of [accepted, acceptReplay]) check('accept', value);
     for (const value of [scheduled, scheduleReplay]) check('schedule', value);
+    const missedBody = {
+      intent_id: 'd3333333-3333-4333-8333-333333333333',
+      evidence_ref: 'register-missed',
+      outcome: 'MISSED' as const,
+    };
+    const missed = await completeServiceOffer(deps, actor, id, missedBody);
+    const missedReplay = await completeServiceOffer(
+      deps,
+      actor,
+      id,
+      missedBody,
+    );
+    const performedBody = {
+      intent_id: 'd4444444-4444-4444-8444-444444444444',
+      evidence_ref: 'register-signed',
+      outcome: 'PERFORMED' as const,
+    };
+    const performed = await completeServiceOffer(
+      deps,
+      actor,
+      id,
+      performedBody,
+    );
+    expect([missed.state, performed.state]).toEqual([
+      'SCHEDULED',
+      'COMPLETED_EVIDENCED',
+    ]);
+    expect(missed.indeterminate_age_seconds).not.toBeNull();
+    for (const value of [missed, missedReplay, performed]) {
+      check('complete', value);
+    }
   });
 });

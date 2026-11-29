@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { selectHonouringPrisma } from '../common/testing/prisma-select.spec-helper';
 import { SecurityOpsFakeDb } from './security-ops-fake-db.spec-helper';
 
@@ -17,12 +18,25 @@ const NULL_ON_CREATE: Record<string, string[]> = {
   security_visitor_entries: ['exited_at', 'expired_at'],
 };
 
+/**
+ * Tables whose `id` is `gen_random_uuid()` and which the service creates
+ * without an id: the shared fake would mint `gen-N`, which is not the uuid
+ * production returns.
+ */
+const UUID_ID_ON_CREATE = new Set(['security_incident_actors']);
+
 function nullFillingDb(db: SecurityOpsFakeDb): object {
   return new Proxy(db, {
     get(target, table, receiver) {
       const member: unknown = Reflect.get(target, table, receiver);
-      const nullable = typeof table === 'string' ? NULL_ON_CREATE[table] : null;
-      if (!nullable || member === null || typeof member !== 'object') {
+      const name = typeof table === 'string' ? table : '';
+      const nullable = NULL_ON_CREATE[name] ?? [];
+      const uuidId = UUID_ID_ON_CREATE.has(name);
+      if (
+        (nullable.length === 0 && !uuidId) ||
+        member === null ||
+        typeof member !== 'object'
+      ) {
         return member;
       }
       const delegate = member as {
@@ -34,6 +48,7 @@ function nullFillingDb(db: SecurityOpsFakeDb): object {
           delegate.create({
             ...args,
             data: {
+              ...(uuidId ? { id: randomUUID() } : {}),
               ...Object.fromEntries(nullable.map((c) => [c, null])),
               ...args.data,
             },

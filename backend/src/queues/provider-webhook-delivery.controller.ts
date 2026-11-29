@@ -29,7 +29,10 @@ import {
   WebhookDeliveryHistoryQueryDto,
   WebhookReplayDeliveriesDto,
 } from './dto/provider-webhook-delivery.dto';
-import { WebhookDeliveryHistoryPageView } from './dto/provider-webhook-delivery-response.dto';
+import {
+  WebhookDeliveryHistoryPageView,
+  WebhookDeliveryReplayView,
+} from './dto/provider-webhook-delivery-response.dto';
 import { ProviderWebhookDeliveryService } from './provider-webhook-delivery.service';
 
 /**
@@ -79,7 +82,11 @@ export class ProviderWebhookDeliveryController {
     summary:
       'Re-enqueue up to 100 FAILED deliveries under their original identity',
   })
-  @ApiResponse({ status: 201, description: 'Count of deliveries re-enqueued' })
+  @ApiResponse({
+    status: 201,
+    type: WebhookDeliveryReplayView,
+    description: 'Count of deliveries re-enqueued',
+  })
   @ApiResponse({
     status: 409,
     description: 'Webhook not active, or intent reused',

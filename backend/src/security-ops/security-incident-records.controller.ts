@@ -28,6 +28,7 @@ import {
   SecurityOpsIncidentEvidenceDto,
 } from './dto/security-operations.dto';
 import {
+  SecurityIncidentActorChangeView,
   SecurityIncidentEvidenceAppendView,
   SecurityIncidentEvidenceReadView,
 } from './dto/security-operations-response.dto';
@@ -104,7 +105,11 @@ export class SecurityIncidentRecordsController {
   @Post(':id/actors')
   @RequireSecurityCapability('security.incident.review')
   @ApiOperation({ summary: 'Add or end an incident actor in the same school' })
-  @ApiResponse({ status: 201, description: 'Actor window changed or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: SecurityIncidentActorChangeView,
+    description: 'Actor window changed or replayed',
+  })
   @ApiResponse({
     status: 404,
     description: 'Incident or principal not in your school',

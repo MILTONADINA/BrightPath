@@ -87,6 +87,27 @@ export class AlumniServiceContributionAcceptedResponseDto {
   state!: 'ACCEPTED';
 }
 
+/** completeServiceOffer: the completion-evidence id; only PERFORMED completes. */
+export class AlumniServiceContributionCompletedResponseDto {
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description: 'Completion evidence id',
+  })
+  id!: string;
+
+  @ApiProperty({ type: String, enum: ['COMPLETED_EVIDENCED', 'SCHEDULED'] })
+  state!: 'COMPLETED_EVIDENCED' | 'SCHEDULED';
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description:
+      'Seconds since the scheduled time while incomplete; null when completed or replayed',
+  })
+  indeterminate_age_seconds!: number | null;
+}
+
 /** scheduleServiceOffer: the schedule id. */
 export class AlumniServiceContributionScheduledResponseDto {
   @ApiProperty({ type: String, format: 'uuid', description: 'Schedule id' })

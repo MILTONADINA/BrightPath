@@ -81,6 +81,15 @@ async function withoutRevoked(
   return rows.filter((r) => !gone.has(r.id));
 }
 
+export interface LiveSchoolRoleGrantInput {
+  tenantId: string;
+  organizationId: string;
+  roles: readonly FirstSchoolRole[];
+  principalId?: string;
+  now: Date;
+  includeScheduled?: boolean;
+}
+
 /**
  * Current SCHOOL role grants at exactly one tenant + leaf school.
  * `includeScheduled` also returns not-yet-effective grants (used only by the
@@ -88,17 +97,22 @@ async function withoutRevoked(
  */
 export async function liveSchoolRoleGrants(
   client: RoleGrantClient,
-  input: {
-    tenantId: string;
-    organizationId: string;
-    roles: readonly FirstSchoolRole[];
-    principalId?: string;
-    now: Date;
-    includeScheduled?: boolean;
-  },
+  input: LiveSchoolRoleGrantInput,
 ): Promise<RoleGrantRow[]> {
+  return (await liveSchoolRoleGrantRead(client, input)).rows;
+}
+
+/**
+ * The same read with its completeness: `complete` is false when the row cap
+ * was reached (revocations are filtered after the cap), so an empty or
+ * narrow answer is not "this principal holds no other such grant".
+ */
+export async function liveSchoolRoleGrantRead(
+  client: RoleGrantClient,
+  input: LiveSchoolRoleGrantInput,
+): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
   if (!input.tenantId || !input.organizationId || input.roles.length === 0) {
-    return [];
+    return { rows: [], complete: true };
   }
   const rows = (await client.access_grants.findMany({
     where: {
@@ -113,7 +127,10 @@ export async function liveSchoolRoleGrants(
     orderBy: { id: 'asc' },
     take: LIVE_ROLE_GRANT_MAX,
   })) as RoleGrantRow[];
-  return withoutRevoked(client, rows, input.tenantId);
+  return {
+    rows: await withoutRevoked(client, rows, input.tenantId),
+    complete: rows.length < LIVE_ROLE_GRANT_MAX,
+  };
 }
 
 /**
@@ -176,6 +193,18 @@ export async function liveOperatorGrants(
   client: RoleGrantClient,
   now: Date,
 ): Promise<RoleGrantRow[]> {
+  return (await liveOperatorGrantRead(client, now)).rows;
+}
+
+/**
+ * The same read with its completeness: `complete` is false when the row cap
+ * was reached (revocations and profile liveness are filtered after the cap),
+ * so an empty answer is not "no live platform operator exists".
+ */
+export async function liveOperatorGrantRead(
+  client: RoleGrantClient,
+  now: Date,
+): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
   const rows = (await client.access_grants.findMany({
     where: {
       tenant_id: null,
@@ -188,10 +217,13 @@ export async function liveOperatorGrants(
     orderBy: { id: 'asc' },
     take: LIVE_ROLE_GRANT_MAX,
   })) as RoleGrantRow[];
-  return withLiveOperatorProfiles(
-    client,
-    await withoutRevoked(client, rows, null),
-  );
+  return {
+    rows: await withLiveOperatorProfiles(
+      client,
+      await withoutRevoked(client, rows, null),
+    ),
+    complete: rows.length < LIVE_ROLE_GRANT_MAX,
+  };
 }
 
 /**
@@ -224,6 +256,10 @@ export async function principalHoldsMfaRequiredRole(
     orderBy: { id: 'asc' },
     take: LIVE_ROLE_GRANT_MAX,
   })) as RoleGrantRow[];
+  // A read that hit its cap cannot prove "no current administrator grant"
+  // (revocations are filtered after the cap): the MFA requirement fails
+  // closed, and needs no revocation read.
+  if (rows.length >= LIVE_ROLE_GRANT_MAX) return true;
   return (await withoutRevoked(client, rows, tenantId)).length > 0;
 }
 

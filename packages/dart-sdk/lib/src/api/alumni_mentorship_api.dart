@@ -15,16 +15,19 @@ import 'package:brightpath_api/src/model/alumni_mentorship_controller_offer201_r
 import 'package:brightpath_api/src/model/alumni_mentorship_controller_proposals200_response.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_controller_propose201_response.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_controller_request201_response.dart';
+import 'package:brightpath_api/src/model/alumni_mentorship_controller_review201_response.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_exit_dto.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_inventory_dto.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_inventory_kill_dto.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_measure_dto.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_measures_controller_approve201_response.dart';
+import 'package:brightpath_api/src/model/alumni_mentorship_measures_controller_kill201_response.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_measures_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_measures_controller_report200_response.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_offer_dto.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_proposal_create_dto.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_relationship_controller_check_in201_response.dart';
+import 'package:brightpath_api/src/model/alumni_mentorship_relationship_controller_exit201_response.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_request_dto.dart';
 import 'package:brightpath_api/src/model/alumni_mentorship_review_dto.dart';
 
@@ -440,9 +443,10 @@ class AlumniMentorshipApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniMentorshipControllerReview201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniMentorshipControllerReview({
+  Future<Response<AlumniMentorshipControllerReview201Response>>
+  alumniMentorshipControllerReview({
     required String id,
     required AlumniMentorshipReviewDto alumniMentorshipReviewDto,
     CancelToken? cancelToken,
@@ -497,7 +501,38 @@ class AlumniMentorshipApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniMentorshipControllerReview201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniMentorshipControllerReview201Response,
+              ),
+            ) as AlumniMentorshipControllerReview201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniMentorshipControllerReview201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Approve an event inventory (purpose, denominator, nonresponse, retention)
@@ -611,9 +646,10 @@ class AlumniMentorshipApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniMentorshipMeasuresControllerKill201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniMentorshipMeasuresControllerKill({
+  Future<Response<AlumniMentorshipMeasuresControllerKill201Response>>
+  alumniMentorshipMeasuresControllerKill({
     required String id,
     required AlumniMentorshipInventoryKillDto alumniMentorshipInventoryKillDto,
     CancelToken? cancelToken,
@@ -668,7 +704,38 @@ class AlumniMentorshipApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniMentorshipMeasuresControllerKill201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniMentorshipMeasuresControllerKill201Response,
+              ),
+            ) as AlumniMentorshipMeasuresControllerKill201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniMentorshipMeasuresControllerKill201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an observation; NOT_COLLECTED without an inventory
@@ -1042,9 +1109,10 @@ class AlumniMentorshipApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniMentorshipRelationshipControllerExit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniMentorshipRelationshipControllerExit({
+  Future<Response<AlumniMentorshipRelationshipControllerExit201Response>>
+  alumniMentorshipRelationshipControllerExit({
     required String id,
     required AlumniMentorshipExitDto alumniMentorshipExitDto,
     CancelToken? cancelToken,
@@ -1099,6 +1167,37 @@ class AlumniMentorshipApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniMentorshipRelationshipControllerExit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniMentorshipRelationshipControllerExit201Response,
+              ),
+            ) as AlumniMentorshipRelationshipControllerExit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniMentorshipRelationshipControllerExit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

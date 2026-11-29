@@ -5,9 +5,10 @@ import { APPROVER, PREPARER } from './payroll/payroll-test-fixture';
 
 /**
  * INV-CONTRACT-023: a correction version (written, replayed, and re-read from
- * the durable rows after a separate approval) with its headroom.
- * `approveCorrection` is not proved here: it documents 200 but, as a POST with
- * no @HttpCode, sends 201, so its status needs an owner decision first.
+ * the durable rows after a separate approval) with its headroom, and the
+ * approval of a correction (first approval and its replay). The approval's
+ * documented status (200) is unchanged; as a POST with no @HttpCode it sends
+ * 201, an owner status decision recorded in docs/evidence.
  */
 describe('INV-CONTRACT-023 payroll correction matches its published DTO', () => {
   it('correct: first version, replay, and a chained version after approval', async () => {
@@ -38,6 +39,35 @@ describe('INV-CONTRACT-023 payroll correction matches its published DTO', () => 
       for (const body of [first, replay, replayAfterApproval, chained]) {
         expect(
           routeResponseMismatches(PayrollCorrectionController, 'correct', body),
+        ).toEqual([]);
+      }
+    } finally {
+      f.restoreEnv();
+    }
+  });
+
+  it('approveCorrection: the approved version and its replay', async () => {
+    const f = await payrollShapeWorld();
+    try {
+      const dto = {
+        intentId: 'intent-shape-approval',
+        kind: 'OFF_CYCLE' as const,
+        deltaNet: '5.00',
+      };
+      await f.corrections.correct(f.req(PREPARER), f.runId, dto);
+      const approve = () =>
+        f.corrections.approveCorrection(f.req(APPROVER), f.runId, dto.intentId);
+      const first = await approve();
+      const replay = await approve();
+      expect([first.replay, replay.replay]).toEqual([false, true]);
+      expect(first.version.approverId).toBe(APPROVER);
+      for (const body of [first, replay]) {
+        expect(
+          routeResponseMismatches(
+            PayrollCorrectionController,
+            'approveCorrection',
+            body,
+          ),
         ).toEqual([]);
       }
     } finally {

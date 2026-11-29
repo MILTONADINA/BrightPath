@@ -14,7 +14,7 @@ import {
 const RESULT = '0f000000-0000-4000-8000-000000000003';
 const MEDIA = '0f000000-0000-4000-8000-000000000004';
 
-/** INV-CONTRACT-023: the two publish routes publish what their services return. */
+/** INV-CONTRACT-023: the publish and withdraw routes publish what their services return. */
 describe('INV-CONTRACT-023 activity publication responses match their published DTOs', () => {
   it('publishRecognition: first write, replay, and replay after a withdrawal', async () => {
     const prisma = shapePrisma();
@@ -90,6 +90,74 @@ describe('INV-CONTRACT-023 activity publication responses match their published 
         body,
       ),
     );
+    expect(mismatches).toEqual([]);
+  });
+
+  it('withdrawRecognition (first write and replay) and withdrawMedia', async () => {
+    const prisma = shapePrisma();
+    const intent = 'intent-shape-withdraw-01';
+    const recognition = {
+      id: '0f000000-0000-4000-8000-000000000005',
+      state: 'PUBLISHED',
+      withdraw_intent_id: null,
+    };
+    prisma.activity_recognitions.findFirst.mockResolvedValueOnce(recognition);
+    prisma.activity_recognitions.updateMany.mockResolvedValue({ count: 1 });
+    const recognitions = new ActivitiesRecognitionService(
+      prisma as never,
+      shapeFacts(),
+    );
+    const input = { reason: 'Posted to the wrong audience', intent_id: intent };
+    const withdrawn = await recognitions.withdraw(
+      SHAPE_SCOPE,
+      SHAPE_ACTOR,
+      recognition.id,
+      input,
+    );
+    prisma.activity_recognitions.findFirst.mockResolvedValueOnce({
+      ...recognition,
+      state: 'WITHDRAWN',
+      withdraw_intent_id: intent,
+    });
+    const replayed = await recognitions.withdraw(
+      SHAPE_SCOPE,
+      SHAPE_ACTOR,
+      recognition.id,
+      input,
+    );
+    const publication = {
+      id: '0f000000-0000-4000-8000-000000000006',
+      state: 'PUBLISHED',
+    };
+    prisma.activity_media_publications.findFirst.mockResolvedValueOnce(
+      publication,
+    );
+    prisma.activity_media_publications.updateMany.mockResolvedValue({
+      count: 1,
+    });
+    const media = new ActivitiesMediaService(prisma as never, shapeFacts());
+    const mediaWithdrawn = await media.withdraw(
+      SHAPE_SCOPE,
+      SHAPE_ACTOR,
+      publication.id,
+      input.reason,
+      intent,
+    );
+    expect(replayed).toEqual(withdrawn);
+    const mismatches = [
+      ...[withdrawn, replayed].flatMap((body) =>
+        routeResponseMismatches(
+          ActivitiesPublicationsController,
+          'withdrawRecognition',
+          body,
+        ),
+      ),
+      ...routeResponseMismatches(
+        ActivitiesPublicationsController,
+        'withdrawMedia',
+        mediaWithdrawn,
+      ),
+    ];
     expect(mismatches).toEqual([]);
   });
 });

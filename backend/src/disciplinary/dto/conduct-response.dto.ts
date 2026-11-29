@@ -228,6 +228,25 @@ export class ConductLegalHoldView {
   @ApiProperty({ type: Boolean }) replayed!: boolean;
 }
 
+/** `ConductDecisionSupportService.propose` (`buildDecisionSupportProposal`): nothing is persisted. */
+export class ConductDecisionSupportProposalView {
+  @ApiProperty({ type: String, enum: ['decision_support'] }) kind!: string;
+  @ApiProperty({ type: Boolean, description: 'Always false' })
+  decides!: boolean;
+  @ApiProperty({ type: Boolean, description: 'Always false' })
+  automatic!: boolean;
+  @ApiProperty({ type: String }) explanation!: string;
+  @ApiProperty({ type: [String] }) sourceFields!: string[];
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'No model recommendation is supplied on this route (null)',
+  })
+  recommendedEffect!: string | null;
+  @ApiProperty({ type: String, enum: ['entitled_reviewers'] })
+  visibleTo!: string;
+}
+
 /** One `suppressSmallCells` cell; a suppressed count is null. */
 export class ConductAggregateCellView {
   @ApiProperty({ type: String }) label!: string;

@@ -4,7 +4,7 @@ import { AlumniMentorshipMeasuresService } from './alumni-mentorship-measures.se
 import { ALUMNI_COLUMNS } from './alumni-shape-columns.spec-helper';
 import { shapeDb } from './alumni-shape.spec-helper';
 
-/** INV-CONTRACT-023: inventory approval, measures and the programme report publish what the service returns. */
+/** INV-CONTRACT-023: inventory approval and kill, measures and the programme report publish what the service returns. */
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
 const MENTOR = '44444444-4444-4444-8444-444444444444';
@@ -113,5 +113,21 @@ describe('INV-CONTRACT-023 alumni mentorship measure responses match their publi
     const report = await service.report(SCOPE);
     expect(report.measures.map((m) => m.status)).toContain('SUPPRESSED');
     check('report', report);
+  });
+  it('kill: the killed inventory id and flag', async () => {
+    const { db, service } = world();
+    const approved = await service.approveInventory(SCOPE, {
+      intent_id: 'b6666666-6666-4666-8666-666666666666',
+      purpose: 'Programme improvement',
+      measure_kinds: ['MEETING'],
+      denominator_rule: 'Active relationships',
+      nonresponse_rule: 'Reported as missing',
+      retention_rule: '2 years',
+      effective_from: '2026-01-01T00:00:00Z',
+    });
+    const killed = await service.killInventory(SCOPE, approved.id);
+    expect(killed).toEqual({ id: approved.id, kill_switch: true });
+    expect(db.rows('mentorship_event_inventories')[0].kill_switch).toBe(true);
+    check('kill', killed);
   });
 });

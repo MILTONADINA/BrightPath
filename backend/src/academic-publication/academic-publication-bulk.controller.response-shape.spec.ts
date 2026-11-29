@@ -13,11 +13,14 @@ import {
 } from './academic-publication.spec-helper';
 import { GradeBulkDraftService } from './grade-bulk-draft.service';
 
-/** INV-CONTRACT-023: the bulk confirm publishes what `loadIntentVersionViews` returns. */
-describe('INV-CONTRACT-023 bulk draft confirm matches its published DTO', () => {
+/**
+ * INV-CONTRACT-023: the bulk preview publishes the `computeChanges` list with
+ * its digest; the confirm publishes what `loadIntentVersionViews` returns.
+ */
+describe('INV-CONTRACT-023 bulk draft preview and confirm match their published DTOs', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('confirm: the appended drafts and their replay', async () => {
+  it('preview, then confirm: the appended drafts and their replay', async () => {
     const { db, prisma } = shapeSchool({ bulk_grade_draft_enabled: true });
     await driveLifecycle(db, 'DRAFT', '30');
     const service = new GradeBulkDraftService(prisma);
@@ -42,13 +45,21 @@ describe('INV-CONTRACT-023 bulk draft confirm matches its published DTO', () => 
     const done = await confirm();
     const replay = await confirm();
     expect(done.versions).toHaveLength(2);
-    const mismatches = [done, replay].flatMap((body) =>
-      routeResponseMismatches(
+    expect(preview.changes).toHaveLength(2);
+    const mismatches = [
+      ...routeResponseMismatches(
         AcademicPublicationBulkController,
-        'confirm',
-        body,
+        'preview',
+        preview,
       ),
-    );
+      ...[done, replay].flatMap((body) =>
+        routeResponseMismatches(
+          AcademicPublicationBulkController,
+          'confirm',
+          body,
+        ),
+      ),
+    ];
     expect(mismatches).toEqual([]);
   });
 });

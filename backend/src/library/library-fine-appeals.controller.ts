@@ -32,6 +32,7 @@ import {
 } from './dto/library-fine-appeal.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { ApiFineAppealDecisionCreated } from './library-fine-appeals-docs.helper';
 import {
   LibraryFineAppealView,
   LibraryFinePolicyVersionView,
@@ -128,7 +129,7 @@ export class LibraryFineAppealsController {
   @RequireLibraryCapability('library.fine.decide-appeal')
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({ summary: 'Decide an open appeal by a distinct reviewer' })
-  @ApiResponse({ status: 201, description: 'Decision recorded' })
+  @ApiFineAppealDecisionCreated()
   @ApiResponse({
     status: 403,
     description: 'Reviewer is the assessor or appellant',

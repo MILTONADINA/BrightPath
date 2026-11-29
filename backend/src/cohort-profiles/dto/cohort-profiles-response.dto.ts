@@ -118,6 +118,16 @@ export class ReleaseManifestView extends ReleaseManifestCoreView {
   @ApiProperty({ type: String }) request_digest!: string;
 }
 
+/** `TRANSITION_SELECT` (release-manifest-transition.service.ts): a transition and its replay. */
+export class ReleaseManifestTransitionView {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) manifest_id!: string;
+  @ApiProperty({ type: String, nullable: true }) from_state!: string | null;
+  @ApiProperty({ type: String }) to_state!: string;
+  @ApiProperty({ type: String }) request_digest!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+}
+
 /** `ManifestHistoryEntry` (release-control-history.helper.ts). */
 export class ReleaseManifestHistoryEntryView {
   @ApiProperty({ type: String, nullable: true }) from_state!: string | null;

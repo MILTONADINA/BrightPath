@@ -24,6 +24,7 @@ import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { ReleaseControlReadService } from './release-control-read.service';
 import { ReleaseManifestAdmissionService } from './release-manifest-admission.service';
 import { ReleaseManifestTransitionService } from './release-manifest-transition.service';
+import { ApiManifestTransitionCreated } from './release-control-docs.helper';
 import {
   CohortProfilesAdmitManifestDto,
   CohortProfilesControlPageQueryDto,
@@ -91,7 +92,7 @@ export class CohortProfileReleaseControlController {
   @ApiOperation({
     summary: 'Transition a manifest under its role quorum (compare-and-set)',
   })
-  @ApiResponse({ status: 201, description: 'Transitioned or replayed' })
+  @ApiManifestTransitionCreated()
   @ApiResponse({ status: 404, description: 'RELEASE.MANIFEST.NOT_FOUND' })
   @ApiResponse({
     status: 409,

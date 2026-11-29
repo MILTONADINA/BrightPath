@@ -304,11 +304,17 @@ Three things the bring-up needs that the base .env does not supply by itself (al
 - staging/gen-staging-bff-env.sh writes BFF_WEB_SESSION_ENABLED=true and BFF_CEREMONIES_ENABLED=true. Both are
   required: with the ceremony switch off, /auth/web-session/mfa/* is not registered (404), so a seeded admin or
   operator can never enrol MFA and never reaches a dashboard, and elevation refuses (ceremony-config.helper.ts).
-  It also writes the AUTH-CEREMONY-LIFETIMES values the invitation routes read
-  (BFF_INVITATION_EXPIRY_SECONDS/BFF_SETUP_LINK_SECONDS 259200, BFF_CEREMONY_ISSUE_LIMIT 3,
-  BFF_CEREMONY_ISSUE_WINDOW_SECONDS 3600, BFF_CEREMONY_CLAIM_ATTEMPTS 3, BFF_VERIFICATION_LIMIT 3,
-  BFF_VERIFICATION_WINDOW_SECONDS 900). Backend code has no defaults for them: unset, issuing an
-  invitation answers 503 IDENTITY.CONFIG.UNAVAILABLE (identity-ceremony.config.ts).
+  It also writes the AUTH-CEREMONY-LIFETIMES values the invitation and web-ceremony routes read
+  (BFF_RECOVERY_LINK_SECONDS 1800, BFF_INVITATION_EXPIRY_SECONDS/BFF_SETUP_LINK_SECONDS 259200,
+  BFF_CEREMONY_ISSUE_LIMIT 3, BFF_CEREMONY_ISSUE_WINDOW_SECONDS 3600, BFF_CEREMONY_CLAIM_ATTEMPTS 3,
+  BFF_VERIFICATION_LIMIT 3, BFF_VERIFICATION_WINDOW_SECONDS 900). Backend code has no defaults for
+  them: unset, issuing an invitation answers 503 IDENTITY.CONFIG.UNAVAILABLE
+  (identity-ceremony.config.ts) and recovery/setup links and MFA verification answer the generic 503
+  AUTH.CEREMONY.UNAVAILABLE (web-ceremonies/ceremony-limits.config.ts). docker-compose.yml passes the
+  same names value-less, so the self-host and practice stacks take them from .env (.env.example sets
+  the approved values); docker-compose.staging.yml resets those entries so bff.env supplies them here.
+  tests/ceremony-settings.test.mjs fails if any name the reader's WEB_CEREMONY_ENV map lists is
+  missing from the generated bff.env, the compose files, .env.example or this README.
 - .env: BP_API_REPLAY_RETENTION_MS, TRANSCRIPT_RETENTION_MS and TRANSCRIPT_RETRIEVAL_TTL_MS have no default in
   backend/src and this directory ships no numbers for them; generate-secrets.sh names them and leaves the value to
   you. Each is a positive integer of milliseconds (the replay retention strictly longer than the replay window,

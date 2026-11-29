@@ -88,6 +88,7 @@ export class AcademicPublicationAppealsController {
   })
   @ApiResponse({
     status: 201,
+    type: AcademicPublicationAppealViewDto,
     description: 'Decided appeal; a correction is a linked new version',
   })
   @ApiResponse({ status: 403, description: 'GRADE.REVIEW.CONFLICT' })

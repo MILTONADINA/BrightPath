@@ -18,6 +18,7 @@ import 'package:brightpath_api/src/model/alumni_success_stories_controller_draft
 import 'package:brightpath_api/src/model/alumni_success_stories_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/alumni_success_stories_controller_subject201_response.dart';
 import 'package:brightpath_api/src/model/alumni_success_stories_controller_verify201_response.dart';
+import 'package:brightpath_api/src/model/alumni_success_stories_controller_withdraw201_response.dart';
 
 class AlumniSuccessStoriesApi {
   final Dio _dio;
@@ -467,9 +468,10 @@ class AlumniSuccessStoriesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniSuccessStoriesControllerWithdraw201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniSuccessStoriesControllerWithdraw({
+  Future<Response<AlumniSuccessStoriesControllerWithdraw201Response>>
+  alumniSuccessStoriesControllerWithdraw({
     required String id,
     required AlumniStoryWithdrawDto alumniStoryWithdrawDto,
     CancelToken? cancelToken,
@@ -524,6 +526,37 @@ class AlumniSuccessStoriesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniSuccessStoriesControllerWithdraw201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniSuccessStoriesControllerWithdraw201Response,
+              ),
+            ) as AlumniSuccessStoriesControllerWithdraw201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniSuccessStoriesControllerWithdraw201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

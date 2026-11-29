@@ -40,6 +40,8 @@ export const DOWNLOAD_OP = {
 };
 export const DOWNLOAD_OK = {
   status: 200,
+  // The StreamableFile body (security-audit-routes.helper.ts): NDJSON bytes.
+  schema: { type: 'string', format: 'binary' },
   description: 'Manifest line, fact lines, end line',
 };
 export const DOWNLOAD_BREAK = {

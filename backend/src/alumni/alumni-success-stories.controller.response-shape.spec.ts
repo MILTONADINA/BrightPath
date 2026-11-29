@@ -4,7 +4,10 @@ import { shapeDb } from './alumni-shape.spec-helper';
 import { AlumniSuccessStoriesController } from './alumni-success-stories.controller';
 import { AlumniSuccessStoriesService } from './alumni-success-stories.service';
 
-/** INV-CONTRACT-023: draft, claim verification, subject authority and publication publish the stored rows. */
+/**
+ * INV-CONTRACT-023: draft, claim verification, subject authority and
+ * publication publish the stored rows; withdrawal publishes its summary.
+ */
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
 const MENTOR = '44444444-4444-4444-8444-444444444444';
@@ -72,5 +75,18 @@ describe('INV-CONTRACT-023 alumni success story responses match their published 
     for (const value of [claim, claimReplay]) check('verify', value);
     for (const value of [subject, subjectReplay]) check('subject', value);
     for (const value of [published, publishedReplay]) check('publish', value);
+    const withdrawn = await service.withdraw(SCOPE, story.id, {
+      intent_id: 'c5555555-5555-4555-8555-555555555555',
+      kind: 'WITHDRAWN',
+    });
+    const corrected = await service.withdraw(SCOPE, story.id, {
+      intent_id: 'c6666666-6666-4666-8666-666666666666',
+      kind: 'CORRECTED',
+    });
+    expect([
+      withdrawn.publications_closed,
+      corrected.publications_closed,
+    ]).toEqual([1, 0]);
+    for (const value of [withdrawn, corrected]) check('withdraw', value);
   });
 });

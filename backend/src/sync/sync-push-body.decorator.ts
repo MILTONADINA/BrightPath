@@ -11,6 +11,7 @@ import {
   ASSESSMENT_NOT_FOUND_DESCRIPTION,
 } from '../assessments/assessment-delete-responses.decorator';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
+import { SyncOperationResultView } from './dto/sync-response.dto';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
 import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
 import { SyncPushRecordDto } from './dto/sync-push-record.dto';
@@ -57,4 +58,17 @@ export function ApiSyncPushBody(options: { legacyRecord?: boolean } = {}) {
     ),
     ApiBody({ required: true, schema }),
   );
+}
+
+/**
+ * INV-CONTRACT-023: the 201 of POST /sync/intents, the operation result
+ * `SyncOperationService.submit` returns. Composed here so the controller keeps
+ * its 150-line cap.
+ */
+export function ApiSyncCreated() {
+  return ApiResponse({
+    status: 201,
+    type: SyncOperationResultView,
+    description: 'Operation applied',
+  });
 }

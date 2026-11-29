@@ -15,7 +15,8 @@ import {
  * ADR-006 / BP-ACCOUNT-MULTITENANT-001: the ONE "current school role grants of
  * this principal in this tenant" read. Both GET /identity/contexts
  * (resolveIdentityContextRows) and GET /auth/roles (grant_schools) answer
- * from it, so they can never disagree on which grant is live. The predicate
+ * from it (currentSchoolGrantRead, which keeps the read's completeness flag),
+ * so they can never disagree on which grant is live. The predicate
  * is the grant-store helper SchoolCapabilityGuard uses: ACTIVE, effective
  * now, unrevoked, SCHOOL scope of THIS principal and tenant, at an active,
  * unarchived leaf school (type 'school', never a group root) of the tenant.

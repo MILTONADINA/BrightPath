@@ -24,8 +24,10 @@ export const SECURITY_PARAMETER_ENV = {
   'bff.session.login_attempt_seconds': 'BFF_LOGIN_ATTEMPT_SECONDS',
   'bff.session.refresh_attempt_seconds': 'BFF_REFRESH_ATTEMPT_SECONDS',
   'bff.provider.timeout_ms': 'BFF_PROVIDER_TIMEOUT_MS',
-  'bff.ceremony.recovery_link_seconds': 'BFF_CEREMONY_RECOVERY_LINK_SECONDS',
-  'bff.ceremony.setup_link_seconds': 'BFF_CEREMONY_SETUP_LINK_SECONDS',
+  // AUTH-CEREMONY-LIFETIMES names, the ones the BFF ceremony reader
+  // (auth/web-ceremonies/ceremony-limits.config.ts) reads: one vocabulary.
+  'bff.ceremony.recovery_link_seconds': 'BFF_RECOVERY_LINK_SECONDS',
+  'bff.ceremony.setup_link_seconds': 'BFF_SETUP_LINK_SECONDS',
   'bff.ceremony.issue_limit': 'BFF_CEREMONY_ISSUE_LIMIT',
   'bff.ceremony.claim_attempts': 'BFF_CEREMONY_CLAIM_ATTEMPTS',
   'auth.login.identifier_limit': 'AUTH_LOGIN_IDENTIFIER_LIMIT',

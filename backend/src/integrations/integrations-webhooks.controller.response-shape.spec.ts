@@ -1,11 +1,13 @@
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { selectHonouringPrisma } from '../common/testing/prisma-select.spec-helper';
 import { IntegrationsWebhooksController } from './integrations-webhooks.controller';
+import { IntegrationsWebhooksKeysService } from './integrations-webhooks-keys.service';
 import { IntegrationsWebhooksService } from './integrations-webhooks.service';
 import {
   ACTOR,
   INTENT,
   ORG,
+  PUBLIC_RESOLVER,
   SUB_ID,
   TENANT,
   activeSubscription,
@@ -14,8 +16,8 @@ import {
 } from './testing/webhook-prisma.fixture';
 
 /**
- * INV-CONTRACT-023: list, PATCH and DELETE publish what the webhook service
- * returns. (POST :id/verify is left for the 201-on-transition follow-up.)
+ * INV-CONTRACT-023: list, POST :id/verify, PATCH and DELETE publish what the
+ * webhook services return.
  */
 const C = IntegrationsWebhooksController;
 
@@ -111,5 +113,39 @@ describe('INV-CONTRACT-023 webhook subscription responses match their published 
       ...updated.flatMap((body) => routeResponseMismatches(C, 'update', body)),
       ...revoked.flatMap((body) => routeResponseMismatches(C, 'revoke', body)),
     ]).toEqual([]);
+  });
+
+  it('verify: the ceremony result, first write and the stored-intent replay', async () => {
+    const { raw, service } = world();
+    raw.webhook_subscriptions.findFirst.mockResolvedValue(
+      activeSubscription({ status: 'PENDING_VERIFICATION', verified_at: null }),
+    );
+    raw.webhook_signing_keys.findFirst.mockResolvedValue({
+      id: 'key-1',
+      secret_encrypted: 'enc(bpwhsec_AAAA)',
+    });
+    const post = jest.fn(async ({ body }: { body: string }) => ({
+      kind: 'response',
+      status: 200,
+      body: (JSON.parse(body) as { data: { challenge: string } }).data
+        .challenge,
+    }));
+    const keys = new IntegrationsWebhooksKeysService(
+      selectHonouringPrisma(raw) as never,
+      fakeEncryption as never,
+      service,
+      PUBLIC_RESOLVER,
+      post as never,
+    );
+    const dto = { organization_id: ORG, intent_id: INTENT };
+    const bodies = [
+      await keys.verify(TENANT, ACTOR, SUB_ID, dto),
+      await keys.verify(TENANT, ACTOR, SUB_ID, dto),
+    ];
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(
+      bodies.flatMap((body) => routeResponseMismatches(C, 'verify', body)),
+    ).toEqual([]);
   });
 });

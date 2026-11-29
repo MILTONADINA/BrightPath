@@ -16,6 +16,33 @@ export class AcademicPublicationIntentVersionsDto {
   versions!: AcademicPublicationReviewVersionDto[];
 }
 
+/** One `computeChanges` entry of `GradeBulkDraftService.preview` (exact decimal strings). */
+export class AcademicPublicationBulkPreviewChangeDto {
+  @ApiProperty({ type: String, format: 'uuid' }) learner_id!: string;
+  @ApiProperty({ type: 'integer', nullable: true })
+  base_version!: number | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Exact decimal of the current version; null when none exists',
+  })
+  before!: string | null;
+  @ApiProperty({ type: String, description: 'Exact decimal after the change' })
+  after!: string;
+}
+
+/** `GradeBulkDraftService.preview`: nothing is written. */
+export class AcademicPublicationBulkPreviewDto {
+  @ApiProperty({ type: String, format: 'uuid' }) assessment_id!: string;
+  @ApiProperty({ type: [AcademicPublicationBulkPreviewChangeDto] })
+  changes!: AcademicPublicationBulkPreviewChangeDto[];
+  @ApiProperty({
+    type: String,
+    description: 'Digest the confirm must carry (effectDigest of changes)',
+  })
+  preview_digest!: string;
+}
+
 /** `toGradeAppealView` (grade-appeal.helper.ts): case facts only, never the grade value. */
 export class AcademicPublicationAppealViewDto {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;

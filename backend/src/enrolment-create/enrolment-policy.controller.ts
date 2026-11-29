@@ -75,6 +75,7 @@ export class EnrolmentPolicyController {
       'Publish a draft enrolment-prerequisite policy; supersedes the previous published version (idempotent by intent_id)',
   })
   @ApiCreatedResponse({
+    type: EnrolmentPolicyVersionView,
     description:
       'The published version. Published versions are immutable; a replay of the same intent_id returns the same version.',
   })

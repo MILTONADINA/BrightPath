@@ -207,3 +207,17 @@ export class SecurityRoundAssignmentPage {
   @ApiProperty({ type: Boolean }) has_more!: boolean;
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }
+
+/**
+ * `SecurityIncidentActorsService.change` (its `project`): the actor window
+ * added, ended, already active or replayed. `effective_to` is null while open.
+ */
+export class SecurityIncidentActorChangeView {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) incident_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) principal_id!: string;
+  @ApiProperty({ type: String, enum: ['handler', 'reviewer'] }) role!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) effective_from!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  effective_to!: string | null;
+}

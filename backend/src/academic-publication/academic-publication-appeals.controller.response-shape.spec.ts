@@ -57,4 +57,48 @@ describe('INV-CONTRACT-023 grade appeal responses match their published DTOs', (
     );
     expect(mismatches).toEqual([]);
   });
+
+  it('resolve: a decided appeal and the replay of the same decision intent', async () => {
+    const { db, prisma } = shapeSchool({
+      appeal_enabled: true,
+      appeal_window_days: 14,
+      appeal_evidence_minimum: 1,
+    });
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    const service = new GradeAppealService(prisma);
+    const filed = await service.file(
+      actorFor(APPELLANT, OPS.GRADE_APPEAL_FILE),
+      ids[LEARNER_A],
+      {
+        intent_id: uuid(),
+        grounds: 'Question 2 was not marked',
+        evidence_refs: ['doc-2'],
+      },
+    );
+    const decision = {
+      intent_id: uuid(),
+      outcome: 'REMAND',
+      reason: 'Question 2 needs a second marker',
+      next_review_notice: 'A second marker reviews within 5 days',
+      conflict_declared: false,
+    } as never;
+    const resolve = () =>
+      service.resolve(
+        actorFor(JUDGE, OPS.GRADE_APPEAL_RESOLVE),
+        filed.id,
+        decision,
+      );
+    const decided = await resolve();
+    const replay = await resolve();
+    expect(decided.decided_at).not.toBeNull();
+    expect(replay).toEqual(decided);
+    const mismatches = [decided, replay].flatMap((body) =>
+      routeResponseMismatches(
+        AcademicPublicationAppealsController,
+        'resolve',
+        body,
+      ),
+    );
+    expect(mismatches).toEqual([]);
+  });
 });

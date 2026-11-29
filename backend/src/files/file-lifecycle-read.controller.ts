@@ -85,7 +85,10 @@ export class FileLifecycleReadController {
     summary: 'Read the promoted immutable bytes (proxied, revalidated)',
   })
   @ApiProduces('application/octet-stream')
-  @ApiOkResponse({ description: 'Bytes byte-identical to the verified digest' })
+  @ApiOkResponse({
+    schema: { type: 'string', format: 'binary' },
+    description: 'Bytes byte-identical to the verified digest',
+  })
   async content(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Query() query: FileIssuanceSchoolScopeDto,

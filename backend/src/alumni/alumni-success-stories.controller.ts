@@ -27,6 +27,7 @@ import {
   AlumniStoryPublicationResponseDto,
   AlumniStoryResponseDto,
   AlumniStorySubjectAuthorityResponseDto,
+  AlumniStoryWithdrawalResponseDto,
 } from './dto/alumni-success-stories-response.dto';
 
 /**
@@ -125,7 +126,11 @@ export class AlumniSuccessStoriesController {
   @ApiOperation({
     summary: 'Withdraw or correct; denies new disclosure, keeps provenance',
   })
-  @ApiResponse({ status: 201, description: 'Withdrawn or returned to draft' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniStoryWithdrawalResponseDto,
+    description: 'Withdrawn or returned to draft',
+  })
   async withdraw(
     @Req() req: Request,
     @Param() p: AlumniMentorshipIdParamDto,

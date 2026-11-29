@@ -18,7 +18,8 @@ import { IS_PUBLIC_KEY } from './public.decorator';
  * fails this spec until the pinned list is reviewed and updated.
  *
  * Each entry names its effect class. Only the classes proven by
- * public-surface-effects.G25.spec.ts are claimed tenant-effect free; the rest
+ * public-surface-effects.G25.spec.ts and public-surface-token-bound.G25.spec.ts
+ * are claimed tenant-effect free; the rest
  * are pinned here and remain NOT_PROVEN for "no tenant effect" (see the
  * NOT_PROVEN test below and the G2.5 row of V1_PREFLIGHT_EVIDENCE.md).
  */
@@ -27,13 +28,14 @@ type EffectClass =
   | 'DISABLED_IN_V1' // always refused before any domain effect (proven)
   | 'ANONYMOUS_TELEMETRY' // no persistence without a verified tenant (proven)
   | 'IDENTITY_CEREMONY' // acts on the caller's own credential/session
-  | 'TOKEN_BOUND' // authority is a server-issued hash-bound secret
+  | 'TOKEN_BOUND' // server-issued secret / content address; no tenant write (proven)
   | 'MACHINE_CALLBACK'; // authority is a machine credential or signature
 
 const PROVEN_NO_TENANT_EFFECT: readonly EffectClass[] = [
   'GLOBAL_REFERENCE_READ',
   'DISABLED_IN_V1',
   'ANONYMOUS_TELEMETRY',
+  'TOKEN_BOUND',
 ];
 
 type Entry = readonly [route: string, cls: EffectClass, guards: string];
@@ -266,15 +268,15 @@ describe('G2.5 public/pre-auth surface is a closed, pinned allow-list', () => {
     ]);
   });
 
-  it('NOT_PROVEN: no-tenant-effect for ceremony, token-bound and machine routes', () => {
+  it('NOT_PROVEN: no-tenant-effect for ceremony and machine routes', () => {
     // Deny-by-default ledger: these classes are enumerated and guard-pinned but
-    // this spec does not prove them free of tenant effects. Token-bound and
-    // machine routes can reach tenant data by design (invitation acceptance,
-    // certificate verification, provider settlement), so the G2.5 criterion
+    // this spec does not prove them free of tenant effects. Machine routes
+    // settle tenant effects by design (provider settlement, scan results) and
+    // ceremonies act on the caller's own credential, so the G2.5 criterion
     // "cannot perform ordinary tenant effects" stays unproven for them.
     const unproven = PUBLIC_SURFACE.filter(
       ([, cls]) => !PROVEN_NO_TENANT_EFFECT.includes(cls),
     ).length;
-    expect(unproven).toBe(34);
+    expect(unproven).toBe(29);
   });
 });

@@ -77,7 +77,11 @@ export class LibraryLossesController {
     summary: 'Review a recorded loss by a distinct reviewer',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Review recorded' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryLossFactView,
+    description: 'Review recorded',
+  })
   @ApiResponse({
     status: 403,
     description: 'Reviewer is the recorder of this loss',

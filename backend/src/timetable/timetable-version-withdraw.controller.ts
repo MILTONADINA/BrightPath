@@ -15,6 +15,7 @@ import {
 } from '../common/request-identity';
 import { TIMETABLE_CAPABILITY } from '../common/capabilities/timetable.capabilities';
 import { TimetableVersionWithdrawDto } from './dto/timetable-version.dto';
+import { TimetableWithdrawalViewDto } from './dto/timetable-version-transition-response.dto';
 import { RequireTimetableCapability } from './timetable-capability.guard';
 import {
   TimetableMutationThrottle,
@@ -38,7 +39,10 @@ export class TimetableVersionWithdrawController {
     summary:
       'Withdraw the current published version at an effective time with notice (idempotent by intent_id)',
   })
-  @ApiOkResponse({ description: 'The withdrawal fact; the draft is retained' })
+  @ApiOkResponse({
+    type: TimetableWithdrawalViewDto,
+    description: 'The withdrawal fact; the draft is retained',
+  })
   @ApiResponse({
     status: 409,
     description: 'TIMETABLE.NOT_PUBLISHED or TIMETABLE.VERSION_CONFLICT',

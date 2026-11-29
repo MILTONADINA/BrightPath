@@ -9293,9 +9293,10 @@ class UniversityApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [UniversityResearchEthicsControllerRecordApproval201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> universityResearchEthicsControllerRevokeApproval({
+  Future<Response<UniversityResearchEthicsControllerRecordApproval201Response>>
+  universityResearchEthicsControllerRevokeApproval({
     required String id,
     required String approvalId,
     required RevokeEthicsApprovalDto revokeEthicsApprovalDto,
@@ -9367,7 +9368,40 @@ class UniversityApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    UniversityResearchEthicsControllerRecordApproval201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityResearchEthicsControllerRecordApproval201Response,
+              ),
+            ) as UniversityResearchEthicsControllerRecordApproval201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      UniversityResearchEthicsControllerRecordApproval201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Appoint a conflict-checked examiner under the programme rule (registrar)

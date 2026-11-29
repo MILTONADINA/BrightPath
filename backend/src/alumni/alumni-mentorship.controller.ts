@@ -38,6 +38,7 @@ import {
   AlumniMentorshipProposalResponseDto,
   AlumniMentorshipRequestResponseDto,
 } from './dto/alumni-mentorship-response.dto';
+import { AlumniMentorshipReviewResultResponseDto } from './dto/alumni-mentorship-transition-response.dto';
 
 /**
  * Feature 45 mentorship opt-in, request, proposal queue and human review
@@ -131,6 +132,7 @@ export class AlumniMentorshipController {
   })
   @ApiResponse({
     status: 201,
+    type: AlumniMentorshipReviewResultResponseDto,
     description: 'Review recorded; relationship only when approved',
   })
   @ApiResponse({ status: 409, description: 'MENTORSHIP.VERSION_CONFLICT' })

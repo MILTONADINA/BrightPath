@@ -4,7 +4,7 @@ import { AlumniMentorshipRelationshipService } from './alumni-mentorship-relatio
 import { ALUMNI_COLUMNS } from './alumni-shape-columns.spec-helper';
 import { shapeDb } from './alumni-shape.spec-helper';
 
-/** INV-CONTRACT-023: a relationship check-in publishes the stored row the service returns. */
+/** INV-CONTRACT-023: a relationship check-in and exit publish the stored row the service returns. */
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
 const MENTOR = '44444444-4444-4444-8444-444444444444';
@@ -43,4 +43,39 @@ describe('INV-CONTRACT-023 alumni mentorship relationship responses match their 
       ).toEqual([]);
     }
   });
+  it.each(['EXIT', 'REASSIGN'] as const)(
+    'exit (%s), first write and replay',
+    async (mode) => {
+      const db = shapeDb(ALUMNI_COLUMNS);
+      const relationship = db.seed('mentorship_relationships', {
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        mentor_user_id: MENTOR,
+        mentee_user_id: MENTEE,
+        state: 'ACTIVE',
+      });
+      const service = new AlumniMentorshipRelationshipService(db.prisma, {
+        holds: async () => false,
+      } as never);
+      const body = {
+        intent_id: 'b7777777-7777-4777-8777-777777777777',
+        mode,
+        reason_code: 'PARTICIPANT_WITHDREW',
+      };
+      const id = relationship.id as string;
+      const ended = await service.exit(SCOPE, id, body);
+      const replay = await service.exit(SCOPE, id, body);
+      expect(relationship.state).toBe('ENDED');
+      expect(replay).toEqual(ended);
+      for (const value of [ended, replay]) {
+        expect(
+          routeResponseMismatches(
+            AlumniMentorshipRelationshipController,
+            'exit',
+            value,
+          ),
+        ).toEqual([]);
+      }
+    },
+  );
 });

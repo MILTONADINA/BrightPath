@@ -85,6 +85,7 @@ export class TenantRestrictionController {
   @ApiParam({ name: 'restrictionId', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: TenantRestrictionView,
     description:
       'Restriction lifted, or the recorded state for a concurrent loser',
   })

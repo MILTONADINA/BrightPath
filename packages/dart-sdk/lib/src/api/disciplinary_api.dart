@@ -21,6 +21,7 @@ import 'package:brightpath_api/src/model/conduct_appeal_controller_file_appeal20
 import 'package:brightpath_api/src/model/conduct_case_fact_controller_list_facts200_response.dart';
 import 'package:brightpath_api/src/model/conduct_case_fact_controller_record_fact201_response.dart';
 import 'package:brightpath_api/src/model/conduct_case_list_controller_list_cases200_response.dart';
+import 'package:brightpath_api/src/model/conduct_decision_support_controller_propose201_response.dart';
 import 'package:brightpath_api/src/model/conduct_evidence_custody_controller_append_custody201_response.dart';
 import 'package:brightpath_api/src/model/conduct_evidence_custody_controller_custody200_response.dart';
 import 'package:brightpath_api/src/model/conduct_evidence_custody_controller_disclose200_response.dart';
@@ -1072,9 +1073,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductDecisionSupportControllerPropose201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductDecisionSupportControllerPropose({
+  Future<Response<ConductDecisionSupportControllerPropose201Response>>
+  conductDecisionSupportControllerPropose({
     required String id,
     required CreateDecisionSupportDto createDecisionSupportDto,
     CancelToken? cancelToken,
@@ -1134,7 +1136,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductDecisionSupportControllerPropose201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductDecisionSupportControllerPropose201Response,
+              ),
+            ) as ConductDecisionSupportControllerPropose201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductDecisionSupportControllerPropose201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append a custody change (quarantine, release or correction)

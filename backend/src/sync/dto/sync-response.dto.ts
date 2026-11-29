@@ -78,6 +78,36 @@ export class SyncBatchItemView {
   code?: string;
 }
 
+/**
+ * `SyncOperationResult` (sync-operation-commit.helper.ts) of POST
+ * /sync/intents: an applied upsert carries `SyncUpsertResult` (record id,
+ * server version, whether it was created); a delete, a committed-intent replay
+ * or a resolved stored conflict answers `{ success: true }` alone.
+ */
+export class SyncOperationResultView {
+  @ApiProperty({ type: Boolean, enum: [true] }) success!: boolean;
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    required: false,
+    description: 'Upsert only: the written record id',
+  })
+  id?: string;
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    required: false,
+    description: 'Upsert only: the server version after the write',
+  })
+  server_updated_at?: string;
+  @ApiProperty({
+    type: Boolean,
+    required: false,
+    description: 'Upsert only: true when the record was created',
+  })
+  created?: boolean;
+}
+
 /** `SyncIntentStatusResult` (sync-operation-status.service.ts). */
 export class SyncIntentStatusView {
   @ApiProperty({ type: String, format: 'uuid' }) intent_id!: string;

@@ -51,6 +51,8 @@ const REFUSALS: Record<
 > = {
   LIVE_OPERATOR_EXISTS:
     'refused: a live platform operator already exists; further operators are not a bootstrap',
+  OPERATOR_READ_INCOMPLETE:
+    'refused: the platform operator grant read hit its row cap and cannot prove that no operator exists; the bootstrap stays closed',
   PRINCIPAL_NOT_FOUND: 'refused: no profile exists for that principal',
   PRINCIPAL_INACTIVE:
     'refused: that profile is disabled, archived or not active',

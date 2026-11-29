@@ -84,7 +84,7 @@ export class IntegrationsWebhooksController {
   @RequireWebhookCapability('webhook.verify')
   @Throttle({ long: { limit: 5, ttl: 3_600_000 } })
   @ApiOperation({ summary: 'Run the destination verification ceremony' })
-  @ApiResponse({ status: 201, description: 'Destination verified' })
+  @ApiResponse(Docs.VERIFY_201)
   @ApiResponse(Docs.VERIFY_422)
   verify(
     @Param('id', new ParseUUIDPipe()) id: string,

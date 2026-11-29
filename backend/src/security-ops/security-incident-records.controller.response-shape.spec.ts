@@ -1,6 +1,7 @@
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { SecurityIncidentRecordsController } from './security-incident-records.controller';
 import { SecurityIncidentEvidenceService } from './security-incident-evidence.service';
+import { SecurityIncidentActorsService } from './security-incident-actors.service';
 import {
   actorOf,
   SCHOOL_A,
@@ -9,7 +10,7 @@ import {
 } from './security-ops-fake-db.spec-helper';
 import { shapeDb, shapeUuid as uuid } from './security-ops-shape.spec-helper';
 
-/** INV-CONTRACT-023: incident evidence routes publish what their service returns. */
+/** INV-CONTRACT-023: incident evidence and actor-change routes publish what their services return. */
 const REPORTER = '33333333-3333-4333-8333-333333333333';
 const INCIDENT = '77777777-7777-4777-8777-777777777777';
 const t0 = new Date('2026-05-01T09:00:00Z');
@@ -25,7 +26,11 @@ function setup() {
     period_days: 365,
     version: 1,
   });
-  return { evidence: new SecurityIncidentEvidenceService(prisma) };
+  return {
+    db,
+    evidence: new SecurityIncidentEvidenceService(prisma),
+    incidentActors: new SecurityIncidentActorsService(prisma),
+  };
 }
 
 describe('INV-CONTRACT-023 incident evidence responses match their published DTOs', () => {
@@ -77,5 +82,53 @@ describe('INV-CONTRACT-023 incident evidence responses match their published DTO
       ),
     ];
     expect(problems).toEqual([[], [], [], []]);
+  });
+
+  it('changeActor: add, its replay, an end and its replay', async () => {
+    const { db, evidence, incidentActors } = setup();
+    const HANDLER = '44444444-4444-4444-8444-444444444444';
+    seedProfile(db, HANDLER);
+    const actor = actorOf(REPORTER);
+    await evidence.record(
+      actor,
+      {
+        id: INCIDENT,
+        incident_type: 'damage',
+        severity: 'low',
+        title: 'Broken lock',
+        description: 'Lock broken in Block C',
+        location: 'Block C',
+      },
+      t0,
+    );
+    const add = {
+      intent_id: uuid(2),
+      principal_id: HANDLER,
+      role: 'handler' as const,
+      action: 'add' as const,
+    };
+    const end = { ...add, intent_id: uuid(3), action: 'end' as const };
+    const t1 = new Date('2026-05-02T09:00:00Z');
+    const bodies = [
+      await incidentActors.change(actor, INCIDENT, add, t0),
+      await incidentActors.change(actor, INCIDENT, add, t0),
+      await incidentActors.change(actor, INCIDENT, end, t1),
+      await incidentActors.change(actor, INCIDENT, end, t1),
+    ];
+    expect(bodies.map((body) => body.effective_to)).toEqual([
+      null,
+      null,
+      t1,
+      t1,
+    ]);
+    expect(
+      bodies.map((body) =>
+        routeResponseMismatches(
+          SecurityIncidentRecordsController,
+          'changeActor',
+          body,
+        ),
+      ),
+    ).toEqual([[], [], [], []]);
   });
 });

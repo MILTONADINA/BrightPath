@@ -7,6 +7,7 @@ import type {
 import { LmsAssignmentJourneyDeliveryRetryResultDto } from './dto/lms-assignment-journey.dto';
 import {
   LmsAssignmentJourneyDeliveryPageDto,
+  LmsAssignmentJourneyLatenessReviewViewDto,
   LmsAssignmentJourneyPublicationViewDto,
 } from './dto/lms-assignment-journey-response.dto';
 
@@ -74,10 +75,16 @@ export const RETRY_DELIVERY_409: ApiResponseOptions = {
 export const REVIEW_LATENESS_OPERATION: ApiOperationOptions = {
   summary: 'Record a typed review outcome for late or indeterminate work',
 };
-/** Left description-only: its replay answers an undocumented 200 (gate [56] WP-10 follow-up). */
+/** `replayAware`: a new review answers 201, the same review replayed 200, with one body shape. */
 export const REVIEW_LATENESS_201: ApiResponseOptions = {
   status: 201,
+  type: LmsAssignmentJourneyLatenessReviewViewDto,
   description: 'New lateness fact version',
+};
+export const REVIEW_LATENESS_200: ApiResponseOptions = {
+  status: 200,
+  type: LmsAssignmentJourneyLatenessReviewViewDto,
+  description: 'Replay of the same review',
 };
 export const REVIEW_LATENESS_409: ApiResponseOptions = {
   status: 409,

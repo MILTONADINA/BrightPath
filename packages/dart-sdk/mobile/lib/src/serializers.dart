@@ -16,6 +16,8 @@ import 'package:brightpath_mobile_api/src/model/date.dart';
 
 import 'package:brightpath_mobile_api/src/model/app_role.dart';
 import 'package:brightpath_mobile_api/src/model/attendance_commit_read_controller_committed200_response.dart';
+import 'package:brightpath_mobile_api/src/model/attendance_commit_view_dto.dart';
+import 'package:brightpath_mobile_api/src/model/attendance_configured_commit_controller_commit201_response.dart';
 import 'package:brightpath_mobile_api/src/model/bright_path_response_meta.dart';
 import 'package:brightpath_mobile_api/src/model/commit_configured_session_dto.dart';
 import 'package:brightpath_mobile_api/src/model/commit_mark_dto.dart';
@@ -33,6 +35,8 @@ part 'serializers.g.dart';
 @SerializersFor([
   AppRole,
   AttendanceCommitReadControllerCommitted200Response,
+  AttendanceCommitViewDto,
+  AttendanceConfiguredCommitControllerCommit201Response,
   BrightPathResponseMeta,
   CommitConfiguredSessionDto,
   CommitMarkDto,

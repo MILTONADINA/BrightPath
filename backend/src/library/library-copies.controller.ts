@@ -127,7 +127,11 @@ export class LibraryCopiesController {
     status: 409,
     description: 'Open loan, stale version or already retired',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryReturnCopyDto,
+    description: 'The retired library_copies row',
+  })
   retireCopy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: RetireLibraryCopyDto,

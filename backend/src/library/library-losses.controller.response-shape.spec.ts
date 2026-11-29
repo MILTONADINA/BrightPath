@@ -14,7 +14,7 @@ import {
   replayLastIntent,
 } from './library-shape.spec-helper';
 
-/** INV-CONTRACT-023: loss record and correction return the whole library_loss_facts row they append. */
+/** INV-CONTRACT-023: loss record, review and correction return the whole library_loss_facts row they append. */
 const COPY = shapeUuid('library_copies.id');
 const LOSS = shapeUuid('loss');
 
@@ -92,6 +92,34 @@ async function correctScenario(mode: RowMode): Promise<string[]> {
   return mismatches('correct', [first, replay]);
 }
 
+async function reviewScenario(mode: RowMode): Promise<string[]> {
+  const fake = libraryShapeFake(mode);
+  const service = new LibraryLossesService(fake.client);
+  const data = {
+    decision: 'confirmed' as const,
+    intent_id: shapeUuid('loss-review-intent'),
+  };
+  const recorded = schemaRow('library_loss_facts', mode, {
+    loss_id: LOSS,
+    version: 1,
+    event: 'recorded',
+    kind: 'lost',
+    copy_id: COPY,
+  });
+  // The recorded fact, then no prior review; the locked copy is the default row.
+  fake.queue('library_loss_facts.findFirst', recorded, null);
+  const first = await service.review(LOSS, data, SHAPE_TENANT, LIBRARIAN);
+  replayLastIntent(fake);
+  fake.queue(
+    'library_loss_facts.findFirst',
+    recorded,
+    () => fake.created.library_loss_facts[0],
+  );
+  const replay = await service.review(LOSS, data, SHAPE_TENANT, LIBRARIAN);
+  expect(fake.created.library_loss_facts).toHaveLength(1);
+  return mismatches('review', [first, replay]);
+}
+
 describe('INV-CONTRACT-023 library loss responses match their published DTOs', () => {
   it('record: the recorded loss fact and its intent replay', async () => {
     expect(await forEachRowMode(recordScenario)).toEqual([]);
@@ -99,5 +127,9 @@ describe('INV-CONTRACT-023 library loss responses match their published DTOs', (
 
   it('correct: the correction fact and its intent replay', async () => {
     expect(await forEachRowMode(correctScenario)).toEqual([]);
+  });
+
+  it('review: the review fact and its intent replay', async () => {
+    expect(await forEachRowMode(reviewScenario)).toEqual([]);
   });
 });

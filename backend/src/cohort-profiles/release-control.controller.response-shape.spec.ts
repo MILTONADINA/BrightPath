@@ -8,10 +8,12 @@ import {
 import { CohortProfileReleaseControlController } from './release-control.controller';
 import { ReleaseControlReadService } from './release-control-read.service';
 import { ReleaseManifestAdmissionService } from './release-manifest-admission.service';
+import { ReleaseManifestTransitionService } from './release-manifest-transition.service';
+import { transitionPayload } from './release-transition.helper';
 
 /**
- * INV-CONTRACT-023: manifest admission and the two keyset reads publish what
- * their services return. (The transition route is left for the 201 follow-up.)
+ * INV-CONTRACT-023: manifest admission, manifest transition and the two
+ * keyset reads publish what their services return.
  */
 const D = (c: string) => c.repeat(64);
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
@@ -113,6 +115,68 @@ describe('INV-CONTRACT-023 release control responses match their published DTOs'
         routeResponseMismatches(
           CohortProfileReleaseControlController,
           'admit',
+          body,
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('transition: a quorum-signed revocation and the replay of its intent', async () => {
+    const { raw, prisma } = cohortShapeWorld();
+    const manifestDigest = D('7');
+    raw.release_manifests.findFirst.mockResolvedValue({
+      id: ID(3),
+      state: 'ADMITTED',
+      manifest_digest: manifestDigest,
+      cohort_key: 'first-school',
+      environment: 'staging',
+    });
+    const disabler = generateKeyPairSync('ed25519');
+    const service = new ReleaseManifestTransitionService(prisma as never, {
+      ...registry,
+      keys: [
+        {
+          ...registry.keys[0],
+          key_id: 'k2',
+          public_key_pem: disabler.publicKey
+            .export({ type: 'spki', format: 'pem' })
+            .toString(),
+          roles: ['emergency_disable' as const],
+        },
+      ],
+    });
+    const intent = 'transition-intent-1';
+    const payload = transitionPayload(
+      manifestDigest,
+      'ADMITTED',
+      'REVOKED',
+      intent,
+    );
+    const dto = {
+      intent_id: intent,
+      expected_state: 'ADMITTED' as const,
+      target_state: 'REVOKED' as const,
+      signatures: [
+        {
+          key_id: 'k2',
+          algorithm: 'ed25519',
+          signature: sign(
+            null,
+            Buffer.from(payload, 'utf8'),
+            disabler.privateKey,
+          ).toString('base64'),
+        },
+      ],
+    };
+    const first = await service.transition('actor-1', ID(3), dto, SHAPE_NOW);
+    const replay = await service.transition('actor-1', ID(3), dto, SHAPE_NOW);
+    expect([first.from_state, first.to_state]).toEqual(['ADMITTED', 'REVOKED']);
+    expect(replay).toEqual(first);
+    expect(
+      [first, replay].flatMap((body) =>
+        routeResponseMismatches(
+          CohortProfileReleaseControlController,
+          'transition',
           body,
         ),
       ),

@@ -2,12 +2,13 @@ import { WebhookSubscriptionViewDto } from './dto/webhook-subscription.dto';
 import {
   WebhookRevocationView,
   WebhookSubscriptionPageView,
+  WebhookVerificationView,
 } from './dto/integrations-webhooks-response.dto';
 
 /**
  * Swagger option objects of IntegrationsWebhooksController. The 2xx of list,
- * PATCH and DELETE name the DTO the service returns (INV-CONTRACT-023); POST
- * :id/verify stays description-only (201-on-transition follow-up).
+ * POST :id/verify, PATCH and DELETE name the DTO the service returns
+ * (INV-CONTRACT-023).
  */
 export const NOT_FOUND = {
   description: 'Not admitted, or not found in this tenant and school',
@@ -26,6 +27,11 @@ export const LIST_200 = {
   status: 200,
   type: WebhookSubscriptionPageView,
   description: 'Redacted subscriptions and next_cursor',
+};
+export const VERIFY_201 = {
+  status: 201,
+  type: WebhookVerificationView,
+  description: 'Destination verified',
 };
 export const VERIFY_422 = {
   status: 422,

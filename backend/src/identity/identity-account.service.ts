@@ -14,7 +14,10 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { resolveIdentityContextRows } from './identity-context-rows.helper';
+import {
+  resolveCompleteIdentityContextRows,
+  resolveIdentityContextRows,
+} from './identity-context-rows.helper';
 import { assertIdentityCapability } from '../common/capabilities/identity.capabilities';
 import {
   assertRequirementAdmitted,
@@ -151,8 +154,8 @@ export class IdentityAccountService {
       this.release.cellOverrides,
     );
     const tenantId = requireTenantId(req.user?.tenant_id);
-    // Label rows AND current role grants (FR-015; OWNER-GRANT-001).
-    const rows = await resolveIdentityContextRows(
+    // Label rows AND current role grants (FR-015); refused when incomplete.
+    const rows = await resolveCompleteIdentityContextRows(
       this.prisma,
       tenantId,
       this.actor(req),

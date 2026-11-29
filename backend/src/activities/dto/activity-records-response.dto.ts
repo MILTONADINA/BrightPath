@@ -36,6 +36,18 @@ export class ActivityRecognitionPublicationViewDto {
   @ApiProperty({ type: String, enum: ['label_only'] }) minimization!: string;
 }
 
+/** `ActivitiesMediaService.withdraw`: the publication moved to WITHDRAWN. */
+export class ActivityMediaWithdrawalViewDto {
+  @ApiProperty({ type: String, format: 'uuid' }) media_publication_id!: string;
+  @ApiProperty({ type: String, enum: ['WITHDRAWN'] }) state!: 'WITHDRAWN';
+}
+
+/** `ActivitiesRecognitionService.withdraw`, first write and same-intent replay. */
+export class ActivityRecognitionWithdrawalViewDto {
+  @ApiProperty({ type: String, format: 'uuid' }) recognition_id!: string;
+  @ApiProperty({ type: String, enum: ['WITHDRAWN'] }) state!: 'WITHDRAWN';
+}
+
 /** `ActivitiesResultsService.recordResult` and `replayResultRecord`. */
 export class ActivityResultRecordViewDto {
   @ApiProperty({ type: String, format: 'uuid' }) result_id!: string;
@@ -43,7 +55,10 @@ export class ActivityResultRecordViewDto {
   @ApiProperty({ type: String, enum: ['WITHHELD'] }) recognition!: string;
 }
 
-/** `ActivitiesRecordsService.enrolLearner`: the whole activity_participation_records row. */
+/**
+ * The whole activity_participation_records row: `ActivitiesRecordsService.enrolLearner`
+ * and `withdrawParticipationRecord` (its re-read, or the row on a same-intent replay).
+ */
 export class ActivityParticipationRecordDto {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;
   @ApiProperty({ type: String, format: 'uuid' }) tenant_id!: string;

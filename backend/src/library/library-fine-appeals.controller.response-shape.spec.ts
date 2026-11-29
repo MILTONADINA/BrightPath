@@ -15,7 +15,7 @@ import {
   replayLastIntent,
 } from './library-shape.spec-helper';
 
-/** INV-CONTRACT-023: fine-policy publish and appeal filing return the row they write. */
+/** INV-CONTRACT-023: fine-policy publish, appeal filing and decision return the row they write or re-read. */
 const FINE = shapeUuid('library_fines.id');
 
 function mismatches(handler: string, bodies: unknown[]): string[] {
@@ -90,6 +90,37 @@ async function appealScenario(mode: RowMode): Promise<string[]> {
   return mismatches('fileAppeal', [first, replay]);
 }
 
+async function decisionScenario(mode: RowMode): Promise<string[]> {
+  const fake = libraryShapeFake(mode);
+  const service = new LibraryFineAppealsService(fake.client);
+  const appealId = shapeUuid('library_fine_appeals.id');
+  const data = {
+    outcome: 'upheld' as const,
+    reason: 'The loan record shows the book was returned late',
+    intent_id: shapeUuid('fine-decision-intent'),
+  };
+  // The appeal, then the fine (assessed and filed by others) and the re-read.
+  fake.queue(
+    'library_fines.findFirst',
+    schemaRow('library_fines', mode, { status: 'disputed' }),
+  );
+  const first = await service.decideAppeal(
+    appealId,
+    data,
+    SHAPE_TENANT,
+    LIBRARIAN,
+  );
+  replayLastIntent(fake);
+  const replay = await service.decideAppeal(
+    appealId,
+    data,
+    SHAPE_TENANT,
+    LIBRARIAN,
+  );
+  expect(fake.created.library_intents).toHaveLength(1);
+  return mismatches('decideAppeal', [first, replay]);
+}
+
 describe('INV-CONTRACT-023 library fine responses match their published DTOs', () => {
   it('publishPolicy: the published fine policy version and its intent replay', async () => {
     expect(await forEachRowMode(policyScenario)).toEqual([]);
@@ -97,5 +128,9 @@ describe('INV-CONTRACT-023 library fine responses match their published DTOs', (
 
   it('fileAppeal: the filed appeal and its intent replay', async () => {
     expect(await forEachRowMode(appealScenario)).toEqual([]);
+  });
+
+  it('decideAppeal: the decided appeal and its intent replay', async () => {
+    expect(await forEachRowMode(decisionScenario)).toEqual([]);
   });
 });

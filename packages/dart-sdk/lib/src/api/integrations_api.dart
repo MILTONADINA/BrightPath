@@ -19,6 +19,7 @@ import 'package:brightpath_api/src/model/integrations_webhooks_controller_create
 import 'package:brightpath_api/src/model/integrations_webhooks_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/integrations_webhooks_controller_revoke200_response.dart';
 import 'package:brightpath_api/src/model/integrations_webhooks_controller_update200_response.dart';
+import 'package:brightpath_api/src/model/integrations_webhooks_controller_verify201_response.dart';
 import 'package:brightpath_api/src/model/lms_video_provider_controller_profile200_response.dart';
 import 'package:brightpath_api/src/model/lms_video_provider_error_dto.dart';
 import 'package:brightpath_api/src/model/provider_custody_controller_disconnect200_response.dart';
@@ -27,6 +28,7 @@ import 'package:brightpath_api/src/model/provider_custody_integration_update_dto
 import 'package:brightpath_api/src/model/provider_custody_o_auth_start_dto.dart';
 import 'package:brightpath_api/src/model/provider_decisions_controller_list_decisions200_response.dart';
 import 'package:brightpath_api/src/model/provider_webhook_delivery_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/provider_webhook_delivery_controller_replay201_response.dart';
 import 'package:brightpath_api/src/model/save_credentials_dto.dart';
 import 'package:brightpath_api/src/model/test_connection_dto.dart';
 import 'package:brightpath_api/src/model/webhook_create_subscription_dto.dart';
@@ -1306,9 +1308,10 @@ class IntegrationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [IntegrationsWebhooksControllerVerify201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> integrationsWebhooksControllerVerify({
+  Future<Response<IntegrationsWebhooksControllerVerify201Response>>
+  integrationsWebhooksControllerVerify({
     required String id,
     required WebhookIntentDto webhookIntentDto,
     CancelToken? cancelToken,
@@ -1363,7 +1366,38 @@ class IntegrationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    IntegrationsWebhooksControllerVerify201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsWebhooksControllerVerify201Response,
+              ),
+            ) as IntegrationsWebhooksControllerVerify201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<IntegrationsWebhooksControllerVerify201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Video operation approval status: each operation with present and missing evidence (read-only)
@@ -1938,9 +1972,10 @@ class IntegrationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProviderWebhookDeliveryControllerReplay201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> providerWebhookDeliveryControllerReplay({
+  Future<Response<ProviderWebhookDeliveryControllerReplay201Response>>
+  providerWebhookDeliveryControllerReplay({
     required String id,
     required WebhookReplayDeliveriesDto webhookReplayDeliveriesDto,
     CancelToken? cancelToken,
@@ -2000,6 +2035,37 @@ class IntegrationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProviderWebhookDeliveryControllerReplay201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderWebhookDeliveryControllerReplay201Response,
+              ),
+            ) as ProviderWebhookDeliveryControllerReplay201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProviderWebhookDeliveryControllerReplay201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

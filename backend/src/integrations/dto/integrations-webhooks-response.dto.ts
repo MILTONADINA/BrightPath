@@ -22,3 +22,13 @@ export class WebhookRevocationView {
   @ApiProperty({ type: String, enum: ['REVOKED'] }) status!: string;
   @ApiProperty({ type: 'integer' }) cancelled_deliveries!: number;
 }
+
+/**
+ * `verifyWebhookDestination` (integrations-webhooks-verify.helper.ts): the
+ * result it stores in the intent row and returns, first write and replay. A
+ * failed ceremony is the generic 422, so `verified` is always true here.
+ */
+export class WebhookVerificationView {
+  @ApiProperty({ type: Boolean }) verified!: boolean;
+  @ApiProperty({ type: String, format: 'date-time' }) verified_at!: string;
+}

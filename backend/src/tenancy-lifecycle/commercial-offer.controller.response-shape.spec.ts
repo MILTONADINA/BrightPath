@@ -2,10 +2,16 @@ import { routeResponseMismatches } from '../common/testing/response-shape.spec-h
 import { CommercialOfferController } from './commercial-offer.controller';
 import { CommercialOfferService } from './commercial-offer.service';
 import { offerShapeDb } from './tenancy-lifecycle-shape.spec-helper';
-import { AUTHOR, TENANT_A, offerRow } from './testing/offer-db.fixture';
+import {
+  APPROVER,
+  AUTHOR,
+  NOW,
+  TENANT_A,
+  offerRow,
+} from './testing/offer-db.fixture';
 import type { TenancyLifecycleCreateOfferDto } from './dto/commercial-offer.dto';
 
-/** INV-CONTRACT-023: the operator catalogue routes publish whole `commercial_offers` rows. */
+/** INV-CONTRACT-023: the operator catalogue routes (create, list, approve) publish whole `commercial_offers` rows. */
 const draft = (
   over: Partial<TenancyLifecycleCreateOfferDto> = {},
 ): TenancyLifecycleCreateOfferDto => ({
@@ -71,6 +77,28 @@ describe('INV-CONTRACT-023 commercial offer responses match their published DTOs
     expect(
       pages.flatMap((page) =>
         routeResponseMismatches(CommercialOfferController, 'list', page),
+      ),
+    ).toEqual([]);
+  });
+
+  it('approve: the approved row re-read after the CAS, and the replay', async () => {
+    const pending = offerRow({
+      state: 'draft',
+      approved_by: null,
+      approved_at: null,
+    });
+    const db = offerShapeDb([pending]);
+    const service = new CommercialOfferService(db.prisma);
+    const approved = await service.approve(APPROVER, pending.id, NOW);
+    const replay = await service.approve(APPROVER, pending.id, NOW);
+    expect([approved.state, approved.approved_by]).toEqual([
+      'approved',
+      APPROVER,
+    ]);
+    expect(replay).toEqual(approved);
+    expect(
+      [approved, replay].flatMap((body) =>
+        routeResponseMismatches(CommercialOfferController, 'approve', body),
       ),
     ).toEqual([]);
   });

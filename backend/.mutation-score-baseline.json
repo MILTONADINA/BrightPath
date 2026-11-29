@@ -15,39 +15,39 @@
   ],
   "files": {
     "src/auth/leaf-school-resolution.helper.ts": {
-      "killed": 17,
-      "timeout": 0,
-      "survived": 4,
-      "noCoverage": 0,
-      "score": 80.95
-    },
-    "src/auth/native-session-cutoff.helper.ts": {
-      "killed": 6,
-      "timeout": 0,
-      "survived": 6,
-      "noCoverage": 0,
-      "score": 50
-    },
-    "src/common/student-relation-scope.helper.ts": {
-      "killed": 1,
+      "killed": 21,
       "timeout": 0,
       "survived": 0,
-      "noCoverage": 1,
-      "score": 50
+      "noCoverage": 0,
+      "score": 100
     },
-    "src/finance/finance-platform-audit.helper.ts": {
+    "src/auth/native-session-cutoff.helper.ts": {
+      "killed": 12,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "score": 100
+    },
+    "src/common/student-relation-scope.helper.ts": {
       "killed": 2,
       "timeout": 0,
-      "survived": 5,
+      "survived": 0,
       "noCoverage": 0,
-      "score": 28.57
+      "score": 100
+    },
+    "src/finance/finance-platform-audit.helper.ts": {
+      "killed": 7,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "score": 100
     },
     "src/financial/financial-currency.helper.ts": {
-      "killed": 0,
+      "killed": 3,
       "timeout": 0,
-      "survived": 3,
+      "survived": 0,
       "noCoverage": 0,
-      "score": 0
+      "score": 100
     }
   }
 }

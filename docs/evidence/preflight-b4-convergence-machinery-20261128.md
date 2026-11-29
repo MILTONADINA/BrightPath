@@ -232,3 +232,94 @@ Gap list line for G8.1, new wording:
 >   for the 3 tests and the 13 low hypotheses; OWNER for the 9 decisions and
 >   the production migrations. Next: failing tests for attendance-7,
 >   students-F1, students-F2.
+
+## G8.2 — exact-commit stopping condition, closed revert-proven tests and fresh Tier A
+
+### Before (re-measured on this tree)
+
+- Gate [66] was red. `python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .`
+  → `FAIL: ledger[111] regression_test backend/src/grades/grade-upsert-one.helper.spec.ts changed since CLOSE`
+  and the same for ledger[117], [126], [128], [135], [149], [150], [151];
+  exit 1. Its unittest block → `FAILED (failures=1)`
+  (`test_real_state_ledger_passes_integrity`).
+- Cause: three prettier commits now on `origin/dev` (gate 15a) reformatted
+  five pinned CLOSED specs: `ed37c5a073` (grades: one arrow function joined
+  onto one line), `ac14362e32` (onboarding: three blank lines removed),
+  `8f125ac2a2` (students: one return object wrapped, one blank line removed).
+  For each spec, the blob before that commit hashes to the pinned value, and
+  `git diff -w --ignore-blank-lines` shows no assertion changed.
+- `docs/evidence/gate66/` held 54 revert-proof records for 51 finding ids;
+  the ledger has 144 CLOSED entries.
+
+### Built
+
+INV-VERIFY-075 needs a changed pinned test to get a new revert-proven pin,
+not an unconditional re-hash. The 8 entries were replayed on `ef4c19816d`
+with the mutations recorded in their 2026-11-26 replays: each production
+change applied, the pinned spec run (expected failure), the exact bytes
+restored (`git diff --quiet` clean), then all five pinned specs run together
+three times in fresh processes:
+
+| Ledger | Finding | Mutation (production file) | Reverted |
+| --- | --- | --- | --- |
+| 111 | grades-2 | `grade-upsert-one.helper.ts`: subject_id/term_id dropped from the existing-grade lookup | `Tests:       2 failed, 5 passed, 7 total` |
+| 117 | grades-8 | same file: update branch returns `action: 'CREATE'` | `Tests:       1 failed, 8 passed, 9 total` |
+| 126 | grades-17 | same file: letter_grade/points recompute removed from the update branch | `Tests:       2 failed, 5 passed, 7 total` |
+| 128 | grades-19 | same file: `verified_by: null`/`verified_at: null` removed | `Tests:       1 failed, 6 passed, 7 total` |
+| 135 | onboarding-4 | `onboarding.controller.ts`: findUnique wrapped in try/catch returning nulls | `Tests:       1 failed, 19 passed, 20 total` |
+| 149 | students-3 | `legacy-student-import-scope.helper.ts`: school-scope spread removed | `Tests:       1 failed, 4 passed, 5 total` |
+| 150 | students-4 | same file: `if (!studentRow) throw …` removed | `Tests:       1 failed, 4 passed, 5 total` |
+| 151 | students-5 | `students-mutations.service.ts`: pre-fix `options.organizationId ?? user?.organization_id` | `Tests:       1 failed, 6 passed, 7 total` |
+
+Restored, three fresh runs of the five specs: `Tests:       48 passed, 48 total`
+(×3). Each fail count matches the 2026-11-26 replay. Record:
+`docs/evidence/gate66/proofs-replay-format-20261128.json`. In
+`scripts/masterpiece/state.json` only those 8 entries changed (16 lines):
+`body_sha256` set to the current hash, and the replay appended to
+`revert_proof` (the precedent of `a319d0456a`, `3d4a42e1dc`).
+
+### After
+
+`python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .`
+→ `PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)`.
+Gate [66] unittest block (four files, including the new G8.3 test) →
+`Ran 80 tests in 456.686s` / `OK` (floor 80). Gate [66] is green on this tree.
+
+### Proposed evidence cell (G8.2 / 187) — PARTIAL
+
+> 2026-11-28 section B4 (notes `docs/evidence/preflight-b4-convergence-machinery-20261128.md`):
+> gate [66] had gone red on dev: prettier commits `ed37c5a073`,
+> `ac14362e32`, `8f125ac2a2` reformatted five pinned CLOSED specs (8 entries
+> "changed since CLOSE"). The 8 were replayed on `ef4c19816d` (each recorded
+> mutation fails its spec; restored, `Tests: 48 passed, 48 total` ×3) and
+> re-pinned (`docs/evidence/gate66/proofs-replay-format-20261128.json`);
+> `ledger_integrity.py` → `PASS: ledger integrity derivation holds …`; the
+> gate [66] block now includes `test_anchor_invalidation.py` (floor 80).
+> Not proven: 96 CLOSED entries still have no retained revert proof (this job
+> added none for new ids); no Tier A or CODE-CONVERGED receipt; no fresh
+> three-pass run of every CLOSED test at one commit; open BINDING/HYPOTHESIS
+> entries remain (G8.1). Gate-wide risk: any formatter pass over a pinned
+> spec turns gate [66] red; a formatting-only exception needs an owner/spec
+> decision (INV-VERIFY-075 forbids silent re-pinning). Closer: ENG.
+
+Gap list line for G8.2, new wording:
+
+> - G8.2 (PARTIAL) — gate [66] is green again after the 8 prettier-changed
+>   pins were replayed and re-pinned; 96 CLOSED entries still lack a revert
+>   proof; no Tier A or CODE-CONVERGED receipt; no fresh three-pass run.
+>   Closer: ENG. Next: extend `docs/evidence/gate66/` proofs to the next batch
+>   of CLOSED ids.
+
+## Not mine (needs the owner or an independent reviewer)
+
+- G8.1: decisions for the nine owner/spec entries (assessments-11,
+  attendance-5, -8, -9, -12, enrollments-8, grades-3, students-8, -20);
+  production migrations for the 2 FIXED_NOT_LIVE items.
+- G8.2: a CODE-CONVERGED claim needs the Tier A receipt and an independent
+  review boundary; neither is an agent output.
+- G8.3: approving and binding a new anchor goes through the canonical
+  lifecycle, under its owner gates.
+- Corpus contract: this job adds four tracked files. Whether
+  `scripts/masterpiece/corpus-contract.json` then needs a reseal was not
+  checked here; the precedent (`675af6c30e`) reseals from a clean tree after
+  integration merges.

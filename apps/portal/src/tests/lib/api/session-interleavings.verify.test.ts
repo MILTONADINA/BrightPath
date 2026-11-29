@@ -118,7 +118,8 @@ async function load(signInAs: string | null = 'p@school.test') {
     if (expired[url]) { expired[url] -= 1; status = 401; }
     else if (session && write && csrf !== session.csrf) status = 403;
     const response = { status, statusText: 'fixture', headers: { 'content-type': 'application/json' },
-      data: { success: true, data: { userId: session?.who.userId ?? null } }, config };
+      data: status === 403 ? { success: false, error: { code: 'FORBIDDEN' } }
+        : { success: true, data: { userId: session?.who.userId ?? null } }, config };
     if (status >= 400) throw new AxiosError('denied', 'ERR_BAD_RESPONSE', config, null, response);
     return response;
   };
@@ -351,5 +352,20 @@ describe('whom a refused request was sent as (cookieSession.mayReplay)', () => {
     expired['/students'] = 1;
     await expect(backendApi.get('/students')).resolves.toMatchObject({ status: 200, data: { userId: P.userId } });
     expect(apiSent.filter((url) => url === '/students')).toHaveLength(2);
+  });
+});
+
+describe('another tab rotated the shared cookie (cross-tab CSRF proof, ADR-005)', () => {
+  it('a write sent with the stale proof is refused by the BFF; the proof is re-derived from the status and the next write succeeds', async () => {
+    const { client, backendApi, getCsrfProof } = await load();
+    const stale = getCsrfProof();
+    server.seed(P); // the other tab's refresh rotated the handle behind this tab's back
+    expect(stale).not.toBe(server.jar()?.csrf);
+    await expect(backendApi.post('/notes', {})).rejects.toMatchObject({ name: 'ReplayReconcileRequiredError' });
+    expect(apiSent.filter((url) => url === '/notes')).toHaveLength(1); // never a blind write replay
+    expect(getCsrfProof()).toBe(server.jar()?.csrf);
+    await expect(backendApi.post('/notes', {})).resolves.toMatchObject({ status: 200 });
+    expectCoherent(client, getCsrfProof());
+    expect(server.count('logout')).toBe(0);
   });
 });

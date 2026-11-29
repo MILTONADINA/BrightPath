@@ -35,6 +35,7 @@ function harness(opts: {
   rederive?: () => Promise<string | null>;
   forbiddenBody?: unknown;
   session?: ReplaySessionContext;
+  mayReplay?: () => boolean;
 }) {
   let held = OLD;
   const sent: InternalAxiosRequestConfig[] = [];
@@ -67,6 +68,7 @@ function harness(opts: {
       getCsrfToken: () => held,
       refreshSession: async () => true,
       rederiveCsrfToken: rederive,
+      mayReplay: opts.mayReplay,
     },
     getReplaySessionContext: () => opts.session,
   });
@@ -176,5 +178,27 @@ describe('ADR-005 stale cross-tab CSRF proof recovery (shared client)', () => {
     expect(error).toMatchObject({ response: { status: 403 } });
     expect(h.rederive).toHaveBeenCalledTimes(1);
     expect(h.sent).toHaveLength(2);
+  });
+});
+
+describe('ADR-005 a re-derived proof never carries a request across principals', () => {
+  it('mayReplay false: the original 403 stands and the request is not resent', async () => {
+    const session = { principalId: 'u-1', scope: 't-1/s-1', sessionGeneration: 3 };
+    const h = harness({ server: rotated, session, mayReplay: () => false });
+    const replayPolicy: GeneratedReplayPolicy = {
+      policy: 'AFTER_REFRESH',
+      catalogueOperationId: 'attendance.mark',
+      intentId: 'intent-1',
+    };
+    const body = { a: 1 };
+    const error = await h.client
+      .post('/attendance', body, {
+        headers: { 'Idempotency-Key': 'idem-key-0001' },
+        replayPolicy,
+        __replayBinding: captureReplayBinding(replayPolicy, session, 'idem-key-0001', body),
+      })
+      .catch((e: unknown) => e);
+    expect(error).toMatchObject({ response: { status: 403 } });
+    expect(h.sent).toHaveLength(1);
   });
 });

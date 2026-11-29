@@ -333,6 +333,9 @@ export function createAuthenticatedApiClient(
           return Promise.reject(error);
         }
         if (!fresh || fresh === staleProof) return Promise.reject(error);
+        if (options.cookieSession?.mayReplay?.(error.config) === false) {
+          return Promise.reject(error);
+        }
         const decision = await replayDecision(
           options,
           'CSRF_REFRESH',

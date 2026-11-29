@@ -109,15 +109,28 @@ async function recordedAudience(
  * audit row. A learner with no relationship for the purpose yields no recipient. A
  * reused intent_id replays the same batch; a different body under it is refused.
  */
-export async function enqueueOutboxTx(
+export interface OutboxEnqueueArgs {
+  tenantId: string;
+  actorId: string;
+  dto: CommOutboxEnqueueDto;
+  body: string;
+  now: Date;
+}
+
+export function enqueueOutboxTx(
   prisma: Pick<PrismaService, '$transaction'>,
-  args: {
-    tenantId: string;
-    actorId: string;
-    dto: CommOutboxEnqueueDto;
-    body: string;
-    now: Date;
-  },
+  args: OutboxEnqueueArgs,
+): Promise<CommOutboxEnqueueResponseDto> {
+  return prisma.$transaction((tx) => enqueueOutboxIn(tx, args));
+}
+
+/**
+ * The same acceptance on a transaction the caller already owns, so a producer
+ * (an attendance mark) writes its outbox rows atomically with its own effect.
+ */
+export async function enqueueOutboxIn(
+  tx: Prisma.TransactionClient,
+  args: OutboxEnqueueArgs,
 ): Promise<CommOutboxEnqueueResponseDto> {
   const { tenantId, actorId, dto, body, now } = args;
   const digest = outboxDigest({
@@ -126,103 +139,100 @@ export async function enqueueOutboxTx(
     body,
     learnerRefs: dto.learner_refs,
   });
-  return prisma.$transaction(async (tx) => {
-    const policy = await lockActiveSmsBudget(tx, tenantId, now);
-    const prior = await tx.comm_outbox.findMany({
-      where: { tenant_id: tenantId, batch_intent_id: dto.intent_id },
-      select: BATCH_SELECT,
-      orderBy: { id: 'asc' },
-      take: OUTBOX_AUDIENCE_LIMIT + 1,
-    });
-    if (prior.length > 0) {
-      if (prior.some((row) => row.request_digest !== digest)) {
-        throw new ConflictException(OUTBOX_INTENT_REUSED);
-      }
-      return respond(
-        dto,
-        prior,
-        true,
-        await recordedAudience(tx, tenantId, dto.intent_id, prior.length),
-      );
+  const policy = await lockActiveSmsBudget(tx, tenantId, now);
+  const prior = await tx.comm_outbox.findMany({
+    where: { tenant_id: tenantId, batch_intent_id: dto.intent_id },
+    select: BATCH_SELECT,
+    orderBy: { id: 'asc' },
+    take: OUTBOX_AUDIENCE_LIMIT + 1,
+  });
+  if (prior.length > 0) {
+    if (prior.some((row) => row.request_digest !== digest)) {
+      throw new ConflictException(OUTBOX_INTENT_REUSED);
     }
-    const links = await tx.comm_recipient_relationships.findMany({
-      where: {
-        tenant_id: tenantId,
-        learner_ref: { in: dto.learner_refs },
-        purpose: dto.purpose,
-        state: { in: ACTIVE_STATES },
-        effective_from: { lte: now },
-        OR: [{ effective_to: null }, { effective_to: { gt: now } }],
-      },
-      select: { id: true, person_ref: true, learner_ref: true },
-      orderBy: { id: 'asc' },
-      take: OUTBOX_AUDIENCE_LIMIT + 1,
-    });
-    if (links.length > OUTBOX_AUDIENCE_LIMIT) {
-      throw new UnprocessableEntityException(OUTBOX_AUDIENCE_TOO_LARGE);
-    }
-    // One message per person: a guardian of two learners is one recipient.
-    const byPerson = new Map<string, string>();
-    for (const link of links) {
-      if (!byPerson.has(link.person_ref))
-        byPerson.set(link.person_ref, link.id);
-    }
-    const covered = new Set(links.map((link) => link.learner_ref));
-    const estimated = new Set(dto.learner_refs).size;
-    const excluded = [...new Set(dto.learner_refs)].filter(
-      (learner) => !covered.has(learner),
-    ).length;
-    if (byPerson.size === 0) {
-      throw new UnprocessableEntityException(OUTBOX_NO_RECIPIENTS);
-    }
-    const segments = measureSmsSegments(body).segments;
-    await assertReservationFits(tx, tenantId, policy, body, byPerson.size);
-    await tx.comm_outbox.createMany({
-      data: [...byPerson.values()].map((relationshipId) => ({
-        tenant_id: tenantId,
-        organization_id: dto.organization_id,
-        channel: 'sms',
-        purpose: dto.purpose,
-        recipient_relationship_id: relationshipId,
-        body,
-        reserved_segments: segments,
-        budget_version: policy.version,
-        state: OUTBOX_QUEUED,
-        batch_intent_id: dto.intent_id,
-        request_digest: digest,
-        enqueued_by: actorId,
-      })),
-    });
-    const rows = await tx.comm_outbox.findMany({
-      where: { tenant_id: tenantId, batch_intent_id: dto.intent_id },
-      select: BATCH_SELECT,
-      orderBy: { id: 'asc' },
-      take: OUTBOX_AUDIENCE_LIMIT + 1,
-    });
-    await tx.audit_logs.create({
-      data: {
-        tenant_id: tenantId,
-        user_id: actorId,
-        action: 'CREATE',
-        resource_type: 'comm_outbox_batch',
-        resource_id: dto.intent_id,
-        changes: {
-          organization_id: dto.organization_id,
-          purpose: dto.purpose,
-          recipients: rows.length,
-          estimated_learners: estimated,
-          excluded_learners: excluded,
-          reserved_segments: segments * rows.length,
-          budget_version: policy.version,
-        },
-        status: 'success',
-      },
-    });
     return respond(
       dto,
-      rows,
-      false,
-      audienceOf(estimated, rows.length, excluded),
+      prior,
+      true,
+      await recordedAudience(tx, tenantId, dto.intent_id, prior.length),
     );
+  }
+  const links = await tx.comm_recipient_relationships.findMany({
+    where: {
+      tenant_id: tenantId,
+      learner_ref: { in: dto.learner_refs },
+      purpose: dto.purpose,
+      state: { in: ACTIVE_STATES },
+      effective_from: { lte: now },
+      OR: [{ effective_to: null }, { effective_to: { gt: now } }],
+    },
+    select: { id: true, person_ref: true, learner_ref: true },
+    orderBy: { id: 'asc' },
+    take: OUTBOX_AUDIENCE_LIMIT + 1,
   });
+  if (links.length > OUTBOX_AUDIENCE_LIMIT) {
+    throw new UnprocessableEntityException(OUTBOX_AUDIENCE_TOO_LARGE);
+  }
+  // One message per person: a guardian of two learners is one recipient.
+  const byPerson = new Map<string, string>();
+  for (const link of links) {
+    if (!byPerson.has(link.person_ref)) byPerson.set(link.person_ref, link.id);
+  }
+  const covered = new Set(links.map((link) => link.learner_ref));
+  const estimated = new Set(dto.learner_refs).size;
+  const excluded = [...new Set(dto.learner_refs)].filter(
+    (learner) => !covered.has(learner),
+  ).length;
+  if (byPerson.size === 0) {
+    throw new UnprocessableEntityException(OUTBOX_NO_RECIPIENTS);
+  }
+  const segments = measureSmsSegments(body).segments;
+  await assertReservationFits(tx, tenantId, policy, body, byPerson.size);
+  await tx.comm_outbox.createMany({
+    data: [...byPerson.values()].map((relationshipId) => ({
+      tenant_id: tenantId,
+      organization_id: dto.organization_id,
+      channel: 'sms',
+      purpose: dto.purpose,
+      recipient_relationship_id: relationshipId,
+      body,
+      reserved_segments: segments,
+      budget_version: policy.version,
+      state: OUTBOX_QUEUED,
+      batch_intent_id: dto.intent_id,
+      request_digest: digest,
+      enqueued_by: actorId,
+    })),
+  });
+  const rows = await tx.comm_outbox.findMany({
+    where: { tenant_id: tenantId, batch_intent_id: dto.intent_id },
+    select: BATCH_SELECT,
+    orderBy: { id: 'asc' },
+    take: OUTBOX_AUDIENCE_LIMIT + 1,
+  });
+  await tx.audit_logs.create({
+    data: {
+      tenant_id: tenantId,
+      user_id: actorId,
+      action: 'CREATE',
+      resource_type: 'comm_outbox_batch',
+      resource_id: dto.intent_id,
+      changes: {
+        organization_id: dto.organization_id,
+        purpose: dto.purpose,
+        recipients: rows.length,
+        estimated_learners: estimated,
+        excluded_learners: excluded,
+        reserved_segments: segments * rows.length,
+        budget_version: policy.version,
+      },
+      status: 'success',
+    },
+  });
+  return respond(
+    dto,
+    rows,
+    false,
+    audienceOf(estimated, rows.length, excluded),
+  );
 }

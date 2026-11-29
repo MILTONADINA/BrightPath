@@ -10,6 +10,8 @@ import type { AttendanceMarkAuthorization } from './attendance-mark-authorizatio
 import { validateStudentEnrollmentsForClass } from './attendance-entries-enrollment.helper';
 import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
 import { assertAttendanceLeaf } from './attendance-leaf-scope.helper';
+import { isAttendanceGuardianAbsenceNoticeApproved } from './attendance-guardian-notice-policy.helper';
+import { enqueueAbsenceAlerts } from './attendance-absence-alert.helper';
 
 export async function commitBulkAttendance(
   prisma: PrismaService,
@@ -146,6 +148,22 @@ export async function commitBulkAttendance(
     });
     if (completed.count !== 1) {
       throw new ConflictException('Attendance session changed concurrently');
+    }
+    // attendance-8: the guardian absence alert is a durable outbox write in
+    // THIS transaction (FR-002 / LB-08: still denied until a notice source is
+    // approved). It rolls back with the mark and never rides a floating promise.
+    if (
+      isAttendanceGuardianAbsenceNoticeApproved() &&
+      newlyAbsentStudentIds.length > 0
+    ) {
+      await enqueueAbsenceAlerts(tx, {
+        tenantId,
+        organizationId: args.organizationId,
+        actorId: userId,
+        recordId: record.id,
+        date: args.date,
+        studentIds: newlyAbsentStudentIds,
+      });
     }
     return { record, results, newlyAbsentStudentIds };
   });

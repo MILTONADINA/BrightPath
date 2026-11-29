@@ -41,11 +41,15 @@ import {
   ownerReceipt,
   signEnvelope,
   testArtifactBody,
+  testBaselineBody,
+  testBaselineContract,
   testBuildObservation,
   testPolicy,
   testProfileBody,
   testProfileContract,
   testSigner,
+  withPrePrincipalContract,
+  withPrePrincipalOps,
 } from './testing/release-authority.fixtures';
 
 const URL_ENV = 'BP_RELEASE_AUTHORITY_POSTGRES_URL';
@@ -525,29 +529,42 @@ describePg(
           )
         ).outcome,
       ).toBe('ADMITTED');
-      const baseline = testProfileBody(t.ART, {
+      // T1: the baseline is the target's PUBLICATION(target key) manifest;
+      // T3 (ii): it and the pilot cohort both list sign-in, refresh, logout.
+      const baseline = testBaselineBody(t.ART, {
         target: t.target,
         sequence: 1,
-        profile_manifest_id: 'baseline',
       });
-      const pilot = testProfileBody(t.ART, {
-        target: t.target,
-        sequence: 2,
-        predecessor_digest: manifestDigest(baseline),
-        profile_manifest_id: 'pilot',
-        cohort: { cohort_id: 'pilot', revision: 1 },
-        enabled_operations: [TEST_OPS[0]],
-        dependencies: {},
-        credential_channels: { [TEST_OPS[0]]: ['BFF_SESSION'] },
-        evidence_bindings: testProfileContract()
-          .bindings.slice(0, 1)
-          .map((b) => ({ ...b })),
-      });
+      const pilot = withPrePrincipalOps(
+        testProfileBody(t.ART, {
+          target: t.target,
+          sequence: 2,
+          predecessor_digest: manifestDigest(baseline),
+          profile_manifest_id: 'pilot',
+          cohort: { cohort_id: 'pilot', revision: 1 },
+          enabled_operations: [TEST_OPS[0]],
+          dependencies: {},
+          credential_channels: { [TEST_OPS[0]]: ['BFF_SESSION'] },
+          evidence_bindings: testProfileContract()
+            .bindings.slice(0, 1)
+            .map((b) => ({ ...b })),
+        }),
+      );
+      const contracts = [
+        testBaselineContract(t.target),
+        withPrePrincipalContract(testProfileContract()),
+      ];
       for (const [i, body] of [baseline, pilot].entries())
         expect(
           await admissions.admitProfile(
             signEnvelope(body, [victim]),
-            t.ctx,
+            {
+              ...t.ctx,
+              profile_contract: {
+                ...contracts[i],
+                artifact_manifest_digest: t.ART,
+              },
+            },
             intent(`${t.key}:profile-${i}`),
           ),
         ).toMatchObject({ outcome: 'ADMITTED' });

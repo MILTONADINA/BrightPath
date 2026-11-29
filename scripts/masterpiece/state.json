@@ -4341,9 +4341,13 @@
       "module": "assessments",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 5f962f359: backend/src/assessments/assessment-read.helper.ts:320 [5f962f359] The statistics passed count ignores the stored passing_marks and hardcodes 50%; whether that is a defect or the intended rule needs an owner decision. | evidence: Code confirmed: 320: COUNT(*) FILTER (WHERE max_marks > 0 AND marks_obtained >= 0.5 * max_marks)::bigint AS passed; grades/grades-reads.service.ts:159: (g) => g.max_marks > 0 && Number(g.marks_obtained) / g.max_marks >= 0.5, ; no statistics path reads passing_marks. Not a repro: the pass threshold is an unresolved product decision (the grades module uses the same 50% rule, and no spec clause names passing_marks as the authority).",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "backend/src/assessments/assessment-read.helper.ts [1ab57921af] The statistics pass count hardcoded 50% of the maximum and ignored the assessment passing_marks, in three places (assessment-read.helper.ts getReadableStatistics, grades/assessment-stats.util.ts, grades/grades-reads.service.ts getGradeStatistics). CTO decision 2026-11-29: the threshold is the assessment passing_marks; with none set no pass/fail statistic is reported (INV-TRUTH-021). | pre-fix reproducing evidence: backend/src/assessments/assessment-pass-threshold.INV-TRUTH-021.spec.ts with the three production files at HEAD: Tests:       7 failed, 1 passed, 8 total | fixed by commit f319b49c69",
+      "regression_test": {
+        "path": "backend/src/assessments/assessment-pass-threshold.INV-TRUTH-021.spec.ts",
+        "body_sha256": "187a0913afddc51afdf205c5c8d9bdce4d813d592f656c25920ff239b92f0e48",
+        "revert_proof": "Reverting assessment-read.helper.ts, assessment-stats.util.ts and grades-reads.service.ts to HEAD 1ab57921af: Tests:       7 failed, 1 passed, 8 total; restored: Tests:       8 passed, 8 total (three fresh processes). Pinned spec: backend/src/assessments/assessment-pass-threshold.INV-TRUTH-021.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -5297,9 +5301,13 @@
       "module": "grades",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 5901ec827: backend/src/grades/grades-reports.service.ts:131 [5901ec827] A null assessment weight is treated as 1 on a 0-100 scale; no spec clause or schema default defines the correct value, so it needs a product decision and cannot be reproduced against a defined expectation. | evidence: grades-reports.service.ts:131 'grade.assessments?.weight?.toString() ?? 1,' (null weight coerced to 1)",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "backend/src/grades/grades-reports.service.ts:131 [1ab57921af] A null assessment weight was coerced to 1 (also grades-average.helper.ts and grades-student-average.helper.ts), so an official report-card percentage silently mixed real weights with an invented 1. CTO decision 2026-11-29: all-null weighs equally; a mix is refused naming the assessments (INV-TRUTH-040). | pre-fix reproducing evidence: backend/src/grades/grades-null-weight.INV-TRUTH-040.spec.ts with the three production files at HEAD: Tests:       4 failed, 4 passed, 8 total | fixed by commit 278df40bc1",
+      "regression_test": {
+        "path": "backend/src/grades/grades-null-weight.INV-TRUTH-040.spec.ts",
+        "body_sha256": "73429041b075a07c643ae13dbbe069d7a6a77385e97b8be5482f9f7a5791daf9",
+        "revert_proof": "Reverting grades-average.helper.ts, grades-student-average.helper.ts and grades-reports.service.ts to HEAD 1ab57921af: Tests:       4 failed, 4 passed, 8 total; restored: Tests:       8 passed, 8 total (three fresh processes). Pinned spec: backend/src/grades/grades-null-weight.INV-TRUTH-040.spec.ts."
+      },
       "owner_decision_id": null
     },
     {

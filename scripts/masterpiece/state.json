@@ -4761,8 +4761,8 @@
       "module": "auth",
       "category": "general",
       "severity": "low",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 4d3105880: backend/src/auth/impersonation-audit-query.helper.ts:84 [4d3105880] Keyset pagination could skip rows whose started_at is NULL; only reachable with out-of-app rows. | evidence: backend/src/auth/impersonation-audit-query.helper.ts:84 ' AND (${cursor}::uuid IS NULL OR (il.started_at, il.id) < (' with ORDER BY il.started_at DESC NULLS LAST at :90. Not reproduced: the defect depends on Postgres NULL row-comparison semantics, which the JS fakes here cannot evaluate faithfully. Reachability is limited to rows written outside the app (impersonation.service.ts writes NOW()).",
+      "status": "REFUTED",
+      "artifact": "REFUTED @ 52f9d0c20: backend/src/auth/impersonation-audit-query.helper.ts:84 [52f9d0c20] The keyset predicate cannot skip a NULL started_at row because no such row can exist. | evidence: supabase/migrations/20261110124442_82_impersonation_expiry_mandatory.sql:38 'ALTER COLUMN started_at SET NOT NULL' (after the :15 backfill of NULL started_at); no later migration touches impersonation_logs (every migration file sorting after 20261110124442 was searched for 'impersonation_logs': only that file matches). The row-comparison NULL semantics the hypothesis relied on are unreachable.",
       "regression_test": null,
       "owner_decision_id": null
     },
@@ -6011,8 +6011,8 @@
       "module": "students",
       "category": "general",
       "severity": "low",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 5e24a24b9: backend/src/students/child-consent-policy.service.ts:71 [5e24a24b9] First-time concurrent saves of the consent policy race on find-then-create and the loser gets an unhandled P2002 (500). | evidence: backend/src/students/child-consent-policy.service.ts:71 'const existing = await this.prisma.tenant_settings.findFirst({' and :90 'await this.prisma.tenant_settings.create({'. Not reproduced: needs real concurrency. The unique index (schema.prisma:5083) is from the detector and was not re-checked here.",
+      "status": "REFUTED",
+      "artifact": "REFUTED @ 52f9d0c20: backend/src/students/child-consent-policy.service.ts:90 [52f9d0c20] The first-save race loser is not an unhandled 500: the unique index (tenant_id, setting_category) rejects the second create with P2002, the service lets it propagate, and the global filter maps P2002 to 409 CONFLICT (backend/src/common/filters/prisma-error.mapper.ts:40, used at http-exception.filter.ts:100). | evidence: backend/src/students/child-consent-policy-first-save-race.spec.ts 'surfaces the unique violation as an error the global filter maps to 409' passes (Tests: 1 passed, 1 total); backend/src/common/filters/http-exception.filter.spec.ts:337 'maps an unhandled Prisma P2002 to 409 (not 500)'.",
       "regression_test": null,
       "owner_decision_id": null
     },

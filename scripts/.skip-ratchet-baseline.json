@@ -15,7 +15,7 @@
     },
     "other": {
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     }
   },
   "files": {
@@ -147,7 +147,7 @@
     "deploy/selfhost/tests/backup-restore.test.mjs": {
       "surface": "other",
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     }
   }
 }

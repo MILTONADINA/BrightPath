@@ -2127,10 +2127,14 @@ echo "     hash pins are derived from state.json by ledger_integrity.py. Clauses
 echo "     INV-VERIFY-066/068/070/071/072/076/077/078 are PROCESS, not checked here."
 echo "     INV-VERIFY-053(2): the module-convergence decision and the REPEAT-2 close-on-COMPLETE"
 echo "     refusal are proven by test_convergence_decision.py and test_graph_lifecycle_convergence.py."
-python_test_floor 'ledger-integrity derivation and convergence decision proofs' 67 \
+echo "     INV-VERIFY-053/077 (G8.3): test_anchor_invalidation.py changes one bound source,"
+echo "     control, evidence or clause input in a real git fixture and proves the active anchor"
+echo "     is refused as historical and the scheduler restarts at ZERO (ANCHOR_INVALIDATION)."
+python_test_floor 'ledger-integrity derivation, convergence decision and anchor invalidation proofs' 80 \
   scripts/masterpiece/test_ledger_integrity.py \
   scripts/masterpiece/test_convergence_decision.py \
-  scripts/masterpiece/test_graph_lifecycle_convergence.py
+  scripts/masterpiece/test_graph_lifecycle_convergence.py \
+  scripts/masterpiece/test_anchor_invalidation.py
 [ $? -ne 0 ] && fail=1
 python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .
 [ $? -ne 0 ] && fail=1

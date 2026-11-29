@@ -82,3 +82,33 @@ ReversalsPage.
 - The "Payer view (later profile)" row has its own indicator component
   (`PaymentStatusIndicator.tsx`, tested in `PaymentStatusIndicator.fr-021.test.tsx`); it is not
   a routed screen and its states are not re-proved here.
+
+## Feature 24 FR-005 (BP-RELEASE-AC-001)
+
+The id belongs to this feature: `features/feature-24-locale-policy.md:77` lists FR-005
+(BP-RELEASE-AC-001) and its Release Status table (line 746) leaves
+BP-SAFEGUARDING-DOMAIN-BOUNDARY-001 "disabled (no reachable success path, BP-RELEASE-AC-001)"; the
+other four requirements have applicability cells 005..006 PENDING, and `operationAdmitted` in
+`backend/src/locale-policy/locale-policy-operations.catalogue.ts:167` admits only when every
+criterion is APPLIES, so none is admitted.
+
+The row names routes, navigation and jobs. Before: the backend test proved routes and jobs
+through the real guard and carried NOT_PROVEN because navigation was not asserted
+(`docs/evidence/rows-e-own-feature-20261127.md` line 87).
+
+- Backend: `backend/src/locale-policy/feature-24-fr-005-release-gate.spec.ts`, title no longer
+  NOT_PROVEN; real `LocalePolicyAdmissionGuard` on all 14 routes, role label, client flags, env
+  flag, and no cron job.
+- Portal (navigation half, new):
+  `apps/portal/src/components/navigation/capability-projection/BP-RELEASE-AC-001.FR-005.feature-24-navigation.test.ts`
+  (3 cases): the real role menu builders offer no `/settings/locale-policy` entry with every
+  route allowed; the real `filterNavigation` and `routeAdmittedByGrant` show none of the five
+  feature paths unless the server admitted the bound operation; the settings root, privacy and
+  safeguarding screens have no binding.
+- Mutations: admission guard `if (id && operationAdmitted(id))` -> `if (id)`: `Tests: 1 failed, 1
+  total`; restored `Tests: 1 passed, 1 total`. Navigation bindings gain
+  `'/settings/locale-policy/privacy-rights': 'BP-RIGHTS-INTAKE-001'`: portal `Tests  1 failed | 2
+  passed (3)`; restored `Tests  3 passed (3)`.
+- Remark, not changed here: the level-structure and subjects screens are bound to
+  BP-ACADEMIC-LEVEL-001 / -SUBJECT-001 in `navOperationBindings.ts:116-117`, so they appear as soon
+  as the server admits those operations; the backend refuses them today.

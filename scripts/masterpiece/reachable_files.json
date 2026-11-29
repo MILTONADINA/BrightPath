@@ -6089,6 +6089,7 @@
 "backend/src/auth/user-role-read-scope.helper.ts",
 "backend/src/auth/web-ceremonies/bff-mfa-challenge.controller.ts",
 "backend/src/auth/web-ceremonies/bff-mfa-custody.helper.ts",
+"backend/src/auth/web-ceremonies/ceremony-bounds.config.ts",
 "backend/src/auth/web-ceremonies/ceremony-budget.store.ts",
 "backend/src/auth/web-ceremonies/ceremony-catalogue.ts",
 "backend/src/auth/web-ceremonies/ceremony-config.helper.ts",

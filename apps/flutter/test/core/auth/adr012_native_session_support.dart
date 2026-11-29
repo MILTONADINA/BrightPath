@@ -31,6 +31,14 @@ final binding = jsonEncode({'sessionId': backendId, 'capability': capability});
 /// bind records it beside the capability (the bind record, draft A2).
 const entryGeneration = 'gen-signed-in';
 
+/// What a successful bind of the [Rig.signedIn] session stores: the binding
+/// plus the generation it was issued for.
+final boundRecord = jsonEncode({
+  'sessionId': backendId,
+  'capability': capability,
+  'generation': entryGeneration,
+});
+
 String _part(Object o) =>
     base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
 

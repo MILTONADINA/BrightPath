@@ -30,7 +30,7 @@ void main() {
       () async {
     rig.api.body = bindReply();
     expect(await rig.port().bindCurrentSession(), isTrue);
-    expect(rig.keychain[revocationCapabilityKey(providerId)], binding);
+    expect(rig.keychain[revocationCapabilityKey(providerId)], boundRecord);
     final request = rig.api.requests.single;
     expect(request.path, '/auth/native/session/bind');
     expect(request.headers['Authorization'], 'Bearer $accessToken');
@@ -200,7 +200,7 @@ void main() {
     final NativeLogoutPort port = rig.port();
     rig.api.body = bindReply();
     expect(await port.bindCurrentSession(), isTrue);
-    expect(rig.keychain[revocationCapabilityKey(providerId)], binding);
+    expect(rig.keychain[revocationCapabilityKey(providerId)], boundRecord);
     expect(await const UnbuiltNativeLogoutPort().bindCurrentSession(), isFalse);
   });
 
@@ -228,7 +228,7 @@ void main() {
     expect(await port.bindCurrentSession(), isTrue);
     expect(
       await appSecureStorage.read(key: revocationCapabilityKey(providerId)),
-      binding,
+      boundRecord,
     );
   });
 }

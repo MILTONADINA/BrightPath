@@ -6,7 +6,6 @@ import { authorizeTransition } from './release-authority-widening.helper';
 import { storedProfileStillTrusted } from './manifest-admission.helper';
 import type {
   BootPolicy,
-  ProfileManifestBody,
   ProfileAdmissionContract,
 } from './release-authority.types';
 import { prePrincipalResponseProven } from './pre-principal-response-evidence.helper';
@@ -22,6 +21,7 @@ import {
   type TransitionRequest,
 } from './release-authority-transition.helper';
 import { revokedKeyIds } from './release-authority-revocation.helper';
+import { verifiedPublicationBaselines } from './release-authority-baseline-selection.helper';
 
 /**
  * Transaction body and intent lookup for `ReleaseAuthorityStore.transition`
@@ -118,7 +118,12 @@ export async function commitTransition(
       throw new TransitionRefused('FORBIDDEN_EDGE');
   }
   if (requiresEnabledBaseline(req.from, req.to, activation.cohort_id)) {
-    const baselines = await enabledBaselines(tx, req.target_key, livePolicy);
+    const baselines = await verifiedPublicationBaselines(
+      tx,
+      req.target_key,
+      livePolicy,
+      'ENABLED',
+    );
     const order = baselineOrderRefusal(req.target_key, baselines, now);
     if (order) throw new TransitionRefused(order);
   }
@@ -201,41 +206,4 @@ export async function lookupTransition(
 export async function databaseNow(tx: Prisma.TransactionClient): Promise<Date> {
   const rows = await tx.$queryRaw<{ now: Date }[]>`SELECT now() AS now`;
   return rows[0].now;
-}
-
-/**
- * Every ENABLED cohort-free activation of the target (two are enough to prove
- * ambiguity), each stored body re-verified under the live boot policy; null
- * when the row is not a verifying profile manifest of this target.
- */
-async function enabledBaselines(
-  tx: Prisma.TransactionClient,
-  targetKey: string,
-  policy: BootPolicy | null,
-): Promise<(ProfileManifestBody | null)[]> {
-  const rows = await tx.release_authority_activations.findMany({
-    where: { target_key: targetKey, cohort_id: null, state: 'ENABLED' },
-    select: { manifest_digest: true },
-    orderBy: { manifest_digest: 'asc' },
-    take: 2,
-  });
-  const bodies: (ProfileManifestBody | null)[] = [];
-  for (const row of rows) {
-    const stored = await tx.release_authority_manifests.findUnique({
-      where: { manifest_digest: row.manifest_digest },
-    });
-    bodies.push(
-      stored &&
-        policy &&
-        stored.kind === 'PROFILE' &&
-        stored.target_key === targetKey
-        ? storedProfileStillTrusted(
-            stored.manifest_bytes,
-            stored.manifest_digest,
-            policy,
-          )
-        : null,
-    );
-  }
-  return bodies;
 }

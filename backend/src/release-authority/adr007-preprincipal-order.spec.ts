@@ -249,6 +249,32 @@ describe('T3 (iii) a cohort goes DISABLED -> STAGED only while its target baseli
     },
   );
 
+  const tenantFree = (state: ReleaseActivationState) =>
+    baseline(state, {
+      profile_manifest_id: 'tenant-free',
+      scope: { kind: 'TENANT', tenant_id: 'tenant-1' },
+    });
+
+  it.each<ReleaseActivationState>([
+    'DISABLED',
+    'STAGED',
+    'ENABLED',
+    'SUSPENDED',
+  ])(
+    'review F6 (i): a cohort-free TENANT manifest (%s) is not a baseline, so it neither counts nor makes the ENABLED PUBLICATION baseline ambiguous',
+    async (state) => {
+      const { store, cohort, db } = fakeStore([
+        baseline('ENABLED'),
+        tenantFree(state),
+      ]);
+      expect(await store.transition(stage(), POLICY)).toEqual(
+        expect.objectContaining({ outcome: 'COMMITTED', state: 'STAGED' }),
+      );
+      expect(cohort.state).toBe('STAGED');
+      expect(db.audit).toHaveLength(1);
+    },
+  );
+
   const refusals: [string, () => ReturnType<typeof fakeStore>][] = [
     ['no baseline exists for the target', () => fakeStore([])],
     ['the baseline is DISABLED', () => fakeStore([baseline('DISABLED')])],

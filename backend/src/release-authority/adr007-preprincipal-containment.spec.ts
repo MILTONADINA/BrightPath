@@ -228,6 +228,92 @@ describe('the store reads the one admitted baseline inside the admission transac
     );
   });
 
+  describe('review F6 (i): only a verified PUBLICATION-scoped manifest is a baseline', () => {
+    const tenantBody = baselineBody({
+      profile_manifest_id: 'tenant-free',
+      scope: { kind: 'TENANT', tenant_id: 'tenant-1' },
+    });
+    const tenantDigest = manifestDigest(tenantBody);
+    const withTenant = (signer = profileSigner) =>
+      new Map([
+        ...signed(),
+        [
+          tenantDigest,
+          {
+            kind: 'PROFILE',
+            target_key: T,
+            manifest_bytes: signEnvelope(tenantBody, [signer]),
+          },
+        ],
+      ]);
+    const tenantRow = (state: string) => ({
+      manifest_digest: tenantDigest,
+      cohort_id: null,
+      state,
+    });
+
+    it.each(['DISABLED', 'STAGED', 'ENABLED', 'SUSPENDED'])(
+      'a cohort-free TENANT manifest (%s) beside the baseline neither counts nor makes it ambiguous',
+      async (state) => {
+        const { tx } = fakeTx([...one, tenantRow(state)], withTenant());
+        expect(
+          await admittedCohortBaseline(tx, T, policy, cohortBytes()),
+        ).toEqual(body);
+      },
+    );
+
+    it('a cohort-free TENANT manifest alone is no baseline', async () => {
+      const { tx } = fakeTx([tenantRow('ENABLED')], withTenant());
+      expect(
+        await admittedCohortBaseline(tx, T, policy, cohortBytes()),
+      ).toBeNull();
+    });
+
+    it('two PUBLICATION baselines are still ambiguous beside a TENANT one', async () => {
+      const second = baselineBody({ profile_manifest_id: 'baseline-2' });
+      const secondDigest = manifestDigest(second);
+      const stored = withTenant();
+      stored.set(secondDigest, {
+        kind: 'PROFILE',
+        target_key: T,
+        manifest_bytes: signEnvelope(second, [profileSigner]),
+      });
+      const { tx } = fakeTx(
+        [
+          ...one,
+          tenantRow('ENABLED'),
+          { manifest_digest: secondDigest, cohort_id: null, state: 'ENABLED' },
+        ],
+        stored,
+      );
+      expect(
+        await admittedCohortBaseline(tx, T, policy, cohortBytes()),
+      ).toBeNull();
+    });
+
+    it('more cohort-free rows than a baseline question can hold fails closed', async () => {
+      const many = Array.from({ length: 65 }, (_, i) => ({
+        manifest_digest: `sha256:many-${i}`,
+        cohort_id: null,
+        state: 'DISABLED',
+      }));
+      const { tx } = fakeTx([...one, ...many], signed());
+      expect(
+        await admittedCohortBaseline(tx, T, policy, cohortBytes()),
+      ).toBeNull();
+    });
+
+    it('a cohort-free row whose bytes do not verify cannot be shown to be another scope: it reads null (fail closed)', async () => {
+      const { tx } = fakeTx(
+        [...one, tenantRow('ENABLED')],
+        withTenant(stranger),
+      );
+      expect(
+        await admittedCohortBaseline(tx, T, policy, cohortBytes()),
+      ).toBeNull();
+    });
+  });
+
   it.each<[string, () => ReturnType<typeof fakeTx>]>([
     ['no baseline row', () => fakeTx([], signed())],
     [

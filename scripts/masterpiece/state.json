@@ -5851,8 +5851,8 @@
       "artifact": "backend/src/students/student-atomic-update.helper.ts:36 [5e24a24b9] PATCH spreads date_of_birth raw and skips the future-date check that create applies (INV-TIME-001). | pre-fix reproducing evidence: backend/src/students/student-record-writes.repro.spec.ts:127 -> 'Received promise resolved instead of rejected' (PATCH date_of_birth 2099-01-01); the baseline create rejection passes in the same file. | fixed by merged PR #480",
       "regression_test": {
         "path": "backend/src/students/student-record-writes.spec.ts",
-        "body_sha256": "0e8e6007d7334830d4d1d4627b724b270658569df25705d7daa851b8e4868b09",
-        "revert_proof": "PR #480 body revert->fail->restore->pass evidence (PATCH / status / delete audit removed | 1 / 1 / 1 failed; Future date-of-birth check removed | 2 failed; Local-time getters restored (year / month) | 1 / 1 failed; Medical info to `special_needs` | 1 failed; `is_active` removed | 2 failed). Pinned spec: students/student-record-writes.spec.ts."
+        "body_sha256": "318f61b95a61f2481bd76323bef6b054c2188b15be94c8ca83cc0249a910939a",
+        "revert_proof": "PR #480 body revert->fail->restore->pass evidence (PATCH / status / delete audit removed | 1 / 1 / 1 failed; Future date-of-birth check removed | 2 failed; Local-time getters restored (year / month) | 1 / 1 failed; Medical info to `special_needs` | 1 failed; `is_active` removed | 2 failed). Pinned spec: students/student-record-writes.spec.ts. | Re-pinned 2026-11-29 after students-8 changed the spec fixture (docs/evidence/gate66/proofs-replay-students-20261129.json): delete the assertDateOfBirthNotFuture call in resolveStudentDateOfBirth (PATCH path) -> Tests:       1 failed, 5 passed, 6 total; restored -> 'Tests: 6 passed, 6 total' x3."
       },
       "owner_decision_id": null
     },
@@ -5861,9 +5861,13 @@
       "module": "students",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 5e24a24b9: backend/src/students/students-lifecycle.controller.ts:52 [5e24a24b9] An update that moves an adult's date_of_birth into minor range skips the create-only consent gate. Detector said high; I rated general/medium because no rubric category or clause covers consent-on-update. | evidence: backend/src/students/students-lifecycle.controller.ts:55 'return this.studentsService.update(' ; backend/src/students/students-core.service.ts:39 'constructor(private prisma: PrismaService) {}' (no consent policy in the update path). Not reproduced: no spec clause defines a consent rule for an update that changes date_of_birth.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 5e24a24b9: backend/src/students/students-lifecycle.controller.ts:52 [5e24a24b9] An update that moves an adult's date_of_birth into minor range skips the create-only consent gate. Detector said high; I rated general/medium because no rubric category or clause covers consent-on-update. | evidence: backend/src/students/students-lifecycle.controller.ts:55 'return this.studentsService.update(' ; backend/src/students/students-core.service.ts:39 'constructor(private prisma: PrismaService) {}' (no consent policy in the update path). Not reproduced: no spec clause defines a consent rule for an update that changes date_of_birth. | OWNER decision 2026-11-29: a date-of-birth change follows the tenant child-consent policy as collection does, cites the consent record under verifiable parental consent, and is audited with a reason. BINDING repro first: that spec failed on the old student-atomic-update.helper.ts ('Tests: 7 failed, 1 passed, 8 total'); fixed by commit 4b1186a3d9 (student-dob-change-consent.helper.ts, UpdateStudentDto date_of_birth_change_reason and parental_consent_id).",
+      "regression_test": {
+        "path": "backend/src/students/student-dob-change-consent.spec.ts",
+        "body_sha256": "f5bf701b899373e7dbce917e491d30fb9f6ef5f9065c89c13114fdf3bf29bdaa",
+        "revert_proof": "Old student-atomic-update.helper.ts and update-student.dto.ts restored | Tests: 7 failed, 1 passed, 8 total; fix restored | Tests: 8 passed, 8 total; three fresh-process runs 15 passed with its two sibling specs."
+      },
       "owner_decision_id": null
     },
     {
@@ -5899,8 +5903,8 @@
       "artifact": "backend/src/students/students-lifecycle.controller.ts:55 [5e24a24b9] PATCH, status change, and DELETE of an official student record write no audit row (INV-VERIFY-068 names unaudited official-record mutation as high). | pre-fix reproducing evidence: backend/src/students/student-record-writes.repro.spec.ts:157 -> 'Expected number of calls: >= 1' / 'Received number of calls: 0' (PATCH); :164 same message (DELETE). Aliases with the same root cause: students-core.service.ts:106 (status) and student-soft-delete.helper.ts:31. | fixed by merged PR #480",
       "regression_test": {
         "path": "backend/src/students/student-record-writes.spec.ts",
-        "body_sha256": "0e8e6007d7334830d4d1d4627b724b270658569df25705d7daa851b8e4868b09",
-        "revert_proof": "PR #480 body revert->fail->restore->pass evidence (PATCH / status / delete audit removed | 1 / 1 / 1 failed; Future date-of-birth check removed | 2 failed; Local-time getters restored (year / month) | 1 / 1 failed; Medical info to `special_needs` | 1 failed; `is_active` removed | 2 failed). Pinned spec: students/student-record-writes.spec.ts."
+        "body_sha256": "318f61b95a61f2481bd76323bef6b054c2188b15be94c8ca83cc0249a910939a",
+        "revert_proof": "PR #480 body revert->fail->restore->pass evidence (PATCH / status / delete audit removed | 1 / 1 / 1 failed; Future date-of-birth check removed | 2 failed; Local-time getters restored (year / month) | 1 / 1 failed; Medical info to `special_needs` | 1 failed; `is_active` removed | 2 failed). Pinned spec: students/student-record-writes.spec.ts. | Re-pinned 2026-11-29 after students-8 changed the spec fixture (docs/evidence/gate66/proofs-replay-students-20261129.json): auditStudentRecordMutation returns before writing the audit row -> Tests:       3 failed, 3 passed, 6 total; restored -> 'Tests: 6 passed, 6 total' x3."
       },
       "owner_decision_id": null
     },
@@ -6021,9 +6025,13 @@
       "module": "students",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 5e24a24b9: backend/src/students/child-consent-policy.service.ts:58 [5e24a24b9] Changing the minor-consent legal basis (require_guardian_for_minor, threshold) writes no audit row. Detector said medium under INV-SEC-010; I did not treat policy config as a security event. | evidence: backend/src/students/child-consent-policy.service.ts:58 ' async updatePolicy(' ; the body at :71-96 has no audit call. Not reproduced: whether a consent-policy change must be audited is a judgement the spec does not settle (INV-SEC-010 scope excludes it unless security-relevant).",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 5e24a24b9: backend/src/students/child-consent-policy.service.ts:58 [5e24a24b9] Changing the minor-consent legal basis (require_guardian_for_minor, threshold) writes no audit row. Detector said medium under INV-SEC-010; I did not treat policy config as a security event. | evidence: backend/src/students/child-consent-policy.service.ts:58 ' async updatePolicy(' ; the body at :71-96 has no audit call. Not reproduced: whether a consent-policy change must be audited is a judgement the spec does not settle (INV-SEC-010 scope excludes it unless security-relevant). | OWNER decision 2026-11-29: a child-consent policy change is an audited privileged configuration change written in the same transaction. BINDING repro first: that spec failed on the old updatePolicy ('Tests: 4 failed, 4 total'); fixed by commit 2d86c342e9 (child-consent-policy-write.helper.ts, updatePolicy takes the actor).",
+      "regression_test": {
+        "path": "backend/src/students/child-consent-policy-audit.spec.ts",
+        "body_sha256": "0e1746fad8d90a9f21fb5866ec22c2af9eb767e413b7a4a5c06a9c850c6884f0",
+        "revert_proof": "Old child-consent-policy.service.ts and controller restored | Tests: 4 failed, 4 total; fix restored | Tests: 4 passed, 4 total; three fresh-process runs 15 passed with its two sibling specs."
+      },
       "owner_decision_id": null
     },
     {
@@ -6343,9 +6351,13 @@
       "module": "students",
       "category": "general",
       "severity": "medium",
-      "status": "BINDING",
-      "artifact": "BINDING @ 52f9d0c20: backend/src/students/students-profile.service.ts:143 [52f9d0c20] getByProfileWithEnrollments reads students with a bare include, so students.notes is returned; getByProfile uses the studentByProfileSelect allowlist whose header says notes cannot escape (INV-TENANCY-013 allowlist parity). | evidence: docs/evidence/ledger-adjudicate-hypotheses-20261129/students-F1.students-by-profile-enrollments-notes.repro.spec.ts.txt (copy to backend/src/students/students-by-profile-enrollments-notes.repro.spec.ts; cd backend && npx jest <it> --maxWorkers=2 --coverage=false); failing line: 'expect(args.select).toBeDefined()' 'Received: undefined'. Positive control on getByProfile passes (Tests: 1 failed, 1 passed, 2 total). The route GET /students/by-profile/:profileId/with-enrollments is open to student and parent callers.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 52f9d0c20: backend/src/students/students-profile.service.ts:143 [52f9d0c20] getByProfileWithEnrollments reads students with a bare include, so students.notes is returned; getByProfile uses the studentByProfileSelect allowlist whose header says notes cannot escape (INV-TENANCY-013 allowlist parity). | evidence: docs/evidence/ledger-adjudicate-hypotheses-20261129/students-F1.students-by-profile-enrollments-notes.repro.spec.ts.txt (copy to backend/src/students/students-by-profile-enrollments-notes.repro.spec.ts; cd backend && npx jest <it> --maxWorkers=2 --coverage=false); failing line: 'expect(args.select).toBeDefined()' 'Received: undefined'. Positive control on getByProfile passes (Tests: 1 failed, 1 passed, 2 total). The route GET /students/by-profile/:profileId/with-enrollments is open to student and parent callers. | BINDING repro first: that spec failed on the bare include ('Tests: 2 failed, 1 passed, 3 total'); fixed by commit 33b6e10787 (getByProfileWithEnrollments uses STUDENT_BY_PROFILE_SCALARS plus the tenant-scoped enrollments include).",
+      "regression_test": {
+        "path": "backend/src/students/students-profile-with-enrollments-allowlist.spec.ts",
+        "body_sha256": "7e7047d924494dbac9b1de501d923767de0dfa4ca7857c94cf4c7803953e367e",
+        "revert_proof": "Bare include restored in students-profile.service.ts getByProfileWithEnrollments | Tests: 2 failed, 1 passed, 3 total; restored allowlist | Tests: 3 passed, 3 total; three fresh-process runs 15 passed with its two sibling specs."
+      },
       "owner_decision_id": null
     },
     {

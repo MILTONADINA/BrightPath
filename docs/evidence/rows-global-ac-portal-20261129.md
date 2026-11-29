@@ -61,3 +61,24 @@ ContextPicker, LearnerRelationshipsPanel.
 - Guardian/payer self-view (spec table row "later profiles"): no screen exists for it in the
   identity routes (`apps/portal/src/routes/identity.routes.tsx` comment: self-view out of
   scope, O-21-3, LB-08); the parent learner list is feature-owned elsewhere and is not claimed here.
+
+## Feature 19 FR-007 (BP-GLOBAL-AC-008)
+
+Screens (real pages under `apps/portal/src/pages/finance/collection/`, routed in
+`apps/portal/src/routes/finance.routes.tsx`): FeeDraftsPage, FeeItemsPage, ObligationIssuePage,
+SettlementAllocationPage, ProviderOperationsPage (with RefundPanel and DisputePanel),
+ReversalsPage.
+
+- Portal, existing and re-run: `FeeDraftsPage.fr-007.test.tsx` (all states and keyboard),
+  `ProviderPanels.fr-007.test.tsx` (refund and dispute panels), `collection-a11y.fr-007.test.tsx`
+  (axe). Titles do not carry the row id.
+- Portal, new: `BP-GLOBAL-AC-008.FR-007.every-screen.test.tsx` (30 cases): for fee items, issue
+  invoices, apply payment, provider operations and reverse payment, a named busy loading status,
+  error with request reference and retry, denied and disabled with no retry, offline banner,
+  empty message where the screen has a list; fee-item action keyboard reach and offline
+  disabling; reversal form controls and queue decision buttons named and reached by Tab.
+- Backend: `backend/src/finance-collection/proof/feature-19-fr-007-screen-contract.spec.ts`,
+  title no longer NOT_PROVEN.
+- The "Payer view (later profile)" row has its own indicator component
+  (`PaymentStatusIndicator.tsx`, tested in `PaymentStatusIndicator.fr-021.test.tsx`); it is not
+  a routed screen and its states are not re-proved here.

@@ -16,6 +16,7 @@ import 'package:brightpath_api/src/model/create_submission_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_controller_deliveries200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_controller_publish200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_controller_retry_delivery201_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_controller_review_lateness200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_lateness_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_lateness_review_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_learner_controller_my_attempts200_response.dart';
@@ -2020,9 +2021,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyControllerReviewLateness200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyControllerReviewLateness({
+  Future<Response<LmsAssignmentJourneyControllerReviewLateness200Response>>
+  lmsAssignmentJourneyControllerReviewLateness({
     required String attemptId,
     required String idempotencyKey,
     required LmsAssignmentJourneyLatenessReviewDto
@@ -2086,7 +2088,38 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyControllerReviewLateness200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentJourneyControllerReviewLateness200Response,
+              ),
+            ) as LmsAssignmentJourneyControllerReviewLateness200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyControllerReviewLateness200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Lateness fact versions of an attempt, newest first (originals retained)

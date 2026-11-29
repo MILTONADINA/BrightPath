@@ -14,6 +14,7 @@ import 'package:brightpath_api/src/model/create_security_round_dto.dart';
 import 'package:brightpath_api/src/model/facility_work_orders_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/facility_work_orders_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/security_incident_records_controller_append201_response.dart';
+import 'package:brightpath_api/src/model/security_incident_records_controller_change_actor201_response.dart';
 import 'package:brightpath_api/src/model/security_incident_records_controller_read200_response.dart';
 import 'package:brightpath_api/src/model/security_operations_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/security_operations_controller_register201_response.dart';
@@ -649,9 +650,10 @@ class SecurityOpsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityIncidentRecordsControllerChangeActor201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityIncidentRecordsControllerChangeActor({
+  Future<Response<SecurityIncidentRecordsControllerChangeActor201Response>>
+  securityIncidentRecordsControllerChangeActor({
     required String id,
     required SecurityOpsIncidentActorDto securityOpsIncidentActorDto,
     CancelToken? cancelToken,
@@ -706,7 +708,38 @@ class SecurityOpsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityIncidentRecordsControllerChangeActor201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityIncidentRecordsControllerChangeActor201Response,
+              ),
+            ) as SecurityIncidentRecordsControllerChangeActor201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityIncidentRecordsControllerChangeActor201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Incident evidence for a current incident actor

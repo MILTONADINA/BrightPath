@@ -25,6 +25,7 @@ import 'package:brightpath_api/src/model/sync_operation_batch_dto.dart';
 import 'package:brightpath_api/src/model/sync_operation_controller_status200_response.dart';
 import 'package:brightpath_api/src/model/sync_operation_controller_submit_batch201_response.dart';
 import 'package:brightpath_api/src/model/sync_operation_record_dto.dart';
+import 'package:brightpath_api/src/model/sync_operation_result_view.dart';
 import 'package:brightpath_api/src/model/sync_record_controller_sync_record_create_request.dart';
 import 'package:brightpath_api/src/model/sync_repair_advisory_controller_acknowledge201_response.dart';
 import 'package:brightpath_api/src/model/sync_repair_advisory_dto.dart';
@@ -1101,9 +1102,9 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncOperationResultView] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncOperationControllerSubmit({
+  Future<Response<SyncOperationResultView>> syncOperationControllerSubmit({
     required String idempotencyKey,
     required SyncOperationRecordDto syncOperationRecordDto,
     String? xSyncUserID,
@@ -1160,7 +1161,36 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncOperationResultView? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(SyncOperationResultView),
+            ) as SyncOperationResultView;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncOperationResultView>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Submit up to 100 generated operations; typed result per item

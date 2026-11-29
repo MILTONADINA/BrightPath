@@ -15,6 +15,8 @@ import 'package:brightpath_api/src/model/activities_lists_controller_participati
 import 'package:brightpath_api/src/model/activities_lists_controller_results200_response.dart';
 import 'package:brightpath_api/src/model/activities_publications_controller_publish_media201_response.dart';
 import 'package:brightpath_api/src/model/activities_publications_controller_publish_recognition201_response.dart';
+import 'package:brightpath_api/src/model/activities_publications_controller_withdraw_media201_response.dart';
+import 'package:brightpath_api/src/model/activities_publications_controller_withdraw_recognition201_response.dart';
 import 'package:brightpath_api/src/model/activities_records_controller_enrol201_response.dart';
 import 'package:brightpath_api/src/model/activities_results_controller_record_result201_response.dart';
 import 'package:brightpath_api/src/model/activities_sports_controller_create_sports_event201_response.dart';
@@ -1998,9 +2000,10 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesPublicationsControllerWithdrawMedia201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesPublicationsControllerWithdrawMedia({
+  Future<Response<ActivitiesPublicationsControllerWithdrawMedia201Response>>
+  activitiesPublicationsControllerWithdrawMedia({
     required String id,
     required WithdrawPublicationDto withdrawPublicationDto,
     CancelToken? cancelToken,
@@ -2060,7 +2063,38 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesPublicationsControllerWithdrawMedia201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesPublicationsControllerWithdrawMedia201Response,
+              ),
+            ) as ActivitiesPublicationsControllerWithdrawMedia201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ActivitiesPublicationsControllerWithdrawMedia201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw a published recognition (result row unchanged)
@@ -2076,9 +2110,12 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesPublicationsControllerWithdrawRecognition201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesPublicationsControllerWithdrawRecognition({
+  Future<
+    Response<ActivitiesPublicationsControllerWithdrawRecognition201Response>
+  >
+  activitiesPublicationsControllerWithdrawRecognition({
     required String id,
     required WithdrawPublicationDto withdrawPublicationDto,
     CancelToken? cancelToken,
@@ -2133,7 +2170,41 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesPublicationsControllerWithdrawRecognition201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesPublicationsControllerWithdrawRecognition201Response,
+              ),
+            ) as ActivitiesPublicationsControllerWithdrawRecognition201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      ActivitiesPublicationsControllerWithdrawRecognition201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one consented participation (replay-safe on intent_id)
@@ -2258,9 +2329,10 @@ class ActivitiesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ActivitiesRecordsControllerEnrol201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> activitiesRecordsControllerWithdraw({
+  Future<Response<ActivitiesRecordsControllerEnrol201Response>>
+  activitiesRecordsControllerWithdraw({
     required String id,
     required WithdrawParticipationDto withdrawParticipationDto,
     CancelToken? cancelToken,
@@ -2315,7 +2387,38 @@ class ActivitiesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ActivitiesRecordsControllerEnrol201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ActivitiesRecordsControllerEnrol201Response,
+              ),
+            ) as ActivitiesRecordsControllerEnrol201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ActivitiesRecordsControllerEnrol201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append a correction from base_version (prior versions kept)

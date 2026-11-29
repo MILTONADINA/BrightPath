@@ -81,9 +81,10 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryAllocationReservationsControllerReserve201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryAllocationReservationsControllerCancel({
+  Future<Response<LibraryAllocationReservationsControllerReserve201Response>>
+  libraryAllocationReservationsControllerCancel({
     required String id,
     required CancelAllocationDto cancelAllocationDto,
     CancelToken? cancelToken,
@@ -143,7 +144,38 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryAllocationReservationsControllerReserve201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryAllocationReservationsControllerReserve201Response,
+              ),
+            ) as LibraryAllocationReservationsControllerReserve201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryAllocationReservationsControllerReserve201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish the next reservation hold policy version of a school
@@ -1369,9 +1401,10 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryCopiesControllerRegisterCopy201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryCopiesControllerRetireCopy({
+  Future<Response<LibraryCopiesControllerRegisterCopy201Response>>
+  libraryCopiesControllerRetireCopy({
     required String id,
     required RetireLibraryCopyDto retireLibraryCopyDto,
     CancelToken? cancelToken,
@@ -1426,7 +1459,38 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryCopiesControllerRegisterCopy201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryCopiesControllerRegisterCopy201Response,
+              ),
+            ) as LibraryCopiesControllerRegisterCopy201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryCopiesControllerRegisterCopy201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Commit a loan that binds one physical copy and one borrower
@@ -2158,9 +2222,10 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryFineAppealsControllerFileAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryFineAppealsControllerDecideAppeal({
+  Future<Response<LibraryFineAppealsControllerFileAppeal201Response>>
+  libraryFineAppealsControllerDecideAppeal({
     required String id,
     required DecideFineAppealDto decideFineAppealDto,
     CancelToken? cancelToken,
@@ -2215,7 +2280,38 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryFineAppealsControllerFileAppeal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryFineAppealsControllerFileAppeal201Response,
+              ),
+            ) as LibraryFineAppealsControllerFileAppeal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryFineAppealsControllerFileAppeal201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// File an appeal against a pending fine
@@ -3444,9 +3540,10 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryLossesControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryLossesControllerReview({
+  Future<Response<LibraryLossesControllerRecord201Response>>
+  libraryLossesControllerReview({
     required String id,
     required ReviewLossDto reviewLossDto,
     CancelToken? cancelToken,
@@ -3498,7 +3595,38 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryLossesControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryLossesControllerRecord201Response,
+              ),
+            ) as LibraryLossesControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryLossesControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a shared resource

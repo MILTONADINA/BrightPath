@@ -1073,7 +1073,36 @@
         },
         "responses": {
           "201": {
-            "description": "Count of deliveries re-enqueued"
+            "description": "Count of deliveries re-enqueued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebhookDeliveryReplayView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -3523,7 +3552,36 @@
         },
         "responses": {
           "201": {
-            "description": "Destination verified"
+            "description": "Destination verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebhookVerificationView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -7482,7 +7540,36 @@
         },
         "responses": {
           "201": {
-            "description": "Restriction lifted, or the recorded state for a concurrent loser"
+            "description": "Restriction lifted, or the recorded state for a concurrent loser",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenantRestrictionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -7685,7 +7772,36 @@
         },
         "responses": {
           "201": {
-            "description": "Offer approved and immutable"
+            "description": "Offer approved and immutable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommercialOfferView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -14037,7 +14153,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Correction approved or replayed"
+            "description": "Correction approved or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StaffPayrollCorrectionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -21520,7 +21665,36 @@
         },
         "responses": {
           "201": {
-            "description": "Revoked grant version"
+            "description": "Revoked grant version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalGrantRowView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -21574,7 +21748,36 @@
         },
         "responses": {
           "201": {
-            "description": "Reinstated grant version"
+            "description": "Reinstated grant version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalGrantRowView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -21625,7 +21828,36 @@
         },
         "responses": {
           "201": {
-            "description": "Narrower grant version; history kept"
+            "description": "Narrower grant version; history kept",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalGrantRowView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -51813,7 +52045,36 @@
         },
         "responses": {
           "201": {
-            "description": "The published version. Published versions are immutable; a replay of the same intent_id returns the same version."
+            "description": "The published version. Published versions are immutable; a replay of the same intent_id returns the same version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrolmentPolicyVersionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -76444,7 +76705,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "The retired library_copies row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryReturnCopyDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -76868,7 +77158,36 @@
         },
         "responses": {
           "201": {
-            "description": "Reservation cancelled"
+            "description": "Reservation cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryReservationView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -77109,7 +77428,36 @@
         },
         "responses": {
           "201": {
-            "description": "Review recorded"
+            "description": "Review recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryLossFactView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -77614,7 +77962,36 @@
         },
         "responses": {
           "201": {
-            "description": "Decision recorded"
+            "description": "Decision recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LibraryFineAppealView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -92047,7 +92424,36 @@
         },
         "responses": {
           "201": {
-            "description": "Withdrawn or returned to draft"
+            "description": "Withdrawn or returned to draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniStoryWithdrawalResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -93803,7 +94209,36 @@
         },
         "responses": {
           "200": {
-            "description": "Evidence recorded; only PERFORMED completes"
+            "description": "Evidence recorded; only PERFORMED completes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniServiceContributionCompletedResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -98635,7 +99070,36 @@
         },
         "responses": {
           "201": {
-            "description": "Review recorded; relationship only when approved"
+            "description": "Review recorded; relationship only when approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorshipReviewResultResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -98826,7 +99290,36 @@
         },
         "responses": {
           "201": {
-            "description": "Relationship ended"
+            "description": "Relationship ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorshipExitResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -98952,7 +99445,36 @@
         },
         "responses": {
           "201": {
-            "description": "Inventory killed"
+            "description": "Inventory killed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorshipInventoryKillResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -111901,7 +112423,36 @@
         },
         "responses": {
           "201": {
-            "description": "Proposal built; nothing persisted"
+            "description": "Proposal built; nothing persisted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConductDecisionSupportProposalView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121800,7 +122351,36 @@
         },
         "responses": {
           "201": {
-            "description": "Participation withdrawn"
+            "description": "Participation withdrawn (or the same-intent replay)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ActivityParticipationRecordDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121936,7 +122516,36 @@
         },
         "responses": {
           "201": {
-            "description": "Recognition withdrawn"
+            "description": "Recognition withdrawn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ActivityRecognitionWithdrawalViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -122059,7 +122668,36 @@
         },
         "responses": {
           "201": {
-            "description": "Media publication withdrawn"
+            "description": "Media publication withdrawn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ActivityMediaWithdrawalViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -122822,7 +123460,36 @@
         },
         "responses": {
           "201": {
-            "description": "Transitioned or replayed"
+            "description": "Transitioned or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReleaseManifestTransitionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -144871,8 +145538,69 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Replay of the same review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentJourneyLatenessReviewViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "201": {
-            "description": "New lateness fact version"
+            "description": "New lateness fact version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentJourneyLatenessReviewViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -149700,7 +150428,36 @@
         },
         "responses": {
           "201": {
-            "description": "Ethics approval revoked"
+            "description": "Ethics approval revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityResearchEthicsApprovalView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -157377,7 +158134,36 @@
         },
         "responses": {
           "200": {
-            "description": "The withdrawal fact; the draft is retained"
+            "description": "The withdrawal fact; the draft is retained",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TimetableWithdrawalViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -157431,7 +158217,36 @@
         },
         "responses": {
           "200": {
-            "description": "The recorded exception"
+            "description": "The recorded exception",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TimetableExceptionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -168803,7 +169618,15 @@
         ],
         "responses": {
           "200": {
-            "description": "Manifest line, fact lines, end line"
+            "description": "Manifest line, fact lines, end line",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -179316,7 +180139,14 @@
         },
         "responses": {
           "201": {
-            "description": "Operation applied"
+            "description": "Operation applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncOperationResultView"
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation failed"
@@ -187790,7 +188620,15 @@
         ],
         "responses": {
           "200": {
-            "description": "Bytes byte-identical to the verified digest"
+            "description": "Bytes byte-identical to the verified digest",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -188260,7 +189098,15 @@
         ],
         "responses": {
           "200": {
-            "description": "Issued artifact bytes"
+            "description": "Issued artifact bytes",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -192860,7 +193706,36 @@
         },
         "responses": {
           "201": {
-            "description": "Actor window changed or replayed"
+            "description": "Actor window changed or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityIncidentActorChangeView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -202865,7 +203740,36 @@
         },
         "responses": {
           "201": {
-            "description": "Decided appeal; a correction is a linked new version"
+            "description": "Decided appeal; a correction is a linked new version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicPublicationAppealViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -202916,7 +203820,36 @@
         },
         "responses": {
           "201": {
-            "description": "Preview with digest"
+            "description": "Preview with digest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcademicPublicationBulkPreviewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -207683,6 +208616,17 @@
           "intent_id"
         ]
       },
+      "WebhookDeliveryReplayView": {
+        "type": "object",
+        "properties": {
+          "replayed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "replayed"
+        ]
+      },
       "ProviderSandboxRecordView": {
         "type": "object",
         "properties": {
@@ -208955,6 +209899,22 @@
         "required": [
           "organization_id",
           "intent_id"
+        ]
+      },
+      "WebhookVerificationView": {
+        "type": "object",
+        "properties": {
+          "verified": {
+            "type": "boolean"
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "verified",
+          "verified_at"
         ]
       },
       "WebhookUpdateSubscriptionDto": {
@@ -270304,6 +271264,30 @@
           "kind"
         ]
       },
+      "AlumniStoryWithdrawalResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "WITHDRAWN",
+              "CORRECTED"
+            ]
+          },
+          "publications_closed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "publications_closed"
+        ]
+      },
       "AlumniJobQueueDestinationDto": {
         "type": "object",
         "properties": {
@@ -271640,6 +272624,33 @@
           "organization_id",
           "evidence_ref",
           "outcome"
+        ]
+      },
+      "AlumniServiceContributionCompletedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Completion evidence id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "COMPLETED_EVIDENCED",
+              "SCHEDULED"
+            ]
+          },
+          "indeterminate_age_seconds": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Seconds since the scheduled time while incomplete; null when completed or replayed"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "indeterminate_age_seconds"
         ]
       },
       "AlumniEventOpsDispatchDto": {
@@ -275597,6 +276608,168 @@
           "window_end"
         ]
       },
+      "AlumniMentorshipReviewRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "proposal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflict_result": {
+            "type": "string"
+          },
+          "suitability": {
+            "type": "string"
+          },
+          "disclosure": {
+            "type": "string"
+          },
+          "consent": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "proposal_id",
+          "reviewer_id",
+          "conflict_result",
+          "suitability",
+          "disclosure",
+          "consent",
+          "decision",
+          "reason",
+          "intent_id",
+          "created_at"
+        ]
+      },
+      "AlumniMentorshipRelationshipRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "review_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mentor_user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mentee_user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "offer_id",
+          "request_id",
+          "review_id",
+          "mentor_user_id",
+          "mentee_user_id",
+          "window_start",
+          "window_end",
+          "state",
+          "version",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "AlumniMentorshipReviewResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "review": {
+            "$ref": "#/components/schemas/AlumniMentorshipReviewRowResponseDto"
+          },
+          "relationship": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlumniMentorshipRelationshipRowResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "review",
+          "relationship"
+        ]
+      },
       "AlumniMentorshipCheckInDto": {
         "type": "object",
         "properties": {
@@ -275728,6 +276901,56 @@
           "intent_id",
           "mode",
           "reason_code"
+        ]
+      },
+      "AlumniMentorshipExitResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relationship_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "reason_code": {
+            "type": "string"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "relationship_id",
+          "actor_id",
+          "mode",
+          "reason_code",
+          "intent_id",
+          "created_at"
         ]
       },
       "AlumniMentorshipInventoryDto": {
@@ -275878,6 +277101,23 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "AlumniMentorshipInventoryKillResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kill_switch": {
+            "type": "boolean",
+            "description": "Always true once killed"
+          }
+        },
+        "required": [
+          "id",
+          "kill_switch"
         ]
       },
       "AlumniMentorshipMeasureDto": {
@@ -285536,6 +286776,54 @@
           "source_fields"
         ]
       },
+      "ConductDecisionSupportProposalView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "decision_support"
+            ]
+          },
+          "decides": {
+            "type": "boolean",
+            "description": "Always false"
+          },
+          "automatic": {
+            "type": "boolean",
+            "description": "Always false"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "sourceFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recommendedEffect": {
+            "type": "string",
+            "nullable": true,
+            "description": "No model recommendation is supplied on this route (null)"
+          },
+          "visibleTo": {
+            "type": "string",
+            "enum": [
+              "entitled_reviewers"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "decides",
+          "automatic",
+          "explanation",
+          "sourceFields",
+          "recommendedEffect",
+          "visibleTo"
+        ]
+      },
       "ConductAllegationPartitionView": {
         "type": "object",
         "properties": {
@@ -293017,6 +294305,25 @@
           "intent_id"
         ]
       },
+      "ActivityRecognitionWithdrawalViewDto": {
+        "type": "object",
+        "properties": {
+          "recognition_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "WITHDRAWN"
+            ]
+          }
+        },
+        "required": [
+          "recognition_id",
+          "state"
+        ]
+      },
       "PublishMediaDto": {
         "type": "object",
         "properties": {
@@ -293056,6 +294363,25 @@
           "state": {
             "type": "string",
             "description": "PUBLISHED, or the current state when the intent is replayed"
+          }
+        },
+        "required": [
+          "media_publication_id",
+          "state"
+        ]
+      },
+      "ActivityMediaWithdrawalViewDto": {
+        "type": "object",
+        "properties": {
+          "media_publication_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "WITHDRAWN"
+            ]
           }
         },
         "required": [
@@ -294087,6 +295413,41 @@
           "target_state",
           "expected_state",
           "signatures"
+        ]
+      },
+      "ReleaseManifestTransitionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "manifest_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_state": {
+            "type": "string",
+            "nullable": true
+          },
+          "to_state": {
+            "type": "string"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "manifest_id",
+          "from_state",
+          "to_state",
+          "request_digest",
+          "created_at"
         ]
       },
       "ReleaseManifestHistoryEntryView": {
@@ -307211,6 +308572,45 @@
           "factVersion"
         ]
       },
+      "LmsAssignmentJourneyLatenessReviewViewDto": {
+        "type": "object",
+        "properties": {
+          "factVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "ON_TIME",
+              "LATE",
+              "WITHIN_EXTENSION",
+              "REVIEW_REQUIRED"
+            ]
+          },
+          "reviewState": {
+            "type": "string",
+            "enum": [
+              "REVIEWED"
+            ]
+          },
+          "reviewOutcome": {
+            "type": "string",
+            "enum": [
+              "ACCEPT",
+              "ACCEPT_WITH_EXTENSION",
+              "APPLY_POLICY",
+              "REFER"
+            ]
+          }
+        },
+        "required": [
+          "factVersion",
+          "classification",
+          "reviewState",
+          "reviewOutcome"
+        ]
+      },
       "LmsAssignmentJourneyGraderAttemptFileDto": {
         "type": "object",
         "properties": {
@@ -317047,6 +318447,54 @@
           "reason"
         ]
       },
+      "TimetableWithdrawalViewDto": {
+        "type": "object",
+        "properties": {
+          "fact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "withdraw"
+            ]
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notice_message": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "applied": {
+            "type": "boolean",
+            "description": "Whether the version is withdrawn as of this answer"
+          },
+          "draft_retained": {
+            "type": "boolean",
+            "description": "Whether the draft that produced the version still exists"
+          }
+        },
+        "required": [
+          "fact_id",
+          "version_id",
+          "kind",
+          "effective_at",
+          "notice_message",
+          "reason",
+          "applied",
+          "draft_retained"
+        ]
+      },
       "TimetableVersionExceptionDto": {
         "type": "object",
         "properties": {
@@ -317097,6 +318545,56 @@
           "cohort_id",
           "reason",
           "offering_version_ids",
+          "accommodation_version",
+          "expires_at"
+        ]
+      },
+      "TimetableExceptionViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slot_no_a": {
+            "type": "integer"
+          },
+          "slot_no_b": {
+            "type": "integer"
+          },
+          "cohort_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The excused cohort (resource_id)"
+          },
+          "reviewer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accommodation_version": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "version_id",
+          "slot_no_a",
+          "slot_no_b",
+          "cohort_id",
+          "reviewer_id",
+          "policy_version_id",
           "accommodation_version",
           "expires_at"
         ]
@@ -330563,6 +332061,34 @@
           "result"
         ]
       },
+      "SyncOperationResultView": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Upsert only: the written record id"
+          },
+          "server_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Upsert only: the server version after the write"
+          },
+          "created": {
+            "type": "boolean",
+            "description": "Upsert only: true when the record was created"
+          }
+        },
+        "required": [
+          "success"
+        ]
+      },
       "SyncOperationBatchDto": {
         "type": "object",
         "properties": {
@@ -339508,6 +341034,47 @@
           "action"
         ]
       },
+      "SecurityIncidentActorChangeView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "incident_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "handler",
+              "reviewer"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "incident_id",
+          "principal_id",
+          "role",
+          "effective_from",
+          "effective_to"
+        ]
+      },
       "SecurityOpsWorkOrderCreateDto": {
         "type": "object",
         "properties": {
@@ -346993,6 +348560,58 @@
         },
         "required": [
           "entries"
+        ]
+      },
+      "AcademicPublicationBulkPreviewChangeDto": {
+        "type": "object",
+        "properties": {
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_version": {
+            "type": "integer",
+            "nullable": true
+          },
+          "before": {
+            "type": "string",
+            "nullable": true,
+            "description": "Exact decimal of the current version; null when none exists"
+          },
+          "after": {
+            "type": "string",
+            "description": "Exact decimal after the change"
+          }
+        },
+        "required": [
+          "learner_id",
+          "base_version",
+          "before",
+          "after"
+        ]
+      },
+      "AcademicPublicationBulkPreviewDto": {
+        "type": "object",
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicPublicationBulkPreviewChangeDto"
+            }
+          },
+          "preview_digest": {
+            "type": "string",
+            "description": "Digest the confirm must carry (effectDigest of changes)"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "changes",
+          "preview_digest"
         ]
       },
       "AcademicPublicationBulkDraftConfirmDto": {

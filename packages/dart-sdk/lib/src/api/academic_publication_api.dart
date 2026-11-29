@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/academic_publication_appeals_controller_file201_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_attendance_bulk_mark_dto.dart';
+import 'package:brightpath_api/src/model/academic_publication_bulk_controller_preview201_response.dart';
 import 'package:brightpath_api/src/model/academic_publication_bulk_draft_confirm_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_bulk_draft_preview_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_correct_grade_dto.dart';
@@ -162,9 +163,10 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationAppealsControllerFile201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationAppealsControllerResolve({
+  Future<Response<AcademicPublicationAppealsControllerFile201Response>>
+  academicPublicationAppealsControllerResolve({
     required String appealId,
     required AcademicPublicationResolveAppealDto
     academicPublicationResolveAppealDto,
@@ -226,7 +228,38 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationAppealsControllerFile201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationAppealsControllerFile201Response,
+              ),
+            ) as AcademicPublicationAppealsControllerFile201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationAppealsControllerFile201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Apply one status to remaining unmarked learners (disabled)
@@ -432,9 +465,10 @@ class AcademicPublicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicPublicationBulkControllerPreview201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicPublicationBulkControllerPreview({
+  Future<Response<AcademicPublicationBulkControllerPreview201Response>>
+  academicPublicationBulkControllerPreview({
     required String assessmentId,
     required AcademicPublicationBulkDraftPreviewDto
     academicPublicationBulkDraftPreviewDto,
@@ -495,7 +529,38 @@ class AcademicPublicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicPublicationBulkControllerPreview201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationBulkControllerPreview201Response,
+              ),
+            ) as AcademicPublicationBulkControllerPreview201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicPublicationBulkControllerPreview201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Roster and newest version per learner for one assessment (BP-GRADE-DRAFT-001 supporting read, INV-AUTHZ-046)

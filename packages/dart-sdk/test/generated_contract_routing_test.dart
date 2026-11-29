@@ -75,6 +75,22 @@ const _cannedResponses = <String, Object>{
       'data': <String, Object>{},
     },
   },
+  // The sync intent routes publish typed 201 bodies (gate [56]): the client
+  // deserializes them, so the fake server answers with a valid body.
+  '/api/v1/sync/intents': <String, Object>{
+    'success': true,
+    'id': '99999999-9999-4999-8999-999999999999',
+    'created': true,
+  },
+  '/api/v1/sync/intents/batch': <String, Object>{
+    'success': true,
+    'data': [
+      <String, Object>{
+        'intent_id': '88888888-8888-4888-8888-888888888888',
+        'status': 'COMMITTED',
+      },
+    ],
+  },
 };
 
 class _RecordingAdapter implements HttpClientAdapter {
@@ -218,10 +234,11 @@ void main() {
 
   test('sync intent submit serializes a closed-catalogue operation record',
       () async {
-    await sdk.getSyncApi().syncOperationControllerSubmit(
+    final submitted = await sdk.getSyncApi().syncOperationControllerSubmit(
           idempotencyKey: _attendanceIdempotencyKey,
           syncOperationRecordDto: _attendanceUpsertIntent(),
         );
+    expect(submitted.data!.success, isTrue);
 
     final request = adapter.requests.single;
     expect(request.method, 'POST');
@@ -234,7 +251,7 @@ void main() {
 
   test('sync intent batch wraps the same operation records under items',
       () async {
-    await sdk.getSyncApi().syncOperationControllerSubmitBatch(
+    final batch = await sdk.getSyncApi().syncOperationControllerSubmitBatch(
           idempotencyKey: _attendanceIdempotencyKey,
           syncOperationBatchDto: SyncOperationBatchDto(
             (builder) =>
@@ -250,6 +267,9 @@ void main() {
     expect(request.data, {
       'items': [_attendanceUpsertWire],
     });
+    expect(batch.data!.success, isTrue);
+    expect(
+        batch.data!.data.single.status, SyncBatchItemViewStatusEnum.COMMITTED);
   });
 
   test('legacy sync table route survives only as a body-less refusal',

@@ -190,6 +190,8 @@ class IdentityApi {
   ///
   ///
   /// Parameters:
+  /// * [limit]
+  /// * [cursor] - next_cursor of the previous page: the school id of its last context
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -201,6 +203,8 @@ class IdentityApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityAccountControllerListContexts200Response>>
   identityAccountControllerListContexts({
+    num? limit = 100,
+    String? cursor,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -221,9 +225,25 @@ class IdentityApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
+        ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,

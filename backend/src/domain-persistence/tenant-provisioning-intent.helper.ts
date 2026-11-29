@@ -129,12 +129,30 @@ export async function failProvisioningIntent(
 
 export function provisioningView(
   intent: IntentRow,
+  owner: Pick<
+    DomainPersistenceProvisionResultView,
+    'owner_state' | 'owner_invitation_expires_at'
+  > = {
+    owner_state: null,
+    owner_invitation_expires_at: null,
+  },
 ): DomainPersistenceProvisionResultView {
   const committed = intent.state === 'COMMITTED';
   return {
     tenant_id: committed ? intent.tenant_id : null,
     organization_ids: committed ? intent.organization_ids : [],
     state: intent.state,
-    recovery_hint: PROVISION_RECOVERY_HINTS[intent.state] ?? null,
+    recovery_hint:
+      committed && owner.owner_state === 'INVITATION_UNUSABLE'
+        ? OWNER_INVITATION_RECOVERY_HINT
+        : (PROVISION_RECOVERY_HINTS[intent.state] ?? null),
+    owner_state: committed ? owner.owner_state : null,
+    owner_invitation_expires_at: committed
+      ? owner.owner_invitation_expires_at
+      : null,
   };
 }
+
+/** OWNER-INVITE-001: recovery from an unusable owner invitation. */
+export const OWNER_INVITATION_RECOVERY_HINT =
+  'The owner invitation is no longer usable; revoke it and issue a new administrator invitation for this school.';

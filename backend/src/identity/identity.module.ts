@@ -28,13 +28,8 @@ import {
 import { LearnerRelationshipsController } from './learner-relationships.controller';
 import { LearnerRelationshipsSelfController } from './learner-relationships-self.controller';
 import { LearnerRelationshipsService } from './learner-relationships.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { INVITATION_POLICY_PORTS } from './identity-invitation.ports';
-import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
-import { invitationDeliveryBinding } from './invitation-capture-delivery.adapter';
 import { EmailModule } from '../communication/email/email.module';
-import { EmailService } from '../communication/email/email.service';
-import { invitationSetupDeliveryBinding } from './invitation-setup-link-delivery.adapter';
+import { INVITATION_POLICY_PORTS_PROVIDER } from './invitation-policy-ports.provider';
 
 /**
  * Feature 21: identity, principal binding, invitations and learner
@@ -68,22 +63,9 @@ import { invitationSetupDeliveryBinding } from './invitation-setup-link-delivery
       provide: CONTACT_CHANGE_PORTS,
       useValue: UNCONFIGURED_CONTACT_CHANGE_PORTS,
     },
-    // OWNER-GRANT-001: ceiling and acceptance grant from the role-grant store.
-    // OWNER-INVITE-001: delivery emails the tenant invitation link through
-    // the single email operation (LB-17), or writes the local capture file when
-    // INVITATION_CAPTURE_ENABLED is set; without a portal origin it refuses and
-    // the issue path withdraws the pending invitation (FR-020).
-    {
-      provide: INVITATION_POLICY_PORTS,
-      useFactory: (prisma: PrismaService, email: EmailService) => ({
-        ...roleGrantInvitationPorts(prisma),
-        ...invitationDeliveryBinding(
-          process.env,
-          invitationSetupDeliveryBinding(email, prisma, process.env),
-        ),
-      }),
-      inject: [PrismaService, EmailService],
-    },
+    // OWNER-GRANT-001 / OWNER-INVITE-001: the one shared invitation ports
+    // binding (role-grant ceiling and grant, single delivery path).
+    INVITATION_POLICY_PORTS_PROVIDER,
   ],
 })
 export class IdentityModule {}

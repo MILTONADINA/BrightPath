@@ -26,7 +26,8 @@ import type { Locator, Page } from '@playwright/test';
  * 36 lifecycle screen (tests/routes/platformTenantRoutes.test.tsx).
  *
  * Every request was re-checked against backend/openapi.json on this tree:
- * POST /platform/tenants/provision (DomainPersistenceProvisionTenantDto),
+ * POST /platform/tenants/provision (DomainPersistenceProvisionTenantDto with
+ * owner_contact_email),
  * GET /platform/tenants/:id, POST /platform/tenants/:tenantId/restrictions
  * (TenancyLifecycleRestrictTenantDto), POST /platform/tenants/:tenantId/subscriptions
  * (TenancyLifecycleActivateDto) and GET /ops/signals/:journey all match.
@@ -47,6 +48,13 @@ import type { Locator, Page } from '@playwright/test';
  * force, and a second lift of the same restriction answers its recorded state.
  * The restriction id comes from observing the screen's own POST response.
  *
+ * BP-TENANT-PROVISION-001 follows the CTO decision of 2026-11-28 under
+ * OWNER-INVITE-001: provisioning commits the tenant with ONE pending
+ * bootstrap-owner invitation and no principal; the journey asserts the
+ * server's answer (COMMITTED, owner INVITED_NOT_ACCEPTED, no invitation
+ * secret) and the screen's owner notice. It stays NOT_PROVEN in the inventory
+ * until a staging run passes it (docs/evidence/lista-row01-tenant-provision-20261128.md).
+ *
  * BP-SAAS-ACTIVATE-001 is driven end to end: the activation dialog reads its
  * choices from GET /platform/tenants/:tenantId/activation-offers, the
  * activation duty's own supporting read (INV-AUTHZ-046, admitted by
@@ -58,14 +66,6 @@ import type { Locator, Page } from '@playwright/test';
  * (SAAS.TERMS.ALREADY_ACTIVE). It needs a freshly seeded stack, as the MFA
  * journeys already do: an earlier run's active terms make the first
  * activation answer that refusal.
- *
- * One operation stays NOT_PROVEN, for a reason on the backend side; its
- * journey proves only that the screen is reachable and fails closed with the
- * server's exact refusal and no effect:
- *   BP-TENANT-PROVISION-001 the only bound subject verifier is
- *                           UnboundProvisioningSubjectVerifier
- *                           (domain-persistence.module.ts), so every valid
- *                           request answers TENANT.PROVISION.VERIFIER_UNAVAILABLE
  *
  * BP-OPS-SIGNAL-001 is proven here for the authorization and the
  * unknown-is-never-healthy rule. Reading an APPROVED inventory's signal state
@@ -178,25 +178,42 @@ declareListAJourney('platform operator tenant lifecycle and signals', ['operator
   test.describe('list A platform journeys', () => {
     test.describe.configure({ mode: 'serial' });
 
-    test('NOT_PROVEN: BP-TENANT-PROVISION-001 (no provider subject verifier is bound, so every request answers TENANT.PROVISION.VERIFIER_UNAVAILABLE); proven: the operator sends a complete provisioning request and the screen shows that refusal with nothing created', async ({
+    test('BP-TENANT-PROVISION-001: the operator provisions a new school, the server answers it committed with its bootstrap owner invited and not yet accepted, and a status check returns the same tenant', async ({
       operatorPage: page,
     }) => {
       await openOperatorScreen(page, '/platform-admin/tenants/provisioning', /provisioning status/i);
       const form = page.getByRole('form', { name: 'New provisioning request' });
-      await form.getByLabel('Owner identity proof').fill(`e2e-unverifiable-proof-${RUN}`);
+      // A fresh owner address per run: one live provisioning per owner contact.
+      await form.getByLabel('Owner work email').fill(`e2e-owner-${RUN}@brightpath-e2e.example`);
       await form.getByLabel('Country code').fill('KE');
       await form.getByLabel('Institution type').fill('secondary_school');
       await form.getByLabel('School name').fill(`E2E ${RUN} provisioning school`);
       await form.getByLabel('The owner has accepted the legal terms for this school.').check();
+      const answered = page.waitForResponse(
+        (r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/platform/tenants/provision'),
+        { timeout: 60_000 }
+      );
       await form.getByRole('button', { name: 'Send request' }).click();
 
-      await expect(
-        alertWith(
-          page,
-          'Provisioning is not available: owner identity verification is not set up yet. Nothing was created.',
-        ),
-      ).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByText(/^Setup is confirmed\./)).toHaveCount(0);
+      // The server's own answer: a committed tenant with a pending owner invitation, no principal, no secret.
+      const response = await answered;
+      expect(response.status()).toBe(201);
+      const body = (await response.json()) as Record<string, unknown>;
+      expect(body).toMatchObject({ state: 'COMMITTED', owner_state: 'INVITED_NOT_ACCEPTED' });
+      expect(body.tenant_id).toEqual(expect.stringMatching(/^[0-9a-f-]{36}$/));
+      expect(Object.keys(body).sort()).toEqual(
+        ['organization_ids', 'owner_invitation_expires_at', 'owner_state', 'recovery_hint', 'state', 'tenant_id'].sort()
+      );
+      const tenantId = body.tenant_id as string;
+
+      await expect(page.getByText(/^Setup is confirmed\./)).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText(/^Owner invited, not yet accepted\./)).toBeVisible();
+      await expect(page.getByText(`Tenant: ${tenantId}`)).toBeVisible();
+
+      // Read-back: the status read answers the same tenant and the same owner state.
+      await page.getByRole('button', { name: 'Check status' }).click();
+      await expect(page.getByText(`Tenant: ${tenantId}`)).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText(/^Owner invited, not yet accepted\./)).toBeVisible();
       await expect(alertWith(page, 'You do not have access to this page.')).toHaveCount(0);
     });
 

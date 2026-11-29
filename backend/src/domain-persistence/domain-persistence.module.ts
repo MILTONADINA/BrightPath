@@ -6,13 +6,14 @@ import { TenantConfigVersionService } from './tenant-config-version.service';
 import { TenantLifecycleService } from './tenant-lifecycle.service';
 import { TenantPlatformLifecycleController } from './tenant-platform-lifecycle.controller';
 import { TenantProvisioningService } from './tenant-provisioning.service';
-import {
-  PROVISIONING_SUBJECT_VERIFIER,
-  UnboundProvisioningSubjectVerifier,
-} from './tenant-provisioning-verifier';
+import { EmailModule } from '../communication/email/email.module';
+import { INVITATION_POLICY_PORTS_PROVIDER } from '../identity/invitation-policy-ports.provider';
 
 /** BPA-DOMAIN-PERSISTENCE (feature 14): tenant provisioning, lifecycle and configuration versions. */
 @Module({
+  // BP-TENANT-PROVISION-001: the bootstrap-owner invitation uses the one
+  // shared invitation ports binding and its single delivery path.
+  imports: [EmailModule],
   controllers: [TenantPlatformLifecycleController, TenantConfigController],
   providers: [
     PrismaService,
@@ -20,10 +21,7 @@ import {
     TenantLifecycleService,
     TenantConfigVersionService,
     SchoolCalendarReader,
-    {
-      provide: PROVISIONING_SUBJECT_VERIFIER,
-      useClass: UnboundProvisioningSubjectVerifier,
-    },
+    INVITATION_POLICY_PORTS_PROVIDER,
   ],
 })
 export class DomainPersistenceModule {}

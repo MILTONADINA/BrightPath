@@ -1,9 +1,10 @@
 /**
  * Provisioning request fields (feature 14, FR-013 / US-14.4). There is no role,
- * owner or subject field: the owner comes only from the verified proof and the
- * bootstrap-owner grant is derived on the server. Only the standalone
- * organization shape is decided (LB-06-F07), so it is the only one offered.
- * The proof is held in memory only for a retry; it is never stored.
+ * owner principal or subject field: the server sends one pending invitation to
+ * the owner's work email and binds the owner only when it is accepted
+ * (OWNER-INVITE-001). Only the standalone organization shape is decided
+ * (LB-06-F07), so it is the only one offered. The address is held in memory
+ * only for a retry; it is never stored.
  */
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -14,7 +15,7 @@ import Typography from '@mui/material/Typography';
 import { COPY } from './tenant-lifecycle-copy';
 
 export interface ProvisioningFormValues {
-  providerSubjectProof: string;
+  ownerContactEmail: string;
   countryCode: string;
   institutionType: string;
   institutionName: string;
@@ -22,13 +23,14 @@ export interface ProvisioningFormValues {
 }
 
 const COUNTRY = /^[A-Z]{2}$/;
+const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/;
 const INSTITUTION_TYPE = /^[a-z][a-z0-9_]{1,49}$/;
 
 /** UX pre-check mirroring the DTO; the backend stays authoritative. */
 function provisioningFormComplete(values: ProvisioningFormValues): boolean {
   return (
-    values.providerSubjectProof.length >= 16 &&
-    values.providerSubjectProof.length <= 4096 &&
+    EMAIL.test(values.ownerContactEmail.trim()) &&
+    values.ownerContactEmail.trim().length <= 254 &&
     COUNTRY.test(values.countryCode) &&
     INSTITUTION_TYPE.test(values.institutionType) &&
     values.institutionName.trim().length >= 2 &&
@@ -49,6 +51,7 @@ export function ProvisioningRequestForm({ values, disabled, onChange, onSubmit }
   const complete = provisioningFormComplete(values);
   const countryBad = values.countryCode !== '' && !COUNTRY.test(values.countryCode);
   const typeBad = values.institutionType !== '' && !INSTITUTION_TYPE.test(values.institutionType);
+  const emailBad = values.ownerContactEmail.trim() !== '' && !EMAIL.test(values.ownerContactEmail.trim());
 
   return (
     <Box
@@ -62,15 +65,17 @@ export function ProvisioningRequestForm({ values, disabled, onChange, onSubmit }
       sx={{ display: 'grid', gap: 2, maxWidth: 560 }}
     >
       <TextField
-        id="provision-proof"
-        label={T.proofLabel}
-        helperText={T.proofHelp}
-        value={values.providerSubjectProof}
-        onChange={(event) => onChange({ ...values, providerSubjectProof: event.target.value.trim() })}
+        id="provision-owner-email"
+        type="email"
+        label={T.ownerEmailLabel}
+        helperText={T.ownerEmailHelp}
+        error={emailBad}
+        value={values.ownerContactEmail}
+        onChange={(event) => onChange({ ...values, ownerContactEmail: event.target.value })}
         disabled={disabled}
         required
         autoComplete="off"
-        slotProps={{ htmlInput: { maxLength: 4096, spellCheck: false } }}
+        slotProps={{ htmlInput: { maxLength: 254, spellCheck: false } }}
       />
       <TextField
         id="provision-country"

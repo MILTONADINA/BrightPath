@@ -1,5 +1,4 @@
 import type { Prisma } from '@prisma/client';
-import { APP_ROLES } from '../auth/app-roles';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { INSTITUTION_LEAF_TYPE } from '../organization/organization-institutions-taxonomy.constants';
@@ -8,10 +7,8 @@ import type { DomainPersistenceProvisionTenantDto } from './dto/domain-persisten
 export interface ProvisioningAggregateInput {
   intentRowId: string;
   intentId: string;
-  subject: string;
   dto: DomainPersistenceProvisionTenantDto;
   preset: { id: string; currency: string; timezone: string };
-  operatorId: string;
 }
 
 export interface ProvisioningAggregate {
@@ -38,30 +35,23 @@ export async function requireCountryPreset(
 }
 
 /**
- * BP-TENANT-PROVISION-001: create the whole standalone aggregate in the
- * caller's transaction - one tenant, one root organization that is itself the
- * leaf, its school profile, the principal binding, one bootstrap-owner grant -
- * and mark the intent COMMITTED. Any failure rolls back every write, so a
- * retry of the same intent re-runs one coherent bootstrap with no orphan.
+ * BP-TENANT-PROVISION-001: create the standalone aggregate in the caller's
+ * transaction - one tenant, one root organization that is itself the leaf and
+ * its school profile - and mark the intent COMMITTED. Any failure rolls back
+ * every write, so a retry of the same intent re-runs one coherent bootstrap
+ * with no orphan.
  *
- * Nothing here selects a curriculum, a trial or a subscription tier: the
- * entitlement stays PENDING on the intent until feature 36 activates it.
+ * No principal and no grant is written here (CTO decision 2026-11-28 under
+ * OWNER-INVITE-001): the caller writes one pending bootstrap-owner invitation
+ * in the same transaction, and the owner's subject, tenant membership and
+ * school-administrator grant come into existence only when that invitation
+ * is accepted. Nothing selects a curriculum, a trial or a subscription tier:
+ * the entitlement stays PENDING on the intent until feature 36 activates it.
  */
 export async function writeProvisioningAggregate(
   tx: Prisma.TransactionClient,
   input: ProvisioningAggregateInput,
 ): Promise<ProvisioningAggregate> {
-  const existingProfile = await tx.profiles.findUnique({
-    where: { id: input.subject },
-    select: { tenant_id: true },
-  });
-  if (existingProfile?.tenant_id) {
-    // The verified subject already belongs to a tenant: never a second owner.
-    throw new DomainException(
-      ErrorCode.TENANT_PROVISION_SUBJECT_CONFLICT,
-      'Provider subject is already bound to a tenant',
-    );
-  }
   const name = input.dto.institution_name;
   const tenant = await tx.tenants.create({
     data: {
@@ -99,25 +89,6 @@ export async function writeProvisioningAggregate(
       // Feature 14's ProvisionTenantDto carries no institution level and
       // institution_type is not that vocabulary: never guess one (fail closed).
       level: null,
-    },
-  });
-  const principal = {
-    tenant_id: tenant.id,
-    organization_id: organization.id,
-    school_id: organization.id,
-  };
-  if (existingProfile) {
-    await tx.profiles.update({ where: { id: input.subject }, data: principal });
-  } else {
-    await tx.profiles.create({ data: { id: input.subject, ...principal } });
-  }
-  // Bootstrap-owner grant: created only by this aggregate, tenant-wide.
-  await tx.user_roles.create({
-    data: {
-      user_id: input.subject,
-      tenant_id: tenant.id,
-      organization_id: null,
-      role: APP_ROLES.OWNER,
     },
   });
   await tx.tenant_provisioning_intents.update({

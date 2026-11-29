@@ -66,11 +66,12 @@ describe('FR-003 disclosure wiring in domain-persistence reads', () => {
           findUnique: jest.fn().mockResolvedValue(row),
           updateMany: jest.fn(),
         },
+        identity_invitations: { findFirst: jest.fn().mockResolvedValue(null) },
       };
       return new TenantProvisioningService(
         prisma as never,
         { logAwait: jest.fn() } as never,
-        { verify: jest.fn() } as never,
+        {} as never,
       );
     }
 

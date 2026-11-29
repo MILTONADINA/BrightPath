@@ -38,7 +38,7 @@ const BLOCKING: readonly LifecycleFailure['kind'][] = ['denied', 'session'];
 
 function requestFrom(values: ProvisioningFormValues, intentId: string): ProvisionTenantRequest {
   return {
-    provider_subject_proof: values.providerSubjectProof,
+    owner_contact_email: values.ownerContactEmail.trim(),
     country_code: values.countryCode,
     institution_type: values.institutionType,
     institution_name: values.institutionName.trim(),

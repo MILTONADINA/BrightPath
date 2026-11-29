@@ -30,15 +30,23 @@ abstract class AuthHydration extends Notifier<AuthState> {
   @visibleForTesting
   Future<void> restoreCustodySession() async {
     final authority = NativeSessionAuthority.forStorage(secureStorage);
-    final restored = await authority.restoredSession();
-    var rejected = false;
-    var indeterminate = false;
-    try {
-      rejected = await authority.refresh() == null;
-    } on SessionRefreshUnavailable {
-      // Locked storage/network failure is not revocation. Keep custody intact
-      // and hydrate the last-known identity from the offline lease.
-      indeterminate = true;
+    // Draft amendment A2: a credential with no bind record (the app died
+    // between ceremony and bind) is purged before any refresh or request.
+    var unbound = await authority.checkUnbound();
+    final restored = unbound == true ? null : await authority.restoredSession();
+    // Unreadable: restoredSession deleted an invalidated entry; ask again. A
+    // still-unreadable (locked) store proves nothing, so no refresh either.
+    unbound ??= await authority.checkUnbound();
+    var rejected = unbound == true;
+    var indeterminate = unbound == null;
+    if (!rejected && !indeterminate) {
+      try {
+        rejected = await authority.refresh() == null;
+      } on SessionRefreshUnavailable {
+        // Locked storage/network failure is not revocation. Keep custody
+        // intact and hydrate the last-known identity from the offline lease.
+        indeterminate = true;
+      }
     }
     if (rejected) {
       // No usable credential or an explicit provider rejection: fence the

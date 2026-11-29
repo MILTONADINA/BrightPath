@@ -8,6 +8,8 @@
 // keychain, the provider refresh and the provider sign-out are fakes.
 //   * every bind failure kind ends signed out: one provider sign-out attempt,
 //     nothing left in the secure adapter, a typed retryable refusal;
+//   * a cold start that finds a provider credential with no bind record (the
+//     app was killed between ceremony and bind) purges it before any request;
 //   * a successful bind binds once and survives the cold-start check;
 //   * with the kill switch off there is no ceremony, bind, provider call or
 //     request at all.
@@ -15,6 +17,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:brightpath/core/api/native_session_refresh.dart';
 import 'package:brightpath/core/auth/app_secure_storage.dart';
 import 'package:brightpath/core/auth/auth_actions.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
@@ -29,7 +32,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
+import '../../helpers/boot_custody_harness.dart' as boot;
+import '../../helpers/fake_secure_storage.dart';
 import 'adr012_native_session_support.dart';
 
 /// Answers every request with [status] and [body], and records it.
@@ -53,6 +59,27 @@ class _StatusAdapter implements HttpClientAdapter {
       headers: {
         Headers.contentTypeHeader: ['application/json'],
       },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// A provider token endpoint that records every request it is sent.
+class _RecordingProvider implements HttpClientAdapter {
+  final requests = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    throw DioException.connectionError(
+      requestOptions: options,
+      reason: 'No signal',
     );
   }
 
@@ -200,6 +227,62 @@ void main() {
       // The next cold start finds the record and keeps the credential.
       expect(await rig.authority.purgeUnboundCredential(), isFalse);
       expect(rig.keychain.containsKey(rig.authority.persistSessionKey), isTrue);
+    });
+  });
+
+  group('draft A2: killed between ceremony and bind (cold start)', () {
+    setUpAll(boot.initSupabaseForBootTests);
+    tearDownAll(() => Supabase.instance.dispose());
+
+    Future<({FakeSecureStorage storage, _RecordingProvider provider})> device({
+      required bool bound,
+    }) async {
+      final storage = FakeSecureStorage()
+        ..seed(boot.t2CustodyKey, boot.refreshOnlyEntry('rt-unbound'))
+        ..seed(syncUserIdKey, boot.t2UserId)
+        ..seed('auth_identity_${boot.t2UserId}', '{"roles":["teacher"]}');
+      if (bound) boot.seedBindRecord(storage);
+      final provider = _RecordingProvider();
+      boot.t2Authority(
+        storage,
+        activation: NativeCustodyActivation.enabledForTesting,
+        refresher: NativeSessionRefresh(
+          storage,
+          persistSessionKey: boot.t2CustodyKey,
+          authClient: () => null,
+          transport: Dio()..httpClientAdapter = provider,
+        ),
+      );
+      return (storage: storage, provider: provider);
+    }
+
+    test('no bind record: purged at boot before any request is sent',
+        () async {
+      final d = await device(bound: false);
+      final container = await boot.bootCustodyApp(d.storage);
+      expect(d.provider.requests, isEmpty, reason: 'no refresh was sent');
+      expect(container.read(authProvider).status, AuthStatus.unauthenticated);
+      expect(container.read(authProvider).user, isNull);
+      expect(await d.storage.readAll(), isEmpty);
+    });
+
+    test('control: with its bind record the boot refreshes as before',
+        () async {
+      final d = await device(bound: true);
+      await boot.bootCustodyApp(d.storage);
+      expect(d.provider.requests, hasLength(1));
+      expect(d.storage.rawRead(boot.t2CustodyKey), isNotNull);
+    });
+
+    test('a background isolate purges it too, before its flush', () async {
+      final d = await device(bound: false);
+      expect(await purgeUnboundCredentialIn(d.storage), isTrue);
+      expect(d.provider.requests, isEmpty);
+      expect(await d.storage.readAll(), isEmpty);
+
+      final control = await device(bound: true);
+      expect(await purgeUnboundCredentialIn(control.storage), isFalse);
+      expect(control.storage.rawRead(boot.t2CustodyKey), isNotNull);
     });
   });
 

@@ -299,6 +299,9 @@ What accepting it changes: No signature readiness is created; engineering comple
 
 A code job tried to build row 50 and stopped on three items no document decides. Its record is quoted as “engineering finding” by path, never as authority: /Users/milto/Projects/BrightPath-runtime/work/w-rows-50-09-code-1128/docs/evidence/rows-50-09-code-20261129.md. The fourth item it raised, the single-entry duplicate number, is already question 12 and is not repeated.
 
+
+> Provenance for questions 25–27 (not a signature): the owner wrote in chat on 2026-11-29 02:05 CST: “for the questions "The three row 50 questions, from the sources, for your signature" ill go with your recommendations.” Read as: the recommended answers to 25 and 26 stand as the design direction; for 27 the restrictive default stands (date of birth and sex are not collected at learner-only onboarding). Whether they may ever be collected there, and under which consent, is still not decided and needs the LB-08 matrix. The receipt stays unsigned.
+
 ## 25. What should a learner who is onboarded but not yet enrolled have as an enrolment date? [row 50; BP-LEARNER-ONBOARD-001]
 
 Candidates:

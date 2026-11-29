@@ -1,6 +1,7 @@
-import * as fs from 'fs';
-import * as path from 'path';
-import { WEB_CEREMONY_ENV } from '../../auth/web-ceremonies/ceremony-limits.config';
+import {
+  loadWebCeremonyLimits,
+  WEB_CEREMONY_ENV,
+} from '../../auth/web-ceremonies/ceremony-limits.config';
 import {
   parseSecurityProfileParameters,
   readEffectiveSecurityParameters,
@@ -71,24 +72,35 @@ describe('BPA-SESSION-CUSTODY FR-004 versioned configuration, no compiled defaul
       WEB_CEREMONY_ENV.ceremonyIssueLimit,
       WEB_CEREMONY_ENV.ceremonyClaimAttempts,
     ]);
-    // The retired names are accepted by no reader: no backend source holds
-    // them (built from parts so this file does not hold them either).
-    const retired = ['RECOVERY', 'SETUP'].map(
-      (link) => `BFF_CEREMONY_${link}_LINK_SECONDS`,
-    );
-    const sources = (dir: string): string[] =>
-      fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) return sources(full);
-        return entry.name.endsWith('.ts') ? [full] : [];
-      });
-    const files = sources(path.resolve(__dirname, '..', '..'));
-    expect(files.length).toBeGreaterThan(100);
-    const holders = files.filter((file) => {
-      const text = fs.readFileSync(file, 'utf8');
-      return retired.some((name) => text.includes(name));
+    // The retired names are accepted by no reader. Proved by behaviour, not by
+    // reading source text (INV-VERIFY-024): a deployment that still sets only
+    // the retired names is unconfigured for both readers.
+    const valid: Record<string, string> = {
+      [WEB_CEREMONY_ENV.recoveryLinkSeconds]: '1800',
+      BFF_INVITATION_EXPIRY_SECONDS: '259200',
+      [WEB_CEREMONY_ENV.setupLinkSeconds]: '259200',
+      [WEB_CEREMONY_ENV.ceremonyIssueLimit]: '3',
+      BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '3600',
+      [WEB_CEREMONY_ENV.ceremonyClaimAttempts]: '3',
+      BFF_VERIFICATION_LIMIT: '3',
+      BFF_VERIFICATION_WINDOW_SECONDS: '900',
+    };
+    expect(loadWebCeremonyLimits(valid)).not.toBeNull();
+    const retiredOnly: Record<string, string> = { ...valid };
+    delete retiredOnly[WEB_CEREMONY_ENV.recoveryLinkSeconds];
+    delete retiredOnly[WEB_CEREMONY_ENV.setupLinkSeconds];
+    for (const link of ['RECOVERY', 'SETUP'])
+      retiredOnly[`BFF_CEREMONY_${link}_LINK_SECONDS`] = '1800';
+    expect(loadWebCeremonyLimits(retiredOnly)).toBeNull();
+    const effective = readEffectiveSecurityParameters(retiredOnly);
+    expect(effective['bff.ceremony.recovery_link_seconds']).toEqual({
+      value: null,
+      origin: 'unset',
     });
-    expect(holders).toEqual([]);
+    expect(effective['bff.ceremony.setup_link_seconds']).toEqual({
+      value: null,
+      origin: 'unset',
+    });
   });
 
   it('FR-004: a missing variable reads as unset with a null value, never a default', () => {

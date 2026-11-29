@@ -10,6 +10,7 @@ import type * as StudentsProfile from '../students/students-profile.controller';
 import type * as Counseling from '../counseling/counseling.module';
 import type * as AdmissionGuard from './guards/release-admission.guard';
 import type * as NestCore from '@nestjs/core';
+import type * as UnregisteredRoute from '../release-catalogue/adr007-unregistered-route.helper';
 
 /**
  * Independent verification of feature 13 FR-003 (BP-BLUEPRINT-0160-001), API
@@ -19,10 +20,10 @@ import type * as NestCore from '@nestjs/core';
  * HttpExceptionFilter and the api/v1 prefix; the services are mocks and the
  * class guards refuse, so a route that is still registered answers 403.
  *
- * What it pins is the answer of THIS build: an absent family route is the
- * framework's unregistered-route 404 (`NOT_FOUND`, "Cannot GET <path>"), the
- * same envelope as a path that never existed apart from the echoed path, and
- * never a 500. It is not yet the registered `404 RELEASE.OPERATION.DISABLED`.
+ * What it pins: with the absent-route handler installed as app-setup.ts
+ * installs it (production gap 3), an absent family route answers the
+ * registered `404 RELEASE.OPERATION.DISABLED`, byte-for-byte the envelope of a
+ * path that never existed (no path echo, no existence oracle), never a 500.
  */
 
 interface Loaded {
@@ -35,6 +36,7 @@ interface Loaded {
   onprem: typeof OnPrem;
   students: typeof StudentsProfile;
   counseling: typeof Counseling;
+  unregistered: typeof UnregisteredRoute;
 }
 
 function loadUnder(nodeEnv: string): Loaded {
@@ -62,6 +64,10 @@ function loadUnder(nodeEnv: string): Loaded {
         ),
         counseling: jest.requireActual<typeof Counseling>(
           '../counseling/counseling.module',
+        ),
+        // Same isolated registry as the filter: one DomainException class.
+        unregistered: jest.requireActual<typeof UnregisteredRoute>(
+          '../release-catalogue/adr007-unregistered-route.helper',
         ),
       };
     });
@@ -107,6 +113,8 @@ describe('Feature 13 FR-003 verification: what an absent family path answers ove
     app = moduleRef.createNestApplication({ logger: false });
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new loaded.filter.HttpExceptionFilter());
+    // As app-setup.ts does: an unregistered route answers the registered refusal.
+    loaded.unregistered.answerUnregisteredRoutesAsDisabled(app);
     await app.init();
   });
 
@@ -114,7 +122,7 @@ describe('Feature 13 FR-003 verification: what an absent family path answers ove
     await app?.close();
   });
 
-  it('answers 404 NOT_FOUND for a stripped legacy handler and a family module path, with the envelope of a never-existing path, never a 500, while the non-family sibling route stays registered', async () => {
+  it('answers the registered 404 RELEASE.OPERATION.DISABLED for a stripped legacy handler and a family module path, with the envelope of a never-existing path, never a 500, while the non-family sibling route stays registered', async () => {
     expect(loaded.counseling.COUNSELING_CONTROLLERS).toEqual([]);
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
@@ -123,7 +131,7 @@ describe('Feature 13 FR-003 verification: what an absent family path answers ove
       const never = await request(server).get('/api/v1/never-existed/path');
       expect(never.status).toBe(404);
       expect((never.body as { error: { code: string } }).error.code).toBe(
-        'NOT_FOUND',
+        'RELEASE.OPERATION.DISABLED',
       );
       const absent = [
         ['get', '/api/v1/security/stats'],
@@ -146,9 +154,12 @@ describe('Feature 13 FR-003 verification: what an absent family path answers ove
         expect(shape(body)).toEqual(
           shape(reference.body as Record<string, unknown>),
         );
-        expect(JSON.stringify(body)).toContain(
-          `Cannot ${method.toUpperCase()} ${path}`,
+        expect((body as { error: { code: string } }).error.code).toBe(
+          'RELEASE.OPERATION.DISABLED',
         );
+        // The refusal itself never echoes the requested path (the envelope's
+        // meta.path is the standard per-request field of every answer).
+        expect(JSON.stringify(body.error)).not.toContain(path);
       }
       // The controller itself is registered: its non-family route reaches
       // the (refusing) class guard instead of the router 404.

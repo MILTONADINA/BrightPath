@@ -13,6 +13,10 @@ import {
   casInvigilatorStatus,
 } from './university-exam-invigilator-transition.helper';
 import { UniversityExamInvigilatorLifecycleService } from './university-exam-invigilator-lifecycle.service';
+import {
+  readReplacement,
+  replacementView,
+} from './university-exam-invigilator-replace.helper';
 
 /**
  * FR-011 replacement. The old assignment is retired (replaced) and a new one is
@@ -48,7 +52,7 @@ export class UniversityExamInvigilatorReplaceService {
           'intent_id was already used for another transition',
         );
       }
-      return replay;
+      return readReplacement(this.prisma, tenantId, replay);
     }
 
     const row = await this.lifecycle.loadAtVersion(
@@ -148,7 +152,7 @@ export class UniversityExamInvigilatorReplaceService {
             replaces_invigilator_id: row.id,
           },
         });
-        return { replaced: transition, replacement };
+        return replacementView(transition, replacement);
       })
       .catch((error: unknown) => {
         if ((error as { code?: unknown })?.code === 'P2002') {

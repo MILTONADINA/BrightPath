@@ -3,6 +3,7 @@ import { ApiResponse } from '@nestjs/swagger';
 import {
   UniversityExamInvigilatorAcknowledgmentView,
   UniversityExamInvigilatorPolicyView,
+  UniversityExamInvigilatorReplacementView,
   UniversityExamInvigilatorTransitionView,
 } from './dto/university-exam-integrity-response.dto';
 
@@ -50,4 +51,20 @@ export function ApiInvigilatorCorrectionCreated() {
     type: UniversityExamInvigilatorTransitionView,
     description: 'Correction recorded',
   });
+}
+
+/** The replacement answer is the same body on the first write and on a replay. */
+export function ApiInvigilatorReplacementCreated() {
+  return applyDecorators(
+    ApiResponse({
+      status: 201,
+      type: UniversityExamInvigilatorReplacementView,
+      description:
+        'Replacement recorded (a same-intent replay answers the same body)',
+    }),
+    ApiResponse({
+      status: 409,
+      description: 'Policy, authority or lifecycle refusal',
+    }),
+  );
 }

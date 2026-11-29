@@ -5,6 +5,7 @@ import {
   fakePrisma,
   modelRow,
   uuid,
+  type FakeDelegate,
 } from '../asset-response-shape.spec-helper';
 
 jest.mock('./asj-context.helper', () => ({
@@ -27,6 +28,51 @@ const check = (handler: string, value: unknown) =>
     routeResponseMismatches(AssetJourneyMaintenanceController, handler, value),
   ).toEqual([]);
 
+type Row = Record<string, unknown>;
+const ms = (value: unknown) =>
+  value instanceof Date ? value.getTime() : value;
+
+/** The where operators these services use: equality, lte, gt and OR. */
+function matches(row: Row, where: Row): boolean {
+  return Object.entries(where).every(([key, condition]) => {
+    if (key === 'OR') return (condition as Row[]).some((w) => matches(row, w));
+    if (
+      condition &&
+      typeof condition === 'object' &&
+      !(condition instanceof Date)
+    ) {
+      const ops = condition as Row;
+      const value = ms(row[key]) as number;
+      if ('lte' in ops && !(value <= (ms(ops.lte) as number))) return false;
+      if ('gt' in ops && !(value > (ms(ops.gt) as number))) return false;
+      return true;
+    }
+    return ms(row[key]) === ms(condition);
+  });
+}
+
+/** Back one delegate by an in-memory table: create stores, findFirst queries (newest first). */
+function rowTable(delegate: FakeDelegate, model: string, base: number): Row[] {
+  const rows: Row[] = [];
+  delegate.create.mockImplementation((args) => {
+    const row = modelRow(model, {
+      id: uuid(base + rows.length),
+      ...((args?.data ?? {}) as Row),
+    });
+    rows.push(row);
+    return Promise.resolve({ ...row });
+  });
+  delegate.findFirst.mockImplementation((args) => {
+    const hits = rows
+      .filter((row) => matches(row, (args?.where ?? {}) as Row))
+      .sort(
+        (a, b) => (ms(b.created_at) as number) - (ms(a.created_at) as number),
+      );
+    return Promise.resolve(hits[0] ? { ...hits[0] } : null);
+  });
+  return rows;
+}
+
 beforeEach(() => {
   jest.mocked(resolveJourneyScope).mockResolvedValue({
     tenantId: TENANT,
@@ -36,6 +82,73 @@ beforeEach(() => {
 });
 
 describe('INV-CONTRACT-023 asset maintenance journey responses match their published DTOs', () => {
+  it.each([
+    ['the fault opens the out-of-service control', false],
+    ['an active control already covers the asset', true],
+  ])(
+    'reportFault (%s): the intent replay rebuilds the first write and writes nothing',
+    async (_l, covered) => {
+      const prisma = fakePrisma();
+      prisma.assets.findFirst.mockResolvedValue({ id: ASSET });
+      const faults = rowTable(
+        prisma.maintenance_faults,
+        'maintenance_faults',
+        100,
+      );
+      const controls = rowTable(
+        prisma.maintenance_out_of_service,
+        'maintenance_out_of_service',
+        200,
+      );
+      // A control released before this fault was reported never covers it.
+      controls.push(
+        modelRow('maintenance_out_of_service', {
+          ...where,
+          id: uuid(19),
+          asset_id: ASSET,
+          fault_id: uuid(18),
+          state: 'RELEASED',
+          created_at: new Date('2026-05-01T08:00:00.000Z'),
+          released_at: new Date('2026-05-20T08:00:00.000Z'),
+        }),
+      );
+      if (covered) {
+        controls.push(
+          modelRow('maintenance_out_of_service', {
+            ...where,
+            id: uuid(20),
+            asset_id: ASSET,
+            fault_id: uuid(21),
+            state: 'ACTIVE',
+            created_at: new Date('2026-06-01T08:00:00.000Z'),
+          }),
+        );
+      }
+      const svc = new AssetJourneyMaintenanceService(prisma as never);
+      const body = {
+        organizationId: SCHOOL,
+        intent_id: uuid(22),
+        assetId: ASSET,
+        risk: 'HIGH',
+        description: 'Door hinge broken',
+      };
+      const first = await svc.reportFault(ACTOR, body);
+      const replay = await svc.reportFault(ACTOR, body);
+
+      expect(JSON.stringify(replay)).toBe(JSON.stringify(first));
+      expect(first.outOfServiceId).toBe(
+        covered
+          ? uuid(20)
+          : controls.find((c) => c.fault_id === first.fault.id)?.id,
+      );
+      expect(faults).toHaveLength(1);
+      expect(controls).toHaveLength(2);
+      expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
+      check('reportFault', first);
+      check('reportFault', replay);
+    },
+  );
+
   it.each([
     ['with a resolution', { resolution: 'Hinge replaced' }],
     ['without a resolution', {}],

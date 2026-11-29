@@ -147,8 +147,7 @@ describe('Feature 58 rows proved through the real services', () => {
       const prisma = makeFakePrisma();
       prisma.asset_receipts.findFirst
         .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ id: 'r1', request_digest: digest })
-        .mockResolvedValueOnce({ id: 'r1' });
+        .mockResolvedValueOnce({ id: 'r1', request_digest: digest });
       const service = new AssetJourneyAcquisitionService(P(prisma));
       const out: any = await service.recordReceipt(ACTOR, dto() as never);
       expect(out).toMatchObject({ replayed: true, receipt: { id: 'r1' } });

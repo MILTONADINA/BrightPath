@@ -55,9 +55,23 @@ describe('asset journey maintenance service coverage', () => {
   it('reportFault replays a stored identical intent without writing', async () => {
     const stored = { id: 'f0', request_digest: intentDigest({ ...faultDto }) };
     prisma.maintenance_faults.findFirst.mockResolvedValue(stored);
+    prisma.maintenance_out_of_service.findFirst.mockResolvedValue({
+      id: 'oos-1',
+    });
+    // The replay answers the first write's body, rebuilt from the stored rows.
     await expect(
       service.reportFault(SCOPE.actorId, { ...faultDto }),
-    ).resolves.toBe(stored);
+    ).resolves.toEqual({ fault: stored, outOfServiceId: 'oos-1' });
+    expect(prisma.maintenance_faults.create).not.toHaveBeenCalled();
+    expect(prisma.maintenance_out_of_service.create).not.toHaveBeenCalled();
+  });
+
+  it('reportFault refuses a replay whose out-of-service control no longer exists', async () => {
+    const stored = { id: 'f0', request_digest: intentDigest({ ...faultDto }) };
+    prisma.maintenance_faults.findFirst.mockResolvedValue(stored);
+    await expect(
+      service.reportFault(SCOPE.actorId, { ...faultDto }),
+    ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
     expect(prisma.maintenance_faults.create).not.toHaveBeenCalled();
   });
 

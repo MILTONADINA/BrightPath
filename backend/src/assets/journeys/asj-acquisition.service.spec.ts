@@ -132,14 +132,16 @@ describe('FR-001/FR-002 acquisition service', () => {
         ...(receipt as object),
         intent_id: undefined,
       });
-      prisma.asset_receipts.findFirst
-        .mockResolvedValueOnce({ id: 'r1', request_digest: digest })
-        .mockResolvedValueOnce({ id: 'r1' });
+      // The stored row found by intent is the answer; it is not re-read.
+      prisma.asset_receipts.findFirst.mockResolvedValueOnce({
+        id: 'r1',
+        request_digest: digest,
+      });
       prisma.asset_receipt_lines.findMany.mockResolvedValue([{ id: 'l1' }]);
       await expect(
         service.recordReceipt(SCOPE.actorId, receipt),
       ).resolves.toEqual({
-        receipt: { id: 'r1' },
+        receipt: { id: 'r1', request_digest: digest },
         lines: [{ id: 'l1' }],
         replayed: true,
       });
@@ -170,6 +172,12 @@ describe('FR-001/FR-002 acquisition service', () => {
         _sum: { quantity: new Prisma.Decimal('8') },
       });
       prisma.asset_receipts.create.mockResolvedValue({ id: 'r2' });
+      // The answer is read back from the stored lines (first write = replay).
+      prisma.asset_receipt_lines.findMany.mockImplementation(() =>
+        Promise.resolve(
+          prisma.asset_receipt_lines.createMany.mock.calls[0][0].data,
+        ),
+      );
       const out: any = await service.recordReceipt(SCOPE.actorId, {
         ...(receipt as object),
         refusedQuantity: '1',
@@ -179,7 +187,7 @@ describe('FR-001/FR-002 acquisition service', () => {
       expect(
         prisma.asset_receipt_lines.aggregate.mock.calls[0][0].where.receipt_id,
       ).toEqual({ in: ['prev'] });
-      expect(out.lines.some((l: any) => l.kind === 'REFUSED')).toBe(true);
+      expect(out.lines.some((l: any) => l.line_kind === 'REFUSED')).toBe(true);
       expect(JSON.stringify(prisma.audit_logs.create.mock.calls)).toContain(
         'asset.receipt.refused',
       );

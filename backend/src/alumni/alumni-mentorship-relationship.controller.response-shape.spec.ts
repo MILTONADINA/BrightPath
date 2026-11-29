@@ -43,6 +43,40 @@ describe('INV-CONTRACT-023 alumni mentorship relationship responses match their 
       ).toEqual([]);
     }
   });
+  it('complain: the intent replay answers the first write byte for byte and writes nothing', async () => {
+    const db = shapeDb(ALUMNI_COLUMNS);
+    const relationship = db.seed('mentorship_relationships', {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      mentor_user_id: MENTOR,
+      mentee_user_id: MENTEE,
+      state: 'ACTIVE',
+    });
+    const service = new AlumniMentorshipRelationshipService(db.prisma, {
+      holds: async () => false,
+    } as never);
+    const body = {
+      intent_id: 'b8888888-8888-4888-8888-888888888888',
+      category: 'CONDUCT',
+      summary: 'Free text that must never be echoed back',
+    };
+    const id = relationship.id as string;
+    const raised = await service.complain(SCOPE, id, body);
+    const replay = await service.complain(SCOPE, id, body);
+    expect(JSON.stringify(replay)).toBe(JSON.stringify(raised));
+    expect(JSON.stringify(replay)).not.toContain(body.summary);
+    expect(db.rows('mentorship_complaints')).toHaveLength(1);
+    expect(relationship.state).toBe('SUSPENDED');
+    for (const value of [raised, replay]) {
+      expect(
+        routeResponseMismatches(
+          AlumniMentorshipRelationshipController,
+          'complain',
+          value,
+        ),
+      ).toEqual([]);
+    }
+  });
   it.each(['EXIT', 'REASSIGN'] as const)(
     'exit (%s), first write and replay',
     async (mode) => {

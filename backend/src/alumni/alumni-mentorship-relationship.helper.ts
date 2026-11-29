@@ -71,3 +71,17 @@ export function endMentorshipRelationship(
       }),
   );
 }
+
+/**
+ * The complaint answer (FR-006: responses expose ids and states only, never
+ * the summary). The first write and an intent replay both answer through it,
+ * so a replay returns the original result (feature 45: "Duplicate request |
+ * idempotency hit | original result").
+ */
+export function complaintView(row: {
+  id: string;
+  routed_to: string;
+  state: string;
+}) {
+  return { id: row.id, routed_to: row.routed_to, state: row.state };
+}

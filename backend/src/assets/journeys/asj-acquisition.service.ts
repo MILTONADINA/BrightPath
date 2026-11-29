@@ -16,6 +16,7 @@ import {
   planReceiptLines,
   resolveDuplicateDelivery,
 } from './asj-acquisition.helper';
+import { receiptView } from './asj-acquisition-receipt.helper';
 import type {
   AssetJourneyCommitmentDto,
   AssetJourneyReceiptDto,
@@ -96,20 +97,18 @@ export class AssetJourneyAcquisitionService {
     });
     if (byIntent) {
       assertIntentReplay(byIntent, digest);
-      return this.receiptView(where, byIntent.id, true);
+      return receiptView(this.prisma, where, byIntent, true);
     }
-    const duplicate = resolveDuplicateDelivery(
-      await this.prisma.asset_receipts.findFirst({
-        where: {
-          ...where,
-          commitment_id: dto.commitmentId,
-          delivery_ref: dto.deliveryRef,
-        },
-        select: { id: true, request_digest: true },
-      }),
-      digest,
-    );
-    if (duplicate) return this.receiptView(where, duplicate.replayOf, true);
+    const sameNote = await this.prisma.asset_receipts.findFirst({
+      where: {
+        ...where,
+        commitment_id: dto.commitmentId,
+        delivery_ref: dto.deliveryRef,
+      },
+    });
+    if (sameNote && resolveDuplicateDelivery(sameNote, digest)) {
+      return receiptView(this.prisma, where, sameNote, true);
+    }
     const commitment = await this.prisma.purchase_commitments.findFirst({
       where: { ...where, id: dto.commitmentId },
     });
@@ -174,22 +173,7 @@ export class AssetJourneyAcquisitionService {
         'asset_receipt',
         receipt.id,
       );
-      return { receipt, lines, replayed: false };
+      return receiptView(tx, where, receipt, false);
     });
-  }
-
-  private async receiptView(
-    where: { tenant_id: string; organization_id: string },
-    receiptId: string,
-    replayed: boolean,
-  ) {
-    const receipt = await this.prisma.asset_receipts.findFirst({
-      where: { ...where, id: receiptId },
-    });
-    const lines = await this.prisma.asset_receipt_lines.findMany({
-      where: { ...where, receipt_id: receiptId },
-      take: 10,
-    });
-    return { receipt, lines, replayed };
   }
 }

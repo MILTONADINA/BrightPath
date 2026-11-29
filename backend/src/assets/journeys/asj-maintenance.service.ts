@@ -19,6 +19,7 @@ import {
   writeAcceptance,
   writeFaultReport,
 } from './asj-maintenance-writes.helper';
+import { readFaultReport } from './asj-fault-report.helper';
 import type {
   AssetJourneyAcceptanceDto,
   AssetJourneyFaultDto,
@@ -45,7 +46,9 @@ export class AssetJourneyMaintenanceService {
     const replay = await this.prisma.maintenance_faults.findFirst({
       where: { ...where, intent_id: dto.intent_id },
     });
-    if (assertIntentReplay(replay, digest)) return replay;
+    if (replay && assertIntentReplay(replay, digest)) {
+      return readFaultReport(this.prisma, where, replay);
+    }
     const asset = await this.prisma.assets.findFirst({
       where: { ...where, id: dto.assetId },
       select: { id: true },

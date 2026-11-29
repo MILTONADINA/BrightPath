@@ -5,6 +5,7 @@ import { ActivitiesResultCorrectionService } from './activities-result-correctio
 import {
   replayRecognitionRecord,
   replayResultRecord,
+  resultCorrectionView,
 } from './activities-result-replay.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 
@@ -294,5 +295,28 @@ describe('ActivitiesResultCorrectionService race', () => {
     await expect(
       build(err).correctResult(scope, 'u1', 'r1', input),
     ).rejects.toBe(err);
+  });
+});
+
+describe('resultCorrectionView', () => {
+  it('answers the stored correction and refuses a version that corrects nothing', () => {
+    expect(
+      resultCorrectionView({
+        result_id: 'r1',
+        version: 2,
+        corrects_version: 1,
+      }),
+    ).toEqual({ result_id: 'r1', version: 2, corrects_version: 1 });
+    let refused: unknown;
+    try {
+      resultCorrectionView({
+        result_id: 'r1',
+        version: 1,
+        corrects_version: null,
+      });
+    } catch (error) {
+      refused = error;
+    }
+    expect(refused).toMatchObject({ code: ErrorCode.ACTIVITY_INTENT_CONFLICT });
   });
 });

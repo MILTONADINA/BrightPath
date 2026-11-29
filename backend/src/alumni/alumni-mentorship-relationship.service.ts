@@ -16,7 +16,10 @@ import type {
   AlumniMentorshipComplaintDto,
   AlumniMentorshipExitDto,
 } from './dto/alumni-mentorship.dto';
-import { endMentorshipRelationship } from './alumni-mentorship-relationship.helper';
+import {
+  complaintView,
+  endMentorshipRelationship,
+} from './alumni-mentorship-relationship.helper';
 
 type Who = 'PARTICIPANT' | 'PARTICIPANT_OR_REVIEWER';
 
@@ -84,9 +87,11 @@ export class AlumniMentorshipRelationshipService {
     ]);
     return replayOrCreate(
       () =>
-        this.prisma.mentorship_complaints.findFirst({
-          where: { ...leafWhere(scope), intent_id: dto.intent_id },
-        }),
+        this.prisma.mentorship_complaints
+          .findFirst({
+            where: { ...leafWhere(scope), intent_id: dto.intent_id },
+          })
+          .then((prior) => prior && complaintView(prior)),
       () =>
         this.prisma.$transaction(async (tx) => {
           const row = await tx.mentorship_complaints.create({
@@ -117,7 +122,7 @@ export class AlumniMentorshipRelationshipService {
               category: dto.category,
             },
           );
-          return { id: row.id, routed_to: row.routed_to, state: row.state };
+          return complaintView(row);
         }),
     );
   }

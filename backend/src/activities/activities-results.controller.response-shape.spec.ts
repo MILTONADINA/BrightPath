@@ -1,6 +1,8 @@
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { ActivitiesResultsController } from './activities-results.controller';
 import { ActivitiesResultsService } from './activities-results.service';
+import { ActivitiesResultCorrectionService } from './activities-result-correction.service';
+import { grantingFacts } from './testing/activities-behaviour.fixtures';
 import {
   SHAPE_ACTIVITY,
   SHAPE_ACTOR,
@@ -53,6 +55,43 @@ describe('INV-CONTRACT-023 activity result response matches its published DTO', 
         'recordResult',
         body,
       ),
+    );
+    expect(mismatches).toEqual([]);
+  });
+
+  it('correct: the intent replay answers the first write byte for byte and appends nothing', async () => {
+    const RESULT = '0f000000-0000-4000-8000-000000000003';
+    const prisma = shapePrisma();
+    prisma.activity_results.findFirst.mockResolvedValue({ id: RESULT });
+    prisma.activity_result_versions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ version: 1 });
+    const facts = grantingFacts();
+    facts.readConfiguredCorrector.mockResolvedValue(SHAPE_ACTOR);
+    const service = new ActivitiesResultCorrectionService(
+      prisma as never,
+      facts as never,
+    );
+    const input = {
+      base_version: 1,
+      value: '3rd place',
+      source_ref: 'judges-sheet-8',
+      reason: 'Transcription error',
+      intent_id: 'intent-shape-correct-01',
+    };
+    const correct = () =>
+      service.correctResult(SHAPE_SCOPE, SHAPE_ACTOR, RESULT, input);
+    const first = await correct();
+    const stored = prisma.activity_result_versions.create.mock.calls[0][0]
+      .data as Record<string, unknown>;
+    prisma.activity_result_versions.findFirst.mockResolvedValueOnce(stored);
+    const replayed = await correct();
+
+    expect(JSON.stringify(replayed)).toBe(JSON.stringify(first));
+    expect(prisma.activity_result_versions.create).toHaveBeenCalledTimes(1);
+    expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
+    const mismatches = [first, replayed].flatMap((body) =>
+      routeResponseMismatches(ActivitiesResultsController, 'correct', body),
     );
     expect(mismatches).toEqual([]);
   });

@@ -15,6 +15,7 @@ import {
 import {
   findResultVersionByIntent,
   replayResultRecord,
+  resultCorrectionView,
 } from './activities-result-replay.helper';
 
 export interface CorrectResultInput {
@@ -57,14 +58,16 @@ export class ActivitiesResultCorrectionService {
       scope,
       input.intent_id,
     );
-    if (replay)
-      return replayResultRecord(this.prisma, scope, replay, {
+    if (replay) {
+      await replayResultRecord(this.prisma, scope, replay, {
         actorUserId,
         value: input.value,
         source_ref: input.source_ref,
         participationId: null,
         resultId,
       });
+      return resultCorrectionView(replay);
+    }
 
     const head = await this.prisma.activity_result_versions.findFirst({
       where: {
@@ -127,11 +130,11 @@ export class ActivitiesResultCorrectionService {
           status: 'success',
           changes: { version: next, corrects_version: currentVersion },
         });
-        return {
+        return resultCorrectionView({
           result_id: resultId,
           version: next,
           corrects_version: currentVersion,
-        };
+        });
       });
     } catch (error) {
       if (isUniqueViolation(error)) {

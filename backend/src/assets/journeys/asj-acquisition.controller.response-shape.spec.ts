@@ -61,6 +61,64 @@ describe('INV-CONTRACT-023 asset acquisition responses match their published DTO
     check('commit', replay);
   });
 
+  it('receive: an intent replay rebuilds the first write from the stored rows and writes nothing', async () => {
+    const prisma = fakePrisma();
+    const COMMITMENT = uuid(30);
+    prisma.purchase_commitments.findFirst.mockResolvedValue(
+      modelRow('purchase_commitments', {
+        id: COMMITMENT,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        quantity: '10',
+        unit: 'each',
+      }),
+    );
+    const lines: Record<string, unknown>[] = [];
+    prisma.asset_receipt_lines.createMany.mockImplementation((args) => {
+      for (const data of (args?.data ?? []) as Record<string, unknown>[]) {
+        lines.push(
+          modelRow('asset_receipt_lines', {
+            id: uuid(40 + lines.length),
+            ...data,
+          }),
+        );
+      }
+      return Promise.resolve({ count: lines.length });
+    });
+    prisma.asset_receipt_lines.findMany.mockImplementation(() =>
+      Promise.resolve(lines.map((line) => ({ ...line }))),
+    );
+    const svc = new AssetJourneyAcquisitionService(prisma as never);
+    const body = {
+      organizationId: SCHOOL,
+      intent_id: uuid(31),
+      commitmentId: COMMITMENT,
+      deliveryRef: 'DN-1',
+      deliveredQuantity: '12',
+      refusedQuantity: '1',
+      refusalReason: 'DAMAGED',
+      unit: 'each',
+      receivedAt: '2026-06-15T09:00:00.000Z',
+    };
+    const first = await svc.recordReceipt(ACTOR, body);
+    const stored = (await prisma.asset_receipts.create.mock.results[0]
+      .value) as Record<string, unknown>;
+    prisma.asset_receipts.findFirst.mockResolvedValueOnce(stored);
+    const replay = await svc.recordReceipt(ACTOR, body);
+
+    // The replay flag is the only difference: the portal shows "already
+    // recorded" from it (ReceiptDialog). Every other byte is the first answer.
+    expect(first.replayed).toBe(false);
+    expect(replay.replayed).toBe(true);
+    expect(JSON.stringify({ ...replay, replayed: false })).toBe(
+      JSON.stringify(first),
+    );
+    expect(prisma.asset_receipts.create).toHaveBeenCalledTimes(1);
+    expect(prisma.asset_receipt_lines.createMany).toHaveBeenCalledTimes(1);
+    check('receive', first);
+    check('receive', replay);
+  });
+
   it.each([
     ['a further page', 3],
     ['the last page', 1],

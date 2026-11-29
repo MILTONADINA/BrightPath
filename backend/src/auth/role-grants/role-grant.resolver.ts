@@ -167,12 +167,28 @@ async function withLiveOperatorProfiles(
   return rows.filter((r) => live.has(r.principal_id));
 }
 
-/** Current PLATFORM (control-plane) grants of one principal. */
+/**
+ * Current PLATFORM (control-plane) grants of one principal, rows only. An
+ * empty list may mean the read was incomplete: only a caller that DENIES on
+ * an empty list may use this; every other caller uses the Read twin.
+ */
 export async function livePlatformRoleGrants(
   client: RoleGrantClient,
   input: { principalId: string; now: Date },
 ): Promise<RoleGrantRow[]> {
-  if (!input.principalId) return [];
+  return (await livePlatformRoleGrantRead(client, input)).rows;
+}
+
+/**
+ * The same single-principal read with its completeness (INV-TRUTH-004):
+ * `complete` is false when revoked rows used the page budget, so an empty
+ * answer is then not "holds no platform grant".
+ */
+export async function livePlatformRoleGrantRead(
+  client: RoleGrantClient,
+  input: { principalId: string; now: Date },
+): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
+  if (!input.principalId) return { rows: [], complete: true };
   const read = await readLiveGrantPages({
     cap: LIVE_ROLE_GRANT_MAX,
     readPage: async (after) =>
@@ -196,7 +212,7 @@ export async function livePlatformRoleGrants(
         await withoutRevoked(client, page, null),
       ),
   });
-  return read.rows;
+  return read;
 }
 
 /** Every current PLATFORM operator grant (any principal), revocations and profile liveness honoured. */
@@ -254,9 +270,12 @@ export async function principalHoldsMfaRequiredRole(
   now: Date = new Date(),
 ): Promise<boolean> {
   if (!principalId) return false;
-  if ((await livePlatformRoleGrants(client, { principalId, now })).length > 0) {
-    return true;
-  }
+  const platform = await livePlatformRoleGrantRead(client, {
+    principalId,
+    now,
+  });
+  // An incomplete read cannot prove "holds no platform grant": MFA is required.
+  if (platform.rows.length > 0 || !platform.complete) return true;
   if (!tenantId) return false;
   const read = await readLiveGrantPages({
     cap: LIVE_ROLE_GRANT_MAX,

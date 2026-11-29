@@ -32,6 +32,13 @@ jest.mock('../common/tenant-timezone.util', () => ({
 jest.mock('./enrollment-promotion-fk-guard', () => ({
   assertPromotionTargetInTenant: jest.fn().mockResolvedValue(undefined),
 }));
+jest.mock('./enrollment-promotion-source.helper', () => ({
+  ...jest.requireActual('./enrollment-promotion-source.helper'),
+  resolvePromotionSource: jest.fn().mockResolvedValue({
+    sourceYearId: 'year-2026-audit',
+    organizationId: 'school-audit',
+  }),
+}));
 jest.mock('./enrollment-bulk-fk-guard', () => ({
   ...jest.requireActual('./enrollment-bulk-fk-guard'),
   lockAndAssertBulkEnrollmentTargetsInTenant: jest

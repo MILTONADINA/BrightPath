@@ -29,6 +29,7 @@ const OTHER_SECTION = 'section-other-fx';
 const TARGET_YEAR = 'year-2027-fx';
 const SOURCE_YEAR = 'year-2026-fx';
 const GRADE = 'grade-fx';
+const SCHOOL = 'school-fx';
 
 const row = (over: Partial<Row> & { id: string; student_id: string }): Row => ({
   tenant_id: TENANT,
@@ -37,6 +38,7 @@ const row = (over: Partial<Row> & { id: string; student_id: string }): Row => ({
   grade_level_id: GRADE,
   status: 'enrolled',
   deleted_at: null,
+  students: { tenant_id: TENANT, organization_id: SCHOOL },
   ...over,
 });
 
@@ -94,6 +96,7 @@ function harness(rows: Row[]) {
         grade_level_id: null,
         academic_year_id: null,
         capacity: null,
+        classes: { organization_id: SCHOOL },
       })),
       findMany: jest.fn(
         async ({ where }: { where: { id: { in: string[] } } }) =>
@@ -151,6 +154,8 @@ describe('c1r2/c2r2-c2r4 repro: a skipped student keeps their source enrolment (
       TO_SECTION,
       GRADE,
       TARGET_YEAR,
+      null,
+      SOURCE_YEAR,
     );
     expect(table.find((r) => r.id === 'src-1-fx')?.status).toBe('enrolled');
   });
@@ -189,6 +194,8 @@ describe('c1r1/c1r2 repro: the promotion back-link write is tenant-scoped (INV-T
       TO_SECTION,
       GRADE,
       TARGET_YEAR,
+      null,
+      SOURCE_YEAR,
     );
     const foreign = table.find((r) => r.tenant_id === 'other-tenant-fx');
     expect(foreign?.promoted_to).toBeUndefined();

@@ -21,9 +21,8 @@ import {
 } from './university-research-shape.spec-helper';
 
 /**
- * INV-CONTRACT-023: recording an approval publishes `approvalView`. The
- * revoke route is left without a schema on purpose: it documents 201 for a
- * transition that creates no resource (an owner status decision).
+ * INV-CONTRACT-023: recording and revoking an approval publish `approvalView`.
+ * Revoke keeps the 201 it already sends and documents (no @HttpCode change).
  */
 describe('INV-CONTRACT-023 university research ethics response matches its published DTO', () => {
   const approval: research_ethics_approvals = {
@@ -90,6 +89,65 @@ describe('INV-CONTRACT-023 university research ethics response matches its publi
           body,
         ),
       ).toEqual([]);
+    }
+  });
+
+  it('revokeApproval: the revoked row re-read after the CAS, and the intent replay', async () => {
+    const fake = fakePrisma();
+    seedProject(fake);
+    const service = new UniversityResearchEthicsService(
+      asPrisma(fake),
+      grantingCapability() as never,
+    );
+    const revoked = {
+      ...approval,
+      state: 'revoked',
+      state_changed_at: LATER,
+      state_intent_id: INTENT,
+    };
+    fake.research_ethics_approvals.findFirst.mockResolvedValueOnce(approval);
+    fake.research_ethics_approvals.updateMany.mockResolvedValueOnce({
+      count: 1,
+    });
+    fake.research_ethics_approvals.findFirstOrThrow.mockImplementationOnce(
+      async () => ({
+        ...revoked,
+        state_intent_digest: updatedData().state_intent_digest,
+      }),
+    );
+    const dto = { intent_id: INTENT };
+    const first = await service.revokeApproval(
+      researchContext(),
+      PROJECT,
+      ROW_ID,
+      dto,
+    );
+    fake.research_ethics_approvals.findFirst.mockResolvedValueOnce({
+      ...revoked,
+      state_intent_digest: updatedData().state_intent_digest,
+    });
+    const replay = await service.revokeApproval(
+      researchContext(),
+      PROJECT,
+      ROW_ID,
+      dto,
+    );
+    expect(fake.research_ethics_approvals.updateMany).toHaveBeenCalledTimes(1);
+    expect(replay).toEqual(first);
+    for (const body of [first, replay]) {
+      expect(
+        routeResponseMismatches(
+          UniversityResearchEthicsController,
+          'revokeApproval',
+          body,
+        ),
+      ).toEqual([]);
+    }
+
+    function updatedData(): { state_intent_digest: string } {
+      const calls = fake.research_ethics_approvals.updateMany.mock
+        .calls as Array<[{ data: { state_intent_digest: string } }]>;
+      return calls[0][0].data;
     }
   });
 });

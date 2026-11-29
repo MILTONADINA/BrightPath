@@ -15,6 +15,7 @@ import {
 } from '../common/request-identity';
 import { TIMETABLE_CAPABILITY } from '../common/capabilities/timetable.capabilities';
 import { TimetableVersionExceptionDto } from './dto/timetable-version.dto';
+import { TimetableExceptionViewDto } from './dto/timetable-version-transition-response.dto';
 import { RequireTimetableCapability } from './timetable-capability.guard';
 import {
   TimetableMutationThrottle,
@@ -35,7 +36,10 @@ export class TimetableVersionExceptionController {
     summary:
       'Record a reasoned clash exception on a draft (idempotent by intent_id)',
   })
-  @ApiOkResponse({ description: 'The recorded exception' })
+  @ApiOkResponse({
+    type: TimetableExceptionViewDto,
+    description: 'The recorded exception',
+  })
   @ApiResponse({
     status: 409,
     description:

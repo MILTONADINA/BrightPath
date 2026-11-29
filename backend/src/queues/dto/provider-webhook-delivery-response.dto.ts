@@ -39,6 +39,14 @@ export class WebhookDeliveryHistoryPageView {
   next_cursor!: string | null;
 }
 
+/**
+ * `ProviderWebhookDeliveryService.replay`: the count of FAILED deliveries put
+ * back to PENDING, also the result stored in the intent row for a replay.
+ */
+export class WebhookDeliveryReplayView {
+  @ApiProperty({ type: 'integer' }) replayed!: number;
+}
+
 /** The `provider_sandbox_case_records` select of `ProviderSandboxRecorderService.list`. */
 export class ProviderSandboxRecordView {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;

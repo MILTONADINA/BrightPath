@@ -77,7 +77,11 @@ export class UniversityResearchEthicsController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'approvalId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Ethics approval revoked' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchEthicsApprovalView,
+    description: 'Ethics approval revoked',
+  })
   @ApiResponse({ status: 404, description: 'Ethics approval not found' })
   @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
   revokeApproval(

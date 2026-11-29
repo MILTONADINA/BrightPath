@@ -32,7 +32,7 @@ import {
   SyncIntentStatusResult,
   SyncOperationStatusService,
 } from './sync-operation-status.service';
-import { ApiSyncPushBody } from './sync-push-body.decorator';
+import { ApiSyncCreated, ApiSyncPushBody } from './sync-push-body.decorator';
 import { ApiSyncIntentReplay } from './sync-intent-replay-policy.helper';
 import { OfflineRecoveryOperationGate } from '../offline/offline-recovery.helper';
 import {
@@ -77,7 +77,7 @@ export class SyncOperationController {
   @ApiSyncIntentReplay()
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Submit one generated offline operation record' })
-  @ApiResponse({ status: 201, description: 'Operation applied' })
+  @ApiSyncCreated()
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({

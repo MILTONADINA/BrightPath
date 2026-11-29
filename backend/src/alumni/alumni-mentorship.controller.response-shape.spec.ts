@@ -1,10 +1,11 @@
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { AlumniMentorshipController } from './alumni-mentorship.controller';
 import { AlumniMentorshipMatchService } from './alumni-mentorship-match.service';
+import { AlumniMentorshipReviewService } from './alumni-mentorship-review.service';
 import { ALUMNI_COLUMNS } from './alumni-shape-columns.spec-helper';
 import { shapeDb } from './alumni-shape.spec-helper';
 
-/** INV-CONTRACT-023: offer, request, proposal and the review queue publish what the match service returns. */
+/** INV-CONTRACT-023: offer, request, proposal, the review queue and the review publish what their services return. */
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
 const MENTOR = '44444444-4444-4444-8444-444444444444';
@@ -66,5 +67,54 @@ describe('INV-CONTRACT-023 alumni mentorship responses match their published DTO
     for (const value of [request, requestReplay]) check('request', value);
     for (const value of [proposal, proposalReplay]) check('propose', value);
     for (const value of [page, own]) check('proposals', value);
+  });
+  it.each([
+    ['approved: the review and the relationship it created', 'APPROVED'],
+    ['rejected: the review and no relationship', 'REJECTED'],
+  ] as const)('review %s (first write and replay)', async (_l, decision) => {
+    const db = shapeDb(ALUMNI_COLUMNS);
+    const match = new AlumniMentorshipMatchService(
+      db.prisma,
+      { currentPurposeGrant: async () => 'grant-ref-1' } as never,
+      {
+        boundAlumniId: async () => ALUMNUS,
+        learnerEligibility: async () => ({
+          learnerId: LEARNER,
+          basis: 'ENROLLED_ADULT',
+          guardianConsentId: null,
+        }),
+      } as never,
+    );
+    const offer = await match.createOffer(SCOPE, {
+      intent_id: 'b9999999-9999-4999-8999-999999999991',
+      expertise: 'Civil engineering',
+      availability: 'Two evenings a month',
+    });
+    const request = await match.createRequest(
+      { ...SCOPE, actorId: MENTEE },
+      { intent_id: 'b9999999-9999-4999-8999-999999999992' },
+    );
+    const reviewer = { ...SCOPE, actorId: REVIEWER };
+    const proposal = await match.createProposal(reviewer, {
+      request_id: request.id,
+      offer_id: offer.id,
+    });
+    const reviews = new AlumniMentorshipReviewService(db.prisma);
+    const body = {
+      intent_id: 'b9999999-9999-4999-8999-999999999993',
+      expected_version: 1,
+      conflict: decision === 'APPROVED' ? ('CLEAR' as const) : 'FLAGGED',
+      suitability: 'SUITABLE' as const,
+      disclosure: 'COMPLETE' as const,
+      consent: 'CONFIRMED' as const,
+      decision,
+      reason: 'Reviewed against the safeguarding checklist',
+      window_end: '2099-01-01T00:00:00.000Z',
+    } as const;
+    const first = await reviews.review(reviewer, proposal.id, body);
+    const replay = await reviews.review(reviewer, proposal.id, body);
+    expect(first.relationship === null).toBe(decision === 'REJECTED');
+    expect(replay).toEqual(first);
+    for (const value of [first, replay]) check('review', value);
   });
 });

@@ -96,7 +96,11 @@ export class CommercialOfferController {
     summary: 'Approve a draft offer (approver must differ from author)',
   })
   @ApiParam({ name: 'offerId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Offer approved and immutable' })
+  @ApiResponse({
+    status: 201,
+    type: CommercialOfferView,
+    description: 'Offer approved and immutable',
+  })
   @ApiConflictResponse({ description: 'SAAS.OFFER.APPROVAL_CONFLICT' })
   async approve(
     @Param('offerId', ParseUUIDPipe) offerId: string,

@@ -15,7 +15,7 @@ import {
   replayLastIntent,
 } from './library-shape.spec-helper';
 
-/** INV-CONTRACT-023: reserve and reservation-policy publish return the row they write. */
+/** INV-CONTRACT-023: reserve, cancel and reservation-policy publish return the row they write or re-read. */
 function mismatches(handler: string, bodies: unknown[]): string[] {
   return bodies.flatMap((body) =>
     routeResponseMismatches(
@@ -89,6 +89,34 @@ async function policyScenario(mode: RowMode): Promise<string[]> {
   return mismatches('publishPolicy', [first, replay]);
 }
 
+async function cancelScenario(mode: RowMode): Promise<string[]> {
+  const fake = libraryShapeFake(mode);
+  const service = new LibraryAllocationReservationsService(fake.client);
+  const reservationId = shapeUuid('library_reservations.id');
+  const data = { intent_id: shapeUuid('cancel-intent') };
+  // The scoped read needs a school; the re-read after the CAS is the whole row.
+  const scoped = schemaRow('library_reservations', mode, {
+    organization_id: SHAPE_ORG,
+  });
+  fake.queue('library_reservations.findFirst', scoped);
+  const first = await service.cancel(
+    reservationId,
+    data,
+    SHAPE_TENANT,
+    LIBRARIAN,
+  );
+  fake.queue('library_reservations.findFirst', scoped);
+  replayLastIntent(fake);
+  const replay = await service.cancel(
+    reservationId,
+    data,
+    SHAPE_TENANT,
+    LIBRARIAN,
+  );
+  expect(fake.created.library_intents).toHaveLength(1);
+  return mismatches('cancel', [first, replay]);
+}
+
 describe('INV-CONTRACT-023 library reservation responses match their published DTOs', () => {
   it('reserve: a copy hold, a licence hold and the licence hold replayed', async () => {
     expect(await forEachRowMode(reserveScenario)).toEqual([]);
@@ -96,5 +124,9 @@ describe('INV-CONTRACT-023 library reservation responses match their published D
 
   it('publishPolicy: the published hold policy version and its intent replay', async () => {
     expect(await forEachRowMode(policyScenario)).toEqual([]);
+  });
+
+  it('cancel: the cancelled reservation and its intent replay', async () => {
+    expect(await forEachRowMode(cancelScenario)).toEqual([]);
   });
 });

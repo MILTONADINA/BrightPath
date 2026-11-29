@@ -33,6 +33,7 @@ import {
   AlumniMentorshipMeasureResultResponseDto,
   AlumniMentorshipProgrammeReportResponseDto,
 } from './dto/alumni-mentorship-response.dto';
+import { AlumniMentorshipInventoryKillResponseDto } from './dto/alumni-mentorship-transition-response.dto';
 
 /** Feature 45 FR-007 event inventory, measures and programme report. */
 @ApiTags('Alumni Mentorship')
@@ -72,7 +73,11 @@ export class AlumniMentorshipMeasuresController {
   @Post('event-inventories/:id/kill')
   @AlumniDmOperation('MENTORSHIP_INVENTORY_APPROVE')
   @ApiOperation({ summary: 'Kill switch: stop collection and projection' })
-  @ApiResponse({ status: 201, description: 'Inventory killed' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniMentorshipInventoryKillResponseDto,
+    description: 'Inventory killed',
+  })
   async kill(
     @Req() req: Request,
     @Param() p: AlumniMentorshipIdParamDto,

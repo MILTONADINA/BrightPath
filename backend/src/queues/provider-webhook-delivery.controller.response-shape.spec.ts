@@ -1,7 +1,10 @@
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { selectHonouringPrisma } from '../common/testing/prisma-select.spec-helper';
 import {
+  ACTOR,
+  INTENT,
   ORG,
+  PUBLIC_RESOLVER,
   SUB_ID,
   TENANT,
   activeSubscription,
@@ -11,8 +14,8 @@ import { ProviderWebhookDeliveryController } from './provider-webhook-delivery.c
 import { ProviderWebhookDeliveryService } from './provider-webhook-delivery.service';
 
 /**
- * INV-CONTRACT-023: the delivery history publishes its mapped rows and cursor.
- * (POST :id/deliveries/replay is left for the 201-on-transition follow-up.)
+ * INV-CONTRACT-023: the delivery history publishes its mapped rows and cursor;
+ * POST :id/deliveries/replay publishes the re-enqueued count.
  */
 const delivery = (id: string, settled: boolean) => ({
   id,
@@ -62,6 +65,52 @@ describe('INV-CONTRACT-023 webhook delivery history response matches its publish
           ProviderWebhookDeliveryController,
           'history',
           page,
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('replay: the re-enqueued count, first write and the stored-intent replay', async () => {
+    const raw = makeWebhookPrisma();
+    raw.webhook_subscriptions.findFirst.mockResolvedValue(activeSubscription());
+    raw.webhook_deliveries.updateMany.mockResolvedValue({ count: 2 });
+    const intents: Record<string, unknown>[] = [];
+    raw.webhook_mutation_intents.create.mockImplementation(
+      async ({ data }: { data: Record<string, unknown> }) => {
+        intents.push(data);
+        return data;
+      },
+    );
+    raw.webhook_mutation_intents.findFirst.mockImplementation(
+      async ({ where }: { where: { intent_id: string } }) => {
+        const row = intents.find((i) => i.intent_id === where.intent_id);
+        // A stored intent result is JSON, as the database returns it.
+        return row
+          ? { ...row, result: JSON.parse(JSON.stringify(row.result)) }
+          : null;
+      },
+    );
+    const service = new ProviderWebhookDeliveryService(
+      selectHonouringPrisma(raw) as never,
+      PUBLIC_RESOLVER,
+    );
+    const dto = {
+      organization_id: ORG,
+      intent_id: INTENT,
+      delivery_ids: ['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
+    };
+    const bodies = [
+      await service.replay(TENANT, ACTOR, SUB_ID, dto),
+      await service.replay(TENANT, ACTOR, SUB_ID, dto),
+    ];
+    expect(bodies).toEqual([{ replayed: 2 }, { replayed: 2 }]);
+    expect(raw.webhook_deliveries.updateMany).toHaveBeenCalledTimes(1);
+    expect(
+      bodies.flatMap((body) =>
+        routeResponseMismatches(
+          ProviderWebhookDeliveryController,
+          'replay',
+          body,
         ),
       ),
     ).toEqual([]);

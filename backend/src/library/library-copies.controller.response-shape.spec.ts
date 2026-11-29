@@ -15,7 +15,7 @@ import {
   replayLastIntent,
 } from './library-shape.spec-helper';
 
-/** INV-CONTRACT-023: copy register and the copy list publish the whole library_copies row. */
+/** INV-CONTRACT-023: copy register, retire and the copy list publish the whole library_copies row. */
 function mismatches(handler: string, bodies: unknown[]): string[] {
   return bodies.flatMap((body) =>
     routeResponseMismatches(LibraryCopiesController, handler, body),
@@ -58,6 +58,38 @@ async function listScenario(mode: RowMode): Promise<string[]> {
   return mismatches('listCopies', [page, last]);
 }
 
+async function retireScenario(mode: RowMode): Promise<string[]> {
+  const fake = libraryShapeFake(mode);
+  const service = new LibraryCopiesService(fake.client);
+  const id = shapeUuid('library_copies.id');
+  const intent = shapeUuid('retire-intent');
+  const current = schemaRow('library_copies', mode, {
+    id,
+    status: 'available',
+    custody_version: 3,
+  });
+  // The scoped read, then (no open loan) the whole retired row re-read.
+  fake.queue('library_copies.findFirst', current);
+  const first = await service.retireCopy(
+    id,
+    3,
+    SHAPE_TENANT,
+    LIBRARIAN,
+    intent,
+  );
+  fake.queue('library_copies.findFirst', current);
+  replayLastIntent(fake);
+  const replay = await service.retireCopy(
+    id,
+    3,
+    SHAPE_TENANT,
+    LIBRARIAN,
+    intent,
+  );
+  expect(fake.created.library_copy_custody).toHaveLength(1);
+  return mismatches('retireCopy', [first, replay]);
+}
+
 describe('INV-CONTRACT-023 library copy responses match their published DTOs', () => {
   it('registerCopy: the registered copy and its intent replay', async () => {
     expect(await forEachRowMode(registerScenario)).toEqual([]);
@@ -65,5 +97,9 @@ describe('INV-CONTRACT-023 library copy responses match their published DTOs', (
 
   it('listCopies: a page with a next cursor and the last page', async () => {
     expect(await forEachRowMode(listScenario)).toEqual([]);
+  });
+
+  it('retireCopy: the retired copy and its intent replay', async () => {
+    expect(await forEachRowMode(retireScenario)).toEqual([]);
   });
 });

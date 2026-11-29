@@ -1,5 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
-import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import {
+  transactionalFixture,
+  withOperationDefaults,
+} from '../../test/support/sync-operation-prisma-mock';
 import {
   publishedResponseType,
   responseShapeMismatches,
@@ -8,14 +11,20 @@ import {
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
+import type { SyncDeleteAuthzService } from './sync-delete-authz.service';
+import type { SyncHelperService } from './sync-helper.service';
 import { SyncOperationBatchService } from './sync-operation-batch.service';
 import { SyncOperationController } from './sync-operation.controller';
+import { semanticDigest } from './sync-operation-digest.helper';
+import { SyncOperationService } from './sync-operation.service';
 import { SyncOperationStatusService } from './sync-operation-status.service';
+import { SyncUpsertService } from './sync-upsert.service';
 
 /**
- * INV-CONTRACT-023: the batch route publishes an array of `SyncBatchItemResult`
- * and the status route `SyncIntentStatusResult`. (POST /sync/intents is left
- * for the follow-up: its replay answers `{ success: true }`, a different body.)
+ * INV-CONTRACT-023: POST /sync/intents publishes `SyncOperationResult` (the
+ * upsert fields are optional: a committed-intent replay answers
+ * `{ success: true }` alone), the batch route an array of
+ * `SyncBatchItemResult` and the status route `SyncIntentStatusResult`.
  */
 const INTENTS = [
   '11111111-1111-4111-8111-111111111111',
@@ -102,6 +111,87 @@ describe('INV-CONTRACT-023 sync operation responses match their published DTOs',
     expect(
       bodies.flatMap((b) =>
         routeResponseMismatches(SyncOperationController, 'status', b),
+      ),
+    ).toEqual([]);
+  });
+
+  it('submit: an applied upsert (real attendance upsert) and the replay of the committed intent', async () => {
+    const recordId = INTENTS[0];
+    const classId = INTENTS[1];
+    const payload = {
+      id: recordId,
+      class_id: classId,
+      date: '2026-08-15',
+      status: 'submitted',
+    };
+    const operation = (): SyncOperationRecordDto =>
+      Object.assign(new SyncOperationRecordDto(), {
+        operation_id: 'attendance_records.upsert',
+        intent_id: INTENTS[2],
+        idempotency_key: 'intent-shape-sync-0001',
+        semantic_digest: semanticDigest(
+          'attendance_records.upsert',
+          recordId,
+          payload,
+        ),
+        sequence: 1,
+        dependencies: [],
+        record_id: recordId,
+        base_version: '2026-11-10T09:00:00.000Z',
+        payload,
+      });
+    const written = new Date('2026-08-15T07:30:00.000Z');
+    const classRow = { id: classId, organization_id: SCHOOL };
+    const { outer, inner, durable } = transactionalFixture({
+      // No lifecycle transition: an active tenant admits the local client.
+      tenant_lifecycle_transitions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue(classRow),
+        findMany: jest.fn().mockResolvedValue([classRow]),
+      },
+      attendance_records: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+        create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+          Promise.resolve({ ...data, updated_at: written }),
+        ),
+      },
+    });
+    const service = new SyncOperationService(
+      {} as SyncHelperService,
+      new SyncUpsertService(outer, { log: jest.fn() } as never),
+      {} as SyncDeleteAuthzService,
+      outer,
+    );
+    const roles = ['admin'];
+    const first = await service.submit(
+      operation(),
+      'user-1',
+      'tenant-1',
+      roles,
+    );
+    // The committed intent row is what the replay reads back.
+    for (const client of [outer, inner]) {
+      client.sync_operation_intents.findFirst.mockResolvedValue(durable[0]);
+    }
+    const replay = await service.submit(
+      operation(),
+      'user-1',
+      'tenant-1',
+      roles,
+    );
+    expect(first).toEqual({
+      success: true,
+      id: recordId,
+      server_updated_at: written.toISOString(),
+      created: true,
+    });
+    expect(replay).toEqual({ success: true });
+    expect(
+      [first, replay].flatMap((body) =>
+        routeResponseMismatches(SyncOperationController, 'submit', body),
       ),
     ).toEqual([]);
   });

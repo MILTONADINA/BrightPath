@@ -112,7 +112,11 @@ export class LibraryAllocationReservationsController {
   @RequireLibraryCapability('library.reserve')
   @ApiOperation({ summary: 'Cancel an active allocation reservation once' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Reservation cancelled' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryReservationView,
+    description: 'Reservation cancelled',
+  })
   @ApiResponse({
     status: 409,
     description: 'Reservation is no longer active, or intent reused',

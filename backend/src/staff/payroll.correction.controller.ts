@@ -72,7 +72,11 @@ export class PayrollCorrectionController {
     summary:
       'Approve a pending correction; the approver must hold payroll.approve and not be its preparer (FR-007)',
   })
-  @ApiResponse({ status: 200, description: 'Correction approved or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: StaffPayrollCorrectionResponseDto,
+    description: 'Correction approved or replayed',
+  })
   @ApiResponse({
     status: 403,
     description: 'Self-approval or missing capability',

@@ -1,10 +1,11 @@
 import 'reflect-metadata';
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import type { FamilyOperationEntry } from './graph-department-policy-policy-helper';
 import {
   declaredFamilyControllers,
   declaredFamilyHandlers,
+  FAMILY_WITHHELD_ROUTE_METADATA,
   familyAdmittedInCatalogue,
   familyControllersInBuild,
   familyInBuild,
@@ -111,6 +112,12 @@ describe('department family release helper (feature 13 FR-003)', () => {
     const proto = LegacyController.prototype;
     expect(Reflect.getMetadata(PATH_METADATA, proto.hidden)).toBeUndefined();
     expect(Reflect.getMetadata(METHOD_METADATA, proto.hidden)).toBeUndefined();
+    expect(
+      Reflect.getMetadata(FAMILY_WITHHELD_ROUTE_METADATA, proto.hidden),
+    ).toEqual({ path: 'counseling', method: RequestMethod.GET });
+    expect(
+      Reflect.getMetadata(FAMILY_WITHHELD_ROUTE_METADATA, proto.kept),
+    ).toBeUndefined();
     expect(Reflect.getMetadata(PATH_METADATA, proto.kept)).toBe(
       'counseling-dev',
     );

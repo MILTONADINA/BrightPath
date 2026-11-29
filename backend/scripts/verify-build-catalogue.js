@@ -41,6 +41,9 @@ const ENTRY_RELATIVE = join(
   'release-artifact.entry.js',
 );
 const RECEIPT_RELATIVE = join('dist', 'operation-catalogue.build.json');
+// Same key as FAMILY_WITHHELD_ROUTE_METADATA in
+// src/common/department-family-release.helper.ts.
+const WITHHELD_ROUTE_METADATA = 'brightpath:family-withheld-route';
 
 // Same canonical form as scripts/generate-operation-catalogue.mjs
 // (canonicalJson/digestOperations), so the digest is the one gate [6] writes.
@@ -74,8 +77,12 @@ function pathList(value) {
 }
 
 // Every (method, path) binding the built controllers declare, read from the
-// same decorator metadata the Nest router explorer reads.
-function builtRoutes(controllers, nest) {
+// same decorator metadata the Nest router explorer reads. With
+// `includeWithheld`, a legacy family handler whose route FamilyRouteInBuild
+// stripped outside the build (common/department-family-release.helper.ts)
+// contributes the binding it kept under WITHHELD_ROUTE_METADATA: it is
+// compiled in but withheld, never served.
+function builtRoutes(controllers, nest, { includeWithheld = false } = {}) {
   const { PATH_METADATA, METHOD_METADATA } = nest.constants;
   const { RequestMethod } = nest.common;
   const bindings = [];
@@ -92,12 +99,19 @@ function builtRoutes(controllers, nest) {
         seen.add(name);
         const handler = Object.getOwnPropertyDescriptor(proto, name)?.value;
         if (typeof handler !== 'function') continue;
-        const method = Reflect.getMetadata(METHOD_METADATA, handler);
+        const declared = Reflect.getMetadata(METHOD_METADATA, handler);
+        const kept =
+          includeWithheld && declared === undefined
+            ? Reflect.getMetadata(WITHHELD_ROUTE_METADATA, handler)
+            : undefined;
+        const method = declared ?? kept?.method;
         if (method === undefined) continue;
+        const handlerPath =
+          declared === undefined
+            ? kept.path
+            : Reflect.getMetadata(PATH_METADATA, handler);
         for (const prefix of prefixes) {
-          for (const suffix of pathList(
-            Reflect.getMetadata(PATH_METADATA, handler),
-          )) {
+          for (const suffix of pathList(handlerPath)) {
             const verb = RequestMethod[method];
             const path = joinRoutePath(GLOBAL_PREFIX, prefix, suffix);
             bindings.push({
@@ -248,6 +262,7 @@ async function verifyBuildCatalogue({
     builtRoutes(
       [...controllers, ...loadCompiled(backendRoot, catalogue, nest)],
       nest,
+      { includeWithheld: true },
     ).map((b) => b.id),
   );
   const routes = routeProblems(

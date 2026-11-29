@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7a4bcbede43e74b0624ea9454df3e0904f2f25f08bd66ad186f2096c5b7b82b2",
+  "digest": "sha256:1efdcea98c3bab27acfe69ce637aa133dcf2d006a0f5ae69724cbbe78380f2ac",
   "count": 3302,
   "unclassified_count": 67,
   "operations": [
@@ -9810,6 +9810,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -9978,6 +9979,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10049,6 +10051,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -10162,6 +10165,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10177,6 +10181,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10206,6 +10211,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10221,6 +10227,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10236,6 +10243,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10281,6 +10289,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10296,6 +10305,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -10311,6 +10321,7 @@
       "owning_module": "grades",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"
@@ -16570,6 +16581,7 @@
       "owning_module": "academic",
       "auth_class": "supabase-session",
       "guards": [
+        "LearnerGradeChannelClosedGuard",
         "ParentChildGuard",
         "RolesGuard",
         "SupabaseGuard"

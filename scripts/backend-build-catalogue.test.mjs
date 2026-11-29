@@ -150,6 +150,42 @@ test('G2.2 a catalogue whose digest is not the content address of its operations
   ]);
 });
 
+/** A registered controller holding a legacy family door stripped outside the build. */
+function legacyDoorController(keepBinding) {
+  const Legacy = controller('LegacyDoorController', 'security', [['GET', 'stats', 'stats']]);
+  const handler = Legacy.prototype.stats;
+  if (keepBinding) {
+    // What FamilyRouteInBuild (common/department-family-release.helper.ts) keeps.
+    Reflect.defineMetadata(
+      'brightpath:family-withheld-route',
+      { path: Reflect.getMetadata('path', handler), method: Reflect.getMetadata('method', handler) },
+      handler,
+    );
+  }
+  Reflect.deleteMetadata('path', handler);
+  Reflect.deleteMetadata('method', handler);
+  return Legacy;
+}
+
+test('G2.2 a legacy family door stripped by FamilyRouteInBuild is withheld, not orphaned', async () => {
+  const ops = sorted([...BASE_OPS, http('backend:GET /api/v1/security/stats')]);
+  const result = await run(catalogueOf(ops), { registered: [Health, Jobs, legacyDoorController(true)] });
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.receipt.withheld_by_runtime, [
+    'backend:GET /api/v1/departments',
+    'backend:GET /api/v1/security/stats',
+  ]);
+  assert.equal(result.receipt.built_route_count, 2);
+});
+
+test('G2.2 orphan: a handler stripped of its route with no withheld binding still fails the build', async () => {
+  const ops = sorted([...BASE_OPS, http('backend:GET /api/v1/security/stats')]);
+  const result = await run(catalogueOf(ops), { registered: [Health, Jobs, legacyDoorController(false)] });
+  assert.deepEqual(result.errors, [
+    'orphan: catalogue operation backend:GET /api/v1/security/stats has no handler in the built artifact',
+  ]);
+});
+
 test('G2.2 the production build command runs the catalogue check after the artifact check', () => {
   const backendPackage = JSON.parse(readFileSync(join(BACKEND, 'package.json'), 'utf8'));
   assert.match(

@@ -88,10 +88,21 @@ export function familyControllersInBuild<T extends NamedClass>(
 }
 
 /**
+ * Where a stripped legacy family handler keeps its withheld route binding.
+ * No router or OpenAPI explorer reads this key; the production build's
+ * catalogue check (backend/scripts/verify-build-catalogue.js) does, so a
+ * catalogued legacy door outside the build is recorded as withheld by the
+ * runtime, not reported as an orphan with no compiled handler.
+ */
+export const FAMILY_WITHHELD_ROUTE_METADATA =
+  'brightpath:family-withheld-route';
+
+/**
  * A family handler inside a non-family controller (a legacy door). Place it
  * ABOVE the route decorator: decorators apply bottom-up, so it then runs last
  * and, outside the build, removes the route path and method, which keeps the
- * handler out of the router and the OpenAPI document.
+ * handler out of the router and the OpenAPI document. The removed binding is
+ * kept under FAMILY_WITHHELD_ROUTE_METADATA for the build catalogue check.
  */
 export function FamilyRouteInBuild(
   family: DepartmentFamilyId,
@@ -104,6 +115,14 @@ export function FamilyRouteInBuild(
     if (familyInBuild(family, environment, catalogue)) return;
     const handler: unknown = descriptor.value;
     if (typeof handler !== 'function') return;
+    Reflect.defineMetadata(
+      FAMILY_WITHHELD_ROUTE_METADATA,
+      {
+        path: Reflect.getMetadata(PATH_METADATA, handler) as unknown,
+        method: Reflect.getMetadata(METHOD_METADATA, handler) as unknown,
+      },
+      handler,
+    );
     Reflect.deleteMetadata(PATH_METADATA, handler);
     Reflect.deleteMetadata(METHOD_METADATA, handler);
   };

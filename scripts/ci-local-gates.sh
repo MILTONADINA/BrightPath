@@ -358,6 +358,10 @@ echo "     PREFLIGHT G0.1/G0.4: the candidate input inventory hashes HEAD, the i
 echo "     and the receipts, and keeps existing worktree changes apart from the change since base."
 node_test_floor 'candidate input inventory' scripts/candidate-input-inventory.test.mjs 13
 [ $? -ne 0 ] && fail=1
+echo "     PREFLIGHT G5.5: the built serverless artifact, booted release-restricted on localhost,"
+echo "     answers 404 RELEASE.OPERATION.DISABLED over HTTP for every non-catalogued binding."
+node_test_floor 'release artifact HTTP census' scripts/release-artifact-http-census.test.mjs 5
+[ $? -ne 0 ] && fail=1
 echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
 echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2

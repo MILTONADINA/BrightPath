@@ -1,0 +1,344 @@
+/**
+ * PREFLIGHT G5.5 (docs/release/V1_PREFLIGHT_EVIDENCE.md row G5.5 / 137):
+ * the server-side census as HTTP requests against the BUILT release artifact.
+ *
+ * The artifact must already be built: `cd backend && npm run build`.
+ *
+ * Booted in THIS process the way the serverless deployment boots it:
+ * `backend/dist/serverless.js` (the handler `backend/api/index.js`
+ * re-exports), with its own NestFactory bootstrap and configureApp, behind a
+ * node:http server bound to 127.0.0.1. Release-restricted runtime
+ * (NODE_ENV=production), placeholder environment like
+ * scripts/check-openapi-freshness.mjs, no real database (DATABASE_URL names a
+ * closed localhost port), no docker, no network beyond localhost. The working
+ * directory is a fresh empty directory, so no environment file is read.
+ *
+ * A production boot refuses to start without RELEASE_BUILD_ALLOWLIST_JSON:
+ * startup totality requires every mounted handler to be a catalogue entry
+ * (`RELEASE.CATALOGUE.REFUSED: MISSING_MAPPING=...`). The boot therefore names
+ * the widest typed allowlist this runtime admits: every non-GENERIC_SYNC
+ * catalogue entry whose binding the compiled graph serves, closed under its
+ * dependencies. The release build exclusion (adr007-release-exclusion.helper)
+ * unmounts every other handler. GENERIC_SYNC entries stay out: legacy generic
+ * sync is refused in every runtime, and a mounted `POST /sync/:table` would
+ * also capture static non-catalogued `/sync/*` paths.
+ *
+ * Census, derived from the built module graph read BEFORE the boot (the
+ * exclusion deletes route metadata):
+ *  - every compiled binding with no catalogue entry is requested over HTTP and
+ *    answers `404 RELEASE.OPERATION.DISABLED` with the registered error member;
+ *    the response is byte-identical to a path that never existed in any build
+ *    apart from `meta`, which only echoes the caller's own request;
+ *  - old clients of the catalogued legacy generic-sync bindings get the same;
+ *  - every typed catalogue binding is mounted and is NOT that refusal (today:
+ *    the ADR-007 containment 503, no boot policy installed).
+ */
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const BACKEND = resolve(ROOT, 'backend');
+const DIST = resolve(BACKEND, 'dist');
+const req = createRequire(resolve(BACKEND, 'package.json'));
+
+assert.ok(
+  existsSync(resolve(DIST, 'serverless.js')),
+  `the release artifact is not built: ${DIST} (run \`npm run build\` in backend/)`,
+);
+
+/**
+ * Census pins, measured on this tree's built artifact. A new compiled route
+ * or catalogue entry changes them and must be reviewed here.
+ */
+const NON_CATALOGUED_BINDINGS = 2802;
+const GENERIC_SYNC_BINDINGS = 5;
+const TYPED_CATALOGUE_BINDINGS = 85;
+const PROBE_BINDINGS = 2;
+
+/** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */
+const PLACEHOLDER_ENV = {
+  NODE_ENV: 'production',
+  DATABASE_URL:
+    'postgresql://census:census@127.0.0.1:1/census?connect_timeout=1',
+  SUPABASE_URL: 'https://test.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY: 'release-census-placeholder',
+  SUPABASE_JWT_SECRET: 'release-census-placeholder-secret-32-characters',
+  ENCRYPTION_KEY: 'release-census-placeholder-key-32-characters',
+  EVENT_FEED_CURSOR_SECRET: 'release-census-placeholder-cursor-secret-32ch',
+  FRONTEND_URL: 'http://localhost:8080',
+};
+/** Ambient variables that could select another runtime, surface or provider. */
+const AMBIENT =
+  /^(VERCEL|RELEASE_|BRIGHTPATH_|SUPABASE_|BFF_|SWAGGER_|SENTRY_|REDIS|MEILI|FIREBASE|PORT$)/;
+
+const REQUEST_ID = '0b5e6f51-5a8e-4c43-9d6c-1f0e5c0a0001';
+const PARAM_VALUE = '00000000-0000-4000-8000-000000000001';
+const NEVER_BUILT = 'GET /api/v1/no-such-route-in-any-build';
+
+/** The registered O-53-4 error member (release-enforce-answers.e2e.spec.ts). */
+const DISABLED_ERROR = {
+  code: 'RELEASE.OPERATION.DISABLED',
+  message: 'This operation is not available.',
+  message_key: 'error.release.not_available_for_school',
+  correlation_id: REQUEST_ID,
+  envelope_version: 1,
+  retryable: false,
+  retryability: 'never',
+  reconciliation: 'none',
+  client_transition: 'not_available_for_school',
+  request_id: REQUEST_ID,
+  user_key: 'errors.release.operation.disabled',
+  next_action: 'CONTACT_ADMINISTRATOR',
+};
+
+function isRecord(value) {
+  return typeof value === 'object' && value !== null;
+}
+
+/** Controllers of a module graph (imports, dynamic modules, forwardRefs). */
+function walkModules(start, seen, controllers) {
+  let mod = start;
+  if (!mod) return;
+  if (isRecord(mod) && typeof mod.forwardRef === 'function')
+    mod = mod.forwardRef();
+  if (isRecord(mod) && mod.module) {
+    (mod.controllers ?? []).forEach((c) => controllers.add(c));
+    (mod.imports ?? []).forEach((m) => walkModules(m, seen, controllers));
+    mod = mod.module;
+  }
+  if (seen.has(mod) || (typeof mod !== 'function' && !isRecord(mod))) return;
+  seen.add(mod);
+  (Reflect.getMetadata('controllers', mod) ?? []).forEach((c) =>
+    controllers.add(c),
+  );
+  (Reflect.getMetadata('imports', mod) ?? []).forEach((m) =>
+    walkModules(m, seen, controllers),
+  );
+}
+
+/** Every compiled HTTP binding of the built AppModule graph, with its handler. */
+function builtBindings() {
+  req('reflect-metadata');
+  const { AppModule } = req(resolve(DIST, 'app.module.js'));
+  const { discoverReleaseControllers } = req(
+    resolve(DIST, 'release-catalogue/adr007-release-inventory.helper.js'),
+  );
+  const { handlerBindings } = req(
+    resolve(DIST, 'release-catalogue/release-catalogue-binding.helper.js'),
+  );
+  const controllers = new Set();
+  walkModules(AppModule, new Set(), controllers);
+  const out = [];
+  for (const d of discoverReleaseControllers(
+    [...controllers].filter((c) => typeof c === 'function'),
+  )) {
+    for (const handler of d.handlers) {
+      for (const binding of handlerBindings(d.metatype, handler)) {
+        out.push({ binding, controller: d.metatype, handler });
+      }
+    }
+  }
+  return out.sort((a, b) => a.binding.localeCompare(b.binding));
+}
+
+/** Widest typed allowlist this runtime admits: compiled, dependency-closed. */
+function widestTypedAllowlist(entries, compiled) {
+  const byId = new Map(entries.map((e) => [e.catalogue_operation_id, e]));
+  let ids = new Set(
+    entries
+      .filter(
+        (e) => e.operation_class !== 'GENERIC_SYNC' && compiled.has(e.binding),
+      )
+      .map((e) => e.catalogue_operation_id),
+  );
+  for (;;) {
+    const next = new Set(
+      [...ids].filter((id) =>
+        byId.get(id).dependencies.every((d) => ids.has(d)),
+      ),
+    );
+    if (next.size === ids.size) return [...next].sort();
+    ids = next;
+  }
+}
+
+function concretePath(binding) {
+  const path = binding.slice(binding.indexOf(' ') + 1);
+  const concrete = path.replace(/:[A-Za-z_][A-Za-z0-9_]*/g, PARAM_VALUE);
+  assert.doesNotMatch(
+    concrete,
+    /[:*{}()]/,
+    `unmodelled path syntax in ${binding}`,
+  );
+  return concrete;
+}
+
+let server;
+let base;
+const sets = { nonCatalogued: [], genericSync: [], typed: [], probes: [] };
+let allowlist = [];
+
+test.before(async () => {
+  for (const key of Object.keys(process.env))
+    if (AMBIENT.test(key)) delete process.env[key];
+  Object.assign(process.env, PLACEHOLDER_ENV);
+  process.chdir(mkdtempSync(join(tmpdir(), 'brightpath-release-census-')));
+
+  const compiled = builtBindings();
+  const { RELEASE_CATALOGUE_ENTRIES } = req(
+    resolve(DIST, 'release-catalogue/release-catalogue.entries.js'),
+  );
+  const { RELEASE_AUTHORITY_PROBE_KEY } = req(
+    resolve(DIST, 'common/decorators/release-authority-probe.decorator.js'),
+  );
+  const isProbe = (r) =>
+    Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, r.handler) === true ||
+    Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, r.controller) === true;
+  const classOf = new Map(
+    RELEASE_CATALOGUE_ENTRIES.map((e) => [e.binding, e.operation_class]),
+  );
+  for (const r of compiled) {
+    if (isProbe(r)) sets.probes.push(r);
+    else if (!classOf.has(r.binding)) sets.nonCatalogued.push(r);
+    else if (classOf.get(r.binding) === 'GENERIC_SYNC')
+      sets.genericSync.push(r);
+    else sets.typed.push(r);
+  }
+  allowlist = widestTypedAllowlist(
+    RELEASE_CATALOGUE_ENTRIES,
+    new Set(compiled.map((r) => r.binding)),
+  );
+
+  process.env.RELEASE_BUILD_ALLOWLIST_JSON = JSON.stringify(allowlist);
+  const handler = req(resolve(DIST, 'serverless.js')).default;
+  server = createServer((q, s) => {
+    handler(q, s).catch((error) => {
+      s.statusCode = 599;
+      s.end(
+        `BOOT FAILED: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+test.after(async () => {
+  await new Promise((done) => server?.close(done));
+});
+
+async function call(binding) {
+  const method = binding.slice(0, binding.indexOf(' '));
+  const path = concretePath(binding);
+  const hasBody = method !== 'GET' && method !== 'HEAD';
+  const res = await fetch(`${base}${path}`, {
+    method,
+    headers: {
+      'x-request-id': REQUEST_ID,
+      ...(hasBody ? { 'content-type': 'application/json' } : {}),
+    },
+    body: hasBody ? '{}' : undefined,
+  });
+  const text = await res.text();
+  let body = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = null;
+  }
+  return { method, status: res.status, text, body, path };
+}
+
+/**
+ * Why a response is not the registered disabled refusal (empty: it is). The
+ * error member is compared exactly, so it carries no path, binding or
+ * operation name; `meta` may hold only the caller's own method and path.
+ */
+function disabledFindings(res) {
+  const findings = [];
+  if (res.status !== 404) findings.push(`status ${res.status}`);
+  if (!isRecord(res.body)) return [...findings, 'not JSON'];
+  const { meta, ...rest } = res.body;
+  if (
+    JSON.stringify(rest) !==
+    JSON.stringify({ success: false, data: null, error: DISABLED_ERROR })
+  )
+    findings.push('envelope');
+  if (JSON.stringify(rest.error ?? {}).includes(res.path))
+    findings.push('path in error');
+  const metaKeys = Object.keys(meta ?? {}).sort();
+  if (
+    JSON.stringify(metaKeys) !== '["method","path","timestamp"]' ||
+    meta.path !== res.path ||
+    meta.method !== res.method
+  )
+    findings.push(`meta ${JSON.stringify(meta)}`);
+  return findings;
+}
+
+test('G5.5 the built artifact boots release-restricted with the widest typed allowlist; the census sets are pinned', async () => {
+  assert.equal(sets.nonCatalogued.length, NON_CATALOGUED_BINDINGS);
+  assert.equal(sets.genericSync.length, GENERIC_SYNC_BINDINGS);
+  assert.equal(sets.typed.length, TYPED_CATALOGUE_BINDINGS);
+  assert.equal(sets.probes.length, PROBE_BINDINGS);
+  // Typed bindings plus the probes are exactly what the allowlist admits.
+  assert.equal(allowlist.length, TYPED_CATALOGUE_BINDINGS + PROBE_BINDINGS);
+  const health = await call('GET /api/v1/health');
+  assert.equal(health.status, 200, health.text);
+});
+
+test('G5.5 a path that never existed in any build answers the registered 404 RELEASE.OPERATION.DISABLED', async () => {
+  const res = await call(NEVER_BUILT);
+  assert.deepEqual(disabledFindings(res), []);
+});
+
+test('G5.5 every non-catalogued compiled binding answers 404 RELEASE.OPERATION.DISABLED over HTTP with the registered envelope', async () => {
+  assert.equal(sets.nonCatalogued.length, NON_CATALOGUED_BINDINGS);
+  const wrong = [];
+  let refused = 0;
+  for (const r of sets.nonCatalogued) {
+    const findings = disabledFindings(await call(r.binding));
+    if (findings.length === 0) refused += 1;
+    else wrong.push(`${r.binding} -> ${findings.join('; ')}`);
+  }
+  console.log(
+    `G5.5 HTTP census: non-catalogued=${sets.nonCatalogued.length} refused-404-disabled=${refused}`,
+  );
+  assert.deepEqual(wrong, []);
+  assert.equal(refused, NON_CATALOGUED_BINDINGS);
+});
+
+test('G5.5 old clients of the catalogued legacy generic-sync bindings are refused with the same 404', async () => {
+  assert.equal(sets.genericSync.length, GENERIC_SYNC_BINDINGS);
+  for (const r of sets.genericSync)
+    assert.deepEqual(
+      [r.binding, disabledFindings(await call(r.binding))],
+      [r.binding, []],
+    );
+});
+
+test('G5.5 every typed catalogue binding is mounted and is not the disabled refusal', async () => {
+  assert.equal(sets.typed.length, TYPED_CATALOGUE_BINDINGS);
+  const answers = new Map();
+  for (const r of sets.typed) {
+    const res = await call(r.binding);
+    const key = `${res.status} ${res.body?.error?.code ?? '-'}`;
+    answers.set(key, [...(answers.get(key) ?? []), r.binding]);
+  }
+  console.log(
+    'G5.5 typed answers:',
+    [...answers].map(([k, v]) => `${k} x${v.length}`).join(', '),
+  );
+  assert.equal(
+    [...answers.keys()].some((k) => k.includes(DISABLED_ERROR.code)),
+    false,
+  );
+  // Today no boot policy is installed: the ADR-007 containment answers first.
+  assert.deepEqual([...answers.keys()], ['503 RELEASE_AUTHORITY_UNAVAILABLE']);
+});

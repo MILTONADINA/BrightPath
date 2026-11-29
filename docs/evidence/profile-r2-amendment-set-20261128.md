@@ -329,3 +329,100 @@ the definitions give. The definitions do not define the suffixes
 (`_PENDING_RECONCILIATION`, `_PENDING_OWNER_ADR`); no definition says
 otherwise, so `INDEPENDENT_RISK_DERIVED_PENDING_RECONCILIATION` stays. The
 reviewer may still decide the suffix, which no source defines.
+
+## 5. Continuation
+
+The continuation worker started at `a2ec92efac` with no tracked or untracked
+changes. `git log --oneline -20`, `git status --short --untracked-files=no`,
+`git diff --stat` and this entire record were read before making changes.
+There was no uncommitted diff to salvage. The eight amendment-set commit
+messages and the follow-up diffs were read, rather than accepting their test
+claims. The state of the original numbered task was:
+
+| Item | State found | Continuation action |
+| --- | --- | --- |
+| 1 | Done and committed, `03d895fc3a` | Re-ran the rows/views repo-contract tests; the exact clauses and direct no-catalogue-entry refusal pass. The original protective comment is quoted in section 4.2 and in the test. |
+| 2 | Done and committed, `9900340ab3` | Re-ran the register contract and portal test; temporarily restored only the old register digest, observed the expected failing digest assertion, restored the current digest and re-ran both repo-contract files successfully. No mutation remains. |
+| 3 | Answer committed, `a2ec92efac` | Re-read `RequirementEvidenceBinding`, both containing fields and `profileEvidenceFindings`; ran the evidence/compatibility/scope suite, including substituted acceptance and requirement cases. Section 4.3 stands; no authority schema or behaviour changed. |
+| 4 | Answer and owner question committed, `a2ec92efac` | Re-read feature 96 FR-001 and LB-06-F01 (the register row's cited source). Their unique-key constraint is in batch terms; section 4.4's single-record owner question stays open. No product clause changed. |
+| 5 | Answer committed, `a2ec92efac` | Re-read PRODUCT_SPEC lines 764-789 and checked the appended register row. Section 4.5's quoted class definitions support leaving the class unchanged; the suffix is not defined there. |
+| 6 | Verification record incomplete | Ran the checklist below in this continuation, checked all 23 section-5 receipt pins, and completed this record. |
+
+### 5.1 Verification run in this continuation
+
+Commands below were run from the repository root unless `backend/` is stated.
+Every listed successful command exited 0. Output was not piped through a
+summary filter. Jest and Vitest parallelism was capped at three workers; no
+whole-backend suite or canonical Docker runner was invoked.
+
+| Command | Observed result line(s) |
+| --- | --- |
+| `python3 docs/product/release-profiles/k14-tools/reconcile.py --check` | `CHECK OK` |
+| In `backend/`: `npx prisma generate >/dev/null 2>&1` (exit captured immediately) | `prisma generate exit=0` |
+| In `backend/`, with `NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules`: `npx tsc --noEmit -p tsconfig.build.json` | `backend tsc PASS` (printed only after tsc exited 0) |
+| In `backend/`, same `NODE_PATH`: `npx jest -c jest.repo-contract.config.js --maxWorkers=3` | `Test Suites: 56 passed, 56 total`; `Tests:       139 passed, 139 total` |
+| In `backend/`, same `NODE_PATH`: `npx jest src/release-catalogue src/common/full-platform --maxWorkers=3` | `Test Suites: 21 passed, 21 total`; `Tests:       265 passed, 265 total` |
+| `pnpm --filter @brightpath/portal exec vitest run src/pages/platform/coverage-census/CoverageCensusPage.test.tsx --maxWorkers=3` | `Test Files  1 passed (1)`; `Tests  8 passed (8)` |
+| `node scripts/check-spec-traceability.mjs` | `spec traceability: 388 clauses, 100 gates, 373 mechanical, 15 PROCESS, 0 UNENFORCED, 388 falsifiable / 0 not, 388 justified`; `PASS` |
+| `node --test scripts/operation-catalogue.test.mjs` | `ℹ pass 23`; `ℹ fail 0` |
+| `gitleaks git --redact --log-opts "origin/dev..HEAD"` (before this documentation commit) | `11:32PM INF 11 commits scanned.`; `11:32PM INF no leaks found` |
+| `python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure` | `PASS: blueprint reconciliation mode=structure status=COMPLETE manifest_id=41ca583d117d53272a7b100aec493b55c798fa12f12d773172c33da479937908 segments=27 spans=1313 candidates=767 unclassified=0` |
+| `python3 scripts/masterpiece/build_blueprint_task_catalog.py --check` | `Blueprint reconciliation task catalogue is current` |
+| `python3 -m unittest scripts.masterpiece.test_blueprint_reconciliation scripts.masterpiece.test_blueprint_review -v` | `Ran 42 tests in 10.209s`; `OK`; `blueprint self-tests exit=0` |
+| `node --test --test-concurrency=3 scripts/cross-repo-contracts/staff--payroll--payroll-register-cells.test.mjs scripts/cross-repo-contracts/assets--asset-register-cells.test.mjs` | `ℹ pass 10`; `ℹ fail 0` |
+| In `backend/`, same `NODE_PATH`: `npx jest src/release-authority/adr007-evidence-compatibility-scope.spec.ts --maxWorkers=3` | `Test Suites: 1 passed, 1 total`; `Tests:       46 passed, 46 total` |
+| `node scripts/check-release-catalogue.mjs` | `release-catalogue: entries=96 failures=0 catalogue_unmapped_binding_total=3116 (unmapped routes are denied in release-restricted runtimes)` |
+| `node scripts/check-release-authority-readiness.mjs --selftest` | `PASS: release-authority fail-closed selftest` |
+| `node scripts/check-release-authority-readiness.mjs` | `PASS: checked-in no-profile containment covers Nest source and 67 Edge entrypoints; deployment and runtime-envelope evidence remain OPEN.`; `PASS: release security verdict BLOCKED (fail-closed, no profile approved or named): artifact_digest_missing(-), profile_missing(-), requirements_missing(-)` |
+
+Script discovery enumerated the top-level `scripts/` names containing
+`register`, `product` or `blueprint`, then searched the nested scripts and
+PRODUCT_REQUIREMENT_REGISTER usages. There is no standalone product-spec
+self-test implementing the section 6 sentence (the pre-existing gap in
+section 3 remains). The applicable register contract tests, existing asset
+and payroll register tests, blueprint self-tests and reconciliation checks
+are recorded above; unrelated production/deployment scripts were not run.
+
+An initial discovery invocation,
+`python3 -m unittest discover -s scripts/masterpiece -p 'test_blueprint*.py' -v`,
+failed with `ImportError: attempted relative import with no known parent package`.
+It ran the reconciliation tests but could not import `test_blueprint_review`.
+The package-qualified invocation in the table then ran both modules and passed
+all 42 tests; no source change or suppression was needed.
+
+### 5.2 Fresh stale-pin proof and restored passing run
+
+Temporarily changed only `FULL_PLATFORM_REGISTER_SOURCE_SHA256` from
+`1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9` back to
+`da27cf792f323aceb218a38803a88fbd5cf01f2bb135971d04548d0643ccdc87`.
+In `backend/`, with the same `NODE_PATH`:
+
+- `npx jest -c jest.repo-contract.config.js src/common/full-platform-coverage-register.repo-contract.test.ts --maxWorkers=3`
+  returned exit 1, `Tests:       1 failed, 1 passed, 2 total`, with Expected
+  `1eec1122...` and Received `da27cf79...`. The command wrapper printed
+  `stale register pin mutation exit=1 (expected 1)` and verified that exit.
+- Restored the current digest, then ran
+  `npx jest -c jest.repo-contract.config.js src/common/full-platform-coverage-register.repo-contract.test.ts src/release-catalogue/release-catalogue-rows-views.repo-contract.test.ts --maxWorkers=3`:
+  `Test Suites: 2 passed, 2 total`; `Tests:       10 passed, 10 total`.
+- `git status --porcelain=v1` was empty after restoration, before this record
+  was edited. The fixture and tests retain their committed content.
+
+### 5.3 Delta-reviewer brief and receipt pins
+
+Recomputed all section-5 receipt table hashes by parsing its 23 `Ref:path` /
+SHA-256 rows, hashing `git show HEAD:<path>` for the eight `<set>` rows and
+`git show origin/dev:<path>` for the other 15, and asserting equality for
+every row. Output: `Receipt section 5: 23/23 pinned digests MATCH; no rebind required`.
+No pinned input changed in this continuation; section 5 of the receipt was
+therefore not edited. Its status remains `Status: DRAFT — NOT SIGNED`.
+
+The four old → new file hashes in section 4.2 were independently recomputed
+from `git show e250e4926b:<path>` and the restored working-tree bytes; all
+four equal that table. The diff command remains
+`git diff e250e4926b a2ec92efac -- <path>`. Rows touched remain 50/51 for the
+rows/views test, no list-A row for the census fixtures/contract test, and
+register row 793 for the added family outcome. The only new continuation
+delta is this evidence section, which is not a pinned receipt input and
+touches no product row. Independent semantic review, the single-record
+duplicate-key owner answer, and the receipt's owner-only/signature decisions
+remain outside this worker's authority. No release approval is claimed.

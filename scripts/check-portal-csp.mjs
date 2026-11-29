@@ -434,10 +434,56 @@ async function main() {
   );
 }
 
+/**
+ * `--selftest` (INV-VERIFY-001): the audit must reject each hostile header
+ * layer below and accept the clean ones; the gate runs this before the real
+ * read. Returns the names of the cases that were classified wrongly.
+ */
+export function selftest() {
+  const failures = [];
+  const origin = PROFILE_CSP_ORIGINS[ACTIVE_PROFILE].backendApiOrigins[0];
+  const target =
+    `default-src 'self'; script-src 'self'; connect-src 'self' ${origin}; ` +
+    "base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'";
+  const legacy = Object.entries(LEGACY_ENFORCED_SOURCES)
+    .map(([name, sources]) => `${name} ${sources.join(' ')}`)
+    .join('; ');
+  const layer = (headers) => ({ headers: [{ source: '/(.*)', headers }] });
+  const csp = (value) => ({ key: 'Content-Security-Policy', value });
+  const reportOnly = (value) => ({ key: 'Content-Security-Policy-Report-Only', value });
+  const audit = (authoritative, extra = {}) =>
+    auditPortalCsp({ authoritative, ...extra }).length;
+  const expect = (name, ok) => ok || failures.push(name);
+
+  expect('a narrowed enforced policy at step 6 is clean', audit(layer([csp(target)]), { rolloutStep: 6 }) === 0);
+  expect('the frozen legacy policy plus the report-only target at step 5 is clean', audit(layer([csp(legacy), reportOnly(target)]), { rolloutStep: 5 }) === 0);
+  expect('unsafe-inline in script-src fails', audit(layer([csp(target.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"))]), { rolloutStep: 6 }) > 0);
+  expect('a public package CDN in script-src fails', audit(layer([csp(target.replace("script-src 'self'", "script-src 'self' https://cdn.jsdelivr.net"))]), { rolloutStep: 6 }) > 0);
+  expect('a wildcard connect-src host fails', audit(layer([csp(target.replace('connect-src', 'connect-src https://*.supabase.co'))]), { rolloutStep: 6 }) > 0);
+  expect('an origin the profile does not list fails', audit(layer([csp(target.replace('connect-src', 'connect-src https://evil.example'))]), { rolloutStep: 6 }) > 0);
+  expect('a legacy policy that gains a script source fails at step 5', audit(layer([csp(legacy.replace("script-src 'self'", "script-src 'self' https://evil.example")), reportOnly(target)]), { rolloutStep: 5 }) > 0);
+  expect('a policy scoped to a path nothing requests fails', audit({ headers: [{ source: '/never-requested/(.*)', headers: [csp(target)] }] }, { rolloutStep: 6 }) > 0);
+  expect('a second CSP header fails', audit(layer([csp(target), csp(target)]), { rolloutStep: 6 }) > 0);
+  expect('a duplicated directive fails', audit(layer([csp(`${target}; object-src 'none'`)]), { rolloutStep: 6 }) > 0);
+  expect('a report-uri directive fails', audit(layer([csp(`${target}; report-uri https://x.example/r`)]), { rolloutStep: 6 }) > 0);
+  expect('a header layer in the non-authoritative file fails', audit(layer([csp(target)]), { rolloutStep: 6, nonAuthoritative: [{ path: 'apps/portal/vercel.json', config: layer([csp(target)]) }] }) > 0);
+  expect('an unknown release profile fails closed', audit(layer([csp(target)]), { rolloutStep: 6, profileName: 'NOPE' }) > 0);
+  expect('an unknown rollout step fails closed', audit(layer([csp(target)]), { rolloutStep: 9 }) > 0);
+  expect('a telemetry host in a header file is reported', auditTelemetryHosts('x', 'connect-src https://o.sentry.io').length === 1);
+  return failures;
+}
+
 // Run as the gate whenever this file is the entry script. The basename test is
 // deliberate: comparing import.meta.url with argv[1] differs under a symlinked
 // checkout, and a gate that silently skips itself would exit 0 (false green).
 // A test that imports the pure audit functions has a different entry script.
 if (process.argv[1] && basename(process.argv[1]) === 'check-portal-csp.mjs') {
-  await main();
+  if (process.argv.includes('--selftest')) {
+    const failures = selftest();
+    for (const name of failures) console.error(`portal-csp: SELFTEST FAIL ${name}`);
+    if (failures.length > 0) process.exit(1);
+    console.log('portal-csp: SELFTEST PASS 15 hostile and clean header layers classified');
+  } else {
+    await main();
+  }
 }

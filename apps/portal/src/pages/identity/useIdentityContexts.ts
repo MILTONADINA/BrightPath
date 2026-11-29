@@ -16,6 +16,8 @@ export const IDENTITY_CONTEXTS_QUERY_KEY = ["identity", "contexts"] as const;
 
 export function useIdentityContexts(online: boolean): {
   state: IdentityViewState<IdentityContext[]>;
+  /** True when the server answered that more contexts exist than it listed. */
+  more: boolean;
   refetch: () => void;
 } {
   const query = useQuery({
@@ -27,12 +29,13 @@ export function useIdentityContexts(online: boolean): {
   const refetch = () => {
     void query.refetch();
   };
-  if (!online && !query.data) return { state: { kind: "offline" }, refetch };
-  if (query.isPending) return { state: { kind: "loading" }, refetch };
-  if (query.isError) return { state: outcomeToViewState(mapIdentityError(query.error)), refetch };
+  if (!online && !query.data) return { state: { kind: "offline" }, more: false, refetch };
+  if (query.isPending) return { state: { kind: "loading" }, more: false, refetch };
+  if (query.isError) return { state: outcomeToViewState(mapIdentityError(query.error)), more: false, refetch };
   const items = query.data?.items ?? [];
   return {
     state: items.length === 0 ? { kind: "empty" } : { kind: "ready", data: items },
+    more: query.data?.complete === false,
     refetch,
   };
 }

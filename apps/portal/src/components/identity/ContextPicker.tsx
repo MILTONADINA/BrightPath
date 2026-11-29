@@ -20,6 +20,8 @@ import { IdentityLoading, IdentityOffline } from "./IdentityStates";
 
 interface ContextPickerProps {
   state: IdentityViewState<IdentityContext[]>;
+  /** The server listed only part of the contexts (it caps a page at 100). */
+  moreContexts?: boolean;
   online: boolean;
   switching: boolean;
   failure: IdentityOutcome | null;
@@ -36,6 +38,7 @@ function contextKey(context: IdentityContext): string {
 
 export function ContextPicker({
   state,
+  moreContexts = false,
   online,
   switching,
   failure,
@@ -86,6 +89,11 @@ export function ContextPicker({
             )}
           </IdentityStateSwitch>
         )}
+        {moreContexts && !switching ? (
+          <Typography component="p" role="status" data-testid="identity-more-contexts">
+            {C.more}
+          </Typography>
+        ) : null}
       </Stack>
     </Paper>
   );

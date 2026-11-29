@@ -56,6 +56,7 @@ export default function IdentityContextsPage() {
     <Box sx={{ maxWidth: 720, mx: "auto", p: { xs: 1, sm: 3 } }}>
       <ContextPicker
         state={contexts.state}
+        moreContexts={contexts.more}
         online={online}
         switching={switching}
         failure={failure}

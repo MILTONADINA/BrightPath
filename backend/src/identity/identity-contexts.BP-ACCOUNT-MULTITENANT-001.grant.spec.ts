@@ -70,6 +70,7 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
     await expect(svc.listContexts(request(ADMIN))).resolves.toEqual({
       items: [{ tenant_id: TENANT_A, organization_id: SCHOOL_A }],
       complete: true,
+      next_cursor: null,
     });
     // The grant read is predicated on the session tenant and the principal.
     expect(db.access_grants.findMany).toHaveBeenCalledWith(
@@ -122,6 +123,7 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
         { tenant_id: TENANT_A, organization_id: SCHOOL_A2 },
       ],
       complete: true,
+      next_cursor: null,
     });
   });
 
@@ -137,6 +139,7 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
     await expect(svc.listContexts(request(STAFF))).resolves.toEqual({
       items: [{ tenant_id: TENANT_A, organization_id: SCHOOL_A2 }],
       complete: true,
+      next_cursor: null,
     });
   });
 
@@ -163,6 +166,7 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
     await expect(svc.listContexts(request(ADMIN))).resolves.toEqual({
       items: [],
       complete: true,
+      next_cursor: null,
     });
   });
 
@@ -259,6 +263,7 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
     await expect(build().svc.listContexts(request(ADMIN))).resolves.toEqual({
       items: [],
       complete: true,
+      next_cursor: null,
     });
   });
 
@@ -267,7 +272,11 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
     seedGrant(db, { principal_id: ADMIN, organization_id: SCHOOL_A });
     await expect(
       svc.listContexts(request(ADMIN, TENANT_A, { actorSub: OUTSIDER })),
-    ).resolves.toEqual({ items: [], complete: true });
+    ).resolves.toEqual({
+      items: [],
+      complete: true,
+      next_cursor: null,
+    });
     expect(db.access_grants.findMany).not.toHaveBeenCalled();
   });
 });

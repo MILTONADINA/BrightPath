@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -30,6 +31,7 @@ import {
   IdentityAuthorityTransitionDto,
   IdentityContextDto,
   IdentityContextListDto,
+  IdentityContextListQueryDto,
   IdentityContextSelectDto,
   IdentityPrincipalBindingDto,
 } from './dto/identity-account.dto';
@@ -98,8 +100,11 @@ export class IdentityAccountController {
     summary: 'List server-authorized tenant/school contexts (US-21.6)',
   })
   @ApiOkResponse({ type: IdentityContextListDto })
-  listContexts(@Req() req: RoleScopedRequest) {
-    return this.account.listContexts(req);
+  listContexts(
+    @Req() req: RoleScopedRequest,
+    @Query() query: IdentityContextListQueryDto,
+  ) {
+    return this.account.listContexts(req, query);
   }
 
   @Post('contexts/select')

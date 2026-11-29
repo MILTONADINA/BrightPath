@@ -53,9 +53,12 @@ it('GBFIX-F7-portal-scan: outside pages/staff/payroll/** the portal carries no p
     // or call a payroll API path, so any new portal payroll surface fails here.
     const NON_SURFACE_MENTIONS = {
         'pages/principal/accessCapabilities.ts': 1,
-        'pages/principal/ExitChecklist.tsx': 8,
+        'pages/principal/ExitChecklist.tsx': 5,
+        // b212801f93 moved the PAYROLL_RECOVERY label (3 mentions) out of ExitChecklist.tsx.
+        'pages/principal/exit-checklist-labels.ts': 3,
         'pages/employment/ExitChecklistPage.tsx': 2,
-        'pages/employment/components/exit/ExitItemRow.tsx': 2,
+        // b212801f93 moved the payslip_access label (2 mentions) out of ExitItemRow.tsx.
+        'pages/employment/components/exit/exit-item-labels.ts': 2,
         'pages/employment/employmentApi.ts': 1,
         'pages/employment/components/workspace/DecisionCommitPanel.tsx': 1,
         'pages/hr/work-leave/leave/LeaveRequestForm.tsx': 1,

@@ -3,8 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/bff_preprincipal_answer_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/bff_session_status_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -28,7 +28,7 @@ abstract class BffWebSessionControllerLogin200Response
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  BffSessionStatusDto get data;
+  BffPreprincipalAnswerDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -74,7 +74,7 @@ class _$BffWebSessionControllerLogin200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BffSessionStatusDto),
+      specifiedType: const FullType(BffPreprincipalAnswerDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -127,8 +127,8 @@ class _$BffWebSessionControllerLogin200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BffSessionStatusDto),
-          ) as BffSessionStatusDto;
+            specifiedType: const FullType(BffPreprincipalAnswerDto),
+          ) as BffPreprincipalAnswerDto;
           result.data.replace(valueDes);
           break;
         case r'message':

@@ -4,6 +4,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ForbiddenException } from '@nestjs/common';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
 import { upsertAttendance } from './sync-upsert.runners';
+import {
+  capturingTeacher,
+  ORGANIZATION_1_TEACHER_CAPTURE,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 type AttendanceRecord = {
   id: string;
@@ -140,6 +144,7 @@ describe('offline attendance object identity', () => {
       create: jest.fn(),
     };
     const tx = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       attendance_records: attendanceRecords,
       students: {
         findMany: jest.fn(async ({ where }: any) =>
@@ -199,6 +204,7 @@ describe('offline attendance object identity', () => {
       },
     };
     const prisma = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       ...tx,
       user_roles: {
         findMany: jest.fn().mockResolvedValue([
@@ -269,10 +275,27 @@ describe('offline attendance object identity', () => {
   it('rejects an id/class identity mismatch even for a tenant-wide attendance role', async () => {
     const db = statefulPrisma();
 
+    // FR-002: the admin row no longer bypasses the assignment, so class B's
+    // register is first refused by authorization (not assigned to class B).
     await expect(
       upsertAttendance(
         db.prisma,
-        { log: jest.fn() } as unknown as AuditService,
+        { log: jest.fn() } as never,
+        dto(RECORD_B, CLASS_A, DATE_A, 'CLASS-A-ADMIN-ATTACK-NOTES'),
+        USER,
+        TENANT,
+        ['admin'],
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    // Assigned to class B as well (a live subject assignment): the identity
+    // mismatch itself is still refused, with both registers unchanged.
+    jest
+      .mocked(db.prisma.class_subjects.findFirst)
+      .mockResolvedValue({ id: 'assignment-b' } as never);
+    await expect(
+      upsertAttendance(
+        db.prisma,
+        { log: jest.fn() } as never,
         dto(RECORD_B, CLASS_A, DATE_A, 'CLASS-A-ADMIN-ATTACK-NOTES'),
         USER,
         TENANT,

@@ -23,6 +23,10 @@ import { semanticDigest } from './sync-operation-digest.helper';
 import { CHANGED_AUTHORITY_INTENT_STATUS } from './sync-operation-authority.helper';
 import { SYNC_OFFLINE_RELEASE_PROFILE } from './sync-offline-profile';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const TENANT = 'tenant-1';
 const USER = 'user-1';
@@ -79,43 +83,48 @@ function harness(
     row.tenant_id === where.tenant_id && row.intent_id === where.intent_id;
   const prisma = withOperationDefaults(
     {
-      organizations: {
-        findFirst: jest.fn(({ where }: { where: Row }) =>
-          Promise.resolve(
-            where.id === SCHOOL && where.tenant_id === TENANT
-              ? { id: SCHOOL }
-              : null,
+      ...captureGrantStore(ANY_TEACHER_CAPTURE),
+      ...{
+        organizations: {
+          findMany:
+            captureGrantStore(ANY_TEACHER_CAPTURE).organizations.findMany,
+          findFirst: jest.fn(({ where }: { where: Row }) =>
+            Promise.resolve(
+              where.id === SCHOOL && where.tenant_id === TENANT
+                ? { id: SCHOOL }
+                : null,
+            ),
           ),
-        ),
-      },
-      classes: {
-        findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL }),
-      },
-      sync_operation_intents: {
-        findFirst: jest.fn(({ where }: { where: Row }) =>
-          Promise.resolve(intents.find((r) => matches(r, where)) ?? null),
-        ),
-        createMany: jest.fn(({ data }: { data: Row[] }) => {
-          let count = 0;
-          for (const row of data) {
-            if (intents.some((r) => matches(r, row))) continue;
-            intents.push({ ...row });
-            count += 1;
-          }
-          return Promise.resolve({ count });
-        }),
-        updateMany: jest.fn(({ where }: { where: Row }) => {
-          const row = intents.find((r) => matches(r, where));
-          if (row) row.status = 'COMMITTED';
-          return Promise.resolve({ count: row ? 1 : 0 });
-        }),
-        count: jest.fn().mockResolvedValue(0),
-      },
-      audit_logs: {
-        create: jest.fn(({ data }: { data: Row }) => {
-          audits.push(data);
-          return Promise.resolve(data);
-        }),
+        },
+        classes: {
+          findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL }),
+        },
+        sync_operation_intents: {
+          findFirst: jest.fn(({ where }: { where: Row }) =>
+            Promise.resolve(intents.find((r) => matches(r, where)) ?? null),
+          ),
+          createMany: jest.fn(({ data }: { data: Row[] }) => {
+            let count = 0;
+            for (const row of data) {
+              if (intents.some((r) => matches(r, row))) continue;
+              intents.push({ ...row });
+              count += 1;
+            }
+            return Promise.resolve({ count });
+          }),
+          updateMany: jest.fn(({ where }: { where: Row }) => {
+            const row = intents.find((r) => matches(r, where));
+            if (row) row.status = 'COMMITTED';
+            return Promise.resolve({ count: row ? 1 : 0 });
+          }),
+          count: jest.fn().mockResolvedValue(0),
+        },
+        audit_logs: {
+          create: jest.fn(({ data }: { data: Row }) => {
+            audits.push(data);
+            return Promise.resolve(data);
+          }),
+        },
       },
     },
     roleRows,
@@ -355,12 +364,15 @@ describe('US-57.3 typed outcomes after reconnect', () => {
     async (stored, answered) => {
       const prisma = withOperationDefaults(
         {
-          sync_operation_intents: {
-            findFirst: jest.fn().mockResolvedValue({
-              status: stored,
-              operation_id: OPERATION,
-              record_id: RECORD_ID,
-            }),
+          ...captureGrantStore(ANY_TEACHER_CAPTURE),
+          ...{
+            sync_operation_intents: {
+              findFirst: jest.fn().mockResolvedValue({
+                status: stored,
+                operation_id: OPERATION,
+                record_id: RECORD_ID,
+              }),
+            },
           },
         },
         [{ role: 'teacher', organization_id: OTHER_SCHOOL }],

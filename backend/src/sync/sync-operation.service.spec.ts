@@ -8,6 +8,10 @@ import { SyncOperationService } from './sync-operation.service';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -53,16 +57,19 @@ describe('SyncOperationService (FR-008 closed-catalogue dispatch)', () => {
       mockUpsert as unknown as SyncUpsertService,
       mockAuthz as unknown as SyncDeleteAuthzService,
       withOperationDefaults({
-        attendance_records: {
-          findFirst: jest.fn().mockResolvedValue(null),
-        },
-        grades: { findFirst: jest.fn().mockResolvedValue(null) },
-        students: { findFirst: jest.fn().mockResolvedValue(null) },
-        sync_operation_intents: {
-          findFirst: jest.fn().mockResolvedValue(null),
-          createMany: jest.fn().mockResolvedValue({ count: 1 }),
-          count: jest.fn().mockResolvedValue(1),
-          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...{
+          attendance_records: {
+            findFirst: jest.fn().mockResolvedValue(null),
+          },
+          grades: { findFirst: jest.fn().mockResolvedValue(null) },
+          students: { findFirst: jest.fn().mockResolvedValue(null) },
+          sync_operation_intents: {
+            findFirst: jest.fn().mockResolvedValue(null),
+            createMany: jest.fn().mockResolvedValue({ count: 1 }),
+            count: jest.fn().mockResolvedValue(1),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          },
         },
       }),
     );
@@ -85,6 +92,8 @@ describe('SyncOperationService (FR-008 closed-catalogue dispatch)', () => {
       'tenant-1',
       ['teacher'],
       expect.anything(),
+      // The base-version answer, called at the runner's authorization point.
+      expect.any(Function),
     );
   });
 
@@ -186,7 +195,11 @@ describe('SyncOperationService (FR-008 closed-catalogue dispatch)', () => {
     mockAuthz.assertCanDelete.mockRejectedValueOnce(new Error('denied'));
 
     await expect(
-      service.submit(operation('students.delete', {}), 'user-1', 'tenant-1'),
+      service.submit(
+        operation('attendance_records.delete', {}),
+        'user-1',
+        'tenant-1',
+      ),
     ).rejects.toThrow('denied');
     expect(mockHelper.softDeleteSafe).not.toHaveBeenCalled();
   });
@@ -204,6 +217,7 @@ describe('SyncOperationService (FR-008 closed-catalogue dispatch)', () => {
       'tenant-b',
       undefined,
       expect.anything(),
+      expect.any(Function),
     );
   });
 

@@ -9,6 +9,12 @@ import {
 } from '../common/organization-scope.helper';
 import { normalizeRole } from '../auth/app-roles';
 import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
+import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
+import {
+  captureCoversSchool,
+  captureGrantsAt,
+  requireAttendanceCaptureGrants,
+} from './attendance-capture-grant.helper';
 
 type AttendanceClassScopeReader = Pick<
   PrismaService,
@@ -53,6 +59,9 @@ async function resolveAuthorizedAttendanceClassOrganizationFromRows(
   tenantId: string,
   roleRows: readonly ActorRoleRow[],
   roles?: string[],
+  // FR-002: the caller's BP-ATTENDANCE-CAPTURE-001 grants (write paths);
+  // absent on the read-only listing, which keeps its role-row answer.
+  captureGrants?: readonly SchoolCapabilityGrant[],
 ): Promise<string> {
   const assignedClass = await prisma.classes.findFirst({
     where: { id: classId, tenant_id: tenantId },
@@ -60,6 +69,14 @@ async function resolveAuthorizedAttendanceClassOrganizationFromRows(
   });
   if (!assignedClass) {
     throw new ForbiddenException(ATTENDANCE_CLASS_SCOPE_UNRESOLVED);
+  }
+  // The grant must be held in THIS class's school; a grant elsewhere answers
+  // like a role row elsewhere.
+  const granted = captureGrants
+    ? captureGrantsAt(captureGrants, assignedClass.organization_id)
+    : undefined;
+  if (granted && granted.length === 0) {
+    throw new ForbiddenException(ATTENDANCE_SCHOOL_SCOPE_DENIED);
   }
   const requested = new Set(
     (roles ?? [])
@@ -78,8 +95,11 @@ async function resolveAuthorizedAttendanceClassOrganizationFromRows(
       (role): role is NonNullable<typeof role> =>
         role !== null && (requested.size === 0 || requested.has(role)),
     );
+  // A privileged role row no longer bypasses the assignment by its label: on
+  // a write it does only where a school-wide capture grant backs it.
   if (
-    effectiveRoles.some((role) => PRIVILEGED_ATTENDANCE_ROLES.includes(role))
+    effectiveRoles.some((role) => PRIVILEGED_ATTENDANCE_ROLES.includes(role)) &&
+    (!granted || captureCoversSchool(granted))
   ) {
     return assignedClass.organization_id;
   }
@@ -159,6 +179,14 @@ export async function resolveAuthorizedAttendanceClassOrganization(
   // Internal reconciliation callers may already hold a database transaction;
   // every HTTP route supplies a caller id and therefore takes the scoped path.
   if (!userId) return;
+  // FR-002: every write that reaches here (the legacy /attendance write
+  // routes and every sync attendance path) needs the capture grant first,
+  // before the class is read (attendance-capture-grant.helper).
+  const captureGrants = await requireAttendanceCaptureGrants(
+    prisma,
+    userId,
+    tenantId,
+  );
   return resolveAuthorizedAttendanceClassOrganizationFromRows(
     prisma,
     userId,
@@ -166,6 +194,7 @@ export async function resolveAuthorizedAttendanceClassOrganization(
     tenantId,
     await resolveActorRoleRows(prisma, tenantId, userId),
     roles,
+    captureGrants,
   );
 }
 

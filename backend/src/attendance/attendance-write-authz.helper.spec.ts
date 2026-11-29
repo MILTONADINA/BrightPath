@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { createAttendanceRecord } from './attendance-write-authz.helper';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
 
 /**
  * R113-37 (completion): the tenant-calendar day guard was originally wired into
@@ -18,6 +19,8 @@ import { createAttendanceRecord } from './attendance-write-authz.helper';
  */
 describe('createAttendanceRecord — tenant-calendar day guard', () => {
   const prisma = {
+    // FR-002: the caller holds the capture grant in the class's school.
+    ...captureGrantStore([{ organizationId: 'org-1' }]),
     profiles: { findUnique: jest.fn() },
     tenants: { findUnique: jest.fn() },
     classes: { findFirst: jest.fn() },
@@ -38,8 +41,10 @@ describe('createAttendanceRecord — tenant-calendar day guard', () => {
     prisma.classes.findFirst.mockResolvedValue({
       id: 'class-1',
       class_teacher_id: null,
-      organization_id: null,
+      organization_id: 'org-1',
     });
+    // ...and teaches the class (a privileged row no longer bypasses this).
+    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
     prisma.user_roles.findMany.mockResolvedValue([
       { role: 'admin', organization_id: null },
       { role: 'teacher', organization_id: null },

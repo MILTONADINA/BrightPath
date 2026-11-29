@@ -32,6 +32,7 @@ import {
   SyncConflictResolutionView,
   SyncConflictView,
 } from './dto/sync-response.dto';
+import { assertSyncWritePrincipal } from './sync-impersonation.helper';
 
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
@@ -112,6 +113,7 @@ export class SyncConflictReadController {
   ) {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
+    assertSyncWritePrincipal(req); // a resolution may re-apply a domain write
     return this.resolutions.resolve(
       params.conflictId,
       dto,

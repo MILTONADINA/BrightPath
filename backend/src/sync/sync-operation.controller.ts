@@ -36,6 +36,10 @@ import { ApiSyncCreated, ApiSyncPushBody } from './sync-push-body.decorator';
 import { ApiSyncIntentReplay } from './sync-intent-replay-policy.helper';
 import { OfflineRecoveryOperationGate } from '../offline/offline-recovery.helper';
 import {
+  assertSyncWritePrincipal,
+  impersonatedSyncWriteRefusal,
+} from './sync-impersonation.helper';
+import {
   SyncOperationResult,
   SyncOperationService,
 } from './sync-operation.service';
@@ -92,6 +96,7 @@ export class SyncOperationController {
   ): Promise<SyncOperationResult> {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
+    assertSyncWritePrincipal(req); // the principal acts only as itself
     return this.operations.submit(dto, req.user.sub, tenantId, req.userRoles);
   }
 
@@ -120,6 +125,7 @@ export class SyncOperationController {
       req.user.sub,
       tenantId,
       req.userRoles,
+      () => impersonatedSyncWriteRefusal(req),
     );
   }
 

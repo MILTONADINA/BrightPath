@@ -160,9 +160,16 @@ describe('upsertSecurityRound optimistic concurrency', () => {
       USER,
       TENANT,
       ['security'],
+      // A tenant-wide security row: the campus scope check passes, so these
+      // cases isolate the edit rule.
+      { tenantWide: true, organizationIds: [] },
     );
 
-  it('rejects writer B after both read T and preserves writer A correction', async () => {
+  // No direct route edits a patrol round (POST /security-ops/rounds answers an
+  // existing id unchanged; there is no PATCH): every edit is refused, so a
+  // race between two editors can no longer overwrite anything (feature 33
+  // FR-012, "a replay never overwrites a later correction").
+  it('refuses both concurrent edits after both read T and leaves the round unchanged', async () => {
     const db = statefulPrisma(true);
 
     const [writerA, writerB] = await Promise.allSettled([
@@ -170,15 +177,18 @@ describe('upsertSecurityRound optimistic concurrency', () => {
       run(db.prisma, 'WRITER-B-CHECKPOINT', 'WRITER-B-CORRECTION-NOTES', BASE),
     ]);
 
-    expect(writerA.status).toBe('fulfilled');
+    expect(writerA).toMatchObject({
+      status: 'rejected',
+      reason: { code: ErrorCode.OPERATION_NOT_PERMITTED },
+    });
     expect(writerB).toMatchObject({
       status: 'rejected',
-      reason: { code: ErrorCode.SYNC_CONFLICT },
+      reason: { code: ErrorCode.OPERATION_NOT_PERMITTED },
     });
     expect(db.tenantRow()).toMatchObject({
-      checkpoint: 'WRITER-A-CHECKPOINT',
-      notes: 'WRITER-A-CORRECTION-NOTES',
-      status: 'issue',
+      checkpoint: 'ORIGINAL-CHECKPOINT',
+      notes: 'ORIGINAL-NOTES',
+      status: 'clear',
     });
     expect(db.otherRow()).toMatchObject({
       checkpoint: 'OTHER-TENANT-CHECKPOINT',
@@ -188,39 +198,44 @@ describe('upsertSecurityRound optimistic concurrency', () => {
     expect(db.rows).toHaveLength(2);
   });
 
-  it('allows ordinary and sequential corrections plus a refreshed retry', async () => {
+  it('refuses an ordinary, a sequential and a refreshed edit; a create-shaped replay answers the stored round', async () => {
     const db = statefulPrisma();
 
-    const first = await run(
-      db.prisma,
-      'WRITER-A-CHECKPOINT',
-      'WRITER-A-CORRECTION-NOTES',
-      BASE,
-    );
-    expect(db.tenantRow().checkpoint).toBe('WRITER-A-CHECKPOINT');
-
-    const second = await run(
-      db.prisma,
-      'SEQUENTIAL-CHECKPOINT',
-      'SEQUENTIAL-CORRECTION-NOTES',
-      new Date(first.server_updated_at),
-    );
+    await expect(
+      run(db.prisma, 'WRITER-A-CHECKPOINT', 'WRITER-A-CORRECTION-NOTES', BASE),
+    ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+    await expect(
+      run(
+        db.prisma,
+        'SEQUENTIAL-CHECKPOINT',
+        'SEQUENTIAL-CORRECTION-NOTES',
+        new Date(BASE.getTime() + 1),
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
     expect(db.tenantRow()).toMatchObject({
-      checkpoint: 'SEQUENTIAL-CHECKPOINT',
-      notes: 'SEQUENTIAL-CORRECTION-NOTES',
+      checkpoint: 'ORIGINAL-CHECKPOINT',
+      notes: 'ORIGINAL-NOTES',
     });
 
-    const retry = await run(
+    const replay = await upsertSecurityRound(
       db.prisma,
-      'RETRIED-CHECKPOINT',
-      'RETRIED-CORRECTION-NOTES',
-      new Date(second.server_updated_at),
+      { log: jest.fn() } as never,
+      {
+        id: ROUND,
+        checkpoint: 'RETRIED-CHECKPOINT',
+      } as SyncPushSecurityRoundDto,
+      USER,
+      TENANT,
+      ['security'],
+      { tenantWide: true, organizationIds: [] },
     );
-    expect(retry.created).toBe(false);
-    expect(db.tenantRow()).toMatchObject({
-      checkpoint: 'RETRIED-CHECKPOINT',
-      notes: 'RETRIED-CORRECTION-NOTES',
+    expect(replay).toEqual({
+      success: true,
+      id: ROUND,
+      server_updated_at: BASE.toISOString(),
+      created: false,
     });
+    expect(db.tenantRow().checkpoint).toBe('ORIGINAL-CHECKPOINT');
     expect(db.otherRow().checkpoint).toBe('OTHER-TENANT-CHECKPOINT');
     expect(db.rows).toHaveLength(2);
   });

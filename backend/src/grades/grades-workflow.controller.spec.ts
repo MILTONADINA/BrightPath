@@ -80,6 +80,7 @@ describe('GradesWorkflowController', () => {
         {
           provide: GradesOwnershipService,
           useValue: {
+            assertCanPublish: jest.fn(),
             assertCanMutate: jest.fn(),
             assertCanMutateMany: jest.fn(),
           },

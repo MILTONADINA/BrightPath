@@ -48,6 +48,7 @@ vi.mock('@/lib/api/hod', () => ({
   fetchDepartmentCourses: vi.fn().mockResolvedValue([]),
   fetchDepartmentStaff: mocks.fetchDepartmentStaff,
   fetchDepartmentPendingGrades: vi.fn().mockResolvedValue([]),
+  fetchHodCapabilities: vi.fn().mockResolvedValue({ verifyGrades: true, departmentIds: ['dept1'] }),
   verifyGrades: vi.fn().mockResolvedValue(0),
 }));
 

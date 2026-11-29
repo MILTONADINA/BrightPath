@@ -10,6 +10,15 @@ import {
   createDelegationIdempotent,
 } from './hod-headship';
 
+/**
+ * The BP-GRADE-APPROVE-001 grant read is stubbed as held here (these mocks do
+ * not apply where-predicates); hod-grade-verify-capability.FR-002.spec.ts and
+ * grade-review-target.FR-014.spec.ts exercise it against a predicate fake.
+ */
+jest.mock('./hod-grade-verify-capability.helper', () => ({
+  ...jest.requireActual<object>('./hod-grade-verify-capability.helper'),
+  requireGradeReviewSchools: jest.fn().mockResolvedValue(['held-school']),
+}));
 const T = 't1';
 const DEPT = {
   id: 'd1',
@@ -155,21 +164,21 @@ describe('assertCanVerifyGrades', () => {
       take: 2,
     });
   });
-  it('refuses grades whose subject has no department, or no grades resolve a department', async () => {
+  it('answers a grade whose subject has no department exactly like a missing grade (no existence oracle)', async () => {
     const p = prismaWith();
     (p as any).grades.findMany.mockResolvedValue([
       { id: 'g1', subjects: { department_id: null } },
     ]);
     await expect(
       assertCanVerifyGrades(p, ['g1'], T, 'u1', [], admin),
-    ).rejects.toThrow('You can only verify grades for a department you head');
+    ).rejects.toThrow('One or more grades were not found');
     (p as any).grades.findMany.mockResolvedValue([
       { id: 'g1', subjects: { department_id: 'd1' } },
       { id: 'g2', subjects: { department_id: null } },
     ]);
     await expect(
       assertCanVerifyGrades(p, ['g1', 'g2'], T, 'u1', [], admin),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });
 

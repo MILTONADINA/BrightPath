@@ -7,6 +7,13 @@ import {
 import { Prisma } from '@prisma/client';
 import { GradesRevisionService } from './grades-revision.service';
 
+// The BP-GRADE-CORRECT-001 / BP-GRADE-WITHDRAW-001 grant is held here; it is
+// proven against a predicate-applying fake in
+// grades-write-authority.FR-004.spec.ts. This suite pins the revision rules.
+jest.mock('./grades-write-authority.helper', () => ({
+  assertGradeRevisionRequestable: jest.fn().mockResolvedValue(undefined),
+}));
+
 const IDEMPOTENCY_UUID = '6f1c2a7e-9b1d-4c6e-8a2f-3d4e5f607182';
 const grade = (over: Record<string, unknown> = {}) => ({
   id: 'g1',

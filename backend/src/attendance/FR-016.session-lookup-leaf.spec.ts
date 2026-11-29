@@ -1,4 +1,8 @@
 import { AttendanceSessionsService } from './attendance-sessions.service';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from './attendance-capture-grant.spec-helper';
 
 // Class authorization is not under test: the mark gate reports the class's
 // school leaf (FR-016). Its own suites cover the role logic.
@@ -14,6 +18,8 @@ const DAY = new Date('2026-03-20T00:00:00Z');
 
 function sessionPrisma() {
   return {
+    // FR-002: the capture grant is read before the section lookup.
+    ...captureGrantStore(ANY_TEACHER_CAPTURE),
     profiles: {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
       findMany: jest.fn().mockResolvedValue([]),

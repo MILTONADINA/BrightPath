@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { SERIALIZABLE_TX } from '../common/joined-transaction.helper';
 import { OfflineJourneyDescriptor } from '../offline/offline-journey-descriptor';
@@ -32,6 +32,11 @@ import {
 } from './sync-operation-commit.helper';
 import { replayStoredConflict } from './sync-operation-conflict-replay.helper';
 import { assertCapturedAuthorityCurrent } from './sync-operation-authority.helper';
+import { assertSyncOperationAdmissible } from './sync-operation-admission.helper';
+import {
+  SECURITY_CAPABILITY_GRANTS,
+  type SecurityCapabilityGrantSource,
+} from '../security-ops/security-operations-capability.guard';
 
 export type { SyncOperationResult } from './sync-operation-commit.helper';
 
@@ -61,6 +66,10 @@ export class SyncOperationService {
     private readonly upsertService: SyncUpsertService,
     private readonly deleteAuthz: SyncDeleteAuthzService,
     private readonly prisma: PrismaService,
+    // The grant source POST /security-ops/rounds consults; none is bound yet.
+    @Optional()
+    @Inject(SECURITY_CAPABILITY_GRANTS)
+    private readonly securityGrants?: SecurityCapabilityGrantSource,
   ) {
     this.deps = { helper, upsertService, deleteAuthz };
   }
@@ -90,6 +99,15 @@ export class SyncOperationService {
       tenantId,
       userId,
       validated.descriptor,
+    );
+    // The table's record-independent direct-route authority, before any
+    // target or intent read (no existence oracle).
+    await assertSyncOperationAdmissible(
+      validated.descriptor,
+      this.securityGrants,
+      tenantId,
+      userId,
+      this.prisma,
     );
     const prior = await readConflictByIntent(
       this.prisma,

@@ -13,7 +13,9 @@ import { AuditService } from '../audit/audit.service';
  */
 jest.mock('./hod-grade-verify-capability.helper', () => ({
   ...jest.requireActual<object>('./hod-grade-verify-capability.helper'),
-  assertGradeVerifyCapability: jest.fn().mockResolvedValue(undefined),
+  // The grant read answers "held"; these mocks do not apply the school
+  // predicate, which the FR-002 spec's predicate-applying fake proves.
+  requireGradeReviewSchools: jest.fn().mockResolvedValue(['held-school']),
 }));
 
 /**
@@ -851,6 +853,8 @@ describe('HodService', () => {
             tenant_id: 'tenant-1',
             verified_at: null,
             subjects: { is: { department_id: 'dept-1' } },
+            // FR-014: grades the caller entered are not offered for review.
+            entered_by: { not: 'hod-user' },
           },
         }),
       );
@@ -934,6 +938,7 @@ describe('HodService', () => {
             tenant_id: 'tenant-1',
             verified_at: null,
             subjects: { is: { department_id: 'dept-1' } },
+            entered_by: { not: 'admin-user' },
           },
         }),
       );

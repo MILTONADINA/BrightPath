@@ -34,6 +34,10 @@ import {
 } from './sync-offline-profile';
 import { validateOperation } from './sync-operation-validate.helper';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -147,7 +151,9 @@ describe('FR-006 a new route or command without a descriptor enables nothing', (
   const authz = { assertCanDelete: jest.fn() };
 
   function build() {
-    const prisma = withOperationDefaults();
+    const prisma = withOperationDefaults(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const service = new SyncOperationService(
       helper as unknown as SyncHelperService,
       upsert as unknown as SyncUpsertService,

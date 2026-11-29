@@ -191,7 +191,7 @@ describe('AssessmentsController', () => {
         'a1',
         't1',
         { name: 'Updated' },
-        { userId: 'u1', roles: ['teacher'] },
+        { userId: 'u1', roles: ['teacher'], impersonated: false },
       );
     });
   });

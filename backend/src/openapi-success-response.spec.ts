@@ -179,6 +179,26 @@ describe('committed openapi.json success responses', () => {
     expect(BASE_NO_2XX.filter((op) => !without2xx.includes(op))).toEqual([]);
   });
 
+  it('keeps the paused list tight: every entry publishes no 2xx and documents its typed refusal', () => {
+    // A typed refusal code such as CONTACT_FORM_PAUSED or RELEASE.OPERATION.DISABLED;
+    // the generic 401/403/503 boilerplate carries none.
+    const typedCode = /\b[A-Z][A-Z0-9]*(?:[._][A-Z0-9]+)+\b/;
+    const refusals = (op: string): string[] => {
+      const [method, path] = op.split(' ');
+      const operation = document.paths[path]?.[
+        method as (typeof METHODS)[number]
+      ] as { responses?: Record<string, { description?: string }> } | undefined;
+      return Object.entries(operation?.responses ?? {})
+        .filter(([code]) => /^[45]/.test(code))
+        .filter(([, response]) => typedCode.test(response.description ?? ''))
+        .map(([code]) => code);
+    };
+    // An entry whose route gained a 2xx (or left the contract) must be removed.
+    expect(PAUSED_NO_2XX.filter((op) => !without2xx.includes(op))).toEqual([]);
+    // An entry that no longer says why nothing succeeds is a silent lie.
+    expect(PAUSED_NO_2XX.filter((op) => refusals(op).length === 0)).toEqual([]);
+  });
+
   it('documents the paused contact route as 503 CONTACT_FORM_PAUSED with no 2xx', () => {
     const contact = document.paths['/api/v1/contact'].post;
     const responses = (contact?.responses ?? {}) as Record<

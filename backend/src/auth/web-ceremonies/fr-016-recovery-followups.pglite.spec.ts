@@ -36,6 +36,7 @@ const CASES = [
   'F2 the drain retry is bounded by the fence: a session opened after the recovery survives it',
   'F2 a successful provider revoke settles the owed record at once',
   'F2 without the queue migration the fence still commits and the cutoff holds',
+  "F2 the drain and a replay end only the recovered identity's provider sessions",
   'P a password change by a bearer caller ends every other session and keeps the caller',
   'P a password change by a BFF caller keeps that BFF session and ends the others',
   'P without a proven caller session every session ends, the caller included',

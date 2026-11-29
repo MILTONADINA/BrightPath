@@ -372,6 +372,33 @@ async function main() {
     }
   });
 
+  // Independent verification (docs/evidence/recovery-revocation-followups-verification-20261128.md):
+  // the owed revoke is a global job, so its delete must stay scoped to its own identity.
+  await test('F2 the drain and a replay end only the recovered identity\'s provider sessions', async () => {
+    const OTHER = '20000000-0000-4000-8000-000000000999';
+    await pg.query('INSERT INTO auth.users VALUES ($1, $2)', [OTHER, 'h:other']);
+    const otherSession = randomUUID();
+    await pg.query(`INSERT INTO auth.sessions VALUES ($1, $2, now() - interval '10 minutes')`, [otherSession, OTHER]);
+    await gotrue.signIn(OLD, 600);
+    await providerOutage(true);
+    const token = await issue();
+    const intent = randomUUID();
+    assert.equal(await complete(token, NEW, intent), 'COMPLETED');
+    await providerOutage(false);
+    const others = async () => (await pg.query('SELECT id FROM auth.sessions WHERE user_id = $1', [OTHER])).rows.map((r) => r.id);
+    // The first owed job goes to the drain, the second is held back for the replay.
+    const ids = (await pg.query(`SELECT id FROM public.job_queue WHERE queue = 'provider-session-revoke' ORDER BY created_at, id`)).rows.map((r) => r.id);
+    assert.equal(ids.length, 2);
+    await pg.query(`UPDATE public.job_queue SET status = 'cancelled' WHERE id = $1`, [ids[1]]);
+    assert.equal((await drain.drain(10)).processed, 1, 'the drain ran one owed revoke');
+    assert.deepEqual(await providerSessions(), [], 'the recovered identity has no provider session left');
+    assert.deepEqual(await others(), [otherSession], 'the drain spares another identity');
+    await pg.query(`UPDATE public.job_queue SET status = 'pending' WHERE id = $1`, [ids[1]]);
+    assert.equal(await complete(token, NEW, intent), 'COMPLETED');
+    assert.ok((await owedJobs()).every((j) => j.status === 'completed'), 'the replay settled the other');
+    assert.deepEqual(await others(), [otherSession], 'the replay spares another identity');
+  });
+
   // ---- Password change by the signed-in user keeps the caller's own session ----
   const bff = runtime.context.store;
   async function bffSession(password, ageSeconds = 600) {

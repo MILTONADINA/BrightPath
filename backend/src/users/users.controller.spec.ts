@@ -277,6 +277,10 @@ describe('UsersController', () => {
       expect(
         mockSecurity.executeTerminateAllOtherSessionsByToken,
       ).not.toHaveBeenCalled();
+      // The id-keyed filter (a client row id) is never used either.
+      expect(
+        mockSecurity.executeTerminateAllOtherSessions,
+      ).not.toHaveBeenCalled();
       expect(mockSecurity.terminateAllSessions).not.toHaveBeenCalled();
       expect(mockUsersService.clearMustChangePassword).toHaveBeenCalledWith(
         'user-1',
@@ -333,6 +337,7 @@ describe('UsersController', () => {
     });
 
     it('cannot preserve a caller-selected same-user session row', async () => {
+      const mockSecurity = jest.mocked(controller['securityService']);
       await controller.markPasswordChanged(
         { ...mockUser, sessionId: 'jwt-sess-9' },
         {
@@ -346,6 +351,12 @@ describe('UsersController', () => {
         'StrongP@ss1!',
         { sessionToken: 'jwt-sess-9', bffSessionId: null },
       );
+      expect(
+        mockSecurity.executeTerminateAllOtherSessions,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockSecurity.executeTerminateAllOtherSessionsByToken,
+      ).not.toHaveBeenCalled();
     });
 
     it('keeps nothing when no session id is available at all', async () => {

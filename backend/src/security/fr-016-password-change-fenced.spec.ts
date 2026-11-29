@@ -132,6 +132,15 @@ describe('FR-016 password change is fenced like recovery', () => {
       sessionToken: KEEP,
       bffSessionId: BFF,
     });
+    // The password is written between the two fences; the provider sessions
+    // end after the second fence (the order the controller spec used to pin).
+    const [first, second] = w.prisma.$transaction.mock.invocationCallOrder;
+    const writtenAt = w.write.mock.invocationCallOrder[0];
+    expect(first).toBeLessThan(writtenAt);
+    expect(second).toBeGreaterThan(writtenAt);
+    expect(w.provider.$executeRaw.mock.invocationCallOrder[0]).toBeGreaterThan(
+      second,
+    );
     expect(w.tx.user_sessions.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({

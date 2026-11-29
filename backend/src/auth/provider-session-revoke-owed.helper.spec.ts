@@ -114,6 +114,8 @@ describe('FR-015 owed provider revoke', () => {
       }),
     ).resolves.toBe(3);
     const sql = db.$executeRaw.mock.calls[0][0] as Prisma.Sql;
+    // A global job: the delete must stay scoped to its own identity.
+    expect(sql.sql).toContain('WHERE user_id = ');
     expect(sql.sql).toContain('created_at <= to_timestamp');
     expect(sql.sql).toContain('id <>');
     expect(sql.values).toEqual([USER, CUTOFF, KEEP, KEEP]);

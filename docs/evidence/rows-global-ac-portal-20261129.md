@@ -23,3 +23,21 @@ Before: the portal test covered three of the five screens and the backend title 
   NOT_PROVEN.
 - Safeguarding makes no request by design (page comment, O-24-5), so loading and error are
   unreachable there; it renders denied, empty and offline.
+
+## Feature 22 FR-007 (BP-GLOBAL-AC-008)
+
+Screens (real pages under `apps/portal/src/pages/learner-membership/`): LearnerProgressionPanel,
+ProgressionBatchListPage, ProgressionBatchApplyPage, ProgressionReentryPage,
+ProgressionBatchDetailPage, TransferSagaListPage, TransferSagaDetailPage,
+TransferHandoverPacketPage (TransferInAdmissionPanel renders inside the transfer detail page).
+
+- Portal, existing and re-run: `FR-007.learner-membership-screen-states.test.tsx` and
+  `BP-GLOBAL-AC-008.FR-007.proof.test.tsx` (panel, batch detail outcome, saga, handover).
+- Portal, new: `BP-GLOBAL-AC-008.FR-007.every-screen.test.tsx` (34 cases): for seven screens,
+  loading status, error with request id and retry, denied with no retry, offline banner with no
+  request, empty message with axe where the screen has a list or form; transfer filter keyboard
+  reach; handover form controls all named and reached by Tab.
+- Backend: `backend/src/learner-membership/proof/feature-22-fr-007-screen-contract.spec.ts`,
+  title no longer NOT_PROVEN.
+- Not separately tested: the transfer-in admission form inside the transfer detail page (no
+  state of its own beyond the shared failure view).

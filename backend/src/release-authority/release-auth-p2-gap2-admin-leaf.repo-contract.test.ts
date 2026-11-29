@@ -56,6 +56,11 @@ import { ReleaseCatalogueModule } from '../release-catalogue/release-catalogue.m
 import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import { manifestDigest } from './manifest-admission.helper';
 import {
+  RELEASE_AUTHORITY_BOOT,
+  type ReleaseAuthorityBootSource,
+} from './release-authority-gate.helper';
+import { syntheticPracticeSelection } from './testing/practice-selection.fixtures';
+import {
   PRACTICE_STACK_MARKER,
   PRACTICE_STACK_MARKER_VALUE,
 } from './practice-release-stack.helper';
@@ -128,6 +133,7 @@ const UNSET_ENV = [
 ];
 
 let practice: Record<string, string> = {};
+let fixtureRows: SelectableManifest[] | null = null;
 const world = gap2World();
 const db = world.db;
 const session: { subject: string | null } = { subject: null };
@@ -159,7 +165,7 @@ function stagedRow(variant: string): SelectableManifest {
   return {
     manifest_digest: manifestDigest(body),
     target_key: practice.PRACTICE_TARGET_KEY,
-    state: 'STAGED',
+    state: fixtureRows ? 'STAGED' : 'DISABLED',
     // ProfileManifestBody.cohort is nullable; a null cohort stays null (a
     // spread of null would be `{}`, a row naming no cohort_id or revision).
     cohort: body.cohort ? { ...body.cohort } : null,
@@ -168,7 +174,8 @@ function stagedRow(variant: string): SelectableManifest {
     effective_to: new Date(Date.now() + 30 * DAY),
     enabled_operations: body.enabled_operations,
     sequence: body.sequence,
-    policy_digest: practice.PRACTICE_BOOT_POLICY_DIGEST,
+    policy_digest:
+      fixtureRows?.[0].policy_digest ?? practice.PRACTICE_BOOT_POLICY_DIGEST,
     artifact_manifest_digest: body.artifact_manifest_digest,
     manifest_bytes: bytes,
   };
@@ -220,6 +227,7 @@ function bootEnv(overrides: Record<string, string | undefined> = {}) {
 
 async function bootApp(
   overrides: Record<string, string | undefined> = {},
+  fixture = false,
 ): Promise<INestApplication> {
   for (const key of UNSET_ENV) delete process.env[key];
   for (const [key, value] of Object.entries(bootEnv(overrides))) {
@@ -249,6 +257,13 @@ async function bootApp(
     .overrideGuard(SupabaseGuard)
     .useValue(new SignedInSubject())
     .compile();
+  if (fixture) {
+    const source = ref.get<ReleaseAuthorityBootSource>(RELEASE_AUTHORITY_BOOT);
+    const body = (
+      JSON.parse(read('profile-good.json')) as { body: ProfileManifestBody }
+    ).body;
+    fixtureRows = syntheticPracticeSelection(source, body).rows;
+  }
   const nest = ref.createNestApplication({ logger: false });
   nest.setGlobalPrefix('api/v1');
   await nest.init();
@@ -318,8 +333,9 @@ afterAll(() => {
 });
 
 function resetRelease(variant = 'good') {
-  releaseStore.manifests = [stagedRow(variant)];
-  const cohort = releaseStore.manifests[0].cohort;
+  releaseStore.manifests =
+    variant === 'good' && fixtureRows ? [...fixtureRows] : [stagedRow(variant)];
+  const cohort = releaseStore.manifests.find((m) => m.cohort)?.cohort;
   if (!cohort) throw new Error('fixture: profile without cohort');
   releaseStore.members = [
     {
@@ -402,14 +418,15 @@ describe('P2 gap 2: invited administrators through the real paths (fixture facts
   });
 });
 
-describe('P2 gap 2: production mode, marked practice stack, good STAGED cohort profile', () => {
+describe('P2 gap 2: signed TEST baseline/cohort fixtures, not generated practice state', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    app = await bootApp();
+    app = await bootApp({}, true);
   }, 120_000);
 
   afterAll(async () => {
+    fixtureRows = null;
     await app?.close();
   });
 
@@ -609,6 +626,22 @@ describe('P2 gap 2: production mode, marked practice stack, good STAGED cohort p
       }),
     ).toEqual([]);
     expect(res?.status).toBe(401);
+  });
+});
+
+describe('P2 gap 2: generated practice target without an owner receipt', () => {
+  it('refuses the invited administrator with the registered 503; the cohort stays DISABLED', async () => {
+    fixtureRows = null;
+    resetRelease();
+    session.subject = ADMIN_S1;
+    const app = await bootApp();
+    try {
+      expect(releaseStore.manifests[0].state).toBe('DISABLED');
+      expect(read('standin-good.sql')).not.toMatch(/SET state = 'STAGED'/);
+      expectRefused(await published(app, ASSESS_A));
+    } finally {
+      await app.close();
+    }
   });
 });
 

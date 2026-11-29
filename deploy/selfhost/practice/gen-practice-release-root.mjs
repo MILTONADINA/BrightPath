@@ -3,7 +3,7 @@
 // Emits a production-FORMAT release root for a local Docker practice stack: a boot policy
 // (brightpath.release-boot-policy.v1) whose every key id, root and target is in the reserved `practice-`
 // namespace, the root-signed boot-installation receipt, the signed artifact manifest over the shipped
-// operation catalogue, the build-provenance file, the signed STAGED-cohort profile manifest and its refused
+// operation catalogue, the build-provenance file, the signed DISABLED-cohort profile manifest and its refused
 // variants (unsigned, tampered by one byte, expired, wrong key), a boot receipt signed by a different
 // throwaway root, a boot policy tampered by one byte, and the labelled SQL stand-in for the owner's profile
 // admission and cohort acts (OPEN-8 is undecided; the stand-in is not an owner act).
@@ -49,7 +49,10 @@ function parseArgs(argv) {
     if (!flag?.startsWith('--') || value === undefined) refuse(`Refusing argument ${flag ?? ''}`);
     const name = flag.slice(2);
     if (name === 'omit') out.omit.push(value);
-    else if (['backend', 'out', 'instance', 'environment', 'tenant', 'school', 'version'].includes(name)) out[name] = value;
+    else if (
+      ['backend', 'out', 'instance', 'environment', 'tenant', 'school', 'version'].includes(name)
+    )
+      out[name] = value;
     else refuse(`Refusing unknown argument ${flag}`);
   }
   for (const name of ['backend', 'out', 'instance', 'environment', 'tenant', 'school'])
@@ -57,9 +60,11 @@ function parseArgs(argv) {
   if (!out.environment.startsWith('practice-') || !IDENT.test(out.environment))
     refuse('Refusing: --environment must be a practice-* identifier');
   if (!IDENT.test(out.instance)) refuse('Refusing: --instance must be an identifier');
-  if (!UUID.test(out.tenant) || !UUID.test(out.school)) refuse('Refusing: --tenant and --school must be uuids');
+  if (!UUID.test(out.tenant) || !UUID.test(out.school))
+    refuse('Refusing: --tenant and --school must be uuids');
   out.version = Number(out.version ?? '1');
-  if (!Number.isInteger(out.version) || out.version < 1) refuse('Refusing: --version must be a positive integer');
+  if (!Number.isInteger(out.version) || out.version < 1)
+    refuse('Refusing: --version must be a positive integer');
   return out;
 }
 
@@ -75,7 +80,8 @@ function privateOutput(path) {
   }
   if (existsSync(output)) {
     const info = statSync(output);
-    if (!info.isDirectory() || readdirSync(output).length > 0) refuse('Refusing an existing non-empty output directory');
+    if (!info.isDirectory() || readdirSync(output).length > 0)
+      refuse('Refusing an existing non-empty output directory');
   } else mkdirSync(output, { recursive: true, mode: 0o700 });
   for (let dir = realpathSync.native(output); ; dir = dirname(dir)) {
     if (existsSync(join(dir, '.git'))) refuse('Refusing a practice release root inside a git tree');
@@ -95,8 +101,10 @@ function loadBackend(root) {
     probe: ra('production-boot-probe.helper'),
     identity: ra('build-artifact-identity.helper'),
     types: ra('release-authority.types'),
-    entries: require(join(resolve(root), 'release-catalogue', 'release-catalogue.entries')).RELEASE_CATALOGUE_ENTRIES,
-    listA: require(join(resolve(root), 'auth', 'role-grants', 'first-school-role.catalogue')).LIST_A_OPERATION_IDS,
+    entries: require(join(resolve(root), 'release-catalogue', 'release-catalogue.entries'))
+      .RELEASE_CATALOGUE_ENTRIES,
+    listA: require(join(resolve(root), 'auth', 'role-grants', 'first-school-role.catalogue'))
+      .LIST_A_OPERATION_IDS,
   };
 }
 
@@ -125,17 +133,23 @@ function envelope(b, body, signers) {
 function allowlist(b, omit) {
   const listA = new Set(b.listA);
   const chosen = b.entries.filter(
-    (e) => listA.has(e.requirement_id) || TCB_ALLOWED.includes(e.catalogue_operation_id),
+    (e) => listA.has(e.requirement_id) || TCB_ALLOWED.includes(e.catalogue_operation_id)
   );
   const ids = new Set(chosen.map((e) => e.catalogue_operation_id));
   for (const e of chosen)
-    for (const dep of e.dependencies) if (!ids.has(dep)) refuse(`Refusing: ${e.catalogue_operation_id} needs ${dep}`);
-  for (const id of omit) if (!ids.has(id)) refuse(`Refusing --omit ${id}: not an allowlisted operation`);
+    for (const dep of e.dependencies)
+      if (!ids.has(dep)) refuse(`Refusing: ${e.catalogue_operation_id} needs ${dep}`);
+  for (const id of omit)
+    if (!ids.has(id)) refuse(`Refusing --omit ${id}: not an allowlisted operation`);
   const enabled = chosen.filter(
-    (e) => !omit.includes(e.catalogue_operation_id) && !e.catalogue_operation_id.startsWith('meta.health.'),
+    (e) =>
+      !omit.includes(e.catalogue_operation_id) &&
+      !e.catalogue_operation_id.startsWith('meta.health.')
   );
   for (const e of enabled)
-    for (const dep of e.dependencies) if (omit.includes(dep)) refuse(`Refusing --omit ${dep}: ${e.catalogue_operation_id} needs it`);
+    for (const dep of e.dependencies)
+      if (omit.includes(dep))
+        refuse(`Refusing --omit ${dep}: ${e.catalogue_operation_id} needs it`);
   return { allow: chosen, enabled };
 }
 
@@ -164,7 +178,7 @@ function standinSql(c) {
       step(`INSERT INTO public.release_authority_fences (target_key, generation, last_transition_at) VALUES (${t}, 0, now()) ON CONFLICT (target_key) DO NOTHING;
 INSERT INTO public.release_authority_manifests (manifest_digest, kind, target_key, manifest_bytes, receipt, receipt_digest, policy_digest)
  VALUES (${sqlText(c.artifact.digest)}, 'ARTIFACT', ${t}, ${sqlText(c.artifact.bytes)}, jsonb_build_object('practice_standin', ${label}), ${sqlText(c.artifact.receiptDigest)}, ${sqlText(c.policyDigest)});
-${audit(c.artifact.digest, 'ADMIT_ARTIFACT', null, 'ADMITTED', `(SELECT generation FROM public.release_authority_fences WHERE target_key = ${t})`, false)};`),
+${audit(c.artifact.digest, 'ADMIT_ARTIFACT', null, 'ADMITTED', `(SELECT generation FROM public.release_authority_fences WHERE target_key = ${t})`, false)};`)
     );
   }
   if (c.disable) {
@@ -172,7 +186,7 @@ ${audit(c.artifact.digest, 'ADMIT_ARTIFACT', null, 'ADMITTED', `(SELECT generati
       step(`UPDATE public.release_authority_fences SET generation = generation + 1, last_transition_at = now() WHERE target_key = ${t};
 WITH a AS (${audit(c.disable, 'TRANSITION', 'STAGED', 'DISABLED', `(SELECT generation FROM public.release_authority_fences WHERE target_key = ${t})`, false)})
 UPDATE public.release_authority_activations SET state = 'DISABLED', row_version = row_version + 1, last_audit_id = (SELECT id FROM a), updated_at = now()
- WHERE manifest_digest = ${sqlText(c.disable)} AND state = 'STAGED';`),
+ WHERE manifest_digest = ${sqlText(c.disable)} AND state = 'STAGED';`)
     );
   }
   const p = c.profile;
@@ -182,20 +196,16 @@ UPDATE public.release_authority_activations SET state = 'DISABLED', row_version 
  ARRAY[${p.enabled.map(sqlText).join(', ')}]::text[], ${sqlText(p.bytes)}, jsonb_build_object('practice_standin', ${label}, 'variant', ${sqlText(p.variant)}), ${sqlText(p.receiptDigest)}, ${sqlText(c.policyDigest)});
 WITH a AS (${audit(p.digest, 'ADMIT', null, 'DISABLED', `(SELECT generation FROM public.release_authority_fences WHERE target_key = ${t})`, false)})
 INSERT INTO public.release_authority_activations (manifest_digest, target_key, cohort_id, state, row_version, last_audit_id)
- SELECT ${sqlText(p.digest)}, ${t}, ${sqlText(c.cohort.cohort_id)}, 'DISABLED', 1, id FROM a;`),
+ SELECT ${sqlText(p.digest)}, ${t}, ${sqlText(c.cohort.cohort_id)}, 'DISABLED', 1, id FROM a;`)
   );
-  parts.push(
-    step(`UPDATE public.release_authority_fences SET generation = generation + 1, last_transition_at = now() WHERE target_key = ${t};
-WITH a AS (${audit(p.digest, 'TRANSITION', 'DISABLED', 'STAGED', `(SELECT generation FROM public.release_authority_fences WHERE target_key = ${t})`, true)})
-UPDATE public.release_authority_activations SET state = 'STAGED', row_version = row_version + 1, last_audit_id = (SELECT id FROM a), updated_at = now()
- WHERE manifest_digest = ${sqlText(p.digest)} AND state = 'DISABLED';`),
-  );
+  // ADR-007 T3/T5: no owner-receipted ENABLED baseline exists on this
+  // practice target. Admission evidence stays DISABLED; no cohort is staged.
   if (c.artifact) {
     parts.push(
       step(`UPDATE public.release_authority_fences SET generation = generation + 1, last_transition_at = now() WHERE target_key = ${t};
 INSERT INTO public.release_authority_cohort_assignments (target_key, tenant_id, school_id, cohort_id, revision, generation, effective_from, effective_to)
  SELECT ${t}, ${sqlText(c.tenant)}::uuid, ${sqlText(c.school)}::uuid, ${sqlText(c.cohort.cohort_id)}, ${c.cohort.revision}, generation, now() - interval '1 day', now() + interval '30 days'
- FROM public.release_authority_fences WHERE target_key = ${t};`),
+ FROM public.release_authority_fences WHERE target_key = ${t};`)
     );
   }
   return `${standinHeader(c.target)}\n${parts.join('')}`;
@@ -216,7 +226,8 @@ function main() {
   const catalogueRead = b.identity.readBuildCatalogue(b.probe.BUILD_CATALOGUE_PATH);
   if (!catalogueRead.ok) refuse(`Refusing: build catalogue ${catalogueRead.findings.join(',')}`);
   const moduleDir = join(resolve(args.backend), 'release-authority');
-  const measure = (mods) => b.probe.measureModules(moduleDir, mods) ?? refuse('Refusing: a TCB module is missing');
+  const measure = (mods) =>
+    b.probe.measureModules(moduleDir, mods) ?? refuse('Refusing: a TCB module is missing');
   const target = { kind: 'SELF_HOSTED', instance_id: args.instance, environment: args.environment };
   const targetKey = b.types.deploymentTargetKey(target);
   const owner = signer('owner');
@@ -231,8 +242,20 @@ function main() {
       profile: b.manifest.PROFILE_MANIFEST_SCHEMA_DIGEST,
     },
     keys: [
-      { key_id: owner.key_id, algorithm: 'ed25519', public_key: owner.public_key, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'], revoked: false },
-      { key_id: root.key_id, algorithm: 'ed25519', public_key: root.public_key, roles: ['RECOVERY_ROOT'], revoked: false },
+      {
+        key_id: owner.key_id,
+        algorithm: 'ed25519',
+        public_key: owner.public_key,
+        roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'],
+        revoked: false,
+      },
+      {
+        key_id: root.key_id,
+        algorithm: 'ed25519',
+        public_key: root.public_key,
+        roles: ['RECOVERY_ROOT'],
+        revoked: false,
+      },
     ],
     quorum: {
       ADMIT_ARTIFACT: { role: 'ARTIFACT_SIGNER', threshold: 1 },
@@ -243,7 +266,10 @@ function main() {
     recovery_root: root.key_id,
     deployment_targets: [target],
     max_clock_skew_ms: 5000,
-    tcb_components: b.types.RELEASE_AUTHORITY_TCB.map((component) => ({ component, digest: measure(b.probe.TCB_MODULES[component]) })),
+    tcb_components: b.types.RELEASE_AUTHORITY_TCB.map((component) => ({
+      component,
+      digest: measure(b.probe.TCB_MODULES[component]),
+    })),
     control_plane_operations: [...b.types.RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS],
   };
   const policyBytes = JSON.stringify(policy);
@@ -280,7 +306,10 @@ function main() {
   const enabledIds = enabled.map((e) => `backend:${e.binding}`);
   const cohort = { cohort_id: `practice-cohort-${args.instance}`, revision: 1 };
   const now = Date.now();
-  const window = (from, to) => ({ effective_from: new Date(from).toISOString(), effective_to: new Date(to).toISOString() });
+  const window = (from, to) => ({
+    effective_from: new Date(from).toISOString(),
+    effective_to: new Date(to).toISOString(),
+  });
   const evidence = digest('practice: no release evidence; a stand-in binding only');
   const profileBody = (sequence, interval) => ({
     schema: b.manifest.PROFILE_MANIFEST_SCHEMA,
@@ -302,7 +331,15 @@ function main() {
       evidence_digest: evidence,
     })),
     compatibility: {
-      versions: { portal: ['practice'], pwa: ['practice'], native: ['practice'], api: ['practice'], sdk: ['practice'], database: ['practice'], manifest: ['practice'] },
+      versions: {
+        portal: ['practice'],
+        pwa: ['practice'],
+        native: ['practice'],
+        api: ['practice'],
+        sdk: ['practice'],
+        database: ['practice'],
+        manifest: ['practice'],
+      },
       ...interval,
       coexistence_evidence_digest: evidence,
     },
@@ -316,10 +353,22 @@ function main() {
   const valid = window(now - 86_400_000, now + 30 * 86_400_000);
   const base = args.version * 10;
   const variants = {
-    good: (() => { const body = profileBody(base + 1, valid); return { body, bytes: envelope(b, body, [owner]) }; })(),
-    unsigned: (() => { const body = profileBody(base + 2, valid); return { body, bytes: JSON.stringify({ body, signatures: [] }) }; })(),
-    tampered: (() => { const body = profileBody(base + 3, valid); return { body, bytes: tamperOneByte(envelope(b, body, [owner])) }; })(),
-    expired: (() => { const body = profileBody(base + 4, window(now - 30 * 86_400_000, now - 86_400_000)); return { body, bytes: envelope(b, body, [owner]) }; })(),
+    good: (() => {
+      const body = profileBody(base + 1, valid);
+      return { body, bytes: envelope(b, body, [owner]) };
+    })(),
+    unsigned: (() => {
+      const body = profileBody(base + 2, valid);
+      return { body, bytes: JSON.stringify({ body, signatures: [] }) };
+    })(),
+    tampered: (() => {
+      const body = profileBody(base + 3, valid);
+      return { body, bytes: tamperOneByte(envelope(b, body, [owner])) };
+    })(),
+    expired: (() => {
+      const body = profileBody(base + 4, window(now - 30 * 86_400_000, now - 86_400_000));
+      return { body, bytes: envelope(b, body, [owner]) };
+    })(),
     'wrong-key': (() => {
       const stranger = signer('stranger');
       const body = profileBody(base + 5, valid);
@@ -328,7 +377,10 @@ function main() {
   };
   const files = {
     'boot-policy.json': policyBytes,
-    'boot-policy-tampered.json': policyBytes.replace('"max_clock_skew_ms":5000', '"max_clock_skew_ms":5001'),
+    'boot-policy-tampered.json': policyBytes.replace(
+      '"max_clock_skew_ms":5000',
+      '"max_clock_skew_ms":5001'
+    ),
     'boot-receipt.json': receipt,
     'boot-receipt-wrong-root.json': wrongRootReceipt,
     'artifact-manifest.json': artifactBytes,
@@ -349,9 +401,23 @@ function main() {
       cohort,
       tenant: args.tenant,
       school: args.school,
-      artifact: variant === 'good' ? { digest: artifactDigest, bytes: artifactBytes, receiptDigest: digest(`practice artifact admission ${artifactDigest}`) } : null,
+      artifact:
+        variant === 'good'
+          ? {
+              digest: artifactDigest,
+              bytes: artifactBytes,
+              receiptDigest: digest(`practice artifact admission ${artifactDigest}`),
+            }
+          : null,
       disable: previous,
-      profile: { digest: profileDigest, bytes: v.bytes, sequence: v.body.sequence, enabled: enabledIds, variant, receiptDigest: digest(`practice profile admission ${variant} ${profileDigest}`) },
+      profile: {
+        digest: profileDigest,
+        bytes: v.bytes,
+        sequence: v.body.sequence,
+        enabled: enabledIds,
+        variant,
+        receiptDigest: digest(`practice profile admission ${variant} ${profileDigest}`),
+      },
     });
     previous = profileDigest;
   }
@@ -368,18 +434,24 @@ function main() {
     PRACTICE_RELEASE_ALLOWLIST_JSON: JSON.stringify(allow.map((e) => e.catalogue_operation_id)),
     PRACTICE_PROFILE_ENABLED_COUNT: String(enabledIds.length),
   };
-  files['practice.env'] = `${Object.entries(env).map(([k, v]) => `${k}='${v}'`).join('\n')}\n`;
+  files['practice.env'] = `${Object.entries(env)
+    .map(([k, v]) => `${k}='${v}'`)
+    .join('\n')}\n`;
   for (const [name, content] of Object.entries(files))
     writeFileSync(join(output, name), content, { mode: 0o444, flag: 'wx' });
   // Public facts only: no key, signature or signed byte is printed.
   console.log(`practice release root written: ${output} files=${Object.keys(files).length}`);
-  console.log(`target=${targetKey} allowlist=${allow.length} enabled=${enabledIds.length} policy_digest=${policyDigest}`);
+  console.log(
+    `target=${targetKey} allowlist=${allow.length} enabled=${enabledIds.length} policy_digest=${policyDigest}`
+  );
 }
 
 try {
   main();
 } catch (error) {
-  console.error(error instanceof Refusal ? error.message : 'Practice release root generation failed');
+  console.error(
+    error instanceof Refusal ? error.message : 'Practice release root generation failed'
+  );
   if (!(error instanceof Refusal) && process.env.PRACTICE_GEN_DEBUG === '1') console.error(error);
   process.exitCode = 1;
 }

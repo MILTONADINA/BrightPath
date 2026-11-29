@@ -305,6 +305,7 @@ export function admitProfileManifest(
         ctx.profile_contract,
         ctx.catalogue_digest,
         ctx.now,
+        baselinePublicationSet(b, baseline, ctx.now),
       ),
     );
   if (f.length === 0)
@@ -433,6 +434,26 @@ function cohortBaselineFindings(
   return baseline.enabled_operations
     .filter((op) => !enabled.has(op))
     .map((op) => `COHORT_BASELINE_NOT_CONTAINED:${op}`);
+}
+
+/**
+ * The resolved baseline's `PUBLICATION` set for a cohort candidate it
+ * contains; empty for a cohort-free candidate, when no baseline resolves, when
+ * the baseline is not `PUBLICATION`-scoped or when containment fails.
+ */
+function baselinePublicationSet(
+  b: ProfileManifestBody,
+  baseline: ProfileManifestBody | null,
+  now: Date,
+): ReadonlySet<string> {
+  if (
+    b.cohort === null ||
+    !baseline ||
+    baseline.scope.kind !== 'PUBLICATION' ||
+    cohortBaselineFindings(b, baseline, now).length > 0
+  )
+    return new Set();
+  return new Set(baseline.enabled_operations);
 }
 
 function operationFindings(

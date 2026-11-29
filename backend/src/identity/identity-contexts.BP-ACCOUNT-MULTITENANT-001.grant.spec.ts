@@ -170,11 +170,40 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
     });
   });
 
-  it('BP-ACCOUNT-MULTITENANT-001: a grant read that hit its row cap is not the context list: 199 revoked rows, then live grants at two schools', async () => {
-    // The read takes at most 200 rows ordered by id and filters revocations
-    // afterwards: the window holds 199 revoked grants and the live grant at
-    // school A and cuts off the live grant at school A2. Listing [A] with
+  it('BP-ACCOUNT-MULTITENANT-001: a grant read that hit its row cap is not the context list: 200 live rows, then a live grant at a second school', async () => {
+    // The read takes at most 200 LIVE rows ordered by id (row 87b: revoked
+    // rows no longer count toward the cap): the window holds 200 live grants
+    // at school A and cuts off the live grant at school A2. Listing [A] with
     // complete: true would claim A is the principal's only school.
+    const { db, svc } = build();
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    for (let n = 1; n <= 200; n += 1) {
+      seedGrant(db, {
+        id: id(n),
+        principal_id: ADMIN,
+        organization_id: SCHOOL_A,
+      });
+    }
+    seedGrant(db, {
+      id: id(201),
+      principal_id: ADMIN,
+      organization_id: SCHOOL_A2,
+      role: 'teacher',
+    });
+    await expect(svc.listContexts(request(ADMIN))).rejects.toMatchObject({
+      code: ErrorCode.IDENTITY_CONTEXT_DENIED,
+    });
+    // Selecting a school the read DID prove live is a per-context yes/no
+    // answer (each returned row is true), so it stays available.
+    await expect(
+      svc.selectContext(request(ADMIN), {
+        organization_id: SCHOOL_A,
+      } as never),
+    ).resolves.toEqual({ tenant_id: TENANT_A, organization_id: SCHOOL_A });
+  });
+
+  it('BP-ACCOUNT-MULTITENANT-001: 199 revoked rows, then live grants at two schools, list both schools as a complete read (revoked rows do not use the cap, row 87b)', async () => {
     const { db, svc } = build();
     const id = (n: number) =>
       `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -200,16 +229,13 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
       organization_id: SCHOOL_A2,
       role: 'teacher',
     });
-    await expect(svc.listContexts(request(ADMIN))).rejects.toMatchObject({
-      code: ErrorCode.IDENTITY_CONTEXT_DENIED,
+    await expect(svc.listContexts(request(ADMIN))).resolves.toEqual({
+      items: [
+        { tenant_id: TENANT_A, organization_id: SCHOOL_A },
+        { tenant_id: TENANT_A, organization_id: SCHOOL_A2 },
+      ],
+      complete: true,
     });
-    // Selecting a school the read DID prove live is a per-context yes/no
-    // answer (each returned row is true), so it stays available.
-    await expect(
-      svc.selectContext(request(ADMIN), {
-        organization_id: SCHOOL_A,
-      } as never),
-    ).resolves.toEqual({ tenant_id: TENANT_A, organization_id: SCHOOL_A });
   });
 
   it('BP-ACCOUNT-MULTITENANT-001: a capped read gives one refusal whether or not the principal has any live context', async () => {
@@ -218,20 +244,30 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
     // nothing about the principal's live grants beyond "the read was capped".
     const id = (n: number) =>
       `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-    const capped = (live: number, labels: Record<string, unknown>[] = []) => {
+    // Row 87b: the cap counts LIVE rows. 200 live grants reach it; the number
+    // of revoked rows sorted before them (`revokedBefore`) changes nothing.
+    const capped = (
+      revokedBefore: number,
+      labels: Record<string, unknown>[] = [],
+    ) => {
       const { db, svc } = build(labels);
-      for (let n = 1; n <= 200; n += 1) {
+      for (let n = 1; n <= revokedBefore; n += 1) {
         const row = seedGrant(db, {
           id: id(n),
           principal_id: ADMIN,
+          organization_id: SCHOOL_A,
+        });
+        db.access_grant_revocations.rows.push({
+          grant_id: row.id,
+          tenant_id: TENANT_A,
+        });
+      }
+      for (let n = 1; n <= 200; n += 1) {
+        seedGrant(db, {
+          id: id(1000 + n),
+          principal_id: ADMIN,
           organization_id: n % 2 === 0 ? SCHOOL_A : SCHOOL_A2,
         });
-        if (n > live) {
-          db.access_grant_revocations.rows.push({
-            grant_id: row.id,
-            tenant_id: TENANT_A,
-          });
-        }
       }
       return svc.listContexts(request(ADMIN)).then(
         () => 'resolved',

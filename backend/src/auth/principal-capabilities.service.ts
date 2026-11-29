@@ -5,6 +5,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { type GrantScopeKind } from '../common/capabilities/principal-capabilities.capabilities';
 import {
   assertCataloguedOperations,
+  authorityStamp,
   deriveDelegableSet,
   type DelegableSet,
   type GrantShape,
@@ -62,12 +63,24 @@ export class PrincipalCapabilitiesService {
         refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
       }
     }
-    const grants = await store.findLiveGrants({
+    const { grants, complete } = await store.findLiveGrantSet({
       tenantId: actor.tenantId,
       principalId: actor.principalId,
       organizationId: scopeOrg,
       at: now,
     });
+    // INV-TRUTH-004: a read that hit its row cap is not the grantor's full
+    // set, so neither the delegable set nor the stale-grantor stamp may be
+    // derived from it. Fail closed: nothing is delegable.
+    if (!complete) {
+      return {
+        scopeKind,
+        organizationId: scopeOrg,
+        authorityStamp: authorityStamp(grants),
+        canIssue: false,
+        operations: [],
+      };
+    }
     return deriveDelegableSet(grants, {
       tenantId: actor.tenantId,
       grantorId: actor.principalId,

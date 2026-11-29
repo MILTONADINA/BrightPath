@@ -44,8 +44,18 @@ export function matches(row: Row, where: Where | undefined): boolean {
     if ('not' in c && value === c.not) return false;
     if ('lte' in c && !(value instanceof Date && value <= (c.lte as Date)))
       return false;
-    if ('gt' in c && !(value instanceof Date && value > (c.gt as Date)))
-      return false;
+    // `gt` is a time bound (Date) or the keyset cursor of a paged grant read
+    // (`id > last`, a string): both are modelled, as Prisma applies them.
+    if ('gt' in c) {
+      const bound = c.gt;
+      const above =
+        value instanceof Date && bound instanceof Date
+          ? value > bound
+          : typeof value === 'string' &&
+            typeof bound === 'string' &&
+            value > bound;
+      if (!above) return false;
+    }
     return true;
   });
 }
@@ -72,9 +82,16 @@ export function table(rows: Row[], uniques: string[][]) {
         where?: Where;
         select?: Record<string, boolean>;
         take?: number;
+        orderBy?: { id?: 'asc' };
       }) =>
         rows
           .filter((r) => matches(r, a.where))
+          // A paged read orders by id; the fake honours it as Postgres does.
+          .sort((x, y) =>
+            a.orderBy?.id === 'asc'
+              ? String(x.id).localeCompare(String(y.id))
+              : 0,
+          )
           .slice(0, a.take ?? 1000)
           .map((r) => project(r, a.select)),
     ),

@@ -40,13 +40,13 @@ const bootstrap = (db: GrantStoreFake) =>
   });
 
 describe('INV-VERIFY-013: a capped operator read never re-opens the bootstrap', () => {
-  it('BP-GRANT-BOOTSTRAP-002: 200 revoked operator grant rows, then one live operator, keep the bootstrap closed', async () => {
+  it('BP-GRANT-BOOTSTRAP-002: 200 revoked operator grant rows, then one live operator, keep the bootstrap closed because that operator is found', async () => {
     const db = grantStoreFake();
     revokedOperators(db, 200);
     seedOperator(db, { id: id(201), principal_id: ADMIN_2 });
     const before = db.access_grants.rows.length;
     const out = await bootstrap(db);
-    expect(out).toEqual({ ok: false, reason: 'OPERATOR_READ_INCOMPLETE' });
+    expect(out).toEqual({ ok: false, reason: 'LIVE_OPERATOR_EXISTS' });
     expect(db.access_grants.rows).toHaveLength(before);
     expect(db.access_grants.rows.some((g) => g.principal_id === STAFF)).toBe(
       false,
@@ -54,7 +54,7 @@ describe('INV-VERIFY-013: a capped operator read never re-opens the bootstrap', 
     expect(db.control_plane_audit_facts.rows).toHaveLength(0);
   });
 
-  it('BP-GRANT-BOOTSTRAP-002: 200 operator rows of a disabled profile, then one live operator, keep the bootstrap closed', async () => {
+  it('BP-GRANT-BOOTSTRAP-002: 200 operator rows of a disabled profile, then one live operator, keep the bootstrap closed because that operator is found', async () => {
     const db = grantStoreFake();
     db.profiles.rows.push({
       id: OPERATOR,
@@ -66,7 +66,18 @@ describe('INV-VERIFY-013: a capped operator read never re-opens the bootstrap', 
     }
     seedOperator(db, { id: id(201), principal_id: ADMIN_2 });
     const out = await bootstrap(db);
+    expect(out).toEqual({ ok: false, reason: 'LIVE_OPERATOR_EXISTS' });
+    expect(db.control_plane_audit_facts.rows).toHaveLength(0);
+  });
+
+  it('BP-GRANT-BOOTSTRAP-002: dead operator rows beyond the page budget leave the read incomplete and the bootstrap closed', async () => {
+    const db = grantStoreFake();
+    revokedOperators(db, 1001);
+    seedOperator(db, { id: id(1002), principal_id: ADMIN_2 });
+    const before = db.access_grants.rows.length;
+    const out = await bootstrap(db);
     expect(out).toEqual({ ok: false, reason: 'OPERATOR_READ_INCOMPLETE' });
+    expect(db.access_grants.rows).toHaveLength(before);
     expect(db.control_plane_audit_facts.rows).toHaveLength(0);
   });
 

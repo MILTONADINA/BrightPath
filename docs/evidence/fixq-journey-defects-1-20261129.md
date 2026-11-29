@@ -136,3 +136,226 @@ recorded by the CTO decision above, and the route handlers do not satisfy the ma
 
 - Guard mode, F3, F8 to F19: INV-AUTHZ-028, INV-AUTHZ-043, INV-SEC-057.
 - Others are named in their sections.
+
+## Part B. Fixes (one commit per row)
+
+Loop per row: DETECT on this tree, CLASSIFY (clause), SPECIFY (test first), FIX, SWEEP, VERIFY (mutation), RECORD.
+Readings taken under the CTO standing clarifications (d) and (e): where two readings conflict I took the one that
+changes nothing a client or another module receives, and I name it in the row. No wire shape changed in any row, so no
+`backend/openapi.json` and no Dart SDK regeneration is owed.
+
+### B1. Bind the list A routes (from A2): STOPPED, product/CTO decision, question below
+
+DETECT. Still true on this tree: `release-catalogue.entries.ts:2829-2836` has no entry for
+`GET /api/v1/reports/:projection` (BP-REPORT-VIEW-001) or `GET /api/v1/audit/search` (BP-AUDIT-SEARCH-001). Real guard,
+enforcing mode, existing proof: `release-operation.guard.spec.ts` "FR-008 an uncatalogued route answers 404
+RELEASE.OPERATION.DISABLED in a restricted runtime" and "INV-AUTHZ-028 restricted: a compiled typed entry defers to
+ADR-007", both run here with `release-catalogue-rows-views.spec.ts` (60 tests passed). So "the bound list A route is
+served; an unlisted route is refused with the registered answer" is already proven on the real guard; what is missing
+is the two bindings themselves.
+
+CLASSIFY. NEW-CLAUSE (general text proposed, no id added): "Every operation of list A of an ENABLED profile MUST have a
+typed catalogue entry or a recorded, owner-approved exception naming how a restricted runtime serves it; a list A row
+with no entry makes the restricted runtime refuse an operation the profile enables." The nearest existing clauses are
+INV-AUTHZ-028 and INV-AUTHZ-043.
+
+Why I did not add the entries. The two routes are unlisted on purpose: the P2 CTO decisions OPEN-1/OPEN-2 (as corrected
+2026-11-25) allow an entry only for a handler that predicates the session tenant AND one school
+(`docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md:445-462`; `release-catalogue-rows-views.spec.ts` pins "no entry
+names any of the nine rows"). `GET /reports/:projection` projects across every granted school; `GET /audit/search`
+serves a tenantless platform-operator lane on the same binding as the school lane. An entry now would either declare a
+`scope_kind` that is false (`TENANT_SCHOOL_RESOURCE`) or need a scope kind the installed `BUSINESS_HTTP` execution
+adapter cannot model, and it would break the pinned spec (I may not delete its assertions). That is a decision no
+document gives. Release-catalogue code goes to the CTO line by line, so I made no change to it.
+
+Question for the CTO, with candidates:
+
+1. Split the binding (cost: backend change, wire change). Move the operator lane to its own route, so
+   `GET /audit/search` is school-scoped only and can take a `TENANT_SCHOOL_RESOURCE` entry; same for the reports route
+   if one school per request is acceptable (a school id required in the query). Changes what clients send; needs
+   openapi and both SDKs regenerated; the cleanest against the OPEN-1/OPEN-2 rule.
+2. Add a second scope kind to the catalogue and the execution adapter (for example `TENANT_GRANTED_SCHOOLS`: tenant
+   plus the set of granted schools, server-derived), then catalogue both routes as list A. Cost: catalogue schema,
+   `scopeKindOf`, execution registry and the spec all change; the CTO reviews a new scope semantics; no wire change.
+3. Record both rows as an owner-approved exception in the P2 map and leave them unlisted, accepting that an enforcing
+   stack refuses two list A operations until P2 closes. Cost: nothing in code; the profile cannot be ENABLED with list A
+   rows refused, so this only postpones.
+
+Per route (what stays unlisted and why): GET /disciplinary/conduct/cases, GET /transport/routes and GET
+/it-support/tickets are not list A, so they stay unlisted; their refusal in an enforcing runtime is the expected
+behaviour (A1). GET /audit/search and GET /reports/:projection are list A and stay unlisted pending the question above.
+
+### B2. F2: the attendance daily report body has no `version`
+
+DETECT. The reader, the DTO and the projection row are all correct on this tree. `report-projection.service.ts` builds
+`header = { projection, version: version.version, rule_version, cohort }`;
+`TenantIsolationReportResponseDto` declares `version` and `rule_version`; migration
+`20261128200000_report_projection_attendance_daily_version.sql` inserts `('attendance-daily', '1',
+'attendance-daily-r1')`; `BP-REPORT-VIEW-001.attendance-daily.spec.ts` (real service) already asserts
+`view.version === '1'`. What the journey read is the HTTP body, and the HTTP body is the global response envelope:
+`ResponseInterceptor` (`backend/src/common/interceptors/response.interceptor.ts`) wraps any result without a `success`
+key as `{ success: true, data, meta: { timestamp } }`, and the shared client unwraps exactly that level
+(`packages/shared/src/api/client.ts` response interceptor: `'success' in serverData && 'data' in serverData`). So
+`version` is at `body.data.version`; the journey read `body.version`. Classified (b): test defect, not product.
+
+CLASSIFY. INV-TRUTH-001 family does not fit (nothing rendered is wrong). NEW-CLAUSE (general text proposed): "A journey
+that reads an HTTP body directly MUST read the documented wire envelope, and the envelope shape MUST be pinned by a
+backend spec on the real interceptor." Sibling journeys already unwrap (`list-a-platform.spec.ts:182`
+`envelope.data`, `list-a-session.spec.ts:73`), so this was the only one reading one level high among the
+`response.json()` readers of the list A files (`grep` result in the session).
+
+SPECIFY/FIX. New `backend/src/reports/report-projection.wire-envelope.spec.ts`: real `ReportProjectionService` with the
+registered `attendance-daily` definition and a version-1 row, passed through the real `ResponseInterceptor`; asserts
+`wire.success === true`, `wire.version === undefined`, `wire.data.version === '1'`. Journey fix
+`apps/portal/e2e/list-a-report-view.ts`: read `.data`. Reading taken (e): keep the envelope, change the reader.
+
+VERIFY. Spec passes; mutation (the interceptor returns the handler result unwrapped) fails it with `Expected: true
+Received: undefined` (the `success` assertion); restored from `git show HEAD:` and the spec passes again. The journey
+itself cannot run here (no stack).
+
+### B3. F1: the audit facts table never appears although GET /audit/search answered 200
+
+DETECT. The shapes agree. Backend: the handler returns `{ data, meta }`
+(`TenantIsolationAuditSearchResponseDto`), the global interceptor wraps it, so the wire is `{ success, data: { data,
+meta }, meta: { timestamp } }`; the shared client unwraps one level; the portal reads `page.data` / `page.meta`
+(`tenant-isolation-audit.ts`, `AuditSearchPanel.tsx`, `AuditFactsTable.tsx`, table `aria-label="Audit facts"`). The new
+test renders the real `AuditSearch` over the real shared client with only the transport faked, returning that wire
+body: the table appears with one row per fact; an empty page shows `state-empty` and no table. No side deviates from the
+DTO, so I changed neither.
+
+What the log shows instead. `state-empty` count 0 passed (`list-a-audit.ts:52`, so the screen was not showing the empty
+state at that moment: loading) and the table never appeared in 15 s. The remaining candidate is that the search window
+holds no fact, so the screen ends in the empty state after the first assertion has already passed. On this tree:
+`AttendancePolicyService.createDraft` (`backend/src/attendance/attendance-policy.service.ts:46-86`) writes no
+`audit_logs` row (no `audit` reference in `attendance-policy*.ts`; `attendance-mark.service.ts:93` is a different path
+that does log), which `docs/evidence/staging-journeys-20261127-run5b.md:324-328` already recorded as open: "no spec
+found says whether a policy draft is a protected mutation". Whether the draft is a protected mutation is therefore a
+decision no document gives (feature 31 has no BP-AUDIT-WRITE-001 clause), so I stopped that half. I cannot show the
+empty state in the 2026-11-29 run (no screenshot read: the artifacts are binary).
+
+CLASSIFY. BP-AUDIT-WRITE-001 (list A row 44) and INV-TRUTH-001 do not fit as a violation until the decision exists;
+NEW-CLAUSE proposal: "A list A journey that searches for the audit fact of a mutation MUST use a mutation whose
+contract writes an audit fact."
+
+Question, candidates:
+
+1. Policy draft is a protected mutation: write the `audit_logs` fact inside `createDraft`'s own write (helper file, the
+   service is at 185 of 200 lines), with a service spec asserting the fact. Cost: a backend change and a decision on
+   the fact's action name; the journey then passes as written (adds a fact class, no wire change).
+2. Policy draft is not: change the journey to perform a mutation that already writes an `audit_logs` fact (the
+   attendance save at `attendance-mark.service.ts:93`), no backend change. Cost: a longer journey.
+3. Keep the journey, widen its `from` window to the start of the file, so the facts of the attendance journeys that
+   ran before it count. Cost: weakens "the mutation made here is the one found"; I would not choose it.
+
+Committed: the wire-shape portal test `apps/portal/src/tests/tenant-isolation/us-37-1-audit-search.wire-shape.test.tsx`
+(2 tests). VERIFY: mutation (the table body renders no rows) fails the first test; restored.
+
+### B4. F4: the alumni route is reachable in a PORTAL_BUILD_MODE=test build
+
+DETECT. True. `apps/portal/src/routes/release-profile-routes.ts` lists `/alumni`, `/alumni/dashboard` and the other alumni
+paths ABSENT (:75-87), and `portalRouteInBuild` returns true for an ABSENT path when the mode is `development` or
+`test` (`NON_RELEASE_BUILD_MODES`, the docs at :6-10: "A development or test build keeps the screen so it stays
+verifiable against the backend ... any other build mode, including an unknown one, is treated as a release build").
+The unit test `apps/portal/src/tests/routes/alumni-release-absent.test.tsx:63` states "a release or unknown build drops
+the alumni routes; development and test keep them" and :82 "renders not-found in a release build". The spec row:
+`features/feature-50-alumni-profile-consent.md:97`: "`/admin/alumni` and `/support/alumni` are portal routes
+(ROUTE_CLASSIFICATION) that must be absent or denied in the V1 build". "V1 build" is the release build. So the code and
+the spec agree and the stale side is the journey (`full-commercial-platform.spec.ts:174`): it asserts the release-build
+behaviour on a test-mode build (the 2026-11-27 run 4 observed `404` on a differently built bundle).
+
+CLASSIFY. NEW-CLAUSE (general text): "An end-to-end journey MUST assert the behaviour of the build mode it is given, and
+a journey that asserts release-build absence MUST be run against a release-mode build." Nearest: INV-SEC-057 (explicit
+development or test builds differ from production).
+
+FIX. The journey reads `PORTAL_BUILD_MODE` (the run script's own variable): release (anything other than
+development/test) expects "Page not found" and no alumni heading; development/test expects the route to render a page,
+not the not-found text. The server refusal `/alumni/events` 403 is kept. Reading taken (d): keep the product rule and
+the unit test, change the journey. Sweep: `/alumni/directory`, `/alumni/donations` in the same file already assert only
+what a mounted screen shows. Not run here (no stack); `tsc -p tsconfig.e2e.json` has 0 errors.
+A release-mode journey run needs `PORTAL_BUILD_MODE=production` and the stack's portal built in that mode.
+
+### B5. F21 to F24: accessibility and synthetics journeys
+
+DETECT. True on this tree: `ux-accessibility-critical-journeys.spec.ts:46` injected the engine with
+`page.addScriptTag({ path })` and `:195` an inline module script, both blocked by `script-src 'self'` (log lines
+`page.addScriptTag: Executing inline script violates ... 'script-src 'self''`, F22 and F23).
+
+FIX (CSP untouched, no `bypassCSP`, no new package).
+- The engine is read in Node and run with `page.evaluate(source)` (`runAxe`); the protocol evaluation is not subject to
+  the page's script CSP. The audit module is loaded by a same-origin dynamic `import()` inside `page.evaluate`, which
+  `script-src 'self'` allows, instead of an inline module script.
+- Timeouts F21 and F24, cause found from the logs. F21 (`ux-accessibility-critical-journeys.spec.ts:131`, log line
+  `page.waitForFunction: Test timeout of 30000ms exceeded` at `await page.waitForFunction((s) => ...__uxHarnessReady ===
+  s` ) and F24 (`ux-deployed-journey-synthetics.spec.ts:54`, `page.waitForFunction: Test ended`, line 47) wait for the
+  harness to set `__uxHarnessReady`. The harness is `/src/tests/ux/harness/ux-harness.html`, a source file only the Vite
+  dev server serves. Stack A serves a built `portal-dist` behind Caddy, which answers that path with the SPA index, so the
+  flag is never set and the wait runs to the timeout: a missing fixture on that deployment, not a selector and not a
+  product defect. New `apps/portal/e2e/ux-harness-served.ts` probes the harness (and the audit module for the real-route
+  scans) and the specs `test.skip` with "NOT VERIFIED here: this deployment does not serve the UX harness source" instead
+  of timing out. Separately, run against a dev server, the nine-scan harness journey needs more than 30 s on a loaded
+  host (a first dev-server run timed out at `hoverRevealFindings`/`focusReturn`), so it now has `test.setTimeout(240_000)`.
+- F20 (`full-tertiary-tvet.spec.ts:70`) is not a fixture gap as the record guessed: the journey is declared with `{}`
+  and needs no tertiary key; it walks five screens, each polled up to 20 s, inside the 30 s default (the three-screen
+  sibling at :87 passed). Budget raised to 150 s in its own commit.
+
+VERIFY. Real browser, dev server (`pnpm dev` through Playwright, `VITE_SUPABASE_PUBLISHABLE_KEY` set to a placeholder):
+`ux-accessibility-critical-journeys.spec.ts -g "public sign-in|automated and manual"` - the sign-in scan passed with the
+axe engine loaded by `page.evaluate`; the harness journey passed in a separate run after the 240 s budget (`1 passed
+(4.5m)`). I could not reproduce the CSP block locally because the Vite dev server sends no CSP, so the fix for F22/F23 is
+argued from the protocol (CDP evaluation is not a page script), not shown against a blocking CSP. No mutation proof is
+possible for the CSP half without that header; stated plainly.
+
+### B6. F5 to F7, F20 and the two groups that did not run: stack setup for the next staging run
+
+No code in this row (the run script lives in `tools`, outside this clone). What the run script and the seed must provide:
+
+Run script (build and environment names):
+- `VITE_COMMS_VERSIONS_ENABLED=true` in the portal build environment (read at `apps/portal/src/pages/communication/versions/versionsApi.ts:15`
+  as `import.meta.env.VITE_COMMS_VERSIONS_ENABLED === "true"`; the F5 assertion is in `full-communication.spec.ts:66`:
+  "the portal build must set VITE_COMMS_VERSIONS_ENABLED=true"). F6 and F7 (`:89`, `:197`) hang off the same build flag per
+  the log (`locator.fill` timeout; the `It never carries emergency priority.` text). The spec header (`:14-24`) adds that the
+  announcement/message operations are NOT admitted in FIRST_SCHOOL_PORTAL_V1, so even with the flag these journeys prove
+  a refusal, which a report-only stack (A1) does not give: they need the enforcing mode of A1 or must be re-titled.
+- `PORTAL_BUILD_MODE=test` for the staging stack (keeps the ABSENT screens mounted, B4); `PORTAL_BUILD_MODE=production`
+  for any run that asserts "Page not found" for the V1 build.
+- For F21/F24: serve the portal from the Vite dev server (the harness and the audit module are source files), or accept
+  the new skip line "NOT VERIFIED here: this deployment does not serve the UX harness source".
+- Backend mode for F3 and F8 to F19: the release-restricted runtime of A1 (practice overlay), or accept `200 (no code)`
+  as the designed report-only answer.
+
+Seed (fixture key names, file `deploy/selfhost/e2e-fixtures.local.env` written by `seed/e2e-principals.mjs`):
+- Grades (group did not run): `E2E_TEACHER_GRADE_ASSESSMENT_ID`, `E2E_GRADE_ASSESSMENT_ID`, `E2E_GRADE_ASSESSMENT_NAME`,
+  `E2E_GRADE_CORRECT_LEARNER_ID`, `E2E_GRADE_WITHDRAW_LEARNER_ID`. They are in `FIXTURE_KEYS`
+  (`seed/e2e-principals.mjs:250-254`) on this tree and absent from stack A's file: stack A's file predates the seed fix
+  (record: "seed.sh not re-run"), so re-running the seed's fixture step with the current scripts writes them. It does
+  not need a fresh stack: `BP_SEED_RESUME=grants` (`e2e-principals.mjs:1039`, the README's command, used five times on stack B
+  in run 5b) re-derives them on the existing stack; a full `seed.sh` rotates every password and `e2e-principals.mjs` refuses a
+  non-fresh stack, so do not use it. The grade journeys also need the OPT-IN signed synthetic assessment policy
+  (`E2E_SIGN_SYNTHETIC_ASSESSMENT_POLICY=true`, `e2e-principals.mjs` header). Each grades run consumes the named
+  assessment; a reseed names the next unconsumed one.
+- Operator (group did not run): `E2E_PLATFORM_GRANTEE_ID` (derived by the same seed step, `e2e-principals.mjs:328`; present on
+  this tree's seed, so the same `BP_SEED_RESUME=grants` writes it) and `E2E_OPS_SIGNAL_JOURNEY`, which the seed deliberately
+  leaves out ("an APPROVED signal inventory ... an owner decision no spec settles", `e2e-principals.mjs:240-243`). Without
+  the owner decision the "platform operator signals" journey stays undeclared; the grantee journey runs.
+- Tertiary/TVET (F20's neighbours, declared-away journeys): `E2E_TERTIARY_TENANT` (the string `true`, only on a stack whose
+  tenant is a tertiary or TVET institution), `E2E_TERTIARY_LEARNER_ID`, `E2E_TVET_PROGRAMME_ID`. `synthetic-seed.sql` writes one
+  standalone school and no programme (`full-tertiary-tvet-helpers.ts:5-9`), and `staging-journeys-20261127-run5b.md:282-285`
+  states no profile admits the reads; these keys need a separate tertiary tenant seed and a decision that such a stack
+  is in scope. This is not a fresh-stack matter for stack A; it is a second tenant type.
+- F20 itself needs none of them (B5).
+
+## Checks
+
+Run on this tree (host loaded; one heavy command at a time):
+
+- `cd backend && NODE_OPTIONS=--max-old-space-size=6656 npm run build`: ends with `PASS: backend build artifact is complete
+  (7714 source modules, 7716 emitted modules, 28092 local edges)` and `PASS: operation catalogue matches the built artifact ...`.
+  `npx tsc --noEmit -p tsconfig.build.json` ran out of heap at the default size (FATAL ERROR ... heap out of memory), so its
+  `grep -c` of 0 means nothing; the build above is the type check of record.
+- prettier and `npx eslint --max-warnings=0` on `report-projection.wire-envelope.spec.ts`: clean.
+- vacuous ratchet (backend): `PASS`. Semgrep ratchet: `semgrep invariants: 0 findings / 0 fingerprints (baseline 0 / 0)`.
+- `node scripts/check-spec-traceability.mjs | tail -1`: `PASS`. `gitleaks git`: `no leaks found`. Cast count: `0`.
+- Portal: `npx vitest run` of the new wire-shape test and `alumni-release-absent.test.tsx`: `Tests  7 passed (7)`.
+- `npx playwright test --list e2e/ux-accessibility-critical-journeys.spec.ts`: `Total: 3 tests in 1 file`.
+- Not run: any e2e journey against a stack (none exists here); the portal eslint/prettier for e2e (the e2e folder is eslint-ignored and the
+  portal prettier plugin `prettier-plugin-tailwindcss` is not installed in this clone).

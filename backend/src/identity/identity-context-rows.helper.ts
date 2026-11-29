@@ -6,7 +6,15 @@ import {
   type UserRoleScopeReader,
 } from '../common/organization-scope.helper';
 import { isImpersonatedRequest } from '../common/request-identity';
-import { contextDenied } from './identity-contexts.helper';
+import {
+  contextDenied,
+  contextsFromRoleRows,
+  pageContexts,
+} from './identity-contexts.helper';
+import type {
+  IdentityContextListDto,
+  IdentityContextListQueryDto,
+} from './dto/identity-account.dto';
 
 /**
  * FR-015 (BP-ACCOUNT-MULTITENANT-001): the live rows a principal's contexts
@@ -80,4 +88,21 @@ export async function resolveCompleteIdentityContextRows(
   );
   if (!read.complete) throw contextDenied();
   return read.rows;
+}
+
+/** One page of the principal's COMPLETE live contexts (GET identity/contexts). */
+export async function listContextPage(
+  prisma: UserRoleScopeReader & SchoolCapabilityClient,
+  tenantId: string,
+  principalId: string,
+  req: ContextRowRequest,
+  query: IdentityContextListQueryDto,
+): Promise<IdentityContextListDto> {
+  const rows = await resolveCompleteIdentityContextRows(
+    prisma,
+    tenantId,
+    principalId,
+    req,
+  );
+  return pageContexts(contextsFromRoleRows(tenantId, rows), query);
 }

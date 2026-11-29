@@ -3,6 +3,10 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
+import { isProfileAdmitted } from '../job-gate.helper';
+import { QUEUE_NAMES } from '../queue.constants';
 import { QueueJob } from './queue-job.interface';
 import { ReportCardsService } from '../../academic/report-cards/report-cards.service';
 import { createClient } from '@supabase/supabase-js';
@@ -54,6 +58,15 @@ export class ReportProcessor {
   }
 
   async process(job: QueueJob): Promise<unknown> {
+    // OWNER-EXPORT-001: a report job mints a signed URL for a generated
+    // document, an export path that the restricted profile does not admit.
+    // The drain gate refuses it upstream; refuse here too, before any read.
+    if (!isProfileAdmitted(QUEUE_NAMES.REPORT)) {
+      throw new DomainException(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
+        'This operation is not enabled.',
+      );
+    }
     this.logger.log(`Processing report job ${String(job.id)}: ${job.name}`);
 
     try {

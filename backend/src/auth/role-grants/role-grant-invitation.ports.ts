@@ -4,6 +4,7 @@ import type { InvitationPolicyPorts } from '../../identity/identity-invitation.p
 import { roleFromCeilingRef } from './first-school-role.catalogue';
 import type { RoleGrantClient } from './role-grant.resolver';
 import {
+  assertGranteeInTenant,
   assertLeafSchool,
   grantorAuthorized,
   roleGrantDigest,
@@ -67,6 +68,9 @@ export function roleGrantInvitationPorts(
         });
         if (!grantor) return null;
         await assertLeafSchool(tx, args.tenantId, args.organizationId);
+        // The grantee must already belong to the invitation's tenant: the
+        // grant write itself predicates it, whatever the caller verified.
+        await assertGranteeInTenant(tx, args.tenantId, args.subjectId);
         const grant = await writeRoleGrant(tx, {
           tenantId: args.tenantId,
           organizationId: args.organizationId,

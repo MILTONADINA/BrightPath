@@ -16,7 +16,6 @@ part 'tvet_competency_programme_reference_view.g.dart';
 /// * [unitVersionId]
 /// * [unitKey]
 /// * [createdAt]
-/// * [requestDigest] - SHA-256 digest of the request the intent was first used for
 @BuiltValue()
 abstract class TvetCompetencyProgrammeReferenceView
     implements
@@ -38,10 +37,6 @@ abstract class TvetCompetencyProgrammeReferenceView
 
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
-
-  /// SHA-256 digest of the request the intent was first used for
-  @BuiltValueField(wireName: r'request_digest')
-  String get requestDigest;
 
   TvetCompetencyProgrammeReferenceView._();
 
@@ -97,11 +92,6 @@ class _$TvetCompetencyProgrammeReferenceViewSerializer
     yield serializers.serialize(
       object.createdAt,
       specifiedType: const FullType(DateTime),
-    );
-    yield r'request_digest';
-    yield serializers.serialize(
-      object.requestDigest,
-      specifiedType: const FullType(String),
     );
   }
 
@@ -164,13 +154,6 @@ class _$TvetCompetencyProgrammeReferenceViewSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.createdAt = valueDes;
-          break;
-        case r'request_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.requestDigest = valueDes;
           break;
         default:
           unhandled.add(key);

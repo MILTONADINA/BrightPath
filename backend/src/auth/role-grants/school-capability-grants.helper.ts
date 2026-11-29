@@ -5,6 +5,7 @@ import {
 } from './first-school-role.catalogue';
 import type { Prisma } from '@prisma/client';
 import type { RoleGrantClient, RoleGrantRow } from './role-grant.resolver';
+import { afterId, readLiveGrantPages } from './live-grant-pages.helper';
 
 /**
  * OWNER-GRANT-001 rebinding of the list A modules (finance, attendance,
@@ -101,31 +102,40 @@ export async function liveSchoolGrantRows(
   const empty = { roles: [...input.roles], rows: [], complete: true };
   if (!input.tenantId || !input.principalId || input.roles.length === 0)
     return empty;
-  const rows = (await client.access_grants.findMany({
-    where: {
-      tenant_id: input.tenantId,
-      scope_kind: 'SCHOOL',
-      principal_id: input.principalId,
-      role: { in: [...input.roles] },
-      status: 'ACTIVE',
-      effective_from: { lte: now },
-      OR: [{ effective_to: null }, { effective_to: { gt: now } }],
+  const read = await readLiveGrantPages({
+    cap: SCHOOL_GRANT_MAX,
+    readPage: async (after) =>
+      (await client.access_grants.findMany({
+        where: {
+          tenant_id: input.tenantId,
+          scope_kind: 'SCHOOL',
+          principal_id: input.principalId,
+          role: { in: [...input.roles] },
+          status: 'ACTIVE',
+          effective_from: { lte: now },
+          OR: [{ effective_to: null }, { effective_to: { gt: now } }],
+          ...afterId(after),
+        },
+        select: { id: true, organization_id: true, role: true },
+        orderBy: { id: 'asc' },
+        take: SCHOOL_GRANT_MAX,
+      })) as Pick<RoleGrantRow, 'id' | 'organization_id' | 'role'>[],
+    keepLive: async (page) => {
+      if (page.length === 0) return page;
+      const revoked = await client.access_grant_revocations.findMany({
+        where: {
+          tenant_id: input.tenantId,
+          grant_id: { in: page.map((r) => r.id) },
+        },
+        select: { grant_id: true },
+        take: SCHOOL_GRANT_MAX,
+      });
+      const gone = new Set(revoked.map((r) => r.grant_id));
+      return page.filter((r) => !gone.has(r.id) && r.organization_id);
     },
-    select: { id: true, organization_id: true, role: true },
-    orderBy: { id: 'asc' },
-    take: SCHOOL_GRANT_MAX,
-  })) as Pick<RoleGrantRow, 'id' | 'organization_id' | 'role'>[];
-  if (rows.length === 0) return empty;
-  const revoked = await client.access_grant_revocations.findMany({
-    where: {
-      tenant_id: input.tenantId,
-      grant_id: { in: rows.map((r) => r.id) },
-    },
-    select: { grant_id: true },
-    take: SCHOOL_GRANT_MAX,
   });
-  const gone = new Set(revoked.map((r) => r.grant_id));
-  const live = rows.filter((r) => !gone.has(r.id) && r.organization_id);
+  if (read.rows.length === 0) return { ...empty, complete: read.complete };
+  const live = read.rows;
   const leaves = await activeLeafSchools(client, input.tenantId, [
     ...new Set(live.map((r) => r.organization_id as string)),
   ]);
@@ -137,7 +147,7 @@ export async function liveSchoolGrantRows(
         organizationId: r.organization_id as string,
         role: r.role as FirstSchoolRole,
       })),
-    complete: rows.length < SCHOOL_GRANT_MAX,
+    complete: read.complete,
   };
 }
 

@@ -273,12 +273,24 @@ async function main() {
   {
     const web = new WebNativeSessionService(db, REF_KEY, 3600000);
     const caller = { userId: OWNER, tenantId: TENANT, role: 'teacher', sessionId: randomUUID(), generation: 0, handleDigest: 'x', providerSessionId: null };
-    const device = async () =>
+    const portalDevice = async () =>
       (await pg.query(
         `INSERT INTO public.user_sessions (user_id, tenant_id, session_token, expires_at, is_active, started_at)
          VALUES ($1, $2, $3, now() + interval '1 hour', true, now()) RETURNING id`,
         [OWNER, TENANT, randomUUID()],
       )).rows[0].id;
+    // INV-SEC-088: a custody row exists only for a NATIVE-BOUND session, the
+    // user_sessions row that native bind pairs with a native_session_revocations row.
+    const device = async () => {
+      const id = await portalDevice();
+      const provider = (await pg.query('SELECT session_token FROM public.user_sessions WHERE id = $1', [id])).rows[0].session_token;
+      await pg.query(
+        `INSERT INTO public.native_session_revocations (session_id, tenant_id, user_id, provider_session_id, capability_hash)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [id, TENANT, OWNER, provider, createHash('sha256').update(id).digest('hex')],
+      );
+      return id;
+    };
     const refOf = (id) => {
       const ref = sessionRevokeRef(REF_KEY, OWNER, 'DEVICE', id);
       secrets.push(ref);
@@ -304,6 +316,11 @@ async function main() {
     inject = (sql) => CUSTODY.test(sql);
     const failed = await outcome(web.revokeOne(caller, otherRef));
     out.scenarios.deviceRollback = { failed, added: (await count()) - m4, state: await sessionState(other) };
+    // Row 78 part 3: a portal-only device row (no native bind) is ended with no custody row.
+    const plain = await portalDevice();
+    const m5 = await count();
+    const plainDone = await outcome(web.revokeOne(caller, refOf(plain)));
+    out.scenarios.devicePortalOnly = { done: plainDone, added: (await count()) - m5, rows: await rows(plain), state: await sessionState(plain) };
   }
 
   // ------------------------------- ADMIN AND SELF-SERVICE DEVICE-SESSION REVOKE
@@ -478,6 +495,64 @@ async function main() {
       }
       out.actorChecks[name] = { message, added: (await count()) - before };
     }
+  }
+
+  // ------------------------------------------- IDENTITY DELETE (row 78 part 1)
+  // Deleting an auth user cascades to its user_sessions rows and their native
+  // markers inside the deleting statement: no backend code runs, so the
+  // BEFORE DELETE trigger of 20261129101000 must write the custody row.
+  {
+    const doomedOf = async (n) => {
+      const id = `20000000-0000-4000-8000-0000000002${String(n).padStart(2, '0')}`;
+      await pg.exec(`INSERT INTO auth.users (id, email) VALUES ('${id}', 'f18-doomed-${n}@example.test');`);
+      return id;
+    };
+    const bindFor = async (userId) => {
+      const scope = { userId, tenantId: TENANT, providerSessionId: randomUUID() };
+      secrets.push(scope.providerSessionId);
+      return { scope, bound: remember(await native.bind(scope, expires())) };
+    };
+    const portalFor = async (userId) =>
+      (await pg.query(
+        `INSERT INTO public.user_sessions (user_id, tenant_id, session_token, expires_at, is_active, started_at)
+         VALUES ($1, $2, $3, now() + interval '1 hour', true, now()) RETURNING id`,
+        [userId, TENANT, randomUUID()],
+      )).rows[0].id;
+    const sessionsOf = async (userId) =>
+      Number((await pg.query('SELECT count(*)::int AS n FROM public.user_sessions WHERE user_id = $1', [userId])).rows[0].n);
+
+    // A live native-bound session and a portal-only one, then the identity is deleted.
+    const user = await doomedOf(1);
+    const { bound } = await bindFor(user);
+    const portal = await portalFor(user);
+    const m1 = await count();
+    await pg.exec(`DELETE FROM auth.users WHERE id = '${user}'`);
+    out.scenarios.identityDelete = {
+      added: (await count()) - m1,
+      rows: (await rows(bound.sessionId)).filter((r) => r.event === 'DEVICE_SESSION_REVOKE'),
+      portalRows: await rows(portal),
+      sessions: await sessionsOf(user),
+    };
+
+    // A native session that already ended by logout is not ended a second time by the delete.
+    const user2 = await doomedOf(2);
+    const second = await bindFor(user2);
+    await native.logout(second.scope, second.bound.sessionId, ACCESS_TOKEN);
+    const m2 = await count();
+    await pg.exec(`DELETE FROM auth.users WHERE id = '${user2}'`);
+    out.scenarios.identityDeleteEnded = { added: (await count()) - m2, sessions: await sessionsOf(user2) };
+
+    // A failure after the delete rolls back the delete and the row (same transaction).
+    const user3 = await doomedOf(3);
+    const third = await bindFor(user3);
+    const m3 = await count();
+    const failed = await outcome(
+      pg.transaction(async (tx) => {
+        await tx.query('DELETE FROM auth.users WHERE id = $1', [user3]);
+        throw injected();
+      }),
+    );
+    out.scenarios.identityDeleteRollback = { failed, added: (await count()) - m3, sessions: await sessionsOf(user3), state: await sessionState(third.bound.sessionId) };
   }
 
   // --------------------------------------------------------- APPEND-ONLY

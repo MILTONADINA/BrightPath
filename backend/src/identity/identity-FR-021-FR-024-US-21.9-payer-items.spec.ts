@@ -412,8 +412,10 @@ describe('resolvePayerObligationItems read path', () => {
     const invWhere = (r.invoices.findMany.mock.calls[0] as any[])[0].where;
     expect(invWhere.tenant_id).toBe(T);
     expect(invWhere.organization_id).toEqual({ in: [ORG] });
+    // One probe row past the page of PAYER_ITEMS_MAX tells a full page from a
+    // longer list (FR-002 completeness).
     expect((r.invoices.findMany.mock.calls[0] as any[])[0].take).toBe(
-      PAYER_ITEMS_MAX,
+      PAYER_ITEMS_MAX + 1,
     );
     const stWhere = (r.students.findMany.mock.calls[0] as any[])[0].where;
     expect(stWhere.tenant_id).toBe(T);

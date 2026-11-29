@@ -297,6 +297,40 @@ describe('session tracking', () => {
         ),
       ).resolves.toBe(false);
     });
+
+    // Row 89c: a JWT iat has one-second resolution, the cutoff has
+    // millisecond resolution. At every tie the cutoff wins (iat <= cutoff).
+    describe('same-instant cutoff (stricter rule wins)', () => {
+      const cutoffRow = (endedAt: string) => ({
+        session_token: '__brightpath_revoke_all__:t-1',
+        is_active: false,
+        ended_at: new Date(endedAt),
+      });
+      const check = (iat: number) =>
+        isSessionRevoked(prisma as never, 'u-1', 'never-recorded', iat, 't-1');
+      const cutoffSeconds = Date.parse('2026-08-10T08:00:00.000Z') / 1000;
+
+      it('revokes a token whose iat equals the cutoff to the millisecond', async () => {
+        prisma.user_sessions.findMany.mockResolvedValue([
+          cutoffRow('2026-08-10T08:00:00.000Z'),
+        ]);
+        await expect(check(cutoffSeconds)).resolves.toBe(true);
+      });
+
+      it('revokes a token minted in the cutoff second but after the cutoff millisecond', async () => {
+        prisma.user_sessions.findMany.mockResolvedValue([
+          cutoffRow('2026-08-10T08:00:00.700Z'),
+        ]);
+        await expect(check(cutoffSeconds)).resolves.toBe(true);
+      });
+
+      it('admits a token only from the next whole second after the cutoff', async () => {
+        prisma.user_sessions.findMany.mockResolvedValue([
+          cutoffRow('2026-08-10T08:00:00.999Z'),
+        ]);
+        await expect(check(cutoffSeconds + 1)).resolves.toBe(false);
+      });
+    });
   });
 
   describe('revokeAllUserSessions', () => {

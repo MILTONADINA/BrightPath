@@ -291,7 +291,7 @@ export function replayOutcome(
 export const LEGACY_GENERIC_SYNC_HANDLERS: Readonly<
   Record<string, readonly string[]>
 > = {
-  SyncController: ['syncTable'],
+  SyncController: ['refuseTableEnvelope'],
   SyncRecordController: [
     'syncRecordCreate',
     'syncRecordUpdate',
@@ -303,7 +303,7 @@ export const LEGACY_GENERIC_SYNC_HANDLERS: Readonly<
 export const LEGACY_GENERIC_SYNC_OPERATION_IDS: Readonly<
   Record<string, string>
 > = {
-  'SyncController.syncTable': 'legacy.sync.table_push',
+  'SyncController.refuseTableEnvelope': 'legacy.sync.table_push',
   'SyncRecordController.syncRecordCreate': 'legacy.sync.record_create',
   'SyncRecordController.syncRecordUpdate': 'legacy.sync.record_update',
   'SyncRecordController.syncRecordDelete': 'legacy.sync.record_delete',

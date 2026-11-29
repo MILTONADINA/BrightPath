@@ -5,6 +5,7 @@ import {
   type FirstSchoolRole,
   rolesHolding,
 } from './first-school-role.catalogue';
+import { afterId, readLiveGrantPages } from './live-grant-pages.helper';
 
 /**
  * The ONE answer to "does principal P hold capability C in tenant T, school S,
@@ -103,9 +104,10 @@ export async function liveSchoolRoleGrants(
 }
 
 /**
- * The same read with its completeness: `complete` is false when the row cap
- * was reached (revocations are filtered after the cap), so an empty or
- * narrow answer is not "this principal holds no other such grant".
+ * The same read with its completeness: `rows` are live (revocations are
+ * filtered per page before the cap counts them), and `complete` is false
+ * when the cap or the page budget was reached, so a narrow answer is not
+ * "this principal holds no other such grant".
  */
 export async function liveSchoolRoleGrantRead(
   client: RoleGrantClient,
@@ -114,23 +116,25 @@ export async function liveSchoolRoleGrantRead(
   if (!input.tenantId || !input.organizationId || input.roles.length === 0) {
     return { rows: [], complete: true };
   }
-  const rows = (await client.access_grants.findMany({
-    where: {
-      tenant_id: input.tenantId,
-      organization_id: input.organizationId,
-      scope_kind: 'SCHOOL',
-      role: { in: [...input.roles] },
-      ...(input.principalId ? { principal_id: input.principalId } : {}),
-      ...currentWindow(input.now, input.includeScheduled),
-    },
-    select: ROW_SELECT,
-    orderBy: { id: 'asc' },
-    take: LIVE_ROLE_GRANT_MAX,
-  })) as RoleGrantRow[];
-  return {
-    rows: await withoutRevoked(client, rows, input.tenantId),
-    complete: rows.length < LIVE_ROLE_GRANT_MAX,
-  };
+  return readLiveGrantPages({
+    cap: LIVE_ROLE_GRANT_MAX,
+    readPage: async (after) =>
+      (await client.access_grants.findMany({
+        where: {
+          tenant_id: input.tenantId,
+          organization_id: input.organizationId,
+          scope_kind: 'SCHOOL',
+          role: { in: [...input.roles] },
+          ...(input.principalId ? { principal_id: input.principalId } : {}),
+          ...currentWindow(input.now, input.includeScheduled),
+          ...afterId(after),
+        },
+        select: ROW_SELECT,
+        orderBy: { id: 'asc' },
+        take: LIVE_ROLE_GRANT_MAX,
+      })) as RoleGrantRow[],
+    keepLive: (page) => withoutRevoked(client, page, input.tenantId),
+  });
 }
 
 /**
@@ -163,29 +167,52 @@ async function withLiveOperatorProfiles(
   return rows.filter((r) => live.has(r.principal_id));
 }
 
-/** Current PLATFORM (control-plane) grants of one principal. */
+/**
+ * Current PLATFORM (control-plane) grants of one principal, rows only. An
+ * empty list may mean the read was incomplete: only a caller that DENIES on
+ * an empty list may use this; every other caller uses the Read twin.
+ */
 export async function livePlatformRoleGrants(
   client: RoleGrantClient,
   input: { principalId: string; now: Date },
 ): Promise<RoleGrantRow[]> {
-  if (!input.principalId) return [];
-  const rows = (await client.access_grants.findMany({
-    where: {
-      tenant_id: null,
-      organization_id: null,
-      scope_kind: 'PLATFORM',
-      role: 'platform_operator',
-      principal_id: input.principalId,
-      ...currentWindow(input.now),
-    },
-    select: ROW_SELECT,
-    orderBy: { id: 'asc' },
-    take: LIVE_ROLE_GRANT_MAX,
-  })) as RoleGrantRow[];
-  return withLiveOperatorProfiles(
-    client,
-    await withoutRevoked(client, rows, null),
-  );
+  return (await livePlatformRoleGrantRead(client, input)).rows;
+}
+
+/**
+ * The same single-principal read with its completeness (INV-TRUTH-004):
+ * `complete` is false when revoked rows used the page budget, so an empty
+ * answer is then not "holds no platform grant".
+ */
+export async function livePlatformRoleGrantRead(
+  client: RoleGrantClient,
+  input: { principalId: string; now: Date },
+): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
+  if (!input.principalId) return { rows: [], complete: true };
+  const read = await readLiveGrantPages({
+    cap: LIVE_ROLE_GRANT_MAX,
+    readPage: async (after) =>
+      (await client.access_grants.findMany({
+        where: {
+          tenant_id: null,
+          organization_id: null,
+          scope_kind: 'PLATFORM',
+          role: 'platform_operator',
+          principal_id: input.principalId,
+          ...currentWindow(input.now),
+          ...afterId(after),
+        },
+        select: ROW_SELECT,
+        orderBy: { id: 'asc' },
+        take: LIVE_ROLE_GRANT_MAX,
+      })) as RoleGrantRow[],
+    keepLive: async (page) =>
+      withLiveOperatorProfiles(
+        client,
+        await withoutRevoked(client, page, null),
+      ),
+  });
+  return read;
 }
 
 /** Every current PLATFORM operator grant (any principal), revocations and profile liveness honoured. */
@@ -205,25 +232,28 @@ export async function liveOperatorGrantRead(
   client: RoleGrantClient,
   now: Date,
 ): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
-  const rows = (await client.access_grants.findMany({
-    where: {
-      tenant_id: null,
-      organization_id: null,
-      scope_kind: 'PLATFORM',
-      role: 'platform_operator',
-      ...currentWindow(now),
-    },
-    select: ROW_SELECT,
-    orderBy: { id: 'asc' },
-    take: LIVE_ROLE_GRANT_MAX,
-  })) as RoleGrantRow[];
-  return {
-    rows: await withLiveOperatorProfiles(
-      client,
-      await withoutRevoked(client, rows, null),
-    ),
-    complete: rows.length < LIVE_ROLE_GRANT_MAX,
-  };
+  return readLiveGrantPages({
+    cap: LIVE_ROLE_GRANT_MAX,
+    readPage: async (after) =>
+      (await client.access_grants.findMany({
+        where: {
+          tenant_id: null,
+          organization_id: null,
+          scope_kind: 'PLATFORM',
+          role: 'platform_operator',
+          ...currentWindow(now),
+          ...afterId(after),
+        },
+        select: ROW_SELECT,
+        orderBy: { id: 'asc' },
+        take: LIVE_ROLE_GRANT_MAX,
+      })) as RoleGrantRow[],
+    keepLive: async (page) =>
+      withLiveOperatorProfiles(
+        client,
+        await withoutRevoked(client, page, null),
+      ),
+  });
 }
 
 /**
@@ -240,27 +270,34 @@ export async function principalHoldsMfaRequiredRole(
   now: Date = new Date(),
 ): Promise<boolean> {
   if (!principalId) return false;
-  if ((await livePlatformRoleGrants(client, { principalId, now })).length > 0) {
-    return true;
-  }
+  const platform = await livePlatformRoleGrantRead(client, {
+    principalId,
+    now,
+  });
+  // An incomplete read cannot prove "holds no platform grant": MFA is required.
+  if (platform.rows.length > 0 || !platform.complete) return true;
   if (!tenantId) return false;
-  const rows = (await client.access_grants.findMany({
-    where: {
-      tenant_id: tenantId,
-      scope_kind: 'SCHOOL',
-      role: 'school_administrator',
-      principal_id: principalId,
-      ...currentWindow(now),
-    },
-    select: ROW_SELECT,
-    orderBy: { id: 'asc' },
-    take: LIVE_ROLE_GRANT_MAX,
-  })) as RoleGrantRow[];
-  // A read that hit its cap cannot prove "no current administrator grant"
-  // (revocations are filtered after the cap): the MFA requirement fails
-  // closed, and needs no revocation read.
-  if (rows.length >= LIVE_ROLE_GRANT_MAX) return true;
-  return (await withoutRevoked(client, rows, tenantId)).length > 0;
+  const read = await readLiveGrantPages({
+    cap: LIVE_ROLE_GRANT_MAX,
+    readPage: async (after) =>
+      (await client.access_grants.findMany({
+        where: {
+          tenant_id: tenantId,
+          scope_kind: 'SCHOOL',
+          role: 'school_administrator',
+          principal_id: principalId,
+          ...currentWindow(now),
+          ...afterId(after),
+        },
+        select: ROW_SELECT,
+        orderBy: { id: 'asc' },
+        take: LIVE_ROLE_GRANT_MAX,
+      })) as RoleGrantRow[],
+    keepLive: (page) => withoutRevoked(client, page, tenantId),
+  });
+  // A read that could not be completed cannot prove "no current
+  // administrator grant": the MFA requirement fails closed.
+  return read.rows.length > 0 || !read.complete;
 }
 
 export interface SchoolScope {

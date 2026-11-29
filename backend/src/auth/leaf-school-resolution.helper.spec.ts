@@ -102,10 +102,25 @@ describe('P2 gap 2: the snapshot leaf reads the live SCHOOL grant of a grant-onl
     expect(await leafOf(w)).toBeNull();
   });
 
-  it('a truncated grant read is never the complete set of schools: 199 revoked rows, then live grants at two schools, resolve no leaf', async () => {
-    // The read takes at most 200 rows ordered by id and filters revocations
-    // afterwards: the window here holds 199 revoked grants and the live grant
-    // at school A, and cuts off the live grant at school A2.
+  it('a truncated grant read is never the complete set of schools: 200 live rows, then a live grant at a second school, resolve no leaf', async () => {
+    // The read takes at most 200 LIVE rows ordered by id (row 87b: revoked
+    // rows no longer count toward the cap): the window holds 200 live grants
+    // at school A and cuts off the live grant at school A2.
+    const w = world();
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    for (let n = 1; n <= 200; n += 1) {
+      seedGrant(w.store, { id: id(n), organization_id: SCHOOL_A });
+    }
+    seedGrant(w.store, {
+      id: id(201),
+      organization_id: SCHOOL_A2,
+      role: 'teacher',
+    });
+    expect(await leafOf(w)).toBeNull();
+  });
+
+  it('199 revoked rows, then live grants at two schools: the read is complete and the two schools resolve no single leaf (row 87b)', async () => {
     const w = world();
     const id = (n: number) =>
       `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -120,6 +135,18 @@ describe('P2 gap 2: the snapshot leaf reads the live SCHOOL grant of a grant-onl
       role: 'teacher',
     });
     expect(await leafOf(w)).toBeNull();
+  });
+
+  it('199 revoked rows, then ONE live grant: the live grant resolves its leaf (row 87b)', async () => {
+    const w = world();
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    for (let n = 1; n <= 199; n += 1) {
+      const old = seedGrant(w.store, { id: id(n), organization_id: SCHOOL_A });
+      revoke(w.store, old.id);
+    }
+    seedGrant(w.store, { id: id(200), organization_id: SCHOOL_A2 });
+    expect(await leafOf(w)).toBe(SCHOOL_A2);
   });
 
   it('a revoked grant resolves no leaf', async () => {

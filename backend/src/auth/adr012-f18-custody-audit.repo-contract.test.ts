@@ -379,6 +379,17 @@ describe('ADR-012 F18: every custody event writes exactly one append-only audit 
       expect(s.state).toMatchObject({ is_active: true, ended: false });
     });
 
+    it('a portal-only device row (no native bind) is ended with no custody row (INV-SEC-088, row 78 part 3)', () => {
+      const s = scenario('devicePortalOnly');
+      expect(outcomeOf(s, 'done').value).toEqual({
+        status: 'REVOKED',
+        current_included: false,
+      });
+      expect(s.added).toBe(0);
+      expect(s.rows).toEqual([]);
+      expect(s.state).toMatchObject({ is_active: false, ended: true });
+    });
+
     // Pins the behaviour as built; it does not decide it. ADR-012 F18 asks for
     // a session id on each row, Amendment A1 only says a rejected revoke must
     // not echo the capability, and neither says what a REJECTED row records
@@ -527,6 +538,36 @@ describe('ADR-012 F18: every custody event writes exactly one append-only audit 
         expect(checks[name].added).toBe(0);
       },
     );
+  });
+
+  describe('deleting the identity (INV-SEC-088, row 78 part 1)', () => {
+    it('writes one SERVER_POLICY row for the native-bound session, before the cascade removes it', () => {
+      const s = scenario('identityDelete');
+      expect(s.sessions).toBe(0);
+      expect(s.added).toBe(1);
+      expectOneRow(s.rows, 'DEVICE_SESSION_REVOKE', 'ACCEPTED', {
+        actor_class: 'SERVER_POLICY',
+        tenant_id: TENANT,
+      });
+    });
+
+    it('writes nothing for a portal-only session of the same identity', () => {
+      expect(scenario('identityDelete').portalRows).toEqual([]);
+    });
+
+    it('writes no second row for a session that already ended by logout', () => {
+      const s = scenario('identityDeleteEnded');
+      expect(s.sessions).toBe(0);
+      expect(s.added).toBe(0);
+    });
+
+    it('a failure after the delete rolls back the delete and its row', () => {
+      const s = scenario('identityDeleteRollback');
+      expect(outcomeOf(s, 'failed')).toMatchObject({ injected: true });
+      expect(s.added).toBe(0);
+      expect(s.sessions).toBe(1);
+      expect(s.state).toMatchObject({ is_active: true, ended: false });
+    });
   });
 
   describe('append-only', () => {

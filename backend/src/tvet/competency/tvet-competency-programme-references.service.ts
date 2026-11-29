@@ -6,6 +6,7 @@ import {
 import { assertTvetCompetencyCapability } from '../../common/capabilities/tvet-competency.capabilities';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { TvetCompetencyCreateProgrammeReferenceDto } from '../dto/tvet-competency-versions.dto';
+import { stripTvetDigest } from './tvet-competency-attempts.helper';
 import { writeTvetCompetencyAudit } from './tvet-competency-audit.helper';
 import {
   resolveTvetCompetencyReplay,
@@ -61,7 +62,8 @@ export class TvetCompetencyProgrammeReferencesService {
       },
       select,
     });
-    if (resolveTvetCompetencyReplay(prior, digest)) return prior;
+    if (resolveTvetCompetencyReplay(prior, digest) && prior)
+      return stripTvetDigest(prior);
     const [unit, program] = await Promise.all([
       this.prisma.competency_unit_versions.findFirst({
         where: {
@@ -113,7 +115,7 @@ export class TvetCompetencyProgrammeReferencesService {
             unit_version_id: unit.id,
           },
         );
-        return row;
+        return stripTvetDigest(row);
       });
     } catch (error) {
       if (!isTvetCompetencyUniqueViolation(error)) throw error;

@@ -293,7 +293,7 @@ describe('ADR-012 F18 device-session revoke custody row', () => {
   const started = new Date('2026-01-01T00:00:00Z');
 
   function service(count: number) {
-    const { tx, facts } = writer();
+    const { tx, facts, sent } = writer();
     const audit = jest.fn().mockResolvedValue({});
     const updateMany = jest.fn().mockResolvedValue({ count });
     const client = {
@@ -327,25 +327,35 @@ describe('ADR-012 F18 device-session revoke custody row', () => {
       REF_KEY,
       3_600_000,
     );
-    return { svc, facts, audit };
+    return { svc, facts, audit, sent, updateMany };
   }
   const ref = sessionRevokeRef(REF_KEY, USER, 'DEVICE', SESSION);
 
-  it('accepted: one custody row in the revoke transaction beside the audit_logs row', async () => {
-    const { svc, facts, audit } = service(1);
+  it('accepted: one custody statement in the revoke transaction beside the audit_logs row, limited to a native-bound session (INV-SEC-088)', async () => {
+    const { svc, audit, sent, updateMany } = service(1);
     await expect(svc.revokeOne(caller, ref)).resolves.toEqual({
       status: 'REVOKED',
       current_included: false,
     });
-    expect(facts()).toEqual([
-      {
-        tenantId: TENANT,
-        userId: USER,
-        sessionId: SESSION,
-        event: 'DEVICE_SESSION_REVOKE',
-        outcome: 'ACCEPTED',
-        actor: 'SESSION_OWNER',
-      },
+    expect(sent).toHaveLength(1);
+    const statement = sent[0];
+    expect(statement.sql).toContain(
+      'INSERT INTO public.native_session_custody_events',
+    );
+    // A portal-only device row is not native custody: the row is written only
+    // through the native-bound join, never straight from the request.
+    expect(statement.sql).toContain(
+      'JOIN public.native_session_revocations r ON r.session_id = s.id',
+    );
+    const endedAt = (
+      updateMany.mock.calls[0][0] as { data: { ended_at: Date } }
+    ).data.ended_at;
+    expect(statement.values).toEqual([
+      'SESSION_OWNER',
+      USER,
+      TENANT,
+      [SESSION],
+      endedAt,
     ]);
     expect(audit).toHaveBeenCalledTimes(1);
   });

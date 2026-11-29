@@ -59,6 +59,41 @@ ACS = ["AC-%03d" % i for i in range(1, 14)]
 REG_COL = {ac: "BP_GLOBAL_" + ac.replace("-", "_") for ac in ACS}
 
 
+NOT_IN_REGISTER = "NOT IN REGISTER"
+
+
+def register_label(rid, reg):
+    return "(register)" if rid in reg else "(not in register)"
+
+
+def register_label_problems(payload, md_text, reg):
+    """Stored outputs whose register labels contradict the current register.
+
+    Independent of how the outputs were generated: it reads the stored JSON and
+    MD and the live register, so a hard-coded label cannot pass --check.
+    """
+    problems = []
+    for x in payload.get("cells_not_in_register", []):
+        rid, ac = x["row_or_control"], x["criterion"]
+        if rid in reg:
+            want = reg[rid].get(REG_COL.get(ac, ""), None)
+            if x["register_current"] != want:
+                problems.append(f"{rid}/{ac}: register_current {x['register_current']!r}, register has {want!r}")
+        elif x["register_current"] != NOT_IN_REGISTER:
+            problems.append(f"{rid}/{ac}: register_current {x['register_current']!r}, row is not in the register")
+    for r in payload.get("rows", []) + payload.get("cells_not_in_register", []):
+        rid, group = r.get("id") or r.get("row_or_control"), r.get("group", "")
+        if "(not in register)" in group and rid in reg:
+            problems.append(f"{rid}: group {group!r}, but the register has the row")
+        elif "(register)" in group and "(not in register)" not in group and rid not in reg:
+            problems.append(f"{rid}: group {group!r}, but the register lacks the row")
+    for line in md_text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) > 1 and "(not in register)" in cells[1] and cells[0] in reg:
+            problems.append(f"MD row {cells[0]}: {cells[1]!r}, but the register has the row")
+    return sorted(set(problems))
+
+
 def sha256_bytes(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -135,6 +170,8 @@ def build():
     f02_ctrl = [c["id"] for c in k14["controls"] if c["group"] == "F02_added"]
 
     def group_of(rid):
+        # Register membership is read from the register, never hard-coded: a row
+        # the K14 record created may have been appended to the register later.
         if rid in list_a:
             return "list_A"
         if rid in added_reg:
@@ -142,9 +179,9 @@ def build():
         if rid in cond_grade:
             return "conditional_grade"
         if rid in onboard:
-            return "added_onboarding (not in register)"
+            return "added_onboarding " + register_label(rid, reg)
         if rid in third:
-            return "proposed third row (not in register)"
+            return "proposed third row " + register_label(rid, reg)
         return "control"
 
     # ---- register-pending universe (the cells the brief counts) ----
@@ -228,16 +265,22 @@ def build():
                             "reconciled": "PENDING (proposed change from register APPLIES; no edit made)"
                             if r1v != k1 else reg[rid][REG_COL[ac]]})
 
-    # Cells for rows that are not in the register (K14 creates them; first record did not).
+    # Cells for rows the K14 record created (the first record did not review them).
+    # Whether each row is in the register now is read from the register.
     not_reg = []
     for rid in onboard + third:
         src = k14_rows[rid]
         for ac, v in sorted((src.get("cells") or {}).items()):
+            if rid in reg:
+                current = reg[rid][REG_COL[ac]]
+                reason = "row created by the review; no first-record proposal; register row added later, cell " + current
+            else:
+                current = NOT_IN_REGISTER
+                reason = "row created by the review; no first-record proposal; cell not yet in register"
             not_reg.append({"row_or_control": rid, "group": group_of(rid), "criterion": ac,
-                            "register_current": "NOT IN REGISTER", "first_record": None,
+                            "register_current": current, "first_record": None,
                             "k14": v["proposed"], "status": "K14_ONLY_NEW_ROW",
-                            "reconciled": "PENDING",
-                            "reason": "row created by the review; no first-record proposal; cell not yet in register"})
+                            "reconciled": "PENDING", "reason": reason})
 
     # ---- rows ----
     def verdict_pair(first, k):
@@ -570,6 +613,8 @@ OWNER_CHECKLIST = [
          k14="Retain-and-restrict only; sufficient for launch with that fallback."),
 ]
 
+A8_PLACEHOLDER = object()  # replaced by ambiguities(); see there
+
 AMBIGUITIES = [
     "A-1 The first record has no verdict field on controls (its controls carry a short note only). Control agreement is NOT_COMPARABLE; the K14 verdict is carried as the conservative value. Owner or reviewer must confirm.",
     "A-2 The K14 record discloses a read of decision entry LB-10-ACCEPT (M-03). Its validity is undetermined, so every K14-dependent value is provisional.",
@@ -578,11 +623,28 @@ AMBIGUITIES = [
     "A-5 Receipt tokens differ between records (RG-C3 versus RG-C3-addendum; RG-A2 only in the first record; J-C05 is not a group in the first record). A token mismatch makes the cell PENDING (rule interpretation).",
     "A-6 Fifteen register cells are APPLIES (native C4, AC-007 and AC-010 to AC-013). The first record proposes N/A and K14 keeps APPLIES. The reconciled value is PENDING as a proposed change. Nothing in the register is edited.",
     "A-7 The first record did not review BP-FEE-POLICY-DRAFT-001, BP-FEE-POLICY-PUBLISH-001 or the two F02 controls. Their cells are PENDING by rule, not by disagreement.",
-    "A-8 Thirty-nine cells belong to rows not in the register (two onboarding rows, the proposed third row). K14 proposes them; the reconciliation holds them PENDING.",
+    A8_PLACEHOLDER,
     "A-9 The K14 record's own tally (18 ACCEPT_WITH_CHANGES, 37 ACCEPT) disagrees with its rows array (19 and 38 across 57 rows). Both are reported; neither is chosen.",
     "A-10 The brief is not in this checkout. It was read with git show from 1033ef052 (origin/chore/sw-briefv2-20261107). K14 cites commit 00a85e5, which this clone does not contain.",
     "A-11 This reconciliation does not re-review fit. The seat-capacity texts, the 0470-R04 text and the control definitions were not read beyond what the two records quote.",
 ]
+
+def split_new_row_cells(data):
+    cells = data["cells_not_in_register"]
+    inside = sum(1 for x in cells if x["register_current"] != NOT_IN_REGISTER)
+    return inside, len(cells) - inside
+
+
+def ambiguities(data):
+    """A-8 is derived from the register (through the cells), never hard-coded."""
+    nr_in, nr_out = split_new_row_cells(data)
+    rows_in = sorted({x["row_or_control"] for x in data["cells_not_in_register"] if x["register_current"] != NOT_IN_REGISTER})
+    rows_out = sorted({x["row_or_control"] for x in data["cells_not_in_register"] if x["register_current"] == NOT_IN_REGISTER})
+    a8 = (f"A-8 {nr_in + nr_out} cells belong to rows the K14 record created (two onboarding rows, the proposed third row). "
+          f"{nr_in} are now register cells ({', '.join(rows_in) or 'none'}); {nr_out} belong to rows not in the register "
+          f"({', '.join(rows_out) or 'none'}). K14 proposes them; the reconciliation holds them PENDING.")
+    return [a8 if a is A8_PLACEHOLDER else a for a in AMBIGUITIES]
+
 
 LIMITS = [
     "Approves nothing, settles no register cell, writes no receipt or owner decision.",
@@ -627,7 +689,8 @@ def render_md(data):
     w(f"Conditional and added rows with a first-record verdict: {c['conditional_and_added_rows_with_first_verdict']}. K14-only rows (no first verdict): {c['conditional_and_added_rows_k14_only']}.")
     w(f"Controls: {c['controls_subject']} in subject. First-record verdict fields present: {c['controls_first_verdict_present']} (controls carry a note, not a verdict). NOT_COMPARABLE: {c['controls_NOT_COMPARABLE']}. Not in the first record (F02): {c['controls_not_in_first_record']}.")
     w(f"Register PENDING cells in subject: {c['register_pending_cells_in_subject']}. AGREE: {c['cells_status'].get('AGREE', 0)}. DISAGREE: {c['cells_status'].get('DISAGREE', 0)}. K14 only (first record did not propose): {c['cells_status'].get('K14_ONLY', 0)}. Reconciled APPLIES (agreed): {c['cells_agree_APPLIES']}. Reconciled N/A, receipt not issued (agreed): {c['cells_agree_NA_receipt_not_issued']}. Reconciled PENDING: {c['cells_reconciled_PENDING']}.")
-    w(f"Outside the PENDING universe (register already APPLIES): {c['cells_outside_pending_universe']} cells. Not in register, K14 only: {c['cells_not_in_register_K14_only']} cells.")
+    nr_in, nr_out = split_new_row_cells(data)
+    w(f"Outside the PENDING universe (register already APPLIES): {c['cells_outside_pending_universe']} cells. Rows the K14 record created, K14 only: {c['cells_not_in_register_K14_only']} cells ({nr_in} now in the register, {nr_out} not in the register).")
     s10 = c["brief_section_10_reproduced"]
     w(f"Brief section 10 reproduced: narrow {s10['narrow']}, wide {s10['wide']}, wide with C5 {s10['wide_with_C5']}.")
     w("")
@@ -662,7 +725,7 @@ def render_md(data):
         if x["status"] == "DISAGREE":
             w(f"| {x['row_or_control']} | {x['criterion']} | {x['first_record']} | {x['k14']} | DISAGREE (register APPLIES) | PENDING (proposed change) | register currently APPLIES |")
     w("")
-    w(f"One-sided proposals ({c['cells_status'].get('K14_ONLY', 0)} K14-only cells) and cells for rows not in the register ({c['cells_not_in_register_K14_only']}) are PENDING by rule; see the JSON.")
+    w(f"One-sided proposals ({c['cells_status'].get('K14_ONLY', 0)} K14-only cells) and cells for rows the K14 record created ({c['cells_not_in_register_K14_only']}; {nr_in} now in the register, {nr_out} not) are PENDING by rule; see the JSON.")
     w("")
     w("Cell groups: " + "; ".join(f"{g}: " + ", ".join(f"{k} {v}" for k, v in sorted(s.items())) for g, s in c["cells_by_group"].items()) + ".")
     w("")
@@ -697,7 +760,7 @@ def render_md(data):
     w("")
     w("## 8. Ambiguities and limits")
     w("")
-    for a in AMBIGUITIES:
+    for a in ambiguities(data):
         w(f"- {a}")
     w("")
     for lim in LIMITS:
@@ -740,15 +803,24 @@ def write_outputs(check=False):
         "findings_merged": MERGED,
         "record_findings_coverage": cov,
         "owner_checklist": OWNER_CHECKLIST,
-        "ambiguities": AMBIGUITIES,
+        "ambiguities": ambiguities(data),
         "limits": LIMITS,
         "first_record_status": data["first_record_status"],
         "k14_status": data["k14_status"],
     }
     j = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     m = render_md(data)
+    # Self-check of this tool: what it writes must agree with the register.
+    assert not register_label_problems(payload, m, load_inputs()[2])
     if check:
         ok = OUT_JSON.exists() and OUT_JSON.read_text(encoding="utf-8") == j and OUT_MD.exists() and OUT_MD.read_text(encoding="utf-8") == m
+        if OUT_JSON.exists() and OUT_MD.exists():
+            reg = load_inputs()[2]
+            stale = register_label_problems(json.loads(OUT_JSON.read_text(encoding="utf-8")),
+                                            OUT_MD.read_text(encoding="utf-8"), reg)
+            for p in stale:
+                print("STALE REGISTER LABEL: " + p)
+            ok = ok and not stale
         print("CHECK OK" if ok else "CHECK DRIFT")
         return 0 if ok else 1
     OUT_JSON.write_text(j, encoding="utf-8")

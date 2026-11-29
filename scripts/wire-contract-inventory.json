@@ -2531,14 +2531,14 @@
       "table": "purchase_commitments",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/journeys/asj-acquisition.service.ts:113"
+      "serializer": "backend/src/assets/journeys/asj-acquisition.service.ts:115"
     },
     {
       "model": "purchase_commitments",
       "table": "purchase_commitments",
       "field": "quantity",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/journeys/asj-acquisition.service.ts:113"
+      "serializer": "backend/src/assets/journeys/asj-acquisition.service.ts:115"
     },
     {
       "model": "purchase_orders",
@@ -2573,7 +2573,7 @@
       "table": "purchase_requisitions",
       "field": "estimated_cost",
       "kind": "Decimal",
-      "serializer": "backend/src/assets/journeys/asj-acquisition.service.ts:51"
+      "serializer": "backend/src/assets/journeys/asj-acquisition.service.ts:52"
     },
     {
       "model": "reading_levels",

@@ -77,7 +77,7 @@ export class FinanceCorrectionsReadService {
     return {
       items: rows.map((row) => this.toSummary(p, row)),
       next_cursor: page.length > limit ? rows[rows.length - 1].id : null,
-      completeness: 'COMPLETE',
+      completeness: page.length > limit ? 'INCOMPLETE' : 'COMPLETE',
     };
   }
 

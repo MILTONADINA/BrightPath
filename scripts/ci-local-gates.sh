@@ -372,7 +372,7 @@ node scripts/check-release-catalogue.mjs --selftest && node scripts/check-releas
 [ $? -ne 0 ] && fail=1
 echo "     INV-VERIFY-090 (row 84c): every Edge Function and control-plane operation enumerated from source has a"
 echo "     typed release-catalogue row or a shrink-only allowlist entry; an empty walk fails closed."
-node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 12
+node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 16
 [ $? -ne 0 ] && fail=1
 node scripts/check-edge-control-plane-rows.mjs
 [ $? -ne 0 ] && fail=1

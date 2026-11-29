@@ -5,6 +5,12 @@
 // operation id, e.g. `edge:health`), or be named in the shrink-only allowlist
 // scripts/edge-control-plane-rows.allowlist.json.
 //
+// Shrink-only is enforced against the merge base, not against the file itself:
+// the allowlist of `git merge-base origin/dev HEAD` is the ceiling (ids and
+// count). When the file does not exist at the base, the CURRENT list is the
+// ceiling and the checker says so. Editing the ids and the recorded ceiling in
+// one change therefore no longer passes.
+//
 // Fails (exit 1) when
 //   - the walk is empty (no Edge Function, or no control-plane operation);
 //   - an operation has neither a row nor an allowlist entry (NO_ROW);
@@ -12,16 +18,20 @@
 //   - an allowlisted operation already has a row (ROW_EXISTS: remove the entry);
 //   - the allowlist repeats an id (DUPLICATE) or exceeds its ceiling
 //     (GROWN): the ceiling is the count when the check was introduced and only
-//     ever shrinks with the list.
+//     ever shrinks with the list;
+//   - an id is present that the base allowlist did not have (GROWN_VS_BASE), or
+//     the recorded ceiling is higher than the base ceiling (CEILING_RAISED).
 // Gate [6] (backend/operation-catalogue.json and release-catalogue checks) is
 // unchanged. No network, no secrets, no application code executed.
 //
 // Usage: node scripts/check-edge-control-plane-rows.mjs
 
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { compareIdentityDebt, compareScalarDebt } from './shrink-only-ratchet.mjs';
 import { enumerateOperations } from './generate-operation-catalogue.mjs';
 import { ENTRIES_RELATIVE_PATH, loadCatalogueEntries } from './check-release-catalogue.mjs';
 
@@ -31,9 +41,24 @@ export const ALLOWLIST_RELATIVE_PATH = 'scripts/edge-control-plane-rows.allowlis
 export const ALLOWLIST_SCHEMA = 'brightpath.edge-control-plane-rows-allowlist.v1';
 const SURFACES = ['edge-function', 'control-plane'];
 
-/** Pure verdict. `operations`: {id, surface}; `rowBindings`: Set; `allowlist`: {ceiling, ids}. */
-export function checkEdgeControlPlaneRows(operations, rowBindings, allowlist) {
+/**
+ * Pure verdict. `operations`: {id, surface}; `rowBindings`: Set; `allowlist`:
+ * {ceiling, ids}; `baseAllowlist`: the merge-base allowlist {ceiling, ids}, or
+ * null/undefined when none exists (the current list is then the ceiling).
+ */
+export function checkEdgeControlPlaneRows(operations, rowBindings, allowlist, baseAllowlist = null) {
   const failures = [];
+  // No base file: the current list is the ceiling (nothing can be newer than itself).
+  if (baseAllowlist) {
+    for (const item of compareIdentityDebt(allowlist.ids, baseAllowlist.ids).regressions) {
+      failures.push({ defect: 'GROWN_VS_BASE', subject: item });
+    }
+    if (Number.isInteger(allowlist.ceiling)) {
+      for (const item of compareScalarDebt(allowlist.ceiling, baseAllowlist.ceiling).regressions) {
+        failures.push({ defect: 'CEILING_RAISED', subject: item });
+      }
+    }
+  }
   const scoped = operations.filter((op) => SURFACES.includes(op.surface));
   for (const surface of SURFACES) {
     if (!scoped.some((op) => op.surface === surface)) {
@@ -65,13 +90,36 @@ export function loadAllowlist(path) {
   return doc;
 }
 
+/** Allowlist at the merge base with origin/dev, or null when the file is absent there. */
+export function loadBaseAllowlist(root, baseRef = 'origin/dev') {
+  const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const mergeBase = git(['merge-base', baseRef, 'HEAD']).trim();
+  try {
+    git(['cat-file', '-e', `${mergeBase}:${ALLOWLIST_RELATIVE_PATH}`]);
+  } catch {
+    return null;
+  }
+  const doc = JSON.parse(git(['show', `${mergeBase}:${ALLOWLIST_RELATIVE_PATH}`]));
+  if (doc.schema !== ALLOWLIST_SCHEMA || !Array.isArray(doc.ids)) {
+    throw new Error(`unrecognized allowlist schema at merge base ${mergeBase}`);
+  }
+  return doc;
+}
+
 export function main(root = DEFAULT_ROOT) {
   const operations = enumerateOperations(root);
   const rows = loadCatalogueEntries(join(root, ENTRIES_RELATIVE_PATH), root);
+  const baseAllowlist = loadBaseAllowlist(root);
+  if (!baseAllowlist) {
+    process.stdout.write(
+      'edge-control-plane-rows: allowlist absent at the merge base; the CURRENT list is the ceiling\n',
+    );
+  }
   const verdict = checkEdgeControlPlaneRows(
     operations,
     new Set(rows.map((e) => e.binding)),
     loadAllowlist(join(root, ALLOWLIST_RELATIVE_PATH)),
+    baseAllowlist,
   );
   for (const f of verdict.failures) process.stderr.write(`edge-control-plane-rows: ${f.defect} ${f.subject}\n`);
   process.stdout.write(

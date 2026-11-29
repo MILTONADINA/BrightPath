@@ -21,6 +21,7 @@ const OPS = [
   { id: 'backend:GET /api/v1/x', surface: 'backend-http' },
 ];
 const ALLOW = { ceiling: 3, ids: ['edge:health', 'edge:send-sms', 'control-plane:release.admit'] };
+const BASE = { ceiling: 3, ids: ['edge:health', 'edge:send-sms', 'control-plane:release.admit'] };
 const defects = (verdict) => verdict.failures.map((f) => `${f.defect} ${f.subject}`).sort();
 
 test('every Edge Function and control-plane operation allowlisted passes', () => {
@@ -93,4 +94,30 @@ test('the committed allowlist has a recognised schema and a ceiling equal to its
 
 test('the real tree passes', () => {
   assert.equal(main(DEFAULT_ROOT), 0);
+});
+
+test('reviewer case: a new id and a raised ceiling in one edit fails against the base', () => {
+  const ops = [...OPS, { id: 'edge:new-fn', surface: 'edge-function' }];
+  const grown = { ceiling: 4, ids: [...ALLOW.ids, 'edge:new-fn'] };
+  assert.deepEqual(defects(checkEdgeControlPlaneRows(ops, new Set(), grown, BASE)), [
+    'CEILING_RAISED debt grew 3 -> 4',
+    'GROWN_VS_BASE edge:new-fn grew 0 -> 1',
+  ]);
+});
+
+test('a raised ceiling with no new id fails against the base', () => {
+  const raised = { ceiling: 9, ids: ALLOW.ids };
+  assert.deepEqual(defects(checkEdgeControlPlaneRows(OPS, new Set(), raised, BASE)), [
+    'CEILING_RAISED debt grew 3 -> 9',
+  ]);
+});
+
+test('shrinking the list and the ceiling together passes against the base', () => {
+  const shrunk = { ceiling: 2, ids: ALLOW.ids.slice(1) };
+  const rows = new Set(['edge:health']);
+  assert.deepEqual(defects(checkEdgeControlPlaneRows(OPS, rows, shrunk, BASE)), []);
+});
+
+test('without a base allowlist the current list is the ceiling', () => {
+  assert.deepEqual(defects(checkEdgeControlPlaneRows(OPS, new Set(), ALLOW, null)), []);
 });

@@ -22,6 +22,7 @@ export function findResultVersionByIntent(
       source_ref: true,
       recorded_by: true,
       corrects_version: true,
+      reason: true,
     },
   });
 }
@@ -35,6 +36,8 @@ export interface ResultReplayBinding {
   participationId: string | null;
   /** Correction replay: the result being corrected; record replay: null. */
   resultId: string | null;
+  /** Correction replay: the base_version and reason the caller sent. */
+  correction?: { baseVersion: number; reason: string };
 }
 
 function intentConflict() {
@@ -58,6 +61,8 @@ export async function replayResultRecord(
     value: string;
     source_ref: string;
     recorded_by: string;
+    corrects_version?: number | null;
+    reason?: string;
   },
   bound: ResultReplayBinding,
 ) {
@@ -65,7 +70,10 @@ export async function replayResultRecord(
     row.recorded_by !== bound.actorUserId ||
     row.value !== bound.value ||
     row.source_ref !== bound.source_ref ||
-    (bound.resultId !== null && row.result_id !== bound.resultId)
+    (bound.resultId !== null && row.result_id !== bound.resultId) ||
+    (bound.correction !== undefined &&
+      (row.corrects_version !== bound.correction.baseVersion ||
+        row.reason !== bound.correction.reason))
   ) {
     throw intentConflict();
   }

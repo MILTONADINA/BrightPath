@@ -65,6 +65,7 @@ export class ActivitiesResultCorrectionService {
         source_ref: input.source_ref,
         participationId: null,
         resultId,
+        correction: { baseVersion: input.base_version, reason: input.reason },
       });
       return resultCorrectionView(replay);
     }

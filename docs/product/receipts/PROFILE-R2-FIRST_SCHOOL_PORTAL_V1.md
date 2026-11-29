@@ -346,15 +346,21 @@ The following list is exactly the work still open; no item is marked done.
    control is outside the historical K14 tool subject (delta review:293-298).
    Neither CHECK OK nor parent TCB evidence settles it. O-9 requires the second
    classification before exclusion, not automatic exclusion after comparison.
-2. Owner only: write four separate dispositions for rows 16 and 17 AC-005 and
-   AC-006 (items 11/12 and signing questions 1-4). Canonical PENDING remains
-   blocking until the competent receipts exist; LB-07 school policy is separate.
-3. Owner with school authority, then engineering/review: define the existing-
-   learner authorized prerequisite and exact allowed status set (K14-F17),
-   resolve the admissions-only AC 0470-R04 conflict, and independently
-   reclassify/reconcile BP-ENROLMENT-CREATE-001's REJECT. Register:790 and
-   S:1038 retain that dependency. Row 55 cannot be enabled with its parent
-   rejected. A question about receipt order does not waive this prerequisite.
+2. Evidence and durable receipts: the owner answered APPLIES to all four of
+   signing questions 1-4 (rows 16 and 17, AC-005 and AC-006), recorded as
+   provenance, not a signature, in the answer sheet. What remains is
+   engineering's AC-005 and AC-006 evidence for each row and the competent
+   durable receipts. Canonical PENDING is not edited and remains blocking until
+   those receipts exist; LB-07 school policy is separate.
+3. Engineering/review: the existing-learner prerequisite and the status set
+   (K14-F17) are decided as platform defaults (answer sheet questions 14 and
+   15; CTO under the owner's delegation). Remaining: build the one versioned
+   default (policy version 1) used by single enrolment, batch enrolment and
+   promotion; resolve the admissions-only AC 0470-R04 conflict by keeping both
+   routes; and independently reclassify BP-ENROLMENT-CREATE-001's REJECT.
+   Register:790 and S:1038 retain that dependency. Row 55 cannot be enabled
+   with its parent rejected. A question about receipt order does not waive this
+   prerequisite.
 4. Engineering, not owner signature: split and verify the row-50 learner-only
    implementation (S:1036 versus the service:172/write helper:95 cited in delta
    finding F2), check the sibling batch path against S:1037, and prove absent
@@ -374,9 +380,12 @@ The following list is exactly the work still open; no item is marked done.
    alone are not admission bindings (delta:399-412, F1/F6). Retain refusal until
    the control and dependent evidence are satisfied; decide G-3/G-4 evidence
    allocation without blanket inheritance or an agent-invented NONE effect.
-7. Owner and competent authorities: answer every applicable signing question
-   below, including supersession outcomes, entitlement-date confirmation or
-   governed revision, prerequisite/receipt order and exclusions. Engineering
+7. Owner and competent authorities. Answer state of the 27 signing questions:
+   1-4 answered by the owner (provenance); 14, 15 and 17 decided as platform
+   defaults; 5-13, 16 and 18-26 carry recommended answers awaiting the owner's
+   signature. One question is still unanswered: 27 (date of birth and sex at
+   learner-only onboarding); its restrictive default stands and it needs the
+   LB-08 matrix. No other question is unanswered. Engineering
    then performs any authorized source edits, rebind, independent delta review
    and reconciliation refresh. A changed bound input requires new section 5
    digests and CHECK OK, not a signature over stale bytes.
@@ -432,11 +441,18 @@ not existing authority. Deferral keeps the affected cell/evidence blocked.
 22. Confirm delegated Q1 (scoped administrator staff-exit actor), Q2 (own acceptance must exist) and Q3 (missing-clause block), separately yes or no (RECLASS_COMPARISON_20261128.md:258-308)? New clause existence meets only the necessary absence condition (S:1036-1038). Confirmation does not claim unconditional school-scope termination (D:128-133,515-523).
 23. Re-affirm the TRUST-R2 timing fact and standing admission/narrowing condition, yes or no for each (section 4; R1 receipt section 4)? Changing scope/date authority requires signature-bound narrowing, never a weaker gate.
 24. After the named engineering/review work and exact-byte checks, CONFIRM, CONFIRM WITH CHANGES, or REJECT the rebound design packet (sections 5/6 and owner block)? Confirming grants no activation, key, host, school policy, privacy addendum or production claim. The owner alone supplies name, date and signed commit; an agent never signs.
+25. Row 50 BP-LEARNER-ONBOARD-001 enrolment date of a learner with no enrolment: forward migration letting the date be absent until enrolment sets it (invent no date), a sentinel value, or keep creation and enrolment joined (backend/prisma/schema.prisma:6672; S:1036; F96:297; backend/AGENTS.md:21)? A storage choice; it invents no date.
+26. Row 50 durable replay record without a membership: a learner-keyed intent record unique by tenant and intent under the existing replay-window and retention configuration (invent no retention period), no replay protection, or the membership as receipt (backend/src/common/api-replay/api-replay-intent-transaction.helper.ts:16; features/feature-22-learner-membership.md:405; S:799; F96:297)? A storage choice; it changes nothing a school or learner may do.
+27. Row 50 date of birth and sex at learner-only onboarding (OWNER-ONLY): not collected until the LB-08 matrix is supplied, collected once a supplied matrix requires them under its consent, or kept as the current request does (S:1036; features/feature-04-admissions.md:414; LB-08-LEGAL-PRIVACY.md:113)? The restrictive default stands: not collected; no matrix is supplied.
 
 A later signature accepts only the answer sheet's recommended answers as written
-at the section 10 digest, including their conditions, and nothing else. OWNER-ONLY
-questions require explicit separate answers in the owner block's durable record.
-Unanswered owner-only questions stay open; K14 O-1..O-16 are not reopened. Privacy,
+at the section 10 digest, including their conditions, and nothing else. The exact
+sets are: recommended answers 5-13, 16 and 18-26 (19); owner answers recorded as
+provenance, not a signature: 1-4 (APPLIES); platform defaults decided under the
+owner's delegation: 14, 15 and 17; and 27, where the restrictive default stands
+(date of birth and sex are not collected at learner-only onboarding) until the
+owner records a value in the durable record. Question 27 is the one OWNER-ONLY
+question still open; K14 O-1..O-16 are not reopened. Privacy,
 hosting, school-policy and key-custody acts retain their separate section 6 gates.
 
 ## 9. Owner block (blank; completed only by the owner)
@@ -454,7 +470,9 @@ hosting, school-policy and key-custody acts retain their separate section 6 gate
 | Schedule facts in section 4 re-affirmed (yes / no) | |
 | Row 16 `BP-ACADEMIC-LEVEL-001` AC-005 / AC-006 (APPLIES / keep PENDING), item 11 | |
 | Row 17 `BP-ACADEMIC-SUBJECT-001` AC-005 / AC-006 (APPLIES / keep PENDING), item 12 | |
-| Numbered signing-question answers / durable decision record (questions 1-24) | |
+| Numbered signing-question answers / durable decision record (questions 1-27) | |
+| Question 27 (date of birth and sex at learner-only onboarding; restrictive default stands until the LB-08 matrix) | |
+| Platform defaults decided under delegation, questions 14 / 15 / 17 (answer sheet; confirmed or not) | |
 | Comparison D1 / D2 / D3 decision receipt references (no inferred N/A) | |
 | Decision (CONFIRM / CONFIRM WITH CHANGES / REJECT) | |
 | Owner name | |
@@ -466,12 +484,14 @@ hosting, school-policy and key-custody acts retain their separate section 6 gate
 The numbered answer sheet is
 `docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md`.
 It preserves all 24 questions above and adds questions 25–27 for row 50: 27
-questions in all, 19 recommendations and 8 OWNER-ONLY questions (1–4, 14, 15,
-17, 27). It is DRAFT — NOT SIGNED, as is this receipt.
+questions in all: 19 recommendations (5–13, 16, 18–26), 4 owner answers recorded
+as provenance (1–4), 3 platform defaults decided under delegation (14, 15, 17)
+and 1 OWNER-ONLY question still open (27, the restrictive default stands). It is
+DRAFT — NOT SIGNED, as is this receipt.
 
 | Bound document | SHA-256 of working-tree bytes, recomputed 2026-11-29 |
 | --- | --- |
-| `docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md` | `4294dd580f79d0a2d9ac9e5d9d04ebfd0231ff2717e38ee934f4b60445600644` |
+| `docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md` | `70bade7cf46232df1f99e22fe2e42866cfc3bc7f36c18360bdd6505fcf1320fe` |
 
 Recompute with `shasum -a 256 docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md`.
 At signing, this exact digest must match the reviewed committed answer sheet;
@@ -480,9 +500,9 @@ Section 5's existing bound inputs have not changed in this answer-sheet update.
 
 The owner's later signature accepts the recommended answers exactly as written
 in that sheet, with their conditions and restrictive defaults, and nothing else.
-It does not silently answer OWNER-ONLY questions, authorize any unlisted choice,
+It does not silently answer question 27, authorize any unlisted choice,
 settle canonical cells, supply missing evidence, or establish implementation
-acceptance or readiness. The owner records the eight reserved answers separately
+acceptance or readiness. The owner records the reserved answer to question 27 separately
 in the durable numbered record referenced by the owner block. All section 8 work
 and exact-byte checks remain prerequisites before this draft is offered to sign.
 No signature, activation, key, hosting choice, purchase or device run occurs here.

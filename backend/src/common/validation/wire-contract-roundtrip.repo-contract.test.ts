@@ -111,7 +111,8 @@ function judge(
       // Declaration and wire agree, but a calendar-date column is declared as an instant.
       causes.push('DATE_COLUMN_DECLARED_DATE_TIME');
     } else {
-      if (declared.format !== 'date') causes.push('DATE_DECLARED_WITHOUT_FORMAT_DATE');
+      if (declared.format !== 'date')
+        causes.push('DATE_DECLARED_WITHOUT_FORMAT_DATE');
       if (!DATE_ONLY.test(observed)) causes.push('DATE_OBSERVED_HAS_TIME_PART');
     }
     if (!observed.startsWith('2026-03-01')) causes.push('DATE_SHIFTED');
@@ -120,7 +121,11 @@ function judge(
   if (declared.pattern && !new RegExp(declared.pattern).test(observed)) {
     causes.push('DECIMAL_PATTERN_MISMATCH');
   }
-  if (declared.format && declared.format !== 'decimal' && !DECIMAL_STRING.test(observed)) {
+  if (
+    declared.format &&
+    declared.format !== 'decimal' &&
+    !DECIMAL_STRING.test(observed)
+  ) {
     causes.push('DECIMAL_FORMAT_MISMATCH');
   }
   return causes;
@@ -130,22 +135,34 @@ describe('INV-VERIFY-078 wire-contract round trip', () => {
   const inventory = readJson<Inventory>('scripts/wire-contract-inventory.json');
   const baseline = readJson<Baseline>('scripts/wire-contract-baseline.json');
   const openapi = readJson<{
-    components: { schemas: Record<string, { properties?: Record<string, DeclaredProperty> }> };
+    components: {
+      schemas: Record<
+        string,
+        { properties?: Record<string, DeclaredProperty> }
+      >;
+    };
   }>('backend/openapi.json');
 
   it('walks a non-empty, floor-respecting inventory (fails closed)', () => {
     expect(inventory.mapped.length).toBeGreaterThan(0);
-    expect(inventory.totals.fields).toBeGreaterThanOrEqual(baseline.inventoryFloor);
-    expect(inventory.totals.mappedFields).toBeGreaterThanOrEqual(baseline.mappedFloor);
+    expect(inventory.totals.fields).toBeGreaterThanOrEqual(
+      baseline.inventoryFloor,
+    );
+    expect(inventory.totals.mappedFields).toBeGreaterThanOrEqual(
+      baseline.mappedFloor,
+    );
   });
 
   it('every mapped field serializes to its declared OpenAPI type and format; mismatches equal the shrink-only baseline', async () => {
     const mismatches = new Set<string>();
     let rounds = 0;
     for (const m of inventory.mapped) {
-      const declared = openapi.components.schemas[m.dto]?.properties?.[m.property];
+      const declared =
+        openapi.components.schemas[m.dto]?.properties?.[m.property];
       const value =
-        m.kind === 'Decimal' ? new Prisma.Decimal('10.50') : new Date(DATE_INPUT);
+        m.kind === 'Decimal'
+          ? new Prisma.Decimal('10.50')
+          : new Date(DATE_INPUT);
       const observed = await throughRealResponsePath(m, value);
       rounds += 1;
       for (const cause of judge(m, declared, observed)) {
@@ -155,7 +172,9 @@ describe('INV-VERIFY-078 wire-contract round trip', () => {
     expect(rounds).toBeGreaterThanOrEqual(inventory.mapped.length);
     const observed = [...mismatches].sort();
     if (process.env.WIRE_CONTRACT_PRINT === '1') {
-      process.stdout.write(`WIRE_CONTRACT_MISMATCHES ${JSON.stringify(observed)}\n`);
+      process.stdout.write(
+        `WIRE_CONTRACT_MISMATCHES ${JSON.stringify(observed)}\n`,
+      );
     }
     const known = [...baseline.knownMismatches].sort();
     const added = observed.filter((x) => !known.includes(x));

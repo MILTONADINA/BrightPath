@@ -354,6 +354,10 @@ echo "     ADR-007 LB-06-F15: the built backend emits the release artifact modul
 echo "     observation measures, and a route/OpenAPI set that differs from the allowlist fails."
 node_test_floor 'release artifact build emission' scripts/release-artifact-build.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     PREFLIGHT G0.1/G0.4: the candidate input inventory hashes HEAD, the index, every instruction file"
+echo "     and the receipts, and keeps existing worktree changes apart from the change since base."
+node_test_floor 'candidate input inventory' scripts/candidate-input-inventory.test.mjs 8
+[ $? -ne 0 ] && fail=1
 echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
 echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2

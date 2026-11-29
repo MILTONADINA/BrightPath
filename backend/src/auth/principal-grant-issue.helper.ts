@@ -57,12 +57,20 @@ export async function issueGrantIn(
     );
   }
   assertWithinCeiling(delegable, shape);
-  const live = await s.findLiveGrants({
+  const { grants: live, complete } = await s.findLiveGrantSet({
     tenantId: actor.tenantId,
     principalId: dto.principal_id,
     organizationId: shape.organization_id,
     at: now,
   });
+  // "No live grant conflicts with (or duplicates) the new duty" is a set
+  // decision: a read that hit its row cap cannot prove it, so it refuses.
+  if (!complete) {
+    refuse(
+      ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
+      'This combination of duties is not allowed',
+    );
+  }
   const conflicts = await s.dutyConflicts(
     actor.tenantId,
     shape.organization_id,

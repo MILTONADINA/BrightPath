@@ -64,6 +64,18 @@ export interface GrantStore {
     organizationId: string | null;
     at: Date;
   }): Promise<GrantRecord[]>;
+  /**
+   * The same read with its completeness. The read is capped, so `complete` is
+   * false when the cap was reached: the grants are true but are not the
+   * principal's full set, and a set decision ("fence ALL", "NO conflicting
+   * duty") must not be made from them.
+   */
+  findLiveGrantSet(input: {
+    tenantId: string;
+    principalId: string;
+    organizationId: string | null;
+    at: Date;
+  }): Promise<{ grants: GrantRecord[]; complete: boolean }>;
   findGrant(tenantId: string, grantId: string): Promise<GrantRecord | null>;
   findGrantByIntent(
     tenantId: string,
@@ -120,7 +132,10 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
         fn(createPrismaGrantStore(tx)),
       )) as T;
     },
-    async findLiveGrants({ tenantId, principalId, organizationId, at }) {
+    async findLiveGrants(input) {
+      return (await store.findLiveGrantSet(input)).grants;
+    },
+    async findLiveGrantSet({ tenantId, principalId, organizationId, at }) {
       const scope: Prisma.access_grantsWhereInput[] = [
         { scope_kind: 'TENANT', organization_id: null },
       ];
@@ -141,7 +156,10 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
         orderBy: { id: 'asc' },
         take: LIVE_GRANT_MAX,
       });
-      return rows as unknown as GrantRecord[];
+      return {
+        grants: rows as unknown as GrantRecord[],
+        complete: rows.length < LIVE_GRANT_MAX,
+      };
     },
     async findGrant(tenantId, grantId) {
       const row = await client.access_grants.findFirst({

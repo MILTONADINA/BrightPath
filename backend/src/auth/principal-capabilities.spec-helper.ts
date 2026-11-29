@@ -129,6 +129,11 @@ export class MemoryGrantStore implements GrantStore {
     );
   }
 
+  /** Uncapped, so always complete (cap behaviour lives in the capped-read spec). */
+  async findLiveGrantSet(input: Parameters<GrantStore['findLiveGrants']>[0]) {
+    return { grants: await this.findLiveGrants(input), complete: true };
+  }
+
   findGrant(tenantId: string, grantId: string) {
     return Promise.resolve(
       this.grants.find((g) => g.id === grantId && g.tenant_id === tenantId) ??

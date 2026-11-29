@@ -4342,11 +4342,11 @@
       "category": "general",
       "severity": "medium",
       "status": "CLOSED",
-      "artifact": "backend/src/assessments/assessment-read.helper.ts [1ab57921af] The statistics pass count hardcoded 50% of the maximum and ignored the assessment passing_marks, in three places (assessment-read.helper.ts getReadableStatistics, grades/assessment-stats.util.ts, grades/grades-reads.service.ts getGradeStatistics). CTO decision 2026-11-29: the threshold is the assessment passing_marks; with none set no pass/fail statistic is reported (INV-TRUTH-021). | pre-fix reproducing evidence: backend/src/assessments/assessment-pass-threshold.INV-TRUTH-021.spec.ts with the three production files at HEAD: Tests:       7 failed, 1 passed, 8 total | fixed by commit f319b49c69",
+      "artifact": "backend/src/assessments/assessment-read.helper.ts [1ab57921af] The statistics pass count hardcoded 50% of the maximum and ignored the assessment passing_marks, in three places (assessment-read.helper.ts getReadableStatistics, grades/assessment-stats.util.ts, grades/grades-reads.service.ts getGradeStatistics). CTO decision 2026-11-29: the threshold is the assessment passing_marks; with none set no pass/fail statistic is reported (INV-TRUTH-021). | pre-fix reproducing evidence: backend/src/assessments/assessment-pass-threshold.INV-TRUTH-021.spec.ts with the three production files at HEAD: Tests:       7 failed, 1 passed, 8 total | fixed by commit f319b49c69 | part 2 (CTO 2026-11-29 10:30): the fallback tier is grading_systems.passing_score of the tenant's one default+active system, scaled by min_score/max_score and school-predicated via organization_id (resolveSchoolPassMark, resolveAssessmentPassThreshold in assessments/assessment-pass-threshold.helper.ts); proved by backend/src/assessments/school-pass-mark.INV-TRUTH-021.spec.ts (pre-fix: Tests:       16 failed, 1 passed, 17 total; with the is_default predicate removed: Tests:       2 failed, 15 passed, 17 total; fixed: Tests:       17 passed, 17 total) | fixed by commit f4c1a62bba",
       "regression_test": {
         "path": "backend/src/assessments/assessment-pass-threshold.INV-TRUTH-021.spec.ts",
-        "body_sha256": "187a0913afddc51afdf205c5c8d9bdce4d813d592f656c25920ff239b92f0e48",
-        "revert_proof": "Reverting assessment-read.helper.ts, assessment-stats.util.ts and grades-reads.service.ts to HEAD 1ab57921af: Tests:       7 failed, 1 passed, 8 total; restored: Tests:       8 passed, 8 total (three fresh processes). Pinned spec: backend/src/assessments/assessment-pass-threshold.INV-TRUTH-021.spec.ts."
+        "body_sha256": "a29c6710b843ec55273c7a9f496ccbb021e31b7897a3fb89c6e78a154bd36483",
+        "revert_proof": "Reverting assessment-read.helper.ts, assessment-stats.util.ts and grades-reads.service.ts to HEAD 1ab57921af: Tests:       7 failed, 1 passed, 8 total; restored: Tests:       8 passed, 8 total (three fresh processes). Pinned spec: backend/src/assessments/assessment-pass-threshold.INV-TRUTH-021.spec.ts. Re-pinned after commit f4c1a62bba, which added an empty grading_systems double to this spec (no assertion removed); the school pass mark is pinned by backend/src/assessments/school-pass-mark.INV-TRUTH-021.spec.ts."
       },
       "owner_decision_id": null
     },
@@ -4983,8 +4983,8 @@
       "artifact": "backend/src/enrollments/enrollments-promotions.service.ts:147 [08396c757] The claim flips the source row to completed before the writer skips the student already active in the target year, leaving a completed source with no promoted_to link. | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-claim.repro.spec.ts \"REPRO batchPromote\" fails: \"Expected: \\\"enrolled\\\"\" / \"Received: \\\"completed\\\"\" | fixed by merged PR #475 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-promotion-claim.spec.ts",
-        "body_sha256": "241dbb6f075fa8f8eae8377b908fd0530947396418a3e53dc3ed118118ed4fec",
-        "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts."
+        "body_sha256": "be397a321af1d22b35ddcdd22e2f3605d0bba57c49c33ccf8f4f1bd87daf21ff",
+        "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts. Re-pinned after commit d471f216de (enrollments-8): this spec's batchPromote calls now declare a source year and its Prisma/guard doubles carry the school; no assertion was removed or weakened."
       },
       "owner_decision_id": null
     },
@@ -4993,9 +4993,13 @@
       "module": "enrollments",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 08396c757: backend/src/enrollments/enrollments-promotions.service.ts:119 [08396c757] batchPromote does not check that a source row's academic year matches the promotion's source year; it was reproduced as behaviour, not as a clause violation. | evidence: enrollments-promotions.service.ts:123-127 `where: { deleted_at: null, id: { in: enrollmentIds }, tenant_id: tenantId }` has no academic_year_id predicate; the existing preservation specs require 2026->2027 promotion, so an out-of-year source is not shown to violate any clause",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "backend/src/enrollments/enrollment-batch-promote.helper.ts [1ab572c85a] batchPromote read its source rows with tenant only, so a row of any academic year or school could be completed and promoted; the request declared no source year. CTO decision 2026-11-29 10:30: BatchPromoteDto gains optional sourceAcademicYearId; absent, the source is the target year's unique predecessor by start_date (@db.Date) in the tenant, else 400 ENROLLMENT.PROMOTION.SOURCE_YEAR_REQUIRED with nothing written; rows outside tenant+source year+school are reported Conflicted (INV-TRUTH-040, INV-TENANCY-013). | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-source-year.INV-TRUTH-040.spec.ts with the production files at HEAD: Tests:       6 failed, 1 passed, 7 total | fixed by commit d471f216de",
+      "regression_test": {
+        "path": "backend/src/enrollments/enrollment-promotion-source-year.INV-TRUTH-040.spec.ts",
+        "body_sha256": "6e3be5f821f50301fd045af44e987429e9b9f01d0ea0b618e5017d5da345802d",
+        "revert_proof": "Removing the academic_year_id and students school predicates from the source read in enrollment-batch-promote.helper.ts: Tests:       3 failed, 4 passed, 7 total; restored: Tests:       7 passed, 7 total. Pinned spec: backend/src/enrollments/enrollment-promotion-source-year.INV-TRUTH-040.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -5007,8 +5011,8 @@
       "artifact": "backend/src/enrollments/enrollment-promotion-writer.ts:105 [08396c757] The promoted_to back-link update is keyed on id alone; INV-TENANCY-001 names this as a falsifier even though the id is a primary key and the claim is tenant-scoped (rated low by the detector; raised to high by the categorical rule). | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-claim.repro.spec.ts \"REPRO: the promoted_to write does not touch a foreign-tenant row\" fails: \"Received: \\\"new-1-fx\\\"\" | fixed by merged PR #475 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-promotion-claim.spec.ts",
-        "body_sha256": "241dbb6f075fa8f8eae8377b908fd0530947396418a3e53dc3ed118118ed4fec",
-        "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts."
+        "body_sha256": "be397a321af1d22b35ddcdd22e2f3605d0bba57c49c33ccf8f4f1bd87daf21ff",
+        "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts. Re-pinned after commit d471f216de (enrollments-8): this spec's batchPromote calls now declare a source year and its Prisma/guard doubles carry the school; no assertion was removed or weakened."
       },
       "owner_decision_id": null
     },
@@ -6387,8 +6391,8 @@
       "artifact": "pre-fix finding: transfer, update, promote and batch-withdraw of an enrolment still write no audit row. Source: PR #474 body 'Transfer, update, promote and batch-withdraw still write no audit row. No repro covers them yet.' (enrollments-5 closed only withdraw/complete/delete, the mutations its repro covered). | fixed by merged PR #516",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-official-record-audit.spec.ts",
-        "body_sha256": "3def00dedad62dfb00515b74a01eba19daff70cd988adb9174c4a40e5a582a42",
-        "revert_proof": "PR #516 (merged) revert->fail->restore->pass, re-run by the CTO: revert `refund-create.helper.ts` | 2 failed; revert `enrollment-update-transition.helper.ts` | 21 failed; revert `enrollments-mutations-transfer.helper.ts` | 1 failed; revert `enrollment-batch-withdraw.helper.ts` | 1 failed; revert `enrollments-mutations.service.ts` | 14 failed; revert `enrollments-promotions.service.ts` / `enrollments-bulk.service.ts` | 2 / 1 failed. Pinned spec: backend/src/enrollments/enrollment-official-record-audit.spec.ts."
+        "body_sha256": "60a9be0a5195f1b746b04e0480f9d9d86199ba8bfc33cbe616adff9d924f6ed3",
+        "revert_proof": "PR #516 (merged) revert->fail->restore->pass, re-run by the CTO: revert `refund-create.helper.ts` | 2 failed; revert `enrollment-update-transition.helper.ts` | 21 failed; revert `enrollments-mutations-transfer.helper.ts` | 1 failed; revert `enrollment-batch-withdraw.helper.ts` | 1 failed; revert `enrollments-mutations.service.ts` | 14 failed; revert `enrollments-promotions.service.ts` / `enrollments-bulk.service.ts` | 2 / 1 failed. Pinned spec: backend/src/enrollments/enrollment-official-record-audit.spec.ts. Re-pinned after commit d471f216de (enrollments-8): this spec's batchPromote calls now declare a source year and its Prisma/guard doubles carry the school; no assertion was removed or weakened."
       },
       "owner_decision_id": null
     },

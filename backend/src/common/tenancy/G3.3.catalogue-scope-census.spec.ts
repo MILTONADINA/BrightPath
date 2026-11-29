@@ -314,7 +314,10 @@ describe('PREFLIGHT G3.3 catalogue scope census: each catalogued tenant operatio
 
 describe('PREFLIGHT G3.3 per-operation positive and negative scope proofs (real SchoolCapabilityGuard, where applied)', () => {
   it('G3.3 positive: a live grant at school A1 admits and the request scope becomes exactly [A1] in tenant A', async () => {
-    for (const r of capabilityRoutes()) {
+    // Unconditional: the loop below proves nothing on an empty route set.
+    const routes = capabilityRoutes();
+    expect(routes.length).toBeGreaterThan(0);
+    for (const r of routes) {
       const store = grantStore();
       grantAt(store, {
         tenant: TENANT_A,
@@ -355,7 +358,10 @@ describe('PREFLIGHT G3.3 per-operation positive and negative scope proofs (real 
   });
 
   it('G3.3 negative: a grant at A1 never authorizes a named sibling school A2 (query, body or header)', async () => {
-    for (const r of capabilityRoutes()) {
+    // Unconditional: the loop below proves nothing on an empty route set.
+    const routes = capabilityRoutes();
+    expect(routes.length).toBeGreaterThan(0);
+    for (const r of routes) {
       for (const named of [
         { query: { organization_id: LEAF_A2 } },
         { body: { organization_id: LEAF_A2 } },
@@ -376,7 +382,10 @@ describe('PREFLIGHT G3.3 per-operation positive and negative scope proofs (real 
   });
 
   it('G3.3 negative: a same-principal grant in tenant B, a supplied foreign tenant and an impersonated subject are refused', async () => {
-    for (const r of capabilityRoutes()) {
+    // Unconditional: the loop below proves nothing on an empty route set.
+    const routes = capabilityRoutes();
+    expect(routes.length).toBeGreaterThan(0);
+    for (const r of routes) {
       const role = holderRole(r);
       const foreign = grantStore();
       grantAt(foreign, { tenant: TENANT_B, school: LEAF_A1, role });
@@ -407,7 +416,10 @@ describe('PREFLIGHT G3.3 per-operation positive and negative scope proofs (real 
   });
 
   it('G3.3 revocation between requests: the next request after a committed revocation or expiry is refused', async () => {
-    for (const r of capabilityRoutes()) {
+    // Unconditional: the loop below proves nothing on an empty route set.
+    const routes = capabilityRoutes();
+    expect(routes.length).toBeGreaterThan(0);
+    for (const r of routes) {
       const store = grantStore();
       const id = grantAt(store, {
         tenant: TENANT_A,

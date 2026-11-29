@@ -24,6 +24,14 @@ export function replacementView(
  * assignment replacing that invigilator created at or after the transition
  * (a later correction and re-replacement creates a later one). Nothing is
  * written.
+ *
+ * The answer is the first write's (feature 87: "Duplicate request |
+ * Idempotency key | Same result"), not the assignment's current state. Only
+ * `lifecycle_status` and `lifecycle_version` change after creation, and only
+ * through casInvigilatorStatus, which appends a transition recording the
+ * prior state (`from_status`, `base_version`). The module keeps no audit row or
+ * stored response for a replace, so the replacement's earliest transition is
+ * the record of the state the first write answered; with none it is unchanged.
  */
 export async function readReplacement(
   prisma: PrismaService,
@@ -41,5 +49,19 @@ export async function readReplacement(
   if (!replacement) {
     throw new NotFoundException('Replacement assignment not found');
   }
-  return replacementView(replaced, replacement);
+  const firstMove =
+    await prisma.university_exam_invigilator_transitions.findFirst({
+      where: { tenant_id: tenantId, invigilator_id: replacement.id },
+      orderBy: [{ base_version: 'asc' }],
+    });
+  return replacementView(
+    replaced,
+    firstMove?.invigilator_id === replacement.id
+      ? {
+          ...replacement,
+          lifecycle_status: firstMove.from_status,
+          lifecycle_version: firstMove.base_version,
+        }
+      : replacement,
+  );
 }

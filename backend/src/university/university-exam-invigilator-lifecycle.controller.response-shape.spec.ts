@@ -106,6 +106,61 @@ describe('INV-CONTRACT-023 university exam invigilator responses match their pub
       check('replace', replay);
     });
 
+    it('replace: a replay after the replacement assignment moved on still answers the first write (F-4)', async () => {
+      const w = examShapeWorld(nulls);
+      const tenant_id = w.context.tenantId;
+      const lifecycle = new UniversityExamInvigilatorLifecycleService(w.prisma);
+      const service = new UniversityExamInvigilatorReplaceService(
+        w.prisma,
+        lifecycle,
+      );
+      w.seed('university_exam_invigilator_policies', {
+        tenant_id,
+        acknowledgment_required: false,
+      });
+      const slot = w.seed('university_exam_timetable', { tenant_id });
+      const current = w.seed('university_exam_invigilators', {
+        tenant_id,
+        tertiary_exam_timetable_id: slot.id,
+        lifecycle_status: 'assigned',
+        lifecycle_version: 1,
+        replaces_invigilator_id: null,
+      });
+      const staff = w.seed('staff', {
+        tenant_id,
+        deleted_at: null,
+        employment_status: 'active',
+        contract_end_date: null,
+      });
+      const dto = {
+        expected_version: 1,
+        replacement_staff_id: staff.id,
+        reason: ' Original invigilator unwell ',
+        intent_id: shapeUuid(),
+      };
+      const first = await service.replace(w.context, current.id, dto);
+      const answered = JSON.stringify(first);
+      // A later, unrelated transition of the replacement assignment.
+      await lifecycle.transition(w.context, idOf(first.replacement), {
+        expected_version: 1,
+        to_status: 'confirmed' as const,
+        reason: ' Confirmed by phone ',
+        intent_id: shapeUuid(),
+      });
+      const stored = w
+        .table('university_exam_invigilators')
+        .rows.find((r) => r.id === idOf(first.replacement));
+      expect(stored?.lifecycle_status).toBe('confirmed');
+      expect(stored?.lifecycle_version).toBe(2);
+
+      const replay = await service.replace(w.context, current.id, dto);
+      expect(JSON.stringify(replay)).toBe(answered);
+      expect(
+        w.table('university_exam_invigilator_transitions').rows,
+      ).toHaveLength(2);
+      check('replace', replay);
+    });
+
     it('transition and correct: first write and replay', async () => {
       const w = examShapeWorld(nulls);
       const service = new UniversityExamInvigilatorLifecycleService(w.prisma);

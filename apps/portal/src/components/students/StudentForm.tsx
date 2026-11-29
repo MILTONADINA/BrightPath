@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import Box from "@mui/material/Box";
 import { useForm } from 'react-hook-form';
 import { zodFormResolver } from '@/lib/forms/zodFormResolver';
-import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import {
     Form,
@@ -21,32 +21,24 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { type CreateStudentInput, type UpdateStudentInput } from '@/lib/api/students';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { tenantToday } from '@/lib/date/tenant-day';
-
-const studentFormSchema = z.object({
-    organization_id: z.string().uuid('Invalid organization'),
-    first_name: z.string().min(2, 'First name must be at least 2 characters'),
-    middle_name: z.string().optional(),
-    last_name: z.string().min(2, 'Last name must be at least 2 characters'),
-    preferred_name: z.string().optional(),
-    date_of_birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (YYYY-MM-DD)'),
-    gender: z.enum(['male', 'female', 'other']),
-    nationality: z.string().length(2, 'Must be 2-letter country code').optional().or(z.literal('')),
-    national_id: z.string().optional(),
-    enrollment_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (YYYY-MM-DD)'),
-    special_needs: z.string().optional(),
-    notes: z.string().optional(),
-});
-
-type StudentFormValues = z.infer<typeof studentFormSchema>;
+import { StudentDobChangeReason } from './StudentDobChangeReason';
+import { StudentFormNotesFields } from './StudentFormNotesFields';
+import {
+    DOB_CHANGE_REASON_FIELD,
+    buildStudentFormSchema,
+    isDobChanged,
+    isDobReasonRefusal,
+    withDobChangeReason,
+    type StudentFormValues,
+} from './student-form-schema';
 
 interface StudentFormProps {
     organizationId: string;
     defaultValues?: Partial<StudentFormValues>;
-    onSubmit: (data: CreateStudentInput | UpdateStudentInput) => void;
+    onSubmit: (data: CreateStudentInput | UpdateStudentInput) => void | Promise<void>;
     onCancel: () => void;
     isLoading?: boolean;
 }
@@ -59,8 +51,11 @@ export function StudentForm({
     isLoading = false,
 }: StudentFormProps) {
     const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
+    const { t } = useTranslation('pages');
+    const loadedDateOfBirth = defaultValues?.date_of_birth;
+    const schema = useMemo(() => buildStudentFormSchema(loadedDateOfBirth), [loadedDateOfBirth]);
     const form = useForm<StudentFormValues>({
-        resolver: zodFormResolver(studentFormSchema),
+        resolver: zodFormResolver(schema),
         defaultValues: {
             organization_id: organizationId,
             gender: 'male',
@@ -75,9 +70,20 @@ export function StudentForm({
         form.setValue('enrollment_date', tenantToday(locale.timezone));
     }, [form, isTenantConfigLoading, locale.timezone]);
 
+    const dobChanged = isDobChanged(loadedDateOfBirth, form.watch('date_of_birth'));
+
+    const submit = form.handleSubmit(async (values) => {
+        try {
+            await onSubmit(withDobChangeReason(values, loadedDateOfBirth));
+        } catch (error: unknown) {
+            if (!isDobReasonRefusal(error)) throw error;
+            form.setError(DOB_CHANGE_REASON_FIELD, { type: 'server', message: t('students.dob_reason.refused') });
+        }
+    });
+
     return (
         <Form {...form}>
-            <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box component="form" onSubmit={(e) => { void submit(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {/* Personal Information */}
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Personal Information</Box>
@@ -198,6 +204,8 @@ export function StudentForm({
                         />
                     </Box>
 
+                    {dobChanged && <StudentDobChangeReason control={form.control} />}
+
                     <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                         <FormField
                             control={form.control}
@@ -237,48 +245,7 @@ export function StudentForm({
                     </Box>
                 </Box>
 
-                {/* Additional Information */}
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Additional Information</Box>
-
-                    <FormField
-                        control={form.control}
-                        name="special_needs"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Special Needs / Accommodations</FormLabel>
-                                <FormControl>
-                                    <Textarea
-                                        placeholder="Any special needs, allergies, or accommodations required..."
-                                        sx={{ resize: 'none' }}
-                                        rows={3}
-                                        {...field}
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-
-                    <FormField
-                        control={form.control}
-                        name="notes"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Notes</FormLabel>
-                                <FormControl>
-                                    <Textarea
-                                        placeholder="Additional notes about the student..."
-                                        sx={{ resize: 'none' }}
-                                        rows={3}
-                                        {...field}
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </Box>
+                <StudentFormNotesFields control={form.control} />
 
                 {/* Actions */}
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>

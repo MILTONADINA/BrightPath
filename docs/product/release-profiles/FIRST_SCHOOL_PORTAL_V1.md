@@ -40,7 +40,7 @@ Proposed: school staff only. **OWNER-DECISION** [LB-04](../owner-decisions/LB-04
 | Actor | In V1 | Outcomes |
 | --- | --- | --- |
 | Platform operator (BrightPath) | Yes | Provision the tenant, activate the agreed entitlement, contain (restrict) the tenant, search audit facts for incidents. No routine access to school content |
-| School administrator / principal | Yes | Configure the school, invite staff, issue and revoke grants, approve and publish grades, view reports |
+| School administrator / principal | Yes | Configure the school, invite staff, issue and revoke grants, end a departing staff member's sessions at staff exit (row 9), approve and publish grades, view reports |
 | Teacher | Yes | Capture, commit and correct attendance for assigned cohorts; draft and submit grades |
 | Finance preparer and finance approver | Yes | Fee items, invoices, manual payment records, allocations and corrections, with separation of duties set by [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
 | Exam officer / head of department | If the school's policy names one | Grade moderation or approval per [LB-07](../owner-decisions/LB-07-SCHOOL-POLICY.md) |
@@ -93,7 +93,7 @@ second classifier has run (C-10); no exclusion receipt may rely on this list.
 | 6 | `BP-IDENTITY-RECOVERY-001` | Identity-opaque recovery and initial password setup | [OWNER-IDENTITY-001](../owner-decisions/OWNER-IDENTITY-001.md), [OWNER-PROVIDER-001](../owner-decisions/OWNER-PROVIDER-001.md) |
 | 7 | `BP-SESSION-CREATE-001` | BFF session after an enabled ceremony | ADR-005 (D3-SESSION) |
 | 8 | `BP-SESSION-REFRESH-001` | Single-owner session refresh | ADR-005 (D3-SESSION) |
-| 9 | `BP-SESSION-REVOKE-001` | Revoke one or all sessions | ADR-005 (D3-SESSION), [OWNER-OPS-001](../owner-decisions/OWNER-OPS-001.md) |
+| 9 | `BP-SESSION-REVOKE-001` | Revoke one or all sessions. Ending another principal's sessions is done by the school or tenant administrator acting inside their own tenant, as staff exit with row 14; a platform operator does it only through its own governed operation (decision Q1, 2026-11-28, `RECLASS_COMPARISON_20261128.md`). The reason and the audit fact come from the staff-exit path (`backend/src/staff/staff-offboarding.helper.ts`); the bare `POST security/sessions/:userId/revoke-all` takes no reason and writes no audit row of its own | ADR-005 (D3-SESSION), [OWNER-OPS-001](../owner-decisions/OWNER-OPS-001.md) |
 | 10 | `BP-INVITATION-ISSUE-001` | Administrator invites a staff member within their delegation ceiling | [OWNER-INVITE-001](../owner-decisions/OWNER-INVITE-001.md) |
 | 11 | `BP-INVITATION-ACCEPT-001` | Invited staff member accepts through the enabled ceremony | [OWNER-INVITE-001](../owner-decisions/OWNER-INVITE-001.md) |
 | 12 | `BP-INVITATION-REVOKE-001` | Revoke an unused invitation (recovery for a wrong invitation) | [OWNER-INVITE-001](../owner-decisions/OWNER-INVITE-001.md) |

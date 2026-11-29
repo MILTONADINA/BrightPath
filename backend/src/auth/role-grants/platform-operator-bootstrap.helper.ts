@@ -3,7 +3,7 @@ import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
 import {
   isLiveOperatorProfile,
-  liveOperatorGrants,
+  liveOperatorGrantRead,
 } from './role-grant.resolver';
 import {
   lockPlatformGrants,
@@ -38,6 +38,7 @@ export type BootstrapOutcome =
       ok: false;
       reason:
         | 'LIVE_OPERATOR_EXISTS'
+        | 'OPERATOR_READ_INCOMPLETE'
         | 'PRINCIPAL_NOT_FOUND'
         | 'PRINCIPAL_INACTIVE'
         | 'INVALID_PRINCIPAL';
@@ -62,8 +63,15 @@ export async function bootstrapFirstPlatformOperator(
     // The clock is read only once the lock is held: a writer that waited on the
     // lock judges liveness at the moment it may act, not when it was called.
     const now = input.now ?? new Date();
-    if ((await liveOperatorGrants(tx, now)).length > 0) {
+    const operators = await liveOperatorGrantRead(tx, now);
+    if (operators.rows.length > 0) {
       return { ok: false, reason: 'LIVE_OPERATOR_EXISTS' } as const;
+    }
+    // A read that hit its row cap (revocations and profile liveness are
+    // filtered after the cap) cannot prove "no live operator exists": the
+    // bootstrap stays closed.
+    if (!operators.complete) {
+      return { ok: false, reason: 'OPERATOR_READ_INCOMPLETE' } as const;
     }
     const principal = await tx.profiles.findUnique({
       where: { id: input.principalId },

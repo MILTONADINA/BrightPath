@@ -193,6 +193,18 @@ export async function liveOperatorGrants(
   client: RoleGrantClient,
   now: Date,
 ): Promise<RoleGrantRow[]> {
+  return (await liveOperatorGrantRead(client, now)).rows;
+}
+
+/**
+ * The same read with its completeness: `complete` is false when the row cap
+ * was reached (revocations and profile liveness are filtered after the cap),
+ * so an empty answer is not "no live platform operator exists".
+ */
+export async function liveOperatorGrantRead(
+  client: RoleGrantClient,
+  now: Date,
+): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
   const rows = (await client.access_grants.findMany({
     where: {
       tenant_id: null,
@@ -205,10 +217,13 @@ export async function liveOperatorGrants(
     orderBy: { id: 'asc' },
     take: LIVE_ROLE_GRANT_MAX,
   })) as RoleGrantRow[];
-  return withLiveOperatorProfiles(
-    client,
-    await withoutRevoked(client, rows, null),
-  );
+  return {
+    rows: await withLiveOperatorProfiles(
+      client,
+      await withoutRevoked(client, rows, null),
+    ),
+    complete: rows.length < LIVE_ROLE_GRANT_MAX,
+  };
 }
 
 /**

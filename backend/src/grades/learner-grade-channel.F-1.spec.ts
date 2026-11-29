@@ -8,15 +8,13 @@
  * grade reader a learner, guardian or payer session can reach answers nothing
  * to it, and staff readers are unchanged.
  *
- * Part 1 is a census that fails when such a reader keys on `verified_at` or
- * reads the legacy grades table for a learner-only session, when a
- * learner-admitting GPA route lacks the guard, or when a learner-directed
- * grade notification sends without the academic-publication gate, or when
- * the data-subject export reads legacy grades around its publication filter
- * (the follow-ups).
- * Part 2 runs the readers over an in-memory grades table that applies every
- * predicate.
+ * Closed-world censuses discover controllers, notifiers, callers and export
+ * readers; runtime guard metadata and behavioural calls prove containment.
+ * Fixed senders must refuse before any effect, and the real data export and
+ * publication filter must withhold unpublished grades regardless of legacy
+ * facts. In-memory readers apply every predicate, including staff controls.
  */
+// INV-VERIFY-024-CLASS: Enumerates all production controllers, grade notifiers, notifyGradePosted callers and GDPR grade readers to detect additional unclassified paths; fixed readers and senders are exercised behaviourally.
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
@@ -25,7 +23,20 @@ import { ROLES_KEY } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
 import { GRADE_PUBLICATION_AUDIENCES } from '../academic-publication/grade-version-states';
-import { LEARNER_GRADE_AUDIENCES } from '../academic-publication/learner-grade-publication.helper';
+import {
+  LEARNER_GRADE_AUDIENCES,
+  assertLearnerGradesPublished,
+  learnerPublishedGradeKeys,
+} from '../academic-publication/learner-grade-publication.helper';
+import { GdprDataService } from '../gdpr/gdpr-data.service';
+import { readExportableGrades } from '../gdpr/gdpr-export-grades.helper';
+import { UNPUBLISHED_GRADES_RESTRICTION } from '../gdpr/gdpr-export-withheld.helper';
+import {
+  gradeReleaseCoveredGrades,
+  reportCardCoveredGrades,
+} from '../notifications/learner-grade-notification-coverage.helper';
+import { fanOutGradeRelease } from '../notifications/notification-grade-release.helper';
+import { ReportCardEmailService } from '../notifications/report-card-email.service';
 import { authorizedEventRows } from '../events/event-feed-authorization.helper';
 import type { EventFeedRow } from '../events/event-feed.types';
 import { loadCompleteStudentActivitySources } from '../students/student-activity-complete-read.helper';
@@ -43,6 +54,13 @@ import { LearnerGradeChannelClosedGuard } from './learner-grade-channel.guard';
 jest.mock('./grades-read-authorization.helper', () => ({
   ...jest.requireActual('./grades-read-authorization.helper'),
   assertStudentGradeAccess: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock('../assessments/assessment-read.helper', () => ({
+  assertAssessmentReadable: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('./hod-department-guard', () => ({
+  assertHodDepartmentAuthority: jest.fn().mockResolvedValue(undefined),
 }));
 
 const SRC = join(__dirname, '..');
@@ -172,6 +190,7 @@ function grade(id: string, overrides: Row = {}): Row {
     tenant_id: T1,
     organization_id: 'school-a',
     student_id: OWN,
+    assessment_id: 'assessment-1',
     term_id: 'term-1',
     deleted_at: null,
     // Approved by POST /hod/grades/verify (BP-GRADE-APPROVE-001 only), never
@@ -181,7 +200,7 @@ function grade(id: string, overrides: Row = {}): Row {
     max_marks: 100,
     letter_grade: 'B',
     created_at: APPROVED_AT,
-    assessments: { deleted_at: null, status: 'verified' },
+    assessments: { deleted_at: null, status: 'verified', term_id: 'term-1' },
     students: { deleted_at: null },
     subjects: { tenant_id: T1, name: 'Mathematics' },
     ...overrides,
@@ -191,10 +210,14 @@ function grade(id: string, overrides: Row = {}): Row {
 const GRADES: Row[] = [
   grade('g-own-approved'),
   grade('g-own-released', {
+    assessment_id: 'assessment-2',
     verified_at: null,
     assessments: { deleted_at: null, status: 'released' },
   }),
-  grade('g-own-withdrawn-student', { students: { deleted_at: APPROVED_AT } }),
+  grade('g-own-withdrawn-student', {
+    assessment_id: 'assessment-3',
+    students: { deleted_at: APPROVED_AT },
+  }),
   grade('g-other', { student_id: OTHER }),
   grade('g-sibling', {
     student_id: SIBLING_SCHOOL,
@@ -371,12 +394,11 @@ describe('F-1 census: no learner-reachable legacy grade reader keys on verified_
     expect(GRADE_PUBLICATION_AUDIENCES).toEqual(['AUTHORIZED_STAFF']);
   });
 
-  it('every learner-directed grade notification passes the publication gate before its send (FR-014 follow-up)', () => {
+  it('enumerates every learner-directed grade notifier (FR-014 follow-up)', () => {
     // A grade-category push or a report-card email reaches learners and
     // guardians; it must call assertLearnerGradesPublished before it sends,
     // whatever legacy fact (is_published, verified_at) it also checks.
     const senders: string[] = [];
-    const ungated: string[] = [];
     for (const file of sourceFiles(SRC)) {
       const code = stripComments(readFileSync(file, 'utf8'));
       const gradePush = /category:\s*'grade'/.test(code);
@@ -385,12 +407,10 @@ describe('F-1 census: no learner-reachable legacy grade reader keys on verified_
       if (!gradePush && !reportCardEmail) continue;
       const id = relative(SRC, file);
       senders.push(id);
-      if (id in LEARNER_GRADE_NOTIFIERS_WITHOUT_GATE) continue;
-      const gate = code.indexOf('assertLearnerGradesPublished(');
-      const send = code.search(/\.(sendNotification|sendEmail)\(/);
-      if (gate === -1 || send === -1 || gate > send) ungated.push(id);
     }
-    expect(ungated).toEqual([]);
+    expect(Object.keys(LEARNER_GRADE_NOTIFIERS_WITHOUT_GATE)).toEqual([
+      'notifications/notification-triggers.service.ts',
+    ]);
     expect(senders.sort()).toEqual([
       'notifications/notification-grade-release.helper.ts',
       'notifications/notification-triggers.service.ts',
@@ -419,26 +439,209 @@ describe('F-1 census: no learner-reachable legacy grade reader keys on verified_
       )
       .map((file) => relative(SRC, file));
     expect(readers).toEqual(['gdpr/gdpr-export-grades.helper.ts']);
-    const exporter = stripComments(
-      readFileSync(join(SRC, 'gdpr/gdpr-data.service.ts'), 'utf8'),
-    );
-    expect(exporter).toContain('readExportableGrades(');
-    const filter = stripComments(
-      readFileSync(join(SRC, 'gdpr/gdpr-export-grades.helper.ts'), 'utf8'),
-    );
-    expect(filter).toContain('learnerPublishedGradeKeys(');
-    expect(filter).not.toMatch(/verified_at|is_published|'released'/);
   });
 
-  it('the learner publication gate and its coverage name no legacy release fact', () => {
-    for (const file of [
-      'academic-publication/learner-grade-publication.helper.ts',
-      'notifications/learner-grade-notification-coverage.helper.ts',
-    ]) {
-      const code = stripComments(readFileSync(join(SRC, file), 'utf8'));
-      expect(code).not.toMatch(/verified_at|is_published|'released'/);
-    }
+  it('the learner publication gate and its coverage ignore legacy release facts', async () => {
+    const rows = [
+      grade('approved'),
+      grade('draft', { verified_at: null, is_published: false }),
+      grade('released', {
+        is_published: true,
+        assessments: {
+          deleted_at: null,
+          status: 'released',
+          term_id: 'term-1',
+        },
+      }),
+    ];
+    const grades = {
+      findMany: jest.fn(({ where }: { where: Row }) =>
+        Promise.resolve(rows.filter((row) => matches(row, where))),
+      ),
+    };
+    const db = {
+      grades,
+      grade_current_projections: { findMany: jest.fn().mockResolvedValue([]) },
+      grade_publications: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    expect(
+      await gradeReleaseCoveredGrades(db as never, T1, 'assessment-1'),
+    ).toEqual(rows);
+    expect(
+      await reportCardCoveredGrades(db as never, T1, OWN, 'term-1'),
+    ).toEqual(rows);
+    expect(
+      await learnerPublishedGradeKeys(db as never, T1, rows as never),
+    ).toEqual(new Set());
+    const loadCovered = jest.fn().mockResolvedValue(rows);
+    await expect(
+      assertLearnerGradesPublished(db as never, T1, loadCovered),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'OPERATION.NOT_PERMITTED' }),
+    });
+    expect(loadCovered).not.toHaveBeenCalled();
+    expect(db.grade_current_projections.findMany).not.toHaveBeenCalled();
     expect(LEARNER_GRADE_AUDIENCES).toEqual([]);
+  });
+});
+
+describe('F-1 behaviour: notification and export publication boundaries', () => {
+  it('refuses the real grade-release sender before any recipient read, claim or send', async () => {
+    const prisma = {
+      assessments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'assessment-1',
+          is_published: true,
+          name: 'Exam',
+        }),
+      },
+      $queryRaw: jest.fn(),
+      $executeRaw: jest.fn(),
+    };
+    const delivery = { sendNotification: jest.fn() };
+    await expect(
+      fanOutGradeRelease(
+        prisma as never,
+        delivery as never,
+        T1,
+        'assessment-1',
+        { userId: 'staff-1', roles: ['admin'] },
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'OPERATION.NOT_PERMITTED' }),
+    });
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    expect(delivery.sendNotification).not.toHaveBeenCalled();
+  });
+
+  it('refuses the real report-card sender before any queue row, render or email', async () => {
+    const prisma = {
+      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T1 }) },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: OWN,
+          guardian_email: 'parent@example.com',
+        }),
+      },
+      student_guardians: { findFirst: jest.fn().mockResolvedValue(null) },
+      terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term-1' }) },
+      $transaction: jest.fn(),
+      report_card_email_log: { create: jest.fn() },
+    };
+    const email = { sendEmail: jest.fn() };
+    const reportCards = { generateReportCard: jest.fn() };
+    const service = new ReportCardEmailService(
+      prisma as never,
+      email as never,
+      reportCards as never,
+    );
+    await expect(
+      service.send(
+        'staff-1',
+        {
+          studentId: OWN,
+          termId: 'term-1',
+          recipientEmail: 'parent@example.com',
+        },
+        ['admin'],
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'OPERATION.NOT_PERMITTED' }),
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.report_card_email_log.create).not.toHaveBeenCalled();
+    expect(reportCards.generateReportCard).not.toHaveBeenCalled();
+    expect(email.sendEmail).not.toHaveBeenCalled();
+  });
+
+  function exportDb() {
+    const empty = { findMany: jest.fn().mockResolvedValue([]) };
+    return {
+      students: { findMany: jest.fn().mockResolvedValue([{ id: OWN }]) },
+      profiles: { findFirst: jest.fn().mockResolvedValue(null) },
+      student_enrollments: empty,
+      grades: gradesDb(),
+      attendance_entries: empty,
+      student_medical_records: empty,
+      notifications: empty,
+      tenant_settings: empty,
+      parental_consents: empty,
+      security_audit_events: {
+        ...empty,
+        create: jest.fn().mockResolvedValue({}),
+      },
+      clinic_visits: { count: jest.fn().mockResolvedValue(0) },
+      grade_current_projections: { findMany: jest.fn().mockResolvedValue([]) },
+      grade_publications: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+  }
+
+  it('the real self-service data export withholds legacy approvals and releases with a receipt', async () => {
+    const db = exportDb();
+    const service = new GdprDataService(
+      db as never,
+      { decryptRecord: jest.fn() } as never,
+    );
+    const result = await service.requestDataExport('learner-user', 'json', T1);
+    expect(result.data.grades).toEqual([]);
+    expect(result.data.restrictions).toEqual([UNPUBLISHED_GRADES_RESTRICTION]);
+    expect(db.grades.findMany).toHaveBeenCalledTimes(1);
+    expect(db.grade_current_projections.findMany).not.toHaveBeenCalled();
+  });
+
+  it('the export filter uses publication membership, never legacy approval or release facts', async () => {
+    const db = exportDb();
+    // A later profile's learner audience exercises the publication lookup,
+    // including its positive case; V1's empty audience alone cannot prove it.
+    db.grade_current_projections.findMany.mockResolvedValue([
+      {
+        assessment_id: 'assessment-2',
+        learner_id: OWN,
+        current_publication_id: 'pub-1',
+      },
+    ] as never);
+    db.grade_publications.findMany.mockResolvedValue([
+      { id: 'pub-1' },
+    ] as never);
+    const published = await readExportableGrades(
+      db as never,
+      T1,
+      [OWN],
+      { rows: 0 },
+      true,
+      ['LEARNER_AND_GUARDIAN'],
+    );
+    expect(published.grades.map((row) => row.id)).toEqual(['g-own-released']);
+    expect(db.grade_current_projections.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: T1, state: 'PUBLISHED' }),
+      }),
+    );
+    db.grade_publications.findMany.mockResolvedValue([]);
+    const unpublished = await readExportableGrades(
+      db as never,
+      T1,
+      [OWN],
+      { rows: 0 },
+      true,
+      ['LEARNER_AND_GUARDIAN'],
+    );
+    expect(unpublished.grades).toEqual([]);
+    expect(unpublished.restriction).toEqual(UNPUBLISHED_GRADES_RESTRICTION);
+    const staff = await readExportableGrades(
+      db as never,
+      T1,
+      [OWN],
+      { rows: 0 },
+      false,
+    );
+    expect(staff.grades.map((row) => row.id)).toEqual([
+      'g-own-approved',
+      'g-own-released',
+      'g-own-withdrawn-student',
+    ]);
+    expect(staff.restriction).toBeNull();
   });
 });
 

@@ -48,8 +48,9 @@ export function selectionBaseline(
   artifact: string,
   policyDigest: string,
   signer: TestSigner,
+  overrides: Partial<ProfileManifestBody> = {},
 ): SelectableManifest & { test_owner_receipt: string } {
-  const body = testBaselineBody(artifact);
+  const body = testBaselineBody(artifact, overrides);
   const digest = manifestDigest(body);
   const receipt = ownerReceipt(signer, {
     target_key: deploymentTargetKey(body.target),

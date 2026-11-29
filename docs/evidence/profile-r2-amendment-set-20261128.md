@@ -212,3 +212,120 @@ be a change in `backend/src/common/`, outside this set's lanes.
   fail the product-spec self-test". A repository search for it found none.
 - K14 return condition (a) is open again until this delta has an independent
   review. Condition (b) holds: `reconcile.py --check` prints `CHECK OK`.
+
+## 4. Follow-up B (tests and pins outside the first job's lanes)
+
+Written by the follow-up worker on top of `e250e4926b`. It is the author of
+the changes below and reviews none of them. Nothing was signed; the receipt
+stays "DRAFT — NOT SIGNED"; ADR-007 and every signed receipt are untouched.
+
+### 4.1 Pinned inputs: section 5 of the receipt draft
+
+No digest bound by receipt section 5 changed. At this branch's HEAD every
+`<set>` row still hashes to the section 5 value (profile `13083608…`, spec
+`1fcd65e4…`, register `1eec1122…`, R4 `7cb012e5…`, reconciliation JSON
+`6aa2f801…` and MD `09dd280b…`, tool `c0403391…`, catalogue entries
+`0c4c5361…`), so section 5 was not recomputed. Command:
+`git show HEAD:<path> | shasum -a 256`.
+
+### 4.2 Files changed by this follow-up (none is a K14 input)
+
+Digest command: `git show e250e4926b:<path> | shasum -a 256` (old) and
+`git show <follow-up HEAD>:<path> | shasum -a 256` (new). Diff command:
+`git diff e250e4926b <follow-up HEAD> -- <path>`.
+
+| Path | Old | New | numstat | Rows touched |
+| --- | --- | --- | --- | --- |
+| `backend/src/common/full-platform-coverage-register.fixture.ts` | `3a43ab79bdbab8f9e9f2e8a0a3fd3c33d8e340604c333ae3f7f9d890166bfac1` | `f1703feab086d805f4e46f91d113d345662685534c42c73996f0e678f4166aef` | `2 1` | none of the 55 (register row 793 id added to `BP-RELEASE`) |
+| `apps/portal/src/pages/platform/coverage-census/CoverageCensusPage.test.tsx` | `542f14f3f4a0bd67fe97c989ac2519e2932ee3b5e82dc0e069e11e7e1acaa132` | `8c27121c4f02b68d1d528f14b301c6e0d8fa309ea5b243c236a4cc0a54acef93` | `1 1` | none (display mock) |
+| `backend/src/release-catalogue/release-catalogue-rows-views.repo-contract.test.ts` | `7422955bba58834ae26927cc40cb59ae8f48b8cb6a0ce6d533f96361811e6120` | `a8f532f6eaa1c010a8bd409949a286a4d1215a3a39b0b7af0d30a6da90c2a4ea` | `91 30` | 50, 51 (test only) |
+| `backend/src/common/full-platform-coverage-register.repo-contract.test.ts` (new) | none | `faa7613f0fadf3406ef6716df29dcf657a99b73cfe50b609443aef7a8debc5e1` | `60 0` | none |
+
+- Fixture: `FULL_PLATFORM_REGISTER_SOURCE_SHA256` `da27cf79…` →
+  `1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9`, and
+  `BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001` appended to the `BP-RELEASE` family
+  (state `LATER_TRANCHE` unchanged). No generator exists (12d7483f3d: "written
+  by a script that derives them from the register"); the new repo-contract
+  test is the derivation (two-segment prefix, register order), which
+  reproduces all 100 families of the base fixture. On the stale fixture it
+  fails both tests; after the rebind it passes.
+- Portal census mock `registerDigest` `"da27cf79"` → `"1eec1122"`. It is a
+  mock value; the service's `registerDigest` hashes the family JSON, not the
+  CSV, so no test can tie this string to the register.
+- Rows 50/51 test: the PRODUCT_SPEC-lacks assertions become "defined exactly
+  once, in the row's own clause, and equal to the register's acceptance_ids";
+  the rule the absence stood for ("no entry may name these rows until both
+  hold") is asserted directly: no catalogue entry names either requirement id
+  or acceptance id while the register cells are PENDING and the receipt is
+  "Status: DRAFT — NOT SIGNED". Reviewer decides: whether pinning the
+  unsigned status line (the test fails when the owner signs, forcing the rows
+  to be re-examined) is the intended strength.
+
+### 4.3 Single-valued `requirement_id` and the ADR-007 T2 binding (item 3)
+
+`backend/src/release-authority/release-authority.types.ts`:
+
+    export interface RequirementEvidenceBinding {
+      catalogue_operation_id: string;
+      requirement_id: string;
+      acceptance_id: string;
+      evidence_digest: string;
+    }
+
+`ProfileAdmissionContract.bindings` and `ProfileManifestBody.evidence_bindings`
+are both `RequirementEvidenceBinding[]`. `profileEvidenceFindings`
+(`profile-evidence-admission.helper.ts`) requires, for every enabled
+operation, each contract binding with that `catalogue_operation_id` to appear
+in the manifest by `canonicalJson` equality, else
+`REQUIREMENT_EVIDENCE_MISSING:<op>`; a manifest binding not in the contract is
+`REQUIREMENT_EVIDENCE_UNRECOGNIZED` (spec case "substituted acceptance"). The
+key is therefore the whole tuple including `acceptance_id` and
+`evidence_digest`, not the requirement id alone. A reviewed contract binding
+(`auth.bff.web_session_login`, `BP-RELEASE-TCB-001`,
+`BP-RELEASE-PRE-PRINCIPAL-RESPONSE-AC-001`, `<digest of evidence that the
+artifact serves the §7 response rule>`) refuses an artifact whose manifest
+lacks that evidence. Verdict: sufficient; nothing changed. Limits the gap 1
+jobs keep: the contract is "Independently reviewed input" and is not derived
+from the catalogue's `acceptance_ids`, so the reviewer must put that binding
+in the contract; and the binding's `requirement_id` names the parent
+`BP-RELEASE-TCB-001`, not `BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001`.
+
+### 4.4 Row 50's duplicate key (item 4): owner question, clause unchanged
+
+- Feature 96 FR-001 makes the school learner number the unique key for batch
+  items only: "A batch (enrolment/onboarding of existing learners) MUST carry
+  one stable identity per learner item (item id plus the school learner number
+  as the unique key; a name-only match MUST NOT merge)".
+- Register row 50 (R:791) cites `OWNER_DECISIONS_2026-10-07.md#lb-06-f01`.
+  LB-06-F01 decides "two new onboarding rows (a single-record row and a
+  bounded batch row …)" and lists the key under constraint (2): "validate then
+  commit - a no-effect validation pass reports duplicates and format errors per
+  item, commit carries the batch intent id and is idempotent and restartable,
+  the unique key is the school learner number and a name-only match never
+  merges". The constraint is worded in batch terms (validation pass, batch
+  intent id), so it does not plainly settle the single-record row.
+- The single-entry code already treats the number as the key
+  (`learner-onboard.helper.ts`: "Reconcile decision for a learner number (the
+  unique key, LB-06-F01 constraint 2)"), but code is not a product source.
+- Owner question: does LB-06-F01 constraint (2)'s unique key (school learner
+  number; a name-only match never merges) also govern single-record onboarding
+  (`BP-LEARNER-ONBOARD-001`), so that `BP-LEARNER-ONBOARD-AC-001` should state
+  it? Until answered, row 50's clause states no duplicate rule.
+- Finding for the reviewer (not changed: behaviour is outside this job): the
+  same single-entry path writes `enrolment_memberships`
+  (`learner-onboard-write.helper.ts` `tx.enrolment_memberships.create`), while
+  the amended row 50 clause says "without creating a membership".
+
+### 4.5 Source class of register row 793 (item 5): unchanged
+
+The register's own class definitions are PRODUCT_SPEC section 6 (S:770-774):
+"`source_class=BLUEPRINT_DERIVED...` or `BLUEPRINT_NEW_CLAUSE_DERIVED...`
+preserves a hypothesis originating in Blueprint and requires exact-span
+reconciliation; `CONFLICT...` records a clause created to resolve a detected
+source contradiction; `INDEPENDENT...` records a risk/outcome derived without
+pretending that Blueprint stated it". A requirement derived from a signed
+ADR passage did not originate in Blueprint, so `INDEPENDENT...` is the class
+the definitions give. The definitions do not define the suffixes
+(`_PENDING_RECONCILIATION`, `_PENDING_OWNER_ADR`); no definition says
+otherwise, so `INDEPENDENT_RISK_DERIVED_PENDING_RECONCILIATION` stays. The
+reviewer may still decide the suffix, which no source defines.

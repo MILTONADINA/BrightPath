@@ -258,5 +258,6 @@ async function endOtherAssuranceInTransaction(
     now,
     transactionClient: true,
     keep,
+    custodyActor: 'SERVER_POLICY',
   });
 }

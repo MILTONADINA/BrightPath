@@ -36,6 +36,7 @@ export async function fenceCredentialChange(
     const ended = await revokeAllUserSessions(tx, userId, {
       now,
       transactionClient: true,
+      custodyActor: 'SERVER_POLICY',
     });
     await clearTrustedDevicesInTransaction(tx, userId);
     await recordProviderRevokeOwed(tx, {

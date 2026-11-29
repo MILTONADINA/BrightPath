@@ -13,7 +13,7 @@ import {
   BFF_ROUTE_MODE_KEY,
   type BffRouteMode,
 } from './bff-route-mode.decorator';
-import { BFF_COOKIE, BFF_PRIVATE_HEADERS } from './bff-http-policy.helper';
+import { BFF_PRIVATE_HEADERS } from './bff-http-policy.helper';
 import {
   BFF_WEB_SESSION_RUNTIME,
   type BffWebSessionRuntime,
@@ -21,8 +21,6 @@ import {
 import { BffRequestIntakeGuard } from './bff-request-intake.guard';
 import { presentedCredentials } from '../common/guards/credential-channel.guard';
 import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailable.helper';
-
-const AMBIGUOUS_COOKIE = new RegExp(`(?:^|;)\\s*${BFF_COOKIE}=`);
 
 /**
  * ADR-005 / AUTH-WEB-AC-004 (F10): a portal cookie and a Bearer token in one
@@ -35,11 +33,8 @@ const AMBIGUOUS_COOKIE = new RegExp(`(?:^|;)\\s*${BFF_COOKIE}=`);
 export function assertUnambiguousCredentials(
   headers: Record<string, string | string[] | undefined>,
 ): void {
-  if (
-    headers.cookie &&
-    AMBIGUOUS_COOKIE.test(String(headers.cookie)) &&
-    /^Bearer\s/i.test(String(headers.authorization ?? ''))
-  )
+  const presented = presentedCredentials({ headers });
+  if (presented.sessionCookiePresent && presented.bearerPresent)
     throw new ForbiddenException('Ambiguous credentials');
 }
 

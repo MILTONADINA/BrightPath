@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { BFF_COOKIE } from '../../auth/bff-http-policy.helper';
+import { hasSessionCookie } from '../../auth/bff-http-policy.helper';
 import { hasValidatedBffPrincipal } from '../../auth/bff-request-intake.guard';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
@@ -20,21 +20,25 @@ import {
 import { preprincipalUnavailable } from './preprincipal-unavailable.helper';
 import { CREDENTIAL_CHANNELS_KEY } from './credential-channel.decorator';
 
-type ChannelRequest = Pick<Request, 'headers'> & { user?: unknown };
+type ChannelRequest = {
+  headers: Record<string, string | string[] | undefined>;
+  user?: unknown;
+};
 
 type PresentedCredentials = {
   sessionCookiePresent: boolean;
   bearerPresent: boolean;
 };
 
-/** Presence of credential material only; presence never admits anything. */
+/**
+ * Presence of credential material only; presence never admits anything. The
+ * single source of "portal cookie present" and "Authorization present" for the
+ * intake gate's ambiguity refusal and this guard (review F5).
+ */
 export function presentedCredentials(
-  request: ChannelRequest,
+  request: Pick<ChannelRequest, 'headers'>,
 ): PresentedCredentials {
-  const cookie = request.headers.cookie;
-  const sessionCookiePresent =
-    typeof cookie === 'string' &&
-    cookie.split(';').some((part) => part.split('=')[0]?.trim() === BFF_COOKIE);
+  const sessionCookiePresent = hasSessionCookie(request.headers.cookie);
   // Any Authorization header is non-cookie credential material (Bearer path).
   const bearerPresent = request.headers.authorization !== undefined;
   return { sessionCookiePresent, bearerPresent };

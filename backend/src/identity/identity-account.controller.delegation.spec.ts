@@ -121,7 +121,7 @@ describe('IdentityAccountController (generated delegation)', () => {
     const { deps, controller } = build();
     const req: any = makeReq();
     const query = { limit: 50 };
-    const result = await (controller as any).listContexts(req, query);
+    const result = await controller.listContexts(req, query);
     const target = deps.account.listContexts;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);

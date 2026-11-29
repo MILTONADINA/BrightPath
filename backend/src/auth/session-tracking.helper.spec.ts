@@ -308,7 +308,7 @@ describe('session tracking', () => {
       });
       const check = (iat: number) =>
         isSessionRevoked(
-          prisma as unknown as PrismaService,
+          prisma as never,
           'u-1',
           'never-recorded',
           iat,

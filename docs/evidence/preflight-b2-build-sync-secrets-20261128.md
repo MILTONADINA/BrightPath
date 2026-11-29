@@ -218,6 +218,66 @@ authority?).
 Gap list: replace the G3.2 line with
 `- G3.2 (PARTIAL) — secret-authority census in place (f3b45ca06c); quarantined legacy factor columns still exist, contact-verification OTP flows are unclassified, and there is no enrolled-factor rehearsal. Closer: OWNER-DEVICE for the factor rehearsal, plus OWNER (column removal), plus REVIEW (OTP flows).`
 
+## G2.2 follow-up — the six explicit emergency step routes publish a schema and a projection
+
+Clone `w-preflight-b2-emergency-routes-followup-1128`, on top of `825572b38d`.
+
+### Defect (found at integration)
+
+`57a9c1612e` moved `@Post(...)` out of the `EmergencyStep` composite onto each
+handler. Before that, the six handlers (`confirm`, `exception`, `escalate`,
+`acknowledge`, `cancel`, `close`) were six separate methods, each carrying only
+`@EmergencyStep(':id/<step>', summary)`, whose `applyDecorators` held
+`Post(path)`, `HttpCode(200)`, `ApiOperation`, `ApiOkResponse({ type:
+CommEmergencyStepResponseDto })` and `ApiConflictResponse`. There was no loop
+and no dynamic handler. The runtime Swagger 200 schema existed, and was not
+lost. No route was ever projected (`ProjectResponseOnto`/`ProjectedResponse`).
+Because no HTTP-verb identifier sat on the methods, both static scanners
+(`src/common/testing/controller-route-scan.ts` and the route-wide FR-006 scan)
+skipped all six. So `controller-contract-baseline.json` held no emergency
+entry and the 3151 ceiling never counted them. Once the verb was explicit,
+the FR-001 scan found six `RESPONSE_SCHEMA_MISSING` entries (the composite's
+name did not match `Api…(Ok|Created|Paginated|Success|Json)…`). The FR-006
+count also rose to 3157, against a ceiling of 3151.
+
+### Built
+
+- `comm-emergency.controller.swagger.ts`: the composite is renamed
+  `ApiEmergencyStepOk(summary)` with the same decorators (200, operation
+  summary, `ApiOkResponse({ type: CommEmergencyStepResponseDto })`, 409). The
+  OpenAPI document is unchanged and `backend/openapi.json` was not
+  regenerated.
+- `comm-emergency.controller.ts`: each of the six handlers now carries
+  `@ProjectResponseOnto(CommEmergencyStepResponseDto)`, the same pattern as
+  `auth/roles.controller.ts` (`@ApiOkResponse` plus `@ProjectResponseOnto`). The
+  response DTO already matches the mapper `toStepResponse`
+  (`id, incident_id, seq, kind, state, created_at`; `created_at` is a
+  timestamptz and serialises as an ISO string). The bodies are the existing
+  validated DTOs. `:id` uses `ParseUUIDPipe`. Guards, the throttle, the status
+  codes and the bodies are unchanged. The controller is 149 lines (cap 150).
+- `comm-emergency.controller.response-shape.spec.ts`: drives all six routes
+  through the controller and the real service against a whole-row Prisma
+  double (`selectHonouringPrisma`). It checks that each serialised body has
+  exactly `CommEmergencyStepResponseDto`'s keys (`routeResponseMismatches`),
+  and that each handler publishes that DTO and binds it as its projection.
+- No baseline, ceiling or floor file was edited. Route metadata that the
+  catalogue reads did not change, so the catalogue was not regenerated.
+
+### Commands and result lines
+
+- `npx jest src/common/validation/controller-response-schema-invariant.spec.ts src/common/validation/response-projection-route-wide.spec.ts --maxWorkers=3` →
+  `Tests:       9 passed, 9 total`
+- Mutation: with `@ProjectResponseOnto` removed from `confirm`, the route-wide
+  spec fails with `Received:    3152` (against `Expected: <= 3151`). After
+  restoring it, the run above passes.
+- `npx jest src/common/validation src/common/security-content/fr-005-endpoint-conformance.spec.ts src/communication/emergency --maxWorkers=3` →
+  `Tests:       397 passed, 397 total`
+- `node scripts/generate-operation-catalogue.mjs --check` →
+  `sha256:7a4bcbede43e74b0624ea9454df3e0904f2f25f08bd66ad186f2096c5b7b82b2 count=3302 unclassified=67 check`
+- `node --test scripts/operation-catalogue.test.mjs` → `ℹ pass 23` / `ℹ fail 0`
+- `npx tsc --noEmit -p tsconfig.build.json` → exit 0. The first run hit the
+  default heap limit, so it was re-run with `NODE_OPTIONS=--max-old-space-size=8192`.
+
 ## Checks run for this record
 
 - `npx tsc --noEmit -p tsconfig.build.json` → `tsc-exit=0`

@@ -12,8 +12,12 @@ import { CommEmergencyStepResponseDto } from '../dto/comm-emergency.dto';
  * (scripts/generate-operation-catalogue.mjs) reads route decorators statically,
  * so a verb hidden inside this composite left all six step routes out of
  * backend/operation-catalogue.json (found by scripts/verify-build-catalogue.js).
+ * The name follows the `Api…Ok…` composite convention so the feature 53 FR-001
+ * route scan (src/common/testing/controller-route-scan.ts) reads the declared
+ * 200 schema; the handler also binds `@ProjectResponseOnto` (FR-006) so the
+ * wire body is exactly CommEmergencyStepResponseDto's keys.
  */
-export function EmergencyStep(summary: string) {
+export function ApiEmergencyStepOk(summary: string) {
   return applyDecorators(
     HttpCode(HttpStatus.OK),
     ApiOperation({ summary }),

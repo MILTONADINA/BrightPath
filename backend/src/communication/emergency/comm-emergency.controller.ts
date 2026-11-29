@@ -22,6 +22,7 @@ import { AuthenticatedRequest } from '../../auth/authenticated-request.interface
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { ProjectResponseOnto } from '../../common/validation/response-projection';
 import {
   CommEmergencyAcknowledgeDto,
   CommEmergencyCancelDto,
@@ -31,9 +32,10 @@ import {
   CommEmergencyExceptionDto,
   CommEmergencyIncidentResponseDto,
   CommEmergencyInitiateDto,
+  CommEmergencyStepResponseDto,
 } from '../dto/comm-emergency.dto';
 import { CommEmergencyService } from './comm-emergency.service';
-import { EmergencyStep } from './comm-emergency.controller.swagger';
+import { ApiEmergencyStepOk } from './comm-emergency.controller.swagger';
 import * as Docs from './comm-emergency.controller.swagger';
 
 /**
@@ -67,7 +69,8 @@ export class CommEmergencyController {
   }
 
   @Post(':id/confirm')
-  @EmergencyStep('Confirm an incident as a second, distinct person')
+  @ProjectResponseOnto(CommEmergencyStepResponseDto)
+  @ApiEmergencyStepOk('Confirm an incident as a second, distinct person')
   confirm(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyConfirmDto,
@@ -78,7 +81,8 @@ export class CommEmergencyController {
   }
 
   @Post(':id/exception')
-  @EmergencyStep('Record a justified confirmation exception')
+  @ProjectResponseOnto(CommEmergencyStepResponseDto)
+  @ApiEmergencyStepOk('Record a justified confirmation exception')
   exception(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyExceptionDto,
@@ -89,7 +93,8 @@ export class CommEmergencyController {
   }
 
   @Post(':id/escalate')
-  @EmergencyStep('Escalate to named recipients with a manual fallback')
+  @ProjectResponseOnto(CommEmergencyStepResponseDto)
+  @ApiEmergencyStepOk('Escalate to named recipients with a manual fallback')
   escalate(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyEscalateDto,
@@ -100,7 +105,8 @@ export class CommEmergencyController {
   }
 
   @Post(':id/acknowledge')
-  @EmergencyStep('Acknowledge as the authenticated recipient')
+  @ProjectResponseOnto(CommEmergencyStepResponseDto)
+  @ApiEmergencyStepOk('Acknowledge as the authenticated recipient')
   acknowledge(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyAcknowledgeDto,
@@ -111,7 +117,8 @@ export class CommEmergencyController {
   }
 
   @Post(':id/cancel')
-  @EmergencyStep('Cancel a false alert and stop further escalation')
+  @ProjectResponseOnto(CommEmergencyStepResponseDto)
+  @ApiEmergencyStepOk('Cancel a false alert and stop further escalation')
   cancel(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyCancelDto,
@@ -122,7 +129,8 @@ export class CommEmergencyController {
   }
 
   @Post(':id/close')
-  @EmergencyStep('Close with an after-action review reference')
+  @ProjectResponseOnto(CommEmergencyStepResponseDto)
+  @ApiEmergencyStepOk('Close with an after-action review reference')
   close(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CommEmergencyCloseDto,

@@ -1,0 +1,171 @@
+[
+ {
+  "ledger_index": 27,
+  "finding_id": "assessments-0",
+  "regression_test": "backend/src/assessments/assessment-status-atomicity.spec.ts",
+  "pinned_hash_in_state": "69d50773f830b829f6c6c6a18e893407af378547f95689f607eb6bd654ffb328",
+  "current_hash": "a8c4b4f10e847c7be25c171cefdab864059160e168b13b4a3986e03a543231ed",
+  "spec_changed_by": "dac8036f68 (squashed grade/sync/attendance package): fixture-only, jest.mock of hod/grade-review-target.helper assertAssessmentReviewable resolved (grade review grant held); no assertion added, removed or changed",
+  "mutation": {
+   "file": "backend/src/assessments/assessments-grades.service.ts",
+   "change": "insert a separate pre-CAS `this.prisma.assessments.updateMany({ where: { id, tenant_id: tenantId }, data: statusPatch })` before updateAssessmentWithGradeFloor"
+  },
+  "fail_line": "Tests:       1 failed, 1 passed, 2 total",
+  "failed_tests": [
+   "\u25cf assessment update() status and field edits are one atomic write \u203a c1r4 (status->verified + total_marks below grades): a rejected request must not leave the new status committed"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total"
+  ],
+  "pass_scope": "all six pinned specs in one jest run per fresh process (2+8+3+3+3+2 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 28,
+  "finding_id": "assessments-1",
+  "regression_test": "backend/src/assessments/assessment-status-guard.spec.ts",
+  "pinned_hash_in_state": "c9eff78d7424cd03d9148d2a3ce3294f82f78c00e09ec6fef984fa207a984678",
+  "current_hash": "40b7bee8790361a76e5cf31d9a29bd9a49b02eaad18721f2cb2135d5b0c5c1b0",
+  "spec_changed_by": "dac8036f68 (squashed grade/sync/attendance package): fixture-only, jest.mock of hod/grade-review-target.helper assertAssessmentReviewable resolved (grade review grant held); no assertion added, removed or changed",
+  "mutation": {
+   "file": "backend/src/assessments/assessment-status-graph.ts",
+   "change": "`released: ['verified'],` -> `released: ['verified', 'published', 'submitted'],`"
+  },
+  "fail_line": "Tests:       1 failed, 7 passed, 8 total",
+  "failed_tests": [
+   "\u25cf generic status transition approval graph (INV-AUTHZ-023) \u203a c1r1 (exam_officer released from published): must reject, named path requires verified"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total"
+  ],
+  "pass_scope": "all six pinned specs in one jest run per fresh process (2+8+3+3+3+2 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 31,
+  "finding_id": "assessments-4",
+  "regression_test": "backend/src/assessments/assessment-status-release-grade-stamp.spec.ts",
+  "pinned_hash_in_state": "7f80f63b0f1a7149a07745a4d837cd5a599d3f814436c80013f7848bb21f1638",
+  "current_hash": "fc52beb772bcd6f9be581456b2e62c92a00451d8aa00043be4185cdc82002dba",
+  "spec_changed_by": "dac8036f68 (squashed grade/sync/attendance package): fixture-only, jest.mock of hod/grade-review-target.helper assertAssessmentReviewable resolved (release grant held); no assertion added, removed or changed",
+  "mutation": {
+   "file": "backend/src/assessments/assessment-status-transition.ts",
+   "change": "F80 no stamp: `if (result.count > 0 && data.status === 'released') {` -> `if (false) {` (stampReleasedGradeEvidence never runs)"
+  },
+  "fail_line": "Tests:       1 failed, 2 passed, 3 total",
+  "failed_tests": [
+   "\u25cf generic status release stamps grade release evidence \u203a stamps grades.verified_at when an admin releases a verified assessment via PATCH /status"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total"
+  ],
+  "pass_scope": "all six pinned specs in one jest run per fresh process (2+8+3+3+3+2 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 42,
+  "finding_id": "attendance-0",
+  "regression_test": "backend/src/attendance/attendance-register-update.spec.ts",
+  "pinned_hash_in_state": "429a33a11ed47bc8f20cf9c26202ef024b08377bdbfa81ba45ab05f322f8e847",
+  "current_hash": "8a75e2a95acaed93f8c044375ba0891358f059cee2ac04fba4404aec9b5eb28c",
+  "spec_changed_by": "dac8036f68 (squashed grade/sync/attendance package): fixture-only, the Prisma mock spreads capturingTeacher([{ organizationId: org-1 }]) (BP-ATTENDANCE-CAPTURE-001 grant + assignment); no assertion added, removed or changed",
+  "mutation": {
+   "file": "backend/src/attendance/attendance-records.service.ts",
+   "change": "delete `if (result.count > 0) await auditRegisterApproval(...)` from the updateRecord transaction"
+  },
+  "fail_line": "Tests:       2 failed, 1 passed, 3 total",
+  "failed_tests": [
+   "\u25cf AttendanceRecordsService.updateRecord \u2014 repro (convergence attendance) \u203a a failed approval audit insert fails the approval (INV-SEC-010 fail closed)",
+   "\u25cf AttendanceRecordsService.updateRecord \u2014 repro (convergence attendance) \u203a approving a register writes an audit row for the official record (INV-VERIFY-068 official-record)"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total"
+  ],
+  "pass_scope": "all six pinned specs in one jest run per fresh process (2+8+3+3+3+2 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 43,
+  "finding_id": "attendance-1",
+  "regression_test": "backend/src/attendance/attendance-register-update.spec.ts",
+  "pinned_hash_in_state": "429a33a11ed47bc8f20cf9c26202ef024b08377bdbfa81ba45ab05f322f8e847",
+  "current_hash": "8a75e2a95acaed93f8c044375ba0891358f059cee2ac04fba4404aec9b5eb28c",
+  "spec_changed_by": "dac8036f68 (squashed grade/sync/attendance package): fixture-only, the Prisma mock spreads capturingTeacher([{ organizationId: org-1 }]) (BP-ATTENDANCE-CAPTURE-001 grant + assignment); no assertion added, removed or changed",
+  "mutation": {
+   "file": "backend/src/attendance/attendance-records.service.ts",
+   "change": "delete `if (data.date !== undefined) await assertRegisterEntriesEnrolledOnDate(...)` from the updateRecord transaction"
+  },
+  "fail_line": "Tests:       1 failed, 2 passed, 3 total",
+  "failed_tests": [
+   "\u25cf AttendanceRecordsService.updateRecord \u2014 repro (convergence attendance) \u203a moving a register date earlier than an entry student enrolment is rejected (INV-TIME-004)"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total"
+  ],
+  "pass_scope": "all six pinned specs in one jest run per fresh process (2+8+3+3+3+2 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 44,
+  "finding_id": "attendance-2",
+  "regression_test": "backend/src/attendance/attendance-direct-entry-race.spec.ts",
+  "pinned_hash_in_state": "c57ed891d839a0d7d147d46f6b7660c540a59364b52fac0357c151ef252208e6",
+  "current_hash": "9b81972ae83bb0a194a9b3b4bacf4ce007734cd64afc57ae24bce71d59951378",
+  "spec_changed_by": "dac8036f68 (squashed grade/sync/attendance package): fixture-only, the Prisma mock spreads captureGrantStore([{ organizationId: org-1 }]); no assertion added, removed or changed",
+  "mutation": {
+   "file": "backend/src/attendance/attendance-records.service.ts",
+   "change": "move `assertCanMarkEntries` out of runAttendanceSerializableTransaction (called on this.prisma before the transaction)"
+  },
+  "fail_line": "Tests:       1 failed, 2 passed, 3 total",
+  "failed_tests": [
+   "\u25cf AttendanceRecordsService.upsertEntry \u2014 assignment race repro (convergence attendance) \u203a a teacher unassigned before the write transaction commits must not write (INV-CONC-001)"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total"
+  ],
+  "pass_scope": "all six pinned specs in one jest run per fresh process (2+8+3+3+3+2 tests)",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 110,
+  "finding_id": "grades-1",
+  "regression_test": "backend/src/grades/grades-grading-publish-audit.spec.ts",
+  "pinned_hash_in_state": "e9ed950aa555ab0dcdb5f5841f597324f4f55918aa197f88c0c1303627b9afd8",
+  "current_hash": "5bc12d95b7af39493984bf4493c9312d517174a2da7f8fc4bb3d385517323e3e",
+  "spec_changed_by": "dac8036f68 (squashed grade/sync/attendance package): fixture-only, jest.mock of hod/grade-review-target.helper assertAssessmentsReviewable resolved and a comment; no assertion added, removed or changed",
+  "mutation": {
+   "file": "backend/src/grades/grades-grading.service.ts",
+   "change": "publishByAssessments audits before the transaction: logGradePublish moved from after the committed $transaction to before it"
+  },
+  "fail_line": "Tests:       1 failed, 1 passed, 2 total",
+  "failed_tests": [
+   "\u25cf grades-grading.service.ts:134 publishByAssessments audits inside a transaction \u203a writes no publish audit when the assessment update in the same transaction fails"
+  ],
+  "restore": "exact original bytes written back; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total",
+   "Tests:       21 passed, 21 total"
+  ],
+  "pass_scope": "all six pinned specs in one jest run per fresh process (2+8+3+3+3+2 tests)",
+  "verdict": "REPIN_OK"
+ }
+]

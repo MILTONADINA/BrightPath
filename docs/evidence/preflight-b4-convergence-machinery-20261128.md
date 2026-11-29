@@ -168,3 +168,67 @@ Gap list line for G6.2, new wording:
 >   `--selftest`; 6 now carry a recorded revert-fail/restore-pass proof.
 >   Closer: ENG. Next: `node scripts/check-gate-mutation-proofs.mjs --list-unproven`,
 >   then a `--selftest` (or a recorded revert proof) for each remaining script.
+
+## G8.1 — no unresolved finding/spec gap/unexplained limitation in the mutable loop
+
+### Before (re-measured on this tree)
+
+`scripts/masterpiece/state.json` ledger: 197 entries — CLOSED 144 (high 95,
+medium 46, low 2, critical 1), BINDING low 14, HYPOTHESIS 25 (medium 12, low
+13), REFUTED 14; plus 2 FIXED_NOT_LIVE `known_open` items. Unchanged from the
+2026-11-27 figures.
+
+### Rules applied
+
+INV-VERIFY-053 (`PLATFORM_INVARIANTS_SPEC.md:12966–12970` ("enters the binding ledger only with a reproducing artifact", :12967)): a finding enters
+the binding ledger only with a reproducing artifact on H (a failing test, a
+Semgrep rule under `.claude/semgrep/`, or a deterministic script that exits
+non-zero); without one it stays HYPOTHESIS. RESIDUAL needs an
+`owner_decision_id` (`ledger_integrity.py:89–94`); REFUTED needs decisive,
+quoted evidence (`scripts/masterpiece/README.md:110`). So an agent may move
+HYPOTHESIS → BINDING only by landing the artifact, and → REFUTED only when
+the code decisively refutes it. All 12 entries are `general/medium`, so none
+blocks under INV-VERIFY-067.
+
+### Adjudication of the 12 medium HYPOTHESIS entries (code at `ef4c19816d`)
+
+| # | Id | Current evidence (file:line) | Adjudication | Closer |
+| --- | --- | --- | --- | --- |
+| 38 | assessments-11 | `backend/src/assessments/assessment-read.helper.ts:409` still counts `marks_obtained >= 0.5 * max_marks_exact` (moved from :320); `backend/src/grades/grades-reads.service.ts:169` uses the same 0.5. No path reads `passing_marks`. | Still holds; not refuted. Pass-threshold authority is a product decision. | OWNER (decision), then ENG |
+| 47 | attendance-5 | `backend/src/attendance/attendance-records.service.ts:160–168`: `deleteMany` excludes only `APPROVED`. | Still holds; whether a completed register may be hard-deleted is a product/record decision. | OWNER |
+| 49 | attendance-7 | `backend/src/attendance/attendance-markable-classes.service.ts:39,52`: the scan loops until `targetCount = page*limit+1` authorized rows or tenant exhaustion. New: the DTO now bounds `page ≤ 100000`, `limit ≤ 100` (`dto/markable-attendance-classes.dto.ts:8–22`), so ids held are ≤ 10,000,001 and the scan is a function of tenant size; nothing reports an exceeded ceiling as an error. | Strongest BINDING candidate: INV-TRUTH-006 (`PLATFORM_INVARIANTS_SPEC.md:287–294`) asks for a ceiling whose excess is an error. Needs a reproducing backend spec (outside this job's lanes). | ENG (backend) |
+| 50 | attendance-8 | `backend/src/attendance/attendance-mark.service.ts:112` `void this.notifyGuardiansOfAbsence(`; `:184` `Promise.allSettled(`. | Still holds; no clause requires durable alerts. | OWNER/spec |
+| 51 | attendance-9 | `backend/src/attendance/attendance-entry-transaction.helper.ts:63,85,105` `status: entry.status,` (in place). | Still holds; no clause requires per-student mark history. | OWNER/spec |
+| 54 | attendance-12 | `backend/src/attendance/attendance.controller.ts:114–115` (PATCH) and `:137–138` (DELETE) document only 404; `attendance-records.service.ts:136–139,171–174` throw `ConflictException`. | Still holds; documentation defect, no API spec clause found requiring every error response. | ENG (backend) or spec |
+| 88 | enrollments-8 | `backend/src/enrollments/enrollment-batch-promote.helper.ts:46–54`: source rows are read by `id`, `tenant_id`, `deleted_at` only; the code moved from `enrollments-promotions.service.ts:123–127`. | Still holds; no clause makes an out-of-year source a violation. | OWNER |
+| 112 | grades-3 | `backend/src/grades/grades-reports.service.ts:131` `grade.assessments?.weight?.toString() ?? 1,`. | Still holds; default weight is a product decision. | OWNER |
+| 154 | students-8 | `backend/src/students/student-atomic-update.helper.ts:44–48` updates `date_of_birth` with no consent-policy check. | Still holds; the consent rule on update is a legal/product decision (with G3.9 counsel). | OWNER |
+| 166 | students-20 | `backend/src/students/child-consent-policy.service.ts:58–99` `updatePolicy` writes no audit row. | Still holds; INV-SEC-010 scope does not settle it. | OWNER/spec |
+| 191 | students-F1 | `backend/src/students/students-profile.service.ts:131–162` `getByProfileWithEnrollments` uses a bare `include` (all `students` scalars, including `notes`, `schema.prisma` students model), while `getByProfile` (:110–122) uses `studentByProfileSelect`, whose header says it exists so `notes` "cannot escape". | Reproduces by inspection; BINDING candidate. Needs a failing backend spec (outside lanes). | ENG (backend) |
+| 192 | students-F2 | Portal `apps/portal/src/components/students/StudentTranscript.tsx:29` types `subjects: ISubject[]` and calls `record.subjects.map` (:119, :239) and `.reduce` (:253); the backend history rows `backend/src/students/students-transcript.service.ts:127–137` select `subjects: { select: { id, name, code } }`, one object per grade row. | Reproduces by inspection (a TypeError on any student with a grade); BINDING candidate. Needs a failing portal test (outside lanes). | ENG (portal) |
+
+Status changes: none. No entry has a reproducing artifact on H, and none is
+refuted by the code, so the ledger rules give an agent no transition here.
+Three entries (attendance-7, students-F1, students-F2) are ready to become
+BINDING as soon as the backend or portal lane lands the failing test; nine
+need an owner or spec decision.
+
+### Proposed evidence cell (G8.1 / 185) — NOT MET
+
+> 2026-11-28 section B4 (notes `docs/evidence/preflight-b4-convergence-machinery-20261128.md`):
+> ledger unchanged (BINDING low 14; HYPOTHESIS 25 = medium 12 + low 13; 2
+> FIXED_NOT_LIVE). The 12 medium HYPOTHESIS entries were re-checked against
+> `ef4c19816d` with file:line evidence: none is refuted; attendance-7
+> (INV-TRUTH-006), students-F1 (`getByProfileWithEnrollments` bare include)
+> and students-F2 (portal transcript `.map` on an object) reproduce by
+> inspection and need a failing backend/portal test to become BINDING (ENG);
+> the other nine need an owner or spec decision (OWNER). The 13 low
+> hypotheses, 14 low BINDING entries and the production migrations remain.
+
+Gap list line for G8.1, new wording:
+
+> - G8.1 (NOT MET) — 12 medium HYPOTHESIS entries adjudicated (none refuted;
+>   3 ready for a BINDING test, 9 need an owner/spec decision). Closer: ENG
+>   for the 3 tests and the 13 low hypotheses; OWNER for the 9 decisions and
+>   the production migrations. Next: failing tests for attendance-7,
+>   students-F1, students-F2.

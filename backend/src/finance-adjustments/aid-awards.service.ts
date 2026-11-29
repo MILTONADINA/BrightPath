@@ -24,6 +24,7 @@ import {
 } from './finance-adjustments-scope.helper';
 import { assertPolicyCurrent } from './aid-intake.service';
 import { assertReviewerNotConflicted } from './aid-reviewer-conflict.helper';
+import { recordDecisionSponsor } from './aid-award-sponsorship.helper';
 
 /**
  * BP-AID-DECISION-001 and BP-AID-CREDIT-001 (FR-017, FR-016, US-18.7).
@@ -100,6 +101,14 @@ export class AidAwardsService {
             row.id,
             dto.intent_id,
           );
+          if (dto.sponsor_relationship_id) {
+            await recordDecisionSponsor(tx, p, {
+              dto,
+              awardId: row.id,
+              studentId: app.student_id,
+              digest,
+            });
+          }
           return row;
         }),
       ErrorCode.FINANCE_STATE_INVALID,

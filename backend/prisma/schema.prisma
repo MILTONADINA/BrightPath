@@ -13239,10 +13239,33 @@ model aid_decisions {
   policy          aid_policies     @relation(fields: [policy_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
   appeals         aid_appeals[]
   credits         aid_credits[]
+  sponsorships    aid_award_sponsorships[]
 
   @@unique([tenant_id, intent_id], map: "aid_decisions_intent_key")
   @@index([tenant_id, organization_id, policy_id], map: "idx_aid_decisions_policy")
   @@unique([id, tenant_id, organization_id], map: "aid_decisions_scope_key")
+  @@schema("public")
+}
+
+/// FR-016: one aid award funded by one sponsor relationship (a Feature 21
+/// learner_relationships row, no Prisma relation so Feature 21 is untouched).
+/// Append-only; an award with no row here is shown to no sponsor.
+model aid_award_sponsorships {
+  id                      String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String        @db.Uuid
+  organization_id         String        @db.Uuid
+  award_id                String        @db.Uuid
+  sponsor_relationship_id String        @db.Uuid
+  created_by              String        @db.Uuid
+  intent_id               String        @db.Uuid
+  request_digest          String        @db.Char(64)
+  created_at              DateTime      @default(now()) @db.Timestamptz(6)
+  award                   aid_decisions @relation(fields: [award_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([award_id, sponsor_relationship_id], map: "aid_award_sponsorships_pair_key")
+  @@unique([tenant_id, intent_id], map: "aid_award_sponsorships_intent_key")
+  @@index([tenant_id, organization_id, sponsor_relationship_id], map: "idx_aid_award_sponsorships_relationship")
+  @@index([tenant_id, organization_id, award_id], map: "idx_aid_award_sponsorships_award")
   @@schema("public")
 }
 

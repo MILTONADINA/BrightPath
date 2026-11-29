@@ -69,6 +69,7 @@ const PINNED: Record<string, string> = {
   'finance.plan_referral.read': 'GET /api/v1/finance/plan-referrals/:id',
   'aid.policy.publish': 'POST /api/v1/aid/policies',
   'aid.application.submit': 'POST /api/v1/aid/applications',
+  'aid.award.sponsor_link': 'POST /api/v1/aid/decisions/:id/sponsorships',
   'aid.credit.sponsor_read': 'GET /api/v1/aid/sponsor-credits',
   'aid.decision.record': 'POST /api/v1/aid/decisions',
   'aid.credit.apply': 'POST /api/v1/aid/credits',

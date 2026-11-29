@@ -1184,6 +1184,23 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     signal: 'finance_aid_credit_applied_total',
   }),
   financeOperation({
+    id: 'aid.award.sponsor_link',
+    binding: 'POST /api/v1/aid/decisions/:id/sponsorships',
+    requirement: 'BP-AID-CREDIT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'record which sponsor relationship funded one existing aid award, so a sponsor reads only its own funded credits',
+    resourceScope:
+      'one award and one live sponsor relationship of the award learner inside the caller tenant and leaf school',
+    dutySeparation:
+      'the link changes no amount, balance or ledger row; an award with no link is shown to no sponsor',
+    projection: 'the link record id and its state only',
+    recovery:
+      'intent replay returns the same link; a second link of the same pair is refused',
+    signal: 'finance_aid_sponsor_link_total',
+  }),
+  financeOperation({
     id: 'aid.credit.sponsor_read',
     binding: 'GET /api/v1/aid/sponsor-credits',
     requirement: 'BP-AID-CREDIT-001',

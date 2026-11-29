@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveLiveLearnerSet } from '../identity/learner-relationship-live-set.helper';
 import type { FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
 import {
   FinanceAdjustmentsSponsorCreditPageDto,
@@ -13,16 +12,19 @@ import {
   notInScope,
 } from './finance-adjustments-scope.helper';
 import { projectSponsorCredit } from './aid-sponsor-credits.helper';
+import { liveSponsorships } from './aid-sponsor-relationships.helper';
 
 /**
  * FR-016 (BP-AID-CREDIT-001) sponsor-facing read: "a sponsor cannot read family
  * or academic details by funding it". A sponsor reads only the minimum
- * disclosure of a credit (SPONSOR_CREDIT_FIELDS), and only for a learner it
- * holds a LIVE sponsor-purpose relationship with (Feature 21) inside the
- * tenant and the one school its grant names. The relationship is re-read on
- * every request, so an ended relationship stops the read at the next call.
- * The page carries no total, so a count never reveals an unauthorised learner;
- * a named award the caller may not read is refused exactly like an unknown one.
+ * disclosure of a credit (SPONSOR_CREDIT_FIELDS), and only when the credit's
+ * award is LINKED (aid_award_sponsorships) to one of the caller's own LIVE
+ * sponsor relationships (Feature 21) for that award's learner, in the tenant
+ * and the one school its grant names. An award with no link is shown to no
+ * sponsor. The relationships are re-read on every request, so an ended one
+ * stops the read at the next call. The page carries no total, so a count never
+ * reveals an unauthorised award; a named award the caller may not read is
+ * refused exactly like an unknown one.
  */
 @Injectable()
 export class AidSponsorCreditsService {
@@ -33,16 +35,9 @@ export class AidSponsorCreditsService {
     q: FinanceAdjustmentsSponsorCreditQueryDto,
   ): Promise<FinanceAdjustmentsSponsorCreditPageDto> {
     const limit = boundedLimit(q.limit);
-    // Only a principal-type party: a guardian record is not a sponsor.
-    const learnerIds = await resolveLiveLearnerSet(this.prisma, {
-      tenantId: p.tenantId,
-      organizationIds: [p.organizationId],
-      parties: [{ party_type: 'principal', party_id: p.actorId }],
-      purpose: 'sponsor',
-      at: new Date(),
-    });
+    const sponsorships = await liveSponsorships(this.prisma, p);
     const page =
-      learnerIds.length === 0
+      sponsorships.length === 0
         ? []
         : await this.prisma.aid_credits.findMany({
             where: {
@@ -52,10 +47,13 @@ export class AidSponsorCreditsService {
                 ...leafWhere(p),
                 outcome: 'award',
                 ...(q.award_id ? { id: q.award_id } : {}),
-                application: {
-                  ...leafWhere(p),
-                  student_id: { in: learnerIds },
-                },
+                // Each pair is one relationship AND the learner it covers.
+                OR: sponsorships.map((s) => ({
+                  application: { ...leafWhere(p), student_id: s.learnerId },
+                  sponsorships: {
+                    some: { ...leafWhere(p), sponsor_relationship_id: s.id },
+                  },
+                })),
               },
             },
             select: {

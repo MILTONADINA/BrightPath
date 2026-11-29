@@ -16,7 +16,7 @@
 import type { CoverageFamilyRow } from './graph-full-platform-coverage-policy-helper';
 
 export const FULL_PLATFORM_REGISTER_SOURCE_SHA256 =
-  'da27cf792f323aceb218a38803a88fbd5cf01f2bb135971d04548d0643ccdc87';
+  '1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9';
 
 export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
@@ -534,6 +534,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
       'BP-RELEASE-TCB-001',
       'BP-RELEASE-COEXISTENCE-001',
       'BP-RELEASE-RECOVERY-001',
+      'BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001',
     ],
     evidenceRefs: [],
   },

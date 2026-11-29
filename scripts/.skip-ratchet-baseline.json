@@ -129,11 +129,6 @@
       "skips": 1,
       "unmarked": 0
     },
-    "backend/src/finance-adjustments/f18-row-proofs-us18.6.spec.ts": {
-      "surface": "backend",
-      "skips": 1,
-      "unmarked": 0
-    },
     "backend/src/finance-adjustments/f18-row-proofs-us18.7.spec.ts": {
       "surface": "backend",
       "skips": 1,

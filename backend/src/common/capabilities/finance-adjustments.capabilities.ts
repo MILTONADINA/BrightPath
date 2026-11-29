@@ -21,6 +21,7 @@ export const FINANCE_ADJUSTMENTS_CAPABILITIES = [
   'finance.export.retrieve',
   'finance.policy.threshold',
   'finance.plan.agree',
+  'finance.plan.referral.read',
   'aid.policy.publish',
   'aid.application.review',
   'aid.decision.record',

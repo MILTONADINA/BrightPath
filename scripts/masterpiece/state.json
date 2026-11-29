@@ -6521,16 +6521,6 @@
       "owner_decision_id": null
     },
     {
-      "id": "finance-S2",
-      "module": "finance",
-      "category": "general",
-      "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): NOT_PROVEN US-18.6 FR-026: no payment-plan referral record or minimum-field allowlist exists in this backend (backend/src/finance-adjustments/f18-row-proofs-us18.6.spec.ts it.todo). Skipped tests: backend/src/finance-adjustments/f18-row-proofs-us18.6.spec.ts:338. Each carries a skip-ledger marker naming this id.",
-      "regression_test": null,
-      "owner_decision_id": null
-    },
-    {
       "id": "finance-S3",
       "module": "finance",
       "category": "general",

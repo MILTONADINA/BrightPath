@@ -122,3 +122,31 @@ export async function writeFinanceAdjustmentsAudit(
     },
   });
 }
+
+/**
+ * A read that discloses finance-derived data to a non-finance actor (a referral
+ * recipient or a sponsor): one audit fact per disclosure, opaque identifiers
+ * only. A read has no intent id, so none is recorded.
+ */
+export async function writeFinanceAdjustmentsReadAudit(
+  db: Prisma.TransactionClient,
+  principal: FinanceAdjustmentsPrincipal,
+  action: string,
+  resourceType: string,
+  resourceId: string,
+): Promise<void> {
+  await db.audit_logs.create({
+    data: {
+      tenant_id: principal.tenantId,
+      user_id: principal.actorId,
+      action,
+      resource_type: resourceType,
+      resource_id: resourceId,
+      status: 'success',
+      changes: {
+        operation_id: principal.operationId,
+        organization_id: principal.organizationId,
+      },
+    },
+  });
+}

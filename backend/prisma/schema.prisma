@@ -13113,6 +13113,46 @@ model finance_plan_events {
   @@schema("public")
 }
 
+/// FR-026: one support or aid referral made from a payment-plan case. Append-only.
+/// Holds no payer, family, balance or plan-term column; the recipient reads an allowlist.
+model finance_plan_referrals {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  agreement_id         String   @db.Uuid
+  purpose              String   @db.VarChar(10)
+  recipient_id         String   @db.Uuid
+  authority_capability String   @db.VarChar(60)
+  authorised_by        String   @db.Uuid
+  intent_id            String   @db.Uuid
+  request_digest       String   @db.Char(64)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+  revocations          finance_plan_referral_revocations[]
+
+  @@unique([tenant_id, intent_id], map: "finance_plan_referrals_intent_key")
+  @@unique([id, tenant_id, organization_id], map: "finance_plan_referrals_scope_key")
+  @@index([tenant_id, organization_id, agreement_id, created_at], map: "idx_finance_plan_referrals_agreement")
+  @@index([tenant_id, organization_id, recipient_id], map: "idx_finance_plan_referrals_recipient")
+  @@schema("public")
+}
+
+/// FR-026: the appended revocation of one referral (at most one per referral).
+model finance_plan_referral_revocations {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                 @db.Uuid
+  organization_id String                 @db.Uuid
+  referral_id     String                 @unique @db.Uuid
+  revoked_by      String                 @db.Uuid
+  intent_id       String                 @db.Uuid
+  request_digest  String                 @db.Char(64)
+  created_at      DateTime               @default(now()) @db.Timestamptz(6)
+  referral        finance_plan_referrals @relation(fields: [referral_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "finance_plan_referral_revocations_intent_key")
+  @@index([tenant_id, organization_id, referral_id], map: "idx_finance_plan_referral_revocations_referral")
+  @@schema("public")
+}
+
 model finance_exports {
   id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String    @db.Uuid

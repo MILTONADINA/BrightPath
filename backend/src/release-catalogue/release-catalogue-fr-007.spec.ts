@@ -62,6 +62,11 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/finance/plan-agreements/:id/renegotiate',
   'finance.plan_agreement.missed':
     'POST /api/v1/finance/plan-agreements/:id/missed-installment',
+  'finance.plan_referral.create':
+    'POST /api/v1/finance/plan-agreements/:id/referrals',
+  'finance.plan_referral.revoke':
+    'POST /api/v1/finance/plan-referrals/:id/revoke',
+  'finance.plan_referral.read': 'GET /api/v1/finance/plan-referrals/:id',
   'aid.policy.publish': 'POST /api/v1/aid/policies',
   'aid.application.submit': 'POST /api/v1/aid/applications',
   'aid.decision.record': 'POST /api/v1/aid/decisions',

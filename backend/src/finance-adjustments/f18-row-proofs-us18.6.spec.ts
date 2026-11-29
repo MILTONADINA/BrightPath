@@ -1,3 +1,22 @@
+import { Logger } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { FINANCE_ADJUSTMENTS_LIST_A } from '../auth/role-grants/role-grant-module-adapters';
+import { FinanceAdjustmentsAdmissionGuard } from './finance-adjustments-admission.guard';
+import { FinancePlanReferralsController } from './finance-plan-referrals.controller';
+import { FinanceAdjustmentsCreateReferralDto } from './dto/finance-adjustments-referral.dto';
+import { REFERRAL_DISCLOSURE_FIELDS } from './finance-plan-referral.helper';
+import {
+  OTHER_TENANT,
+  PLAN,
+  FOREIGN_PLAN,
+  RECIPIENT,
+  REFERRAL_INTENT,
+  REVOKE_INTENT,
+  SOMEONE_ELSE,
+  referralWorld,
+} from './rows/referral-fixtures';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FinancePlanAgreementsService } from './finance-plan-agreements.service';
@@ -12,7 +31,9 @@ import {
   isFinanceAdjustmentsOperationAdmitted,
 } from './finance-adjustments.catalogue';
 import {
+  CORRECTION,
   OTHER_SCHOOL,
+  PREPARER,
   SCHOOL,
   STUDENT,
   TENANT,
@@ -335,8 +356,337 @@ describe('US-18.6 debt actions and payment plans are separate governed operation
     ).toBe(true);
   });
 
-  // skip-ledger: finance-S2
-  it.todo(
-    'NOT_PROVEN US-18.6: the FR-026 referral bullet is not built — no payment-plan referral record or minimum-field allowlist exists in this backend, so "only the separately authorized minimum referral fields are disclosed" and its revocation cannot be observed',
-  );
+  const REQ =
+    'BP-FINANCE-PAYMENT-PLAN-001 BP-FINANCE-PAYMENT-PLAN-AC-001 FR-026 US-18.6';
+  const authoriser = (operationId = 'finance.plan_referral.create') =>
+    principal({ operationId, actorId: PREPARER });
+  const recipient = (over: Record<string, string> = {}) =>
+    principal({
+      operationId: 'finance.plan_referral.read',
+      actorId: RECIPIENT,
+      ...over,
+    });
+  const referralBody = (over: Record<string, unknown> = {}) => ({
+    intent_id: REFERRAL_INTENT,
+    purpose: 'support' as const,
+    recipient_id: RECIPIENT,
+    ...over,
+  });
+
+  it(`${REQ} referral: one record names tenant, school, plan, purpose, recipient, the authority that allowed it, created time and intent, and is audited`, async () => {
+    const world = referralWorld();
+    const made = await world.service.create(authoriser(), PLAN, referralBody());
+    expect(world.referrals).toHaveLength(1);
+    expect(world.referrals[0]).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      agreement_id: PLAN,
+      purpose: 'support',
+      recipient_id: RECIPIENT,
+      authorised_by: PREPARER,
+      intent_id: REFERRAL_INTENT,
+      // Server-derived from the catalogue operation, never from the body.
+      authority_capability: 'finance.plan.agree',
+    });
+    expect(made).toMatchObject({
+      id: world.referrals[0].id,
+      agreement_id: PLAN,
+      purpose: 'support',
+      recipient_id: RECIPIENT,
+      authority_capability: 'finance.plan.agree',
+      revoked_at: null,
+      replayed: false,
+    });
+    expect(made.created_at).toBe(
+      (world.referrals[0].created_at as Date).toISOString(),
+    );
+    expect(world.audits).toEqual([
+      expect.objectContaining({
+        action: 'finance.plan_referral.created',
+        resource_type: 'finance_plan_referral',
+        resource_id: world.referrals[0].id,
+        tenant_id: TENANT,
+        user_id: PREPARER,
+      }),
+    ]);
+  });
+
+  it(`${REQ} referral: the recipient reads exactly the allowlisted minimum fields and no payer, family, installment, balance or plan-term value`, async () => {
+    const world = referralWorld();
+    const made = await world.service.create(authoriser(), PLAN, referralBody());
+    const read = await world.service.read(recipient(), made.id);
+    expect(Object.keys(read).sort()).toEqual(
+      [...REFERRAL_DISCLOSURE_FIELDS].sort(),
+    );
+    expect(read).toEqual({
+      referral_id: made.id,
+      purpose: 'support',
+      student_id: STUDENT,
+      created_at: made.created_at,
+    });
+    const wire = JSON.stringify(read);
+    for (const secret of [PAYER_REF, 'USD', '10000', '2026-12-01', PLAN]) {
+      expect(wire).not.toContain(secret);
+    }
+  });
+
+  it(`${REQ} referral: only the named recipient of an unrevoked referral in the same tenant and school reads it, and every refusal is the one uniform not-found`, async () => {
+    const world = referralWorld();
+    const made = await world.service.create(authoriser(), PLAN, referralBody());
+    const refusals = await Promise.all(
+      [
+        world.service.read(recipient({ actorId: SOMEONE_ELSE }), made.id),
+        world.service.read(recipient({ actorId: PREPARER }), made.id),
+        world.service.read(
+          recipient({ organizationId: OTHER_SCHOOL }),
+          made.id,
+        ),
+        world.service.read(recipient({ tenantId: OTHER_TENANT }), made.id),
+        world.service.read(recipient(), CORRECTION),
+      ].map((call) => caughtBy(() => call)),
+    );
+    for (const refusal of refusals) {
+      expect(refusal).toBeInstanceOf(DomainException);
+      expect((refusal as DomainException).code).toBe(
+        ErrorCode.FINANCE_RESOURCE_NOT_FOUND,
+      );
+      expect((refusal as DomainException).message).toBe(
+        (refusals[0] as DomainException).message,
+      );
+    }
+    expect(world.audits.map((audit) => audit.action)).toEqual([
+      'finance.plan_referral.created',
+    ]);
+  });
+
+  it(`${REQ} referral: revocation ends the recipient's read at once, is audited, and a second revocation is refused while a retry replays`, async () => {
+    const world = referralWorld();
+    const made = await world.service.create(authoriser(), PLAN, referralBody());
+    await expect(
+      world.service.read(recipient(), made.id),
+    ).resolves.toMatchObject({ referral_id: made.id });
+    const revoker = authoriser('finance.plan_referral.revoke');
+    const revoked = await world.service.revoke(revoker, made.id, {
+      intent_id: REVOKE_INTENT,
+    });
+    expect(revoked.revoked_at).toBe(
+      (world.revocations[0].created_at as Date).toISOString(),
+    );
+    // The very next read is refused: nothing is cached between requests.
+    await expect(
+      world.service.read(recipient(), made.id),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_RESOURCE_NOT_FOUND });
+    expect(world.audits.map((audit) => audit.action)).toEqual([
+      'finance.plan_referral.created',
+      'finance.plan_referral.read',
+      'finance.plan_referral.revoked',
+    ]);
+    expect(world.audits[2]).toMatchObject({
+      resource_id: made.id,
+      user_id: PREPARER,
+    });
+    // The same intent replays the one revocation; a new intent is refused.
+    const replay = await world.service.revoke(revoker, made.id, {
+      intent_id: REVOKE_INTENT,
+    });
+    expect(replay).toMatchObject({
+      replayed: true,
+      revoked_at: revoked.revoked_at,
+    });
+    await expect(
+      world.service.revoke(revoker, made.id, { intent_id: INTENTS.accept }),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_STATE_INVALID });
+    expect(world.revocations).toHaveLength(1);
+    await expect(
+      world.service.revoke(
+        { ...revoker, organizationId: OTHER_SCHOOL },
+        made.id,
+        { intent_id: INTENTS.missed },
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_RESOURCE_NOT_FOUND });
+  });
+
+  it(`${REQ} referral: creating, refusing and revoking a referral writes only referral and audit rows, so the agreed plan history and the learner's school access are unchanged`, async () => {
+    const world = referralWorld();
+    const plansBefore = structuredClone(world.agreements);
+    const eventsBefore = structuredClone(world.events);
+    expect(derivePlanState(world.events.map((e) => e.event as never))).toBe(
+      'agreed',
+    );
+    const made = await world.service.create(authoriser(), PLAN, referralBody());
+    // Denials leave nothing behind.
+    await caughtBy(() =>
+      world.service.create(
+        authoriser(),
+        FOREIGN_PLAN,
+        referralBody({ intent_id: INTENTS.missed }),
+      ),
+    );
+    await caughtBy(() =>
+      world.service.read(recipient({ actorId: SOMEONE_ELSE }), made.id),
+    );
+    await world.service.revoke(
+      authoriser('finance.plan_referral.revoke'),
+      made.id,
+      {
+        intent_id: REVOKE_INTENT,
+      },
+    );
+    expect(new Set(world.writes)).toEqual(
+      new Set([
+        'finance_plan_referrals',
+        'finance_plan_referral_revocations',
+        'audit_logs',
+      ]),
+    );
+    expect(world.agreements).toEqual(plansBefore);
+    expect(world.events).toEqual(eventsBefore);
+    expect(derivePlanState(world.events.map((e) => e.event as never))).toBe(
+      'agreed',
+    );
+    expect(educationAccessAffectedByPaymentState('agreed')).toBe(false);
+  });
+
+  it(`${REQ} referral: a plan at another school, or a recipient equal to the authoriser, is refused before any fact exists`, async () => {
+    const world = referralWorld();
+    await expect(
+      world.service.create(authoriser(), FOREIGN_PLAN, referralBody()),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_RESOURCE_NOT_FOUND });
+    await expect(
+      world.service.create(
+        authoriser(),
+        PLAN,
+        referralBody({ recipient_id: PREPARER }),
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_SAME_ACTOR });
+    await expect(
+      world.service.create(
+        principal({ operationId: 'unregistered.operation' }),
+        PLAN,
+        referralBody(),
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_CAPABILITY_DENIED });
+    expect(world.referrals).toHaveLength(0);
+    expect(world.audits).toHaveLength(0);
+  });
+
+  it(`${REQ} referral: durable idempotency returns the one referral on a retry, refuses the same intent for a different body or plan, and replays the winner of a lost race`, async () => {
+    const world = referralWorld();
+    const first = await world.service.create(
+      authoriser(),
+      PLAN,
+      referralBody(),
+    );
+    const retry = await world.service.create(
+      authoriser(),
+      PLAN,
+      referralBody(),
+    );
+    expect(retry).toMatchObject({ id: first.id, replayed: true });
+    expect(world.referrals).toHaveLength(1);
+    expect(world.audits).toHaveLength(1);
+    await expect(
+      world.service.create(
+        authoriser(),
+        PLAN,
+        referralBody({ purpose: 'aid' }),
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_INTENT_REUSED });
+    await expect(
+      world.service.create(authoriser(), FOREIGN_PLAN, referralBody()),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_INTENT_REUSED });
+    // A concurrent identical request that loses the unique race replays the winner.
+    const racing = referralWorld();
+    const [a, b] = await Promise.all([
+      racing.service.create(authoriser(), PLAN, referralBody()),
+      racing.service.create(authoriser(), PLAN, referralBody()),
+    ]);
+    expect(a.id).toBe(b.id);
+    expect(racing.referrals).toHaveLength(1);
+  });
+
+  it(`${REQ} referral: the body is a closed vocabulary with no scope, authority or allowlist field a client could widen`, async () => {
+    const check = (body: Record<string, unknown>) =>
+      validate(plainToInstance(FinanceAdjustmentsCreateReferralDto, body), {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }).then((errors) => errors.length);
+    expect(await check(referralBody())).toBe(0);
+    expect(
+      await check(referralBody({ purpose: 'counseling' })),
+    ).toBeGreaterThan(0);
+    expect(
+      await check(referralBody({ recipient_id: 'not-a-uuid' })),
+    ).toBeGreaterThan(0);
+    for (const extra of [
+      'authority_capability',
+      'organization_id',
+      'tenant_id',
+      'fields',
+      'authorised_by',
+    ]) {
+      expect(await check(referralBody({ [extra]: 'x' }))).toBeGreaterThan(0);
+    }
+  });
+
+  it(`${REQ} referral: the three referral operations are catalogued, dark, grant-gated by deny-by-default and answer the single disabled response`, async () => {
+    const expected = {
+      'finance.plan_referral.create': ['POST', 'finance.plan.agree'],
+      'finance.plan_referral.revoke': ['POST', 'finance.plan.agree'],
+      'finance.plan_referral.read': ['GET', 'finance.plan.referral.read'],
+    } as const;
+    for (const [id, [method, capability]] of Object.entries(expected)) {
+      const operation = findFinanceAdjustmentsOperation(id);
+      expect(operation).toMatchObject({
+        row: 'BP-FINANCE-PAYMENT-PLAN-001',
+        method,
+        capability,
+        release: 'DISABLED',
+        idempotency: method === 'GET' ? 'NONE' : 'ZERO_OR_ONE',
+      });
+      expect(isFinanceAdjustmentsOperationAdmitted(operation!, true)).toBe(
+        false,
+      );
+      // No role grants any of them until OWNER-GRANT-001 registers a list A row.
+      expect(FINANCE_ADJUSTMENTS_LIST_A[id]).toBeUndefined();
+    }
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const guard = new FinanceAdjustmentsAdmissionGuard(
+      new Reflector(),
+      {} as never,
+    );
+    const controller = FinancePlanReferralsController.prototype;
+    for (const handler of [
+      controller.create,
+      controller.revoke,
+      controller.read,
+    ]) {
+      await expect(
+        guard.canActivate({
+          getHandler: () => handler,
+          switchToHttp: () => ({ getRequest: () => ({}) }),
+        } as never),
+      ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+    }
+  });
+
+  it(`${REQ} referral: each handler delegates its path id, body and server principal to the referral service`, () => {
+    const service = {
+      create: jest.fn(() => 'created'),
+      revoke: jest.fn(() => 'revoked'),
+      read: jest.fn(() => 'read'),
+    };
+    const controller = new FinancePlanReferralsController(service as never);
+    const p = authoriser();
+    expect(controller.create(p, PLAN, referralBody())).toBe('created');
+    expect(service.create).toHaveBeenCalledWith(p, PLAN, referralBody());
+    expect(controller.revoke(p, PLAN, { intent_id: REVOKE_INTENT })).toBe(
+      'revoked',
+    );
+    expect(service.revoke).toHaveBeenCalledWith(p, PLAN, {
+      intent_id: REVOKE_INTENT,
+    });
+    expect(controller.read(p, PLAN)).toBe('read');
+    expect(service.read).toHaveBeenCalledWith(p, PLAN);
+  });
 });

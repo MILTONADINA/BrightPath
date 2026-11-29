@@ -14,7 +14,7 @@ const backend = join(here, '..', '..', '..');
 const migrations = join(backend, '..', 'supabase', 'migrations');
 // pglite-socket is a dependency of the `prisma` CLI package, resolved from there.
 const viaPrisma = createRequire(
-  createRequire(join(backend, 'noop.js')).resolve('prisma/package.json')
+  createRequire(join(backend, 'noop.js')).resolve('prisma/package.json'),
 );
 const viaDev = createRequire(viaPrisma.resolve('@prisma/dev'));
 const { PGlite } = await import(
@@ -27,7 +27,9 @@ const { PGLiteSocketServer } = await import(
 const db = await PGlite.create();
 // PGlite takes the host's zone; the pg driver adapter then reads `now()` hours off.
 // A real database clock is UTC here, so the test one is too.
-await db.exec("SET TIME ZONE 'UTC'; ALTER DATABASE postgres SET timezone TO 'UTC';");
+await db.exec(
+  "SET TIME ZONE 'UTC'; ALTER DATABASE postgres SET timezone TO 'UTC';",
+);
 // Minimal stand-ins for what the release-authority migrations reference.
 await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
 CREATE TABLE public.tenants (id uuid PRIMARY KEY);

@@ -124,6 +124,7 @@ describe('feature 18 BP-GLOBAL-AC-002 FR-002 finance-adjustments endpoint inputs
       'FinanceAdjustmentsAidPolicyDto.currency',
       'FinanceAdjustmentsCorrectionListQueryDto.status',
       'FinanceAdjustmentsDecideCorrectionDto.decision',
+      'FinanceAdjustmentsGenerateExportDto.irreversible_disclosure_acknowledged',
       'FinanceAdjustmentsGenerateExportDto.kind',
       'FinanceAdjustmentsPrepareApprovalPolicyDto.currency',
       'FinanceAdjustmentsPrepareCollectionPolicyDto.action_kind',

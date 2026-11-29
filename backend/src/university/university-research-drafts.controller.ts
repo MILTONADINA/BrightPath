@@ -28,6 +28,7 @@ import {
   DraftScanResultDto,
 } from './dto/university-research-drafts.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchGrantContext } from './research-grant-context.helper';
 import {
   ApiResearchDraftCapabilityOk,
   ApiResearchDraftCreated,
@@ -137,7 +138,7 @@ export class UniversityResearchDraftsController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.access.capability(
-      universityAuthorizationContext(req),
+      researchGrantContext(req),
       id,
       draftId,
       query.ttl_seconds,

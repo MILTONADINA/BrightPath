@@ -13,6 +13,7 @@ import {
 } from '../session-tracking.helper';
 import type { WebCeremonyProviderPort } from './ceremony-provider.port';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
+import { createWebCeremoniesRuntime } from './web-ceremonies.runtime';
 
 const USER = '22222222-2222-4222-8222-222222222222';
 const ORIGIN = 'https://portal.example.test';

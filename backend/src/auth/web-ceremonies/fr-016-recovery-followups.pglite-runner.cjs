@@ -35,6 +35,9 @@ const env = {
   BFF_HANDLE_KEY_V1: Buffer.alloc(32, 3).toString('base64url'),
   BFF_ENCRYPTION_KEY_V1: Buffer.alloc(32, 4).toString('base64url'),
   BFF_IDLE_TIMEOUT_SECONDS: '1800', BFF_ABSOLUTE_TIMEOUT_SECONDS: '43200',
+  BFF_RECOVERY_LINK_SECONDS: '1800', BFF_INVITATION_EXPIRY_SECONDS: '259200', BFF_SETUP_LINK_SECONDS: '259200',
+  BFF_CEREMONY_ISSUE_LIMIT: '50', BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '3600', BFF_CEREMONY_CLAIM_ATTEMPTS: '3',
+  BFF_VERIFICATION_LIMIT: '5', BFF_VERIFICATION_WINDOW_SECONDS: '900',
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const nowSec = () => Math.floor(Date.now() / 1000);
@@ -145,7 +148,10 @@ async function main() {
       device_name text, created_at timestamptz DEFAULT CURRENT_TIMESTAMP,
       UNIQUE (user_id, device_fingerprint));
     CREATE TABLE public.session_elevations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      tenant_id uuid, user_id uuid NOT NULL, revoked_at timestamptz);`);
+      tenant_id uuid, user_id uuid NOT NULL, revoked_at timestamptz);
+    CREATE TABLE public.native_session_revocations(session_id uuid PRIMARY KEY);
+    CREATE TABLE public.native_session_custody_events(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      tenant_id uuid, user_id uuid, session_id uuid, event text, outcome text, actor_class text);`);
   const migration = (name) => readFileSync(resolve(root, 'supabase/migrations', name), 'utf8');
   await pg.exec(migration('20260906020000_durable_bff_sessions.sql'));
   const links = migration('20261110124522_42_web_ceremonies.sql');

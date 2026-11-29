@@ -334,9 +334,10 @@ describe('resolveLeafSchool: the final organization gate and the incomplete-read
     const w = world();
     const id = (n: number) =>
       `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    // The read pages past revoked grants, so only live grants fill the cap:
+    // 199 live grants plus the two below make 201, over the 200 cap.
     for (let n = 1; n <= 199; n += 1) {
-      const old = seedGrant(w.store, { id: id(n), organization_id: SCHOOL_A });
-      revoke(w.store, old.id);
+      seedGrant(w.store, { id: id(n), organization_id: SCHOOL_A });
     }
     seedGrant(w.store, { id: id(200), organization_id: SCHOOL_A });
     seedGrant(w.store, {

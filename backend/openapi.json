@@ -331690,9 +331690,7 @@
               "security_rounds.upsert",
               "attendance_records.delete",
               "grades.delete",
-              "security_rounds.delete",
-              "students.delete",
-              "classes.delete"
+              "security_rounds.delete"
             ]
           },
           "intent_id": {
@@ -332095,7 +332093,7 @@
           "items": {
             "minItems": 1,
             "maxItems": 100,
-            "description": "Generated operation records, processed independently",
+            "description": "Generated operation records, processed independently. An item whose operation_id is not in the catalogue gets UNSUPPORTED_VERSION alone; its neighbours are processed",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SyncOperationRecordDto"

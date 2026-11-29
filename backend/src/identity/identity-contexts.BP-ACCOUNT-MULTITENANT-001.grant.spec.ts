@@ -208,6 +208,60 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
     ).resolves.toEqual({ tenant_id: TENANT_A, organization_id: SCHOOL_A });
   });
 
+  it('BP-ACCOUNT-MULTITENANT-001: a capped read gives one refusal whether or not the principal has any live context', async () => {
+    // INV-VERIFY-013: the refusal depends on the read hitting its cap only,
+    // never on how many of the capped rows (or labels) are live, so it says
+    // nothing about the principal's live grants beyond "the read was capped".
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    const capped = (live: number, labels: Record<string, unknown>[] = []) => {
+      const { db, svc } = build(labels);
+      for (let n = 1; n <= 200; n += 1) {
+        const row = seedGrant(db, {
+          id: id(n),
+          principal_id: ADMIN,
+          organization_id: n % 2 === 0 ? SCHOOL_A : SCHOOL_A2,
+        });
+        if (n > live) {
+          db.access_grant_revocations.rows.push({
+            grant_id: row.id,
+            tenant_id: TENANT_A,
+          });
+        }
+      }
+      return svc.listContexts(request(ADMIN)).then(
+        () => 'resolved',
+        (e: unknown) => {
+          const d = e as DomainException;
+          return JSON.stringify([d.code, d.getStatus(), d.getResponse()]);
+        },
+      );
+    };
+    const none = await capped(0);
+    expect(none).not.toBe('resolved');
+    expect(JSON.parse(none)[0]).toBe(ErrorCode.IDENTITY_CONTEXT_DENIED);
+    expect(JSON.parse(none)[1]).toBe(404);
+    expect(await capped(2)).toBe(none);
+    expect(await capped(200)).toBe(none);
+    expect(
+      await capped(0, [
+        {
+          user_id: ADMIN,
+          tenant_id: TENANT_A,
+          role: 'teacher',
+          organization_id: SCHOOL_A2,
+        },
+      ]),
+    ).toBe(none);
+    // A principal whose read did NOT hit the cap and holds no context gets the
+    // ordinary empty list: the 404 tells a caller only about its OWN read
+    // (the actor comes from the verified token, never a parameter).
+    await expect(build().svc.listContexts(request(ADMIN))).resolves.toEqual({
+      items: [],
+      complete: true,
+    });
+  });
+
   it('BP-ACCOUNT-MULTITENANT-001: an impersonated request never reads the subject grants', async () => {
     const { db, svc } = build();
     seedGrant(db, { principal_id: ADMIN, organization_id: SCHOOL_A });

@@ -116,12 +116,14 @@ const BFF_APPROVED_ENV: Record<string, string> = {
   BFF_VERIFICATION_WINDOW_SECONDS: '900',
 };
 const BFF_OTHER_ENV: Record<string, string> = {
-  BFF_RECOVERY_LINK_SECONDS: '3600',
+  // Non-default values inside the ceilings (the database's CHECK ceilings:
+  // recovery at most 1800 s, at most 3 claim attempts).
+  BFF_RECOVERY_LINK_SECONDS: '900',
   BFF_INVITATION_EXPIRY_SECONDS: '259200',
   BFF_SETUP_LINK_SECONDS: '7200',
   BFF_CEREMONY_ISSUE_LIMIT: '2',
   BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '1200',
-  BFF_CEREMONY_CLAIM_ATTEMPTS: '5',
+  BFF_CEREMONY_CLAIM_ATTEMPTS: '2',
   BFF_VERIFICATION_LIMIT: '4',
   // Within AUTH-CEREMONY-LIFETIMES: never above 5 failures per 15 minutes.
   BFF_VERIFICATION_WINDOW_SECONDS: '1800',
@@ -378,11 +380,11 @@ describe('feature 05 FR-013: release-1 ceremony values are configuration', () =>
       other: {
         window: [1200 * 1000, 1200 * 1000],
         lifetimes: [
-          ['RECOVERY', 3600 * 1000],
+          ['RECOVERY', 900 * 1000],
           ['SETUP', 7200 * 1000],
         ],
         issuesAtLimit: [1, 0],
-        claimBound: 5,
+        claimBound: 2,
         verify: [1800 * 1000, 4],
       },
     });
@@ -444,6 +446,9 @@ describe('feature 05 FR-013: release-1 ceremony values are configuration', () =>
     const bootRefused = [
       ['BFF_RECOVERY_LINK_SECONDS', String(31 * 86400)],
       ['BFF_RECOVERY_LINK_SECONDS', '3601'],
+      // One over each database ceiling is refused too.
+      ['BFF_RECOVERY_LINK_SECONDS', '1801'],
+      ['BFF_CEREMONY_CLAIM_ATTEMPTS', '4'],
       ['BFF_CEREMONY_CLAIM_ATTEMPTS', '6'],
       ['BFF_VERIFICATION_LIMIT', '6'],
       ['BFF_SETUP_LINK_SECONDS', '259201'],
@@ -468,6 +473,8 @@ describe('feature 05 FR-013: release-1 ceremony values are configuration', () =>
     expect(bootRefused).toEqual([
       ['BFF_RECOVERY_LINK_SECONDS', 0],
       ['BFF_RECOVERY_LINK_SECONDS', 0],
+      ['BFF_RECOVERY_LINK_SECONDS', 0],
+      ['BFF_CEREMONY_CLAIM_ATTEMPTS', 0],
       ['BFF_CEREMONY_CLAIM_ATTEMPTS', 0],
       ['BFF_VERIFICATION_LIMIT', 0],
       ['BFF_SETUP_LINK_SECONDS', 0],

@@ -5,6 +5,8 @@ import {
 } from '../../identity/identity-ceremony.config';
 import { BffConfigError } from '../bff-config.helper';
 import type { LinkCeremony } from './ceremony-catalogue';
+import { WEB_CEREMONY_BOUNDS } from './ceremony-bounds.config';
+export { WEB_CEREMONY_BOUNDS } from './ceremony-bounds.config';
 
 /**
  * Feature 05 FR-013 (BP-IDENTITY-RECOVERY-001, AUTH-CEREMONY-LIFETIMES,
@@ -37,25 +39,6 @@ export const WEB_CEREMONY_ENV = {
 } as const;
 
 export type WebCeremonyEnvKey = keyof typeof WEB_CEREMONY_ENV;
-
-/**
- * AUTH-CEREMONY-LIFETIMES staging bounds (deny by default): "recovery up to
- * 3600", "claim attempts up to 5", "never verification above 5 per 15
- * minutes" (at most 5 failures, counted over a window of at least 15
- * minutes). "never setup above the invitation expiry" is the identity
- * reader's cross-check. The decision states no bound for the issuance limit,
- * the issuance window or the invitation expiry, so none is added here.
- */
-export const WEB_CEREMONY_BOUNDS: Readonly<
-  Partial<
-    Record<WebCeremonyEnvKey, { readonly min?: number; readonly max?: number }>
-  >
-> = Object.freeze({
-  recoveryLinkSeconds: Object.freeze({ max: 60 * 60 }),
-  ceremonyClaimAttempts: Object.freeze({ max: 5 }),
-  verificationLimit: Object.freeze({ max: 5 }),
-  verificationWindowSeconds: Object.freeze({ min: 15 * 60 }),
-});
 
 /** A present ceremony value refused at boot; names the variable, never a value. */
 export class WebCeremonyConfigError extends BffConfigError {

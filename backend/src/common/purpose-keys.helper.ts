@@ -32,6 +32,7 @@ export const DIGEST_KEY_PURPOSES = [
   'INVITATION_CONTACT',
   'ONBOARDING_OTP',
   'GRADE_REVIVAL_CAPABILITY',
+  'LIST_CURSOR',
 ] as const;
 export type DigestKeyPurpose = (typeof DIGEST_KEY_PURPOSES)[number];
 
@@ -43,6 +44,7 @@ export const PURPOSE_KEY_INFO: Readonly<Record<DigestKeyPurpose, string>> =
     INVITATION_CONTACT: 'brightpath/digest/INVITATION_CONTACT/v1',
     ONBOARDING_OTP: 'brightpath/digest/ONBOARDING_OTP/v1',
     GRADE_REVIVAL_CAPABILITY: 'brightpath/digest/GRADE_REVIVAL_CAPABILITY/v1',
+    LIST_CURSOR: 'brightpath/digest/LIST_CURSOR/v1',
   });
 
 /**
@@ -220,6 +222,7 @@ export const DIGEST_PURPOSE_CLASS: Readonly<
   INVITATION_CONTACT: 'TOKEN_SIGNING',
   ONBOARDING_OTP: 'TOKEN_SIGNING',
   GRADE_REVIVAL_CAPABILITY: 'TOKEN_SIGNING',
+  LIST_CURSOR: 'TOKEN_SIGNING',
 });
 
 /** 12-hex fingerprint of a purpose's DERIVED key; never key material. */

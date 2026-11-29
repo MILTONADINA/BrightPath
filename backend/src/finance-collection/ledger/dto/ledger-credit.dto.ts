@@ -9,12 +9,19 @@ import {
   Length,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import {
   FINANCE_CURRENCY_PATTERN,
   FINANCE_EXACT_MONEY_PATTERN,
 } from '../../finance-collection-intent.helper';
+import {
+  LIST_CURSOR_ID_DTO_PATTERN,
+  LIST_CURSOR_MAX_LENGTH,
+  LIST_CURSOR_QUERY_DESCRIPTION,
+  LIST_CURSOR_RESPONSE_DESCRIPTION,
+} from '../../../common/bound-list-cursor.helper';
 import { LEDGER_ADJUSTMENT_STATUSES } from '../ledger.constants';
 
 /**
@@ -90,11 +97,13 @@ export class FinanceLedgerAdjustmentListQueryDto {
   status?: (typeof LEDGER_ADJUSTMENT_STATUSES)[number];
 
   @ApiPropertyOptional({
-    format: 'uuid',
-    description: 'Opaque cursor (last id)',
+    description: LIST_CURSOR_QUERY_DESCRIPTION,
+    maxLength: LIST_CURSOR_MAX_LENGTH,
   })
   @IsOptional()
-  @IsUUID()
+  @IsString()
+  @MaxLength(LIST_CURSOR_MAX_LENGTH)
+  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
   cursor?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 50 })
@@ -130,7 +139,11 @@ export class FinanceLedgerAdjustmentResponseDto {
 export class FinanceLedgerAdjustmentPageDto {
   @ApiProperty({ type: [FinanceLedgerAdjustmentResponseDto] })
   data!: FinanceLedgerAdjustmentResponseDto[];
-  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: LIST_CURSOR_RESPONSE_DESCRIPTION,
+  })
   next_cursor!: string | null;
   @ApiProperty() complete!: boolean;
 }

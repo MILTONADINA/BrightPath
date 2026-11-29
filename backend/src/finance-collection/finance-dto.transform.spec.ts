@@ -65,7 +65,9 @@ describe('finance DTO coercion of query/body numbers', () => {
       cursor: '9',
       limit: '50',
     });
-    expect([items.cursor, items.limit]).toEqual([9, 50]);
+    // G4.2: the cursor is an opaque string (never coerced to a number); a
+    // pre-G4.2 bare sequence is refused by the bound-cursor decoder.
+    expect([items.cursor, items.limit]).toEqual(['9', 50]);
   });
 });
 

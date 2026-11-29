@@ -30,6 +30,8 @@ import type { DuplicateVerificationState } from "./DuplicatePaymentDetector";
 import { ReceiptOptions } from "./ReceiptOptions";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantToday } from "@/lib/date/tenant-day";
+import { PaymentCommitNotices } from "./record-payment-receipt";
+import { isPaymentOutcomeUnknown, type PaymentCommitPhase } from "./record-payment-outcome";
 
 interface RecordPaymentDialogProps {
   open: boolean;
@@ -79,6 +81,7 @@ export function RecordPaymentDialog({
     phone_number: "",
   });
 
+  const [commitPhase, setCommitPhase] = useState<PaymentCommitPhase>("idle");
   const [generateReceipt, setGenerateReceipt] = useState(true);
   const [sendEmailReceipt, setSendEmailReceipt] = useState(false);
   const [sendSMSReceipt, setSendSMSReceipt] = useState(false);
@@ -137,6 +140,7 @@ export function RecordPaymentDialog({
     // replay check instead of creating a second payment.
     const paymentRef = formData.payment_reference || clientOperationId;
 
+    setCommitPhase("sending");
     try {
       // Map to the backend CreatePaymentDto: receipt_number + student_id +
       // payment_method (was `method`) + payment_date (was `paid_at`) are all
@@ -154,6 +158,7 @@ export function RecordPaymentDialog({
         ...(formData.phone_number ? { phone_number: formData.phone_number } : {}),
       });
 
+      setCommitPhase("idle");
       toast.success("Payment recorded");
       if (generateReceipt && payment?.id) {
         // Receipt generation owns its own success/error notifications and opens
@@ -223,6 +228,12 @@ export function RecordPaymentDialog({
       setSendEmailReceipt(false);
       setSendSMSReceipt(false);
     } catch (error: unknown) {
+      if (isPaymentOutcomeUnknown(error)) {
+        setCommitPhase("unconfirmed");
+        toast.error("Payment not confirmed: it may or may not have been recorded. Record it again to confirm.");
+        return;
+      }
+      setCommitPhase("idle");
       const errorMessage = error instanceof Error ? error.message : String(error);
       toast.error(`Failed to record payment: ${errorMessage}`);
     }
@@ -249,6 +260,8 @@ export function RecordPaymentDialog({
             />
 
             <Separator />
+
+            <PaymentCommitNotices phase={commitPhase} />
 
             <ReceiptOptions
               generateReceipt={generateReceipt}

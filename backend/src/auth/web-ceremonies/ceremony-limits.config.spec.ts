@@ -62,7 +62,8 @@ describe('loadWebCeremonyLimits (feature 05 FR-013)', () => {
     expect(loadWebCeremonyLimits({ ...ENV, ...over })).toBeNull();
   });
 
-  // AUTH-CEREMONY-LIFETIMES: "recovery up to 3600", "claim attempts up to 5",
+  // AUTH-CEREMONY-LIFETIMES outer bounds: recovery 3600, claim attempts 5;
+  // the database currently tightens these to 1800 and 3 respectively.
   // "never setup above the invitation expiry", "never verification above 5
   // per 15 minutes". A present value outside them, zero, or a non-integer
   // refuses at boot with a typed error naming only that variable.
@@ -71,8 +72,16 @@ describe('loadWebCeremonyLimits (feature 05 FR-013)', () => {
     ['fractional recovery link', 'BFF_RECOVERY_LINK_SECONDS', '1.5'],
     ['non-numeric recovery link', 'BFF_RECOVERY_LINK_SECONDS', 'abc'],
     ['recovery link above 30 days', 'BFF_RECOVERY_LINK_SECONDS', '2592001'],
-    ['recovery link above 3600 s', 'BFF_RECOVERY_LINK_SECONDS', '3601'],
-    ['claim attempts above 5', 'BFF_CEREMONY_CLAIM_ATTEMPTS', '6'],
+    [
+      'recovery link above database ceiling',
+      'BFF_RECOVERY_LINK_SECONDS',
+      '1801',
+    ],
+    [
+      'claim attempts above database ceiling',
+      'BFF_CEREMONY_CLAIM_ATTEMPTS',
+      '4',
+    ],
     ['zero claim attempts', 'BFF_CEREMONY_CLAIM_ATTEMPTS', '0'],
     ['verification limit above 5', 'BFF_VERIFICATION_LIMIT', '6'],
     ['fractional verification limit', 'BFF_VERIFICATION_LIMIT', '2.5'],
@@ -82,9 +91,13 @@ describe('loadWebCeremonyLimits (feature 05 FR-013)', () => {
       '899',
     ],
     ['zero issue limit', 'BFF_CEREMONY_ISSUE_LIMIT', '0'],
-    ['setup outliving the invitation', 'BFF_SETUP_LINK_SECONDS', '259201'],
+    ['setup above database ceiling', 'BFF_SETUP_LINK_SECONDS', '259201'],
   ])('refuses %s at boot, naming only %s', (_label, name, raw) => {
-    const env = { ...ENV, [name]: raw };
+    const env = {
+      ...ENV,
+      BFF_INVITATION_EXPIRY_SECONDS: '300000',
+      [name]: raw,
+    };
     const error = refusal(() => loadWebCeremonyLimits(env));
     expect(error).toBeInstanceOf(WebCeremonyConfigError);
     expect(error).toBeInstanceOf(BffConfigError);
@@ -110,23 +123,35 @@ describe('loadWebCeremonyLimits (feature 05 FR-013)', () => {
   it('accepts every value exactly at its bound', () => {
     const limits = loadWebCeremonyLimits({
       ...ENV,
-      BFF_RECOVERY_LINK_SECONDS: '3600',
-      BFF_CEREMONY_CLAIM_ATTEMPTS: '5',
+      BFF_RECOVERY_LINK_SECONDS: '1800',
+      BFF_CEREMONY_CLAIM_ATTEMPTS: '3',
       BFF_VERIFICATION_LIMIT: '5',
       BFF_VERIFICATION_WINDOW_SECONDS: '900',
     });
     expect(limits).toMatchObject({
-      recoveryLinkMs: 3600 * 1000,
-      claimAttempts: 5,
+      recoveryLinkMs: 1800 * 1000,
+      setupLinkMs: 259200 * 1000,
+      claimAttempts: 3,
       verifyLimit: 5,
       verifyWindowMs: 900 * 1000,
     });
   });
 
-  it('bounds only the settings the owner decision bounds', () => {
+  it('still refuses setup outliving a shorter invitation', () => {
+    expect(() =>
+      loadWebCeremonyLimits({
+        ...ENV,
+        BFF_INVITATION_EXPIRY_SECONDS: '100',
+        BFF_SETUP_LINK_SECONDS: '101',
+      }),
+    ).toThrow(new WebCeremonyConfigError('BFF_SETUP_LINK_SECONDS'));
+  });
+
+  it('bounds settings constrained by the owner decision or database', () => {
     expect(Object.keys(WEB_CEREMONY_BOUNDS).sort()).toEqual([
       'ceremonyClaimAttempts',
       'recoveryLinkSeconds',
+      'setupLinkSeconds',
       'verificationLimit',
       'verificationWindowSeconds',
     ]);

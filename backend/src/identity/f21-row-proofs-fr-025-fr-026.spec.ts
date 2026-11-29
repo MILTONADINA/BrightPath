@@ -319,9 +319,9 @@ describe('FR-025 issuing or revoking an invitation requires a fresh purpose-boun
       BFF_SETUP_LINK_SECONDS: '3600',
       BFF_CEREMONY_ISSUE_LIMIT: '2',
       BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '600',
-      BFF_CEREMONY_CLAIM_ATTEMPTS: '4',
+      BFF_CEREMONY_CLAIM_ATTEMPTS: '2',
       BFF_VERIFICATION_LIMIT: '5',
-      BFF_VERIFICATION_WINDOW_SECONDS: '120',
+      BFF_VERIFICATION_WINDOW_SECONDS: '1200',
     };
     const config = parseIdentityCeremonyConfig(env);
     // Non-reviewed values echo back exactly: nothing is a code constant.
@@ -330,9 +330,9 @@ describe('FR-025 issuing or revoking an invitation requires a fresh purpose-boun
       setupLinkSeconds: 3600,
       ceremonyIssueLimit: 2,
       ceremonyIssueWindowSeconds: 600,
-      ceremonyClaimAttempts: 4,
+      ceremonyClaimAttempts: 2,
       verificationLimit: 5,
-      verificationWindowSeconds: 120,
+      verificationWindowSeconds: 1200,
     });
     expect(invitationExpiresAt(new Date(T0), config).getTime()).toBe(
       T0 + 7200 * 1000,

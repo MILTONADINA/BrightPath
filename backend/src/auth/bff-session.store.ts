@@ -1,9 +1,7 @@
-import {
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { UnauthorizedException } from '@nestjs/common';
 import { Prisma, type bff_sessions } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailable.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   PENDING_MIGRATION,
@@ -17,8 +15,7 @@ import {
 } from './bff-session-crypto.helper';
 
 const denied = () => new UnauthorizedException('BFF session is unavailable');
-const unavailable = () =>
-  new ServiceUnavailableException('BFF session storage is unavailable');
+const unavailable = () => preprincipalUnavailable('session_store_unavailable');
 
 export interface BffSessionMaterial {
   binding: BffCredentialBinding;

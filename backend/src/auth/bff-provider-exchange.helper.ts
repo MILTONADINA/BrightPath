@@ -2,6 +2,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailable.helper';
 import type { BffProviderCredentials } from './bff-session-crypto.helper';
 
 const MAX_BODY = 256 * 1024;
@@ -144,7 +145,8 @@ export class BffProviderExchange {
       };
     } catch {
       // Never propagate a provider body, injected transport error or credential.
-      throw rejectedCredentials ? denied() : unavailable();
+      if (rejectedCredentials) throw denied();
+      throw preprincipalUnavailable('identity_provider_unavailable');
     } finally {
       controller.abort(); // Also cancel rejected/oversized unconsumed bodies.
       clearTimeout(timer);

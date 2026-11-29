@@ -1,3 +1,4 @@
+import { releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
 import {
   ServiceUnavailableException,
   UnauthorizedException,
@@ -143,7 +144,7 @@ describe('BFF private password/refresh/logout orchestration', () => {
       lifecycle.passwordLogin('user@example.test', 'password'),
     ).rejects.toMatchObject({
       status: 503,
-      message: 'Authentication is unavailable',
+      message: releaseAuthorityUnavailable().message,
     });
     expect(provider.password).not.toHaveBeenCalled();
   });
@@ -379,42 +380,41 @@ describe('BFF private password/refresh/logout orchestration', () => {
     );
   });
 
-  it('passwordLogin propagates PendingMigrationException from store.beginLogin without calling provider', async () => {
-    store.beginLogin.mockRejectedValue(
-      new PendingMigrationException(
-        'Web session storage',
-        '20260906020000_durable_bff_sessions.sql',
-      ),
+  /** The pending-schema 503 names a migration; callers get the registered one. */
+  async function expectRegisteredRefusal(outcome: Promise<unknown>) {
+    const error: unknown = await outcome.then(
+      () => undefined,
+      (thrown: unknown) => thrown,
     );
-    await expect(
+    expect(error).toBeInstanceOf(ServiceUnavailableException);
+    expect(error).not.toBeInstanceOf(PendingMigrationException);
+    expect(
+      JSON.stringify((error as ServiceUnavailableException).getResponse()),
+    ).toBe(JSON.stringify(releaseAuthorityUnavailable().getResponse()));
+  }
+  const pending = () =>
+    new PendingMigrationException(
+      'Web session storage',
+      '20260906020000_durable_bff_sessions.sql',
+    );
+
+  it('passwordLogin answers the registered refusal, not the pending-migration 503, without calling provider', async () => {
+    store.beginLogin.mockRejectedValue(pending());
+    await expectRegisteredRefusal(
       lifecycle.passwordLogin('user@example.test', 'password'),
-    ).rejects.toBeInstanceOf(PendingMigrationException);
+    );
     expect(provider.password).not.toHaveBeenCalled();
   });
 
-  it('refresh propagates PendingMigrationException from store.load without calling provider.refresh', async () => {
-    store.load.mockRejectedValue(
-      new PendingMigrationException(
-        'Web session storage',
-        '20260906020000_durable_bff_sessions.sql',
-      ),
-    );
-    await expect(lifecycle.refresh('old-handle')).rejects.toBeInstanceOf(
-      PendingMigrationException,
-    );
+  it('refresh answers the registered refusal, not the pending-migration 503, without calling provider.refresh', async () => {
+    store.load.mockRejectedValue(pending());
+    await expectRegisteredRefusal(lifecycle.refresh('old-handle'));
     expect(provider.refresh).not.toHaveBeenCalled();
   });
 
-  it('logout propagates PendingMigrationException from store.revoke', async () => {
-    store.revoke.mockRejectedValue(
-      new PendingMigrationException(
-        'Web session storage',
-        '20260906020000_durable_bff_sessions.sql',
-      ),
-    );
-    await expect(lifecycle.logout('handle')).rejects.toBeInstanceOf(
-      PendingMigrationException,
-    );
+  it('logout answers the registered refusal, not the pending-migration 503', async () => {
+    store.revoke.mockRejectedValue(pending());
+    await expectRegisteredRefusal(lifecycle.logout('handle'));
   });
 });
 

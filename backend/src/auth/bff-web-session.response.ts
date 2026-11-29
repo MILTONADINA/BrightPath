@@ -1,5 +1,8 @@
-import type { Response } from 'express';
+import { UnauthorizedException } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { BFF_PRIVATE_HEADERS } from './bff-http-policy.helper';
+import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
+import { sessionHandleOf } from './bff-session-handle.helper';
 import type { BffWebSessionRuntime } from './bff-web-session.runtime';
 import type { BffSessionAuthenticator } from './bff-session-authenticator';
 import type { BffSubjectReference } from './bff-subject-reference.helper';
@@ -8,6 +11,7 @@ import { mfaStillRequired } from './mfa-policy.guard';
 import type {
   BffPreprincipalAnswerDto,
   BffPrincipalDto,
+  BffSessionStatusDto,
 } from './dto/bff-web-session.dto';
 
 export type BffPrincipal = Awaited<
@@ -111,4 +115,20 @@ export async function rotateSession(
     res.setHeader('Set-Cookie', runtime.policy.clearCookie());
   });
   return issueSession(runtime, session, res);
+}
+
+/** Stage-two status read: the principal summary and the session CSRF value. */
+export function sessionStatus(
+  runtime: BffWebSessionRuntime,
+  req: Request,
+): BffSessionStatusDto {
+  const handle = sessionHandleOf(runtime, req);
+  if (!hasValidatedBffPrincipal(req)) throw new UnauthorizedException();
+  return {
+    principal: principalSummary(
+      req.user as BffPrincipal,
+      runtime.subjectReference,
+    ),
+    csrfToken: runtime.policy.csrfToken(handle),
+  };
 }

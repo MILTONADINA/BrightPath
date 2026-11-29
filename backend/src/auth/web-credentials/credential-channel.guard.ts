@@ -10,7 +10,7 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { releaseAuthorityUnavailable } from '../../common/guards/release-admission.guard';
+import { preprincipalUnavailable } from '../../common/guards/preprincipal-unavailable.helper';
 import {
   assertCredentialChannelManifest,
   catalogueOperationIdFor,
@@ -81,7 +81,7 @@ export class CredentialChannelGuard implements CanActivate {
     this.logger.warn(`credential_mode.rejected reason=${decision.reason}`);
     // The one registered refusal, byte for byte: a second 503 body would tell a
     // caller which gate refused (ADR-007 AC-006).
-    throw releaseAuthorityUnavailable();
+    throw preprincipalUnavailable('credential_channel_refused');
   }
 }
 

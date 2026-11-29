@@ -1,3 +1,4 @@
+import { releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
 import { randomBytes } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import {
@@ -245,7 +246,7 @@ describe('BFF typed custody/store adapter', () => {
     );
     await expect(
       store.create('attempt', binding, tokens, future(), future()),
-    ).rejects.toThrow('BFF session storage is unavailable');
+    ).rejects.toThrow(releaseAuthorityUnavailable().message);
     expect(db.$queryRaw).toHaveBeenCalledTimes(2);
     expect((db.$queryRaw.mock.calls[1][0] as Prisma.Sql).text).toContain(
       'bff_revoke_session',
@@ -356,7 +357,7 @@ describe('BFF typed custody/store adapter', () => {
       new Error('provider-refresh-canary SQL input'),
     );
     await expect(store.load(handle)).rejects.toThrow(
-      'BFF session storage is unavailable',
+      releaseAuthorityUnavailable().message,
     );
     expect(db.$queryRaw).toHaveBeenCalledTimes(1);
   });

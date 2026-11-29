@@ -17,7 +17,7 @@ import {
   type OperationChannelCatalogue,
   type VerifiedCredentials,
 } from '../surface-credential-paths.helper';
-import { releaseAuthorityUnavailable } from './release-admission.guard';
+import { preprincipalUnavailable } from './preprincipal-unavailable.helper';
 import { CREDENTIAL_CHANNELS_KEY } from './credential-channel.decorator';
 
 type ChannelRequest = Pick<Request, 'headers'> & { user?: unknown };
@@ -142,7 +142,8 @@ export class CredentialChannelGuard implements CanActivate {
     // Reason and code-level operation name only: no principal, tenant, token,
     // cookie, request id or payload is logged (CLAUDE.md rule 8).
     this.logger.warn(`credential channel refused: ${reason} op=${operationId}`);
-    if (bearerAlone) throw releaseAuthorityUnavailable();
+    if (bearerAlone)
+      throw preprincipalUnavailable('credential_channel_refused');
     throw new DomainException(
       mixed
         ? ErrorCode.AUTH_CREDENTIAL_MIXED

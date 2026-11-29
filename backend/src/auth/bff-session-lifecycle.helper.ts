@@ -3,6 +3,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PendingMigrationException } from '../common/pending-schema.helper';
+import {
+  isLoggedPreprincipalRefusal,
+  preprincipalUnavailable,
+} from '../common/guards/preprincipal-unavailable.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import type { SupabaseStrategy } from './supabase.strategy';
@@ -23,6 +27,18 @@ export interface BffLifetimePolicy {
   refreshAttemptMs: number;
 }
 const denied = () => new UnauthorizedException('Authentication failed');
+
+/**
+ * ADR-007 AC-006: an unavailability reaches the caller only as the one
+ * registered refusal. A refusal already issued passes; a pending session
+ * schema (its message names a migration) is made the registered one.
+ */
+function registered(error: unknown): unknown {
+  if (isLoggedPreprincipalRefusal(error)) return error;
+  if (error instanceof PendingMigrationException)
+    return preprincipalUnavailable('session_schema_pending');
+  return error;
+}
 
 /** Private orchestration; callers must apply the separate HTTP ceremony policy. */
 export class BffSessionLifecycle {
@@ -89,7 +105,7 @@ export class BffSessionLifecycle {
         LIMIT 2`);
       return users.length === 1 ? users[0].id : null;
     } catch {
-      throw new ServiceUnavailableException('Authentication is unavailable');
+      throw preprincipalUnavailable('identity_lookup_unavailable');
     }
   }
 
@@ -105,8 +121,12 @@ export class BffSessionLifecycle {
       // INV-SEC-020: canonical account diagnostics are private, not a public
       // primary-login result. Disabled/unknown/mismatched accounts look alike.
       if (error instanceof UnauthorizedException) throw denied();
-      if (error instanceof PendingMigrationException) throw error;
-      throw new ServiceUnavailableException('Authentication is unavailable');
+      // This catch has always answered 503 for every other failure; it still
+      // does, and now only as the registered refusal.
+      const refusal = registered(error);
+      throw isLoggedPreprincipalRefusal(refusal)
+        ? refusal
+        : preprincipalUnavailable('sign_in_unclassified_failure');
     }
   }
 
@@ -150,6 +170,14 @@ export class BffSessionLifecycle {
 
   /** `onEnded` runs once a refusal after the claim has ended the session. */
   async refresh(handle: string, onEnded?: () => void) {
+    try {
+      return await this.rotate(handle, onEnded);
+    } catch (error) {
+      throw registered(error);
+    }
+  }
+
+  private async rotate(handle: string, onEnded?: () => void) {
     // Reading private custody does not require the expired access JWT to pass.
     const active = await this.store.load(handle);
     const deadline = new Date(
@@ -196,7 +224,8 @@ export class BffSessionLifecycle {
       await this.store.revoke(handle).catch(() => undefined);
       // ADR-007 §7: a refusal here (a gone tenant link included) ends the
       // session, so the caller also clears the browser cookie.
-      onEnded?.();
+      // An unavailability carries no Set-Cookie, like every other 503 (AC-006).
+      if (!(error instanceof ServiceUnavailableException)) onEnded?.();
       throw error;
     }
   }
@@ -209,6 +238,8 @@ export class BffSessionLifecycle {
 
   async logout(handle: string): Promise<void> {
     // A matching historical handle may revoke, but can never load/refresh.
-    await this.store.revoke(handle);
+    await this.store.revoke(handle).catch((error: unknown) => {
+      throw registered(error);
+    });
   }
 }

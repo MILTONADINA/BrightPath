@@ -8,7 +8,7 @@ import {
   Post,
   Req,
   Res,
-  UnauthorizedException,
+  UseFilters,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -23,11 +23,11 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { AbuseBudget } from '../common/abuse-budget/abuse-budget.decorator';
 import { AUTH_LOGIN_BUDGET } from '../common/abuse-budget/abuse-budget-routes.helper';
+import { BffPreprincipalUnavailableFilter } from './bff-preprincipal-unavailable.filter';
 import { BffRoute } from './bff-route-mode.decorator';
 import { Public } from './public.decorator';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
 import { SupabaseGuard } from './supabase.guard';
-import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 import { sessionHandleOf } from './bff-session-handle.helper';
 import {
   BffSessionApiErrors,
@@ -39,10 +39,9 @@ import {
   type BffWebSessionRuntime,
 } from './bff-web-session.runtime';
 import {
-  principalSummary,
   rotateSession,
+  sessionStatus,
   signIn,
-  type BffPrincipal,
 } from './bff-web-session.response';
 import {
   BffLoginDto,
@@ -75,6 +74,7 @@ export class BffWebSessionController {
   }
 
   @Post('login')
+  @UseFilters(BffPreprincipalUnavailableFilter)
   @Public()
   @BffRoute('login')
   @HttpCode(200)
@@ -104,19 +104,11 @@ export class BffWebSessionController {
   @ApiOkResponse({ type: BffSessionStatusDto })
   @BffSessionApiErrors(401, 403, 429, 503)
   status(@Req() req: Request): BffSessionStatusDto {
-    const runtime = this.live();
-    const handle = sessionHandleOf(runtime, req);
-    if (!hasValidatedBffPrincipal(req)) throw new UnauthorizedException();
-    return {
-      principal: principalSummary(
-        req.user as BffPrincipal,
-        runtime.subjectReference,
-      ),
-      csrfToken: runtime.policy.csrfToken(handle),
-    };
+    return sessionStatus(this.live(), req);
   }
 
   @Post('refresh')
+  @UseFilters(BffPreprincipalUnavailableFilter)
   @Public()
   @BffRoute('handle')
   @HttpCode(200)
@@ -132,6 +124,7 @@ export class BffWebSessionController {
   }
 
   @Post('logout')
+  @UseFilters(BffPreprincipalUnavailableFilter)
   @Public()
   @BffRoute('handle')
   @HttpCode(204)

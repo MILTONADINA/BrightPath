@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { ServiceUnavailableException } from '@nestjs/common';
+import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailable.helper';
 
 /**
  * ADR-007 §7 (TRUST-R4) opaque per-account subject reference: the only
@@ -10,8 +10,8 @@ import { ServiceUnavailableException } from '@nestjs/common';
  * The key is server-only configuration, named here and read by
  * bff-web-session.runtime.ts. It is never generated, never defaulted and
  * never borrowed from the session keys: absent, malformed or shorter than
- * 32 bytes, sign-in and refresh are refused with the typed unavailable
- * answer. Neither the key nor a derived reference is ever logged.
+ * 32 bytes, sign-in and refresh are refused with the one registered 503
+ * (the cause is only logged, as a token). Neither the key nor a derived reference is ever logged.
  */
 export const BFF_SUBJECT_REFERENCE_ENV = {
   key: 'BFF_SUBJECT_REFERENCE_KEY',
@@ -32,15 +32,6 @@ export function subjectReferenceKey(raw: string | undefined): Buffer | null {
   return bytes.length >= BFF_SUBJECT_REFERENCE_MIN_KEY_BYTES ? bytes : null;
 }
 
-/**
- * Typed unavailable (ADR-007 Failure behavior: "Failure before a durable
- * transition/effect can commit is typed unavailable"). The same generic,
- * identity-opaque 503 the sign-in already answers when authentication is
- * unavailable, so the answer names no variable and no account.
- */
-export const subjectReferenceUnavailable = () =>
-  new ServiceUnavailableException('Authentication is unavailable');
-
 export class BffSubjectReference {
   readonly #key: Buffer | null;
 
@@ -57,12 +48,14 @@ export class BffSubjectReference {
 
   /** Refuses (typed unavailable) when no usable key is configured. */
   assertConfigured(): void {
-    if (!this.#key) throw subjectReferenceUnavailable();
+    if (!this.#key)
+      throw preprincipalUnavailable('subject_reference_key_missing');
   }
 
   /** The opaque reference of one account; refuses without a usable key. */
   of(accountId: string): string {
-    if (!this.#key) throw subjectReferenceUnavailable();
+    if (!this.#key)
+      throw preprincipalUnavailable('subject_reference_key_missing');
     return createHmac('sha256', this.#key)
       .update(accountId, 'utf8')
       .digest('base64url');

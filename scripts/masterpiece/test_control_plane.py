@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import control_plane as control  # noqa: E402
+import test_ledger_integrity as ledger_fixtures  # noqa: E402
 from engineering_graph_runtime import initialize
 
 
@@ -5795,20 +5796,27 @@ class ControlPlaneTests(unittest.TestCase):
             ]["qualified_repeats"]),
             2,
         )
-        # The ledger-integrity derivation (INV-VERIFY-053) runs before the
-        # receipt check; give this fixture a valid empty ledger so the test
-        # reaches the canonical-receipt refusal it means to prove.
+        # The ledger-integrity derivation (INV-VERIFY-053) runs before the receipt
+        # check. Build the state the sibling ledger tests build
+        # (test_ledger_integrity.state: empty ledger, one recorded cycle and
+        # redesign budget, zero hypotheses) so the ONLY refusal left is the
+        # canonical-receipt one; the assertions below fail if any ledger reason
+        # remains.
         with_ledger = json.loads(state.read_text())
-        with_ledger["ledger"] = []
-        with_ledger["cycles"] = {}
-        with_ledger["redesigns"] = {}
+        with_ledger.update(ledger_fixtures.state(
+            cycles={"finance": ledger_fixtures.cycle()}, redesigns={"finance": 0},
+        ))
         write_json(state, with_ledger)
-        publish_control_state(fixture.root, "publish empty convergence ledger")
+        publish_control_state(fixture.root, "publish valid convergence ledger")
         with self.assertRaisesRegex(
             control.ContractError,
             "masterpiece convergence is NOT_COMPLETE: .*canonical backend receipt is not CURRENT",
-        ):
+        ) as refused:
             control.require_module_convergence(state, fixture.root)
+        for ledger_reason in (
+            "ledger integrity", "no detector cycle is recorded", "no redesign budget is recorded",
+        ):
+            self.assertNotIn(ledger_reason, str(refused.exception))
         first_receipt = json.loads(
             (fixture.round_dir / "_qualification.json").read_text()
         )

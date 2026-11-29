@@ -187,3 +187,23 @@ test('a hand-edited larger baseline fails the check', () => {
   h.baseline.inventoryFloor = 99;
   fails(h, 'inventory floor');
 });
+
+test('F5: floors hand-lowered below the measured totals fail (a floor may only rise)', () => {
+  const g = good();
+  g.baseline.inventoryFloor = 1;
+  g.baseline.mappedFloor = 1;
+  fails(g, 'inventoryFloor 1 is below the measured 3');
+  const h = good();
+  h.baseline.inventoryFloor = 3;
+  h.baseline.mappedFloor = 0 + 1;
+  h.fresh.totals.mappedFields = 1;
+  assert.deepEqual(evaluate(h), []);
+  const m = good();
+  m.fresh.mapped = [mapping, { ...mapping, field: 'b' }];
+  m.fresh.totals = { ...m.fresh.totals, fields: 4, mappedFields: 2 };
+  m.fresh.unmapped = [un('a', 'x'), un('b', 'y')];
+  m.committed = JSON.parse(JSON.stringify(m.fresh));
+  m.baseline.inventoryFloor = 4;
+  m.baseline.mappedFloor = 1;
+  fails(m, 'mappedFloor 1 is below the measured 2');
+});

@@ -60,6 +60,14 @@ export function evaluate({ fresh, committed, baseline }) {
   if (totals.mappedFields < baseline.mappedFloor) {
     failures.push(`mapped floor: ${totals.mappedFields} mapped fields < floor ${baseline.mappedFloor}`);
   }
+  // A floor is the reviewed measurement and may only rise: one below the measured
+  // total was lowered by hand (or the tree grew and --update has not sealed it).
+  if (baseline.inventoryFloor < totals.fields) {
+    failures.push(`inventoryFloor ${baseline.inventoryFloor} is below the measured ${totals.fields}: a floor may only rise (run --update)`);
+  }
+  if (baseline.mappedFloor < totals.mappedFields) {
+    failures.push(`mappedFloor ${baseline.mappedFloor} is below the measured ${totals.mappedFields}: a floor may only rise (run --update)`);
+  }
   const allowed = new Set(baseline.unmapped);
   const current = new Set(fresh.unmapped.map(key));
   for (const k of current) if (!allowed.has(k)) failures.push(`new unmapped field not in baseline: ${k}`);

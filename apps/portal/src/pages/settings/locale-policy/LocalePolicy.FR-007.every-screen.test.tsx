@@ -76,7 +76,7 @@ function goOffline<T>(run: () => T): T {
     return run();
   } finally {
     if (desc) Object.defineProperty(window.navigator, 'onLine', desc);
-    else delete (window.navigator as unknown as Record<string, unknown>).onLine;
+    else Reflect.deleteProperty(window.navigator, 'onLine');
   }
 }
 

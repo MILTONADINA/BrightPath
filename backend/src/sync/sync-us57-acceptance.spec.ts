@@ -23,6 +23,10 @@ import {
   transactionalFixture,
   withOperationDefaults,
 } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 // US-57.2 .. US-57.7: the acceptance stories exercised through the real
 // controllers and services (the per-row behaviour specs sit next to the code).
@@ -107,7 +111,9 @@ describe('US-57.2 retain one supported authored mutation as a typed intent', () 
   });
 
   it('US-57.2: a generated command keeps its intent, key and digest when re-sent; a changed key is the canonical refusal', async () => {
-    const { outer, inner, durable } = transactionalFixture();
+    const { outer, inner, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
     const op = command('attendance_records.upsert', ATTENDANCE_PAYLOAD);
 
@@ -136,7 +142,9 @@ describe('US-57.2 retain one supported authored mutation as a typed intent', () 
   });
 
   it('US-57.2: a drafted grade that conflicts with a changed server assignment retains both versions and never publishes', async () => {
-    const { outer } = transactionalFixture();
+    const { outer } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     upsert.upsert.mockRejectedValue(
       new DomainException(ErrorCode.SYNC_CONFLICT, 'assignment changed', {
         server_id: RECORD_ID,
@@ -181,7 +189,10 @@ describe('US-57.3 send each intent exactly once and reconcile the unknown', () =
   beforeEach(() => jest.clearAllMocks());
 
   it('US-57.3: an intent captured before a role change gets a typed UNAUTHORIZED outcome before any effect', async () => {
-    const { outer, durable } = transactionalFixture({}, []);
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+      [],
+    );
 
     const results = await batchOn(outer).submitBatch(
       [command('attendance_records.upsert', ATTENDANCE_PAYLOAD)],
@@ -198,7 +209,9 @@ describe('US-57.3 send each intent exactly once and reconcile the unknown', () =
   });
 
   it('US-57.3: an uncertain effect is INDETERMINATE and only the authenticated status route resolves it, for its author only', async () => {
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const batch = batchOn(outer);
     upsert.upsert.mockRejectedValueOnce(new Error('malformed proxy response'));
 
@@ -221,19 +234,22 @@ describe('US-57.3 send each intent exactly once and reconcile the unknown', () =
     const statuses = new SyncOperationStatusService(
       withOperationDefaults(
         {
-          sync_operation_intents: {
-            findFirst: jest.fn(
-              ({ where }: { where: { principal_id: string } }) =>
-                Promise.resolve(
-                  where.principal_id === 'user-1'
-                    ? {
-                        status: 'COMMITTED',
-                        operation_id: 'attendance_records.upsert',
-                        record_id: RECORD_ID,
-                      }
-                    : null,
-                ),
-            ),
+          ...captureGrantStore(ANY_TEACHER_CAPTURE),
+          ...{
+            sync_operation_intents: {
+              findFirst: jest.fn(
+                ({ where }: { where: { principal_id: string } }) =>
+                  Promise.resolve(
+                    where.principal_id === 'user-1'
+                      ? {
+                          status: 'COMMITTED',
+                          operation_id: 'attendance_records.upsert',
+                          record_id: RECORD_ID,
+                        }
+                      : null,
+                  ),
+              ),
+            },
           },
         },
         [{ role: 'admin', organization_id: null }],
@@ -346,9 +362,10 @@ describe('US-57.5 resolve declared conflicts without erasing evidence', () => {
         }),
       },
     };
-    const prisma = withOperationDefaults(shared, [
-      { role: 'admin', organization_id: null },
-    ]);
+    const prisma = withOperationDefaults(
+      { ...captureGrantStore(ANY_TEACHER_CAPTURE), ...shared },
+      [{ role: 'admin', organization_id: null }],
+    );
     const operations = new SyncOperationService(
       helper as unknown as SyncHelperService,
       upsert as unknown as SyncUpsertService,
@@ -416,12 +433,15 @@ describe('US-57.6 repair local state and show honest sync status', () => {
   it('US-57.6: an intent that ended in a conflict stays visible to its author through the status route (409 never deletes it)', async () => {
     const prisma = withOperationDefaults(
       {
-        sync_conflicts: {
-          findFirst: jest.fn().mockResolvedValue({
-            id: 'c1',
-            operation_id: 'attendance_records.upsert',
-            record_id: RECORD_ID,
-          }),
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...{
+          sync_conflicts: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'c1',
+              operation_id: 'attendance_records.upsert',
+              record_id: RECORD_ID,
+            }),
+          },
         },
       },
       [{ role: 'teacher', organization_id: SCHOOL_A }],

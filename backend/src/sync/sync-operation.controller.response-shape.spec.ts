@@ -8,6 +8,7 @@ import {
   responseShapeMismatches,
   routeResponseMismatches,
 } from '../common/testing/response-shape.spec-helper';
+import { capturingTeacher } from '../attendance/attendance-capture-grant.spec-helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
@@ -47,7 +48,11 @@ describe('INV-CONTRACT-023 sync operation responses match their published DTOs',
       submit,
     } as never);
     const items = INTENTS.map((intent_id) =>
-      Object.assign(new SyncOperationRecordDto(), { intent_id }),
+      // A catalogue operation: an unknown one is refused before submit (F-2).
+      Object.assign(new SyncOperationRecordDto(), {
+        intent_id,
+        operation_id: 'attendance_records.upsert',
+      }),
     );
     const body = await batch.submitBatch(items, 'user-1', 'tenant-1');
     const responses = Reflect.getMetadata(
@@ -143,6 +148,9 @@ describe('INV-CONTRACT-023 sync operation responses match their published DTOs',
     const written = new Date('2026-08-15T07:30:00.000Z');
     const classRow = { id: classId, organization_id: SCHOOL };
     const { outer, inner, durable } = transactionalFixture({
+      // FR-002: the writer holds the capture grant in the class's school and
+      // is assigned to the class (no role-label bypass).
+      ...capturingTeacher([{ organizationId: SCHOOL }]),
       // No lifecycle transition: an active tenant admits the local client.
       tenant_lifecycle_transitions: {
         findFirst: jest.fn().mockResolvedValue(null),

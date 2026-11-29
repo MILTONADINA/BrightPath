@@ -346,6 +346,10 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
 else echo "PASS"; fi
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
+echo "     G2.2 INV-AUTHZ-028: the build rejects a missing/duplicate/orphan operation against the"
+echo "     built artifact and writes the hashed catalogue receipt (dist/operation-catalogue.build.json)."
+node_test_floor 'backend build operation catalogue' scripts/backend-build-catalogue.test.mjs 9
+[ $? -ne 0 ] && fail=1
 echo "     ADR-007 LB-06-F15: the built backend emits the release artifact module the"
 echo "     observation measures, and a route/OpenAPI set that differs from the allowlist fails."
 node_test_floor 'release artifact build emission' scripts/release-artifact-build.test.mjs 6
@@ -2444,7 +2448,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 227
+jest_repo_contract_floor 229
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-097: no jest-collected backend spec may resolve a path above

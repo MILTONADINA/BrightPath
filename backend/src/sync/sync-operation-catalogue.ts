@@ -8,7 +8,16 @@ import { SyncableTable } from './sync-helper.service';
  * clinic_visits is deliberately absent: Feature 07 specifies every clinical
  * operation as online-only, so no clinical record type is offline-admissible
  * (feature 57 Data Requirements) and a clinic_visits write is refused by DTO
- * validation before any read, with zero rows changed.
+ * a write is refused by DTO validation before any read, with zero rows changed.
+ *
+ * Students and cohorts (classes) are absent for the same reason: feature 22
+ * FR-006 ("This feature is online-only in every admitted profile until a
+ * release profile names an offline-capable portion with allowlisted generated
+ * operation records") and feature 31's offline-capable portion, which names
+ * "only attendance capture/commit" for a later native profile. A
+ * students.delete or classes.delete intent is therefore an unknown operation,
+ * refused before any read; the direct routes (DELETE /students/:id,
+ * DELETE /classes/:id) are unchanged.
  */
 export type SyncOperationAction = 'upsert' | 'delete';
 
@@ -24,8 +33,6 @@ export const SYNC_OPERATION_IDS = [
   'attendance_records.delete',
   'grades.delete',
   'security_rounds.delete',
-  'students.delete',
-  'classes.delete',
 ] as const;
 
 export type SyncOperationId = (typeof SYNC_OPERATION_IDS)[number];
@@ -46,6 +53,4 @@ export const SYNC_OPERATION_CATALOGUE: Record<
   },
   'grades.delete': { table: 'grades', action: 'delete' },
   'security_rounds.delete': { table: 'security_rounds', action: 'delete' },
-  'students.delete': { table: 'students', action: 'delete' },
-  'classes.delete': { table: 'classes', action: 'delete' },
 };

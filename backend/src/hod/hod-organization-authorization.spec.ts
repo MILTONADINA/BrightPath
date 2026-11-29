@@ -18,7 +18,9 @@ import { HodController } from './hod.controller';
  */
 jest.mock('./hod-grade-verify-capability.helper', () => ({
   ...jest.requireActual<object>('./hod-grade-verify-capability.helper'),
-  assertGradeVerifyCapability: jest.fn().mockResolvedValue(undefined),
+  // The grant read answers "held"; these mocks do not apply the school
+  // predicate, which the FR-002 spec's predicate-applying fake proves.
+  requireGradeReviewSchools: jest.fn().mockResolvedValue(['held-school']),
 }));
 
 const TENANT = 'tenant-1';

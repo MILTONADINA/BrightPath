@@ -27,7 +27,9 @@ import { subjectCreateData } from '../academic/subject-department-write.helper';
  */
 jest.mock('./hod-grade-verify-capability.helper', () => ({
   ...jest.requireActual<object>('./hod-grade-verify-capability.helper'),
-  assertGradeVerifyCapability: jest.fn().mockResolvedValue(undefined),
+  // The grant read answers "held"; these mocks do not apply the school
+  // predicate, which the FR-002 spec's predicate-applying fake proves.
+  requireGradeReviewSchools: jest.fn().mockResolvedValue(['held-school']),
 }));
 
 function pageById<Row extends { id: string }>(
@@ -129,12 +131,24 @@ describe('W008 HOD authorization and scoping', () => {
       TEACHER_ROWS,
     );
 
+    // The grades are read inside the granted schools (no existence oracle).
     expect(db.grades.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           deleted_at: null,
           id: { in: ['grade-MATH-1'] },
           tenant_id: 'tenant-A',
+          subjects: {
+            is: {
+              tenant_id: 'tenant-A',
+              departments: {
+                is: {
+                  tenant_id: 'tenant-A',
+                  organization_id: { in: ['held-school'] },
+                },
+              },
+            },
+          },
         },
       }),
     );

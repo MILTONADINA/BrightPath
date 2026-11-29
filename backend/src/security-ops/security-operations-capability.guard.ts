@@ -67,23 +67,44 @@ export class SecurityOperationsCapabilityGuard implements CanActivate {
     const request = context
       .switchToHttp()
       .getRequest<SecurityCapabilityRequest>();
-    const tenantId = request.user?.tenant_id;
-    const actorId = request.user?.sub;
-    const granted =
-      this.grants && tenantId && actorId
-        ? await this.grants.grantedCapabilities(tenantId, actorId)
-        : [];
-    if (required.some((capability) => granted.includes(capability))) {
-      request.securityCapabilities = granted;
-      return true;
-    }
-    this.logger.warn(
-      `Security operations capability denied: ${required.join('|')}`,
+    request.securityCapabilities = await assertSecurityCapabilityGranted(
+      this.grants,
+      request.user?.tenant_id,
+      request.user?.sub,
+      required,
+      this.logger,
     );
-    throw new DomainException(
-      ErrorCode.SECURITY_CAPABILITY_REQUIRED,
-      'A security operations capability grant is required for this operation',
-      { capability: required.join('|') },
-    );
+    return true;
   }
+}
+
+/**
+ * The guard's decision as a function, so a path that reaches the same record
+ * without this guard (the offline sync of `security_rounds`) is admitted by
+ * exactly the same rule: the bound grant source must grant one of `required`
+ * to this principal in this tenant; no source, no principal or no grant
+ * refuses (SECURITY.CAPABILITY.REQUIRED, 403). Returns the granted set.
+ */
+export async function assertSecurityCapabilityGranted(
+  grants: SecurityCapabilityGrantSource | undefined,
+  tenantId: string | null | undefined,
+  actorId: string | null | undefined,
+  required: readonly SecurityOperationsCapability[],
+  logger: Pick<Logger, 'warn'> = new Logger(
+    SecurityOperationsCapabilityGuard.name,
+  ),
+): Promise<readonly SecurityOperationsCapability[]> {
+  const granted =
+    grants && tenantId && actorId
+      ? await grants.grantedCapabilities(tenantId, actorId)
+      : [];
+  if (required.some((capability) => granted.includes(capability))) {
+    return granted;
+  }
+  logger.warn(`Security operations capability denied: ${required.join('|')}`);
+  throw new DomainException(
+    ErrorCode.SECURITY_CAPABILITY_REQUIRED,
+    'A security operations capability grant is required for this operation',
+    { capability: required.join('|') },
+  );
 }

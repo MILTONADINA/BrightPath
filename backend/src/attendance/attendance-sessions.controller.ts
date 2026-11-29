@@ -29,6 +29,7 @@ import { Roles } from '../auth/roles.decorator';
 import {
   ATTENDANCE_STAFF_READ_ROLES,
   ATTENDANCE_WRITE_ROLES,
+  capturePrincipal,
 } from './attendance-access';
 import { AttendanceSessionsQueryDto, CreateAttendanceSessionDto } from './dto';
 import { refuseCourseSessionRequest } from './attendance-course-session.helper';
@@ -110,7 +111,7 @@ export class AttendanceSessionsController {
   createSession(@Req() req: Request, @Body() dto: CreateAttendanceSessionDto) {
     refuseCourseSessionRequest('capture', dto);
     return this.attendanceService.createSession(
-      requireActorId(req.user?.sub),
+      capturePrincipal(req),
       dto.class_section_id,
       dto.date,
       req.userRoles,

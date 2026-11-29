@@ -187,6 +187,7 @@ describe('GradesAssessmentsController', () => {
       expect(spy).toHaveBeenCalledWith('a1', 't1', 'released', {
         userId: 'u1',
         roles: ['teacher'],
+        impersonated: false,
       });
     });
   });
@@ -222,6 +223,7 @@ describe('GradesAssessmentsController', () => {
     ).toHaveBeenCalledWith('a1', 'tenant-1', 'submitted', {
       userId: 'multi-role',
       roles: ['teacher'],
+      impersonated: false,
     });
   });
 

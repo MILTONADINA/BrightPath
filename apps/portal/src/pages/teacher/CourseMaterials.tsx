@@ -22,10 +22,13 @@ import {
 import Box from "@mui/material/Box";
 import { MaterialsTable } from "./MaterialsTable";
 import { UploadMaterialDialog, type MaterialFormData } from "./UploadMaterialDialog";
+import { portalFileUploadsInBuild } from "@/lib/files/portal-upload-gate";
 
 export default function CourseMaterials() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  // G4.5: no upload control or dialog in a release build (OWNER-FILE-001).
+  const uploadsInBuild = portalFileUploadsInBuild();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [formData, setFormData] = useState<MaterialFormData>({
     title: "",
@@ -131,10 +134,12 @@ export default function CourseMaterials() {
           <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
           <Input placeholder="Search materials..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} sx={{ pl: 4.5 }} />
         </Box>
-        <Button onClick={() => setIsUploadDialogOpen(true)}>
-          <UploadFileIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          Upload Material
-        </Button>
+        {uploadsInBuild && (
+          <Button onClick={() => setIsUploadDialogOpen(true)}>
+            <UploadFileIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            Upload Material
+          </Button>
+        )}
       </Box>
 
       <MaterialsTable
@@ -142,18 +147,20 @@ export default function CourseMaterials() {
         onPublish={handlePublish}
         onDownload={handleDownload}
         onDelete={handleDelete}
-        onUploadClick={() => setIsUploadDialogOpen(true)}
+        onUploadClick={uploadsInBuild ? () => setIsUploadDialogOpen(true) : undefined}
       />
 
-      <UploadMaterialDialog
-        open={isUploadDialogOpen}
-        onOpenChange={setIsUploadDialogOpen}
-        formData={formData}
-        onFormDataChange={setFormData}
-        onFileChange={setSelectedFile}
-        onUpload={handleUpload}
-        isUploading={uploadMutation.isPending}
-      />
+      {uploadsInBuild && (
+        <UploadMaterialDialog
+          open={isUploadDialogOpen}
+          onOpenChange={setIsUploadDialogOpen}
+          formData={formData}
+          onFormDataChange={setFormData}
+          onFileChange={setSelectedFile}
+          onUpload={handleUpload}
+          isUploading={uploadMutation.isPending}
+        />
+      )}
     </Box>
   );
 }

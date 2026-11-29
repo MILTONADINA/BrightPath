@@ -6,6 +6,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { pullOfflineTable } from './sync-pull.util';
 import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
 import { upsertAttendance } from './sync-upsert.runners';
+import {
+  capturingTeacher,
+  ORGANIZATION_1_TEACHER_CAPTURE,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 /**
  * FR-019 (BP-OFFLINE-PULL-001): a replayed generic table mutation or another
@@ -43,6 +47,7 @@ describe('FR-019 cross-tenant replay denial', () => {
       where.tenant_id === TENANT_B ? { id: FOREIGN_RECORD } : null,
     );
     const tx = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       attendance_records: { findFirst, create, updateManyAndReturn: update },
       classes: {
         findFirst: jest.fn().mockResolvedValue({
@@ -53,6 +58,7 @@ describe('FR-019 cross-tenant replay denial', () => {
       },
     };
     const prisma = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       ...tx,
       user_roles: {
         findMany: jest
@@ -89,6 +95,7 @@ describe('FR-019 cross-tenant replay denial', () => {
   it('FR-019 an offline-pack pull is scoped to the session tenant only', async () => {
     const values: unknown[][] = [];
     const prisma = {
+      ...capturingTeacher(ORGANIZATION_1_TEACHER_CAPTURE),
       $queryRaw: jest.fn(
         async (strings: TemplateStringsArray, ...vals: unknown[]) => {
           values.push(vals);

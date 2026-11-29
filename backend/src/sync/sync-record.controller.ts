@@ -31,6 +31,7 @@ import {
   SyncPushRecordDto,
 } from './dto/sync-push-record.dto';
 import { ApiSyncPushBody } from './sync-push-body.decorator';
+import { SyncRowParamsDto, SyncTableParamsDto } from './dto/sync-params.dto';
 import {
   ApiSyncOperationDisabled,
   assertSyncReplayAdmitted,
@@ -68,7 +69,7 @@ export class SyncRecordController {
   @ApiSyncPushBody({ legacyRecord: true })
   async syncRecordCreate(
     @Request() req: AuthenticatedRequest,
-    @Param('table') table: string,
+    @Param() { table }: SyncTableParamsDto,
     // Aggregate DTO whitelist; the upsert applies the table's stricter DTO.
     @Body() data: SyncPushRecordDto,
   ) {
@@ -87,8 +88,7 @@ export class SyncRecordController {
   @ApiSyncPushBody({ legacyRecord: true })
   async syncRecordUpdate(
     @Request() req: AuthenticatedRequest,
-    @Param('table') table: string,
-    @Param('id') id: string,
+    @Param() { table, id }: SyncRowParamsDto,
     @Body() data: SyncPushRecordDto,
   ) {
     return this.handleSyncPush(req, table, { ...data, id });
@@ -105,8 +105,7 @@ export class SyncRecordController {
   @ApiSyncOperationDisabled()
   async syncRecordDelete(
     @Request() req: AuthenticatedRequest,
-    @Param('table') table: string,
-    @Param('id') id: string,
+    @Param() { table, id }: SyncRowParamsDto,
   ) {
     assertSyncReplayAdmitted(table); // feature 27: admission before any read
     const tenantId = requireSyncRecordTenant(req, table);

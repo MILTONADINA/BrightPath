@@ -483,7 +483,9 @@ describe('assertReportCardClassAccess', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('preserves a student reading their own report', async () => {
+    // F-1 containment: a learner-only session gets no report card, its own
+    // included (feature 01 FR-014: no learner sees grades in the first profile).
+    it('refuses a student reading their own report', async () => {
       const prisma = makePrisma({
         students: {
           findFirst: jest.fn().mockResolvedValue({
@@ -495,7 +497,8 @@ describe('assertReportCardClassAccess', () => {
       });
       await expect(
         studentCall(prisma, [APP_ROLES.STUDENT as AppRole]),
-      ).resolves.toBeUndefined();
+      ).rejects.toMatchObject({ code: 'OPERATION.NOT_PERMITTED' });
+      expect(prisma.students.findFirst).not.toHaveBeenCalled();
     });
 
     it('denies a school-A principal requesting a school-B student', async () => {

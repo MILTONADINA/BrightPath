@@ -4,12 +4,14 @@ import { PrismaService } from '../prisma/prisma.service';
 jest.mock('./hod-headship', () => ({
   findAuthorizedDepartmentIds: jest.fn(),
   findPrivilegedBootstrapDepartment: jest.fn(),
+  findVerifiableDepartmentIds: jest.fn(),
   resolveCallerStaffId: jest.fn(),
 }));
 
 import {
   findAuthorizedDepartmentIds,
   findPrivilegedBootstrapDepartment,
+  findVerifiableDepartmentIds,
   resolveCallerStaffId,
 } from './hod-headship';
 import {
@@ -20,6 +22,7 @@ import {
 const mockedAuthorized = jest.mocked(findAuthorizedDepartmentIds);
 const mockedPrivileged = jest.mocked(findPrivilegedBootstrapDepartment);
 const mockedStaff = jest.mocked(resolveCallerStaffId);
+const mockedGranted = jest.mocked(findVerifiableDepartmentIds);
 
 describe('HOD capability ambiguity edges', () => {
   beforeEach(() => {
@@ -28,7 +31,7 @@ describe('HOD capability ambiguity edges', () => {
   });
 
   it('reports the exact departments that grant grade verification', async () => {
-    mockedAuthorized.mockResolvedValue(['department-1', 'department-2']);
+    mockedGranted.mockResolvedValue(['department-1', 'department-2']);
     await expect(
       resolveHodCapabilities({} as PrismaService, 'user-1', 'tenant-1', [
         { role: 'hod', organization_id: 'school-1' },
@@ -37,6 +40,20 @@ describe('HOD capability ambiguity edges', () => {
       verifyGrades: true,
       departmentIds: ['department-1', 'department-2'],
     });
+    // The read is the write's own decision (grant, then the shared
+    // narrowing), given the route-authorizing role rows.
+    expect(mockedGranted).toHaveBeenCalledWith({}, 'tenant-1', 'user-1', [
+      { role: 'hod', organization_id: 'school-1' },
+    ]);
+  });
+
+  it('feature 13 FR-002: headship or delegation without the grant advertises nothing', async () => {
+    mockedGranted.mockResolvedValue([]);
+    await expect(
+      resolveHodCapabilities({} as PrismaService, 'user-1', 'tenant-1', [
+        { role: 'hod', organization_id: 'school-1' },
+      ]),
+    ).resolves.toEqual({ verifyGrades: false, departmentIds: [] });
   });
 
   it('rejects ambiguous direct headship instead of selecting an arbitrary department', async () => {

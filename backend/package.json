@@ -7,7 +7,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "postinstall": "prisma generate",
-    "build": "NODE_OPTIONS=\"${NODE_OPTIONS:-} --max-old-space-size=6656\" nest build && node scripts/verify-build-artifact.js",
+    "build": "NODE_OPTIONS=\"${NODE_OPTIONS:-} --max-old-space-size=6656\" nest build && node scripts/verify-build-artifact.js && node scripts/verify-build-catalogue.js",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start -b swc --watch",

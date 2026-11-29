@@ -2,6 +2,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { fanOutGradeRelease } from './notification-grade-release.helper';
 
+// Follow-up 2 (FR-014): these cases exercise delivery once the publication
+// gate admits (every covered grade published to a learner/guardian audience,
+// which no FIRST_SCHOOL_PORTAL_V1 grade is). The gate itself is proved in
+// learner-grade-notification.FR-014.spec.ts.
+jest.mock('../academic-publication/learner-grade-publication.helper', () => ({
+  ...jest.requireActual(
+    '../academic-publication/learner-grade-publication.helper',
+  ),
+  assertLearnerGradesPublished: jest.fn().mockResolvedValue(undefined),
+}));
 // SEC-F13: the release-authority object check (school scope, teaching
 // assignment, HOD department) is exercised in its own spec; here it admits.
 jest.mock('../assessments/assessment-read.helper', () => ({

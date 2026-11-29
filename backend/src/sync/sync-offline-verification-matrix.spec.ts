@@ -28,6 +28,10 @@ import {
 import { upsertSecurityRound } from './sync-security-round.runner';
 import { versionedConflictError } from './sync-operation-conflict-result';
 import { transactionalFixture } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 // FR-027 (BP-OFFLINE-VERIFICATION-001) and US-57.7: the offline evidence matrix.
 // Four real boundary mutations (timestamp cursor, missing partition,
@@ -335,7 +339,9 @@ describe('FR-027 controlled two-device and process-kill cases', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('FR-027: process kill before the write commits leaves no intent, and the retry applies the effect exactly once', async () => {
-    const { outer, durable } = transactionalFixture();
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const service = serviceOn(outer);
     upsert.upsert.mockRejectedValueOnce(new Error('process killed'));
 
@@ -352,7 +358,9 @@ describe('FR-027 controlled two-device and process-kill cases', () => {
   });
 
   it('FR-027: two devices sending the same intent (distinct transport ids) create one effect; the second is an answered replay', async () => {
-    const { outer, inner, durable } = transactionalFixture();
+    const { outer, inner, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+    );
     const service = serviceOn(outer);
     upsert.upsert.mockResolvedValue({ success: true, id: RECORD_ID });
 
@@ -375,7 +383,10 @@ describe('FR-027 controlled two-device and process-kill cases', () => {
   });
 
   it('FR-027: tenant switch, logout and role change: an actor whose role rows are gone is refused 403 before any effect', async () => {
-    const { outer, durable } = transactionalFixture({}, []);
+    const { outer, durable } = transactionalFixture(
+      captureGrantStore(ANY_TEACHER_CAPTURE),
+      [],
+    );
     const service = serviceOn(outer);
 
     await expect(

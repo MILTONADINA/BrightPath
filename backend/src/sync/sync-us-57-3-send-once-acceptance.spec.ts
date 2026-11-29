@@ -27,6 +27,10 @@ import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { SYNC_OFFLINE_RELEASE_PROFILE } from './sync-offline-profile';
 import { withOperationDefaults } from '../../test/support/sync-operation-prisma-mock';
+import {
+  ANY_TEACHER_CAPTURE,
+  captureGrantStore,
+} from '../attendance/attendance-capture-grant.spec-helper';
 
 const TENANT = 'tenant-1';
 const USER = 'user-1';
@@ -139,73 +143,77 @@ function server() {
   };
 
   const prisma = withOperationDefaults({
-    sync_operation_intents: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          cur().intents.find((r) => same(r, where)) ?? null,
-      ),
-      createMany: jest.fn(async ({ data }: { data: Row[] }) =>
-        insertOnce(cur().intents, data),
-      ),
-      updateMany: jest.fn(
-        async ({ where, data }: { where: Row; data: Row }) => {
-          const hits = cur().intents.filter(
-            (r) => same(r, where) && r.status === where.status,
-          );
-          hits.forEach((r) => Object.assign(r, data));
-          return { count: hits.length };
-        },
-      ),
-      count: jest.fn(async ({ where }: { where: Row }) => {
-        const ids = (where.intent_id as { in: string[] }).in;
-        return cur().intents.filter(
-          (r) =>
-            r.tenant_id === where.tenant_id &&
-            ids.includes(String(r.intent_id)) &&
-            r.status === where.status,
-        ).length;
-      }),
-    },
-    attendance_records: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) => {
-        const version = cur().versions[String(where.id)];
-        if (where.tenant_id !== TENANT || version === undefined) return null;
-        return {
-          id: where.id,
-          updated_at: new Date(version),
-          classes: { organization_id: null },
-        };
-      }),
-    },
-    organizations: {
-      findFirst: jest.fn(async ({ where }: { where: Row }) =>
-        where.id === SCHOOL && where.tenant_id === TENANT
-          ? { id: SCHOOL }
-          : null,
-      ),
-    },
-    sync_conflicts: {
-      createMany: jest.fn(async ({ data }: { data: Row[] }) =>
-        insertOnce(cur().conflicts, data, () => ({
-          id: `conflict-${cur().conflicts.length + 1}`,
-          created_at: new Date(T0),
-        })),
-      ),
-      findFirst: jest.fn(
-        async ({ where }: { where: Row }) =>
-          cur().conflicts.find((r) => same(r, where)) ?? null,
-      ),
-      findFirstOrThrow: jest.fn(async ({ where }: { where: Row }) => {
-        const row = cur().conflicts.find((r) => same(r, where));
-        if (!row) throw new Error('conflict not found');
-        return row;
-      }),
-    },
-    audit_logs: {
-      create: jest.fn(async ({ data }: { data: Row }) => {
-        cur().audits.push(data);
-        return data;
-      }),
+    ...captureGrantStore(ANY_TEACHER_CAPTURE),
+    ...{
+      sync_operation_intents: {
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            cur().intents.find((r) => same(r, where)) ?? null,
+        ),
+        createMany: jest.fn(async ({ data }: { data: Row[] }) =>
+          insertOnce(cur().intents, data),
+        ),
+        updateMany: jest.fn(
+          async ({ where, data }: { where: Row; data: Row }) => {
+            const hits = cur().intents.filter(
+              (r) => same(r, where) && r.status === where.status,
+            );
+            hits.forEach((r) => Object.assign(r, data));
+            return { count: hits.length };
+          },
+        ),
+        count: jest.fn(async ({ where }: { where: Row }) => {
+          const ids = (where.intent_id as { in: string[] }).in;
+          return cur().intents.filter(
+            (r) =>
+              r.tenant_id === where.tenant_id &&
+              ids.includes(String(r.intent_id)) &&
+              r.status === where.status,
+          ).length;
+        }),
+      },
+      attendance_records: {
+        findFirst: jest.fn(async ({ where }: { where: Row }) => {
+          const version = cur().versions[String(where.id)];
+          if (where.tenant_id !== TENANT || version === undefined) return null;
+          return {
+            id: where.id,
+            updated_at: new Date(version),
+            classes: { organization_id: null },
+          };
+        }),
+      },
+      organizations: {
+        findMany: captureGrantStore(ANY_TEACHER_CAPTURE).organizations.findMany,
+        findFirst: jest.fn(async ({ where }: { where: Row }) =>
+          where.id === SCHOOL && where.tenant_id === TENANT
+            ? { id: SCHOOL }
+            : null,
+        ),
+      },
+      sync_conflicts: {
+        createMany: jest.fn(async ({ data }: { data: Row[] }) =>
+          insertOnce(cur().conflicts, data, () => ({
+            id: `conflict-${cur().conflicts.length + 1}`,
+            created_at: new Date(T0),
+          })),
+        ),
+        findFirst: jest.fn(
+          async ({ where }: { where: Row }) =>
+            cur().conflicts.find((r) => same(r, where)) ?? null,
+        ),
+        findFirstOrThrow: jest.fn(async ({ where }: { where: Row }) => {
+          const row = cur().conflicts.find((r) => same(r, where));
+          if (!row) throw new Error('conflict not found');
+          return row;
+        }),
+      },
+      audit_logs: {
+        create: jest.fn(async ({ data }: { data: Row }) => {
+          cur().audits.push(data);
+          return data;
+        }),
+      },
     },
   });
   prisma.$transaction.mockImplementation(
@@ -459,12 +467,15 @@ describe('US-57.3 an uncertain effect stays indeterminate until authenticated st
   it('US-57.3: status answers only the intent principal and tenant from the verified session; anyone else gets the identical 404', async () => {
     const statuses = new SyncOperationStatusService(
       withOperationDefaults({
-        sync_operation_intents: {
-          findFirst: jest.fn(async ({ where }: { where: Row }) =>
-            where.principal_id === USER && where.tenant_id === TENANT
-              ? { status: 'COMMITTED', operation_id: 'x', record_id: 'y' }
-              : null,
-          ),
+        ...captureGrantStore(ANY_TEACHER_CAPTURE),
+        ...{
+          sync_operation_intents: {
+            findFirst: jest.fn(async ({ where }: { where: Row }) =>
+              where.principal_id === USER && where.tenant_id === TENANT
+                ? { status: 'COMMITTED', operation_id: 'x', record_id: 'y' }
+                : null,
+            ),
+          },
         },
       }),
     );

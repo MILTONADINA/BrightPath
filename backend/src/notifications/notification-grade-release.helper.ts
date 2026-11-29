@@ -6,6 +6,8 @@ import {
   assertAssessmentReleasable,
   type GradeReleaseCaller,
 } from './notification-grade-release-guard';
+import { assertLearnerGradesPublished } from '../academic-publication/learner-grade-publication.helper';
+import { gradeReleaseCoveredGrades } from './learner-grade-notification-coverage.helper';
 import {
   claimGradeReleaseRecipients,
   releaseGradeReleaseClaims,
@@ -30,6 +32,14 @@ export async function fanOutGradeRelease(
   // caller must be authorized over this assessment; labels come from the record.
   const { assessmentName, courseName, className } =
     await assertAssessmentReleasable(prisma, tenantId, assessmentId, caller);
+  // Follow-up 2 (FR-014, FR-009): `is_published` is a legacy fact, never a
+  // publication fact. The push tells learners and guardians about grades, so
+  // it is refused (to the staff caller) unless every grade it covers is
+  // published to them through academic-publication: today it refuses before
+  // any recipient read, claim or send.
+  await assertLearnerGradesPublished(prisma, tenantId, () =>
+    gradeReleaseCoveredGrades(prisma, tenantId, assessmentId),
+  );
   // R31-01/R32 (DELIVERY DROP): recipients = students.profile_id (the
   // public_users.id notifications.recipient_id FKs, never students.id). Resolve
   // the FULL DISTINCT recipient set DB-side with NO cap (INV-TRUTH-004: the old

@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AttendanceRecordsService } from './attendance-records.service';
+import { capturingTeacher } from './attendance-capture-grant.spec-helper';
 
 /**
  * Convergence repro (module attendance, cycles 1-2). These specs are expected
@@ -25,6 +26,8 @@ function registerUpdatePrisma(opts: {
 }) {
   const prisma = {
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+    // FR-002: an assigned teacher holding the capture grant in org-1.
+    ...capturingTeacher([{ organizationId: 'org-1' }]),
     attendance_records: {
       // FR-016: the register is stamped with its class's school (org-1).
       findFirst: jest

@@ -5,6 +5,7 @@ import { assertClassInTenant } from './attendance-record-fk-guard';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
 import { resolveMarkableClassLeaf } from './attendance-leaf-scope.helper';
 import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
+import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
 import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 import {
   AttendanceWeeklySummary,
@@ -104,18 +105,15 @@ export class AttendanceSessionsService {
     roles?: string[],
   ): Promise<AttendanceSessionView> {
     const tenantId = await this.resolveTenant(userId);
-    // The submitted calendar day as the UTC-midnight instant that IS that day.
-    // Hoisted above the section lookup so the day guard runs at the same point
-    // in the flow as the bulk path's — right after tenant resolution.
+    // FR-002: the capture grant before the section read (one answer per id).
+    await requireAttendanceCaptureGrants(this.prisma, userId, tenantId);
+    // The submitted calendar day as the UTC-midnight instant that IS that day,
+    // checked before the section lookup, as on the bulk path.
     const sessionDate = new Date(`${date.slice(0, 10)}T00:00:00Z`);
-    // R113-37 (completion): the real "no future day" bound, previously wired
-    // into the BULK path only. @IsReasonableDate now admits UTC-today + 1 so a
-    // UTC+ tenant's legitimate local today is not 400'd and its marks dropped —
-    // which means the DTO alone lets a genuinely-future day reach THIS path.
-    // A session IS the attendance_records row every entry hangs off, so a
-    // session dated tomorrow is how future attendance (and its guardian absence
-    // alerts) gets created at all. Reject past the TENANT's own calendar day,
-    // before authz and before either the read or the insert.
+    // R113-37: @IsReasonableDate admits UTC-today + 1 (a UTC+ tenant's local
+    // today), so a future day can reach this path; a session IS the register
+    // every entry and absence alert hangs off. Reject past the TENANT's own
+    // calendar day before the class authz, the read or the insert.
     await assertNotFutureTenantDay(this.prisma, tenantId, sessionDate);
     const section = await this.prisma.class_sections.findFirst({
       where: { id: classSectionId, tenant_id: tenantId },

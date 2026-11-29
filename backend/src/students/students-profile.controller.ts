@@ -38,6 +38,7 @@ import { CounselingCapabilityGuard } from '../counseling/counseling-capability.g
 import { COUNSELING_CAPABILITY as CAP } from '../counseling/counseling-capability.service';
 import { CounselingLegacyAccessService } from '../counseling/counseling-legacy-access.service';
 import { CounselingLegacyRoute } from '../counseling/counseling-legacy-route.decorator';
+import { FamilyRouteInBuild } from '../common/department-family-release.helper';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -57,6 +58,7 @@ export class StudentsProfileController {
   // SAME authorization as /counseling/sessions (release-profile guard, the
   // counseling capability, the caller's own counselor assignment), never a
   // role list; the school scope is where the capability is held.
+  @FamilyRouteInBuild('BP-DEPT-COUNSEL-001')
   @Get('counseling/sessions')
   @UseGuards(CounselingProfileGuard, CounselingCapabilityGuard)
   @CounselingLegacyRoute('counseling.sessions', CAP.SESSION_READ)
@@ -115,6 +117,7 @@ export class StudentsProfileController {
     );
   }
 
+  @FamilyRouteInBuild('BP-DEPT-COUNSEL-001')
   @Post('counseling/sessions')
   @UseGuards(CounselingProfileGuard, CounselingCapabilityGuard)
   @CounselingLegacyRoute('counseling.sessions', CAP.SESSION_WRITE)

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
 
 /**
  * Convergence repro (module attendance, cycles 1-2) for the direct-entry
@@ -23,6 +24,8 @@ function directEntryPrisma(store: Store, revokeBeforeTx: boolean) {
   const entries: Array<Record<string, unknown>> = [];
   const enrolled = new Set(['stu-1']);
   const prisma: Record<string, unknown> = {
+    // FR-002: the teacher holds the capture grant in the class's school.
+    ...captureGrantStore([{ organizationId: 'org-1' }]),
     attendance_records: {
       findMany: jest.fn(async (args: { where: { id?: { in: string[] } } }) => {
         const all = [

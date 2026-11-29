@@ -183,6 +183,10 @@ export async function assertGradeRefsOwned(
 }
 
 /**
+ * Not on the grade write path any more: a synced grade create is admitted by
+ * the BP-GRADE-DRAFT-001 grant and GradesOwnershipService.assertCanImport
+ * (sync-grade-authority.helper); this label-first check never admits a write.
+ *
  * Object-level authorization for a synced grade WRITE, mirroring the online POST
  * /grades path (GradesOwnershipService.assertCanImport). The coarse
  * @Roles(...SYNC_WRITE_ROLES) allowlist is NOT authorization for THIS
@@ -230,6 +234,9 @@ export async function assertSyncGradeAuthorized(
 }
 
 /**
+ * Used only for a tombstone revival, after the grant and the assignment check
+ * (sync-grade-authority.helper): it narrows, it never admits.
+ *
  * Object-level authorization for a synced grade UPDATE-by-id, mirroring the
  * online PATCH /grades/:id path (GradesOwnershipService.assertCanMutate). The
  * assignment gate (assertSyncGradeAuthorized) is NOT enough on UPDATE: a teacher

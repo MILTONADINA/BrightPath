@@ -34,6 +34,7 @@ import {
   securityOrganizationScope as scope,
 } from './security-tenantwide-authority.helper';
 import { requireActorId } from '../common/require-actor-id';
+import { FamilyRouteInBuild } from '../common/department-family-release.helper';
 const sub = (req: Request) =>
   requireActorId((req.user as { sub?: string })?.sub);
 const session = (req: Request) =>
@@ -51,6 +52,7 @@ export class SecurityWriteController {
     private readonly writes: SecurityWriteService,
     private readonly security: SecurityService,
   ) {}
+  @FamilyRouteInBuild('BP-DEPT-SECURITY-001')
   @Post('gate-passes/:passId/process')
   @HttpCode(200)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)

@@ -1,6 +1,17 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { AssessmentsGradesService } from './assessments-grades.service';
 
+/**
+ * Grade review capability (BP-GRADE-APPROVE-001 in the assessment's school,
+ * FR-014 separation) is stubbed as held here; it is proven against a
+ * predicate-applying fake in hod/grade-review-target.FR-014.spec.ts. This
+ * suite pins the legacy graph / ownership / HOD-binding behaviour after it.
+ */
+jest.mock('../hod/grade-review-target.helper', () => ({
+  ...jest.requireActual<object>('../hod/grade-review-target.helper'),
+  assertAssessmentReviewable: jest.fn().mockResolvedValue(undefined),
+}));
+
 // Reproduction only: the ownership predicate is stubbed to echo the caller's
 // roles so the defect under test (non-atomic status write in update()) is the
 // only thing that can fail. Ownership itself is covered by its own specs.

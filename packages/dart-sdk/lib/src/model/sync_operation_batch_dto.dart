@@ -13,11 +13,11 @@ part 'sync_operation_batch_dto.g.dart';
 /// SyncOperationBatchDto
 ///
 /// Properties:
-/// * [items] - Generated operation records, processed independently
+/// * [items] - Generated operation records, processed independently. An item whose operation_id is not in the catalogue gets UNSUPPORTED_VERSION alone; its neighbours are processed
 @BuiltValue()
 abstract class SyncOperationBatchDto
     implements Built<SyncOperationBatchDto, SyncOperationBatchDtoBuilder> {
-  /// Generated operation records, processed independently
+  /// Generated operation records, processed independently. An item whose operation_id is not in the catalogue gets UNSUPPORTED_VERSION alone; its neighbours are processed
   @BuiltValueField(wireName: r'items')
   BuiltList<SyncOperationRecordDto> get items;
 

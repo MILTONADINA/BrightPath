@@ -6,6 +6,7 @@ import { AttendanceRecordsService } from './attendance-records.service';
 import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
 import { ATTENDANCE_LEAF_MISMATCH } from './attendance-leaf-scope.helper';
 import { deleteUnapprovedAttendanceRecord } from '../sync/sync-attendance-record-delete.helper';
+import { captureGrantStore } from './attendance-capture-grant.spec-helper';
 
 /**
  * features/feature-01 FR-016 (INV-TENANCY-001, ADR-006, INV-AUTHZ-022) for the
@@ -137,6 +138,9 @@ function twoSchoolDb(seed: { records?: Row[]; entries?: Row[] } = {}) {
     }),
   };
   const db = {
+    // FR-002: the teacher holds the capture grant (the class helper itself
+    // is mocked above; the grant is read before any register read).
+    ...captureGrantStore([{ organizationId: ORG_A }]),
     attendance_records,
     attendance_entries,
     audit_logs: { create: jest.fn().mockResolvedValue({}) },

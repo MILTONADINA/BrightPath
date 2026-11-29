@@ -19,6 +19,7 @@ import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { gradeVerifierPrincipalId } from './hod-grade-verify-capability.helper';
 import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('HOD')
@@ -53,7 +54,8 @@ export class HodController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   async capabilities(@Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const userId = requireActorId(req.user?.sub);
+    // Grant-derived: never read the impersonated user's grants.
+    const userId = gradeVerifierPrincipalId(req);
     return req.authorizedRoleRows === undefined
       ? this.hodService.getCapabilities(userId, tenantId)
       : this.hodService.getCapabilities(

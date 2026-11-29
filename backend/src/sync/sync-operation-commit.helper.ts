@@ -8,8 +8,12 @@ import { SyncHelperService } from './sync-helper.service';
 import { SyncUpsertResult, SyncUpsertService } from './sync-upsert.service';
 import { conflictContractFor } from './sync-operation-conflict-contract';
 import { ValidatedOperation } from './sync-operation-validate.helper';
-import { assertOperationBaseCurrent } from './sync-operation-base.helper';
+import {
+  assertBaseCurrentAgainst,
+  readRecordUpdatedAt,
+} from './sync-operation-base.helper';
 import { assertOperationTargetInScope } from './sync-operation-school.helper';
+import { NO_TARGET_ANSWER, SyncTargetAdmitted } from './sync-target-admitted';
 import {
   assertDependenciesCommitted,
   assertIntentMatches,
@@ -39,8 +43,9 @@ export interface Run extends ValidatedOperation {
 
 /**
  * The single transaction of one operation (FR-011): intent claim, domain write,
- * intent commit and audit row. Authorization and the school predicate run
- * before any base-version check, so neither answer is an oracle.
+ * intent commit and audit row. The school predicate and the table's own
+ * record authorization run before any base-version check, so neither answer
+ * is an existence oracle.
  */
 export async function commitOperation(
   deps: OperationCommitDeps,
@@ -48,6 +53,7 @@ export async function commitOperation(
   run: Run,
 ): Promise<SyncOperationResult> {
   const { dto, descriptor, userId, tenantId } = run;
+  let admitted: SyncTargetAdmitted = NO_TARGET_ANSWER;
   const stored = await findOperationIntent(tx, tenantId, dto.intent_id);
   if (stored) {
     assertIntentMatches(stored, dto);
@@ -75,27 +81,40 @@ export async function commitOperation(
     }
     await assertDependenciesCommitted(tx, tenantId, dto.dependencies);
     // FR-007 / CTO 09:18: an update of an existing record must carry a
-    // current base_version (missing -> REQUIRED, stale -> STALE).
-    await assertOperationBaseCurrent(
-      tx,
-      descriptor.table,
-      dto.record_id,
-      tenantId,
-      dto.base_version,
-      descriptor.action !== 'delete',
-    );
+    // current base_version (missing -> REQUIRED, stale -> STALE). Both
+    // answers depend on whether the record exists, so they, and the intent
+    // claim after them, run only once the table's own authorization has
+    // admitted the caller for this target (the runner or delete authz calls
+    // `admitted` before any write): an unauthorized caller gets the same
+    // refusal for an existing and a fresh id, and nothing is claimed.
     const author = {
       principalId: userId,
       organizationId: target.organizationId,
     };
-    if (!(await claimOperationIntent(tx, tenantId, dto, author))) {
-      throw new DomainException(
-        ErrorCode.SYNC_INTENT_CONFLICT,
-        'Intent was claimed by a concurrent request',
+    // Read now (no answer yet), so the answer is about the record as it was
+    // before this unit wrote anything.
+    const serverUpdatedAt = await readRecordUpdatedAt(
+      tx,
+      descriptor.table,
+      dto.record_id,
+      tenantId,
+    );
+    admitted = async () => {
+      assertBaseCurrentAgainst(
+        serverUpdatedAt,
+        dto.record_id,
+        dto.base_version,
+        descriptor.action !== 'delete',
       );
-    }
+      if (!(await claimOperationIntent(tx, tenantId, dto, author))) {
+        throw new DomainException(
+          ErrorCode.SYNC_INTENT_CONFLICT,
+          'Intent was claimed by a concurrent request',
+        );
+      }
+    };
   }
-  const result = await dispatchOperation(deps, tx, run);
+  const result = await dispatchAdmitted(deps, tx, run, admitted);
   await markOperationIntentCommitted(tx, tenantId, dto.intent_id);
   await auditOperationCommit(
     tx,
@@ -106,10 +125,34 @@ export async function commitOperation(
   return result;
 }
 
+/**
+ * Runs the dispatch with `admitted` called exactly once. Every runner and the
+ * delete path call it at their authorization point, before any write; a
+ * dispatch that returned without calling it still gets it afterwards, inside
+ * the same transaction, so no commit can skip the base check or the claim
+ * (a refusal there rolls the whole unit back).
+ */
+async function dispatchAdmitted(
+  deps: OperationCommitDeps,
+  tx: JoinableDbClient,
+  run: Run,
+  admitted: SyncTargetAdmitted,
+): Promise<SyncOperationResult> {
+  let calls = 0;
+  const once: SyncTargetAdmitted = async () => {
+    calls += 1;
+    if (calls === 1) await admitted();
+  };
+  const result = await dispatchOperation(deps, tx, run, once);
+  await once();
+  return result;
+}
+
 async function dispatchOperation(
   deps: OperationCommitDeps,
   tx: JoinableDbClient,
   run: Run,
+  admitted: SyncTargetAdmitted,
 ): Promise<SyncOperationResult> {
   const { dto, descriptor, payload, userId, tenantId, roles } = run;
   // FR-020: fail closed unless the operation declares its conflict contract.
@@ -122,6 +165,7 @@ async function dispatchOperation(
       userId,
       roles,
     );
+    await admitted();
     await deps.helper.softDeleteSafe(
       descriptor.table,
       dto.record_id,
@@ -140,5 +184,6 @@ async function dispatchOperation(
     tenantId,
     roles,
     tx,
+    admitted,
   );
 }

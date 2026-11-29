@@ -26,7 +26,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
+import { ATTENDANCE_WRITE_ROLES, capturePrincipal } from './attendance-access';
 import { ApiStudentAttendanceRecords } from './attendance-student-records-api.decorator';
 import {
   UpdateAttendanceRecordDto,
@@ -125,7 +125,7 @@ export class AttendanceController {
       id,
       dto,
       tenantId,
-      requireActorId(req.user?.sub),
+      capturePrincipal(req),
       req.userRoles,
     );
   }
@@ -143,7 +143,7 @@ export class AttendanceController {
     return this.attendanceService.removeRecord(
       id,
       tenantId,
-      requireActorId(req.user?.sub),
+      capturePrincipal(req),
       req.userRoles,
     );
   }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,10 +15,13 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
-vi.mock('@/lib/api/hod', () => ({
+const api = vi.hoisted(() => ({
   fetchDepartmentPendingGrades: vi.fn().mockResolvedValue([]),
+  fetchHodCapabilities: vi.fn().mockResolvedValue({ verifyGrades: true, departmentIds: ['dept1'] }),
   verifyGrades: vi.fn().mockResolvedValue(0),
 }));
+
+vi.mock('@/lib/api/hod', () => api);
 
 vi.mock('@/hooks/useHODDepartment', () => ({
   useHODDepartment: () => ({
@@ -82,18 +85,36 @@ describe('DepartmentGrades', () => {
     expect(container).toBeTruthy();
   });
 
-  it('renders summary cards', () => {
-    const { getByTestId } = wrap(<DepartmentGrades />);
-    expect(getByTestId('DepartmentGradesSummaryCards')).toBeTruthy();
+  it('renders summary cards', async () => {
+    wrap(<DepartmentGrades />);
+    expect(await screen.findByTestId('DepartmentGradesSummaryCards')).toBeTruthy();
   });
 
-  it('renders Verify Selected button', () => {
-    const { getAllByTestId } = wrap(<DepartmentGrades />);
-    expect(getAllByTestId('button').length).toBeGreaterThan(0);
+  it('renders Verify Selected button', async () => {
+    wrap(<DepartmentGrades />);
+    expect(await screen.findByText(/Verify Selected/)).toBeTruthy();
   });
 
-  it('renders all-up-to-date alert when no pending grades', () => {
-    const { getByTestId } = wrap(<DepartmentGrades />);
-    expect(getByTestId('alert')).toBeTruthy();
+  it('renders all-up-to-date alert when no pending grades', async () => {
+    wrap(<DepartmentGrades />);
+    expect(await screen.findByText(/No grades pending verification/)).toBeTruthy();
+  });
+});
+
+// Feature 13 FR-002: the Verify action follows GET /hod/capabilities (the
+// BP-GRADE-APPROVE-001 grant in this department's school), never headship.
+describe('DepartmentGrades verify action follows the capability read', () => {
+  it.each([
+    ['headship without the grant', { verifyGrades: false, departmentIds: [] }],
+    ['a grant for another department only', { verifyGrades: true, departmentIds: ['dept-other'] }],
+  ])('%s: no Verify action and no pending-queue read', async (_name, caps) => {
+    api.fetchHodCapabilities.mockResolvedValueOnce(caps);
+    api.fetchDepartmentPendingGrades.mockClear();
+    const fresh = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={fresh}><MemoryRouter><DepartmentGrades /></MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByText(/do not hold grade approval/)).toBeTruthy();
+    expect(screen.queryByText(/Verify Selected/)).toBeNull();
+    expect(screen.queryByTestId('DepartmentGradesSummaryCards')).toBeNull();
+    expect(api.fetchDepartmentPendingGrades).not.toHaveBeenCalled();
   });
 });

@@ -359,7 +359,11 @@ The following list is exactly the work still open; no item is marked done.
    implementation (S:1036 versus the service:172/write helper:95 cited in delta
    finding F2), check the sibling batch path against S:1037, and prove absent
    membership/file/guardian/payer/login/history effects. Owner first decides
-   the single-entry duplicate rule and resolves the data-class wording.
+   the single-entry duplicate rule and resolves the data-class wording. The
+   code attempt stopped on three further items, now answer-sheet questions 25
+   (the enrolment date of a learner with no enrolment), 26 (the durable replay
+   record without a membership) and 27 (OWNER-ONLY: date of birth and sex under
+   the LB-08 matrix, which is not supplied); the duplicate number is question 12.
 5. Engineering, not Q1 confirmation: verify the actual row-9 staff-exit scope,
    reason and audit behavior, including surviving sibling-school grants and
    the globallyDisabled/tenantWide limit (delta F4:515-523). The row stays
@@ -461,12 +465,13 @@ hosting, school-policy and key-custody acts retain their separate section 6 gate
 
 The numbered answer sheet is
 `docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md`.
-It preserves all 24 questions: 17 recommendations and 7 OWNER-ONLY questions
-(1–4, 14, 15, 17). It is DRAFT — NOT SIGNED, as is this receipt.
+It preserves all 24 questions above and adds questions 25–27 for row 50: 27
+questions in all, 19 recommendations and 8 OWNER-ONLY questions (1–4, 14, 15,
+17, 27). It is DRAFT — NOT SIGNED, as is this receipt.
 
 | Bound document | SHA-256 of working-tree bytes, recomputed 2026-11-29 |
 | --- | --- |
-| `docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md` | `d4b5750d52fb3fcc099944e5213583420d2811404d76373247e306d443bd3394` |
+| `docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md` | `001593b3ee4631a644dd0eed6f193b871e0ff8d71763d34010b9d52f3a4ace64` |
 
 Recompute with `shasum -a 256 docs/product/owner-decisions/PROFILE_R2_ANSWER_SHEET_20261129.md`.
 At signing, this exact digest must match the reviewed committed answer sheet;
@@ -477,7 +482,7 @@ The owner's later signature accepts the recommended answers exactly as written
 in that sheet, with their conditions and restrictive defaults, and nothing else.
 It does not silently answer OWNER-ONLY questions, authorize any unlisted choice,
 settle canonical cells, supply missing evidence, or establish implementation
-acceptance or readiness. The owner records the seven reserved answers separately
+acceptance or readiness. The owner records the eight reserved answers separately
 in the durable numbered record referenced by the owner block. All section 8 work
 and exact-byte checks remain prerequisites before this draft is offered to sign.
 No signature, activation, key, hosting choice, purchase or device run occurs here.

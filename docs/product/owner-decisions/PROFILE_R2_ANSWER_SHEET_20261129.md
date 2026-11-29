@@ -1,7 +1,7 @@
 # PROFILE-R2 answer sheet — 2026-11-29
 DRAFT — NOT SIGNED; recommendations only, not owner decisions.
-Questions: 24, preserving the receipt’s numbering.
-Recommended answers: 17; owner-only questions: 7 (1–4, 14, 15, 17).
+Questions: 27: 1–24 preserve the receipt’s numbering; 25–27 were added 2026-11-29 after the row 50 code attempt.
+Recommended answers: 19 (5–13, 16, 18–26); owner-only questions: 8 (1–4, 14, 15, 17, 27).
 The CTO recommends interpretations; the owner alone signs and supplies reserved decisions.
 A later owner signature accepts only the recommended answers written here, at the bound digest.
 Owner-only answers require separate explicit entries; silence never accepts a school policy or commercial fact.
@@ -13,7 +13,7 @@ The receipt stays DRAFT — NOT SIGNED until readiness work is complete and the 
 
 Sources are quoted below with repository-relative paths and source lines; ellipsis is not used to disguise a different rule. Short quoted spans are verbatim portions of the cited lines. Candidate proposals are identified as proposals, not existing authority. APPLIES means evidence is owed; DEFINED means text exists, never that a test passed. No register cell or blind classification is edited. The earlier pre-principal answer sheet (commit 34464808ab, docs/product/owner-decisions/ADR007_PREPRINCIPAL_ANSWER_SHEET_20261128.md) supplies the recommendation/reason model, not new signing authority.
 
-The 2026-11-28 standing delegation authorizes recommendations on interpretation, not an owner act. A future signature over the receipt accepts these 17 recommendations exactly as written, including their conditions and restrictive defaults, and nothing else. OWNER-ONLY questions remain unanswered until the owner records their values separately. A signature cannot bypass the receipt’s section 8, supply missing evidence or turn a conditional design direction into implemented acceptance.
+The 2026-11-28 standing delegation authorizes recommendations on interpretation, not an owner act. A future signature over the receipt accepts these 19 recommendations exactly as written, including their conditions and restrictive defaults, and nothing else. OWNER-ONLY questions remain unanswered until the owner records their values separately. A signature cannot bypass the receipt’s section 8, supply missing evidence or turn a conditional design direction into implemented acceptance.
 
 ## 1. Should the level structure carry the degraded-network and durability evidence obligation? [row 16; BP-ACADEMIC-LEVEL-001; BP-GLOBAL-AC-005]
 
@@ -219,7 +219,7 @@ What accepting it changes: Owner/operator confirms dates or obtains the document
 Candidates:
 - ACCEPT the draft design without new changes — docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md:13: “Learner-only onboarding rows, plus a separate enrolment batch row.”
 - ACCEPT WITH CHANGES, naming the missing policy, wording and implementation work — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:358-362: “split and verify the row-50 learner-only”
-- REJECT and return the amendment for a governed replacement — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:424: “ACCEPT, ACCEPT WITH CHANGES with exact changes, or REJECT”
+- REJECT and return the amendment for a governed replacement — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:428: “ACCEPT, ACCEPT WITH CHANGES with exact changes, or REJECT”
 
 Recommended answer: ACCEPT WITH CHANGES: use the duplicate-conflict rule, separate data classes, explicit control prerequisite and five-state supersession proposed here.
 Retain the owner-only school prerequisite/status decisions and all independent implementation/evidence gates. The existing split is source-supported, not implemented acceptance.
@@ -241,7 +241,7 @@ What accepting it changes: Engineering/review: record the six agreed row classif
 
 Candidates:
 - Yes: ratify only the historical twenty entries, including the deliberately repeated record — docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:68-69: “The digests were independently recomputed and match.”
-- No: return for an amended packet, not silently substituted bytes — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:426: “A no answer requires an amended packet, not silent substitution.”
+- No: return for an amended packet, not silently substituted bytes — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:430: “A no answer requires an amended packet, not silent substitution.”
 
 Recommended answer: Yes, ratify the twenty historical digest entries only, after the owner’s exact-byte signing checks.
 The delegated record supports the byte identity; this does not ratify the separate account-status residual risk or any implementation.
@@ -252,7 +252,7 @@ What accepting it changes: Nothing to build; owner ratification closes only the 
 
 Candidates:
 - Yes: confirm NOT RATIFIED and retain PENDING — docs/product/receipts/profile-r1/ERRATA-2026-11-25.md:68: “The LB-06-ACCOUNT-STATUS residual-risk acceptance is NOT ratified.”
-- No: request new governed review, without automatically accepting the risk — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:427: “A no answer is a request for new governed review, not automatic acceptance of the residual risk.”
+- No: request new governed review, without automatically accepting the risk — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:431: “A no answer is a request for new governed review, not automatic acceptance of the residual risk.”
 
 Recommended answer: Yes: confirm NOT RATIFIED. The erratum records a grant-independent authority path and requires proof before this risk can be accepted.
 No residual-risk acceptance is recommended or implied.
@@ -285,12 +285,54 @@ What accepting it changes: Nothing to build; any changed scope/date authority st
 ## 24. After the remaining checks, should the rebound design packet be confirmed, changed or rejected? [PROFILE-R2; FIRST_SCHOOL_PORTAL_V1; sections 5/6/8/9]
 
 Candidates:
-- CONFIRM only when all named readiness work and exact-byte checks are complete — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:430: “After the named engineering/review work and exact-byte checks”
-- CONFIRM WITH CHANGES, listing the exact remaining governed changes and withholding readiness until reviewed — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:455: “CONFIRM / CONFIRM WITH CHANGES / REJECT”
+- CONFIRM only when all named readiness work and exact-byte checks are complete — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:434: “After the named engineering/review work and exact-byte checks”
+- CONFIRM WITH CHANGES, listing the exact remaining governed changes and withholding readiness until reviewed — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:459: “CONFIRM / CONFIRM WITH CHANGES / REJECT”
 - REJECT and retain every existing block — docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md:28-29: “This draft approves nothing, enables nothing and confers no authority.”
 
 Recommended answer: CONFIRM WITH CHANGES as a design direction only, using the changes and outstanding owner-only answers above; do not sign this unready packet.
 The sources require the section 8 engineering/review work and exact-byte checks before final confirmation. The owner alone performs the signature.
+This final confirmation covers questions 1–27, including 25–27 added below.
 
 What accepting it changes: No signature readiness is created; engineering completes section 8, rebinds changed inputs and obtains independent review before the owner’s own signed commit.
 
+### 25–27 (added 2026-11-29 after the row 50 code attempt)
+
+A code job tried to build row 50 and stopped on three items no document decides. Its record is quoted as “engineering finding” by path, never as authority: /Users/milto/Projects/BrightPath-runtime/work/w-rows-50-09-code-1128/docs/evidence/rows-50-09-code-20261129.md. The fourth item it raised, the single-entry duplicate number, is already question 12 and is not repeated.
+
+## 25. What should a learner who is onboarded but not yet enrolled have as an enrolment date? [row 50; BP-LEARNER-ONBOARD-001]
+
+Candidates:
+- Forward migration that lets the date be absent until enrolment sets it; cost: a new migration and every reader of the date must handle absence — /Users/milto/Projects/BrightPath-runtime/work/w-rows-50-09-code-1128/docs/evidence/rows-50-09-code-20261129.md:277-278: “Define the treatment of enrollment_date for a learner with no enrolment, or”
+- Sentinel or invented value (today’s date or a placeholder); cost: it reports a false enrolment in historical records and exports, which the backend guide says must be kept faithful — backend/AGENTS.md:21: “Retain financial and academic history, including withdrawn students in historical reports/exports.”
+- Keep learner creation and enrolment joined, as the schema requires today; cost: rejects question 18’s separation and keeps the membership side effect — features/feature-96-workflow-identity-enrolment.md:297: “composite create-and-enrol subject to the second reviewer”
+
+Recommended answer: Add a forward migration that lets the learner’s enrolment date be absent until enrolment sets it; invent no date.
+The sources do not decide; this is the restrictive choice. The schema requires it today (backend/prisma/schema.prisma:6672: “enrollment_date              DateTime                       @db.Date”), and PRODUCT_SPEC.md:1036 says only “after success the learner has no membership until `BP-ENROLMENT-CREATE-001` creates one”.
+
+What accepting it changes: Engineering/review: a new forward migration (no existing migration edited), tests that a learner-only record has no date and that enrolment sets it, and no backfill or fabricated value; this sheet changes no schema.
+
+## 26. Where should a learner-only onboarding keep its durable replay record, now that it creates no membership? [row 50; BP-LEARNER-ONBOARD-001]
+
+Candidates:
+- A dedicated learner-keyed durable record under the same retention rule the existing intent record has, with no new period; cost: a new table or columns and a forward migration — backend/src/common/api-replay/api-replay-window.config.ts:9: “an absent retention admits no retention decision (cleanup refused and the”
+- Refuse replay protection for learner-only onboarding; cost: duplicate or retried requests could create a second effect, which the idempotency rule forbids — docs/product/PRODUCT_SPEC.md:799: “Duplicate, concurrent, reordered, timed-out, retried, crash-before-effect, and crash-after-effect/before-response cases preserve one logical `intent_id`”
+- Keep the membership as the receipt; cost: rejects question 18’s separation — /Users/milto/Projects/BrightPath-runtime/work/w-rows-50-09-code-1128/docs/evidence/rows-50-09-code-20261129.md:216: “- `learner-onboard.service.ts:81-95` uses the membership as the durable intent”
+
+Recommended answer: Add a learner-keyed durable intent record, unique by tenant and intent, under the existing replay-window and retention configuration; invent no retention period.
+The sources do not decide; this is the restrictive choice. The primitive already relies on that backstop (backend/src/common/api-replay/api-replay-intent-transaction.helper.ts:16: “unique(tenant_id, intent_id) backstop turns an old request into a typed stale”) and no period is chosen in code (features/feature-22-learner-membership.md:405: “no retention period is defaulted in code (convention 14)”).
+
+What accepting it changes: Engineering/review: a forward migration, the same intent/digest checks as today, compatibility for existing membership-backed intents (not replayed as new), and tests for lost response, restart and concurrent reuse; counsel’s retention periods stay in LB-08.
+
+## 27. May date of birth and sex be collected at learner-only onboarding, and under which consent? [row 50; BP-LEARNER-ONBOARD-001; LB-08]
+
+OWNER-ONLY
+
+Candidates:
+- Do not collect them until the LB-08 matrix is supplied; cost: no age or sex on the learner record at onboarding, and any duplicate check cannot use them — docs/product/PRODUCT_SPEC.md:1036: “date of birth or sex only if the LB-08 matrix requires them”
+- Collect them once the supplied matrix requires them, under the consent and lawful basis it names; cost: counsel’s jurisdiction-specific matrix and a consent design, not available in this packet — features/feature-04-admissions.md:414: “lawful basis and minors' data (04, 06, 07, 21, 50)”
+- Keep collecting them as the current request does; cost: contradicts the conditional clause above and collects before any matrix exists — /Users/milto/Projects/BrightPath-runtime/work/w-rows-50-09-code-1128/docs/evidence/rows-50-09-code-20261129.md:223: “- `dto/learner-onboard.dto.ts:82-97` also requires date of birth and gender,”
+
+Default: restrictive default until answered; date of birth and sex are not collected at learner-only onboarding. Name, school learner number and status remain the minimum data set (docs/product/PRODUCT_SPEC.md:1036: “the record carries minimum data only (name, school learner number, status;”).
+No matrix is supplied, and LB-08 says “No real student data anywhere, including staging.” (docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md:113).
+
+What accepting it changes: Owner/counsel supplies the matrix and consent; engineering then makes both fields optional on the single entry and drops the current requirement, while question 12’s number-based duplicate rule does not depend on them.

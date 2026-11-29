@@ -12,13 +12,21 @@ import {
   Injectable,
   ServiceUnavailableException,
   type CanActivate,
+  type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { PassportModule } from '@nestjs/passport';
 import { Test } from '@nestjs/testing';
+import type { Request } from 'express';
 import request from 'supertest';
 import { configureApp } from '../app-setup';
+import type { BudgetCharge } from '../auth-ceremonies/auth-abuse-budget.service';
+import { CEREMONY_HASH_KEY_VARIABLE } from '../auth-ceremonies/ceremony-lifetimes.config';
+import {
+  PasswordLoginBudget,
+  loadPasswordLoginBudgetConfig,
+} from '../auth-ceremonies/password-login-budget.helper';
 import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
 import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
@@ -72,6 +80,14 @@ export interface World {
   strategyFails: boolean;
   /** Bearer token and no cookie (the credential-channel refusal). */
   bearerOnly: boolean;
+  /** Answers one provider request by its JSON body; default is a success. */
+  provider?: (body: Record<string, string>) => Response;
+  /** Receives the JSON body of every provider request. */
+  providerLog?: string[];
+  /** The address the login request submits; default `EMAIL`. */
+  email?: string;
+  /** Runs the real PasswordLoginBudget over a recorder and fills this. */
+  budgetCharges?: BudgetCharge[][];
 }
 
 export const healthy: World = {
@@ -146,6 +162,7 @@ export function runtimeOf(world: World): BffWebSessionRuntime {
   };
   const stub = {
     beginLogin: () => Promise.resolve('attempt'),
+    probeAvailable: () => Promise.resolve(),
     create: () =>
       Promise.resolve({
         handle: crypto.createHandle().handle,
@@ -159,19 +176,30 @@ export function runtimeOf(world: World): BffWebSessionRuntime {
     revoke: () => Promise.resolve(true),
   };
   const store = world.store === 'real' ? new BffSessionStore(db, crypto) : stub;
-  const provider = new BffProviderExchange(ORIGIN, 'anon-key-test', 1000, () =>
-    world.providerDown
-      ? Promise.reject(new Error(`down ${EMAIL} ${PASSWORD}`))
-      : Promise.resolve(
-          new Response(
-            JSON.stringify({
-              token_type: 'bearer',
-              access_token: 'a',
-              refresh_token: 'r',
-            }),
-            { status: 200 },
-          ),
+  const provider = new BffProviderExchange(
+    ORIGIN,
+    'anon-key-test',
+    1000,
+    (_url, init) => {
+      const sent = typeof init?.body === 'string' ? init.body : '';
+      world.providerLog?.push(sent);
+      if (world.providerDown)
+        return Promise.reject(new Error(`down ${EMAIL} ${PASSWORD}`));
+      if (world.provider)
+        return Promise.resolve(
+          world.provider(JSON.parse(sent) as Record<string, string>),
+        );
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            token_type: 'bearer',
+            access_token: 'a',
+            refresh_token: 'r',
+          }),
+          { status: 200 },
         ),
+      );
+    },
   );
   const strategy = { validateProviderAccessToken: jest.fn() };
   strategy.validateProviderAccessToken.mockImplementation(() =>
@@ -209,6 +237,25 @@ export async function buildApp(world: World): Promise<INestApplication> {
   activeFault = world.fault;
   process.env.SUPABASE_JWT_SECRET = 'isolated-single-503-test-key-not-prod';
   process.env.SUPABASE_URL = 'https://identity.brightpath.example';
+  const budget =
+    world.budgetCharges &&
+    new PasswordLoginBudget(
+      {
+        charge: (_config, charges) => {
+          world.budgetCharges?.push(charges);
+          return Promise.resolve(true);
+        },
+      },
+      loadPasswordLoginBudgetConfig({
+        AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT: '5',
+        AUTH_PASSWORD_LOGIN_IDENTIFIER_WINDOW_SECONDS: '900',
+        AUTH_PASSWORD_LOGIN_SOURCE_LIMIT: '60',
+        AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS: '60',
+        AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT: '300',
+        AUTH_PASSWORD_LOGIN_GLOBAL_WINDOW_SECONDS: '60',
+        [CEREMONY_HASH_KEY_VARIABLE]: Buffer.alloc(32, 7).toString('base64url'),
+      }),
+    );
   const ref = await Test.createTestingModule({
     imports: [PassportModule],
     controllers: [BffWebSessionController],
@@ -227,7 +274,15 @@ export async function buildApp(world: World): Promise<INestApplication> {
     ],
   })
     .overrideGuard(PasswordLoginBudgetGuard)
-    .useValue({ canActivate: () => true })
+    .useValue({
+      canActivate: async (context: ExecutionContext) => {
+        if (!budget) return true;
+        const req = context.switchToHttp().getRequest<Request>();
+        const body = (req.body ?? {}) as { email?: unknown };
+        await budget.admit(body.email, req.ip || 'unknown');
+        return true;
+      },
+    })
     .compile();
   const app = ref.createNestApplication({ logger: false });
   configureApp(app, { skipCors: true });
@@ -247,12 +302,16 @@ export function call(
     return agent
       .post(path)
       .set({ ...BROWSER, Authorization: 'Bearer a.b.c' })
-      .send(route === 'login' ? { email: EMAIL, password: PASSWORD } : {});
+      .send(
+        route === 'login'
+          ? { email: world.email ?? EMAIL, password: PASSWORD }
+          : {},
+      );
   if (route === 'login')
     return agent
       .post(path)
       .set(BROWSER)
-      .send({ email: EMAIL, password: PASSWORD });
+      .send({ email: world.email ?? EMAIL, password: PASSWORD });
   const handle = crypto.createHandle().handle;
   return agent.post(path).set({
     ...BROWSER,

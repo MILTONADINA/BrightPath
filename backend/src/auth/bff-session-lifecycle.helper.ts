@@ -13,6 +13,7 @@ import type { SupabaseStrategy } from './supabase.strategy';
 import type { BffProviderExchange } from './bff-provider-exchange.helper';
 import type { BffSessionStore, BffRefreshClaim } from './bff-session.store';
 import type { BffSessionAuthenticator } from './bff-session-authenticator';
+import { probeDependencies } from './bff-account-probe.helper';
 import {
   padToLoginFloor,
   resolveLoginTiming,
@@ -50,6 +51,7 @@ export class BffSessionLifecycle {
     private readonly store: Pick<
       BffSessionStore,
       | 'beginLogin'
+      | 'probeAvailable'
       | 'create'
       | 'load'
       | 'claimRefresh'
@@ -132,7 +134,12 @@ export class BffSessionLifecycle {
 
   private async completePasswordLogin(email: string, password: string) {
     const userId = await this.loginIdentity(email);
-    if (!userId) throw denied();
+    if (!userId) {
+      // Unknown or ambiguous: the same dependency calls as a known address,
+      // so an outage answers the registered 503 for all three alike.
+      await probeDependencies(this.store, this.provider);
+      throw denied();
+    }
     const attempt = await this.store.beginLogin(
       userId,
       new Date(this.now() + this.#policy.loginAttemptMs),

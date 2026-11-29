@@ -106,6 +106,8 @@ class FakeStore {
     return randomUUID();
   }
 
+  async probeAvailable(): Promise<void> {}
+
   async create(
     _attempt: string,
     scope: { userId: string; scope: 'tenant'; tenantId: string },

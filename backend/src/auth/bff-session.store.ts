@@ -129,6 +129,25 @@ export class BffSessionStore {
     );
   }
 
+  /**
+   * The availability check an UNKNOWN address makes in place of `beginLogin`
+   * (INV-SEC-082): same schema guard, same service_role RPC family, same
+   * unavailable answer, but read-only and keyed to no account. A random digest
+   * matches no session, so zero rows is the healthy answer.
+   */
+  async probeAvailable(): Promise<void> {
+    await requireAppliedSchema(
+      'Web session storage',
+      PENDING_MIGRATION.DURABLE_BFF_SESSIONS,
+      async () => {
+        const rows = await this.query<unknown[]>(
+          Prisma.sql`SELECT * FROM public.bff_read_session(${randomUUID()}::text)`,
+        );
+        if (!Array.isArray(rows)) throw unavailable();
+      },
+    );
+  }
+
   async create(
     attemptId: string,
     scope: BffIdentityScope,

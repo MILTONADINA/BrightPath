@@ -240,6 +240,28 @@ describe('BFF typed custody/store adapter', () => {
     );
   });
 
+  it('probeAvailable is one read-only RPC keyed to no session and no account', async () => {
+    db.$queryRaw.mockResolvedValue([]);
+    await expect(store.probeAvailable()).resolves.toBeUndefined();
+    expect(db.$queryRaw).toHaveBeenCalledTimes(1);
+    const statement = db.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+    expect(statement.text).toContain('public.bff_read_session');
+    expect(statement.text).not.toMatch(/INSERT|UPDATE|DELETE|begin_login/i);
+    expect(statement.values).toHaveLength(1);
+    expect(statement.values).not.toContain(binding.userId);
+  });
+
+  it('probeAvailable refuses a non-array answer and a storage failure with the registered 503', async () => {
+    db.$queryRaw.mockResolvedValue(undefined);
+    await expect(store.probeAvailable()).rejects.toThrow(
+      releaseAuthorityUnavailable().message,
+    );
+    db.$queryRaw.mockRejectedValue(new Error('private storage detail'));
+    await expect(store.probeAvailable()).rejects.toThrow(
+      releaseAuthorityUnavailable().message,
+    );
+  });
+
   it('attempts generated-handle cleanup on a lost creation acknowledgement, including cleanup outage', async () => {
     db.$queryRaw.mockRejectedValue(
       new Error('private acknowledgement failure'),
@@ -265,6 +287,11 @@ describe('BFF typed custody/store adapter', () => {
       name: 'beginLogin',
       method: store.beginLogin.bind(store),
       args: [binding.userId, future()],
+    },
+    {
+      name: 'probeAvailable',
+      method: store.probeAvailable.bind(store),
+      args: [],
     },
     {
       name: 'create',

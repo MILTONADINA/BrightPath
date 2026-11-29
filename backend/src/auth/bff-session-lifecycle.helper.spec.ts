@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PendingMigrationException } from '../common/pending-schema.helper';
 import { Prisma } from '@prisma/client';
+import { ACCOUNT_PROBE_EMAIL } from './bff-account-probe.helper';
 import {
   BffSessionLifecycle,
   type BffLifetimePolicy,
@@ -33,6 +34,7 @@ describe('BFF private password/refresh/logout orchestration', () => {
   const db = { $queryRaw: jest.fn() };
   const store = {
     beginLogin: jest.fn(),
+    probeAvailable: jest.fn(),
     create: jest.fn(),
     load: jest.fn(),
     claimRefresh: jest.fn(),
@@ -58,6 +60,7 @@ describe('BFF private password/refresh/logout orchestration', () => {
     jest.resetAllMocks();
     db.$queryRaw.mockResolvedValue([{ id: userId }]);
     store.beginLogin.mockResolvedValue('login-attempt');
+    store.probeAvailable.mockResolvedValue(undefined);
     store.create.mockResolvedValue({ handle: 'new-handle', binding });
     store.load.mockResolvedValue(material());
     store.claimRefresh.mockResolvedValue({
@@ -127,6 +130,9 @@ describe('BFF private password/refresh/logout orchestration', () => {
     'refuses absent/ambiguous identity without exposing lookup %#',
     async ({ rows }) => {
       db.$queryRaw.mockResolvedValue(rows);
+      provider.password.mockRejectedValue(
+        new UnauthorizedException('Authentication failed'),
+      );
       await expect(
         lifecycle.passwordLogin('user@example.test', 'password'),
       ).rejects.toMatchObject({
@@ -134,7 +140,17 @@ describe('BFF private password/refresh/logout orchestration', () => {
         message: 'Authentication failed',
       });
       expect(store.beginLogin).not.toHaveBeenCalled();
-      expect(provider.password).not.toHaveBeenCalled();
+      // INV-SEC-082 / review F2: the same dependency calls as a known
+      // address make, against one fixed reserved address, never this one.
+      expect(store.probeAvailable).toHaveBeenCalledTimes(1);
+      expect(provider.password).toHaveBeenCalledTimes(1);
+      expect(provider.password).toHaveBeenCalledWith(
+        ACCOUNT_PROBE_EMAIL,
+        expect.any(String),
+      );
+      expect(JSON.stringify(provider.password.mock.calls)).not.toContain(
+        'user@example.test',
+      );
     },
   );
 

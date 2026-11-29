@@ -13610,9 +13610,12 @@ added `.skip` or `.only`; a skip with no ledger identifier; a skip count that ri
 re-opens the finding without anyone seeing it.
 
 **Enforced by:** gate `[66]` (`scripts/masterpiece/ledger_integrity.py`, `scripts/masterpiece/test_ledger_integrity.py`): every CLOSED finding names a regression test that is
-present and whose body hash is unchanged since CLOSE. The three fresh-process passes,
-the revert proof and the skip count are PROCESS under
-`.claude/agents/verification-gatekeeper.md`; the skip count is not checked here.
+present and whose body hash is unchanged since CLOSE; and gate `[92]` (`scripts/check-skip-ratchet.mjs`,
+`scripts/check-skip-ratchet.test.mjs`, baseline `scripts/.skip-ratchet-baseline.json`): skips are counted
+on tokens per surface and per file and may not rise, `.only` is always a failure, and a skip is marked
+with a `skip-ledger: <id>` comment naming a ledger entry of `scripts/masterpiece/state.json` (existing
+unmarked skips are baseline debt that may only shrink). The three fresh-process passes and the revert proof are PROCESS under
+`.claude/agents/verification-gatekeeper.md`.
 
 ### INV-VERIFY-076 — Semgrep rule edits MUST keep the fingerprint corpus
 

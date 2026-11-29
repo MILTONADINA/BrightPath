@@ -2748,5 +2748,21 @@ node scripts/check-tenancy-invariants.mjs --selftest \
   && node scripts/check-tenancy-invariants.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[92] Skipped tests may not rise and every skip carries a ledger identifier (INV-VERIFY-075, row A13)."
+echo "     Skips (.skip, .skipIf, xit/xdescribe/xtest, it.todo, {skip}/{ignore} options,"
+echo "     unittest/pytest skips, Dart skip:) are counted on tokens, never raw text, in"
+echo "     every backend, portal, shared, supabase/functions, scripts and Flutter test."
+echo "     .only is always a failure. Per-surface totals and a per-file inventory are"
+echo "     pinned in scripts/.skip-ratchet-baseline.json, which may only shrink; a new"
+echo "     skip in any file fails even if one was removed elsewhere. A skip is marked"
+echo "     with a comment 'skip-ledger: <id>' naming an entry of the binding-finding"
+echo "     ledger (scripts/masterpiece/state.json); unmarked skips are baseline debt."
+echo "     Every surface has a test-file floor, so a moved tree fails instead of"
+echo "     certifying a tree it never read."
+node_test_floor 'skip ratchet hostile fixtures' scripts/check-skip-ratchet.test.mjs 21
+[ $? -ne 0 ] && fail=1
+node scripts/check-skip-ratchet.mjs
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

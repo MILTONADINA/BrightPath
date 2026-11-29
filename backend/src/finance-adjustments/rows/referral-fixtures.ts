@@ -35,7 +35,45 @@ function uniqueViolation(): Prisma.PrismaClientKnownRequestError {
   });
 }
 
-export function referralWorld() {
+export const REFERRAL_CAPABILITY = 'finance.plan.referral.read';
+/** A role mapping that carries the capability (the real mapping is empty). */
+export const GRANTS_WITH_CAPABILITY = {
+  finance_preparer: [REFERRAL_CAPABILITY],
+};
+
+const GRANT_ID = 'a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0';
+const PAST = new Date(Date.UTC(2026, 0, 1));
+
+/** A live SCHOOL grant of `role` to the recipient at the fixture school. */
+export function recipientGrant(over: Row = {}): Row {
+  return {
+    id: GRANT_ID,
+    tenant_id: TENANT,
+    scope_kind: 'SCHOOL',
+    principal_id: RECIPIENT,
+    organization_id: SCHOOL,
+    role: 'finance_preparer',
+    status: 'ACTIVE',
+    effective_from: PAST,
+    effective_to: null,
+    ...over,
+  };
+}
+
+export interface ReferralWorldOptions {
+  /** access_grants rows; the default is one live grant for the recipient. */
+  grants?: Row[];
+  /** The role-to-capability mapping; the default carries the capability. */
+  mapping?: Record<string, readonly string[]>;
+}
+
+export function referralWorld(options: ReferralWorldOptions = {}) {
+  const grants: Row[] = options.grants ?? [recipientGrant()];
+  const grantRevocations: Row[] = [];
+  const organizations: Row[] = [
+    { id: SCHOOL, tenant_id: TENANT, type: 'school', is_active: true },
+    { id: OTHER_SCHOOL, tenant_id: TENANT, type: 'school', is_active: true },
+  ];
   const agreements: Row[] = [
     {
       id: PLAN,
@@ -137,6 +175,44 @@ export function referralWorld() {
         return Promise.resolve({ ...row });
       },
     },
+    access_grants: {
+      findMany: ({ where }: { where: Row }) =>
+        Promise.resolve(
+          grants.filter(
+            (g) =>
+              g.tenant_id === where.tenant_id &&
+              g.scope_kind === where.scope_kind &&
+              g.principal_id === where.principal_id &&
+              g.status === where.status &&
+              (where.role as { in: string[] }).in.includes(g.role as string) &&
+              (g.effective_from as Date) <= new Date() &&
+              (g.effective_to === null ||
+                (g.effective_to as Date) > new Date()),
+          ),
+        ),
+    },
+    access_grant_revocations: {
+      findMany: ({ where }: { where: Row }) =>
+        Promise.resolve(
+          grantRevocations.filter(
+            (r) =>
+              r.tenant_id === where.tenant_id &&
+              (where.grant_id as { in: string[] }).in.includes(
+                r.grant_id as string,
+              ),
+          ),
+        ),
+    },
+    organizations: {
+      findMany: ({ where }: { where: Row }) =>
+        Promise.resolve(
+          organizations.filter(
+            (o) =>
+              o.tenant_id === where.tenant_id &&
+              (where.id as { in: string[] }).in.includes(o.id as string),
+          ),
+        ),
+    },
     audit_logs: {
       create: ({ data }: { data: Row }) => {
         writes.push('audit_logs');
@@ -182,6 +258,12 @@ export function referralWorld() {
     revocations,
     audits,
     writes,
-    service: new FinancePlanReferralsService(prisma as never),
+    grants,
+    grantRevocations,
+    organizations,
+    service: new FinancePlanReferralsService(
+      prisma as never,
+      options.mapping ?? GRANTS_WITH_CAPABILITY,
+    ),
   };
 }

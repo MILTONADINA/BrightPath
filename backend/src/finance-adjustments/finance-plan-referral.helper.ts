@@ -1,3 +1,6 @@
+import type { PrismaService } from '../prisma/prisma.service';
+import type { FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
+import { leafWhere, notInScope } from './finance-adjustments-scope.helper';
 import type {
   finance_plan_referral_revocations,
   finance_plan_referrals,
@@ -54,4 +57,19 @@ export function referralResponse(
     revoked_at: referral.revocations[0]?.created_at.toISOString() ?? null,
     replayed,
   };
+}
+
+/** Re-read one referral in the caller's tenant and school and answer it. */
+export async function respondReferral(
+  prisma: Pick<PrismaService, 'finance_plan_referrals'>,
+  p: FinanceAdjustmentsPrincipal,
+  referralId: string,
+  replayed: boolean,
+): Promise<FinanceAdjustmentsReferralResponseDto> {
+  const referral = await prisma.finance_plan_referrals.findFirst({
+    where: { id: referralId, ...leafWhere(p) },
+    include: { revocations: { select: { created_at: true } } },
+  });
+  if (!referral) throw notInScope();
+  return referralResponse(referral, replayed);
 }

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -19,22 +19,28 @@ import {
 import { leafWhere, notInScope } from './finance-adjustments-scope.helper';
 import {
   projectReferralDisclosure,
-  referralResponse,
+  respondReferral,
 } from './finance-plan-referral.helper';
+import {
+  REFERRAL_ROLE_GRANTS,
+  recipientHoldsReferralCapability,
+  type ReferralRoleGrants,
+} from './finance-plan-referral-recipient.helper';
 
 /**
- * FR-026 (BP-FINANCE-PAYMENT-PLAN-001): a support or aid referral from a
- * payment-plan case. A referral and its revocation are appended facts; this
- * service never writes a plan, a plan event or anything that gates a learner's
- * school access, so the agreed plan history and the learner's access are
- * unchanged by a referral, its denial or its later revocation. The recipient
- * reads only the REFERRAL_DISCLOSURE_FIELDS allowlist, and only while its own
- * un-revoked referral exists: every read re-queries, so a revocation ends the
- * read at the next request.
+ * FR-026 (BP-FINANCE-PAYMENT-PLAN-001): a referral and its revocation are
+ * appended facts; no plan, plan event or school-access row is written. A
+ * recipient reads the REFERRAL_DISCLOSURE_FIELDS allowlist only, while its
+ * un-revoked referral exists AND it holds the capability: every read re-queries.
  */
 @Injectable()
 export class FinancePlanReferralsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(REFERRAL_ROLE_GRANTS)
+    private readonly roleGrants?: ReferralRoleGrants,
+  ) {}
 
   async create(
     p: FinanceAdjustmentsPrincipal,
@@ -57,6 +63,9 @@ export class FinancePlanReferralsService {
         'Not permitted',
       );
     }
+    // The recipient must hold the read capability here; refused as an
+    // unknown plan is, so the answer says nothing about who exists.
+    if (!(await this.holds(p, dto.recipient_id))) throw notInScope();
     const digest = semanticDigest(p, dto, agreementId);
     const find = () =>
       this.prisma.finance_plan_referrals.findFirst({
@@ -96,7 +105,7 @@ export class FinancePlanReferralsService {
         }),
       ErrorCode.FINANCE_STATE_INVALID,
     );
-    return this.respond(p, fact.id, replayed);
+    return respondReferral(this.prisma, p, fact.id, replayed);
   }
 
   async revoke(
@@ -146,13 +155,10 @@ export class FinancePlanReferralsService {
         }),
       ErrorCode.FINANCE_STATE_INVALID,
     );
-    return this.respond(p, fact.referral_id, replayed);
+    return respondReferral(this.prisma, p, fact.referral_id, replayed);
   }
 
-  /**
-   * One answer for an unknown id, another school's or tenant's referral,
-   * another recipient's referral and a revoked referral.
-   */
+  /** One not-found for every refusal: unknown, foreign, revoked, not held. */
   async read(
     p: FinanceAdjustmentsPrincipal,
     id: string,
@@ -165,7 +171,7 @@ export class FinancePlanReferralsService {
         revocations: { none: {} },
       },
     });
-    if (!referral) throw notInScope();
+    if (!referral || !(await this.holds(p, p.actorId))) throw notInScope();
     const plan = await this.prisma.finance_plan_agreements.findFirst({
       where: { id: referral.agreement_id, ...leafWhere(p) },
       select: { student_id: true },
@@ -181,16 +187,12 @@ export class FinancePlanReferralsService {
     return projectReferralDisclosure(referral, plan.student_id);
   }
 
-  private async respond(
-    p: FinanceAdjustmentsPrincipal,
-    referralId: string,
-    replayed: boolean,
-  ): Promise<FinanceAdjustmentsReferralResponseDto> {
-    const referral = await this.prisma.finance_plan_referrals.findFirst({
-      where: { id: referralId, ...leafWhere(p) },
-      include: { revocations: { select: { created_at: true } } },
-    });
-    if (!referral) throw notInScope();
-    return referralResponse(referral, replayed);
+  private holds(p: FinanceAdjustmentsPrincipal, recipientId: string) {
+    return recipientHoldsReferralCapability(
+      this.prisma,
+      p,
+      recipientId,
+      this.roleGrants,
+    );
   }
 }

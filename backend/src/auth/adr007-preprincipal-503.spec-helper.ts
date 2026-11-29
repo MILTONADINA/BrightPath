@@ -7,6 +7,7 @@
  * database, the identity provider and the stage-one release gate, which
  * refuses with the exported `releaseAuthorityUnavailable()`.
  */
+import { randomUUID } from 'node:crypto';
 import {
   Injectable,
   ServiceUnavailableException,
@@ -133,7 +134,7 @@ export function runtimeOf(world: World): BffWebSessionRuntime {
   const now = Date.now();
   const material = {
     binding: {
-      sessionId: 's',
+      sessionId: randomUUID(),
       userId: ACCOUNT_ID,
       scope: 'tenant' as const,
       tenantId: TENANT_ID,
@@ -304,8 +305,8 @@ const down = (): Promise<never> =>
   Promise.reject(new Error(`connection refused ${EMAIL} ${ACCOUNT_ID}`));
 const only =
   (needle: string) =>
-  (sql: string): Promise<unknown> =>
-    sql.includes(needle) ? down() : healthy.query(sql);
+  (sql: string, values: unknown[]): Promise<unknown> =>
+    sql.includes(needle) ? down() : healthy.query(sql, values);
 
 export const CAUSES: Cause[] = (['login', 'refresh', 'logout'] as const)
   .flatMap((route): Cause[] => [
@@ -347,7 +348,7 @@ export const CAUSES: Cause[] = (['login', 'refresh', 'logout'] as const)
       token: 'session_schema_pending',
       world: {
         store: 'real',
-        query: (sql) => {
+        query: (sql, values) => {
           const bad =
             route === 'login'
               ? 'bff_begin_login'
@@ -356,7 +357,7 @@ export const CAUSES: Cause[] = (['login', 'refresh', 'logout'] as const)
                 : 'bff_revoke_session';
           return sql.includes(bad)
             ? Promise.reject(new Error('function public.bff does not exist'))
-            : healthy.query(sql);
+            : healthy.query(sql, values);
         },
       },
     },

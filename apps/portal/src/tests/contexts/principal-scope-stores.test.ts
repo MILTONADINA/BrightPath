@@ -11,10 +11,6 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: {} }));
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }));
-const clearCSRFToken = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-vi.mock('@/lib/csrf', () => ({ clearCSRFToken }));
-const secureClear = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-vi.mock('@/lib/secure-storage', () => ({ secureStorage: { clear: secureClear } }));
 
 import { flushClientSessionData } from '@/contexts/auth-helpers';
 import { queryClient } from '@/lib/queryClient';
@@ -28,8 +24,6 @@ describe('FR-015 BP-UX-PERFORMANCE-SEMANTICS-001 principal change clears every u
     queryClient.clear();
     sessionStorage.clear();
     localStorage.clear();
-    clearCSRFToken.mockClear();
-    secureClear.mockClear();
   });
 
   afterEach(() => {
@@ -69,9 +63,14 @@ describe('FR-015 BP-UX-PERFORMANCE-SEMANTICS-001 principal change clears every u
     expect(sessionStorage.getItem('original_user_id')).toBeNull();
   });
 
-  it('FR-015 secure session store: session_* entries are cleared', async () => {
+  it('FR-015 retired session_* and rate_limit_* entries: removed from localStorage', async () => {
+    localStorage.setItem('session_legacy_bundle', 'x');
+    localStorage.setItem('rate_limit_login', '3');
+
     await flushClientSessionData();
-    expect(secureClear).toHaveBeenCalledWith('session_');
+
+    expect(localStorage.getItem('session_legacy_bundle')).toBeNull();
+    expect(localStorage.getItem('rate_limit_login')).toBeNull();
   });
 
   it('FR-015 onboarding drafts (localStorage): every onboarding_draft_* key is removed', async () => {
@@ -103,8 +102,11 @@ describe('FR-015 BP-UX-PERFORMANCE-SEMANTICS-001 principal change clears every u
   });
 
   it("FR-015 CSRF token: the previous principal's token is cleared", async () => {
+    localStorage.setItem('csrf_token', 'previous-principal-token');
+
     await flushClientSessionData();
-    expect(clearCSRFToken).toHaveBeenCalledTimes(1);
+
+    expect(localStorage.getItem('csrf_token')).toBeNull();
   });
 
   it("FR-015 in-memory Redux offline queue: a previous principal's queued payloads are dropped", async () => {

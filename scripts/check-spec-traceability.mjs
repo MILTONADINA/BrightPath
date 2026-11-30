@@ -1284,7 +1284,9 @@ const SELFTEST = [
         clauseStructureProblems(duplicate).some((item) => item.includes('Why') && item.includes('found 2')) &&
         clauseStructureProblems(weak).some((item) => item.includes('MUST or MUST NOT')) &&
         clauseStructureProblems(weak).some((item) => item.includes('Falsified by') && item.includes('not substantive')) &&
-        clauseStructureProblems(wrongOrder).some((item) => item.includes('canonical order'))
+        clauseStructureProblems(wrongOrder).some((item) => item.includes('canonical order')) &&
+        clauseStructureProblems({ id: 'INV-A-006', body: '\n**RETIRED** by owner direction.\n' }).length === 0 &&
+        clauseStructureProblems({ id: 'INV-A-007', body: 'prose **RETIRED** inside\n' }).length === 5
       );
     },
   },

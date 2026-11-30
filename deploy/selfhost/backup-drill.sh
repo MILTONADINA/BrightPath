@@ -55,7 +55,12 @@ cleanup() {
   done
   # A container created but not yet recorded (a signal between docker run and the CIDS update) is
   # found by this run's own name prefix, never by the shared prefix.
-  for cid in $(docker ps -aq --filter "name=bp-backup-drill-$RUN_ID-" 2>/dev/null || true); do
+  if ! own_cids=$(docker ps -aq --filter "name=bp-backup-drill-$RUN_ID-" 2>/dev/null); then
+    log "could not list this run's drill containers; check with: docker ps -a --filter name=bp-backup-drill-$RUN_ID-"
+    if [ "$rc" -eq 0 ]; then rc=1; fi
+    own_cids=""
+  fi
+  for cid in $own_cids; do
     if ! docker rm -f "$cid" >/dev/null 2>&1; then
       log "drill container $cid was not removed; remove it with: docker rm -f $cid"
       if [ "$rc" -eq 0 ]; then rc=1; fi

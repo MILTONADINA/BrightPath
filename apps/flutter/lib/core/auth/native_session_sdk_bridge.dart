@@ -147,6 +147,16 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
   @override
   Future<void> removeFromSdk() async {}
 
+  /// Whether the stored entry holds a refresh credential, and its generation.
+  /// Only these two facts leave here, never the credential (bind record).
+  Future<({bool held, String? generation})> storedCredential() async {
+    final persisted = await _writer.read();
+    return (
+      held: persistedRefreshToken(persisted) != null,
+      generation: sessionGeneration(persisted),
+    );
+  }
+
   /// D4 / O4: the legacy plaintext migration creates the entry, so it is held
   /// to the sign-in rule. A disabled build makes no channel call and adopts
   /// nothing; software or unknown adopts nothing (the plaintext is still

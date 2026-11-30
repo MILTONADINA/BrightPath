@@ -7,6 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 
 import '../../core/auth/auth_actions.dart'
     show primaryAuthenticationFailureMessage;
+import '../../core/auth/native_unbound_session.dart'
+    show NativeSignInIncomplete, nativeSignInIncompleteMessage;
 
 /// Feature 53 US-53.2 (native half): auth screens choose their error copy from
 /// a failure CODE (backend envelope `error.code`, Supabase `AuthException.code`
@@ -125,6 +127,8 @@ AuthFailureKind classifyAuthFailure(Object error) {
 
 /// User-safe copy for [error] on the screen named by [context].
 String authFailureMessage(Object error, AuthFailureContext context) {
+  // Draft amendment A2: a sign-in undone by a failed bind is retryable.
+  if (error is NativeSignInIncomplete) return nativeSignInIncompleteMessage;
   final kind = classifyAuthFailure(error);
   switch (context) {
     case AuthFailureContext.signIn:

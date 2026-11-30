@@ -28,6 +28,7 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/auth/install_marker.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/native_session_generation.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/local_store_key.dart';
@@ -156,8 +157,11 @@ NativeSessionAuthority _installAuthority(
   return authority;
 }
 
-/// The at-rest entry a real sign-in leaves: refresh-only, no reusable token.
-String _refreshOnlyEntry() => toRefreshOnlyRepresentation(
+/// The at-rest entry a real sign-in leaves: refresh-only, no reusable token,
+/// stamped with the generation its bind record names (draft A2).
+String _refreshOnlyEntry() => withSessionGeneration(_entry(), t2Generation);
+
+String _entry() => toRefreshOnlyRepresentation(
       jsonEncode(
         Session(
           accessToken: 'at-old',
@@ -260,6 +264,7 @@ void main() {
       () async {
     final storage = FakeSecureStorage()
       ..seed(nativeSessionPersistKey(), _refreshOnlyEntry());
+    seedBindRecord(storage);
     final refresh = _RejectedRefresh(storage);
     _installAuthority(storage, refresher: refresh);
 

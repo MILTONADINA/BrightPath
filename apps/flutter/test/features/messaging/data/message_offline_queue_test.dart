@@ -88,7 +88,7 @@ void main() {
         content: 'hi there',
         clientMessageId: 'cmid-1',
         contentType: 'text',
-        attachmentUrl: 'https://cdn/a.png',
+        attachmentFileId: 'file-1',
         replyToId: 'parent-1',
       );
 
@@ -104,7 +104,8 @@ void main() {
       expect(op.data['content'], 'hi there');
       expect(op.data['clientMessageId'], 'cmid-1');
       expect(op.data['contentType'], 'text');
-      expect(op.data['attachmentUrl'], 'https://cdn/a.png');
+      expect(op.data['attachmentFileId'], 'file-1');
+      expect(op.data.containsKey('attachmentUrl'), isFalse);
       expect(op.data['replyToId'], 'parent-1');
     });
 
@@ -213,14 +214,17 @@ void main() {
         senderId: 'me',
         content: 'draft',
         clientMessageId: 'cmid-9',
-        attachmentUrl: 'https://cdn/a.png',
         replyToId: 'parent-9',
       );
       expect(m.id, 'pending_cmid-9');
       expect(m.clientMessageId, 'cmid-9');
       expect(m.sender.id, 'me');
       expect(m.content, 'draft');
-      expect(m.attachmentUrl, 'https://cdn/a.png');
+      expect(
+        m.attachmentUrl,
+        isNull,
+        reason: 'a pending bubble holds no URL; the server issues one',
+      );
       expect(m.replyToId, 'parent-9');
     });
 

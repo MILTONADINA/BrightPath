@@ -115,7 +115,7 @@ Map<String, dynamic> _messageJson({
 
 void main() {
   group('MessagesRepository.sendMessage — request body conditionals', () {
-    test('omits attachmentUrl and replyToId when not provided', () async {
+    test('omits attachmentFileId and replyToId when not provided', () async {
       final api = RecordingApiClient(
         postResponses: {'/messages': _messageJson(id: 'm1')},
       );
@@ -133,10 +133,11 @@ void main() {
       expect(data['clientMessageId'], 'c1');
       expect(data['contentType'], 'text');
       expect(data.containsKey('attachmentUrl'), isFalse);
+      expect(data.containsKey('attachmentFileId'), isFalse);
       expect(data.containsKey('replyToId'), isFalse);
     });
 
-    test('includes attachmentUrl and replyToId when provided', () async {
+    test('includes attachmentFileId and replyToId when provided', () async {
       final api = RecordingApiClient(
         postResponses: {
           '/messages': _messageJson(
@@ -153,13 +154,14 @@ void main() {
         content: 'see attached',
         clientMessageId: 'c2',
         contentType: 'image',
-        attachmentUrl: 'https://cdn.example.com/a.png',
+        attachmentFileId: 'file-7',
         replyToId: 'orig-7',
       );
 
       final data = api.lastPostData as Map<String, dynamic>;
       expect(data['contentType'], 'image');
-      expect(data['attachmentUrl'], 'https://cdn.example.com/a.png');
+      expect(data['attachmentFileId'], 'file-7');
+      expect(data.containsKey('attachmentUrl'), isFalse);
       expect(data['replyToId'], 'orig-7');
 
       // Parsed message reflects the conditional optional fields.

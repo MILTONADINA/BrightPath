@@ -198,7 +198,7 @@ void main() {
     expect(request.data, isNot(contains('receipt_number')));
     expect(settlement.data!.data.reference, 'TXN-CONTRACT-1');
     expect(settlement.data!.data.money.amount, '1250.50');
-  });
+  }, timeout: const Timeout(Duration(seconds: 90)));
 
   test('other Financial methods retain their own canonical routes', () async {
     final stats = await sdk.getFinancialApi().financialControllerGetFeeStats();

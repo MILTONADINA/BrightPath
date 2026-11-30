@@ -16,6 +16,7 @@ import { SessionPurge } from "./session-purge";
 import { SignInFlight } from "./sign-in-flight";
 import { clearCsrfProof, getCsrfProof, setCsrfProof } from "./csrf-proof";
 import { sendRevocation } from "./session-revocation";
+import { readLogoutProbe, statusUnavailableState } from "./logout-probe";
 import { boundedFetch } from "./bounded-fetch";
 import { newIntentId, parseSessionStatus, loginResultOf, parseSignedIn, unavailableReasonFor, type FetchLike, type ParsedSignedIn } from "./bff-session-http";
 import type { BffLoginResult, BffRefreshOutcome, BffRevocationOutcome, BffSessionState } from "./bff-session-types";
@@ -125,9 +126,9 @@ export class BffSessionClient {
       await this.#fence("reauth");
       return this.#state;
     }
-    const unavailable = unavailableReasonFor(result.status);
+    const unavailable = statusUnavailableState(result);
     if (unavailable) {
-      this.#set({ kind: "unavailable", reason: unavailable });
+      this.#set(unavailable);
       return this.#state;
     }
     if (result.status === 401) {
@@ -260,14 +261,13 @@ export class BffSessionClient {
     this.deps.pendingLogout.set(true);
     // A reload loses the proof, but the cookie still needs server revocation.
     if (!getCsrfProof()) {
-      const probe = await this.#core("status");
-      const parsed = probe.status === 200 ? parseSessionStatus(probe.body) : null;
-      if (parsed) setCsrfProof(parsed.csrfToken);
+      const probe = readLogoutProbe(await this.#core("status"));
+      if ("proof" in probe) setCsrfProof(probe.proof);
       else {
-        const gone = probe.status === 401;
-        if (gone) this.deps.pendingLogout.set(false);
+        // Only a revoked or release-refused (never sent) logout stops owing the server a revocation.
+        if (probe.outcome !== "unconfirmed") this.deps.pendingLogout.set(false);
         await this.#fence(path === "/logout" ? "logout" : "revoked");
-        return gone ? "revoked" : "unconfirmed";
+        return probe.outcome;
       }
     }
     const outcome = await sendRevocation(this.#fetch, path, intentId);

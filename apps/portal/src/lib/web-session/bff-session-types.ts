@@ -44,6 +44,8 @@ export type BffRevocationOutcome =
   | "revoked"
   /** The response was lost twice; local private state was purged anyway. */
   | "unconfirmed"
+  /** Reload lost the CSRF proof and the status read that recovers it is release-refused: no logout could be sent. */
+  | "release-unavailable"
   /** The operation is not registered/admitted in this release. */
   | "disabled";
 
@@ -62,6 +64,7 @@ export const BFF_COPY = {
   signupUnavailable:
     "Self-service sign-up is not available. Ask your administrator for an invitation.",
   oauthDisabled: "Social sign-in is turned off for this portal.",
+  signOutReleaseUnavailable: "Sign-out will complete when this service is enabled",
   signOutUnconfirmed:
     "We could not confirm sign-out with the server. Close this browser window to finish signing out.",
 } as const;

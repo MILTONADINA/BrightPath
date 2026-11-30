@@ -93,13 +93,16 @@ export type BffWebSessionErrorKind =
 export class BffWebSessionError extends Error {
   readonly kind: BffWebSessionErrorKind;
   readonly status: number | null;
+  /** True only for the registered ADR-007 release-disabled 503 (RELEASE_AUTHORITY_UNAVAILABLE). */
+  readonly releaseRefused: boolean;
 
-  constructor(kind: BffWebSessionErrorKind, status: number | null) {
+  constructor(kind: BffWebSessionErrorKind, status: number | null, releaseRefused = false) {
     // The message never echoes a response body: it can hold identity detail.
     super(`BFF web session: ${kind}`);
     this.name = 'BffWebSessionError';
     this.kind = kind;
     this.status = status;
+    this.releaseRefused = releaseRefused;
   }
 }
 

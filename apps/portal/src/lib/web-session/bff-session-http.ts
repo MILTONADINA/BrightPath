@@ -22,6 +22,8 @@ export interface BffHttpResult {
   /** HTTP status, or 0 when no response was received (network loss). */
   status: number;
   body: unknown;
+  /** The registered ADR-007 release 503 (RELEASE_AUTHORITY_UNAVAILABLE), as opposed to any other 503. */
+  releaseRefused?: boolean;
 }
 
 export interface BffRequest {

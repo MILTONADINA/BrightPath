@@ -153,6 +153,8 @@ export function createBffWebSessionClient(
       method: 'GET',
       headers: { Accept: 'application/json' },
     });
+    // Kept distinct so a caller can tell the release refusal from an outage (ADR-007 §7).
+    if (await isRegisteredReleaseRefusal(response)) throw new BffWebSessionError('unavailable', 503, true);
     return expectStatus(response);
   }
 

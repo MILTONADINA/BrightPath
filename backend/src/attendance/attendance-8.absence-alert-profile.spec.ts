@@ -1,3 +1,4 @@
+import { Test } from '@nestjs/testing';
 import {
   ACTOR,
   LEARNER_A,
@@ -96,8 +97,11 @@ function world() {
     }
   };
   const prisma = { ...fake.prisma, $transaction: jest.fn(transaction) };
-  const commit = () =>
-    commitBulkAttendance(prisma as never, {
+  const commit = async () => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [{ provide: PrismaService, useValue: prisma }],
+    }).compile();
+    return commitBulkAttendance(moduleRef.get(PrismaService), {
       authorization: createAttendanceMarkAuthorization({
         userId: ACTOR,
         tenantId: TENANT,
@@ -110,6 +114,7 @@ function world() {
       studentIds: [LEARNER_A],
       status: 'absent',
     });
+  };
   return { fake, commit, committedMarks, guardianRead };
 }
 

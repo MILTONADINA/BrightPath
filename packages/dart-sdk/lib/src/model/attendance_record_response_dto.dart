@@ -37,7 +37,7 @@ abstract class AttendanceRecordResponseDto
   String get tenantId;
 
   @BuiltValueField(wireName: r'organization_id')
-  JsonObject? get organizationId;
+  String? get organizationId;
 
   @BuiltValueField(wireName: r'class_id')
   String get classId;
@@ -117,7 +117,7 @@ class _$AttendanceRecordResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.organizationId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'class_id';
     yield serializers.serialize(
@@ -220,8 +220,8 @@ class _$AttendanceRecordResponseDtoSerializer
         case r'organization_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.organizationId = valueDes;
           break;

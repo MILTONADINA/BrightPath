@@ -52,7 +52,6 @@
     "TENANCY-001|backend/src/counseling/counseling-session-actions.service.ts|counseling_sessions.update|where:id",
     "TENANCY-001|backend/src/counseling/counseling-sessions.service.ts|counseling_sessions.update|where:id",
     "TENANCY-001|backend/src/counseling/welfare-records.service.ts|welfare_records.update|where:id",
-    "TENANCY-001|backend/src/domain-persistence/tenant-provisioning-aggregate.helper.ts|profiles.update|where:id",
     "TENANCY-001|backend/src/exams/exam-timetable-slots.service.ts|exam_timetable_slots.update|where:id",
     "TENANCY-001|backend/src/exams/exam-timetable-slots.service.ts|exam_timetable_slots.update|where:id",
     "TENANCY-001|backend/src/exams/exams-sessions.service.ts|exam_sessions.update|where:id",

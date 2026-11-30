@@ -17,7 +17,7 @@ import {
 } from '../auth-ceremonies/authorization-snapshot.service';
 import { verifyRequestBearer } from './supabase-token-verification.helper';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
-import { isSessionRevoked } from './session-tracking.helper';
+import * as sessionTracking from './session-tracking.helper';
 import {
   loadSessionElevation,
   type SessionElevation,
@@ -116,7 +116,7 @@ export interface RequestAuthorizationSnapshot extends AuthorizationSnapshot {
 export interface SnapshotPrincipal {
   subjectId: string;
   sessionId: string | null;
-  iat?: number;
+  iat?: number; // FR-016: the session's authentication time (min iat, amr)
 }
 
 export class SnapshotUnavailableError extends Error {
@@ -250,7 +250,7 @@ export async function buildRequestAuthorizationSnapshot(
           })
         : Promise.resolve(null),
       loadSessionElevation(prisma, subjectId, principal.sessionId),
-      isSessionRevoked(
+      sessionTracking.isSessionRevoked(
         prisma as PrismaService,
         subjectId,
         principal.sessionId,
@@ -366,7 +366,12 @@ export async function resolveSnapshotPrincipal(
   const fromUser = (): SnapshotPrincipal | null => {
     const subjectId = user?.sub ?? user?.userId;
     return subjectId
-      ? { subjectId, sessionId: user?.sessionId ?? null, iat: user?.iat }
+      ? {
+          subjectId,
+          sessionId: user?.sessionId ?? null,
+          // FR-016: the upstream principal keeps the verified amr claims.
+          iat: sessionTracking.sessionAuthenticatedAtSeconds(user ?? {}),
+        }
       : null;
   };
   // Only the BFF intake of THIS request can establish a cookie principal.
@@ -385,7 +390,7 @@ export async function resolveSnapshotPrincipal(
   return {
     subjectId: sub,
     sessionId: typeof sid === 'string' && sid.length > 0 ? sid : null,
-    iat: typeof payload.iat === 'number' ? payload.iat : undefined,
+    iat: sessionTracking.sessionAuthenticatedAtSeconds(payload),
   };
 }
 

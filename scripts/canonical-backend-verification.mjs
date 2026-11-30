@@ -22,6 +22,31 @@ const COVERAGE_FLOORS = Object.freeze({
   lines: 99,
 });
 
+const MUTATION_BASELINE = 'backend/.mutation-score-baseline.json';
+
+/**
+ * Scorecard row A5 (INV-VERIFY-070): the allowlist hash and the per-file mutation
+ * scores in force at this HEAD. Read from the tracked baseline, so they are bound
+ * by the same HEAD/trackedState as the rest of the receipt. Null when the
+ * repository carries no baseline (nothing recorded, nothing claimed).
+ */
+async function readMutationRecord(repoRoot) {
+  let baseline;
+  try {
+    baseline = JSON.parse(await readFile(path.join(repoRoot, MUTATION_BASELINE), 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw new Error(`cannot read ${MUTATION_BASELINE}: ${error.message}`);
+  }
+  return {
+    allowlistSha256: baseline.allowlistSha256,
+    stryker: baseline.stryker,
+    scores: Object.fromEntries(
+      Object.entries(baseline.files ?? {}).map(([file, c]) => [file, c.score]),
+    ),
+  };
+}
+
 function runGit(repoRoot, args, { encoding = null } = {}) {
   const result = spawnSync('git', args, {
     cwd: repoRoot,
@@ -411,6 +436,7 @@ export async function runCanonicalBackendVerification({
       testSuites,
       tests,
       coverage,
+      mutation: await readMutationRecord(repoRoot),
       logFile: path.basename(logPath),
       logSha256: sha256(await readFile(logPath)),
     };
@@ -493,6 +519,12 @@ export async function assertCanonicalBackendReceiptCurrent({
     JSON.stringify(parsedCoverage) !== JSON.stringify(receipt.coverage)
   ) {
     throw new Error('canonical backend receipt metrics do not match its log');
+  }
+  if (
+    JSON.stringify(receipt.mutation ?? null) !==
+    JSON.stringify(await readMutationRecord(repoRoot))
+  ) {
+    throw new Error('canonical backend receipt mutation record does not match the baseline');
   }
   return receipt;
 }

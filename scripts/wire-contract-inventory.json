@@ -6,7 +6,7 @@
     "mappedFields": 28,
     "mappings": 31,
     "unmapped": 452,
-    "handlersWithResponseDto": 820
+    "handlersWithResponseDto": 830
   },
   "mapped": [
     {
@@ -956,14 +956,14 @@
       "table": "commercial_offers",
       "field": "price_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/tenancy-lifecycle/commercial-offer.service.ts:117"
+      "serializer": "backend/src/tenancy-lifecycle/activation-offers.service.ts:63"
     },
     {
       "model": "commercial_offers",
       "table": "commercial_offers",
       "field": "tax_rate",
       "kind": "Decimal",
-      "serializer": "backend/src/tenancy-lifecycle/commercial-offer.service.ts:117"
+      "serializer": "backend/src/tenancy-lifecycle/activation-offers.service.ts:63"
     },
     {
       "model": "competency_assessments",
@@ -1264,14 +1264,14 @@
       "table": "finance_fee_items",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:133"
+      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:101"
     },
     {
       "model": "finance_obligation_batch_items",
       "table": "finance_obligation_batch_items",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:145"
+      "serializer": "backend/src/finance-collection/fee-policy/finance-fee-item-rules.helper.ts:149"
     },
     {
       "model": "finance_obligation_batches",
@@ -1425,21 +1425,21 @@
       "table": "grading_systems",
       "field": "max_score",
       "kind": "Decimal",
-      "serializer": "backend/src/grades/grades-grading-scale.service.ts:36"
+      "serializer": "backend/src/assessments/assessment-pass-threshold.helper.ts:53"
     },
     {
       "model": "grading_systems",
       "table": "grading_systems",
       "field": "min_score",
       "kind": "Decimal",
-      "serializer": "backend/src/grades/grades-grading-scale.service.ts:36"
+      "serializer": "backend/src/assessments/assessment-pass-threshold.helper.ts:53"
     },
     {
       "model": "grading_systems",
       "table": "grading_systems",
       "field": "passing_score",
       "kind": "Decimal",
-      "serializer": "backend/src/grades/grades-grading-scale.service.ts:36"
+      "serializer": "backend/src/assessments/assessment-pass-threshold.helper.ts:53"
     },
     {
       "model": "hod_assignments",
@@ -1887,7 +1887,7 @@
       "table": "ledger_allocations",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/ledger/ledger-allocation.helper.ts:130"
+      "serializer": "backend/src/finance-collection/ledger/ledger-allocation.helper.ts:142"
     },
     {
       "model": "library_books",

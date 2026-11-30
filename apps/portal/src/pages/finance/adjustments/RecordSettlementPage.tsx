@@ -96,6 +96,13 @@ export default function RecordSettlementPage() {
       online={online}
     >
       {failure ? <FailureNotice failure={failure} /> : null}
+      {step !== 'done' ? (
+        <Alert severity="info" data-testid="settlement-unsaved-notice" sx={{ my: 2 }}>
+          Not recorded yet: these details are only on this page. Closing or reloading this tab, or losing this
+          device, loses them. If that happens while recording, entering the same reference again is refused when it
+          was already recorded.
+        </Alert>
+      ) : null}
       {step === 'edit' ? (
         <Box component="form" noValidate onSubmit={review} aria-label="Settlement details">
           {errorCount > 0 ? (
@@ -113,7 +120,9 @@ export default function RecordSettlementPage() {
       {step === 'confirm' && input ? (
         <Box component="form" noValidate onSubmit={(event) => { void post(event); }} aria-label="Confirm settlement">
           <SettlementConfirmation input={input} />
-          {pending ? <LoadingState label="Recording the settlement. Do not close this page." /> : null}
+          {pending ? (
+            <LoadingState label="Recording the settlement. Not recorded until the server confirms it. Do not close this page." />
+          ) : null}
           <Stack direction="row" spacing={2} sx={{ mt: 2 }}>
             <Button type="button" variant="outlined" onClick={() => setStep('edit')} disabled={pending}>
               Back to edit

@@ -43,6 +43,10 @@ export function offerTermsDigest(offer: CommercialOfferRow): string {
     offer.terms_ref,
     offer.valid_from.toISOString(),
     offer.valid_to.toISOString(),
+    // BP-SAAS-ACTIVATE-001: the entitlement end the tenant is bound by.
+    offer.entitlement_ends_at === null
+      ? null
+      : offer.entitlement_ends_at.toISOString(),
   ];
   return createHash('sha256').update(JSON.stringify(terms)).digest('hex');
 }

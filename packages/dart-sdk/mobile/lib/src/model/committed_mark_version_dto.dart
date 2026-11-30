@@ -7,6 +7,7 @@
 // every behavioral diagnostic while acknowledging those generator-owned
 // imports.
 // ignore_for_file: unused_element, unused_import
+import 'package:brightpath_mobile_api/src/model/committed_mark_history_entry_dto.dart';
 import 'package:built_collection/built_collection.dart';
 
 import 'package:built_value/built_value.dart';
@@ -21,6 +22,7 @@ part 'committed_mark_version_dto.g.dart';
 /// * [committedStatus] - The mark as committed; never rewritten by a correction
 /// * [currentStatus] - Status of the latest accepted correction, else the committed mark
 /// * [versionNo] - Current version: 1 is the commit mark, n is correction n. Send it as base_version_no on POST /attendance/commits/{commit_id}/corrections.
+/// * [versions] - Every version of this mark, oldest first; present only with include_history=true
 @BuiltValue()
 abstract class CommittedMarkVersionDto
     implements Built<CommittedMarkVersionDto, CommittedMarkVersionDtoBuilder> {
@@ -40,6 +42,10 @@ abstract class CommittedMarkVersionDto
   /// Current version: 1 is the commit mark, n is correction n. Send it as base_version_no on POST /attendance/commits/{commit_id}/corrections.
   @BuiltValueField(wireName: r'version_no')
   num get versionNo;
+
+  /// Every version of this mark, oldest first; present only with include_history=true
+  @BuiltValueField(wireName: r'versions')
+  BuiltList<CommittedMarkHistoryEntryDto>? get versions;
 
   CommittedMarkVersionDto._();
 
@@ -91,6 +97,14 @@ class _$CommittedMarkVersionDtoSerializer
       object.versionNo,
       specifiedType: const FullType(num),
     );
+    if (object.versions != null) {
+      yield r'versions';
+      yield serializers.serialize(
+        object.versions,
+        specifiedType:
+            const FullType(BuiltList, [FullType(CommittedMarkHistoryEntryDto)]),
+      );
+    }
   }
 
   @override
@@ -145,6 +159,14 @@ class _$CommittedMarkVersionDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.versionNo = valueDes;
+          break;
+        case r'versions':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                BuiltList, [FullType(CommittedMarkHistoryEntryDto)]),
+          ) as BuiltList<CommittedMarkHistoryEntryDto>;
+          result.versions.replace(valueDes);
           break;
         default:
           unhandled.add(key);

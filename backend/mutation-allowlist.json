@@ -1,0 +1,38 @@
+{
+  "_provenance": "Masterpiece scorecard row A5 (INV-VERIFY-070). Backend-relative paths of the modules whose mutation score is gated. The set is content-hashed in backend/.mutation-score-baseline.json and may only grow: scripts/check-mutation-score.mjs fails when a baselined path is removed. One or two small helpers per categorical-high path named by INV-VERIFY-070 (auth or session, tenant predicates, money, official-record writes); each is under 200 lines and has a spec that executes it. \"specs\" names the only jest files the mutation run executes for each module (the whole backend suite is never run for a mutation score); native-session-cutoff is exercised by the native session spec and by its own helper spec.",
+  "files": [
+    "src/auth/leaf-school-resolution.helper.ts",
+    "src/auth/native-session-cutoff.helper.ts",
+    "src/common/student-relation-scope.helper.ts",
+    "src/finance/finance-platform-audit.helper.ts",
+    "src/financial/financial-currency.helper.ts"
+  ],
+  "categories": {
+    "src/auth/leaf-school-resolution.helper.ts": "auth (ADR-006 leaf school of the request snapshot)",
+    "src/auth/native-session-cutoff.helper.ts": "session (durable native session cutoff, INV-SEC-088)",
+    "src/common/student-relation-scope.helper.ts": "tenant predicates (INV-TENANCY-013)",
+    "src/finance/finance-platform-audit.helper.ts": "official-record write (audit row in the delete's transaction, INV-SEC-010)",
+    "src/financial/financial-currency.helper.ts": "money (explicit currency, never a compiled-in default)"
+  },
+  "specs": {
+    "src/auth/leaf-school-resolution.helper.ts": [
+      "src/auth/leaf-school-resolution.helper.spec.ts",
+      "src/auth/leaf-school-resolution.verification.spec.ts",
+      "src/auth/role-grants/request-school-capability-grants.helper.spec.ts"
+    ],
+    "src/auth/native-session-cutoff.helper.ts": [
+      "src/auth/native-session.spec.ts",
+      "src/auth/native-session-cutoff.helper.spec.ts"
+    ],
+    "src/common/student-relation-scope.helper.ts": [
+      "src/common/student-relation-scope.helper.spec.ts"
+    ],
+    "src/finance/finance-platform-audit.helper.ts": [
+      "src/finance/finance-platform-audit.helper.spec.ts"
+    ],
+    "src/financial/financial-currency.helper.ts": [
+      "src/financial/financial-currency.helper.spec.ts",
+      "src/finance/currency-explicit.fr-009.spec.ts"
+    ]
+  }
+}

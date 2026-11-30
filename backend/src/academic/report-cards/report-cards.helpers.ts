@@ -1,5 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { ReportCardData } from './report-cards-pdf.service';
+import {
+  assertWeightsComplete,
+  type AssessmentWithoutWeight,
+} from '../../grades/grades-average.helper';
 
 type DecimalInput = Prisma.Decimal | number | string | null | undefined;
 
@@ -18,7 +22,11 @@ export type GradeRecord = {
   letter_grade: string | null;
   remarks: string | null;
   subjects: { name?: string } | null;
-  assessments?: { weight?: DecimalInput } | null;
+  assessments?: {
+    weight?: DecimalInput;
+    id?: string | null;
+    name?: string | null;
+  } | null;
 };
 
 export type AttendanceRecord = { student_id: string; status: string };
@@ -89,6 +97,8 @@ export function buildCardData(
   const subjectGrades = [...gradesBySubject.values()].map((subjectResults) => {
     let weightedPercentage = new Prisma.Decimal(0);
     let totalWeight = new Prisma.Decimal(0);
+    let weightedCount = 0;
+    const unweighted: AssessmentWithoutWeight[] = [];
     for (const result of subjectResults) {
       // An ungraded result (null percentage) is not a 0: it is left out of the
       // average instead of counting as 0 with full weight (INV-TRUTH-034).
@@ -96,13 +106,28 @@ export function buildCardData(
         continue;
       }
       const percentage = new Prisma.Decimal(result.percentage);
-      // A missing assessment weight means one equal-weight contribution.
+      // All-null weights are one equal-weight contribution each; a subject
+      // that mixes weighted and unweighted assessments is refused below
+      // (grades-3 / INV-TRUTH-040), never completed with an invented 1.
       // Emitting each assessment as a PDF row made subjects with more tests
       // count more heavily in the overall average (50×70 + 100×30 became 75).
-      const weight = new Prisma.Decimal(result.assessments?.weight ?? 1);
+      const stored = result.assessments?.weight;
+      if (stored === null || stored === undefined) {
+        const id = result.assessments?.id ?? null;
+        if (id === null || !unweighted.some((u) => u.assessment_id === id)) {
+          unweighted.push({
+            assessment_id: id,
+            name: result.assessments?.name ?? null,
+          });
+        }
+      } else {
+        weightedCount += 1;
+      }
+      const weight = new Prisma.Decimal(stored ?? 1);
       weightedPercentage = weightedPercentage.add(percentage.mul(weight));
       totalWeight = totalWeight.add(weight);
     }
+    assertWeightsComplete(weightedCount, unweighted);
     // Percentage/weight columns arrive as Decimal strings. Decimal half-up
     // avoids displaying the exact 64.225 result as 64.22 due to binary floats.
     // The letter is derived from this rounded score so the card never prints a

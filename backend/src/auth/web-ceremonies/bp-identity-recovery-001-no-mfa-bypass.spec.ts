@@ -48,6 +48,9 @@ function harness() {
     links: links as never,
     provider,
     sessions: sessions as never,
+    revokeBearerSessions: jest.fn().mockResolvedValue({}),
+    revokeProviderSessions: jest.fn().mockResolvedValue(0),
+    reconcileProviderSessions: jest.fn().mockResolvedValue(0),
     signals: { emit: jest.fn() },
     origin: ORIGIN,
     now: () => 1_800_000_000_000,
@@ -80,7 +83,8 @@ describe('BP-IDENTITY-RECOVERY-001 recovery never removes the factor or elevates
     async (kind) => {
       const h = harness();
       await h.ceremony.complete(kind, TOKEN, PASSWORD, INTENT, ORIGIN);
-      expect(h.sessions.revokeAll).toHaveBeenCalledTimes(1);
+      // FR-016: once before the password change and once after it.
+      expect(h.sessions.revokeAll).toHaveBeenCalledTimes(2);
       expect(h.sessions.revokeAll).toHaveBeenCalledWith(USER);
     },
   );

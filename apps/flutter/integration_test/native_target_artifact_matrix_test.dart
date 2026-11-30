@@ -52,7 +52,7 @@ void main() {
         );
         final n = DeviceIntegrityNotice(signal);
         expect(n.grantsAccess || n.deniesAccess, isFalse);
-      }, skip: _labRootSignal.isEmpty,);
+      }, skip: _labRootSignal.isEmpty,); // skip-ledger: audit-S2
 
       testWidgets('wrong signing, channel or store link grants nothing', (
         tester,
@@ -60,7 +60,7 @@ void main() {
         const claim = DistributionClaim(channel: _labChannel, signingOk: false);
         expect(claim.grantsAuthority, isFalse);
         expect(claim.grantsAvailability, isFalse);
-      }, skip: _labChannel.isEmpty,);
+      }, skip: _labChannel.isEmpty,); // skip-ledger: audit-S2
 
       testWidgets('a TLS failure never marks local unsynced data synced', (
         tester,

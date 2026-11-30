@@ -45,6 +45,9 @@ export class CommercialOfferView {
   approved_at!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) valid_from!: string;
   @ApiProperty({ type: String, format: 'date-time' }) valid_to!: string;
+  /** BP-SAAS-ACTIVATE: when the activated subscription's entitlement ends; null = open-ended. */
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  entitlement_ends_at!: string | null;
   @ApiProperty({ type: String }) intent_id!: string;
   @ApiProperty({ type: String }) request_digest!: string;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
@@ -122,6 +125,20 @@ export class TenantSubscriptionTermsView {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   activated_at!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+}
+
+/** The tenant_subscription row activation set (BP-SAAS-ACTIVATE row 3). */
+export class ActivatedSubscriptionResponse {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String }) status!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  current_period_end!: string | null;
+}
+
+/** Activation's answer: the terms, plus the subscription row it set (null while pending_evidence). */
+export class TenantSubscriptionActivationView extends TenantSubscriptionTermsView {
+  @ApiProperty({ type: ActivatedSubscriptionResponse, nullable: true })
+  subscription!: ActivatedSubscriptionResponse | null;
 }
 
 /** A whole `tenant_trials` row. */

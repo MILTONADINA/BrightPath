@@ -466,6 +466,7 @@ describe('SyncUpsertService', () => {
       status: 'approved',
       notes: 'official',
       updated_at: new Date(PAST),
+      attendance_entries: [],
     });
     tx.attendance_records.updateManyAndReturn.mockResolvedValueOnce([]);
     await expect(

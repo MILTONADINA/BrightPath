@@ -1,6 +1,40 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { PageMetaDto } from './attendance-configured-session.dto';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsOptional } from 'class-validator';
+import {
+  ConfiguredRosterQueryDto,
+  PageMetaDto,
+} from './attendance-configured-session.dto';
 import { COMMIT_MARK_STATUSES } from './attendance-configured-commit.dto';
+
+/** Query of the committed register read: the roster paging plus an opt-in version history. */
+export class CommittedSessionQueryDto extends ConfiguredRosterQueryDto {
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'When true each mark also lists every version (1 = the commit mark, n = correction n)',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  include_history?: boolean;
+}
+
+/** One version of a learner's mark; versions are append-only. */
+export class CommittedMarkHistoryEntryDto {
+  @ApiProperty({ example: 1, minimum: 1 }) version_no!: number;
+
+  @ApiProperty({ enum: COMMIT_MARK_STATUSES }) status!: string;
+
+  @ApiProperty({
+    format: 'date-time',
+    description:
+      'When this version was recorded (the commit time for version 1)',
+  })
+  recorded_at!: string;
+}
 
 /** One committed learner mark with the version a correction names as its base. */
 export class CommittedMarkVersionDto {
@@ -26,6 +60,13 @@ export class CommittedMarkVersionDto {
       'Current version: 1 is the commit mark, n is correction n. Send it as base_version_no on POST /attendance/commits/{commit_id}/corrections.',
   })
   version_no!: number;
+
+  @ApiPropertyOptional({
+    type: [CommittedMarkHistoryEntryDto],
+    description:
+      'Every version of this mark, oldest first; present only with include_history=true',
+  })
+  versions?: CommittedMarkHistoryEntryDto[];
 }
 
 export class CommittedMarkVersionPageDto {

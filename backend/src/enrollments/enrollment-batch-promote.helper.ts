@@ -15,6 +15,10 @@ import {
   partitionAlreadyActiveInYear,
 } from './enrollment-active-year-guard';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
+import {
+  reportConflicted,
+  resolvePromotionSource,
+} from './enrollment-promotion-source.helper';
 
 // batchPromote body, extracted from EnrollmentsPromotionsService to keep the
 // service under the 200-line cap. The claim and write sequence is unchanged;
@@ -29,6 +33,7 @@ export async function batchPromoteEnrollments(
   toGradeLevelId: string,
   academicYearId: string,
   actorId: string | null,
+  sourceAcademicYearId?: string,
 ) {
   if (enrollmentIds.length === 0) return [];
   await assertPromotionTargetInTenant(
@@ -37,6 +42,15 @@ export async function batchPromoteEnrollments(
     toClassSectionId,
     toGradeLevelId,
     academicYearId,
+  );
+  // enrollments-8: refuse an undeterminable source BEFORE anything is read or
+  // written (typed 400; the explicit id of another tenant is a 404).
+  const source = await resolvePromotionSource(
+    prisma,
+    tenantId,
+    academicYearId,
+    toClassSectionId,
+    sourceAcademicYearId,
   );
   // Tenant-local @db.Date, resolved once before the tx (see promote()).
   const enrollmentDate = new Date(
@@ -51,6 +65,10 @@ export async function batchPromoteEnrollments(
         deleted_at: null,
         id: { in: enrollmentIds },
         tenant_id: tenantId,
+        academic_year_id: source.sourceYearId,
+        students: {
+          is: { tenant_id: tenantId, organization_id: source.organizationId },
+        },
       },
     });
     // not-found + not-enrolled rows seed the envelope; only eligible written.
@@ -58,6 +76,7 @@ export async function batchPromoteEnrollments(
       enrollmentIds,
       existingEnrollments,
     );
+    await reportConflicted(tx, tenantId, results);
     const validEnrollments = excludeTargetSectionEnrollments(
       eligible,
       toClassSectionId,

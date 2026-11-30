@@ -14,6 +14,7 @@ import test from 'node:test';
 import {
   compareCounterDebt,
   compareIdentityDebt,
+  compareRatioFloor,
   compareScalarDebt,
   updateShrinkOnlyRatchet,
   updateShrinkOnlyRatchetBundle,
@@ -379,4 +380,26 @@ test('gate 73: the pre-existing migration population and history debt ceiling ar
   }
   // With git history (any non-shallow clone) the list must equal the migrations of 68076acae8.
   assert.deepEqual(verifyPopulationSource(baseline).problems, []);
+});
+
+test('rise-only direction: a ratio may rise, never fall, compared exactly without rounding', () => {
+  const r = (numerator, denominator) => ({ numerator, denominator });
+  assert.deepEqual(compareRatioFloor({ a: r(9, 10) }, { a: r(8, 10) }).regressions, []);
+  assert.equal(compareRatioFloor({ a: r(9, 10) }, { a: r(8, 10) }).improvements.length, 1);
+  assert.equal(compareRatioFloor({ a: r(7, 10) }, { a: r(8, 10) }).regressions.length, 1);
+  assert.equal(compareRatioFloor({ a: r(99999, 100000) }, { a: r(1, 1) }).regressions.length, 1);
+  const same = compareRatioFloor({ a: r(16, 20) }, { a: r(8, 10) });
+  assert.deepEqual([same.regressions, same.improvements], [[], []]);
+  assert.equal(compareRatioFloor({ a: r(3, 4), b: r(1, 2) }, { a: r(1, 2) }).improvements.length, 2);
+  assert.deepEqual(compareRatioFloor({}, { a: r(1, 2) }), { regressions: [], improvements: [] });
+});
+
+test('rise-only direction: malformed ratios fail closed', () => {
+  const r = (numerator, denominator) => ({ numerator, denominator });
+  assert.throws(() => compareRatioFloor({ a: r(1, 0) }, { a: r(1, 2) }), /denominator/);
+  assert.throws(() => compareRatioFloor({ a: r(3, 2) }, { a: r(1, 2) }), /numerator <= denominator/);
+  assert.throws(() => compareRatioFloor({ a: r(1.5, 2) }, { a: r(1, 2) }), /non-negative safe integer/);
+  assert.throws(() => compareRatioFloor({ a: r(1, 2) }, { a: { numerator: 1 } }), /denominator/);
+  assert.throws(() => compareRatioFloor(null, {}), /expected an object/);
+  assert.throws(() => compareRatioFloor({}, []), /expected an object/);
 });

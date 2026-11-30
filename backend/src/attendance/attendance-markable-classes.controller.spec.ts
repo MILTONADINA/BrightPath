@@ -10,7 +10,7 @@ describe('AttendanceMarkableClassesController', () => {
   it('passes only authenticated identity and validated pagination', async () => {
     markable.findPage.mockResolvedValue({
       data: [{ id: 'class-a' }],
-      meta: { page: 2, limit: 25, hasMore: false },
+      meta: { page: 2, limit: 25, hasMore: false, nextCursor: null },
     });
 
     await expect(
@@ -24,7 +24,7 @@ describe('AttendanceMarkableClassesController', () => {
     ).resolves.toEqual({
       success: true,
       data: [{ id: 'class-a' }],
-      meta: { page: 2, limit: 25, hasMore: false },
+      meta: { page: 2, limit: 25, hasMore: false, nextCursor: null },
     });
     expect(markable.findPage).toHaveBeenCalledWith(
       'teacher-a',
@@ -32,6 +32,7 @@ describe('AttendanceMarkableClassesController', () => {
       ['teacher'],
       2,
       25,
+      undefined,
     );
   });
 

@@ -4,9 +4,11 @@ import {
   IsBoolean,
   IsIn,
   IsString,
+  IsEmail,
   IsUUID,
   Length,
   Matches,
+  MaxLength,
 } from 'class-validator';
 import {
   PROVISIONING_STATES,
@@ -14,20 +16,24 @@ import {
 } from '../../common/graph-domain-persistence-policy-helper';
 
 /**
- * ProvisionTenantDto (feature 14 API Requirements). The caller cannot set a
- * role, an owner or a subject: the subject comes only from the verified proof,
- * and the global ValidationPipe (whitelist + forbidNonWhitelisted) refuses any
- * extra key, so privilege injection fails before the handler runs.
+ * ProvisionTenantDto (feature 14 API Requirements, amended by the CTO decision
+ * of 2026-11-28 under OWNER-INVITE-001). The caller cannot set a role, an
+ * owner principal or a subject: the bootstrap owner is named only by the
+ * contact address the pending invitation is sent to, and the owner's provider
+ * subject is bound when that invitation is accepted. The global
+ * ValidationPipe (whitelist + forbidNonWhitelisted) refuses any extra key, so
+ * privilege injection fails before the handler runs.
  */
 export class DomainPersistenceProvisionTenantDto {
   @ApiProperty({
     description:
-      'Opaque proof of the verified provider subject (BFF-issued); never a raw subject id',
-    maxLength: 4096,
+      'Work email of the bootstrap owner; receives the single-use invitation. Never a subject id.',
+    maxLength: 254,
+    example: 'principal@school.example',
   })
-  @IsString()
-  @Length(16, 4096)
-  provider_subject_proof!: string;
+  @IsEmail()
+  @MaxLength(254)
+  owner_contact_email!: string;
 
   @ApiProperty({
     description: 'ISO 3166-1 alpha-2 country code',
@@ -66,6 +72,13 @@ export class DomainPersistenceProvisionTenantDto {
   intent_id!: string;
 }
 
+/** The owner states a provisioning view may show (no secret, no subject). */
+export const BOOTSTRAP_OWNER_STATES = [
+  'INVITED_NOT_ACCEPTED',
+  'ACCEPTED',
+  'INVITATION_UNUSABLE',
+] as const;
+
 export class DomainPersistenceProvisionResultView {
   @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   tenant_id!: string | null;
@@ -78,6 +91,17 @@ export class DomainPersistenceProvisionResultView {
 
   @ApiPropertyOptional({ type: String, nullable: true })
   recovery_hint!: string | null;
+
+  @ApiPropertyOptional({
+    enum: BOOTSTRAP_OWNER_STATES,
+    nullable: true,
+    description:
+      'Bootstrap owner: INVITED_NOT_ACCEPTED until the invitation is accepted; no principal exists before ACCEPTED',
+  })
+  owner_state!: (typeof BOOTSTRAP_OWNER_STATES)[number] | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
+  owner_invitation_expires_at!: string | null;
 }
 
 export class DomainPersistenceProvisionIntentParamsDto {

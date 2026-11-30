@@ -2,6 +2,19 @@ import { UnauthorizedException } from '@nestjs/common';
 import type { BffSessionStore } from './bff-session.store';
 import type { SupabaseStrategy } from './supabase.strategy';
 
+/** The BFF session each principal this authenticator returned was loaded from. */
+const bffSessions = new WeakMap<object, string>();
+
+/**
+ * The caller's own BFF session id, only for a principal produced by an actual
+ * BFF intake (never from a request field); null for a bearer principal.
+ */
+export function bffSessionIdOf(principal: unknown): string | null {
+  return typeof principal === 'object' && principal !== null
+    ? (bffSessions.get(principal) ?? null)
+    : null;
+}
+
 /** Base BFF identity intake. HTTP policy and resource guards remain mandatory. */
 export class BffSessionAuthenticator {
   constructor(
@@ -39,6 +52,7 @@ export class BffSessionAuthenticator {
     }
     // This is a backend principal, not a browser response projection.
     // Subsequent role/subscription/MFA/resource guards are not bypassed here.
+    bffSessions.set(principal, current.binding.sessionId);
     return principal;
   }
 }

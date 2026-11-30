@@ -6,7 +6,10 @@ import { FinanceSettlementsController } from './finance-settlements.controller';
 import { FinanceCorrectionsController } from './finance-corrections.controller';
 import { FinanceLedgerReportsController } from './finance-ledger-reports.controller';
 import { FinancePoliciesController } from './finance-policies.controller';
+import { FinancePlanReferralsController } from './finance-plan-referrals.controller';
 import { AidController } from './aid.controller';
+import { AidSponsorCreditsController } from './aid-sponsor-credits.controller';
+import { AidAwardSponsorshipsController } from './aid-award-sponsorships.controller';
 import { FinanceSettlementsService } from './finance-settlements.service';
 import { FinanceCorrectionsService } from './finance-corrections.service';
 import { FinanceCorrectionsReadService } from './finance-corrections-read.service';
@@ -14,6 +17,9 @@ import { FinanceReportsService } from './finance-reports.service';
 import { FinanceExportsService } from './finance-exports.service';
 import { FinancePoliciesService } from './finance-policies.service';
 import { FinancePlanAgreementsService } from './finance-plan-agreements.service';
+import { FinancePlanReferralsService } from './finance-plan-referrals.service';
+import { AidSponsorCreditsService } from './aid-sponsor-credits.service';
+import { AidAwardSponsorshipsService } from './aid-award-sponsorships.service';
 import { AidIntakeService } from './aid-intake.service';
 import { AidAwardsService } from './aid-awards.service';
 import { AidAppealsService } from './aid-appeals.service';
@@ -32,7 +38,10 @@ import { FinanceRefundsLedgerService } from './finance-refunds-ledger.service';
     FinanceCorrectionsController,
     FinanceLedgerReportsController,
     FinancePoliciesController,
+    FinancePlanReferralsController,
     AidController,
+    AidSponsorCreditsController,
+    AidAwardSponsorshipsController,
   ],
   providers: [
     FinanceAdjustmentsAdmissionGuard,
@@ -43,6 +52,9 @@ import { FinanceRefundsLedgerService } from './finance-refunds-ledger.service';
     FinanceExportsService,
     FinancePoliciesService,
     FinancePlanAgreementsService,
+    FinancePlanReferralsService,
+    AidSponsorCreditsService,
+    AidAwardSponsorshipsService,
     AidIntakeService,
     AidAwardsService,
     AidAppealsService,

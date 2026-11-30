@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { NativeSessionService } from './native-session.service';
 
 // ADR-012 F18 (threat T11) falsifier, CI-tier row F18:
 // "bind, native logout, capability revoke (accepted, rejected, replay),
@@ -105,6 +106,15 @@ describe('ADR-012 F18: every custody event writes exactly one append-only audit 
   it('runs on a PGlite database built from the whole committed migration chain', () => {
     expect(observed.migrations).toBeGreaterThanOrEqual(684);
     expect(observed.replayFailures).toEqual([]);
+  });
+
+  describe('the shipped service the runner drives', () => {
+    it('exposes bind, logout and revoke, the three custody operations whose rows are asserted below', () => {
+      const proto = NativeSessionService.prototype;
+      expect(typeof proto.bind).toBe('function');
+      expect(typeof proto.logout).toBe('function');
+      expect(typeof proto.revoke).toBe('function');
+    });
   });
 
   describe('bind', () => {

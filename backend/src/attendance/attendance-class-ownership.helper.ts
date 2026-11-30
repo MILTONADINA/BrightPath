@@ -158,6 +158,7 @@ export function resolveAttendanceClassOrganizationFromSnapshot(
   tenantId: string,
   roleRows: readonly ActorRoleRow[],
   roles?: string[],
+  captureGrants?: readonly SchoolCapabilityGrant[],
 ): Promise<string> {
   return resolveAuthorizedAttendanceClassOrganizationFromRows(
     prisma,
@@ -166,6 +167,7 @@ export function resolveAttendanceClassOrganizationFromSnapshot(
     tenantId,
     roleRows,
     roles,
+    captureGrants,
   );
 }
 

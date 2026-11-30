@@ -11,7 +11,7 @@ import {
   type AttendanceReadAuthority,
 } from './attendance-configured-session-read.helper';
 import { pageOf, type CursorPage } from './attendance-page.helper';
-import type { ConfiguredRosterQueryDto } from './dto/attendance-configured-session.dto';
+import type { CommittedSessionQueryDto } from './dto/attendance-commit-read.dto';
 
 /** One committed learner mark with the version a correction must name as its base. */
 export interface CommittedMarkVersion {
@@ -20,6 +20,14 @@ export interface CommittedMarkVersion {
   current_status: string;
   /** 1 = the commit mark itself; n = correction n (BP-ATTENDANCE-CORRECT-001 base_version_no). */
   version_no: number;
+  /** Every version, oldest first; present only when the caller asked for the history. */
+  versions?: CommittedMarkHistoryEntry[];
+}
+
+export interface CommittedMarkHistoryEntry {
+  version_no: number;
+  status: string;
+  recorded_at: string;
 }
 
 export interface CommittedSessionView extends CommitView {
@@ -40,7 +48,7 @@ export async function readCommittedSession(
   tenantId: string,
   authority: AttendanceReadAuthority,
   sessionId: string,
-  query: ConfiguredRosterQueryDto,
+  query: CommittedSessionQueryDto,
 ): Promise<CommittedSessionView> {
   const session = await readScopedSession(
     prisma,
@@ -77,7 +85,7 @@ export async function readCommittedSession(
     take: limit + 1,
   });
   const page = pageOf(marks, limit, (m) => m.learner_id);
-  const latest = await latestCorrections(
+  const corrections = await correctionsByLearner(
     prisma,
     tenantId,
     organizationId,
@@ -89,46 +97,74 @@ export async function readCommittedSession(
     marks: {
       ...page,
       data: page.data.map((m) => {
-        const corrected = latest.get(m.learner_id);
+        const history = corrections.get(m.learner_id) ?? [];
+        const corrected = history[history.length - 1];
         return {
           learner_id: m.learner_id,
           committed_status: m.status,
           current_status: corrected?.status ?? m.status,
           version_no: corrected?.version_no ?? 1,
+          ...(query.include_history === true
+            ? {
+                versions: [
+                  {
+                    version_no: 1,
+                    status: m.status,
+                    recorded_at: commit.committed_at.toISOString(),
+                  },
+                  ...history.map((v) => ({
+                    version_no: v.version_no,
+                    status: v.status,
+                    recorded_at: v.corrected_at.toISOString(),
+                  })),
+                ],
+              }
+            : {}),
         };
       }),
     },
   };
 }
 
-async function latestCorrections(
+interface CorrectionVersion {
+  version_no: number;
+  status: string;
+  corrected_at: Date;
+}
+
+/** Each listed learner's corrections, oldest version first. */
+async function correctionsByLearner(
   prisma: PrismaService,
   tenantId: string,
   organizationId: string,
   commitId: string,
   learnerIds: string[],
-): Promise<Map<string, { version_no: number; status: string }>> {
-  const latest = new Map<string, { version_no: number; status: string }>();
-  if (learnerIds.length === 0) return latest;
+): Promise<Map<string, CorrectionVersion[]>> {
+  const byLearner = new Map<string, CorrectionVersion[]>();
+  if (learnerIds.length === 0) return byLearner;
   const rows = await prisma.attendance_corrections.findMany({
     // prisma-scan-allow-unbounded -- bounded by one page of learner ids (<= 100);
-    // the latest version per learner is chosen below.
+    // versions are append-only and ordered below.
     where: {
       tenant_id: tenantId,
       organization_id: organizationId,
       commit_id: commitId,
       learner_id: { in: learnerIds },
     },
-    select: { learner_id: true, version_no: true, status: true },
+    select: {
+      learner_id: true,
+      version_no: true,
+      status: true,
+      corrected_at: true,
+    },
   });
   for (const row of rows) {
-    const seen = latest.get(row.learner_id);
-    if (!seen || row.version_no > seen.version_no) {
-      latest.set(row.learner_id, {
-        version_no: row.version_no,
-        status: row.status,
-      });
-    }
+    const list = byLearner.get(row.learner_id) ?? [];
+    list.push(row);
+    byLearner.set(row.learner_id, list);
   }
-  return latest;
+  for (const list of byLearner.values()) {
+    list.sort((a, b) => a.version_no - b.version_no);
+  }
+  return byLearner;
 }

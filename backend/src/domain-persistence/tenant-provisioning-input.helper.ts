@@ -8,7 +8,7 @@ import type { DomainPersistenceProvisionTenantDto } from './dto/domain-persisten
 
 /**
  * Feature 14 FR-013 input checks for POST /platform/tenants/provision, run by
- * the service before the verifier and before any read or write, so they hold
+ * the service before any read or write, so they hold
  * even when the route pipe is bypassed (internal callers, tests).
  *
  * 0467-R01 privilege injection: the body may carry only the DTO's own keys.
@@ -30,7 +30,7 @@ import type { DomainPersistenceProvisionTenantDto } from './dto/domain-persisten
  */
 export const PROVISION_ALLOWED_KEYS: readonly (keyof DomainPersistenceProvisionTenantDto)[] =
   [
-    'provider_subject_proof',
+    'owner_contact_email',
     'country_code',
     'institution_type',
     'institution_name',
@@ -76,6 +76,12 @@ export function assertProvisioningInput(
     throw provisionPrivilegeRejected();
   }
   if (extra.length > 0) throw provisionProfileInvalid('unknown_field');
+  if (
+    !isText(body.owner_contact_email, /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/) ||
+    (body.owner_contact_email as string).length > 254
+  ) {
+    throw provisionProfileInvalid('owner_contact_email');
+  }
   if (body.legal_ack !== true) throw provisionProfileInvalid('legal_ack');
   if (!isText(body.country_code, /^[A-Z]{2}$/))
     throw provisionProfileInvalid('country_code');

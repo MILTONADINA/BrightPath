@@ -1,7 +1,9 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import { clearTrustedDevicesInTransaction } from '../auth/credential-change-fence.helper';
+import * as owedRevoke from '../auth/provider-session-revoke-owed.helper';
 import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
 import { disableMfaEnrollments } from './security-mfa-applied-schema-write.helper';
 
@@ -159,5 +161,103 @@ export async function endAssuranceAfterPasswordChange(
   if (!userId) throw new ForbiddenException('User context required');
   await prisma.$transaction(async (tx: Tx) => {
     await endIdentityAssuranceInTransaction(tx, await principalOf(tx, userId));
+  });
+}
+
+const fenceLogger = new Logger('CredentialChangeFence');
+
+/**
+ * FR-016 password change, fenced like recovery (RecoveryCeremony.complete):
+ * the identity's elevations, sessions (bearer cutoff, device rows, BFF) and
+ * trusted devices end in one transaction BEFORE the provider credential is
+ * written, so a fence failure throws with the old password in place. The
+ * fence runs again after the write (a session opened with the old password
+ * meanwhile ends too), then every provider session of the identity ends.
+ * Each fence also records the provider revoke as owed (FR-015), so a failed
+ * or lost provider revoke is retried by the job drain. A failure is logged by
+ * class only: the cutoff on the session's authentication time keeps refusing
+ * every older session.
+ */
+export async function changePasswordBehindFence(
+  prisma: PrismaService,
+  userId: string,
+  write: () => Promise<void>,
+  keep: owedRevoke.KeptSession | null = null,
+): Promise<void> {
+  if (!userId) throw new ForbiddenException('User context required');
+  const kept = keptSessionOf(keep);
+  const fence = () =>
+    prisma.$transaction(async (tx: Tx) => {
+      const now = new Date();
+      await endOtherAssuranceInTransaction(
+        tx,
+        await principalOf(tx, userId),
+        now,
+        kept,
+      );
+      await clearTrustedDevicesInTransaction(tx, userId);
+      await owedRevoke.recordProviderRevokeOwed(tx, {
+        authUserId: userId,
+        cutoffMs: now.getTime(),
+        keepSessionId: kept?.sessionToken ?? null,
+      });
+    });
+  await fence();
+  await write();
+  await fence();
+  await owedRevoke
+    .endProviderSessionsAndSettle(prisma, userId, kept?.sessionToken ?? null)
+    .catch(() => {
+      fenceLogger.warn(
+        'provider sessions not ended; the owed revoke is retried',
+      );
+    });
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Feature 05 decision 5 (`feature-05-auth-ceremonies.md:646`: "users end
+ * other sessions by changing the password or recovery"): a change made by the
+ * signed-in user keeps the session that made it. Only a well-formed provider
+ * session id (and BFF session id) is kept; anything else keeps nothing, so
+ * every session ends (fail closed). A change imposed on another identity
+ * passes no `keep`.
+ */
+function keptSessionOf(
+  keep: owedRevoke.KeptSession | null,
+): owedRevoke.KeptSession | null {
+  if (!keep || !UUID.test(keep.sessionToken)) return null;
+  const bff = keep.bffSessionId;
+  return {
+    sessionToken: keep.sessionToken,
+    bffSessionId: bff && UUID.test(bff) ? bff : null,
+  };
+}
+
+/**
+ * endIdentityAssuranceInTransaction for a password change that keeps the
+ * caller's own session: elevations end, every other session (tracked rows,
+ * the bearer cutoffs, BFF) ends, and the kept session survives exactly the
+ * cutoffs written here (session-tracking.helper keptSessionToken).
+ */
+async function endOtherAssuranceInTransaction(
+  tx: Tx,
+  principal: AssurancePrincipal,
+  now: Date,
+  keep: owedRevoke.KeptSession | null,
+): Promise<void> {
+  await new SessionElevationStore(
+    joinedTransaction(tx),
+  ).endAssuranceOnFactorChange(
+    { tenantId: principal.tenantId, userId: principal.userId },
+    now.getTime(),
+    keep,
+  );
+  await revokeAllUserSessions(tx, principal.userId, {
+    now,
+    transactionClient: true,
+    keep,
+    custodyActor: 'SERVER_POLICY',
   });
 }

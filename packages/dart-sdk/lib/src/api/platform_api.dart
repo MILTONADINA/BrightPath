@@ -128,7 +128,7 @@ class PlatformApi {
     );
   }
 
-  /// Provision one standalone tenant aggregate (idempotent by intent_id)
+  /// Provision one standalone tenant aggregate with a pending bootstrap-owner invitation (idempotent by intent_id; the owner subject is bound only at acceptance)
   ///
   ///
   /// Parameters:

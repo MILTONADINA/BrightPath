@@ -3,12 +3,13 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/activated_subscription_response.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'tenant_subscription_terms_view.g.dart';
+part 'tenant_subscription_activation_view.g.dart';
 
-/// TenantSubscriptionTermsView
+/// TenantSubscriptionActivationView
 ///
 /// Properties:
 /// * [id]
@@ -23,10 +24,14 @@ part 'tenant_subscription_terms_view.g.dart';
 /// * [activatedBy]
 /// * [activatedAt]
 /// * [createdAt]
+/// * [subscription]
 @BuiltValue()
-abstract class TenantSubscriptionTermsView
+abstract class TenantSubscriptionActivationView
     implements
-        Built<TenantSubscriptionTermsView, TenantSubscriptionTermsViewBuilder> {
+        Built<
+          TenantSubscriptionActivationView,
+          TenantSubscriptionActivationViewBuilder
+        > {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -63,34 +68,37 @@ abstract class TenantSubscriptionTermsView
   @BuiltValueField(wireName: r'created_at')
   DateTime get createdAt;
 
-  TenantSubscriptionTermsView._();
+  @BuiltValueField(wireName: r'subscription')
+  ActivatedSubscriptionResponse? get subscription;
 
-  factory TenantSubscriptionTermsView([
-    void updates(TenantSubscriptionTermsViewBuilder b),
-  ]) = _$TenantSubscriptionTermsView;
+  TenantSubscriptionActivationView._();
+
+  factory TenantSubscriptionActivationView([
+    void updates(TenantSubscriptionActivationViewBuilder b),
+  ]) = _$TenantSubscriptionActivationView;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(TenantSubscriptionTermsViewBuilder b) => b;
+  static void _defaults(TenantSubscriptionActivationViewBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<TenantSubscriptionTermsView> get serializer =>
-      _$TenantSubscriptionTermsViewSerializer();
+  static Serializer<TenantSubscriptionActivationView> get serializer =>
+      _$TenantSubscriptionActivationViewSerializer();
 }
 
-class _$TenantSubscriptionTermsViewSerializer
-    implements PrimitiveSerializer<TenantSubscriptionTermsView> {
+class _$TenantSubscriptionActivationViewSerializer
+    implements PrimitiveSerializer<TenantSubscriptionActivationView> {
   @override
   final Iterable<Type> types = const [
-    TenantSubscriptionTermsView,
-    _$TenantSubscriptionTermsView,
+    TenantSubscriptionActivationView,
+    _$TenantSubscriptionActivationView,
   ];
 
   @override
-  final String wireName = r'TenantSubscriptionTermsView';
+  final String wireName = r'TenantSubscriptionActivationView';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    TenantSubscriptionTermsView object, {
+    TenantSubscriptionActivationView object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'id';
@@ -157,12 +165,21 @@ class _$TenantSubscriptionTermsViewSerializer
       object.createdAt,
       specifiedType: const FullType(DateTime),
     );
+    yield r'subscription';
+    yield object.subscription == null
+        ? null
+        : serializers.serialize(
+            object.subscription,
+            specifiedType: const FullType.nullable(
+              ActivatedSubscriptionResponse,
+            ),
+          );
   }
 
   @override
   Object serialize(
     Serializers serializers,
-    TenantSubscriptionTermsView object, {
+    TenantSubscriptionActivationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -177,7 +194,7 @@ class _$TenantSubscriptionTermsViewSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required TenantSubscriptionTermsViewBuilder result,
+    required TenantSubscriptionActivationViewBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -270,6 +287,16 @@ class _$TenantSubscriptionTermsViewSerializer
           ) as DateTime;
           result.createdAt = valueDes;
           break;
+        case r'subscription':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              ActivatedSubscriptionResponse,
+            ),
+          ) as ActivatedSubscriptionResponse?;
+          if (valueDes == null) continue;
+          result.subscription.replace(valueDes);
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -279,12 +306,12 @@ class _$TenantSubscriptionTermsViewSerializer
   }
 
   @override
-  TenantSubscriptionTermsView deserialize(
+  TenantSubscriptionActivationView deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = TenantSubscriptionTermsViewBuilder();
+    final result = TenantSubscriptionActivationViewBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

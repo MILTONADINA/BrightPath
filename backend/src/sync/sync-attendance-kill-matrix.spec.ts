@@ -219,12 +219,15 @@ describe('FR-014 offline attendance kill-point matrix', () => {
 
   it('FR-014 duplicate replay carrying the stale base version is a conflict, not a second write', async () => {
     const store = emptyStore();
-    await connect(store)(intent());
+    // attendance-9: a mark is overwritten in place only before commit, so the
+    // register under edit is a draft; after commit the same edit is a correction.
+    await connect(store)(intent({ status: 'draft' }));
     const serverVersion = store.committed.record!.updated_at.toISOString();
 
     // Accepted once against the current version.
     await connect(store)(
       intent({
+        status: 'draft',
         _base_updated_at: serverVersion,
         entries: [{ student_id: STUDENT, status: 'late' }],
       }),
@@ -235,6 +238,7 @@ describe('FR-014 offline attendance kill-point matrix', () => {
     await expect(
       connect(store)(
         intent({
+          status: 'draft',
           _base_updated_at: serverVersion,
           entries: [{ student_id: STUDENT, status: 'late' }],
         }),

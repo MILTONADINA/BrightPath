@@ -7885,6 +7885,88 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{tenantId}/activation-offers": {
+      "get": {
+        "operationId": "TenantSubscriptionTermsController_activationChoices",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenancyLifecycleActivationOffersDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "404": {
+            "description": "Tenant not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approved offers this tenant may activate (SAAS_ACTIVATE read)",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      }
+    },
     "/api/v1/platform/tenants/{tenantId}/subscriptions": {
       "post": {
         "operationId": "TenantSubscriptionTermsController_activate",
@@ -7911,7 +7993,7 @@
         },
         "responses": {
           "201": {
-            "description": "Terms active, or pending_evidence for a charged offer",
+            "description": "Terms active with the tenant_subscription row set until the offer entitlement end, or pending_evidence (subscription null) for a charged offer",
             "content": {
               "application/json": {
                 "schema": {
@@ -7928,7 +8010,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/TenantSubscriptionTermsView"
+                      "$ref": "#/components/schemas/TenantSubscriptionActivationView"
                     },
                     "message": {
                       "type": "string"
@@ -40594,9 +40676,9 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Opaque cursor (last id)",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
             "schema": {
-              "format": "uuid",
+              "maxLength": 220,
               "type": "string"
             }
           },
@@ -41034,10 +41116,10 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Last sequence seen",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
             "schema": {
-              "minimum": 0,
-              "type": "number"
+              "maxLength": 220,
+              "type": "string"
             }
           },
           {
@@ -42903,6 +42985,275 @@
         ]
       }
     },
+    "/api/v1/finance/plan-agreements/{id}/referrals": {
+      "post": {
+        "operationId": "FinancePlanReferralsController_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Durable idempotency key; bind to the body intent_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceAdjustmentsCreateReferralDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsReferralResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "FINANCE.CAPABILITY.DENIED"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED, or uniform not-found for out-of-scope ids"
+          },
+          "409": {
+            "description": "Reference, headroom, state, stale-base or intent conflict"
+          },
+          "422": {
+            "description": "Provenance, policy or currency refusal"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Refer one payment-plan case to one recipient for support or aid",
+        "tags": [
+          "Finance Adjustments"
+        ]
+      }
+    },
+    "/api/v1/finance/plan-referrals/{id}/revoke": {
+      "post": {
+        "operationId": "FinancePlanReferralsController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Durable idempotency key; bind to the body intent_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceAdjustmentsIntentOnlyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsReferralResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "FINANCE.CAPABILITY.DENIED"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED, or uniform not-found for out-of-scope ids"
+          },
+          "409": {
+            "description": "Reference, headroom, state, stale-base or intent conflict"
+          },
+          "422": {
+            "description": "Provenance, policy or currency refusal"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke one referral; the recipient loses read at once",
+        "tags": [
+          "Finance Adjustments"
+        ]
+      }
+    },
+    "/api/v1/finance/plan-referrals/{id}": {
+      "get": {
+        "operationId": "FinancePlanReferralsController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsReferralDisclosureDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "FINANCE.CAPABILITY.DENIED"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED, or uniform not-found for out-of-scope ids"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The recipient reads the allowlisted minimum referral fields",
+        "tags": [
+          "Finance Adjustments"
+        ]
+      }
+    },
     "/api/v1/aid/policies": {
       "post": {
         "operationId": "AidController_publish",
@@ -43451,6 +43802,298 @@
         ]
       }
     },
+    "/api/v1/aid/sponsor-credits": {
+      "get": {
+        "operationId": "AidSponsorCreditsController_list",
+        "parameters": [
+          {
+            "name": "award_id",
+            "required": false,
+            "in": "query",
+            "description": "Only the credits of this award. An award the caller may not read answers like an unknown one",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Keyset cursor: last credit id of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsSponsorCreditPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "FINANCE.CAPABILITY.DENIED"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED, or uniform not-found for out-of-scope ids"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A sponsor reads only the minimum disclosure of the credits it funds",
+        "tags": [
+          "Aid"
+        ]
+      }
+    },
+    "/api/v1/aid/decisions/{id}/sponsorships": {
+      "post": {
+        "operationId": "AidAwardSponsorshipsController_link",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Durable idempotency key; bind to the body intent_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceAdjustmentsAidSponsorLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsAidRecordResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "FINANCE.CAPABILITY.DENIED"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED, or uniform not-found for out-of-scope ids"
+          },
+          "409": {
+            "description": "Reference, headroom, state, stale-base or intent conflict"
+          },
+          "422": {
+            "description": "Provenance, policy or currency refusal"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Link one existing aid award to the sponsor relationship that funds it",
+        "tags": [
+          "Aid"
+        ]
+      }
+    },
+    "/api/v1/aid/sponsorships/{id}/revoke": {
+      "post": {
+        "operationId": "AidAwardSponsorshipsController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Durable idempotency key; bind to the body intent_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceAdjustmentsIntentOnlyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceAdjustmentsAidRecordResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "FINANCE.CAPABILITY.DENIED"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED, or uniform not-found for out-of-scope ids"
+          },
+          "409": {
+            "description": "Reference, headroom, state, stale-base or intent conflict"
+          },
+          "422": {
+            "description": "Provenance, policy or currency refusal"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke one wrong sponsor link; the sponsor loses read at once",
+        "tags": [
+          "Aid"
+        ]
+      }
+    },
     "/api/v1/finance/settlements/{id}/allocations": {
       "post": {
         "operationId": "FinanceLedgerAllocationController_allocate",
@@ -43551,9 +44194,9 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Opaque cursor (last id)",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
             "schema": {
-              "format": "uuid",
+              "maxLength": 220,
               "type": "string"
             }
           },
@@ -43722,9 +44365,9 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Opaque cursor (last id)",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
             "schema": {
-              "format": "uuid",
+              "maxLength": 220,
               "type": "string"
             }
           },
@@ -43973,9 +44616,9 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Opaque cursor (last id)",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
             "schema": {
-              "format": "uuid",
+              "maxLength": 220,
               "type": "string"
             }
           },
@@ -50990,6 +51633,9 @@
           }
         },
         "responses": {
+          "400": {
+            "description": "ATTENDANCE.DATE.INVALID: the attendance day is after the tenant’s own today"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -51190,6 +51836,41 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AttendanceRecordResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ATTENDANCE.DATE.INVALID: the attendance day is after the tenant’s own today"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -51197,7 +51878,10 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "Record not found or access denied"
+            "description": "Record or class not found or access denied"
+          },
+          "409": {
+            "description": "The register is approved (official, not editable) or changed concurrently"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -51227,6 +51911,38 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AttendanceRegisterDiscardResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -51234,7 +51950,10 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "Record not found or access denied"
+            "description": "Record or class not found or access denied"
+          },
+          "409": {
+            "description": "The register is approved (official, not editable) or changed concurrently"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -51274,6 +51993,9 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "The register is approved (official, not editable) or changed concurrently"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -51318,6 +52040,9 @@
           "403": {
             "description": "Forbidden"
           },
+          "409": {
+            "description": "The register is approved (official, not editable) or changed concurrently"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -51352,11 +52077,20 @@
           "201": {
             "description": ""
           },
+          "400": {
+            "description": "ATTENDANCE.DATE.INVALID: the attendance day is after the tenant’s own today"
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record or class not found or access denied"
+          },
+          "409": {
+            "description": "The register is approved (official, not editable) or changed concurrently"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -51708,6 +52442,9 @@
           "201": {
             "description": "Attendance session created"
           },
+          "400": {
+            "description": "ATTENDANCE.DATE.INVALID: the attendance day is after the tenant’s own today"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -51834,6 +52571,16 @@
                   "$ref": "#/components/schemas/Object"
                 }
               ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -53064,6 +53811,16 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "name": "include_history",
+            "required": false,
+            "in": "query",
+            "description": "When true each mark also lists every version (1 = the commit mark, n = correction n)",
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           }
         ],
@@ -149439,16 +150196,112 @@
             }
           },
           "400": {
+            "description": "Validation failed or valid_to not in the future"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RESEARCH.AUTHORITY.MISSING or AUTH.IMPERSONATION.DENIED"
+          },
+          "404": {
+            "description": "Research project not found"
+          },
+          "409": {
+            "description": "RESEARCH.INTENT.CONFLICT or RESEARCH.CONFLICT.OF_INTEREST"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Grant one research data purpose to one holder",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/{id}/grants/{grantId}/revoke": {
+      "post": {
+        "operationId": "UniversityResearchGrantsController_revokeGrant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "grantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokePurposeGrantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityResearchDataGrantView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
             "description": "Validation failed"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "RESEARCH.AUTHORITY.MISSING or AUTH.IMPERSONATION.DENIED"
           },
           "404": {
-            "description": "Research project not found"
+            "description": "Research project or grant not found"
           },
           "409": {
             "description": "RESEARCH.INTENT.CONFLICT"
@@ -149462,7 +150315,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Grant one research data purpose to one holder",
+        "summary": "Revoke a research data purpose grant; refused from the next request",
         "tags": [
           "University"
         ]
@@ -149519,7 +150372,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "RESEARCH.AUTHORITY.MISSING"
+            "description": "RESEARCH.AUTHORITY.MISSING or AUTH.IMPERSONATION.DENIED"
           },
           "404": {
             "description": "Research project not found"
@@ -204257,7 +205110,7 @@
             "description": "Forbidden"
           },
           "409": {
-            "description": "Subject or intent conflict, or the tenant is archived"
+            "description": "Owner contact or intent conflict, or the tenant is archived"
           },
           "422": {
             "description": "Invalid profile input"
@@ -204271,7 +205124,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Provision one standalone tenant aggregate (idempotent by intent_id)",
+        "summary": "Provision one standalone tenant aggregate with a pending bootstrap-owner invitation (idempotent by intent_id; the owner subject is bound only at acceptance)",
         "tags": [
           "Platform"
         ]
@@ -212336,6 +213189,16 @@
             "type": "string",
             "description": "Admission number",
             "maxLength": 100
+          },
+          "date_of_birth_change_reason": {
+            "type": "string",
+            "description": "Why the date of birth changed. Required when date_of_birth differs from the stored value; recorded in the audit trail.",
+            "maxLength": 500
+          },
+          "parental_consent_id": {
+            "type": "string",
+            "description": "Granted verifiable parental consent record of this student. Required when the tenant's child-consent policy is enabled with verifiable parental consent and the new date of birth makes the student a minor.",
+            "format": "uuid"
           }
         }
       },
@@ -213604,6 +214467,11 @@
             "type": "string",
             "format": "date-time"
           },
+          "entitlement_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "intent_id": {
             "type": "string"
           },
@@ -213638,6 +214506,7 @@
           "approved_at",
           "valid_from",
           "valid_to",
+          "entitlement_ends_at",
           "intent_id",
           "request_digest",
           "created_at"
@@ -213730,6 +214599,11 @@
             "type": "string",
             "format": "date-time"
           },
+          "entitlement_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Entitlement end activation copies to the tenant subscription; an offer without one cannot be activated"
+          },
           "intent_id": {
             "type": "string"
           }
@@ -213799,6 +214673,157 @@
           "status"
         ]
       },
+      "TenancyLifecycleActivationOfferDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_key": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "plan_code": {
+            "type": "string"
+          },
+          "eligible_tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The one addressed tenant"
+          },
+          "cohort": {
+            "type": "string",
+            "nullable": true,
+            "description": "Always null"
+          },
+          "country_code": {
+            "type": "string",
+            "example": "KE"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "price_amount": {
+            "type": "string",
+            "description": "Exact decimal string; \"0\" is no-charge"
+          },
+          "billing_period": {
+            "type": "string",
+            "enum": [
+              "agreement",
+              "month",
+              "year"
+            ]
+          },
+          "tax_code": {
+            "type": "string"
+          },
+          "tax_rate": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "entitlements": {
+            "type": "object"
+          },
+          "trial_days": {
+            "type": "number",
+            "nullable": true
+          },
+          "trial_conversion": {
+            "type": "string",
+            "nullable": true
+          },
+          "terms_ref": {
+            "type": "string",
+            "description": "Written-terms record the offer cites"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "approved"
+            ]
+          },
+          "authored_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entitlement_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Entitlement end copied to the tenant subscription on activation (always set on a choice)"
+          },
+          "terms_digest": {
+            "type": "string",
+            "description": "sha256 terms digest to present unaltered on activation"
+          }
+        },
+        "required": [
+          "id",
+          "offer_key",
+          "version",
+          "plan_code",
+          "eligible_tenant_id",
+          "cohort",
+          "country_code",
+          "currency",
+          "price_amount",
+          "billing_period",
+          "tax_code",
+          "tax_rate",
+          "entitlements",
+          "trial_days",
+          "trial_conversion",
+          "terms_ref",
+          "state",
+          "authored_by",
+          "approved_by",
+          "approved_at",
+          "valid_from",
+          "valid_to",
+          "entitlement_ends_at",
+          "terms_digest"
+        ]
+      },
+      "TenancyLifecycleActivationOffersDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenancyLifecycleActivationOfferDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "True when more approved versions exist than one read returns"
+          }
+        },
+        "required": [
+          "items",
+          "truncated"
+        ]
+      },
       "TenancyLifecycleActivateDto": {
         "type": "object",
         "properties": {
@@ -213829,7 +214854,29 @@
           "intent_id"
         ]
       },
-      "TenantSubscriptionTermsView": {
+      "ActivatedSubscriptionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "current_period_end": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "current_period_end"
+        ]
+      },
+      "TenantSubscriptionActivationView": {
         "type": "object",
         "properties": {
           "id": {
@@ -213876,6 +214923,15 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "subscription": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivatedSubscriptionResponse"
+              }
+            ]
           }
         },
         "required": [
@@ -213890,7 +214946,8 @@
           "request_digest",
           "activated_by",
           "activated_at",
-          "created_at"
+          "created_at",
+          "subscription"
         ]
       },
       "TenancyLifecyclePresentOfferDto": {
@@ -235122,8 +236179,8 @@
           },
           "next_cursor": {
             "type": "string",
-            "format": "uuid",
-            "nullable": true
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
           },
           "complete": {
             "type": "boolean",
@@ -235339,8 +236396,9 @@
             }
           },
           "next_cursor": {
-            "type": "number",
-            "nullable": true
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
           },
           "complete": {
             "type": "boolean"
@@ -236760,6 +237818,118 @@
           "installments"
         ]
       },
+      "FinanceAdjustmentsCreateReferralDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "support",
+              "aid"
+            ]
+          },
+          "recipient_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The one actor who may read the minimum referral fields"
+          }
+        },
+        "required": [
+          "intent_id",
+          "purpose",
+          "recipient_id"
+        ]
+      },
+      "FinanceAdjustmentsReferralResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agreement_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "support",
+              "aid"
+            ]
+          },
+          "recipient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authority_capability": {
+            "type": "string",
+            "description": "The capability that allowed the referral, server-derived"
+          },
+          "authorised_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "agreement_id",
+          "purpose",
+          "recipient_id",
+          "authority_capability",
+          "authorised_by",
+          "created_at",
+          "revoked_at",
+          "replayed"
+        ]
+      },
+      "FinanceAdjustmentsReferralDisclosureDto": {
+        "type": "object",
+        "properties": {
+          "referral_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "support",
+              "aid"
+            ]
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The referred learner"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "referral_id",
+          "purpose",
+          "student_id",
+          "created_at"
+        ]
+      },
       "FinanceAdjustmentsAidPolicyDto": {
         "type": "object",
         "properties": {
@@ -236892,7 +238062,8 @@
               "application",
               "decision",
               "credit",
-              "appeal"
+              "appeal",
+              "sponsorship"
             ]
           },
           "state": {
@@ -236980,6 +238151,11 @@
             "minLength": 3,
             "maxLength": 200,
             "description": "Notice reference sent to the applicant"
+          },
+          "sponsor_relationship_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The Feature 21 sponsor relationship that funds this award (award outcome only). Without it the award is linked to no sponsor and no sponsor reads its credits"
           }
         },
         "required": [
@@ -237124,6 +238300,98 @@
           "intent_id",
           "outcome",
           "reason"
+        ]
+      },
+      "FinanceAdjustmentsSponsorCreditDto": {
+        "type": "object",
+        "properties": {
+          "credit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "award_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The award this credit funds"
+          },
+          "amount": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Exact decimal string"
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "applied"
+            ]
+          },
+          "awarded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "applied_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "credit_id",
+          "award_id",
+          "amount",
+          "currency",
+          "status",
+          "awarded_at",
+          "applied_at"
+        ]
+      },
+      "FinanceAdjustmentsSponsorCreditPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinanceAdjustmentsSponsorCreditDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "completeness": {
+            "type": "string",
+            "enum": [
+              "COMPLETE"
+            ],
+            "description": "COMPLETE: every credit the caller may read is reachable through next_cursor. No total is given, so a count never reveals a learner the caller may not see"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "completeness"
+        ]
+      },
+      "FinanceAdjustmentsAidSponsorLinkDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sponsor_relationship_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A live sponsor relationship of the award learner, in the award tenant and school"
+          }
+        },
+        "required": [
+          "intent_id",
+          "sponsor_relationship_id"
         ]
       },
       "FinanceLedgerAllocationLineDto": {
@@ -237330,8 +238598,8 @@
           },
           "next_cursor": {
             "type": "string",
-            "format": "uuid",
-            "nullable": true
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
           },
           "complete": {
             "type": "boolean"
@@ -237504,8 +238772,8 @@
           },
           "next_cursor": {
             "type": "string",
-            "format": "uuid",
-            "nullable": true
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
           },
           "complete": {
             "type": "boolean"
@@ -240980,6 +242248,96 @@
           }
         }
       },
+      "AttendanceRecordResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "marked_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "marked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "description": "Register state, e.g. draft or committed"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "classes": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The class row the register belongs to"
+          },
+          "attendance_entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Register entries, each with its student identity (ATTENDANCE_ENTRIES_INCLUDE)"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "class_id",
+          "date",
+          "marked_by",
+          "marked_at",
+          "status",
+          "notes",
+          "created_at",
+          "updated_at",
+          "classes",
+          "attendance_entries"
+        ]
+      },
+      "AttendanceRegisterDiscardResponseDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
       "UpsertAttendanceEntryDto": {
         "type": "object",
         "properties": {
@@ -241012,6 +242370,11 @@
             "type": "string",
             "description": "Arrival time (for late students)",
             "example": "08:15"
+          },
+          "correction_reason": {
+            "type": "string",
+            "description": "Required to change an existing mark on a committed register (a correction): why the mark changes. The prior value is kept.",
+            "maxLength": 500
           }
         },
         "required": [
@@ -241296,12 +242659,18 @@
           },
           "hasMore": {
             "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cursor of the next page; null when no more pages exist."
           }
         },
         "required": [
           "page",
           "limit",
-          "hasMore"
+          "hasMore",
+          "nextCursor"
         ]
       },
       "MarkableAttendanceClassesResponseDto": {
@@ -242279,6 +243648,34 @@
           "corrected_at"
         ]
       },
+      "CommittedMarkHistoryEntryDto": {
+        "type": "object",
+        "properties": {
+          "version_no": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PRESENT",
+              "ABSENT",
+              "EXCUSED"
+            ]
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this version was recorded (the commit time for version 1)"
+          }
+        },
+        "required": [
+          "version_no",
+          "status",
+          "recorded_at"
+        ]
+      },
       "CommittedMarkVersionDto": {
         "type": "object",
         "properties": {
@@ -242309,6 +243706,13 @@
             "example": 1,
             "minimum": 1,
             "description": "Current version: 1 is the commit mark, n is correction n. Send it as base_version_no on POST /attendance/commits/{commit_id}/corrections."
+          },
+          "versions": {
+            "description": "Every version of this mark, oldest first; present only with include_history=true",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommittedMarkHistoryEntryDto"
+            }
           }
         },
         "required": [
@@ -307263,12 +308667,16 @@
           "passed": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "nullable": true,
+            "description": "null when the assessment has no passing_marks: the pass threshold is not configured and no pass/fail statistic is reported."
           },
           "failed": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "nullable": true,
+            "description": "null when the assessment has no passing_marks: the pass threshold is not configured and no pass/fail statistic is reported."
           },
           "average": {
             "type": "number"
@@ -307276,18 +308684,30 @@
           "passRate": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 100
+            "maximum": 100,
+            "nullable": true,
+            "description": "null when the assessment has no passing_marks: the pass threshold is not configured and no pass/fail statistic is reported."
           },
           "failRate": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 100
+            "maximum": 100,
+            "nullable": true,
+            "description": "null when the assessment has no passing_marks: the pass threshold is not configured and no pass/fail statistic is reported."
           },
           "highest": {
             "type": "number"
           },
           "lowest": {
             "type": "number"
+          },
+          "passThreshold": {
+            "type": "number",
+            "nullable": true,
+            "description": "The assessment passing_marks used for passed/failed; null when not configured."
+          },
+          "passThresholdConfigured": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -307298,7 +308718,9 @@
           "passRate",
           "failRate",
           "highest",
-          "lowest"
+          "lowest",
+          "passThreshold",
+          "passThresholdConfigured"
         ]
       },
       "LmsQuizCreateDto": {
@@ -311167,12 +312589,18 @@
               "participant_data",
               "public_disclosure"
             ]
+          },
+          "valid_to": {
+            "type": "string",
+            "description": "FR-024: instant the grant stops satisfying its purpose (ISO 8601, in the future). Required: every research data grant expires",
+            "format": "date-time"
           }
         },
         "required": [
           "intent_id",
           "holder_user_id",
-          "purpose"
+          "purpose",
+          "valid_to"
         ]
       },
       "UniversityResearchDataGrantView": {
@@ -311215,6 +312643,26 @@
           "intent_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revoked_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "revoke_intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "required": [
@@ -311227,6 +312675,23 @@
           "active",
           "granted_by",
           "granted_at",
+          "intent_id",
+          "valid_to",
+          "revoked_at",
+          "revoked_by",
+          "revoke_intent_id"
+        ]
+      },
+      "RevokePurposeGrantDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key",
+            "format": "uuid"
+          }
+        },
+        "required": [
           "intent_id"
         ]
       },
@@ -329024,7 +330489,12 @@
           },
           "academicYearId": {
             "type": "string",
-            "description": "Academic year ID"
+            "description": "Academic year ID (the TARGET year)"
+          },
+          "sourceAcademicYearId": {
+            "type": "string",
+            "description": "Academic year the promoted enrollments are read from. When omitted it is the target year's immediate predecessor by start date in the same tenant; if that is not unique the batch is refused (400, code ENROLLMENT.PROMOTION.SOURCE_YEAR_REQUIRED) and nothing is written.",
+            "format": "uuid"
           }
         },
         "required": [
@@ -349348,10 +350818,11 @@
       "DomainPersistenceProvisionTenantDto": {
         "type": "object",
         "properties": {
-          "provider_subject_proof": {
+          "owner_contact_email": {
             "type": "string",
-            "description": "Opaque proof of the verified provider subject (BFF-issued); never a raw subject id",
-            "maxLength": 4096
+            "description": "Work email of the bootstrap owner; receives the single-use invitation. Never a subject id.",
+            "maxLength": 254,
+            "example": "principal@school.example"
           },
           "country_code": {
             "type": "string",
@@ -349386,7 +350857,7 @@
           }
         },
         "required": [
-          "provider_subject_proof",
+          "owner_contact_email",
           "country_code",
           "institution_type",
           "institution_name",
@@ -349420,6 +350891,21 @@
           },
           "recovery_hint": {
             "type": "string",
+            "nullable": true
+          },
+          "owner_state": {
+            "type": "string",
+            "enum": [
+              "INVITED_NOT_ACCEPTED",
+              "ACCEPTED",
+              "INVITATION_UNUSABLE"
+            ],
+            "nullable": true,
+            "description": "Bootstrap owner: INVITED_NOT_ACCEPTED until the invitation is accepted; no principal exists before ACCEPTED"
+          },
+          "owner_invitation_expires_at": {
+            "type": "string",
+            "format": "date-time",
             "nullable": true
           }
         },

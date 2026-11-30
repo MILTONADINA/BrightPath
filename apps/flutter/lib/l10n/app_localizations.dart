@@ -1986,6 +1986,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open sync repair'**
   String get messageCustodyOpenRepair;
+
+  /// No description provided for @payerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payment'**
+  String get payerTitle;
+
+  /// No description provided for @payerLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your payment'**
+  String get payerLoading;
+
+  /// No description provided for @payerFeeAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee amount'**
+  String get payerFeeAmount;
+
+  /// No description provided for @payerPendingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciliation pending'**
+  String get payerPendingLabel;
+
+  /// No description provided for @payerPendingGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'We are checking this payment. This can take a few minutes. Do not pay again.'**
+  String get payerPendingGuidance;
+
+  /// No description provided for @payerWaitingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the provider'**
+  String get payerWaitingLabel;
+
+  /// No description provided for @payerWaitingGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment has been started and is waiting for the provider. Do not pay again.'**
+  String get payerWaitingGuidance;
+
+  /// No description provided for @payerFailedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not completed'**
+  String get payerFailedLabel;
+
+  /// No description provided for @payerFailedGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider reported that this payment did not complete. Ask the school office before paying again.'**
+  String get payerFailedGuidance;
+
+  /// No description provided for @payerUnknownLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unavailable'**
+  String get payerUnknownLabel;
+
+  /// No description provided for @payerUnknownGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'We cannot show this status right now. Do not pay again; ask the school office.'**
+  String get payerUnknownGuidance;
+
+  /// No description provided for @payerAlternativesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Other ways to get help'**
+  String get payerAlternativesTitle;
+
+  /// No description provided for @payerAlternativeOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the school office about other ways to pay.'**
+  String get payerAlternativeOffice;
+
+  /// No description provided for @payerAlternativeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a person at the school office for help. You do not need to read this screen to get help.'**
+  String get payerAlternativeHelp;
+
+  /// No description provided for @payerCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get payerCheckAgain;
+
+  /// No description provided for @payerFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish and clear this screen'**
+  String get payerFinish;
+
+  /// No description provided for @payerClearedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen is cleared'**
+  String get payerClearedTitle;
+
+  /// No description provided for @payerClearedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing about your payment is kept on this device.'**
+  String get payerClearedBody;
+
+  /// No description provided for @payerAmountUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount unavailable'**
+  String get payerAmountUnavailable;
 }
 
 class _AppLocalizationsDelegate

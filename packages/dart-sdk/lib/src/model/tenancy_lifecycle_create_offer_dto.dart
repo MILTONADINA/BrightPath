@@ -28,6 +28,7 @@ part 'tenancy_lifecycle_create_offer_dto.g.dart';
 /// * [termsRef] - OWNER-COMMERCIAL-001 written-terms record the offer cites
 /// * [validFrom]
 /// * [validTo]
+/// * [entitlementEndsAt] - Entitlement end activation copies to the tenant subscription; an offer without one cannot be activated
 /// * [intentId]
 @BuiltValue()
 abstract class TenancyLifecycleCreateOfferDto
@@ -89,6 +90,10 @@ abstract class TenancyLifecycleCreateOfferDto
 
   @BuiltValueField(wireName: r'valid_to')
   DateTime get validTo;
+
+  /// Entitlement end activation copies to the tenant subscription; an offer without one cannot be activated
+  @BuiltValueField(wireName: r'entitlement_ends_at')
+  DateTime? get entitlementEndsAt;
 
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -206,6 +211,13 @@ class _$TenancyLifecycleCreateOfferDtoSerializer
       object.validTo,
       specifiedType: const FullType(DateTime),
     );
+    if (object.entitlementEndsAt != null) {
+      yield r'entitlement_ends_at';
+      yield serializers.serialize(
+        object.entitlementEndsAt,
+        specifiedType: const FullType(DateTime),
+      );
+    }
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
@@ -346,6 +358,13 @@ class _$TenancyLifecycleCreateOfferDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.validTo = valueDes;
+          break;
+        case r'entitlement_ends_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.entitlementEndsAt = valueDes;
           break;
         case r'intent_id':
           final valueDes = serializers.deserialize(

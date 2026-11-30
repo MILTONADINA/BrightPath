@@ -61,6 +61,7 @@ async function open(page: Page) {
 }
 
 test.describe('BPA-UX-ACCESSIBILITY D3', () => {
+  // skip-ledger: audit-S1
   test.skip(process.env.E2E_SERVE_BUILD === 'true', 'NOT VERIFIED here: the UX harness is served only by the Vite dev server.');
 
   test('BP-UX-EFFECT-CONFIRMATION-AC-001: stale confirmation for another amount or subject cannot commit; destructive check stays keyboard-accessible', async ({ page }) => {

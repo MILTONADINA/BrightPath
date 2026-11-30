@@ -145,6 +145,27 @@ export class FinanceAdjustmentsAidDecisionDto {
   @IsString()
   @Length(3, 200)
   notice_ref!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'The Feature 21 sponsor relationship that funds this award (award outcome only). Without it the award is linked to no sponsor and no sponsor reads its credits',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  sponsor_relationship_id?: string;
+}
+
+/** POST /aid/decisions/:id/sponsorships (BP-AID-CREDIT-001): link an existing award to its sponsor. */
+export class FinanceAdjustmentsAidSponsorLinkDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID('4') intent_id!: string;
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'A live sponsor relationship of the award learner, in the award tenant and school',
+  })
+  @IsUUID('4')
+  sponsor_relationship_id!: string;
 }
 
 /** POST /aid/credits (BP-AID-CREDIT-001): one exact credit from an award. */
@@ -200,7 +221,14 @@ export class FinanceAdjustmentsAidRecordResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({
     description: 'Record kind',
-    enum: ['policy', 'application', 'decision', 'credit', 'appeal'],
+    enum: [
+      'policy',
+      'application',
+      'decision',
+      'credit',
+      'appeal',
+      'sponsorship',
+    ],
   })
   record!: string;
   @ApiProperty() state!: string;

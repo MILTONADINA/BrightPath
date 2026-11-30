@@ -34,7 +34,7 @@ export const COPY = {
     profileInvalid:
       'The country, institution type or organization shape is not valid. Nothing was created. Correct it and send again; it stays the same request.',
     subjectConflict:
-      'Refused. This owner identity does not match the request or already has a setup in progress. No second school or owner was created.',
+      'Refused. This owner address does not match the request or already has a setup in progress. No second school or owner was created.',
     reused:
       'This reference was already used with different details. Nothing changed. Start a new request to send different details.',
     invalid: 'Some details are not valid. Nothing was created. Check the fields and send again.',
@@ -44,8 +44,8 @@ export const COPY = {
     loading: 'Checking provisioning status',
     formLabel: 'New provisioning request',
     sending: 'Sending provisioning request',
-    proofLabel: 'Owner identity proof',
-    proofHelp: 'The proof issued by verified sign-in. The owner and their access come only from this proof.',
+    ownerEmailLabel: 'Owner work email',
+    ownerEmailHelp: 'The school owner receives a single-use invitation here. They get access only after they accept it.',
     countryLabel: 'Country code',
     countryHelp: 'Two capital letters, for example KE.',
     institutionTypeLabel: 'Institution type',
@@ -65,7 +65,12 @@ export const COPY = {
     tenantLine: (tenantId: string) => `Tenant: ${tenantId}`,
     stepRequested: 'Request recorded',
     stepCommitted: 'Setup confirmed',
-    committed: 'Setup is confirmed. One school, its owner access and a pending subscription exist.',
+    committed: 'Setup is confirmed. One school and a pending subscription exist.',
+    ownerInvited: 'Owner invited, not yet accepted. Nobody can use this school until the owner accepts.',
+    ownerAccepted: 'The owner accepted the invitation and has access.',
+    ownerUnusable:
+      'The owner invitation can no longer be used. Nobody has access to this school. Issue a new administrator invitation.',
+    ownerExpiresLine: (iso: string) => `Invitation expires: ${iso}`,
     abandoned: 'This request expired before it finished. Nothing was kept. Start a new request.',
   },
   lifecycle: {

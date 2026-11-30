@@ -1091,6 +1091,55 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     signal: 'finance_plan_missed_total',
   }),
   financeOperation({
+    id: 'finance.plan_referral.create',
+    binding: 'POST /api/v1/finance/plan-agreements/:id/referrals',
+    requirement: 'BP-FINANCE-PAYMENT-PLAN-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'refer one payment-plan case to one named recipient for support or aid',
+    resourceScope:
+      'one agreement inside the caller tenant and leaf school, one named recipient',
+    dutySeparation:
+      'the recipient is never the authorising actor and gains no plan, payer or finance authority',
+    projection:
+      'the referral record: plan, purpose, recipient, authority, created and revoked times',
+    recovery:
+      'intent replay returns the same referral; a reused intent with a different body is refused',
+    signal: 'finance_plan_referral_created_total',
+  }),
+  financeOperation({
+    id: 'finance.plan_referral.revoke',
+    binding: 'POST /api/v1/finance/plan-referrals/:id/revoke',
+    requirement: 'BP-FINANCE-PAYMENT-PLAN-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'revoke one referral so its recipient can no longer read it',
+    resourceScope: 'one referral inside the caller tenant and leaf school',
+    dutySeparation:
+      'revoking a referral changes neither the agreed plan history nor the learner access',
+    projection: 'the referral record with its revoked time',
+    recovery:
+      'intent replay returns the recorded revocation; a second revocation is refused',
+    signal: 'finance_plan_referral_revoked_total',
+  }),
+  financeOperation({
+    id: 'finance.plan_referral.read',
+    binding: 'GET /api/v1/finance/plan-referrals/:id',
+    requirement: 'BP-FINANCE-PAYMENT-PLAN-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'the named recipient reads the minimum fields of one referral',
+    resourceScope:
+      'one un-revoked referral naming the caller inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; the recipient sees no payer history, private terms or family finance evidence',
+    projection:
+      'referral id, purpose, learner id and created time; nothing else',
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_plan_referral_read_total',
+  }),
+  financeOperation({
     id: 'aid.policy.publish',
     binding: 'POST /api/v1/aid/policies',
     requirement: 'BP-AID-POLICY-001',
@@ -1151,6 +1200,56 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     recovery:
       'intent replay returns the same credit; the balance moves at most once',
     signal: 'finance_aid_credit_applied_total',
+  }),
+  financeOperation({
+    id: 'aid.award.sponsor_link',
+    binding: 'POST /api/v1/aid/decisions/:id/sponsorships',
+    requirement: 'BP-AID-CREDIT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'record which sponsor relationship funded one existing aid award, so a sponsor reads only its own funded credits',
+    resourceScope:
+      'one award and one live sponsor relationship of the award learner inside the caller tenant and leaf school',
+    dutySeparation:
+      'the link changes no amount, balance or ledger row; an award with no link is shown to no sponsor',
+    projection: 'the link record id and its state only',
+    recovery:
+      'intent replay returns the same link; a second link of the same pair is refused',
+    signal: 'finance_aid_sponsor_link_total',
+  }),
+  financeOperation({
+    id: 'aid.award.sponsor_link_revoke',
+    binding: 'POST /api/v1/aid/sponsorships/:id/revoke',
+    requirement: 'BP-AID-CREDIT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'revoke one wrong sponsor link so its sponsor can no longer read the award credits',
+    resourceScope: 'one sponsor link inside the caller tenant and leaf school',
+    dutySeparation:
+      'revoking a link changes no amount, balance or ledger row and never changes the link record',
+    projection: 'the link record id and its revoked state only',
+    recovery:
+      'intent replay returns the recorded revocation; a second revocation is refused',
+    signal: 'finance_aid_sponsor_link_revoked_total',
+  }),
+  financeOperation({
+    id: 'aid.credit.sponsor_read',
+    binding: 'GET /api/v1/aid/sponsor-credits',
+    requirement: 'BP-AID-CREDIT-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose:
+      'a sponsor reads the minimum disclosure of the funded credits it holds a live relationship to',
+    resourceScope:
+      'credits of awards for learners the caller sponsors, inside the caller tenant and granted school',
+    dutySeparation:
+      'read-only; a sponsor reads no learner, payer, family or academic detail by funding a credit',
+    projection:
+      'award id, exact amount and currency, status and dates of each funded credit; no total',
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_aid_sponsor_credit_read_total',
   }),
   financeOperation({
     id: 'aid.appeal.submit',

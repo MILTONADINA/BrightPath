@@ -483,7 +483,14 @@ describe('assessment-read.helper — statistics', () => {
     // even though COUNT(*) is non-zero (e.g. every mark is NULL). NaN here
     // serialises to null and blanks the portal statistics card.
     prisma.$queryRaw.mockResolvedValue([
-      { count: 4n, average: null, highest: null, lowest: null, passed: null },
+      {
+        count: 4n,
+        average: null,
+        highest: null,
+        lowest: null,
+        passed: null,
+        passing_marks: 50,
+      },
     ]);
 
     const stats = await getReadableStatistics(prisma, 'a1', 'tenant-1', ADMIN);
@@ -497,13 +504,22 @@ describe('assessment-read.helper — statistics', () => {
       failRate: 100,
       highest: 0,
       lowest: 0,
+      passThreshold: 50,
+      passThresholdConfigured: true,
     });
   });
 
   it('rounds the average to two decimals and keeps pass/fail complementary', async () => {
     const prisma = prismaMock();
     prisma.$queryRaw.mockResolvedValue([
-      { count: 3n, average: 72.4567, highest: 91, lowest: 40, passed: 2n },
+      {
+        count: 3n,
+        average: 72.4567,
+        highest: 91,
+        lowest: 40,
+        passed: 2n,
+        passing_marks: 50,
+      },
     ]);
 
     // No caller: internal use that has already authorized the read.
@@ -513,7 +529,7 @@ describe('assessment-read.helper — statistics', () => {
     expect(stats.average).toBe(72.46);
     expect(stats.passRate).toBe(67);
     expect(stats.failRate).toBe(33);
-    expect(stats.passRate + stats.failRate).toBe(100);
+    expect((stats.passRate ?? NaN) + (stats.failRate ?? NaN)).toBe(100);
   });
 });
 
@@ -599,6 +615,7 @@ describe('assessment statistics exact counts', () => {
         {
           count: BigInt(count),
           passed: BigInt(passed),
+          passing_marks: 50,
           average: 50,
           highest: 100,
           lowest: 0,
@@ -612,9 +629,9 @@ describe('assessment statistics exact counts', () => {
         passRate,
         failRate,
       });
-      expect(result.passed + result.failed).toBe(count);
-      expect(Number.isInteger(result.passed)).toBe(true);
-      expect(Number.isInteger(result.failed)).toBe(true);
+      expect((result.passed ?? NaN) + (result.failed ?? NaN)).toBe(count);
+      expect(Number.isInteger(result.passed ?? NaN)).toBe(true);
+      expect(Number.isInteger(result.failed ?? NaN)).toBe(true);
     },
   );
 });
@@ -628,6 +645,7 @@ describe('assessment statistics safe integer projection', () => {
         {
           count: 7n,
           passed: 3n,
+          passing_marks: 50,
           average: 50,
           highest: 100,
           lowest: 0,

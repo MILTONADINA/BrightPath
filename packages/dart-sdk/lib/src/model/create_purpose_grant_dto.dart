@@ -15,6 +15,7 @@ part 'create_purpose_grant_dto.g.dart';
 /// * [intentId] - Idempotency key
 /// * [holderUserId] - User the grant is for
 /// * [purpose] - The single purpose granted; purposes never inherit
+/// * [validTo] - FR-024: instant the grant stops satisfying its purpose (ISO 8601, in the future). Required: every research data grant expires
 @BuiltValue()
 abstract class CreatePurposeGrantDto
     implements Built<CreatePurposeGrantDto, CreatePurposeGrantDtoBuilder> {
@@ -30,6 +31,10 @@ abstract class CreatePurposeGrantDto
   @BuiltValueField(wireName: r'purpose')
   CreatePurposeGrantDtoPurposeEnum get purpose;
   // enum purposeEnum {  draft_access,  participant_data,  public_disclosure,  };
+
+  /// FR-024: instant the grant stops satisfying its purpose (ISO 8601, in the future). Required: every research data grant expires
+  @BuiltValueField(wireName: r'valid_to')
+  DateTime get validTo;
 
   CreatePurposeGrantDto._();
 
@@ -75,6 +80,11 @@ class _$CreatePurposeGrantDtoSerializer
     yield serializers.serialize(
       object.purpose,
       specifiedType: const FullType(CreatePurposeGrantDtoPurposeEnum),
+    );
+    yield r'valid_to';
+    yield serializers.serialize(
+      object.validTo,
+      specifiedType: const FullType(DateTime),
     );
   }
 
@@ -123,6 +133,13 @@ class _$CreatePurposeGrantDtoSerializer
             specifiedType: const FullType(CreatePurposeGrantDtoPurposeEnum),
           ) as CreatePurposeGrantDtoPurposeEnum;
           result.purpose = valueDes;
+          break;
+        case r'valid_to':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
+          result.validTo = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -186,7 +186,14 @@ describe('W011 assessment read policy', () => {
     const prisma = prismaMock();
     prisma.assessments.findFirst.mockResolvedValue(assessment('a1'));
     prisma.$queryRaw.mockResolvedValue([
-      { count: 0n, average: null, highest: null, lowest: null, passed: 0n },
+      {
+        count: 0n,
+        average: null,
+        highest: null,
+        lowest: null,
+        passed: 0n,
+        passing_marks: 50,
+      },
     ]);
     const result = await getReadableStatistics(prisma, 'a1', 'tenant-1', {
       userId: 'admin-1',
@@ -201,6 +208,8 @@ describe('W011 assessment read policy', () => {
       passRate: 0,
       highest: 0,
       lowest: 0,
+      passThreshold: 50,
+      passThresholdConfigured: true,
     });
   });
 

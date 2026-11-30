@@ -340,3 +340,34 @@ test('report execution rechecks the receipt after its dependency check', async (
   assert.notEqual(completion.error, null);
   assert.match(completion.error, /stale|tracked state changed/i);
 });
+
+test('receipt records the mutation allowlist hash and scores (scorecard A5), null when none are recorded', async (t) => {
+  const none = await fixture(t);
+  assert.equal(runProof(none).status, 0);
+  assert.equal(JSON.parse(await readFile(none.receipt, 'utf8')).mutation, null);
+
+  const fx = await fixture(t);
+  await writeFile(
+    path.join(fx.root, 'backend', '.mutation-score-baseline.json'),
+    JSON.stringify({
+      stryker: '10.1.1',
+      allowlistSha256: 'abc123',
+      files: { 'src/a.ts': { killed: 4, score: 80 }, 'src/b.ts': { killed: 1, score: 50 } },
+    }),
+  );
+  const result = runProof(fx);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const receipt = JSON.parse(await readFile(fx.receipt, 'utf8'));
+  assert.deepEqual(receipt.mutation, {
+    allowlistSha256: 'abc123',
+    stryker: '10.1.1',
+    scores: { 'src/a.ts': 80, 'src/b.ts': 50 },
+  });
+  assert.equal(checkProof(fx).status, 0);
+
+  receipt.mutation.scores['src/b.ts'] = 99;
+  await writeFile(fx.receipt, JSON.stringify(receipt));
+  const tampered = checkProof(fx);
+  assert.notEqual(tampered.status, 0);
+  assert.match(tampered.stderr, /mutation record does not match the baseline/);
+});

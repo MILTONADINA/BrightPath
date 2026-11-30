@@ -1,14 +1,57 @@
 import { Prisma } from '@prisma/client';
-import { TenantProvisioningService } from './tenant-provisioning.service';
-import { UnboundProvisioningSubjectVerifier } from './tenant-provisioning-verifier';
+import { ErrorCode } from '../common/errors/error-codes';
+import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
+import {
+  ADMIN,
+  asRoot,
+  grantStoreFake,
+  matches,
+  OPERATOR,
+  SCHOOL_B,
+  seedGrant,
+  seedOperator,
+  table,
+  TENANT_B,
+} from '../auth/role-grants/role-grants.spec-helper';
+import { acceptIdentityInvitation } from '../identity/identity-invitation-accept.helper';
+import { hashInvitationToken } from '../identity/identity-invitation-token.helper';
 import type { DomainPersistenceProvisionTenantDto } from './dto/domain-persistence-provision.dto';
+import { TenantProvisioningService } from './tenant-provisioning.service';
+import { BOOTSTRAP_OWNER_CEILING_REF } from './tenant-provisioning-owner-invitation.helper';
 
-const OPERATOR = '00000000-0000-4000-8000-0000000000a9';
-const SUBJECT = '00000000-0000-4000-8000-0000000000aa';
+/**
+ * BP-TENANT-PROVISION-001 (feature 14 FR-013; CTO decision 2026-11-28 under
+ * OWNER-INVITE-001, option 2): provisioning creates the tenant aggregate and
+ * ONE pending bootstrap-owner invitation through the existing invitation
+ * mechanism; the owner's provider subject is bound only at acceptance, through
+ * the real acceptance helper and the real role-grant ports. Prisma is the only
+ * fake: one in-memory store whose transactions roll every table back.
+ */
+const ENV = {
+  ENCRYPTION_KEY: 'test-only-key',
+  BFF_INVITATION_EXPIRY_SECONDS: String(72 * 3600),
+  BFF_SETUP_LINK_SECONDS: String(72 * 3600),
+  BFF_CEREMONY_ISSUE_LIMIT: '3',
+  BFF_CEREMONY_ISSUE_WINDOW_SECONDS: String(3600),
+  BFF_CEREMONY_CLAIM_ATTEMPTS: '3',
+  BFF_VERIFICATION_LIMIT: '3',
+  BFF_VERIFICATION_WINDOW_SECONDS: String(15 * 60),
+};
+const saved = { ...process.env };
+beforeEach(() => Object.assign(process.env, ENV));
+afterEach(() => {
+  process.env = { ...saved };
+});
+
+const OWNER = '3b000000-0000-4000-8000-00000000003b';
+const OWNER_EMAIL = 'principal@fixture-school.example';
 const INTENT = '00000000-0000-4000-8000-0000000000ab';
+const INTENT_2 = '00000000-0000-4000-8000-0000000000ac';
+const ACCEPT_INTENT = '66666666-6666-4666-8666-666666666666';
+const HOUR = 3600 * 1000;
 
 const dto: DomainPersistenceProvisionTenantDto = {
-  provider_subject_proof: 'proof-0123456789abcdef',
+  owner_contact_email: OWNER_EMAIL,
   country_code: 'KE',
   institution_type: 'secondary',
   institution_name: 'Fixture School',
@@ -17,176 +60,434 @@ const dto: DomainPersistenceProvisionTenantDto = {
   intent_id: INTENT,
 };
 
-function harness(subject = SUBJECT, failAt?: string) {
-  const intents: Record<string, any>[] = [];
-  const created: Record<string, number> = {};
-  const count = (name: string) => {
-    created[name] = (created[name] ?? 0) + 1;
-    if (failAt === name) throw new Error(`injected ${name} failure`);
+type Row = Record<string, unknown>;
+type Where = Record<string, unknown>;
+
+/** The writes of one provisioning, in order; each can be made to fail. */
+const WRITES = [
+  'tenants.create',
+  'organizations.create',
+  'schools.create',
+  'tenant_provisioning_intents.update',
+  'identity_invitations.create',
+  'audit_logs.create',
+  'audit.logAwait',
+] as const;
+
+function world() {
+  const db = grantStoreFake();
+  seedOperator(db);
+  // The invitee exists at the provider (setup step) but belongs to no tenant.
+  db.profiles.rows.push({
+    id: OWNER,
+    tenant_id: null,
+    email: OWNER_EMAIL,
+    status: 'active',
+  });
+  const control = { fail: undefined as string | undefined };
+  const failing = <T extends { rows: Row[] }>(name: string, t: T): T => {
+    for (const method of ['create', 'update', 'updateMany'] as const) {
+      const inner = (t as Record<string, unknown>)[method] as
+        ((a: unknown) => Promise<unknown>) | undefined;
+      if (!inner) continue;
+      (t as Record<string, unknown>)[method] = jest.fn(async (a: unknown) => {
+        if (control.fail === `${name}.${method}`) {
+          throw new Error(`injected ${name}.${method} failure`);
+        }
+        return inner(a);
+      });
+    }
+    return t;
   };
-  const intentsApi = {
-    findUnique: jest.fn(
-      async ({ where }) =>
-        intents.find((i) => i.intent_id === where.intent_id) ?? null,
+  const withUpdates = <T extends { rows: Row[] }>(t: T) =>
+    Object.assign(t, {
+      update: jest.fn(async (a: { where: Where; data: Row }) => {
+        const row = t.rows.find((r) => matches(r, a.where));
+        if (!row) throw new Error('not found');
+        return Object.assign(row, a.data);
+      }),
+      updateMany: jest.fn(async (a: { where: Where; data: Row }) => {
+        const hits = t.rows.filter((r) => matches(r, a.where));
+        hits.forEach((r) => Object.assign(r, a.data));
+        return { count: hits.length };
+      }),
+    });
+  Object.assign(db.profiles, {
+    updateMany: jest.fn(async (a: { where: Where; data: Row }) => {
+      const { OR, ...rest } = a.where as { OR?: Where[] };
+      const hits = db.profiles.rows.filter(
+        (r) => matches(r, rest) && (!OR || OR.some((alt) => matches(r, alt))),
+      );
+      hits.forEach((r) => Object.assign(r, a.data));
+      return { count: hits.length };
+    }),
+  });
+  const publicUsers = table([], [['id'], ['email']]);
+  Object.assign(publicUsers, {
+    createMany: jest.fn(async (a: { data: Row }) => {
+      await publicUsers.create({ data: a.data });
+      return { count: 1 };
+    }),
+  });
+  failing('audit_logs', db.audit_logs);
+  const store: Record<string, unknown> = {
+    ...db,
+    tenants: failing('tenants', table([], [['slug']])),
+    organizations: failing('organizations', db.organizations),
+    schools: failing('schools', table([], [])),
+    country_presets: table(
+      [{ id: 'KE', currency: 'KES', timezone: 'Africa/Nairobi' }],
+      [],
     ),
-    create: jest.fn(async ({ data }) => {
-      if (intents.some((i) => i.intent_id === data.intent_id)) {
+    tenant_provisioning_intents: failing(
+      'tenant_provisioning_intents',
+      withUpdates(table([], [['intent_id']])),
+    ),
+    tenant_lifecycle_transitions: table([], []),
+    tenant_restrictions: table([], []),
+    entitlement_suspensions: table([], []),
+    tenant_cancellations: table([], []),
+    public_users: publicUsers,
+    identity_invitations: failing(
+      'identity_invitations',
+      withUpdates(
+        table(
+          [],
+          [['tenant_id', 'issued_by', 'issue_intent_id'], ['token_hash']],
+        ),
+      ),
+    ),
+  };
+  const tables = () =>
+    Object.values(store).filter((t): t is { rows: Row[] } =>
+      Array.isArray((t as { rows?: unknown })?.rows),
+    );
+  store.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => {
+    const snapshot = tables().map((t) => t.rows.map((r) => ({ ...r })));
+    try {
+      return await fn(store);
+    } catch (error) {
+      tables().forEach((t, i) =>
+        t.rows.splice(0, t.rows.length, ...snapshot[i]),
+      );
+      throw error;
+    }
+  });
+  const audit = {
+    logAwait: jest.fn(
+      async (
+        entry: Row,
+        opts: {
+          tx: { audit_logs: { create: (a: unknown) => Promise<unknown> } };
+        },
+      ) => {
+        if (control.fail === 'audit.logAwait')
+          throw new Error('injected audit');
+        await opts.tx.audit_logs.create({
+          data: { ...entry },
+        });
+      },
+    ),
+  };
+  const tokens: string[] = [];
+  const delivery = { result: 'sent' as 'sent' | 'failed' };
+  const ports = {
+    ...roleGrantInvitationPorts(asRoot(db), () => new Date()),
+    // Sandbox delivery: the existing port shape, no provider.
+    deliver: jest.fn(async (a: { token: string }) => {
+      tokens.push(a.token);
+      return delivery.result;
+    }),
+  };
+  const service = new TenantProvisioningService(
+    store as never,
+    audit as never,
+    ports,
+  );
+  const accept = (
+    token: string,
+    at = new Date(),
+    subjectId = OWNER,
+    email = OWNER_EMAIL,
+  ) =>
+    acceptIdentityInvitation(
+      { prisma: store as never, ports, refusalFloorMs: 0 },
+      { subjectId, tenantId: null, verifiedEmail: email, now: at },
+      { intent_id: ACCEPT_INTENT, token } as never,
+    );
+  const rows = (name: string) => (store[name] as { rows: Row[] }).rows;
+  /** Everything a provisioning may leave behind, apart from the intent row. */
+  const leftovers = () => ({
+    tenants: rows('tenants').length,
+    organizations: rows('organizations').length - 4,
+    schools: rows('schools').length,
+    invitations: rows('identity_invitations').length,
+    audits: rows('audit_logs').length,
+  });
+  /** A principal of the new tenant: a bound profile or any school grant. */
+  const principals = (tenantId: string) => ({
+    profiles: db.profiles.rows.filter((p) => p.tenant_id === tenantId).length,
+    grants: db.access_grants.rows.filter((g) => g.tenant_id === tenantId)
+      .length,
+  });
+  return {
+    db,
+    store,
+    rows,
+    service,
+    accept,
+    tokens,
+    delivery,
+    control,
+    leftovers,
+    principals,
+  };
+}
+
+const NOTHING = {
+  tenants: 0,
+  organizations: 0,
+  schools: 0,
+  invitations: 0,
+  audits: 0,
+};
+
+describe('BP-TENANT-PROVISION-001 provisioning with a pending bootstrap-owner invitation', () => {
+  it('BP-TENANT-PROVISION-001 BP-BLUEPRINT-0084-R01-AC-001: one transition creates the aggregate, ONE pending owner invitation and the audit facts, with no principal and no secret in the answer', async () => {
+    const w = world();
+    const result = await w.service.provision(OPERATOR, dto);
+    const tenantId = w.rows('tenants')[0].id as string;
+    const leaf = w.rows('organizations')[4].id as string;
+    expect(result).toEqual({
+      tenant_id: tenantId,
+      organization_ids: [leaf],
+      state: 'COMMITTED',
+      recovery_hint: null,
+      owner_state: 'INVITED_NOT_ACCEPTED',
+      owner_invitation_expires_at: expect.any(String),
+    });
+    expect(w.leftovers()).toEqual({
+      tenants: 1,
+      organizations: 1,
+      schools: 1,
+      invitations: 1,
+      audits: 2,
+    });
+    const [invitation] = w.rows('identity_invitations');
+    expect(invitation).toMatchObject({
+      tenant_id: tenantId,
+      organization_id: leaf,
+      issued_by: OPERATOR,
+      issue_intent_id: INTENT,
+      capability_ceiling_ref: BOOTSTRAP_OWNER_CEILING_REF,
+      state: 'pending',
+      purpose: 'staff',
+    });
+    // Single-use secret held server-side as a hash only; 72 h from config.
+    expect(invitation.token_hash).toBe(hashInvitationToken(w.tokens[0]));
+    const ttl = (invitation.expires_at as Date).getTime() - Date.now();
+    expect(ttl).toBeGreaterThan(71 * HOUR);
+    expect(ttl).toBeLessThanOrEqual(72 * HOUR);
+    expect(JSON.stringify(result)).not.toContain(w.tokens[0]);
+    expect(JSON.stringify(result)).not.toContain(invitation.id as string);
+    expect(
+      w
+        .rows('audit_logs')
+        .map((r) => r.action)
+        .sort(),
+    ).toEqual(['CREATE', 'identity.invitation.issued']);
+    // Until acceptance the tenant has no principal and no grant.
+    expect(w.principals(tenantId)).toEqual({ profiles: 0, grants: 0 });
+    expect(w.rows('tenants')[0]).toMatchObject({
+      status: 'pending',
+      subscription_tier: null,
+    });
+  });
+
+  it.each(WRITES)(
+    'BP-TENANT-PROVISION-001 BP-BLUEPRINT-0084-R01-AC-001: a failure injected at %s leaves nothing behind, and the retry returns one coherent bootstrap',
+    async (step) => {
+      const w = world();
+      w.control.fail = step;
+      await expect(w.service.provision(OPERATOR, dto)).rejects.toThrow(
+        'injected',
+      );
+      expect(w.leftovers()).toEqual(NOTHING);
+      expect(w.tokens).toHaveLength(0);
+      const [failed, ...more] = w.rows('tenant_provisioning_intents');
+      expect(more).toHaveLength(0);
+      expect(failed.state).toBe('FAILED');
+      expect(failed.tenant_id ?? null).toBeNull();
+      w.control.fail = undefined;
+      const done = await w.service.provision(OPERATOR, dto);
+      expect(done).toMatchObject({
+        state: 'COMMITTED',
+        owner_state: 'INVITED_NOT_ACCEPTED',
+      });
+      expect(w.leftovers()).toEqual({
+        tenants: 1,
+        organizations: 1,
+        schools: 1,
+        invitations: 1,
+        audits: 2,
+      });
+      expect(w.tokens).toHaveLength(1);
+    },
+  );
+
+  it('BP-TENANT-PROVISION-001 BP-BLUEPRINT-0040-R01-AC-001: a replay returns the first result and issues no second invitation; a changed body or owner under the same intent is refused', async () => {
+    const w = world();
+    const first = await w.service.provision(OPERATOR, dto);
+    const replay = await w.service.provision(OPERATOR, dto);
+    expect(replay).toEqual(first);
+    expect(w.rows('identity_invitations')).toHaveLength(1);
+    expect(w.tokens).toHaveLength(1);
+    await expect(
+      w.service.provision(OPERATOR, { ...dto, institution_name: 'Other' }),
+    ).rejects.toMatchObject({
+      response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+    });
+    await expect(
+      w.service.provision(OPERATOR, {
+        ...dto,
+        owner_contact_email: 'someone.else@fixture-school.example',
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.TENANT_PROVISION_SUBJECT_CONFLICT,
+    });
+    expect(w.leftovers()).toMatchObject({ tenants: 1, invitations: 1 });
+    expect(w.tokens).toHaveLength(1);
+  });
+
+  it('BP-TENANT-PROVISION-001 BP-BLUEPRINT-0467-R01-AC-001: a principal without a live platform-operator grant is refused before any read or write', async () => {
+    const w = world();
+    const stranger = '3c000000-0000-4000-8000-00000000003c';
+    w.db.profiles.rows.push({
+      id: stranger,
+      tenant_id: null,
+      status: 'active',
+    });
+    await expect(w.service.provision(stranger, dto)).rejects.toMatchObject({
+      code: ErrorCode.ACCESS_AUTHORITY_DENIED,
+    });
+    expect(w.leftovers()).toEqual(NOTHING);
+    expect(w.rows('tenant_provisioning_intents')).toHaveLength(0);
+    expect(w.tokens).toHaveLength(0);
+  });
+
+  it("BP-TENANT-PROVISION-001 BP-BLUEPRINT-0040-R02-AC-001: another tenant's school administrator is refused and nothing is created", async () => {
+    const w = world();
+    seedGrant(w.db, {
+      tenant_id: TENANT_B,
+      organization_id: SCHOOL_B,
+      principal_id: ADMIN,
+    });
+    await expect(w.service.provision(ADMIN, dto)).rejects.toMatchObject({
+      code: ErrorCode.ACCESS_AUTHORITY_DENIED,
+    });
+    expect(w.leftovers()).toEqual(NOTHING);
+    expect(w.rows('tenant_provisioning_intents')).toHaveLength(0);
+  });
+
+  it('BP-TENANT-PROVISION-001 BP-INVITATION-ACCEPT-001: acceptance binds the verified subject, and only then does a principal with the bootstrap grant exist', async () => {
+    const w = world();
+    const result = await w.service.provision(OPERATOR, dto);
+    const tenantId = result.tenant_id as string;
+    expect(w.principals(tenantId)).toEqual({ profiles: 0, grants: 0 });
+
+    const accepted = await w.accept(w.tokens[0]);
+    expect(w.principals(tenantId)).toEqual({ profiles: 1, grants: 1 });
+    expect(w.db.profiles.rows.find((p) => p.id === OWNER)).toMatchObject({
+      tenant_id: tenantId,
+    });
+    expect(
+      w.db.access_grants.rows.find((g) => g.id === accepted.grant_id),
+    ).toMatchObject({
+      principal_id: OWNER,
+      role: 'school_administrator',
+      tenant_id: tenantId,
+      organization_id: result.organization_ids[0],
+      granted_by: OPERATOR,
+    });
+    expect(w.rows('identity_invitations')[0]).toMatchObject({
+      state: 'consumed',
+      consumed_by_subject: OWNER,
+    });
+    await expect(
+      w.service.status({ catalogueClasses: ['PROVISIONING'] }, INTENT),
+    ).resolves.toMatchObject({ owner_state: 'ACCEPTED' });
+  });
+
+  it('BP-TENANT-PROVISION-001 BP-INVITATION-ACCEPT-001: an expired or a reused owner invitation binds nothing', async () => {
+    const w = world();
+    const result = await w.service.provision(OPERATOR, dto);
+    const tenantId = result.tenant_id as string;
+    const late = new Date(Date.now() + 73 * HOUR);
+    await expect(w.accept(w.tokens[0], late)).rejects.toBeDefined();
+    expect(w.principals(tenantId)).toEqual({ profiles: 0, grants: 0 });
+    expect(w.rows('identity_invitations')[0].state).toBe('pending');
+
+    await w.accept(w.tokens[0]);
+    const other = '3d000000-0000-4000-8000-00000000003d';
+    w.db.profiles.rows.push({
+      id: other,
+      tenant_id: null,
+      email: OWNER_EMAIL,
+      status: 'active',
+    });
+    await expect(
+      w.accept(w.tokens[0], new Date(), other),
+    ).rejects.toBeDefined();
+    expect(w.principals(tenantId)).toEqual({ profiles: 1, grants: 1 });
+    expect(
+      w.db.profiles.rows.find((p) => p.id === other)?.tenant_id,
+    ).toBeNull();
+  });
+
+  it('BP-TENANT-PROVISION-001 FR-020: a failed delivery withdraws the owner invitation and the operator view says it is unusable', async () => {
+    const w = world();
+    w.delivery.result = 'failed';
+    const result = await w.service.provision(OPERATOR, dto);
+    expect(result).toMatchObject({
+      state: 'COMMITTED',
+      owner_state: 'INVITATION_UNUSABLE',
+    });
+    expect(result.recovery_hint).toMatch(/revoke it and issue/);
+    expect(w.rows('identity_invitations')[0].state).toBe('withdrawn');
+    await expect(w.accept(w.tokens[0])).rejects.toBeDefined();
+    expect(w.principals(result.tenant_id as string)).toEqual({
+      profiles: 0,
+      grants: 0,
+    });
+  });
+
+  it('BP-TENANT-PROVISION-001 BP-BLUEPRINT-0085-R01-AC-001: a second intent for the same owner contact creates no second tenant or invitation', async () => {
+    const w = world();
+    await w.service.provision(OPERATOR, dto);
+    // The live-subject partial unique index refuses the second live intent.
+    const intents = w.store.tenant_provisioning_intents as {
+      create: jest.Mock;
+      rows: Row[];
+    };
+    const create = intents.create.getMockImplementation()!;
+    intents.create.mockImplementation(async (a: { data: Row }) => {
+      if (
+        intents.rows.some(
+          (r) => r.provider_subject_hash === a.data.provider_subject_hash,
+        )
+      ) {
         throw new Prisma.PrismaClientKnownRequestError('dup', {
           code: 'P2002',
           clientVersion: 'x',
         });
       }
-      const row = {
-        id: `row-${intents.length + 1}`,
-        tenant_id: null,
-        organization_ids: [],
-        ...data,
-      };
-      intents.push(row);
-      return row;
-    }),
-    update: jest.fn(async ({ where, data }) =>
-      Object.assign(
-        intents.find((i) => i.id === where.id)!,
-        data,
-      ),
-    ),
-    updateMany: jest.fn(async ({ where, data }) => {
-      const row = intents.find((i) => i.id === where.id);
-      if (row) Object.assign(row, data);
-      return { count: row ? 1 : 0 };
-    }),
-  };
-  const tx = {
-    profiles: {
-      findUnique: jest.fn().mockResolvedValue(null),
-      create: jest.fn(async () => count('profile')),
-      update: jest.fn(),
-    },
-    tenants: {
-      create: jest.fn(async () => (count('tenant'), { id: 'tenant-1' })),
-    },
-    organizations: {
-      create: jest.fn(async () => (count('organization'), { id: 'org-1' })),
-    },
-    schools: { create: jest.fn(async () => count('school')) },
-    user_roles: { create: jest.fn(async ({ data }) => (count('grant'), data)) },
-    tenant_provisioning_intents: intentsApi,
-  };
-  const prisma = {
-    country_presets: {
-      findUnique: jest.fn(async ({ where }) =>
-        where.id === 'KE'
-          ? { id: 'KE', currency: 'KES', timezone: 'Africa/Nairobi' }
-          : null,
-      ),
-    },
-    tenant_provisioning_intents: intentsApi,
-    tenant_lifecycle_transitions: {
-      findFirst: jest.fn().mockResolvedValue(null),
-    },
-    $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => {
-      const snapshot = JSON.stringify(intents);
-      try {
-        return await fn(tx);
-      } catch (error) {
-        intents.splice(0, intents.length, ...JSON.parse(snapshot));
-        throw error;
-      }
-    }),
-  };
-  const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
-  const verifier = { verify: jest.fn().mockResolvedValue({ subject }) };
-  const service = new TenantProvisioningService(
-    prisma as never,
-    audit as never,
-    verifier,
-  );
-  return { service, tx, prisma, intents, created, verifier };
-}
-
-describe('BP-TENANT-PROVISION-001 tenant provisioning', () => {
-  it('creates exactly one aggregate and replays it after a lost response', async () => {
-    const h = harness();
-    const first = await h.service.provision(OPERATOR, dto);
-    const replay = await h.service.provision(OPERATOR, dto);
-    expect(first).toEqual({
-      tenant_id: 'tenant-1',
-      organization_ids: ['org-1'],
-      state: 'COMMITTED',
-      recovery_hint: null,
-    });
-    expect(replay).toEqual(first);
-    expect(h.created).toEqual({
-      tenant: 1,
-      organization: 1,
-      school: 1,
-      profile: 1,
-      grant: 1,
-    });
-    expect(h.tx.user_roles.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        role: 'owner',
-        user_id: SUBJECT,
-        organization_id: null,
-      }),
-    });
-  });
-
-  it('never creates a trial, tier or curriculum', async () => {
-    const h = harness();
-    await h.service.provision(OPERATOR, dto);
-    const data = h.tx.tenants.create.mock.calls[0][0].data;
-    expect(data.status).toBe('pending');
-    expect(data.subscription_tier).toBeNull();
-    expect(data).not.toHaveProperty('curriculum');
-  });
-
-  it('refuses a swapped subject under the same intent', async () => {
-    const h = harness();
-    await h.service.provision(OPERATOR, dto);
-    h.verifier.verify.mockResolvedValueOnce({ subject: 'someone-else' });
-    await expect(h.service.provision(OPERATOR, dto)).rejects.toMatchObject({
-      response: { code: 'TENANT.PROVISION.SUBJECT_CONFLICT' },
-    });
-    expect(h.created.tenant).toBe(1);
-  });
-
-  it('rolls back at each aggregate write and a retry returns one coherent bootstrap', async () => {
-    for (const step of [
-      'tenant',
-      'organization',
-      'school',
-      'profile',
-      'grant',
-    ]) {
-      const h = harness(SUBJECT, step);
-      await expect(h.service.provision(OPERATOR, dto)).rejects.toThrow(step);
-      expect(h.intents[0].state).toBe('FAILED');
-      expect(h.intents[0].tenant_id).toBeNull();
-    }
-  });
-
-  it('refuses an unknown country or group topology before any write', async () => {
-    const h = harness();
-    await expect(
-      h.service.provision(OPERATOR, { ...dto, country_code: 'ZZ' }),
-    ).rejects.toMatchObject({
-      response: { code: 'TENANT.PROVISION.PROFILE_INVALID' },
+      return create(a);
     });
     await expect(
-      h.service.provision(OPERATOR, { ...dto, topology: 'GROUP' }),
+      w.service.provision(OPERATOR, { ...dto, intent_id: INTENT_2 }),
     ).rejects.toMatchObject({
-      response: { code: 'TENANT.PROVISION.PROFILE_INVALID' },
+      code: ErrorCode.TENANT_PROVISION_SUBJECT_CONFLICT,
     });
-    expect(h.intents).toHaveLength(0);
-  });
-
-  it('stays disabled while no subject verifier is bound', async () => {
-    await expect(
-      new UnboundProvisioningSubjectVerifier().verify('x'),
-    ).rejects.toMatchObject({
-      response: { code: 'TENANT.PROVISION.VERIFIER_UNAVAILABLE' },
-    });
+    expect(w.leftovers()).toMatchObject({ tenants: 1, invitations: 1 });
   });
 });

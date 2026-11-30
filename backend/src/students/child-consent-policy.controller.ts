@@ -8,6 +8,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -61,6 +62,10 @@ export class ChildConsentPolicyController {
     @Request() req: AuthenticatedRequest,
     @Body() dto: UpdateChildConsentPolicyDto,
   ): Promise<ChildConsentPolicy> {
-    return this.service.updatePolicy(this.tenantId(req), dto);
+    return this.service.updatePolicy(
+      this.tenantId(req),
+      dto,
+      requireActorId(req.user?.sub),
+    );
   }
 }

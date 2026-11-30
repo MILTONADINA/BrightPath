@@ -15,7 +15,8 @@ part 'batch_promote_dto.g.dart';
 /// * [enrollmentIds] - List of enrollment IDs to promote
 /// * [toClassSectionId] - Target class section ID
 /// * [toGradeLevelId] - Target grade level ID
-/// * [academicYearId] - Academic year ID
+/// * [academicYearId] - Academic year ID (the TARGET year)
+/// * [sourceAcademicYearId] - Academic year the promoted enrollments are read from. When omitted it is the target year's immediate predecessor by start date in the same tenant; if that is not unique the batch is refused (400, code ENROLLMENT.PROMOTION.SOURCE_YEAR_REQUIRED) and nothing is written.
 @BuiltValue()
 abstract class BatchPromoteDto
     implements Built<BatchPromoteDto, BatchPromoteDtoBuilder> {
@@ -31,9 +32,13 @@ abstract class BatchPromoteDto
   @BuiltValueField(wireName: r'toGradeLevelId')
   String get toGradeLevelId;
 
-  /// Academic year ID
+  /// Academic year ID (the TARGET year)
   @BuiltValueField(wireName: r'academicYearId')
   String get academicYearId;
+
+  /// Academic year the promoted enrollments are read from. When omitted it is the target year's immediate predecessor by start date in the same tenant; if that is not unique the batch is refused (400, code ENROLLMENT.PROMOTION.SOURCE_YEAR_REQUIRED) and nothing is written.
+  @BuiltValueField(wireName: r'sourceAcademicYearId')
+  String? get sourceAcademicYearId;
 
   BatchPromoteDto._();
 
@@ -81,6 +86,13 @@ class _$BatchPromoteDtoSerializer
       object.academicYearId,
       specifiedType: const FullType(String),
     );
+    if (object.sourceAcademicYearId != null) {
+      yield r'sourceAcademicYearId';
+      yield serializers.serialize(
+        object.sourceAcademicYearId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -135,6 +147,13 @@ class _$BatchPromoteDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.academicYearId = valueDes;
+          break;
+        case r'sourceAcademicYearId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.sourceAcademicYearId = valueDes;
           break;
         default:
           unhandled.add(key);

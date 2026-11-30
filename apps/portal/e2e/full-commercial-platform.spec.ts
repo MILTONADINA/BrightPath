@@ -172,10 +172,19 @@ declareListAJourney(
       // run observed it (run-111655: heading "404", "Page not found"); before that the screen mounted and showed a
       // generic "Failed to load" for the server's capability refusal.
       test('NOT_PROVEN: BP-BLUEPRINT-0700-001 staff reaching the alumni manager and the alumni dashboard (feature 46 OWNER-EVENT-001: alumni events and the event feed stay disabled in V1; feature 50: alumni is entirely outside the first-school profile; feature 44/45: a role label creates no alumni authority). Proven here only: /alumni and /alumni/dashboard are absent from the release build (the not-found page, never the alumni manager), and the server refuses the alumni events read both screens use with 403 ALUMNI.EVENT.CAPABILITY_REQUIRED', async ({ seededAdminPage: page }) => {
+        // release-profile-routes.ts: a release (or unknown) build drops the ABSENT routes; an explicit development or
+        // test build keeps them so they stay verifiable against the backend (src/tests/routes/alumni-release-absent.test.tsx).
+        // The staging run builds with PORTAL_BUILD_MODE=test, so the journey follows the build it was given.
+        const releaseBuild = !['development', 'test'].includes(process.env.PORTAL_BUILD_MODE || '');
         for (const route of ['/alumni', '/alumni/dashboard']) {
           await page.goto(route, { waitUntil: 'domcontentloaded' });
-          await expect(page.getByText('Page not found', { exact: true })).toBeVisible({ timeout: 20_000 });
-          await expect(page.getByRole('heading', { name: /alumni manager|alumni dashboard/i })).toHaveCount(0);
+          if (releaseBuild) {
+            await expect(page.getByText('Page not found', { exact: true })).toBeVisible({ timeout: 20_000 });
+            await expect(page.getByRole('heading', { name: /alumni manager|alumni dashboard/i })).toHaveCount(0);
+          } else {
+            await expect(page.locator('main, [role="main"], h1').first()).toBeVisible({ timeout: 20_000 });
+            await expect(page.getByText('Page not found', { exact: true })).toHaveCount(0, { timeout: 20_000 });
+          }
         }
         await expectRefused(page, '/alumni/events', 403, 'ALUMNI.EVENT.CAPABILITY_REQUIRED');
       });

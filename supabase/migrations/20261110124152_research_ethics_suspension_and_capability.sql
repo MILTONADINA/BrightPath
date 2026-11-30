@@ -25,7 +25,8 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects (20261110124241_research_results,
---   20261110124256_research_examiner_appointments, 20261126235000_scoped_access_path_indexes).
+--   20261110124256_research_examiner_appointments, 20261126235000_scoped_access_path_indexes,
+--   20261129120000_research_grant_issue_capability).
 --   Before the reversal: rows written since apply with state suspended make the earlier
 --   research_ethics_approvals_state_check (active, revoked) fail, and those rows and active rows
 --   reinstated after a suspension (state_changed_at set) make the re-added

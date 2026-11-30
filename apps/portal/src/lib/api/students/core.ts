@@ -84,6 +84,8 @@ export interface UpdateStudentInput extends Partial<CreateStudentInput> {
   graduation_date?: string;
   withdrawal_date?: string;
   withdrawal_reason?: string;
+  /** Required by the backend when date_of_birth differs from the stored value (max 500). */
+  date_of_birth_change_reason?: string;
 }
 
 // ============================================================================

@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { APP_ROLES } from '../auth/app-roles';
 import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
-import { AttendanceMarkService } from '../attendance/attendance-mark.service';
+import { reachableLearners } from '../attendance/attendance-absence-alert.helper';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { authorizeStudentTarget } from '../common/student-target-access.helper';
 import { authorizedCommunicationRecipientKeys } from '../communication/communication-recipient-authorization.helper';
@@ -198,25 +198,8 @@ const PATHS: Record<string, (p: World, learner: string) => Promise<boolean>> = {
     const ors = (where.OR ?? []) as Array<{ student_id?: { in: string[] } }>;
     return ors.some((o) => o.student_id?.in.includes(l) ?? false);
   },
-  attendance: async (p, l) => {
-    const notifyAbsence = jest.fn(async () => undefined);
-    const service = new AttendanceMarkService(
-      p,
-      { notifyAbsence } as never,
-      {} as never,
-    );
-    await (
-      service as unknown as {
-        notifyGuardiansOfAbsence: (
-          ids: string[],
-          t: string,
-          d: Date,
-          o: string,
-        ) => Promise<void>;
-      }
-    ).notifyGuardiansOfAbsence([l], T, NOW, orgOf(l));
-    return notifyAbsence.mock.calls.length > 0;
-  },
+  attendance: async (p, l) =>
+    (await reachableLearners(p as never, T, orgOf(l), [l])).size > 0,
   messages: async (p, l) => {
     // The directory SQL carries the fragment; evaluate it against the world.
     const sql = liveRelationshipExistsSql(

@@ -1087,4 +1087,68 @@ class AppLocalizationsHa extends AppLocalizations {
 
   @override
   String get messageCustodyOpenRepair => 'Open sync repair';
+
+  @override
+  String get payerTitle => 'Biyan kuɗinka';
+
+  @override
+  String get payerLoading => 'Ana ɗora biyan kuɗinka';
+
+  @override
+  String get payerFeeAmount => 'Adadin kuɗin makaranta';
+
+  @override
+  String get payerPendingLabel => 'Ana jiran tabbatarwa';
+
+  @override
+  String get payerPendingGuidance =>
+      'Muna duba wannan biyan kuɗi. Wannan na iya ɗaukar ƙanƙanin mintuna. Kada ka sake biya.';
+
+  @override
+  String get payerWaitingLabel => 'Ana jiran mai bayarwa';
+
+  @override
+  String get payerWaitingGuidance =>
+      'An fara wannan biyan kuɗi kuma yana jiran mai bayarwa. Kada ka sake biya.';
+
+  @override
+  String get payerFailedLabel => 'Bai kammala ba';
+
+  @override
+  String get payerFailedGuidance =>
+      'Mai bayarwa ya ce wannan biyan kuɗi bai kammala ba. Tambayi ofishin makaranta kafin ka sake biya.';
+
+  @override
+  String get payerUnknownLabel => 'Ba a samu halin ba';
+
+  @override
+  String get payerUnknownGuidance =>
+      'Ba za mu iya nuna wannan hali a yanzu ba. Kada ka sake biya; tambayi ofishin makaranta.';
+
+  @override
+  String get payerAlternativesTitle => 'Wasu hanyoyin samun taimako';
+
+  @override
+  String get payerAlternativeOffice =>
+      'Tambayi ofishin makaranta game da wasu hanyoyin biya.';
+
+  @override
+  String get payerAlternativeHelp =>
+      'Nemi taimako daga wani a ofishin makaranta. Ba sai ka karanta wannan allo ba kafin a taimaka maka.';
+
+  @override
+  String get payerCheckAgain => 'Duba sake';
+
+  @override
+  String get payerFinish => 'Gama kuma goge wannan allo';
+
+  @override
+  String get payerClearedTitle => 'An goge wannan allo';
+
+  @override
+  String get payerClearedBody =>
+      'Ba a adana wani abu game da biyan kuɗinka a wannan na\'ura ba.';
+
+  @override
+  String get payerAmountUnavailable => 'Ba a samu adadin ba';
 }

@@ -20,8 +20,12 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { CreatePurposeGrantDto } from './dto/university-research-drafts.dto';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  CreatePurposeGrantDto,
+  RevokePurposeGrantDto,
+} from './dto/university-research-drafts.dto';
+import { researchGrantContext } from './research-grant-context.helper';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   UniversityResearchDataGrantView,
   UniversityResearchParticipantDataAccessView,
@@ -36,19 +40,16 @@ const GRANTING_ROLES = [
 ] as const;
 
 const HOLDER_ROLES = [
-  UserRole.ADMIN,
-  UserRole.VICE_CHANCELLOR,
-  UserRole.DEPUTY_VICE_CHANCELLOR,
-  UserRole.REGISTRAR,
-  UserRole.HOD,
+  ...GRANTING_ROLES,
   UserRole.SENIOR_LECTURER,
   UserRole.LECTURER,
 ] as const;
 
 /**
- * UniversityResearchGrantsController - FR-010. A purpose grant is issued
- * separately for each purpose; a participant-data check is answered only by a
- * participant_data grant.
+ * UniversityResearchGrantsController - FR-010 / FR-024. A purpose grant is
+ * issued per purpose and ends at its valid_to or on revocation; only a current
+ * participant_data grant answers the participant-data check. Issue and revoke
+ * need research.grant.issue (service); impersonation is refused on every route.
  */
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
@@ -66,17 +67,56 @@ export class UniversityResearchGrantsController {
     type: UniversityResearchDataGrantView,
     description: 'Purpose grant recorded',
   })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed or valid_to not in the future',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'RESEARCH.AUTHORITY.MISSING or AUTH.IMPERSONATION.DENIED',
+  })
   @ApiResponse({ status: 404, description: 'Research project not found' })
-  @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
+  @ApiResponse({
+    status: 409,
+    description: 'RESEARCH.INTENT.CONFLICT or RESEARCH.CONFLICT.OF_INTEREST',
+  })
   createGrant(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CreatePurposeGrantDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.createGrant(
-      universityAuthorizationContext(req),
+    return this.service.createGrant(researchGrantContext(req), id, dto);
+  }
+
+  @Post(':id/grants/:grantId/revoke')
+  @Roles(...GRANTING_ROLES)
+  @ApiOperation({
+    summary:
+      'Revoke a research data purpose grant; refused from the next request',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiParam({ name: 'grantId', format: 'uuid' })
+  @ProjectedResponse(UniversityResearchDataGrantView, { created: true })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({
+    status: 403,
+    description: 'RESEARCH.AUTHORITY.MISSING or AUTH.IMPERSONATION.DENIED',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Research project or grant not found',
+  })
+  @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
+  revokeGrant(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('grantId', ParseUUIDPipe) grantId: string,
+    @Body() dto: RevokePurposeGrantDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.revokeGrant(
+      researchGrantContext(req),
       id,
+      grantId,
       dto,
     );
   }
@@ -93,15 +133,15 @@ export class UniversityResearchGrantsController {
     type: UniversityResearchParticipantDataAccessView,
     description: 'Participant-data purpose granted',
   })
-  @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
+  @ApiResponse({
+    status: 403,
+    description: 'RESEARCH.AUTHORITY.MISSING or AUTH.IMPERSONATION.DENIED',
+  })
   @ApiResponse({ status: 404, description: 'Research project not found' })
   participantDataAccess(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.participantDataAccess(
-      universityAuthorizationContext(req),
-      id,
-    );
+    return this.service.participantDataAccess(researchGrantContext(req), id);
   }
 }

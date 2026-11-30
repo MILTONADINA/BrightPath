@@ -63,6 +63,19 @@ describe('AssessmentDetail', () => {
     expect(screen.getByText('Server-calculated across 30 grades')).toBeTruthy();
     expect(fetchAssessmentGradeScores).not.toHaveBeenCalled();
   });
+  it('assessments-11: a null pass rate renders as not configured, never as 0% or null%', async () => {
+    vi.mocked(fetchAssessmentWithRelations).mockResolvedValueOnce({
+      id: 'a1',
+      name: 'Assessment One',
+      type: 'exam',
+      max_marks: 100,
+      statistics: { count: 30, average: 10, highest: 20, lowest: 1, passRate: null, passThresholdConfigured: false },
+    } as never);
+    wrap(<AssessmentDetail />);
+    expect(await screen.findByText('Pass threshold not configured')).toBeTruthy();
+    expect(screen.queryByText('null%')).toBeNull();
+    expect(screen.queryByText('0%')).toBeNull();
+  });
   it('renders without crashing', () => {
     const { container } = wrap(<AssessmentDetail />);
     expect(container).toBeTruthy();

@@ -9,6 +9,7 @@ import {
   listStudentGradesPage,
   StudentGradesPageQuery,
 } from './grades-student-pagination.helper';
+import { summarizeGradeStatistics } from './grades-statistics.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
 import {
   assertStudentGradeAccess,
@@ -157,23 +158,21 @@ export class GradesReadsService {
           assessments: { deleted_at: null },
           ...currentStudentGradeWhere(),
         },
-        select: { id: true, marks_obtained: true, max_marks: true },
+        select: {
+          id: true,
+          marks_obtained: true,
+          max_marks: true,
+          assessments: {
+            select: {
+              passing_marks: true,
+              max_marks: true,
+              organization_id: true,
+            },
+          },
+        },
         ...page,
       }),
     );
-    if (grades.length === 0)
-      return { count: 0, average: 0, passRate: 0, highest: 0, lowest: 0 };
-    const marks = grades.map((g) => Number(g.marks_obtained));
-    const total = marks.reduce((acc, m) => acc + m, 0);
-    const passed = grades.filter(
-      (g) => g.max_marks > 0 && Number(g.marks_obtained) / g.max_marks >= 0.5,
-    ).length;
-    return {
-      count: grades.length,
-      average: Math.round((total / grades.length) * 100) / 100,
-      passRate: Math.round((passed / grades.length) * 100),
-      highest: Math.max(...marks),
-      lowest: Math.min(...marks),
-    };
+    return summarizeGradeStatistics(this.prisma, tenantId, grades);
   }
 }

@@ -2,6 +2,7 @@ import { UnauthorizedException } from '@nestjs/common';
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
   isSessionRevoked,
+  sessionAuthenticatedAtSeconds,
   sessionIdFromPayload,
 } from '../session-tracking.helper';
 
@@ -53,7 +54,9 @@ export async function assertBearerSessionLiveBeforeScope(
   if (!userId)
     throw new UnauthorizedException('Invalid token: missing user ID');
   const sessionId = sessionIdFromPayload(payload);
-  const iat = typeof payload.iat === 'number' ? payload.iat : undefined;
+  // FR-016: the session's authentication time, so a token refreshed after a
+  // cutoff by a session older than it is still refused.
+  const iat = sessionAuthenticatedAtSeconds(payload);
   let revoked: boolean;
   let provider: ProviderSessionState;
   try {

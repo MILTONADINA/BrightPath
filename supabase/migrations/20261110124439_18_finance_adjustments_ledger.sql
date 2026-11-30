@@ -23,7 +23,9 @@
 --   ledger_corrections, ledger_settlements, then the function
 --   finance_adjustments_reject_mutation().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261127020000_gate73_history_no_truncate_guards, 20261126235000_scoped_access_path_indexes).
+--   (20261129180000_aid_award_sponsorship_revocations, 20261129140000_aid_award_sponsorships,
+--   20261129130000_finance_plan_referrals, 20261127020000_gate73_history_no_truncate_guards,
+--   20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

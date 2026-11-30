@@ -42,7 +42,8 @@ describe('feature 18 FR-008 applicability and projections', () => {
     expect(FINANCE_ADJUSTMENTS_OPERATIONS.length).toBeGreaterThan(0);
     const controllers = moduleControllers(FinanceAdjustmentsModule);
     const paths = featureApiPaths(controllers);
-    expect(paths.length).toBe(22);
+    // 22 + 6 (batch 40): plan-agreement referral create/revoke/read, sponsorship create/revoke, sponsor credits.
+    expect(paths.length).toBe(28);
     // Every operation of the feature is in the generated TypeScript table with
     // the method, path, tags and x-* vocabulary of backend/openapi.json.
     const operations = featureOperations(controllers);

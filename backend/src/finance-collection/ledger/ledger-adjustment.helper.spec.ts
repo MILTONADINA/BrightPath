@@ -1,6 +1,11 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  decodeListCursorId,
+  encodeListCursor,
+} from '../../common/bound-list-cursor.helper';
+import { resetPurposeKeysForTest } from '../../common/purpose-keys.helper';
+import {
   claimAdjustmentDecision,
   findAdjustmentByIntent,
   listAdjustments,
@@ -133,6 +138,19 @@ describe('claimAdjustmentDecision', () => {
 });
 
 describe('listAdjustments', () => {
+  // G4.2: cursors are HMAC-bound under the server-held LIST_CURSOR key.
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'ledger-adjustment-spec-root-0123456789';
+    resetPurposeKeysForTest();
+  });
+  const binding = (kind: 'credit' | 'reversal', status?: string) => ({
+    endpoint:
+      kind === 'credit' ? 'GET /finance/credits' : 'GET /finance/reversals',
+    keyKind: 'id' as const,
+    filter: { kind, status },
+    tenantId: 't1',
+    schoolIds: ['s1'],
+  });
   const prismaWith = (rows: unknown[]) => ({
     ledger_adjustments: { findMany: jest.fn().mockResolvedValue(rows) },
   });
@@ -142,7 +160,7 @@ describe('listAdjustments', () => {
     const out = await listAdjustments(p as never, 't1', scope, 'credit', {
       limit: 5,
       status: 'applied',
-      cursor: 'c0',
+      cursor: encodeListCursor('c0', binding('credit', 'applied')),
     } as never);
     expect(p.ledger_adjustments.findMany.mock.calls[0][0]).toMatchObject({
       where: {
@@ -165,7 +183,10 @@ describe('listAdjustments', () => {
       limit: 2,
     } as never);
     expect(out.data).toHaveLength(2);
-    expect(out).toMatchObject({ next_cursor: 'b', complete: false });
+    expect(out).toMatchObject({ complete: false });
+    expect(
+      decodeListCursorId(out.next_cursor ?? undefined, binding('reversal')),
+    ).toBe('b');
     expect(
       p.ledger_adjustments.findMany.mock.calls[0][0].where,
     ).not.toHaveProperty('status');

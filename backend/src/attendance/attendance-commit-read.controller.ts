@@ -27,8 +27,10 @@ import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registr
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { attendanceReadAuthority } from './attendance-configured-session-read.helper';
 import { AttendanceCommitReadService } from './attendance-commit-read.service';
-import { ConfiguredRosterQueryDto } from './dto/attendance-configured-session.dto';
-import { CommittedSessionViewDto } from './dto/attendance-commit-read.dto';
+import {
+  CommittedSessionQueryDto,
+  CommittedSessionViewDto,
+} from './dto/attendance-commit-read.dto';
 
 /**
  * The committed register of one configured session, with each learner's current
@@ -61,7 +63,7 @@ export class AttendanceCommitReadController {
   committed(
     @Req() req: SchoolCapabilityRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: ConfiguredRosterQueryDto,
+    @Query() query: CommittedSessionQueryDto,
   ) {
     return this.commits.committed(
       requestActorId(req),

@@ -1,9 +1,31 @@
+import { Logger } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { FINANCE_ADJUSTMENTS_LIST_A } from '../auth/role-grants/role-grant-module-adapters';
+import { FinanceAdjustmentsAdmissionGuard } from './finance-adjustments-admission.guard';
+import { AidSponsorCreditsController } from './aid-sponsor-credits.controller';
+import { FinanceAdjustmentsSponsorCreditQueryDto } from './dto/finance-adjustments-sponsor-credit.dto';
+import { SPONSOR_CREDIT_FIELDS } from './aid-sponsor-credits.helper';
+import {
+  AWARD,
+  L,
+  OTHER_SPONSOR,
+  SPONSOR,
+  query,
+  sponsorWorld,
+  uuid,
+} from './rows/sponsor-credit-fixtures';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AidIntakeService } from './aid-intake.service';
 import { AidAwardsService } from './aid-awards.service';
 import { AidAppealsService } from './aid-appeals.service';
-import { FINANCE_ADJUSTMENTS_OPERATIONS } from './finance-adjustments.catalogue';
+import {
+  FINANCE_ADJUSTMENTS_OPERATIONS,
+  findFinanceAdjustmentsOperation,
+  isFinanceAdjustmentsOperationAdmitted,
+} from './finance-adjustments.catalogue';
 import {
   APPLICATION,
   APPEAL,
@@ -19,6 +41,7 @@ import {
   APPROVER,
   INVOICE,
   INTENT,
+  OTHER_SCHOOL,
   PREPARER,
   SCHOOL,
   STUDENT,
@@ -135,6 +158,9 @@ describe('US-18.7 aid is separate evidence, decision, award and appeal states', 
       'aid.application.submit',
       'aid.decision.record',
       'aid.credit.apply',
+      'aid.award.sponsor_link',
+      'aid.award.sponsor_link_revoke',
+      'aid.credit.sponsor_read',
       'aid.appeal.submit',
       'aid.appeal.decide',
     ]);
@@ -531,7 +557,232 @@ describe('US-18.7 aid is separate evidence, decision, award and appeal states', 
     expectCode(twice, ErrorCode.FINANCE_STATE_INVALID);
   });
 
-  it.todo(
-    'NOT_PROVEN US-18.7: no sponsor-facing read path exists, so FR-016\'s "a sponsor cannot read family or academic details by funding it" — and the minimum disclosure of a funded credit — cannot be observed in this backend',
-  );
+  const SPONSOR_REQ =
+    'BP-AID-CREDIT-001 BP-AID-CREDIT-AC-001 BP-BLUEPRINT-0273-R01-AC-001 FR-016 US-18.7';
+  const sponsor = (over: Record<string, string> = {}) =>
+    principal({
+      operationId: 'aid.credit.sponsor_read',
+      actorId: SPONSOR,
+      ...over,
+    });
+  const amounts = (page: { items: Array<{ amount: string }> }) =>
+    page.items.map((item) => item.amount);
+
+  it(`${SPONSOR_REQ} sponsor read: a sponsor with a live relationship reads only the funded credit minimum, with exact string amounts and no learner, payer, obligation or family value`, async () => {
+    const world = sponsorWorld();
+    const page = await world.service.list(sponsor(), query());
+    expect(amounts(page)).toEqual(['40.00', '25.50', '10.00']);
+    for (const item of page.items) {
+      expect(Object.keys(item).sort()).toEqual(
+        [...SPONSOR_CREDIT_FIELDS].sort(),
+      );
+      expect(item).toMatchObject({
+        award_id: AWARD.sponsored,
+        currency: 'USD',
+        status: 'applied',
+      });
+      expect(typeof item.amount).toBe('string');
+      expect(Date.parse(item.awarded_at)).not.toBeNaN();
+      expect(Date.parse(item.applied_at)).not.toBeNaN();
+    }
+    expect(Object.keys(page).sort()).toEqual(
+      ['completeness', 'items', 'next_cursor'].sort(),
+    );
+    const wire = JSON.stringify(page);
+    for (const secret of [...world.SECRETS, L.sponsored, TENANT, SCHOOL]) {
+      expect(wire).not.toContain(secret);
+    }
+  });
+
+  it(`${SPONSOR_REQ} sponsor read: a credit of an unrelated learner, a sibling school, another tenant, a non-award decision or a non-sponsor relationship is never returned`, async () => {
+    const world = sponsorWorld();
+    const page = await world.service.list(sponsor(), query({ limit: 100 }));
+    const awards = new Set(page.items.map((item) => item.award_id));
+    expect([...awards]).toEqual([AWARD.sponsored]);
+    // The same sponsor granted at the sibling school sees only that school's credit.
+    const sibling = await world.service.list(
+      sponsor({ organizationId: OTHER_SCHOOL }),
+      query(),
+    );
+    expect(sibling.items.map((item) => item.award_id)).toEqual([
+      AWARD.siblingSchool,
+    ]);
+    // A principal with no relationship anywhere reads nothing.
+    const stranger = await world.service.list(
+      sponsor({ actorId: OTHER_SPONSOR }),
+      query(),
+    );
+    expect(stranger.items).toEqual([]);
+  });
+
+  it(`${SPONSOR_REQ} sponsor read: ending a relationship stops the read at the very next request`, async () => {
+    const world = sponsorWorld();
+    expect((await world.service.list(sponsor(), query())).items).toHaveLength(
+      3,
+    );
+    const live = world.relationships.find((r) => r.learner_id === L.sponsored);
+    live!.effective_to = new Date(Date.now() - 1000);
+    expect((await world.service.list(sponsor(), query())).items).toEqual([]);
+    live!.effective_to = null;
+    live!.state = 'revoked';
+    expect((await world.service.list(sponsor(), query())).items).toEqual([]);
+  });
+
+  it(`${SPONSOR_REQ} sponsor read: list counts reveal no unauthorised learner, and a named award the caller may not read is refused exactly like an unknown one`, async () => {
+    const world = sponsorWorld();
+    const none = await world.service.list(
+      sponsor({ actorId: OTHER_SPONSOR }),
+      query(),
+    );
+    // A sponsor of a learner with no credits and a sponsor of nobody see the same page.
+    const empty = await world.service.list(
+      sponsor(),
+      query({ after: uuid(999) }),
+    );
+    expect(none).toEqual(empty);
+    expect(none).toEqual({
+      items: [],
+      next_cursor: null,
+      completeness: 'COMPLETE',
+    });
+    expect(JSON.stringify(none)).not.toMatch(/total|count/i);
+
+    const unknown = await refusal(() =>
+      world.service.list(sponsor(), query({ award_id: uuid(998) })),
+    );
+    expectCode(unknown, ErrorCode.FINANCE_RESOURCE_NOT_FOUND);
+    for (const award of [
+      AWARD.unrelated,
+      AWARD.siblingSchool,
+      AWARD.ended,
+      AWARD.disputed,
+      AWARD.wrongPurpose,
+      AWARD.otherTenant,
+      AWARD.declined,
+      AWARD.noCredits,
+    ]) {
+      const denied = await refusal(() =>
+        world.service.list(sponsor(), query({ award_id: award })),
+      );
+      expectCode(denied, ErrorCode.FINANCE_RESOURCE_NOT_FOUND);
+      expect((denied as DomainException).message).toBe(
+        (unknown as DomainException).message,
+      );
+    }
+    const own = await world.service.list(
+      sponsor(),
+      query({ award_id: AWARD.sponsored }),
+    );
+    expect(own.items).toHaveLength(3);
+  });
+
+  it(`${SPONSOR_REQ} sponsor read: pages are capped at 100, keyset-ordered and complete, and the DTO refuses an over-cap or unknown input`, async () => {
+    const world = sponsorWorld();
+    const seen: string[] = [];
+    let after: string | undefined;
+    let pages = 0;
+    do {
+      const page = await world.service.list(
+        sponsor(),
+        query({ limit: 2, after }),
+      );
+      seen.push(...page.items.map((item) => item.credit_id));
+      after = page.next_cursor ?? undefined;
+      pages += 1;
+    } while (after && pages < 5);
+    expect(pages).toBe(2);
+    expect(seen).toHaveLength(3);
+    expect(new Set(seen).size).toBe(3);
+    expect([...seen].sort()).toEqual(seen);
+    await world.service.list(sponsor(), query({ limit: 1000 }));
+    await world.service.list(sponsor(), query());
+    // Two limit-2 pages ask for 3 rows; an over-cap limit is clamped to 100 (+1 to detect more); the default is 25.
+    expect(world.takes).toEqual([3, 3, 101, 26]);
+    const check = (input: Record<string, unknown>) =>
+      validate(
+        plainToInstance(FinanceAdjustmentsSponsorCreditQueryDto, input),
+        {
+          whitelist: true,
+          forbidNonWhitelisted: true,
+        },
+      ).then((errors) => errors.length);
+    expect(await check({ limit: '100' })).toBe(0);
+    expect(await check({ limit: '101' })).toBeGreaterThan(0);
+    expect(await check({ after: 'x' })).toBeGreaterThan(0);
+    for (const extra of [
+      'student_id',
+      'tenant_id',
+      'organization_id',
+      'sponsor_id',
+    ]) {
+      expect(await check({ [extra]: uuid(1) })).toBeGreaterThan(0);
+    }
+  });
+
+  it(`${SPONSOR_REQ} sponsor read: a disclosure is audited with opaque identifiers, an empty page discloses and audits nothing, and the read writes nothing else`, async () => {
+    const world = sponsorWorld();
+    await world.service.list(sponsor({ actorId: OTHER_SPONSOR }), query());
+    expect(world.audits).toEqual([]);
+    const page = await world.service.list(sponsor(), query());
+    expect(world.audits).toEqual(
+      page.items.map((item) =>
+        expect.objectContaining({
+          action: 'aid.credit.sponsor_read',
+          resource_type: 'aid_credit',
+          resource_id: item.credit_id,
+          tenant_id: TENANT,
+          user_id: SPONSOR,
+        }),
+      ),
+    );
+    // One audit fact per disclosed credit, and no other table is written.
+    expect(world.writes).toEqual(page.items.map(() => 'audit_logs'));
+  });
+
+  it(`${SPONSOR_REQ} sponsor read: a page of three credits audits all three, and a failed audit write fails the read with nothing disclosed`, async () => {
+    const world = sponsorWorld({ twoSponsors: true });
+    const page = await world.service.list(sponsor(), query());
+    expect(page.items.length).toBeGreaterThanOrEqual(3);
+    const disclosed = page.items.map((item) => item.credit_id).sort();
+    expect(world.audits.map((a) => a.resource_id as string).sort()).toEqual(
+      disclosed,
+    );
+    const down = sponsorWorld({ twoSponsors: true, failAudit: true });
+    await expect(down.service.list(sponsor(), query())).rejects.toThrow(
+      'audit down',
+    );
+  });
+
+  it(`${SPONSOR_REQ} sponsor read: the operation is catalogued, dark and deny-by-default, answers the single disabled response and delegates its server principal`, async () => {
+    const operation = findFinanceAdjustmentsOperation(
+      'aid.credit.sponsor_read',
+    );
+    expect(operation).toMatchObject({
+      row: 'BP-AID-CREDIT-001',
+      method: 'GET',
+      capability: 'aid.credit.sponsor.read',
+      idempotency: 'NONE',
+      release: 'DISABLED',
+    });
+    expect(isFinanceAdjustmentsOperationAdmitted(operation!, true)).toBe(false);
+    expect(
+      FINANCE_ADJUSTMENTS_LIST_A['aid.credit.sponsor_read'],
+    ).toBeUndefined();
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const guard = new FinanceAdjustmentsAdmissionGuard(
+      new Reflector(),
+      {} as never,
+    );
+    await expect(
+      guard.canActivate({
+        getHandler: () => AidSponsorCreditsController.prototype.list,
+        switchToHttp: () => ({ getRequest: () => ({}) }),
+      } as never),
+    ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+    const service = { list: jest.fn(() => 'page') };
+    const controller = new AidSponsorCreditsController(service as never);
+    const p = sponsor();
+    expect(controller.list(p, query({ limit: 5 }))).toBe('page');
+    expect(service.list).toHaveBeenCalledWith(p, query({ limit: 5 }));
+  });
 });

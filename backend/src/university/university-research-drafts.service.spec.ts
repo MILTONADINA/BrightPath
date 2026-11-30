@@ -4,6 +4,7 @@ import { validateSync } from 'class-validator';
 import { UniversityResearchDraftsService } from './university-research-drafts.service';
 import { UniversityResearchGrantsService } from './university-research-grants.service';
 import { UniversityResearchDraftAccessService } from './university-research-draft-access.service';
+import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { universityTestContext } from './university-test-context.spec-helper';
@@ -95,6 +96,8 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
       create: jest.fn(),
     },
     research_ethics_approvals: { findMany: jest.fn() },
+    research_capability_grants: { findMany: jest.fn() },
+    user_roles: { findFirst: jest.fn() },
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -108,6 +111,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
         UniversityResearchDraftsService,
         UniversityResearchGrantsService,
         UniversityResearchDraftAccessService,
+        UniversityResearchCapabilityService,
         { provide: PrismaService, useValue: mockPrisma },
       ],
     }).compile();
@@ -119,6 +123,17 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
     mockPrisma.research_draft_objects.findFirst.mockResolvedValue(null);
     mockPrisma.research_data_grants.findMany.mockResolvedValue([]);
     mockPrisma.research_data_grants.findFirst.mockResolvedValue(null);
+    // The configured research.grant.issue authority of the issuer (FR-022).
+    mockPrisma.research_capability_grants.findMany.mockResolvedValue([
+      {
+        organization_id: ORG,
+        valid_from: new Date(0),
+        valid_to: null,
+        revoked_at: null,
+      },
+    ]);
+    // FR-024: the grant holder is a member of the tenant in the project's school.
+    mockPrisma.user_roles.findFirst.mockResolvedValue({ id: 'role-holder' });
     mockPrisma.$transaction.mockImplementation(
       async (fn: (tx: unknown) => unknown) => fn(mockTx),
     );
@@ -277,6 +292,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
       intent_id: '77777777-7777-4777-8777-777777777777',
       holder_user_id: COLLABORATOR,
       purpose: 'draft_access',
+      valid_to: new Date(Date.now() + 86_400_000).toISOString(),
     };
     const existing = await grants.createGrant(SUPERVISOR_CONTEXT, PROJECT, dto);
     expect(existing).toMatchObject({ id: 'g-existing' });

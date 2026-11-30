@@ -122,5 +122,12 @@
     "standalone_desc": "A single school with its own administration",
     "school_group": "School Group",
     "school_group_desc": "Multiple schools under one organization"
+  },
+  "students": {
+    "dob_reason": {
+      "label": "Reason for changing the date of birth *",
+      "help": "Say why the date is being corrected, for example \"birth certificate shows a different date\". It is kept in the audit record. Up to 500 characters.",
+      "refused": "The reason is missing or not valid. Write a short reason for this change."
+    }
   }
 }

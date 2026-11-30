@@ -342,7 +342,10 @@ Tier A: CODE-CONVERGED (deterministic, repo-local)
 - A4 Flutter analyze and tests: zero errors and zero failures.
 - A5 Backend mutation score, diff-scoped over an allowlisted module set recorded
   in the receipt. Thresholds ratchet up only, from the first measured run; report
-  Stryker high and low at 80 and 60. PENDING-GATE.
+  Stryker high and low at 80 and 60. Gate `[94]` (`scripts/check-mutation-score.mjs`,
+  allowlist `backend/mutation-allowlist.json`, per-file baseline
+  `backend/.mutation-score-baseline.json`); the canonical backend receipt records the
+  allowlist hash and the per-file scores in its `mutation` field.
 - A6 Semgrep invariant ratchet: count at most `.semgrep-baseline`, down only. A
   rule edit keeps every fingerprint in `scripts/semgrep-invariants-baseline.json`
   unless its clause changes in the same commit.

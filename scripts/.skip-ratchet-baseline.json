@@ -1,158 +1,134 @@
 {
   "_provenance": "A13 INV-VERIFY-075: measured at creation; may only shrink (node scripts/check-skip-ratchet.mjs --update). unmarked = skips with no valid skip-ledger id.",
   "surfaces": {
-    "backend": {
-      "skips": 3,
-      "unmarked": 3
-    },
     "flutter": {
-      "skips": 5,
-      "unmarked": 5
-    },
-    "other": {
-      "skips": 2,
-      "unmarked": 2
+      "skips": 3,
+      "unmarked": 0
     },
     "portal": {
       "skips": 38,
-      "unmarked": 38
+      "unmarked": 1
+    },
+    "other": {
+      "skips": 2,
+      "unmarked": 0
     }
   },
   "files": {
     "apps/flutter/integration_test/native_target_artifact_matrix_test.dart": {
       "surface": "flutter",
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     },
     "apps/flutter/integration_test/native_transport_trust_test.dart": {
       "surface": "flutter",
       "skips": 1,
-      "unmarked": 1
-    },
-    "apps/flutter/test/core/api/api_client_coverage2_test.dart": {
-      "surface": "flutter",
-      "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     },
     "apps/portal/e2e/academic.spec.ts": {
       "surface": "portal",
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     },
     "apps/portal/e2e/attendance.spec.ts": {
       "surface": "portal",
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     },
     "apps/portal/e2e/auth-mfa-totp.spec.ts": {
       "surface": "portal",
       "skips": 1,
-      "unmarked": 1
+      "unmarked": 0
     },
     "apps/portal/e2e/auth.spec.ts": {
       "surface": "portal",
       "skips": 1,
-      "unmarked": 1
+      "unmarked": 0
     },
     "apps/portal/e2e/communications.spec.ts": {
       "surface": "portal",
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     },
     "apps/portal/e2e/dashboard.spec.ts": {
       "surface": "portal",
       "skips": 1,
-      "unmarked": 1
+      "unmarked": 0
     },
     "apps/portal/e2e/fee-payment-flow.spec.ts": {
       "surface": "portal",
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     },
     "apps/portal/e2e/list-a-recovery-acceptance.spec.ts": {
       "surface": "portal",
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 1
     },
     "apps/portal/e2e/multi-role-dashboard.spec.ts": {
       "surface": "portal",
       "skips": 5,
-      "unmarked": 5
+      "unmarked": 0
     },
     "apps/portal/e2e/notifications.spec.ts": {
       "surface": "portal",
       "skips": 1,
-      "unmarked": 1
+      "unmarked": 0
     },
     "apps/portal/e2e/offline.spec.ts": {
       "surface": "portal",
       "skips": 1,
-      "unmarked": 1
+      "unmarked": 0
     },
     "apps/portal/e2e/security.spec.ts": {
       "surface": "portal",
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     },
     "apps/portal/e2e/session-expiry.spec.ts": {
       "surface": "portal",
       "skips": 1,
-      "unmarked": 1
+      "unmarked": 0
     },
     "apps/portal/e2e/student-enrollment.spec.ts": {
       "surface": "portal",
       "skips": 3,
-      "unmarked": 3
+      "unmarked": 0
     },
     "apps/portal/e2e/ux-accessibility-critical-journeys.spec.ts": {
       "surface": "portal",
       "skips": 3,
-      "unmarked": 3
+      "unmarked": 0
     },
     "apps/portal/e2e/ux-attendance-lowend-usability.spec.ts": {
       "surface": "portal",
       "skips": 3,
-      "unmarked": 3
+      "unmarked": 0
     },
     "apps/portal/e2e/ux-deployed-journey-synthetics.spec.ts": {
       "surface": "portal",
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     },
     "apps/portal/e2e/ux-effect-confirmation.spec.ts": {
       "surface": "portal",
       "skips": 1,
-      "unmarked": 1
+      "unmarked": 0
     },
     "apps/portal/e2e/ux-release-gate-evidence.spec.ts": {
       "surface": "portal",
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     },
     "apps/portal/e2e/ux-responsive-layout.spec.ts": {
       "surface": "portal",
       "skips": 1,
-      "unmarked": 1
-    },
-    "backend/src/finance-adjustments/f18-row-proofs-us18.6.spec.ts": {
-      "surface": "backend",
-      "skips": 1,
-      "unmarked": 1
-    },
-    "backend/src/finance-adjustments/f18-row-proofs-us18.7.spec.ts": {
-      "surface": "backend",
-      "skips": 1,
-      "unmarked": 1
-    },
-    "backend/src/finance-collection/due-policy/f19-row-proofs-us-19-10.spec.ts": {
-      "surface": "backend",
-      "skips": 1,
-      "unmarked": 1
+      "unmarked": 0
     },
     "deploy/selfhost/tests/backup-restore.test.mjs": {
       "surface": "other",
       "skips": 2,
-      "unmarked": 2
+      "unmarked": 0
     }
   }
 }

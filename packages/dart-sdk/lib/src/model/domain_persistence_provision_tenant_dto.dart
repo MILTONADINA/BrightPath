@@ -12,7 +12,7 @@ part 'domain_persistence_provision_tenant_dto.g.dart';
 /// DomainPersistenceProvisionTenantDto
 ///
 /// Properties:
-/// * [providerSubjectProof] - Opaque proof of the verified provider subject (BFF-issued); never a raw subject id
+/// * [ownerContactEmail] - Work email of the bootstrap owner; receives the single-use invitation. Never a subject id.
 /// * [countryCode] - ISO 3166-1 alpha-2 country code
 /// * [institutionType] - Institution type
 /// * [institutionName] - Institution display name (tenant and school name). Not in the spec DTO; required because tenants.name is NOT NULL (open question).
@@ -26,9 +26,9 @@ abstract class DomainPersistenceProvisionTenantDto
           DomainPersistenceProvisionTenantDto,
           DomainPersistenceProvisionTenantDtoBuilder
         > {
-  /// Opaque proof of the verified provider subject (BFF-issued); never a raw subject id
-  @BuiltValueField(wireName: r'provider_subject_proof')
-  String get providerSubjectProof;
+  /// Work email of the bootstrap owner; receives the single-use invitation. Never a subject id.
+  @BuiltValueField(wireName: r'owner_contact_email')
+  String get ownerContactEmail;
 
   /// ISO 3166-1 alpha-2 country code
   @BuiltValueField(wireName: r'country_code')
@@ -83,9 +83,9 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
     DomainPersistenceProvisionTenantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'provider_subject_proof';
+    yield r'owner_contact_email';
     yield serializers.serialize(
-      object.providerSubjectProof,
+      object.ownerContactEmail,
       specifiedType: const FullType(String),
     );
     yield r'country_code';
@@ -147,12 +147,12 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'provider_subject_proof':
+        case r'owner_contact_email':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.providerSubjectProof = valueDes;
+          result.ownerContactEmail = valueDes;
           break;
         case r'country_code':
           final valueDes = serializers.deserialize(

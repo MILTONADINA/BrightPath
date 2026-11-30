@@ -174,6 +174,7 @@ describe('FR-006: exact grade maxima', () => {
           highest: 18,
           lowest: 4,
           passed: BigInt(1),
+          passing_marks: 50,
         },
       ])
       .mockResolvedValueOnce([
@@ -183,6 +184,7 @@ describe('FR-006: exact grade maxima', () => {
           highest: null,
           lowest: null,
           passed: BigInt(0),
+          passing_marks: 50,
         },
       ]);
     const prisma = { $queryRaw };
@@ -201,6 +203,8 @@ describe('FR-006: exact grade maxima', () => {
       failRate: 75,
       highest: 18,
       lowest: 4,
+      passThreshold: 50,
+      passThresholdConfigured: true,
     });
     const sent = ($queryRaw.mock.calls[0][0] as Prisma.Sql).sql;
     const passedClause = sent

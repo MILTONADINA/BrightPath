@@ -65,7 +65,10 @@ export function declareSchoolReportJourney(): void {
 
         const response = await answered;
         expect(response.status(), 'the registered, versioned projection answers 200, not the neutral 404').toBe(200);
-        const report = (await response.json()) as ServerReport;
+        // The wire body is the global response envelope { success, data, meta }; the report is `data`
+        // (backend/src/reports/report-projection.wire-envelope.spec.ts). Reading it one level too high gave
+        // `report.version === undefined` in the staging run of 2026-11-29 (F2).
+        const report = ((await response.json()) as { data: ServerReport }).data;
         expect(report.version).toBe('1');
         expect(report.rule_version).toBe('attendance-daily-r1');
         expect(report.result.shape).toBe('NETWORK_PAGE');

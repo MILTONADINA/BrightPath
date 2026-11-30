@@ -38,7 +38,10 @@ describe('ChildConsentPolicyService', () => {
     prisma = {
       tenant_settings: { findFirst: jest.fn().mockResolvedValue(null) },
       $executeRaw: jest.fn().mockResolvedValue(1),
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
+    // The interactive transaction runs its callback on the same client.
+    prisma.$transaction = (fn: (tx: unknown) => unknown) => fn(prisma);
     service = new ChildConsentPolicyService(prisma);
   });
 
@@ -231,10 +234,14 @@ describe('ChildConsentPolicyService', () => {
       prisma.tenant_settings.findFirst
         .mockResolvedValueOnce(null) // inside updatePolicy
         .mockResolvedValueOnce({ settings: { enabled: true } }); // getPolicy
-      await service.updatePolicy('t1', {
-        enabled: true,
-        consent_basis: undefined,
-      });
+      await service.updatePolicy(
+        't1',
+        {
+          enabled: true,
+          consent_basis: undefined,
+        },
+        'admin-1',
+      );
       const data = prisma.tenant_settings.create.mock.calls[0][0].data;
       expect(data.setting_category).toBe('child_consent_policy');
       expect(data.settings).toEqual({ enabled: true }); // undefined dropped
@@ -252,7 +259,7 @@ describe('ChildConsentPolicyService', () => {
         .mockResolvedValueOnce({
           settings: { enabled: true, minor_age_threshold: 13 },
         });
-      await service.updatePolicy('t1', { enabled: true });
+      await service.updatePolicy('t1', { enabled: true }, 'admin-1');
 
       expect(prisma.tenant_settings.update).not.toHaveBeenCalled();
       expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);

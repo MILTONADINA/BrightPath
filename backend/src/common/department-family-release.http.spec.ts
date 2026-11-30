@@ -8,6 +8,7 @@ import type * as Roles from '../auth/roles.guard';
 import type * as OnPrem from '../security/security-onprem.controller';
 import type * as StudentsProfile from '../students/students-profile.controller';
 import type * as Counseling from '../counseling/counseling.module';
+import { ReleaseAdmissionGuard } from './guards/release-admission.guard';
 import type * as AdmissionGuard from './guards/release-admission.guard';
 import type * as NestCore from '@nestjs/core';
 import type * as UnregisteredRoute from '../release-catalogue/adr007-unregistered-route.helper';
@@ -120,6 +121,14 @@ describe('Feature 13 FR-003 verification: what an absent family path answers ove
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  it('loads the shipped ReleaseAdmissionGuard class in isolation, not a stand-in', () => {
+    const isolated = loadUnder('production').admission.ReleaseAdmissionGuard;
+    expect(isolated.name).toBe(ReleaseAdmissionGuard.name);
+    expect(Object.getOwnPropertyNames(isolated.prototype)).toEqual(
+      Object.getOwnPropertyNames(ReleaseAdmissionGuard.prototype),
+    );
   });
 
   it('answers the registered 404 RELEASE.OPERATION.DISABLED for a stripped legacy handler and a family module path, with the envelope of a never-existing path, never a 500, while the non-family sibling route stays registered', async () => {

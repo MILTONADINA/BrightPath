@@ -4,11 +4,11 @@ import { DomainPersistenceTenantLifecycleView } from './dto/domain-persistence-l
 /** Swagger decorator arguments of TenantPlatformLifecycleController. */
 export const PROVISION_OP = {
   summary:
-    'Provision one standalone tenant aggregate (idempotent by intent_id)',
+    'Provision one standalone tenant aggregate with a pending bootstrap-owner invitation (idempotent by intent_id; the owner subject is bound only at acceptance)',
 };
 export const PROVISION_CREATED = { type: DomainPersistenceProvisionResultView };
 export const PROVISION_CONFLICT = {
-  description: 'Subject or intent conflict, or the tenant is archived',
+  description: 'Owner contact or intent conflict, or the tenant is archived',
 };
 export const PROVISION_UNPROCESSABLE = { description: 'Invalid profile input' };
 export const STATUS_OP = {

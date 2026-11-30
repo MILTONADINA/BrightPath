@@ -1,4 +1,4 @@
-import { AttendanceMarkService } from './attendance-mark.service';
+import { reachableLearners } from './attendance-absence-alert.helper';
 import { IDENTITY_RELATIONSHIPS_FLAG_ENV } from '../identity/learner-relationship-live-set.helper';
 
 /**
@@ -69,24 +69,12 @@ function world(relationships: Rel[]) {
   };
 }
 
+// attendance-8: the fan-out is now the durable outbox write; the recipient
+// contract it keeps (a live relationship, in the tenant and the class school)
+// is the learner selection that feeds it.
 async function notified(p: ReturnType<typeof world>): Promise<boolean> {
-  const notifyAbsence = jest.fn(async () => undefined);
-  const service = new AttendanceMarkService(
-    p as never,
-    { notifyAbsence } as never,
-    {} as never,
-  );
-  await (
-    service as unknown as {
-      notifyGuardiansOfAbsence: (
-        ids: string[],
-        t: string,
-        d: Date,
-        o: string,
-      ) => Promise<void>;
-    }
-  ).notifyGuardiansOfAbsence([LEARNER], T, new Date(), ORG_A);
-  return notifyAbsence.mock.calls.length > 0;
+  const reachable = await reachableLearners(p as never, T, ORG_A, [LEARNER]);
+  return reachable.size > 0;
 }
 
 describe('FR-012 attendance absence fan-out reads the live relationship', () => {

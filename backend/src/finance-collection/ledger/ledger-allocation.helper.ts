@@ -1,5 +1,9 @@
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
+import {
+  decodeListCursorId,
+  encodeListCursor,
+} from '../../common/bound-list-cursor.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { PrismaService } from '../../prisma/prisma.service';
@@ -121,6 +125,14 @@ export async function listSettlementAllocations(
   query: FinanceLedgerAllocationListQueryDto,
 ): Promise<FinanceLedgerAllocationPageDto> {
   const limit = ledgerPageLimit(query.limit);
+  const binding = {
+    endpoint: 'GET /finance/settlements/:id/allocations',
+    keyKind: 'id' as const,
+    filter: { settlement_id: settlementId },
+    tenantId,
+    schoolIds: scope.tenantWide ? null : scope.organizationIds,
+  };
+  const after = decodeListCursorId(query.cursor, binding);
   return prisma.$transaction(async (tx) => {
     const settlement = await loadLedgerSettlement(tx, {
       tenantId,
@@ -132,7 +144,7 @@ export async function listSettlementAllocations(
         tenant_id: tenantId,
         organization_id: settlement.organizationId,
         settlement_id: settlement.id,
-        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
+        ...(after !== undefined ? { id: { gt: after } } : {}),
       },
       orderBy: { id: 'asc' },
       take: limit + 1,
@@ -141,7 +153,9 @@ export async function listSettlementAllocations(
     const hasMore = rows.length > limit;
     return {
       data: page.map(toAllocationResponse),
-      next_cursor: hasMore ? page[page.length - 1].id : null,
+      next_cursor: hasMore
+        ? encodeListCursor(page[page.length - 1].id, binding)
+        : null,
       complete: !hasMore,
       settlement: toSettlementSummary(settlement),
     };

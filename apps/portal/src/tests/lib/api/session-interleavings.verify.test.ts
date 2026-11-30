@@ -14,7 +14,8 @@ import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 const flushClientSessionData = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('@/contexts/auth-helpers', () => ({ flushClientSessionData }));
 vi.mock('@/lib/config', () => ({ getConfig: () => ({ api: { timeout: 1000 } }) }));
-vi.mock('@/lib/web-session/local-private-state', () => ({ purgeLocalPrivateState: async () => undefined }));
+const purgeLocalPrivateState = vi.hoisted(() => vi.fn(async (_options: { reason: string; ownerUserId: string | null }) => undefined));
+vi.mock('@/lib/web-session/local-private-state', () => ({ purgeLocalPrivateState }));
 
 const base = { tenantId: '30000000-0000-4000-8000-000000000001', role: 'teacher', mustChangePassword: false };
 const P = { ...base, userId: '20000000-0000-4000-8000-000000000021' };
@@ -119,7 +120,8 @@ async function load(signInAs: string | null = 'p@school.test') {
     if (expired[url]) { expired[url] -= 1; status = 401; }
     else if (session && write && csrf !== session.csrf) status = 403;
     const response = { status, statusText: 'fixture', headers: { 'content-type': 'application/json' },
-      data: { success: true, data: { userId: session?.who.userId ?? null } }, config };
+      data: status === 403 ? { success: false, error: { code: 'FORBIDDEN' } }
+        : { success: true, data: { userId: session?.who.userId ?? null } }, config };
     if (status >= 400) throw new AxiosError('denied', 'ERR_BAD_RESPONSE', config, null, response);
     return response;
   };
@@ -151,6 +153,7 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   flushClientSessionData.mockClear();
+  purgeLocalPrivateState.mockClear();
   apiSent = [];
   for (const key of Object.keys(expired)) delete expired[key];
   for (const key of Object.keys(heldApi)) delete heldApi[key];
@@ -352,5 +355,52 @@ describe('whom a refused request was sent as (cookieSession.mayReplay)', () => {
     expired['/students'] = 1;
     await expect(backendApi.get('/students')).resolves.toMatchObject({ status: 200, data: { userId: P.userId } });
     expect(apiSent.filter((url) => url === '/students')).toHaveLength(2);
+  });
+});
+
+describe('another tab rotated the shared cookie (cross-tab CSRF proof, ADR-005)', () => {
+  it('a write sent with the stale proof is refused by the BFF; the proof is re-derived from the status and the next write succeeds', async () => {
+    const { client, backendApi, getCsrfProof } = await load();
+    const stale = getCsrfProof();
+    server.seed(P); // the other tab's refresh rotated the handle behind this tab's back
+    expect(stale).not.toBe(server.jar()?.csrf);
+    await expect(backendApi.post('/notes', {})).rejects.toMatchObject({ name: 'ReplayReconcileRequiredError' });
+    expect(apiSent.filter((url) => url === '/notes')).toHaveLength(1); // never a blind write replay
+    expect(getCsrfProof()).toBe(server.jar()?.csrf);
+    await expect(backendApi.post('/notes', {})).resolves.toMatchObject({ status: 200 });
+    expectCoherent(client, getCsrfProof());
+    expect(server.count('logout')).toBe(0);
+  });
+});
+
+describe('a sign-in answered after a sign-out began (ADR-005: sign-out ends the browser session)', () => {
+  it('the sign-in 200 lands after the logout: its session is revoked, never left live behind an anonymous tab', async () => {
+    const { client, getCsrfProof } = await load();
+    const loginAnswer = server.hold('login', 'deliver');
+    const signIn = client.login('q@school.test', 'pw');
+    await vi.waitFor(() => expect(server.count('login')).toBe(2));
+    await expect(client.logout()).resolves.toBe('revoked'); // P's session revoked; the jar is empty
+    loginAnswer(); // Q's Set-Cookie lands now
+    await expect(signIn).resolves.toMatchObject({ ok: false });
+    await vi.waitFor(() => expect(server.liveFor(Q)).toHaveLength(0));
+    expect(server.jar()).toBeNull();
+    expect(client.getState().kind).not.toBe('authenticated');
+    expectCoherent(client, getCsrfProof());
+  });
+});
+
+describe('a cold-start sign-in while the bootstrap status read is still in flight', () => {
+  it('waits for the read, so the previous principal is purged as principal-changed before the new one renders', async () => {
+    server.seed(P); // the previous page's cookie; this page's status read has not answered yet
+    const { client } = await load(null);
+    const answer = server.hold('status', 'deliver');
+    const bootstrap = client.status();
+    await vi.waitFor(() => expect(server.count('status')).toBe(1));
+    const signIn = client.login('q@school.test', 'pw');
+    answer();
+    await expect(signIn).resolves.toMatchObject({ ok: true });
+    await bootstrap;
+    expect(purgeLocalPrivateState).toHaveBeenCalledWith({ reason: 'principal-changed', ownerUserId: P.userId });
+    expect(client.getState()).toMatchObject({ kind: 'authenticated', principal: { userId: Q.userId } });
   });
 });

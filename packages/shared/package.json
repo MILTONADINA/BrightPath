@@ -14,6 +14,7 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
+    "lint": "../../apps/portal/node_modules/.bin/eslint --max-warnings=0 src",
     "test": "../../apps/portal/node_modules/.bin/vitest run --config vitest.config.mjs"
   },
   "dependencies": {

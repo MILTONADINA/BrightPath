@@ -1,202 +1,22 @@
-import axios, {
-  type AxiosError,
-  type AxiosInstance,
-  type InternalAxiosRequestConfig,
-} from 'axios';
+import axios, { type AxiosInstance } from 'axios';
 import { guardResponseShape } from './response-shape-guard';
+import { replayDecision, currentReplayBinding } from './client-replay';
 import {
-  captureReplayBinding,
-  decideClientReplay,
-  type ClientReplayTrigger,
-  type GeneratedReplayPolicy,
-  type ReplayBinding,
-  type ReplayDecision,
-  type ReplayReconcileRequiredError,
-  type ReplaySessionContext,
-} from './replay-policy-guard';
+  BFF_CSRF_HEADER,
+  type AuthenticatedApiClientError,
+  type AuthenticatedApiClientOptions,
+} from './client-types';
+import {
+  SAFE_METHODS,
+  defaultRequestId,
+  defaultSleep,
+  isMfaRequired,
+  isNetworkError,
+  isRecord,
+  staleCsrfCandidate,
+} from './client-support';
 
-declare module 'axios' {
-  interface AxiosRequestConfig {
-    _retry?: boolean;
-    __coldStartRetry?: boolean;
-    /** Public canonical-API ceremony; do not read, refresh, or attach a session. */
-    skipAuthentication?: boolean;
-    /**
-     * FR-011: the generated per-operation client replay policy. Only a
-     * generated operation wrapper sets it; absent, a non-safe method is never
-     * resent after a 401 refresh or a timeout.
-     */
-    replayPolicy?: GeneratedReplayPolicy;
-    /** FR-011: binding recorded before the first send (null: not capturable). */
-    __replayBinding?: ReplayBinding | null;
-  }
-}
-
-export type AuthenticatedApiClientError = AxiosError<unknown>;
-
-export interface AuthenticatedApiClientEvents {
-  accessTokenError?: (
-    error: unknown,
-    config: InternalAxiosRequestConfig,
-  ) => void;
-  unauthorized?: (error: AuthenticatedApiClientError) => void;
-  refreshError?: (error: unknown) => void;
-  mfaRequired?: (error: AuthenticatedApiClientError) => void;
-  serverError?: (error: AuthenticatedApiClientError) => void;
-  coldStartRetry?: (error: AuthenticatedApiClientError) => void;
-  networkError?: (error: AuthenticatedApiClientError) => void;
-  /** FR-011: a resend was refused; the caller must query the original intent. */
-  replayRefused?: (error: ReplayReconcileRequiredError) => void;
-}
-
-interface AuthenticatedApiClientCommonOptions {
-  baseURL: string;
-  timeout: number;
-  events?: AuthenticatedApiClientEvents;
-  createRequestId?: () => string;
-  coldStartRetryDelayMs?: number;
-  sleep?: (milliseconds: number) => Promise<void>;
-  /**
-   * Feature 25 FR-005: reject a 2xx answer that is not JSON (captive portal,
-   * proxy HTML, empty or truncated body) with a typed unavailable outcome.
-   * Off by default; one request may opt out with `config.expectJson = false`.
-   */
-  expectJsonResponses?: boolean;
-  /**
-   * FR-011: principal, tenant/school scope and session generation of the
-   * current session. Omitted or null, no non-safe request can bind, so none is
-   * ever resent (fail closed).
-   */
-  getReplaySessionContext?: () =>
-    | ReplaySessionContext
-    | null
-    | undefined
-    | Promise<ReplaySessionContext | null | undefined>;
-}
-
-/** Native / transitional transport: a provider Bearer token per request. */
-export interface AuthenticatedApiClientBearerTransport {
-  getAccessToken: (
-    config: InternalAxiosRequestConfig,
-  ) => Promise<string | null | undefined>;
-  refreshAccessToken: () => Promise<string | null | undefined>;
-  cookieSession?: undefined;
-}
-
-/**
- * ADR-005 portal transport: the opaque HttpOnly `__Host-bp_session` cookie
- * travels with every request (browser-managed; never read by script) and
- * unsafe methods carry the session-bound `x-bp-csrf` value. No Authorization
- * header is ever attached, so a cookie request can never be ambiguous.
- */
-export interface AuthenticatedApiClientCookieTransport {
-  cookieSession: {
-    /** Session-bound CSRF value held in memory only; null when no session is loaded. */
-    getCsrfToken: () => string | null | Promise<string | null>;
-    /** Rotates the session handle; true when a fresh session is now held. */
-    refreshSession: () => Promise<boolean>;
-    /**
-     * Asked after a successful refresh, before the refused request is replayed on the rotated session. False
-     * refuses the replay (e.g. the request was sent as another principal than the one the session now holds): the
-     * original 401 is returned. Omitted, every refreshed request may replay.
-     */
-    mayReplay?: (config: InternalAxiosRequestConfig) => boolean;
-  };
-  getAccessToken?: undefined;
-  refreshAccessToken?: undefined;
-}
-
-export type AuthenticatedApiClientOptions = AuthenticatedApiClientCommonOptions &
-  (
-    | AuthenticatedApiClientBearerTransport
-    | AuthenticatedApiClientCookieTransport
-  );
-
-export const BFF_CSRF_HEADER = 'x-bp-csrf';
-const SAFE_METHODS = new Set(['get', 'head']);
-
-function defaultRequestId(): string {
-  return typeof globalThis.crypto !== 'undefined' &&
-    'randomUUID' in globalThis.crypto
-    ? globalThis.crypto.randomUUID()
-    : `req-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-function defaultSleep(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function isMfaRequired(error: AuthenticatedApiClientError): boolean {
-  if (error.response?.status !== 403 || !isRecord(error.response.data)) {
-    return false;
-  }
-
-  const responseData = error.response.data;
-  return (
-    responseData.code === 'MFA_REQUIRED' ||
-    (isRecord(responseData.data) && responseData.data.code === 'MFA_REQUIRED')
-  );
-}
-
-function isNetworkError(error: AuthenticatedApiClientError): boolean {
-  return error.code === 'ERR_NETWORK' || !error.response;
-}
-
-function idempotencyKeyOf(
-  config: InternalAxiosRequestConfig,
-): string | undefined {
-  const headers = config.headers as
-    | (Record<string, unknown> & { get?: (name: string) => unknown })
-    | undefined;
-  const read = (name: string): unknown =>
-    typeof headers?.get === 'function' ? headers.get(name) : headers?.[name];
-  const value = read('Idempotency-Key') ?? read('X-Idempotency-Key');
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
-async function currentReplayBinding(
-  options: AuthenticatedApiClientOptions,
-  config: InternalAxiosRequestConfig,
-): Promise<ReplayBinding | null> {
-  try {
-    const session = await options.getReplaySessionContext?.();
-    return captureReplayBinding(
-      config.replayPolicy,
-      session,
-      idempotencyKeyOf(config),
-      config.data,
-    );
-  } catch {
-    return null;
-  }
-}
-
-/** FR-011: may this request be resent for the trigger? */
-async function replayDecision(
-  options: AuthenticatedApiClientOptions,
-  trigger: ClientReplayTrigger,
-  config: InternalAxiosRequestConfig,
-  cause: unknown,
-): Promise<ReplayDecision> {
-  const decision = decideClientReplay({
-    trigger,
-    method: config.method,
-    policy: config.replayPolicy,
-    original: config.__replayBinding,
-    current: config.__replayBinding
-      ? await currentReplayBinding(options, config)
-      : null,
-    cause,
-  });
-  if (decision.action === 'RECONCILE') {
-    options.events?.replayRefused?.(decision.error);
-  }
-  return decision;
-}
+export * from './client-types';
 
 /**
  * Creates the shared Axios/JWT transport. Product-specific auth storage,
@@ -274,6 +94,36 @@ export function createAuthenticatedApiClient(
       if (isMfaRequired(error)) {
         options.events?.mfaRequired?.(error);
         return Promise.reject(error);
+      }
+
+      const rederive = options.cookieSession?.rederiveCsrfToken;
+      const staleProof = rederive ? staleCsrfCandidate(error) : null;
+      if (rederive && staleProof && error.config) {
+        // Another tab rotated the handle: re-derive the proof once from the
+        // session status. Only a changed proof means this one was stale; the
+        // request is then resent only as its replay policy allows (FR-011).
+        error.config.__csrfRederived = true;
+        let fresh: string | null;
+        try {
+          fresh = await rederive();
+        } catch {
+          return Promise.reject(error);
+        }
+        if (!fresh || fresh === staleProof) return Promise.reject(error);
+        if (options.cookieSession?.mayReplay?.(error.config) === false) {
+          return Promise.reject(error);
+        }
+        const decision = await replayDecision(
+          options,
+          'CSRF_REFRESH',
+          error.config,
+          error,
+        );
+        if (decision.action === 'RECONCILE') {
+          return Promise.reject(decision.error);
+        }
+        delete error.config.headers[BFF_CSRF_HEADER];
+        return client(error.config);
       }
 
       if (

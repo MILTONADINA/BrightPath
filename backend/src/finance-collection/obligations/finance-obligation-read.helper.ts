@@ -1,6 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
+import {
+  decodeListCursorSequence,
+  encodeListCursor,
+} from '../../common/bound-list-cursor.helper';
 import { pageLimit } from '../fee-policy/finance-collection-audit.helper';
 import type {
   FinanceObligationBatchResponseDto,
@@ -119,13 +123,21 @@ export async function listBatchItems(
   query: FinanceObligationItemListQueryDto,
 ): Promise<FinanceObligationItemPageDto> {
   const limit = pageLimit(query.limit);
+  const binding = {
+    endpoint: 'GET /finance/obligation-batches/:id/items',
+    keyKind: 'sequence' as const,
+    filter: { batch_id: batch.id, outcome: query.outcome },
+    tenantId,
+    schoolIds: [batch.organization_id],
+  };
+  const after = decodeListCursorSequence(query.cursor, binding);
   const rows = await db.finance_obligation_batch_items.findMany({
     where: {
       tenant_id: tenantId,
       organization_id: batch.organization_id,
       batch_id: batch.id,
       ...(query.outcome ? { outcome: query.outcome } : {}),
-      ...(query.cursor !== undefined ? { sequence: { gt: query.cursor } } : {}),
+      ...(after !== undefined ? { sequence: { gt: after } } : {}),
     },
     orderBy: { sequence: 'asc' },
     take: limit + 1,
@@ -134,7 +146,9 @@ export async function listBatchItems(
   const hasMore = rows.length > limit;
   return {
     data: page.map(toItemResponse),
-    next_cursor: hasMore ? page[page.length - 1].sequence : null,
+    next_cursor: hasMore
+      ? encodeListCursor(page[page.length - 1].sequence, binding)
+      : null,
     complete: !hasMore,
   };
 }

@@ -73,7 +73,13 @@ export class AttendanceBulkService {
             ),
         );
       }
-      return upsertAttendanceEntriesInTransaction(tx, data, tenantId);
+      return upsertAttendanceEntriesInTransaction(
+        tx,
+        data,
+        tenantId,
+        undefined,
+        userId,
+      );
     });
   }
 }

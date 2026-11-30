@@ -47,7 +47,23 @@ describe('FR-006 activation from approved terms and conclusive evidence only', (
       action: 'SAAS_ACTIVATE',
       tenant_id: TENANT_A,
     });
-    expect(db.subscriptionWrites).not.toHaveBeenCalled();
+    // OWNER_DECISIONS_2026-10-07.md:2541 (J-G1) governs (CTO decision,
+    // 2026-11-28): "No tenant_subscription row exists until
+    // BP-SAAS-ACTIVATE-001 creates it with the end date". This assertion
+    // replaces the earlier `subscriptionWrites` not-called one.
+    expect(db.subscriptions).toEqual([
+      expect.objectContaining({
+        tenant_id: TENANT_A,
+        status: 'active',
+        current_period_start: NOW,
+        current_period_end: offer.entitlement_ends_at,
+      }),
+    ]);
+    expect(terms.subscription).toEqual({
+      id: db.subscriptions[0].id,
+      status: 'active',
+      current_period_end: offer.entitlement_ends_at,
+    });
   });
 
   it('a charged offer without evidence is refused and writes nothing', async () => {

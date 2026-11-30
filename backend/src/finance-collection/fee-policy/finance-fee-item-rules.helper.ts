@@ -1,6 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import {
+  decodeListCursorId,
+  encodeListCursor,
+} from '../../common/bound-list-cursor.helper';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { pageLimit } from './finance-collection-audit.helper';
@@ -205,6 +209,18 @@ export async function listFeeItems(
   const schools = query.organization_id
     ? scope.organizationIds.filter((id) => id === query.organization_id)
     : scope.organizationIds;
+  const binding = {
+    endpoint: 'GET /finance/fee-items',
+    keyKind: 'id' as const,
+    filter: {
+      organization_id: query.organization_id,
+      academic_year_id: query.academic_year_id,
+      status: query.status,
+    },
+    tenantId,
+    schoolIds: schools,
+  };
+  const after = decodeListCursorId(query.cursor, binding);
   const rows = await prisma.finance_fee_items.findMany({
     where: {
       tenant_id: tenantId,
@@ -213,7 +229,7 @@ export async function listFeeItems(
         ? { academic_year_id: query.academic_year_id }
         : {}),
       ...(query.status ? { status: query.status } : {}),
-      ...(query.cursor ? { id: { gt: query.cursor } } : {}),
+      ...(after !== undefined ? { id: { gt: after } } : {}),
     },
     orderBy: { id: 'asc' },
     take: limit + 1,
@@ -222,7 +238,9 @@ export async function listFeeItems(
   const hasMore = rows.length > limit;
   return {
     data: page.map(toFeeItemResponse),
-    next_cursor: hasMore ? page[page.length - 1].id : null,
+    next_cursor: hasMore
+      ? encodeListCursor(page[page.length - 1].id, binding)
+      : null,
     complete: !hasMore,
   };
 }

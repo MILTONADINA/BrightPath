@@ -88,6 +88,7 @@ test.describe('Multi-Role Dashboard Stability', () => {
   }
 
   test.describe('admin dashboard', () => {
+    // skip-ledger: users-S1
     test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
     test('renders for a real admin session', async ({ adminPage }) => {
       await assertDashboard(adminPage, '/admin/dashboard', /admin dashboard/i);
@@ -95,6 +96,7 @@ test.describe('Multi-Role Dashboard Stability', () => {
   });
 
   test.describe('teacher dashboard', () => {
+    // skip-ledger: users-S1
     test.skip(!authRequirements.teacher.available, authRequirements.teacher.notVerified);
     test('renders for a real teacher session', async ({ teacherPage }) => {
       await assertDashboard(teacherPage, '/teacher/home', /teacher dashboard/i);
@@ -102,6 +104,7 @@ test.describe('Multi-Role Dashboard Stability', () => {
   });
 
   test.describe('parent dashboard', () => {
+    // skip-ledger: users-S1
     test.skip(!authRequirements.parent.available, authRequirements.parent.notVerified);
     test('renders for a real parent session', async ({ parentPage }) => {
       await assertDashboard(parentPage, '/parent/home', /parent dashboard/i);
@@ -109,6 +112,7 @@ test.describe('Multi-Role Dashboard Stability', () => {
   });
 
   test.describe('student dashboard', () => {
+    // skip-ledger: users-S1
     test.skip(!authRequirements.student.available, authRequirements.student.notVerified);
     test('renders for a real student session', async ({ studentPage }) => {
       await assertDashboard(studentPage, '/student/home', /student home|welcome back/i);
@@ -116,6 +120,7 @@ test.describe('Multi-Role Dashboard Stability', () => {
   });
 
   test.describe('finance dashboard', () => {
+    // skip-ledger: users-S1
     test.skip(!authRequirements.finance.available, authRequirements.finance.notVerified);
     test('renders for a real finance session', async ({ financePage }) => {
       await assertDashboard(financePage, '/finance/dashboard', /finance dashboard/i);

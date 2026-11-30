@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { mergeJsonbColumn } from '../common/jsonb-merge.util';
+import { writeChildConsentPolicy } from './child-consent-policy-write.helper';
 import type { ChildConsentSubject } from './child-consent-subject.types';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -53,8 +53,8 @@ export class ChildConsentPolicyService {
     };
   }
 
-  /** Upsert the tenant's policy (admin config); merges over stored values and
-   *  returns the canonical, clamped policy. */
+  /** Upsert the tenant's policy (admin config) with its audit row in one
+   *  transaction; merges over stored values and returns the clamped policy. */
   async updatePolicy(
     tenantId: string,
     updates: Partial<{
@@ -63,39 +63,16 @@ export class ChildConsentPolicyService {
       consent_basis: ConsentBasis;
       require_guardian_for_minor: boolean;
     }>,
+    actorUserId: string,
   ): Promise<ChildConsentPolicy> {
     const patch: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(updates)) {
       if (v !== undefined) patch[k] = v;
     }
-    const existing = await this.prisma.tenant_settings.findFirst({
-      where: {
-        tenant_id: tenantId,
-        setting_category: CHILD_CONSENT_SETTING_CATEGORY,
-      },
-      select: { id: true },
+    return this.prisma.$transaction(async (tx) => {
+      await writeChildConsentPolicy(tx, { tenantId, actorUserId, patch });
+      return this.getPolicy(tenantId, tx);
     });
-    if (existing) {
-      // Merge ONLY the changed policy keys atomically so a concurrent save of a
-      // different key is preserved rather than clobbered by a stale whole-column
-      // read-modify-write.
-      await mergeJsonbColumn(this.prisma, {
-        table: 'tenant_settings',
-        column: 'settings',
-        id: existing.id,
-        tenantId,
-        patch,
-      });
-    } else {
-      await this.prisma.tenant_settings.create({
-        data: {
-          tenant_id: tenantId,
-          setting_category: CHILD_CONSENT_SETTING_CATEGORY,
-          settings: patch as Prisma.InputJsonValue,
-        },
-      });
-    }
-    return this.getPolicy(tenantId);
   }
 
   /**

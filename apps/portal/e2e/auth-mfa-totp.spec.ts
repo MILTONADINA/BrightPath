@@ -69,6 +69,7 @@ async function storageText(page: Page): Promise<string> {
 }
 
 test.describe('BPA-AUTH-CEREMONIES D4', () => {
+  // skip-ledger: auth-S1
   test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
 
   test('BP-IDENTITY-MFA-AC-001: MFA factor: factor material stays out of logs; replay, downgrade, loss and removal revoke elevation', async ({ adminPage: page }) => {

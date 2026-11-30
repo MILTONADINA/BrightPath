@@ -29,7 +29,7 @@ abstract class FinanceAdjustmentsAidRecordResponseDto
   /// Record kind
   @BuiltValueField(wireName: r'record')
   FinanceAdjustmentsAidRecordResponseDtoRecordEnum get record;
-  // enum recordEnum {  policy,  application,  decision,  credit,  appeal,  };
+  // enum recordEnum {  policy,  application,  decision,  credit,  appeal,  sponsorship,  };
 
   @BuiltValueField(wireName: r'state')
   String get state;
@@ -200,6 +200,11 @@ class FinanceAdjustmentsAidRecordResponseDtoRecordEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'appeal')
   static const FinanceAdjustmentsAidRecordResponseDtoRecordEnum appeal =
       _$financeAdjustmentsAidRecordResponseDtoRecordEnum_appeal;
+
+  /// Record kind
+  @BuiltValueEnumConst(wireName: r'sponsorship')
+  static const FinanceAdjustmentsAidRecordResponseDtoRecordEnum sponsorship =
+      _$financeAdjustmentsAidRecordResponseDtoRecordEnum_sponsorship;
 
   static Serializer<FinanceAdjustmentsAidRecordResponseDtoRecordEnum>
   get serializer =>

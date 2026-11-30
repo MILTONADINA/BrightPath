@@ -18,7 +18,7 @@ vi.mock('../platform-lifecycle-shared', async () => {
 });
 
 import SubscriptionActivationDialog from '../SubscriptionActivationDialog';
-import { NO_OFFER_COPY } from '../platform-lifecycle-shared';
+import { NO_OFFER_COPY, formatInstant } from '../platform-lifecycle-shared';
 import { TENANT_ID, TENANT_NAME, approvedOffer, refusal, renderWithClient } from './render-helpers';
 
 function renderDialog(onDone = vi.fn()) {
@@ -53,6 +53,36 @@ describe('FR-006 subscription activation dialog', () => {
     renderDialog();
     expect(await screen.findByText(NO_OFFER_COPY)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Activate terms' })).toBeDisabled();
+  });
+
+  it('BP-SAAS-ACTIVATE-001 INV-AUTHZ-046: reads its choices from the activation supporting read, never the operator catalogue', async () => {
+    mockGet.mockResolvedValue({ data: { items: [approvedOffer({ price_amount: '0' })], truncated: false } });
+    renderDialog();
+    await chooseOffer(/first-school v2/);
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    const [path, config] = mockGet.mock.calls[0];
+    expect(path).toBe(`/platform/tenants/${TENANT_ID}/activation-offers`);
+    expect(config).toEqual({ params: { limit: 100 } });
+    expect(mockGet.mock.calls.some(([p]) => p === '/platform/commercial-offers')).toBe(false);
+  });
+
+  it('BP-SAAS-ACTIVATE-001 INV-AUTHZ-046: a truncated activation read says so instead of silently dropping offers', async () => {
+    mockGet.mockResolvedValue({ data: { items: [], truncated: true } });
+    renderDialog();
+    expect(
+      await screen.findByText(`${NO_OFFER_COPY} Only the first 100 approved offers were checked.`),
+    ).toBeInTheDocument();
+  });
+
+  it('BP-SAAS-ACTIVATE-001 FR-006: each activation choice names the entitlement end the tenant subscription will run to', async () => {
+    const ends = '2027-06-30T00:00:00.000Z';
+    mockGet.mockResolvedValue({
+      data: { items: [approvedOffer({ price_amount: '0', entitlement_ends_at: ends })], truncated: false },
+    });
+    renderDialog();
+    fireEvent.mouseDown(await screen.findByRole('combobox'));
+    const option = within(screen.getByRole('listbox')).getByText(/first-school v2/);
+    expect(option).toHaveTextContent(`entitlement ends ${formatInstant(ends)}`);
   });
 
   it('requires evidence for a charged offer and sends intent_id with a matching Idempotency-Key', async () => {

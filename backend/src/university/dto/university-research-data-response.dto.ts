@@ -34,7 +34,7 @@ export class UniversityResearchDraftCapabilityView {
   expiresAt!: number;
 }
 
-/** `research_data_grants` row (`UniversityResearchGrantsService.createGrant`). */
+/** `research_data_grants` row (`UniversityResearchGrantsService.createGrant` and `revokeGrant`). */
 export class UniversityResearchDataGrantView {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;
   @ApiProperty({ type: String, format: 'uuid' }) tenant_id!: string;
@@ -46,6 +46,14 @@ export class UniversityResearchDataGrantView {
   @ApiProperty({ type: String, format: 'uuid' }) granted_by!: string;
   @ApiProperty({ type: String, format: 'date-time' }) granted_at!: string;
   @ApiProperty({ type: String, format: 'uuid' }) intent_id!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  valid_to!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  revoked_at!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  revoked_by!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  revoke_intent_id!: string | null;
 }
 
 /** `UniversityResearchGrantsService.participantDataAccess`. */

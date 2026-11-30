@@ -1,0 +1,52 @@
+[
+ {
+  "ledger_index": 153,
+  "finding_id": "students-7",
+  "regression_test": "backend/src/students/student-record-writes.spec.ts",
+  "pinned_hash_in_state": "0e8e6007d7334830d4d1d4627b724b270658569df25705d7daa851b8e4868b09",
+  "current_hash": "318f61b95a61f2481bd76323bef6b054c2188b15be94c8ca83cc0249a910939a",
+  "spec_changed_by": "students-8 commit 4b1186a3d9: fixture-only (students row date_of_birth is a Date as Prisma returns it) plus the now-required date_of_birth_change_reason on the one PATCH-accepts-a-past-date test; no assertion added, removed or changed",
+  "mutation": {
+   "file": "backend/src/students/student-creation-calendar-date.helper.ts",
+   "change": "delete the assertDateOfBirthNotFuture call in resolveStudentDateOfBirth (PATCH path)"
+  },
+  "fail_line": "Tests:       1 failed, 5 passed, 6 total",
+  "failed_tests": [
+   "PATCH refuses a future date_of_birth that create refuses (INV-TIME-001 parity)"
+  ],
+  "restore": "git show HEAD:<path> > <path>; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       6 passed, 6 total",
+   "Tests:       6 passed, 6 total",
+   "Tests:       6 passed, 6 total"
+  ],
+  "pass_scope": "student-record-writes.spec.ts alone, one fresh process per run",
+  "verdict": "REPIN_OK"
+ },
+ {
+  "ledger_index": 157,
+  "finding_id": "students-11",
+  "regression_test": "backend/src/students/student-record-writes.spec.ts",
+  "pinned_hash_in_state": "0e8e6007d7334830d4d1d4627b724b270658569df25705d7daa851b8e4868b09",
+  "current_hash": "318f61b95a61f2481bd76323bef6b054c2188b15be94c8ca83cc0249a910939a",
+  "spec_changed_by": "students-8 commit 4b1186a3d9: fixture-only (students row date_of_birth is a Date as Prisma returns it) plus the now-required date_of_birth_change_reason on the one PATCH-accepts-a-past-date test; no assertion added, removed or changed",
+  "mutation": {
+   "file": "backend/src/students/student-official-record-audit.helper.ts",
+   "change": "auditStudentRecordMutation returns before writing the audit row"
+  },
+  "fail_line": "Tests:       3 failed, 3 passed, 6 total",
+  "failed_tests": [
+   "a status change writes an audit row with the new status, not the personal values (INV-TRUTH-036)",
+   "DELETE writes an audit row for the official record (INV-TRUTH-036)",
+   "PATCH writes an audit row for the official record in the same transaction (INV-TRUTH-036)"
+  ],
+  "restore": "git show HEAD:<path> > <path>; git diff --quiet on the production file",
+  "pass_lines": [
+   "Tests:       6 passed, 6 total",
+   "Tests:       6 passed, 6 total",
+   "Tests:       6 passed, 6 total"
+  ],
+  "pass_scope": "student-record-writes.spec.ts alone, one fresh process per run",
+  "verdict": "REPIN_OK"
+ }
+]

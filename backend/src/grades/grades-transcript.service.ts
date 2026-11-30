@@ -13,6 +13,10 @@ import {
   assertStudentGradeAccess,
   type GradeReadCaller,
 } from './grades-read-authorization.helper';
+import {
+  assertWeightsComplete,
+  type AssessmentWithoutWeight,
+} from './grades-average.helper';
 import { labelLegacyTranscriptProjection } from './grades-transcript-unofficial-label.helper';
 
 // Transcript generation extracted from GradesReportsService for Q-10.
@@ -78,6 +82,8 @@ export class GradesTranscriptService {
           subject_code: string | null;
           total_points: Prisma.Decimal | number | string | null;
           total_max: Prisma.Decimal | number | string | null;
+          weighted_count?: bigint | number | null;
+          unweighted?: AssessmentWithoutWeight[] | null;
         }>
       >(Prisma.sql`
       SELECT g.term_id AS term_id,
@@ -96,7 +102,10 @@ export class GradesTranscriptService {
                  THEN COALESCE(a.weight, 1)::numeric
                  ELSE 0
                END
-             ) AS total_max
+             ) AS total_max,
+             COUNT(*) FILTER (WHERE g.max_marks > 0 AND a.weight IS NOT NULL) AS weighted_count,
+             JSONB_AGG(DISTINCT JSONB_BUILD_OBJECT('assessment_id', a.id, 'name', a.name))
+               FILTER (WHERE g.max_marks > 0 AND a.weight IS NULL) AS unweighted
       FROM grades g
       JOIN assessments a
         ON a.id = g.assessment_id
@@ -147,6 +156,12 @@ export class GradesTranscriptService {
           >(),
         });
       }
+      // grades-3 sweep: COALESCE(weight, 1) is the all-null equal-weight rule;
+      // a subject mixing weighted and unweighted assessments is refused.
+      assertWeightsComplete(
+        Number(row.weighted_count ?? 0),
+        row.unweighted ?? [],
+      );
       const termEntry = transcript.get(row.term_id)!;
       // Legacy internal aliases now hold weighted-fraction sum + total weight.
       termEntry.subjects.set(row.subject_id, {

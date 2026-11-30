@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import {
   BadRequestException,
   ConflictException,
@@ -119,15 +120,8 @@ export async function issueIdentityInvitation(
   if (!(await deps.ports.separationOfDutyClear(policy))) {
     throw new ForbiddenException('This action is not permitted.');
   }
-  const { intent_id, ...content } = body;
-  const digest = relationshipRequestDigest(
-    'invitation.issue',
-    ctx.actorUserId,
-    {
-      ...content,
-      contact_email: content.contact_email.trim().toLowerCase(),
-    },
-  );
+  const { intent_id } = body;
+  const digest = invitationIssueDigest(ctx.actorUserId, body);
   const prior = await deps.prisma.identity_invitations.findFirst({
     where: {
       tenant_id: ctx.tenantId,
@@ -161,39 +155,14 @@ export async function issueIdentityInvitation(
   const expiresAt = invitationExpiresAt(ctx.now, config);
   let created: { id: string; state: string; expires_at: Date; version: number };
   try {
-    created = await deps.prisma.$transaction(async (tx) => {
-      const row = await tx.identity_invitations.create({
-        data: {
-          tenant_id: ctx.tenantId,
-          organization_id: body.organization_id,
-          token_hash: hashInvitationToken(token),
-          intended_contact_digest: digestInvitationContact(body.contact_email),
-          capability_ceiling_ref: body.capability_ceiling_ref,
-          purpose: body.purpose ?? 'staff',
-          relationship_id: guardian?.relationshipId ?? null,
-          state: 'pending',
-          expires_at: expiresAt,
-          issued_by: ctx.actorUserId,
-          issue_intent_id: intent_id,
-          request_digest: digest,
-          version: 1,
-        },
-        select: { id: true, state: true, expires_at: true, version: true },
-      });
-      await tx.audit_logs.create({
-        data: {
-          tenant_id: ctx.tenantId,
-          user_id: ctx.actorUserId,
-          action: 'identity.invitation.issued',
-          resource_type: 'identity_invitation',
-          resource_id: row.id,
-          school_id: body.organization_id,
-          status: 'success',
-          changes: { version: 1 },
-        },
-      });
-      return row;
-    });
+    created = await deps.prisma.$transaction((tx) =>
+      writePendingInvitation(tx, ctx, body, {
+        token,
+        expiresAt,
+        digest,
+        relationshipId: guardian?.relationshipId ?? null,
+      }),
+    );
   } catch (error) {
     // Duplicate pending contact or a concurrent issue: one neutral answer.
     if (isUniqueViolation(error)) throw invitationNotIssued();
@@ -214,10 +183,75 @@ export async function issueIdentityInvitation(
   return view(created);
 }
 
+/**
+ * FR-003 semantic digest of an issue request: operation, issuer and the
+ * effect-defining content with the contact normalised (intent excluded).
+ */
+export function invitationIssueDigest(
+  actorUserId: string,
+  body: IdentityInvitationIssueDto,
+): string {
+  const { intent_id: _intent, ...content } = body;
+  return relationshipRequestDigest('invitation.issue', actorUserId, {
+    ...content,
+    contact_email: content.contact_email.trim().toLowerCase(),
+  });
+}
+
+/**
+ * The one write of a pending invitation: the hashed row and its audit fact,
+ * in the caller's transaction. Used by the issue path above and by tenant
+ * provisioning (BP-TENANT-PROVISION-001), which writes the bootstrap-owner
+ * invitation in the same transaction as the tenant aggregate.
+ */
+export async function writePendingInvitation(
+  tx: Pick<Prisma.TransactionClient, 'identity_invitations' | 'audit_logs'>,
+  ctx: Pick<InvitationIssueContext, 'tenantId' | 'actorUserId'>,
+  body: IdentityInvitationIssueDto,
+  secret: {
+    token: string;
+    expiresAt: Date;
+    digest: string;
+    relationshipId: string | null;
+  },
+): Promise<{ id: string; state: string; expires_at: Date; version: number }> {
+  const row = await tx.identity_invitations.create({
+    data: {
+      tenant_id: ctx.tenantId,
+      organization_id: body.organization_id,
+      token_hash: hashInvitationToken(secret.token),
+      intended_contact_digest: digestInvitationContact(body.contact_email),
+      capability_ceiling_ref: body.capability_ceiling_ref,
+      purpose: body.purpose ?? 'staff',
+      relationship_id: secret.relationshipId,
+      state: 'pending',
+      expires_at: secret.expiresAt,
+      issued_by: ctx.actorUserId,
+      issue_intent_id: body.intent_id,
+      request_digest: secret.digest,
+      version: 1,
+    },
+    select: { id: true, state: true, expires_at: true, version: true },
+  });
+  await tx.audit_logs.create({
+    data: {
+      tenant_id: ctx.tenantId,
+      user_id: ctx.actorUserId,
+      action: 'identity.invitation.issued',
+      resource_type: 'identity_invitation',
+      resource_id: row.id,
+      school_id: body.organization_id,
+      status: 'success',
+      changes: { version: 1 },
+    },
+  });
+  return row;
+}
+
 /** FR-020: a pending invitation whose delivery failed never stays usable. */
-async function withdrawUndelivered(
-  prisma: PrismaService,
-  ctx: InvitationIssueContext,
+export async function withdrawUndelivered(
+  prisma: Pick<PrismaService, '$transaction'>,
+  ctx: Pick<InvitationIssueContext, 'tenantId' | 'actorUserId'>,
   invitationId: string,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {

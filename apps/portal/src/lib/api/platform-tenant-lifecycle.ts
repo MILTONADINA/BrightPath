@@ -29,9 +29,13 @@ export type TenantLifecycleState = (typeof TENANT_LIFECYCLE_STATES)[number];
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** DomainPersistenceProvisionTenantDto. It has no role, owner or subject field by design. */
+/**
+ * DomainPersistenceProvisionTenantDto. It has no role, owner principal or subject field by
+ * design: the bootstrap owner is named only by the address the pending invitation is sent to,
+ * and the owner's identity is bound when that invitation is accepted (OWNER-INVITE-001).
+ */
 export interface ProvisionTenantRequest {
-  provider_subject_proof: string;
+  owner_contact_email: string;
   country_code: string;
   institution_type: string;
   institution_name: string;
@@ -40,12 +44,22 @@ export interface ProvisionTenantRequest {
   intent_id: string;
 }
 
+export const BOOTSTRAP_OWNER_STATES = ['INVITED_NOT_ACCEPTED', 'ACCEPTED', 'INVITATION_UNUSABLE'] as const;
+export type BootstrapOwnerState = (typeof BOOTSTRAP_OWNER_STATES)[number];
+
 /** DomainPersistenceProvisionResultView. */
 export interface ProvisionResultView {
   tenant_id: string | null;
   organization_ids: string[];
   state: string;
   recovery_hint: string | null;
+  /** Bootstrap owner state from the server; null before the tenant is committed. */
+  owner_state: string | null;
+  owner_invitation_expires_at: string | null;
+}
+
+export function isBootstrapOwnerState(value: string | null | undefined): value is BootstrapOwnerState {
+  return (BOOTSTRAP_OWNER_STATES as readonly (string | null | undefined)[]).includes(value);
 }
 
 /** DomainPersistenceArchiveTenantDto. `effective_at` is an ISO 8601 instant with an explicit offset. */
@@ -112,12 +126,12 @@ function idempotencyHeaders(intentId: string): { 'Idempotency-Key': string } {
 
 /**
  * POST /platform/tenants/provision. The body is rebuilt from the DTO fields only, so a
- * role, owner or subject key on the caller's object can never reach the wire; the subject
- * comes only from the verified proof and the bootstrap-owner grant is derived server-side.
+ * role, owner or subject key on the caller's object can never reach the wire; the server
+ * issues one pending owner invitation and binds the owner only when it is accepted.
  */
 export async function provisionTenant(request: ProvisionTenantRequest): Promise<ProvisionResultView> {
   const body: ProvisionTenantRequest = {
-    provider_subject_proof: request.provider_subject_proof,
+    owner_contact_email: request.owner_contact_email,
     country_code: request.country_code,
     institution_type: request.institution_type,
     institution_name: request.institution_name,

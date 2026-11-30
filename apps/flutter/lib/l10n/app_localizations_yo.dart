@@ -1082,4 +1082,68 @@ class AppLocalizationsYo extends AppLocalizations {
 
   @override
   String get messageCustodyOpenRepair => 'Open sync repair';
+
+  @override
+  String get payerTitle => 'Ìsanwó rẹ';
+
+  @override
+  String get payerLoading => 'Ń gbé ìsanwó rẹ wọlé';
+
+  @override
+  String get payerFeeAmount => 'Iye owó ilé-ìwé';
+
+  @override
+  String get payerPendingLabel => 'A ń dúró de ìfọwọ́sí';
+
+  @override
+  String get payerPendingGuidance =>
+      'A ń ṣàyẹ̀wò ìsanwó yìí. Èyí lè gba ìṣẹ́jú díẹ̀. Má ṣe sanwó lẹ́ẹ̀kan sí i.';
+
+  @override
+  String get payerWaitingLabel => 'Ń dúró de olùpèsè';
+
+  @override
+  String get payerWaitingGuidance =>
+      'A ti bẹ̀rẹ̀ ìsanwó yìí, ó sì ń dúró de olùpèsè. Má ṣe sanwó lẹ́ẹ̀kan sí i.';
+
+  @override
+  String get payerFailedLabel => 'Kò parí';
+
+  @override
+  String get payerFailedGuidance =>
+      'Olùpèsè sọ pé ìsanwó yìí kò parí. Béèrè ní ọ́fíìsì ilé-ìwé kí o tó tún sanwó.';
+
+  @override
+  String get payerUnknownLabel => 'Ipò kò sí';
+
+  @override
+  String get payerUnknownGuidance =>
+      'A kò lè fi ipò yìí hàn báyìí. Má ṣe sanwó lẹ́ẹ̀kan sí i; béèrè ní ọ́fíìsì ilé-ìwé.';
+
+  @override
+  String get payerAlternativesTitle => 'Àwọn ọ̀nà míì láti rí ìrànlọ́wọ́';
+
+  @override
+  String get payerAlternativeOffice =>
+      'Béèrè ní ọ́fíìsì ilé-ìwé nípa àwọn ọ̀nà míì láti sanwó.';
+
+  @override
+  String get payerAlternativeHelp =>
+      'Béèrè ìrànlọ́wọ́ lọ́wọ́ ẹni kan ní ọ́fíìsì ilé-ìwé. O kò nílò láti kà àwòrán yìí kí o tó rí ìrànlọ́wọ́.';
+
+  @override
+  String get payerCheckAgain => 'Ṣàyẹ̀wò lẹ́ẹ̀kan sí i';
+
+  @override
+  String get payerFinish => 'Parí kí o sì pa àwòrán yìí rẹ́';
+
+  @override
+  String get payerClearedTitle => 'A ti pa àwòrán yìí rẹ́';
+
+  @override
+  String get payerClearedBody =>
+      'A kò fi nǹkan kan nípa ìsanwó rẹ pamọ́ sórí ẹ̀rọ yìí.';
+
+  @override
+  String get payerAmountUnavailable => 'Iye owó kò sí';
 }

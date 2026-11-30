@@ -116,5 +116,12 @@
     "standalone_desc": "Shule moja yenye usimamizi wake",
     "school_group": "Kundi la Shule",
     "school_group_desc": "Shule nyingi chini ya shirika moja"
+  },
+  "students": {
+    "dob_reason": {
+      "label": "Sababu ya kubadilisha tarehe ya kuzaliwa *",
+      "help": "Eleza kwa nini tarehe inasahihishwa, kwa mfano \"cheti cha kuzaliwa kinaonyesha tarehe tofauti\". Sababu hii huhifadhiwa kwenye kumbukumbu ya ukaguzi. Hadi herufi 500.",
+      "refused": "Sababu haipo au si sahihi. Andika sababu fupi ya mabadiliko haya."
+    }
   }
 }

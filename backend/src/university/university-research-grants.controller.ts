@@ -25,6 +25,7 @@ import {
   RevokePurposeGrantDto,
 } from './dto/university-research-drafts.dto';
 import { researchGrantContext } from './research-grant-context.helper';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   UniversityResearchDataGrantView,
   UniversityResearchParticipantDataAccessView,
@@ -95,11 +96,7 @@ export class UniversityResearchGrantsController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'grantId', format: 'uuid' })
-  @ApiResponse({
-    status: 201,
-    type: UniversityResearchDataGrantView,
-    description: 'Purpose grant revoked',
-  })
+  @ProjectedResponse(UniversityResearchDataGrantView, { created: true })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({
     status: 403,

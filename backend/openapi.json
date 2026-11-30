@@ -43932,7 +43932,7 @@
         },
         "responses": {
           "201": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -44030,7 +44030,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -150260,7 +150260,7 @@
         },
         "responses": {
           "201": {
-            "description": "Purpose grant revoked",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -242237,7 +242237,7 @@
             "format": "uuid"
           },
           "organization_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },

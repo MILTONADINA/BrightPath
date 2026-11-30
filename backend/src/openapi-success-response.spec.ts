@@ -22,8 +22,6 @@ const documented = (target: object): string[] =>
 const BASE_NO_2XX = [
   'post /api/v1/attendance/records',
   'get /api/v1/attendance/records/{id}',
-  'patch /api/v1/attendance/records/{id}',
-  'delete /api/v1/attendance/records/{id}',
   'get /api/v1/institution/junior-secondary/club-memberships',
   'get /api/v1/exams/student/{studentId}/seating',
 ];

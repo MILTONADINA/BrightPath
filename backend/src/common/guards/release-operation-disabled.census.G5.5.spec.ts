@@ -43,9 +43,9 @@ import {
  * Census pins (measured on this tree). A new compiled route, a new catalogue
  * entry or a removed one changes these and must be reviewed here.
  */
-const COMPILED_BINDINGS = 3218;
+const COMPILED_BINDINGS = 3226;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
-const TYPED_CATALOGUE_BINDINGS = 89;
+const TYPED_CATALOGUE_BINDINGS = 95;
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */
 const DISABLE_EXEMPT_BINDINGS = 5;

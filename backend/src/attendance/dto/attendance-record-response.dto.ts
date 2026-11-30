@@ -13,7 +13,7 @@ export class AttendanceRecordResponseDto {
   @ApiProperty({ format: 'uuid' })
   tenant_id!: string;
 
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   organization_id!: string | null;
 
   @ApiProperty({ format: 'uuid' })

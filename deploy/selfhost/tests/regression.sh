@@ -25,7 +25,7 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_p7_fixtures_idempotent test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_reaches_db_without_a_host_name test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name test_data013_restore_refuses_odd_attributes"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_p7_fixtures_idempotent test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_reaches_db_without_a_host_name test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_backup_drill_ignores_foreign_containers test_backup_drill_signal_removes_own_containers test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name test_data013_restore_refuses_odd_attributes"
 PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
 
 # ---- helpers -------------------------------------------------------------
@@ -974,9 +974,15 @@ test_backup_reaches_db_without_a_host_name() {
   fi
 }
 
+# This run's own id: the drill names its containers with it, so the leftover check below never sees another
+# job's bp-backup-drill-* container on a shared host.
+DRILL_RUN_ID="reg-$$-$RANDOM"
+drill_leftovers() { docker ps -aq --filter "name=bp-backup-drill-$DRILL_RUN_ID-"; }
+
 drill_env() { # clean environment for backup-drill.sh; the wrapper docker in $WORK/drill-bin comes first
   env -i PATH="$WORK/drill-bin:$(dirname "$(command -v docker)"):/usr/bin:/bin:/usr/sbin:/sbin" \
     HOME="$WORK" TMPDIR="$WORK" BP_DRILL_IMAGE="$PG_TEST_IMAGE" BP_DB_ADMIN=postgres \
+    BP_DRILL_RUN_ID="$DRILL_RUN_ID" \
     STUB_REAL_DOCKER="$(command -v docker)" STUB_TAMPER="${STUB_TAMPER:-0}" \
     bash "$SELFHOST_DIR/backup-drill.sh" < /dev/null
 }
@@ -1009,7 +1015,7 @@ test_backup_drill_round_trip() {
   grep -qE '^drill_grades +120 +120 +ok$' "$WORK/drill-pass.out"
   grep -qE '^drill_empty +0 +0 +ok$' "$WORK/drill-pass.out"
   # Both containers were removed on exit.
-  [ -z "$(docker ps -aq --filter name=bp-backup-drill-)" ]
+  [ -z "$(drill_leftovers)" ]
 }
 
 test_backup_drill_detects_row_mismatch() {
@@ -1020,7 +1026,53 @@ test_backup_drill_detects_row_mismatch() {
   fi
   grep -q 'MISMATCH' "$WORK/drill-tamper.out"
   grep -q 'backup drill FAIL' "$WORK/drill-tamper.out"
-  [ -z "$(docker ps -aq --filter name=bp-backup-drill-)" ]
+  [ -z "$(drill_leftovers)" ]
+}
+
+test_backup_drill_ignores_foreign_containers() {
+  # Another job's bp-backup-drill-* container must neither fail this run's leftover check nor be removed by
+  # the drill. Fake docker: one foreign container exists; `ps` answers like docker (regex substring on name).
+  local bin="$WORK/drill-foreign-bin" id="reg-foreign-$$"
+  mkdir -p "$bin"
+  cat > "$bin/docker" <<'SH'
+#!/usr/bin/env bash
+case "$1" in
+  ps) pat="${4#name=}"
+      case "bp-backup-drill-other-src" in *"$pat"*) echo foreign0001 ;; esac ;;
+  *) exit 0 ;;
+esac
+SH
+  chmod +x "$bin/docker"
+  [ -n "$(PATH="$bin:$PATH" docker ps -aq --filter name=bp-backup-drill-)" ] # the old unscoped filter sees it
+  [ -z "$(PATH="$bin:$PATH" DRILL_RUN_ID="$id" drill_leftovers)" ]            # the run-scoped filter does not
+}
+
+test_backup_drill_signal_removes_own_containers() {
+  # A TERM while the drill waits on its source database must still remove that run's containers, by id.
+  local bin="$WORK/drill-signal-bin" log="$WORK/drill-signal.log" pid i
+  mkdir -p "$bin"
+  : > "$log"
+  cat > "$bin/docker" <<'SH'
+#!/usr/bin/env bash
+echo "$*" >> "$STUB_LOG"
+case "$1" in
+  run) echo fakecid0001 ;;
+  info) exit 0 ;;
+  exec) exit 1 ;;
+  ps|rm) exit 0 ;;
+esac
+SH
+  chmod +x "$bin/docker"
+  env -i PATH="$bin:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$WORK" TMPDIR="$WORK" STUB_LOG="$log" \
+    BP_DRILL_RUN_ID="reg-signal-$$" BP_DB_ADMIN=postgres \
+    bash "$SELFHOST_DIR/backup-drill.sh" < /dev/null > "$WORK/drill-signal.out" 2>&1 &
+  pid=$!
+  for i in $(seq 1 50); do grep -q '^exec ' "$log" && break; sleep 0.2; done
+  grep -q "^run -d --name bp-backup-drill-reg-signal-$$-src " "$log"
+  kill -TERM "$pid"
+  wait "$pid" && { echo "drill exited 0 after TERM" >&2; return 1; }
+  grep -q '^rm -f fakecid0001$' "$log"
+  grep -q "^ps -aq --filter name=bp-backup-drill-reg-signal-$$-\$" "$log"
 }
 
 # ---- portal static host: same origin as /api (ADR-005) ---------------------

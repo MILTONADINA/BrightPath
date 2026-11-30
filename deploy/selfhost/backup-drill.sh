@@ -9,10 +9,12 @@
 #
 # Usage: ./backup-drill.sh
 # Environment: BP_DRILL_IMAGE (default supabase/postgres:17.6.1.136, the image pinned in docker-compose.yml),
-#   BP_DB_ADMIN (default supabase_admin; tests use postgres with the plain postgres image).
+#   BP_DB_ADMIN (default supabase_admin; tests use postgres with the plain postgres image),
+#   BP_DRILL_RUN_ID (default UTC time and PID): the run's own id; its containers are named
+#   bp-backup-drill-<id>-src and -dst, so a run only ever sees and removes its own.
 # No real backup key, remote, .env file or secret is read. Object storage is not part of the drill
 # (BP_STORAGE_BACKEND=s3 for the archive). Containers run with --network none and publish no ports; each
-# one is removed by ID on exit, pass or fail. Nothing here touches the running stack.
+# one is removed by ID on exit, pass, fail, timeout or signal (TERM, INT, HUP). Nothing here touches the running stack.
 set -euo pipefail
 
 SELFHOST_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -35,6 +37,11 @@ CREATE TABLE public.drill_grades (id bigserial PRIMARY KEY, student_id bigint NO
 INSERT INTO public.drill_grades (student_id, score) SELECT (g % 25) + 1, g % 100 FROM generate_series(1, 120) g;
 CREATE TABLE public.drill_empty (id bigserial PRIMARY KEY, note text);"
 
+RUN_ID="${BP_DRILL_RUN_ID:-$(date -u +%Y%m%d%H%M%S)-$$}"
+case "$RUN_ID" in
+  '' | *[!A-Za-z0-9._-]*) log "BP_DRILL_RUN_ID must be letters, digits, dot, underscore or dash"; exit 1 ;;
+esac
+
 work="$(mktemp -d "${TMPDIR:-/tmp}/bp-backup-drill.XXXXXX")"
 CIDS=""
 cleanup() {
@@ -46,10 +53,22 @@ cleanup() {
       if [ "$rc" -eq 0 ]; then rc=1; fi
     fi
   done
+  # A container created but not yet recorded (a signal between docker run and the CIDS update) is
+  # found by this run's own name prefix, never by the shared prefix.
+  for cid in $(docker ps -aq --filter "name=bp-backup-drill-$RUN_ID-" 2>/dev/null || true); do
+    if ! docker rm -f "$cid" >/dev/null 2>&1; then
+      log "drill container $cid was not removed; remove it with: docker rm -f $cid"
+      if [ "$rc" -eq 0 ]; then rc=1; fi
+    fi
+  done
   find "$work" -depth -delete 2>/dev/null || true
   exit "$rc"
 }
 trap cleanup EXIT
+# A signal ends the run with the conventional status; the EXIT trap then removes the containers.
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 
 [ -n "$IMAGE" ] || { log "BP_DRILL_IMAGE is empty"; exit 1; }
 command -v docker >/dev/null 2>&1 || { log "docker not found"; exit 1; }
@@ -92,9 +111,8 @@ restored_counts() {
 }
 
 started="$(date +%s)"
-ts="$(date -u +%Y%m%d%H%M%S)-$$"
-src="bp-backup-drill-$ts-src"
-dst="bp-backup-drill-$ts-dst"
+src="bp-backup-drill-$RUN_ID-src"
+dst="bp-backup-drill-$RUN_ID-dst"
 
 log "starting source container from $IMAGE"
 start_db "$src" || exit 1

@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import type { EnrolmentTx } from '../enrolment-create/enrolment-create-helper';
+import { learnerStatusPermitsMembership } from '../enrolment-create/enrolment-prerequisite-policy.helper';
 import type { LearnerOnboardDto } from './dto/learner-onboard.dto';
 
 /**
@@ -13,9 +14,6 @@ import type { LearnerOnboardDto } from './dto/learner-onboard.dto';
  * published enrolment-prerequisite policy must name it (no policy value is invented, LB-07).
  */
 export const EXISTING_LEARNER_PREREQUISITE_KIND = 'EXISTING_LEARNER_RECORD';
-
-/** The only learner status that permits a membership in the period. */
-export const ENROLLABLE_LEARNER_STATUS = 'active';
 
 /**
  * Every (delegate, method) the onboarding commit may write: the learner, the legal-basis
@@ -134,7 +132,7 @@ export function reconcileDecision(
     stored.date_of_birth?.toISOString().slice(0, 10) === dto.date_of_birth &&
     stored.gender === dto.gender;
   if (!same) throw learnerNumberConflict();
-  if (stored.current_status !== ENROLLABLE_LEARNER_STATUS) {
+  if (!learnerStatusPermitsMembership(stored.current_status)) {
     throw learnerNotEnrollable();
   }
   return 'RECONCILE';

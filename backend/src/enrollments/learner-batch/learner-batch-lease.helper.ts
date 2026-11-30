@@ -8,11 +8,29 @@ import {
   LEARNER_BATCH_STATES,
 } from './learner-batch.constants';
 import { writeLearnerBatchAudit } from './learner-batch-audit.helper';
+import { PrismaService } from '../../prisma/prisma.service';
+import { assertPublishedPrerequisitePolicy } from '../../enrolment-create/enrolment-prerequisite-policy.helper';
 
 export interface LearnerBatchKey {
   tenantId: string;
   organizationId: string;
   batchId: string;
+}
+
+/**
+ * Refuse a commit before the lease is claimed (the claim moves the batch to
+ * `processing`): the same published-policy gate the chunk applies, so a refused
+ * commit leaves the batch as it was validated (PROFILE-R2 answer 2).
+ */
+export async function assertBatchPolicy(
+  prisma: PrismaService,
+  key: Pick<LearnerBatchKey, 'tenantId' | 'organizationId'>,
+): Promise<void> {
+  await assertPublishedPrerequisitePolicy(
+    prisma,
+    key.tenantId,
+    key.organizationId,
+  );
 }
 
 /**

@@ -139,4 +139,34 @@ describe('feature-96 FR-002 BP-ENROLMENT-CREATE-001: bulk enrolment is gated by 
     });
     expect(tx2.student_enrollments.create).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['active', 'admitted', 'enrolled'])(
+    'an existing learner with status %s passes the shared policy-v1 status check and commits',
+    async (status) => {
+      const tx = itemTx({
+        item: rowFor(0),
+        learner: {
+          id: 'st-known',
+          organization_id: SCHOOL,
+          current_status: status,
+          deleted_at: null,
+        },
+      });
+      mocked.mockImplementation((_p: unknown, fn: (t: unknown) => unknown) =>
+        fn(tx),
+      );
+
+      const processed = await runLearnerBatchChunk(
+        chunkPrisma(PUBLISHED_POLICY, 1),
+        itemContext(),
+      );
+
+      expect(processed).toBe(1);
+      expect(
+        tx.learner_batch_items.updateMany.mock.calls[0][0].data,
+      ).toMatchObject({ outcome: 'committed' });
+      expect(tx.students.create).not.toHaveBeenCalled();
+      expect(tx.student_enrollments.create).toHaveBeenCalledTimes(1);
+    },
+  );
 });

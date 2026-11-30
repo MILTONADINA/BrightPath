@@ -17,6 +17,7 @@ import { USER_ROLES } from '@/lib/constants/roles';
 import { Box } from '@mui/material';
 import { canonicalRoleNames, canActorManageRole } from './edit-user-role-policy';
 import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
+import { autofillTokenFor } from '@/lib/form-autofill-policy';
 
 interface EditUserRoleDialogProps {
   open: boolean;
@@ -267,6 +268,7 @@ export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDia
                       checked={selectedRoles.includes(role.value)}
                       onCheckedChange={() => handleToggleRole(role.value)}
                       disabled={!canManage}
+                      inputProps={{ autoComplete: autofillTokenFor('role', 'off') }}
                     />
                     <Box
                       component="label"

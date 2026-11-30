@@ -11,10 +11,10 @@
     "N/A": 0
   },
   "who_counts": {
-    "ENGINEERING": 30,
-    "CTO-DECISION": 3,
-    "OWNER-OR-PERSON": 17,
-    "LAUNCH-ONLY": 8
+    "ENGINEERING": 38,
+    "CTO-DECISION": 5,
+    "OWNER-OR-PERSON": 11,
+    "LAUNCH-ONLY": 4
   },
   "rows": [
     {
@@ -156,7 +156,7 @@
     {
       "id": "G1.4",
       "verdict": "NOT_MET",
-      "who": "OWNER-OR-PERSON",
+      "who": "ENGINEERING",
       "check": "Gate [41] (spec-driven development; attempted) and the BLUEPRINT_RECONCILIATION.md status block",
       "command": "sed -n 5p / sed -n 8p docs/architecture/BLUEPRINT_RECONCILIATION.md",
       "result_lines": [
@@ -169,7 +169,8 @@
       "commit": "62479e1f99",
       "rerun_in_job": true,
       "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G1.4.log",
-      "prior_verdict_2026_11_29": "NOT_MET"
+      "prior_verdict_2026_11_29": "NOT_MET",
+      "who_note": "CTO correction 2026-11-30: independent reviewer receipt, arranged by engineering"
     },
     {
       "id": "G1.5",
@@ -207,7 +208,7 @@
     {
       "id": "G1.7",
       "verdict": "PARTIAL",
-      "who": "OWNER-OR-PERSON",
+      "who": "ENGINEERING",
       "check": "Read the PROFILE-R1 C8 delta review verdict and the erratum row",
       "command": "grep -n DELTA_VERDICT docs/audit/PROFILE_R1_C8_DELTA_REVIEW_20261125.md | head -2",
       "result_lines": [
@@ -218,7 +219,8 @@
       "commit": "62479e1f99",
       "rerun_in_job": true,
       "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G1.7.log",
-      "prior_verdict_2026_11_29": "PARTIAL"
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: independent reviewer receipt, arranged by engineering"
     },
     {
       "id": "G2.1",
@@ -327,7 +329,7 @@
     {
       "id": "G3.1",
       "verdict": "PARTIAL",
-      "who": "LAUNCH-ONLY",
+      "who": "ENGINEERING",
       "check": "vitest identity-accept.public-route.test.tsx; grep persistSession in the generated Supabase client",
       "command": "cd apps/portal && npx vitest run --maxWorkers=3 src/routes/__tests__/identity-accept.public-route.test.tsx; grep -n persistSession apps/portal/src/integrations/supabase/client.ts",
       "result_lines": [
@@ -339,12 +341,13 @@
       "commit": "62479e1f99",
       "rerun_in_job": true,
       "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G3.1a.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G3.1b.log",
-      "prior_verdict_2026_11_29": "PARTIAL"
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: needs the local staging stack, not the deployed site"
     },
     {
       "id": "G3.2",
       "verdict": "PARTIAL",
-      "who": "LAUNCH-ONLY",
+      "who": "ENGINEERING",
       "check": "jest: G3.2.secret-authority-census.spec.ts",
       "command": "cd backend && npx jest --maxWorkers=3 src/auth-ceremonies/G3.2.secret-authority-census.spec.ts",
       "result_lines": [
@@ -355,7 +358,8 @@
       "commit": "62479e1f99",
       "rerun_in_job": true,
       "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G3.2.log",
-      "prior_verdict_2026_11_29": "PARTIAL"
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: needs the local staging stack"
     },
     {
       "id": "G3.3",
@@ -588,7 +592,7 @@
     {
       "id": "G5.1",
       "verdict": "NOT_MET",
-      "who": "OWNER-OR-PERSON",
+      "who": "CTO-DECISION",
       "check": "grep ENABLED entries in the portal release route table; read the interaction-state matrix scope",
       "command": "grep -n ENABLED apps/portal/src/routes/release-profile-routes.ts",
       "result_lines": [
@@ -600,7 +604,8 @@
       "commit": "62479e1f99",
       "rerun_in_job": true,
       "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.1.log",
-      "prior_verdict_2026_11_29": "NOT_MET"
+      "prior_verdict_2026_11_29": "NOT_MET",
+      "who_note": "CTO correction 2026-11-30: enabled screens follow from the profile ENABLED entries; CTO records them under delegation"
     },
     {
       "id": "G5.2",
@@ -657,7 +662,7 @@
     {
       "id": "G5.5",
       "verdict": "PARTIAL",
-      "who": "LAUNCH-ONLY",
+      "who": "ENGINEERING",
       "check": "jest release-operation-disabled census; vitest release-navigation / release-resource-deeplink / release-route-table G5.5",
       "command": "jest release-operation-disabled census; vitest release-* G5.5 specs",
       "result_lines": [
@@ -669,7 +674,8 @@
       "commit": "62479e1f99",
       "rerun_in_job": true,
       "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.5a.log, /Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G5.5b.log",
-      "prior_verdict_2026_11_29": "PARTIAL"
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: needs a running local artifact"
     },
     {
       "id": "G5.6",
@@ -787,7 +793,7 @@
     {
       "id": "G6.5",
       "verdict": "PARTIAL",
-      "who": "LAUNCH-ONLY",
+      "who": "ENGINEERING",
       "check": "Gates [79] (SBOM), [80] (provenance), [77], [7], [7c], [78]",
       "command": "PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 79; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 80; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 77; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 7; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 7c; PYTHONDONTWRITEBYTECODE=1 python3 \"<tools>/merge/run-gate-section-v1.py\" \"$PWD\" 78",
       "result_lines": [
@@ -798,12 +804,13 @@
       "commit": "62479e1f99",
       "rerun_in_job": false,
       "evidence_log": null,
-      "prior_verdict_2026_11_29": "PARTIAL"
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: retained at the release-candidate commit"
     },
     {
       "id": "G6.6",
       "verdict": "NOT_MET",
-      "who": "OWNER-OR-PERSON",
+      "who": "ENGINEERING",
       "check": "Search for an independent reviewer receipt bound to a candidate diff",
       "command": "ls docs/product/receipts",
       "result_lines": [
@@ -814,7 +821,8 @@
       "commit": "62479e1f99",
       "rerun_in_job": true,
       "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G6.6.log",
-      "prior_verdict_2026_11_29": "NOT_MET"
+      "prior_verdict_2026_11_29": "NOT_MET",
+      "who_note": "CTO correction 2026-11-30: independent reviewer over the candidate diff"
     },
     {
       "id": "G7.1",
@@ -869,7 +877,7 @@
     {
       "id": "G7.4",
       "verdict": "NOT_MET",
-      "who": "OWNER-OR-PERSON",
+      "who": "CTO-DECISION",
       "check": "Read the ops and telemetry decision records",
       "command": "sed -n 7p OWNER-OPS-001.md; sed -n 7p LB-26-TELEMETRY.md",
       "result_lines": [
@@ -881,7 +889,8 @@
       "commit": "62479e1f99",
       "rerun_in_job": true,
       "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G7.4.log",
-      "prior_verdict_2026_11_29": "NOT_MET"
+      "prior_verdict_2026_11_29": "NOT_MET",
+      "who_note": "CTO correction 2026-11-30: targets recorded by the CTO under delegation (OWNER-OPS-001); on-call stays the owner"
     },
     {
       "id": "G7.5",
@@ -902,7 +911,7 @@
     {
       "id": "G7.6",
       "verdict": "PARTIAL",
-      "who": "OWNER-OR-PERSON",
+      "who": "ENGINEERING",
       "check": "Read the checklist N/A rule and the owner decision excluding native",
       "command": "sed -n 13,15p PREFLIGHT_CHECKLIST.md; sed -n 47p OWNER_DECISIONS_2026-11-07.md",
       "result_lines": [
@@ -916,7 +925,8 @@
       "commit": "62479e1f99",
       "rerun_in_job": true,
       "evidence_log": "/Users/milto/.hermes/cache/scratch/preflight-20261130.NqBp/out/G7.6.log",
-      "prior_verdict_2026_11_29": "PARTIAL"
+      "prior_verdict_2026_11_29": "PARTIAL",
+      "who_note": "CTO correction 2026-11-30: engineering records the N/A with the owner decision already on file (OWNER-2026-11-07-A)"
     },
     {
       "id": "G7.7",

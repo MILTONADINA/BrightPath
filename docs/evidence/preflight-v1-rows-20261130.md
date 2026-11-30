@@ -198,3 +198,22 @@ Changed from 2026-11-29: MET 0 to 2 (G4.4, G5.3, both by the job's log rule); PA
 - G8.1: the ledger has grown from 197 to 206 entries since 2026-11-29, so the 14 BINDING and 25 HYPOTHESIS IDs of the old count cannot be tracked one by one from scripts/masterpiece/state.json. This record counts current states only.
 - G6.1: the canonical backend receipt is stale. The stale hash changed from 2026-11-29 (cb5be7f14641) to now (9d3918ba8e40); the check fails either way.
 - Gate [28], [36], [41], [8] and [60] were not re-run here. The 2026-11-29 results for them are history only.
+
+## CTO correction of the who tags (2026-11-30)
+
+| Row | Was | Now | Why |
+|---|---|---|---|
+| G1.4 | OWNER-OR-PERSON | ENGINEERING | independent reviewer receipt, arranged by engineering |
+| G1.7 | OWNER-OR-PERSON | ENGINEERING | independent reviewer receipt, arranged by engineering |
+| G6.6 | OWNER-OR-PERSON | ENGINEERING | independent reviewer over the candidate diff |
+| G3.1 | LAUNCH-ONLY | ENGINEERING | needs the local staging stack, not the deployed site |
+| G3.2 | LAUNCH-ONLY | ENGINEERING | needs the local staging stack |
+| G5.5 | LAUNCH-ONLY | ENGINEERING | needs a running local artifact |
+| G6.5 | LAUNCH-ONLY | ENGINEERING | retained at the release-candidate commit |
+| G7.6 | OWNER-OR-PERSON | ENGINEERING | engineering records the N/A with the owner decision already on file (OWNER-2026-11-07-A) |
+| G5.1 | OWNER-OR-PERSON | CTO-DECISION | enabled screens follow from the profile ENABLED entries; CTO records them under delegation |
+| G7.4 | OWNER-OR-PERSON | CTO-DECISION | targets recorded by the CTO under delegation (OWNER-OPS-001); on-call stays the owner |
+
+Who totals after the correction: CTO-DECISION 5, ENGINEERING 38, LAUNCH-ONLY 4, OWNER-OR-PERSON 11. The per-row table above keeps the worker's original tag; the JSON carries the corrected `who` and a `who_note`.
+
+MET rows G4.4 and G5.3 cite logs from dev 02433d34d5 (durable copy: ~/Projects/BrightPath-runtime/evidence/preflight-dev-20261130/); they are re-run on the release-candidate commit before they count as current evidence.

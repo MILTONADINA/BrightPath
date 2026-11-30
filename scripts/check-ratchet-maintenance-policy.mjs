@@ -555,6 +555,18 @@ function resolveSourceImport(importer, specifier, sources) {
   return null;
 }
 
+// A JS/TS file becomes an import-graph root only when `baseline` appears in its
+// code. A comment such as `prisma/migrations/0_baseline` made an application
+// runner a root, so its whole application import graph was scanned for writers.
+function mentionsBaseline(path, source) {
+  if (!/\.(?:mjs|cjs|js|ts)$/.test(path)) return /baseline/i.test(source);
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, source);
+  for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
+    if (/baseline/i.test(scanner.getTokenText())) return true;
+  }
+  return false;
+}
+
 function discoveredPaths(sources, registeredPaths = []) {
   const discovered = new Set();
   const importRoots = new Set(registeredPaths);
@@ -564,7 +576,7 @@ function discoveredPaths(sources, registeredPaths = []) {
       discovered.add(path);
       importRoots.add(path);
     }
-    if (hasArgumentParser(source) && /baseline/i.test(source)) importRoots.add(path);
+    if (hasArgumentParser(source) && mentionsBaseline(path, source)) importRoots.add(path);
     if (hasArgumentParser(source) && /baseline/i.test(source) && hasBaselineWriter(path, source)) {
       discovered.add(path);
     }
@@ -903,6 +915,33 @@ function selftest() {
     rmSync(inventoryRoot, { recursive: true, force: true });
   }
 
+  // A script whose only `baseline` is a comment is not an import root, so an
+  // application helper it reaches is not scanned; a real writer still is.
+  const commentRunner = 'backend/src/runner.cjs';
+  const reachedHelper = 'backend/src/helper.ts';
+  const reachedSources = new Map(cleanSources);
+  reachedSources.set(commentRunner, `// prisma/migrations/0_baseline\nconst a = process.argv[2]; require('./helper');`);
+  reachedSources.set(
+    reachedHelper,
+    `import { persist } from './other'; const allowance = 1; const policy = allowance; persist(policy);`,
+  );
+  assert.deepEqual(policyProblems({ sources: reachedSources, registry: cleanRegistry, proofText: runner }), []);
+  const codeRunner = new Map(reachedSources);
+  codeRunner.set(commentRunner, `const baseline = process.argv[2]; require('./helper');`);
+  assert.match(
+    policyProblems({ sources: codeRunner, registry: cleanRegistry, proofText: runner }).join('\n'),
+    /unregistered maintenance or proposal path: backend\/src\/helper\.ts/,
+  );
+  const realWriter = new Map(codeRunner);
+  realWriter.set(
+    reachedHelper,
+    `import { writeFileSync } from 'node:fs'; writeFileSync(BASELINE, current);`,
+  );
+  assert.match(
+    policyProblems({ sources: realWriter, registry: cleanRegistry, proofText: runner }).join('\n'),
+    /unregistered maintenance or proposal path: backend\/src\/helper\.ts/,
+  );
+
   const alternate = new Map(cleanSources);
   alternate.set('scripts/alternate.mjs', `if(process.argv.includes('--snapshot-head')) console.log(BASELINE)`);
   assert.match(policyProblems({ sources: alternate, registry: cleanRegistry, proofText: runner }).join('\n'), /unregistered/);
@@ -911,7 +950,7 @@ function selftest() {
     policyProblems({ sources: cleanSources, registry: cleanRegistry, proofText: `# run_proof ${proof}` }).join('\n'),
     /not executable-runner-wired/,
   );
-  console.log('PASS: ratchet-maintenance registry selftest (30 hostile mutation shapes)');
+  console.log('PASS: ratchet-maintenance registry selftest (30 hostile mutation shapes, comment-only baseline root)');
 }
 
 function main() {

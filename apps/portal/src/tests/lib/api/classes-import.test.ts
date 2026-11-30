@@ -146,14 +146,14 @@ describe('api/classes-import', () => {
   });
 
   it('getAcademicYearByName resolves an id from GET /academic/years', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'ay1', name: '2026/2027' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'ay1', name: '2026/2027' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } } });
     const result = await getAcademicYearByName(' 2026/2027 ', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/academic/years');
+    expect(mockGet).toHaveBeenCalledWith('/academic/years', { params: { limit: 100 } });
     expect(result).toEqual({ id: 'ay1' });
   });
 
   it('getAcademicYearByName returns null when year not found', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } } });
     const result = await getAcademicYearByName('1999/2000', 't1');
     expect(result).toBeNull();
   });

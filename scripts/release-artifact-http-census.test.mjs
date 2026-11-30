@@ -56,9 +56,12 @@ assert.ok(
  * Census pins, measured on this tree's built artifact. A new compiled route
  * or catalogue entry changes them and must be reviewed here.
  */
-const NON_CATALOGUED_BINDINGS = 2802;
+// Batch 40: +2 deny-by-default routes (GET .../activation-offers, POST .../grants/:grantId/revoke;
+// both in backend/release-catalogue-unmapped.baseline) and +6 typed F18 bindings (plan referrals,
+// aid sponsorships, sponsor credits) in release-catalogue.entries.ts.
+const NON_CATALOGUED_BINDINGS = 2804;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 85;
+const TYPED_CATALOGUE_BINDINGS = 91;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

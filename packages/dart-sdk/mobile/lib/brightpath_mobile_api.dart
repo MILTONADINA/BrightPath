@@ -21,6 +21,7 @@ export 'package:brightpath_mobile_api/src/model/attendance_configured_commit_con
 export 'package:brightpath_mobile_api/src/model/bright_path_response_meta.dart';
 export 'package:brightpath_mobile_api/src/model/commit_configured_session_dto.dart';
 export 'package:brightpath_mobile_api/src/model/commit_mark_dto.dart';
+export 'package:brightpath_mobile_api/src/model/committed_mark_history_entry_dto.dart';
 export 'package:brightpath_mobile_api/src/model/committed_mark_version_dto.dart';
 export 'package:brightpath_mobile_api/src/model/committed_mark_version_page_dto.dart';
 export 'package:brightpath_mobile_api/src/model/committed_session_view_dto.dart';

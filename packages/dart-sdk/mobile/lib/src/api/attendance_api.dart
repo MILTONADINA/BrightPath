@@ -32,6 +32,7 @@ class AttendanceApi {
   /// * [id]
   /// * [limit]
   /// * [after] - Exclusive cursor: last learner_id of the previous page
+  /// * [includeHistory] - When true each mark also lists every version (1 = the commit mark, n = correction n)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -46,6 +47,7 @@ class AttendanceApi {
     required String id,
     num? limit = 50,
     String? after,
+    bool? includeHistory = false,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -82,6 +84,9 @@ class AttendanceApi {
       if (after != null)
         r'after':
             encodeQueryParameter(_serializers, after, const FullType(String)),
+      if (includeHistory != null)
+        r'include_history': encodeQueryParameter(
+            _serializers, includeHistory, const FullType(bool)),
     };
 
     final _response = await _dio.request<Object>(

@@ -16,6 +16,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(CommitConfiguredSessionDto.serializer)
       ..add(CommitMarkDto.serializer)
       ..add(CommitMarkDtoStatusEnum.serializer)
+      ..add(CommittedMarkHistoryEntryDto.serializer)
+      ..add(CommittedMarkHistoryEntryDtoStatusEnum.serializer)
       ..add(CommittedMarkVersionDto.serializer)
       ..add(CommittedMarkVersionDtoCommittedStatusEnum.serializer)
       ..add(CommittedMarkVersionDtoCurrentStatusEnum.serializer)
@@ -31,6 +33,10 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(CommitMarkDto)]),
           () => ListBuilder<CommitMarkDto>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(CommittedMarkHistoryEntryDto)]),
+          () => ListBuilder<CommittedMarkHistoryEntryDto>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(CommittedMarkVersionDto)]),

@@ -21,6 +21,7 @@ import 'package:brightpath_mobile_api/src/model/attendance_configured_commit_con
 import 'package:brightpath_mobile_api/src/model/bright_path_response_meta.dart';
 import 'package:brightpath_mobile_api/src/model/commit_configured_session_dto.dart';
 import 'package:brightpath_mobile_api/src/model/commit_mark_dto.dart';
+import 'package:brightpath_mobile_api/src/model/committed_mark_history_entry_dto.dart';
 import 'package:brightpath_mobile_api/src/model/committed_mark_version_dto.dart';
 import 'package:brightpath_mobile_api/src/model/committed_mark_version_page_dto.dart';
 import 'package:brightpath_mobile_api/src/model/committed_session_view_dto.dart';
@@ -40,6 +41,7 @@ part 'serializers.g.dart';
   BrightPathResponseMeta,
   CommitConfiguredSessionDto,
   CommitMarkDto,
+  CommittedMarkHistoryEntryDto,
   CommittedMarkVersionDto,
   CommittedMarkVersionPageDto,
   CommittedSessionViewDto,

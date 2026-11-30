@@ -21,6 +21,7 @@ lib/src/model/attendance_configured_commit_controller_commit201_response.dart
 lib/src/model/bright_path_response_meta.dart
 lib/src/model/commit_configured_session_dto.dart
 lib/src/model/commit_mark_dto.dart
+lib/src/model/committed_mark_history_entry_dto.dart
 lib/src/model/committed_mark_version_dto.dart
 lib/src/model/committed_mark_version_page_dto.dart
 lib/src/model/committed_session_view_dto.dart

@@ -10,7 +10,6 @@ import {
   Request,
   ParseUUIDPipe,
   Query,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -23,6 +22,8 @@ import {
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { ProgramsService } from './academic/programs.service';
+import { programsListOrganizationId } from './academic/programs-list-page.helper';
+import { ProgramsListQueryDto } from './academic/dto/programs-list-query.dto';
 import { requestActorId, requestTenantId } from './common/request-identity';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
@@ -63,20 +64,18 @@ export class AcademicProgramsCoursesController {
     UserRole.OWNER,
   )
   @ApiOperation({ summary: 'List all programs for the current tenant' })
-  @ApiResponse({ status: 200, description: 'List of programs' })
+  @ApiResponse({
+    status: 200,
+    description: 'Page: { data, meta: { total, limit, hasMore, nextCursor } }',
+  })
   findAllPrograms(
     @Request() req: Express.Request,
-    @Query('organizationId') organizationId?: string,
-    @Query('schoolId') legacySchoolId?: string,
+    @Query() query: ProgramsListQueryDto,
   ) {
-    if (organizationId && legacySchoolId && organizationId !== legacySchoolId) {
-      throw new BadRequestException(
-        'organizationId and schoolId must identify the same organization',
-      );
-    }
     return this.programsService.findAll(
       requestActorId(req),
-      organizationId ?? legacySchoolId,
+      programsListOrganizationId(query),
+      query,
     );
   }
   // Declared before `programs/:id` so ParseUUIDPipe cannot capture this literal.

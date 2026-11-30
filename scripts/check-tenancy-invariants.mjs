@@ -736,7 +736,7 @@ export const TRIAGE_CLASSES = Object.freeze([
 // 2026-11-27: still 306 rows. 20 BASELINE citations re-pointed (line number
 // only) to where their query now is; triageCitationProblems keeps them there.
 export const TRIAGE_SIZE = 305;
-export const TRIAGE_SHA256 = '338a7356ad4deef30beee1fb9417960517b4d126e88ba9477e0a4b461f9c020f';
+export const TRIAGE_SHA256 = '1e5310f1f7f8f5e4c7fa6e4b4d7a0f0a59d0d113566d9a90e5321448c1a5e592';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

@@ -1618,9 +1618,9 @@ describe('Financial API Service', () => {
 
   describe('fetchAcademicYears', () => {
     it('should get academic years', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'ay1', name: '2026' }] });
+      mockGet.mockResolvedValue({ data: { data: [{ id: 'ay1', name: '2026' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } } });
       const result = await fetchAcademicYears();
-      expect(mockGet).toHaveBeenCalledWith('/academic/years');
+      expect(mockGet).toHaveBeenCalledWith('/academic/years', { params: { limit: 100 } });
       expect(result).toEqual([{ id: 'ay1', name: '2026' }]);
     });
   });

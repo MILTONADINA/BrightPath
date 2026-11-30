@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { backendApi } from "@/lib/api/backend-api-client";
+import { fetchAcademicYearRows } from "@/lib/api/academic-list-pages";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { AcademicYear, AcademicYearInsert, ApiError } from "./types";
@@ -17,8 +18,7 @@ export function useAcademicYears() {
     queryKey: ["academic_years", profile?.school_id],
     queryFn: async () => {
       // We can rely on backendApi scoped queries, but keeping enable check is good
-      const { data } = await backendApi.get("/academic/years");
-      return Array.isArray(data) ? (data as AcademicYear[]) : [];
+      return fetchAcademicYearRows<AcademicYear>();
     },
     enabled: !!profile?.school_id, // Keep enabled check to ensure we have context
   });

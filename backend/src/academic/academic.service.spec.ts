@@ -21,6 +21,7 @@ describe('AcademicYearsService', () => {
       findMany: jest.fn(),
       findUnique: jest.fn(),
       findFirst: jest.fn(),
+      count: jest.fn().mockResolvedValue(1),
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
@@ -82,15 +83,15 @@ describe('AcademicYearsService', () => {
 
       const result = await service.findAll('user-1');
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
       expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-1' },
         select: { tenant_id: true },
       });
       expect(mockPrismaService.academic_years.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
-        orderBy: { start_date: 'desc' },
-        take: 100,
+        orderBy: [{ start_date: 'desc' }, { id: 'desc' }],
+        take: 101,
       });
     });
   });

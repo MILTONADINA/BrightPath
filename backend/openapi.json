@@ -26300,10 +26300,32 @@
       },
       "get": {
         "operationId": "AcademicController_findAllYears",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque continuation cursor from meta.nextCursor",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "List of academic years"
+            "description": "Page: { data, meta: { total, limit, hasMore, nextCursor } }"
           },
           "401": {
             "description": "Unauthorized"
@@ -27005,17 +27027,41 @@
         "operationId": "AcademicProgramsCoursesController_findAllPrograms",
         "parameters": [
           {
-            "name": "organizationId",
-            "required": true,
+            "name": "limit",
+            "required": false,
             "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque continuation cursor from meta.nextCursor",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          },
+          {
+            "name": "organizationId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by organization (school)",
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "schoolId",
-            "required": true,
+            "required": false,
             "in": "query",
+            "deprecated": true,
+            "description": "Legacy alias of organizationId",
             "schema": {
               "type": "string"
             }
@@ -27023,7 +27069,7 @@
         ],
         "responses": {
           "200": {
-            "description": "List of programs"
+            "description": "Page: { data, meta: { total, limit, hasMore, nextCursor } }"
           },
           "401": {
             "description": "Unauthorized"
@@ -27589,10 +27635,32 @@
     "/api/v1/academic/subjects/option-groups": {
       "get": {
         "operationId": "SubjectsController_listOptionGroups",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque continuation cursor from meta.nextCursor",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Option groups"
+            "description": "Page: { data, meta: { total, limit, hasMore, nextCursor } }"
           },
           "401": {
             "description": "Unauthorized"
@@ -27799,11 +27867,32 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Opaque continuation cursor from meta.nextCursor",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of course enrollments for the student"
+            "description": "Page: { data, meta: { total, limit, hasMore, nextCursor } }"
           },
           "401": {
             "description": "Unauthorized"
@@ -142484,6 +142573,9 @@
           },
           "403": {
             "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Tenant not found for the caller"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

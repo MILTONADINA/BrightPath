@@ -2,8 +2,6 @@
   "routeBindings": [],
   "dtoBounds": [],
   "partialBindings": [
-    "partial_binding|academic-programs-courses.controller.ts|AcademicProgramsCoursesController.findAllPrograms.Query:organizationId",
-    "partial_binding|academic-programs-courses.controller.ts|AcademicProgramsCoursesController.findAllPrograms.Query:schoolId",
     "partial_binding|academic-terms.controller.ts|AcademicTermsController.findAllTerms.Query:academic_year_id",
     "partial_binding|academic-terms.controller.ts|AcademicTermsController.findAllTerms.Query:after",
     "partial_binding|activities/activities-house-points.controller.ts|ActivitiesHousePointsController.getLeaderboard.Query:academicYearId",

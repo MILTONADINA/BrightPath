@@ -127,6 +127,7 @@ describe('SubjectsController', () => {
       },
       student_course_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
         findFirst: jest.fn().mockResolvedValue({
           id: 'e1',
           students: { organization_id: 'school-a' },
@@ -274,7 +275,7 @@ describe('SubjectsController', () => {
         expect.objectContaining({
           where: { student_id: 'stu1', tenant_id: 't1' },
           include: { courses: true },
-          take: 500,
+          take: 101,
         }),
       );
     });

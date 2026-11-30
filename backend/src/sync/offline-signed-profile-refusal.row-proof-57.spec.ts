@@ -99,6 +99,12 @@ const CATALOGUE = new Set<string>([...TEST_CATALOGUE_IDS, ...OFFLINE_IDS]);
 
 const authenticated = new WeakMap<object, ExecutionIdentity>();
 const state = { manifests: [] as SelectableManifest[] };
+/**
+ * ADR-007 section 6 (D10-3): "no cohort-free `ENABLED` manifest may serve a
+ * `TENANT` or `SCHOOL` operation". The listing reaches TENANT as the STAGED
+ * manifest of the cohort the tenant is durably assigned to.
+ */
+const COHORT = { cohort_id: 'cohort-57', revision: 1 };
 const store = {
   snapshot: async (target_key: string) => ({
     target_key,
@@ -107,7 +113,16 @@ const store = {
     now: new Date('2026-06-02T00:00:00Z'),
   }),
   generation: async () => 0n,
-  cohortAssignments: async () => [],
+  cohortAssignments: async () => [
+    {
+      tenant_id: TENANT,
+      school_id: null,
+      ...COHORT,
+      generation: 1,
+      effective_from: new Date('2026-01-01T00:00:00Z'),
+      effective_to: new Date('2027-01-01T00:00:00Z'),
+    },
+  ],
 };
 const calls = { submit: 0, batch: 0, status: 0 };
 const operations = {
@@ -195,6 +210,7 @@ function signedProfile(
   const body: ProfileManifestBody = testProfileBody(artifact, {
     enabled_operations,
     dependencies: {},
+    cohort: COHORT,
     scope: { kind: 'TENANT', tenant_id: TENANT },
     surface_channel: NATIVE_CHANNEL,
     credential_channels: Object.fromEntries(
@@ -207,8 +223,8 @@ function signedProfile(
   return {
     manifest_digest: manifestDigest(body),
     target_key: TARGET_KEY,
-    state: 'ENABLED',
-    cohort: null,
+    state: 'STAGED',
+    cohort: COHORT,
     effective_from: new Date(body.effective_from),
     effective_to: new Date(body.effective_to),
     enabled_operations: body.enabled_operations,

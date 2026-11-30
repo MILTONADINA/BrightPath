@@ -15,7 +15,7 @@ import {
   resetCustodyRegistryForTest,
 } from "./custody-quarantine";
 import { purgeLocalPrivateState } from "./local-private-state";
-import { withSignIn } from "@/tests/helpers/bff-preprincipal-wire";
+import { withSignIn } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 
 const USER_A = "20000000-0000-4000-8000-00000000000a";
 const USER_B = "20000000-0000-4000-8000-00000000000b";

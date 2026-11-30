@@ -20,7 +20,7 @@ import { SignInMfaStep } from './SignInMfaStep';
 import { SIGN_IN_MFA_COPY } from './SignInMfaStep.helpers';
 import { MFA_MESSAGES } from './mfa-messages';
 import { MfaTransportError } from './mfa-transport';
-import { answerBodyOf, isStatusUrl, statusBodyOf, subjectRefOf } from '@/tests/helpers/bff-preprincipal-wire';
+import { answerBodyOf, isStatusUrl, statusBodyOf, subjectRefOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 
 vi.mock('qrcode', () => ({
   toDataURL: vi.fn(async () => 'data:image/png;base64,QUFBQQ=='),

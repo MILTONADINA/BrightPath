@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBffSessionClient } from "./bff-session-client";
 import { getCsrfProof } from "./csrf-proof";
 import { purgeLegacyProviderSession } from "./local-private-state";
-import { answerBodyOf, statusBodyOf, subjectRefOf } from "@/tests/helpers/bff-preprincipal-wire";
+import { answerBodyOf, statusBodyOf, subjectRefOf } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 
 const CANARY = "provider-token-canary-7f3c9e";
 const PRINCIPAL = {

@@ -7,7 +7,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answerBodyOf, isStatusUrl, statusBodyOf } from "@/tests/helpers/bff-preprincipal-wire";
+import { answerBodyOf, isStatusUrl, statusBodyOf } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 
 const SRC = resolve(__dirname, "../..");
 

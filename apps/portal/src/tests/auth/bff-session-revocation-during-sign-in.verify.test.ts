@@ -16,7 +16,7 @@ import { createBffSessionClient } from '@/lib/web-session/bff-session-client';
 import { SignInFlight } from '@/lib/web-session/sign-in-flight';
 import { clearCsrfProof } from '@/lib/web-session/csrf-proof';
 import type { BffLoginResult, BffRefreshOutcome } from '@/lib/web-session/bff-session-types';
-import { answerBodyOf, statusBodyOf, subjectRefOf } from '@/tests/helpers/bff-preprincipal-wire';
+import { answerBodyOf, statusBodyOf, subjectRefOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 
 const holder = { userId: '20000000-0000-4000-8000-000000000021', tenantId: '30000000-0000-4000-8000-000000000001',
   role: 'teacher', mustChangePassword: false };

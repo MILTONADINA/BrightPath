@@ -51,7 +51,7 @@ export async function produceProof(root, artifact) {
   // require.cache eviction and otherwise prove old code against new bytes.
   const script = `import { probeArtifact } from ${JSON.stringify(import.meta.url)};
 import { readFileSync } from 'node:fs';
-try { console.log(JSON.stringify(await probeArtifact(process.argv[1], JSON.parse(readFileSync(0, 'utf8'))))); }
+try { console.log(JSON.stringify(await probeArtifact(process.argv[1], JSON.parse(readFileSync(0).toString('utf8'))))); }
 catch (error) { console.error(error.message); process.exitCode = 1; }`;
   const run = spawnSync(process.execPath, ['--input-type=module', '-e', script, resolve(root)], {
     input: JSON.stringify(artifact),

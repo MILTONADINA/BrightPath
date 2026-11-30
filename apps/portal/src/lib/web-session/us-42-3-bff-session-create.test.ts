@@ -12,7 +12,7 @@ import { getCsrfProof } from "./csrf-proof";
 import { loadPrincipalData } from "./bff-principal-data";
 import { resolvePortalSessionMode } from "./session-mode";
 import { BFF_COPY } from "./bff-session-types";
-import { answerBodyOf, isStatusUrl, statusBodyOf, subjectRefOf } from "@/tests/helpers/bff-preprincipal-wire";
+import { answerBodyOf, isStatusUrl, statusBodyOf, subjectRefOf } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 
 const A = "20000000-0000-4000-8000-00000000000a";
 const B = "20000000-0000-4000-8000-00000000000b";

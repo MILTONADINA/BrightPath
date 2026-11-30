@@ -15,7 +15,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answerBodyOf, statusBodyOf } from "@/tests/helpers/bff-preprincipal-wire";
+import { answerBodyOf, statusBodyOf } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 import { LEGACY_OFFLINE_DB_NAMES } from "@/lib/offline/offline-purge";
 import { createBffSessionClient, type BffSessionClient } from "@/lib/web-session/bff-session-client";
 import { createBffTransportHooks } from "@/lib/web-session/bff-transport";

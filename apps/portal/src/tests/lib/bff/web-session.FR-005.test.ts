@@ -37,7 +37,7 @@ import {
 import { createBffAuthAdapter } from '@/lib/bff/web-session/auth-adapter';
 import { DIRECT_SUPABASE_CALL_SITES } from '@/lib/bff/web-session/direct-supabase-inventory';
 import { GENERIC_LOGIN_FAILURE } from '@/lib/auth/primary-auth-errors';
-import { answerBodyOf, statusBodyOf, subjectRefOf } from '@/tests/helpers/bff-preprincipal-wire';
+import { answerBodyOf, statusBodyOf, subjectRefOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 
 const CSRF = 'A'.repeat(21) + '_' + 'b'.repeat(20) + '-'; // 43 base64url chars
 const PRINCIPAL = {

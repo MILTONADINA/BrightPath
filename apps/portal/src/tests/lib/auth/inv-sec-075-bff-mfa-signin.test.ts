@@ -5,7 +5,7 @@
  * sign-in step called it and got 503, so no admin could finish signing in.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { followUpStatus, sessionBodyOf } from '@/tests/helpers/bff-preprincipal-wire';
+import { followUpStatus, sessionBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import { __resetWebSessionForTests, webSessionLogin, webSessionMfa } from '@/lib/api/auth/web-session';
 import { CSRF_HEADER, WEB_SESSION_BASE } from '@/lib/api/auth/web-session-helpers';
 

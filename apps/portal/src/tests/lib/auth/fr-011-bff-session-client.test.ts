@@ -5,7 +5,7 @@
  * CSRF value, and no request ever combines the cookie with a Bearer header.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { followUpStatus, sessionBodyOf } from '@/tests/helpers/bff-preprincipal-wire';
+import { followUpStatus, sessionBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import {
   __resetWebSessionForTests,
   completeLink,

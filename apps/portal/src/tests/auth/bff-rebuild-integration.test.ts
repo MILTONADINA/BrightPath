@@ -9,7 +9,7 @@ import { getCsrfProof, clearCsrfProof } from '@/lib/web-session/csrf-proof';
 import { backendApi } from '@/lib/api/backend-api-client';
 import { getPortalAuthUser } from '@/lib/bff/web-session/principal-identity';
 import { resolvePortalSessionMode } from '@/lib/web-session/session-mode';
-import { answerBodyOf, isStatusUrl, statusBodyOf, subjectRefOf } from '@/tests/helpers/bff-preprincipal-wire';
+import { answerBodyOf, isStatusUrl, statusBodyOf, subjectRefOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 
 vi.mock('@/lib/config', () => ({ getConfig: () => ({ api: { timeout: 1000 } }) }));
 vi.mock('@/lib/web-session/local-private-state', () => ({ purgeLocalPrivateState: async () => undefined }));

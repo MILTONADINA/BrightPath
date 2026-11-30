@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBffSessionClient } from '@/lib/web-session/bff-session-client';
 import { clearCsrfProof, getCsrfProof } from '@/lib/web-session/csrf-proof';
-import { answerBodyOf, isStatusUrl, statusBodyOf } from '@/tests/helpers/bff-preprincipal-wire';
+import { answerBodyOf, isStatusUrl, statusBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 const principal = { userId: '20000000-0000-4000-8000-000000000001', tenantId: null,
   role: 'teacher', mustChangePassword: false };
 /** The status read body; ADR-007 §7 sign-in and refresh answer `answer(c)` only. */

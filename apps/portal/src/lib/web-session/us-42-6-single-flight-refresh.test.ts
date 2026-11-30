@@ -9,7 +9,7 @@ import { createBffSessionClient } from "./bff-session-client";
 import { createBffTransportHooks } from "./bff-transport";
 import { BFF_COPY } from "./bff-session-types";
 import { noticeForState } from "./SessionNotice.helpers";
-import { answerBodyOf, isStatusUrl, statusBodyOf } from "@/tests/helpers/bff-preprincipal-wire";
+import { answerBodyOf, isStatusUrl, statusBodyOf } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 
 const A = "20000000-0000-4000-8000-00000000000a";
 const principal = { userId: A, tenantId: null, role: "teacher", mustChangePassword: false };

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { followUpStatus, sessionBodyOf } from '@/tests/helpers/bff-preprincipal-wire';
+import { followUpStatus, sessionBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 /**

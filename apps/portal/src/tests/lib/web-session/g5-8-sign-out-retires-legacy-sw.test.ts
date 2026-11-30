@@ -8,7 +8,7 @@
  * deleted, every cache is gone, and a non-legacy registration is left alone.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { withSignIn } from "@/tests/helpers/bff-preprincipal-wire";
+import { withSignIn } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 import { createBffSessionClient } from "@/lib/web-session/bff-session-client";
 import { resetCustodyRegistryForTest } from "@/lib/web-session/custody-quarantine";
 import { purgeLocalPrivateState } from "@/lib/web-session/local-private-state";

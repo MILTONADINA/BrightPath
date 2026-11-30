@@ -12,7 +12,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBffSessionClient } from '@/lib/web-session/bff-session-client';
 import { clearCsrfProof } from '@/lib/web-session/csrf-proof';
-import { answerBodyOf, isStatusUrl, statusBodyOf } from '@/tests/helpers/bff-preprincipal-wire';
+import { answerBodyOf, isStatusUrl, statusBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 
 const principal = { userId: '20000000-0000-4000-8000-000000000021', tenantId: '30000000-0000-4000-8000-000000000001',
   role: 'teacher', mustChangePassword: false };

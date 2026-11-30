@@ -12,7 +12,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { createBffSessionClient } from "./bff-session-client";
-import { answerBodyOf, statusBodyOf, subjectRefOf } from "@/tests/helpers/bff-preprincipal-wire";
+import { answerBodyOf, statusBodyOf, subjectRefOf } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 
 const A = "20000000-0000-4000-8000-00000000000a";
 const B = "20000000-0000-4000-8000-00000000000b";

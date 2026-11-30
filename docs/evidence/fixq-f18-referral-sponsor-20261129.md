@@ -72,7 +72,7 @@ INV-TENANCY-030 (new table: RLS, scoped index, restore path, append-only history
   widening the grant model); an unknown recipient simply can never read.
 
 ### 5. Fix
-- `supabase/migrations/20261129100000_finance_plan_referrals.sql`: `finance_plan_referrals`,
+- `supabase/migrations/20261129130000_finance_plan_referrals.sql`: `finance_plan_referrals`,
   `finance_plan_referral_revocations`; tenant and school columns, composite same-scope FKs, RLS enabled,
   deny-direct policies, UPDATE/DELETE/TRUNCATE refused by the feature's existing raising function,
   scoped indexes, restore note. No reference to or change of `finance_plan_agreements` rows, plan

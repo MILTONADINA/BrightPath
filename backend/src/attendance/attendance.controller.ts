@@ -34,6 +34,8 @@ import {
   UpdateAttendanceRecordDto,
   AttendanceRecordsQueryDto,
   AttendanceStudentRecordsQueryDto,
+  AttendanceRecordResponseDto,
+  AttendanceRegisterDiscardResponseDto,
 } from './dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
@@ -114,7 +116,7 @@ export class AttendanceController {
   @ApiOperation({ summary: 'Update an attendance record' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiAttendanceRefusals(400, 404, 409)
-  @ApiOkResponse({ description: 'The updated attendance record' })
+  @ApiOkResponse({ type: AttendanceRecordResponseDto })
   updateRecord(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAttendanceRecordDto,
@@ -135,7 +137,7 @@ export class AttendanceController {
   @ApiOperation({ summary: 'Delete an attendance record' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiAttendanceRefusals(404, 409)
-  @ApiOkResponse({ description: 'The draft register entry was discarded' })
+  @ApiOkResponse({ type: AttendanceRegisterDiscardResponseDto })
   removeRecord(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.attendanceService.removeRecord(

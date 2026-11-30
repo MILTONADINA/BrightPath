@@ -9,10 +9,6 @@
       "skips": 38,
       "unmarked": 1
     },
-    "backend": {
-      "skips": 2,
-      "unmarked": 0
-    },
     "other": {
       "skips": 2,
       "unmarked": 0
@@ -126,11 +122,6 @@
     },
     "apps/portal/e2e/ux-responsive-layout.spec.ts": {
       "surface": "portal",
-      "skips": 1,
-      "unmarked": 0
-    },
-    "backend/src/finance-adjustments/f18-row-proofs-us18.7.spec.ts": {
-      "surface": "backend",
       "skips": 1,
       "unmarked": 0
     },

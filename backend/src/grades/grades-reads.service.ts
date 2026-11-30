@@ -9,7 +9,7 @@ import {
   listStudentGradesPage,
   StudentGradesPageQuery,
 } from './grades-student-pagination.helper';
-import { resolveAssessmentPassThreshold } from '../assessments/assessment-pass-threshold.helper';
+import { summarizeGradeStatistics } from './grades-statistics.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
 import {
   assertStudentGradeAccess,
@@ -173,30 +173,6 @@ export class GradesReadsService {
         ...page,
       }),
     );
-    if (grades.length === 0)
-      return { count: 0, average: 0, passRate: 0, highest: 0, lowest: 0 };
-    const marks = grades.map((g) => Number(g.marks_obtained));
-    const total = marks.reduce((acc, m) => acc + m, 0);
-    // assessments-11: the assessment's own passing_marks is the threshold; with
-    // none configured no pass rate is reported (never an invented 50%).
-    const threshold = await resolveAssessmentPassThreshold(
-      this.prisma,
-      tenantId,
-      grades[0].assessments ?? {},
-    );
-    const passed = threshold.configured
-      ? grades.filter((g) => Number(g.marks_obtained) >= threshold.marks).length
-      : 0;
-    return {
-      count: grades.length,
-      average: Math.round((total / grades.length) * 100) / 100,
-      passRate: threshold.configured
-        ? Math.round((passed / grades.length) * 100)
-        : null,
-      passThreshold: threshold.configured ? threshold.marks : null,
-      passThresholdConfigured: threshold.configured,
-      highest: Math.max(...marks),
-      lowest: Math.min(...marks),
-    };
+    return summarizeGradeStatistics(this.prisma, tenantId, grades);
   }
 }

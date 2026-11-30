@@ -3,7 +3,10 @@ import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantTimezone } from '../../common/tenant-timezone.util';
 import { ReportCardsPdfService } from './report-cards-pdf.service';
-import { loadReportCardGradeResolver } from './report-card-grading.helper';
+import {
+  loadReportCardGradeResolver,
+  loadReportCardGradeResolvers,
+} from './report-card-grading.helper';
 import { loadTermYearEnrollment } from './report-card-term-class.helper';
 import {
   AttendanceRecord,
@@ -90,7 +93,11 @@ export class ReportCardsService {
     )) as unknown as AttendanceRecord[];
 
     const [letterGrade, timezone] = await Promise.all([
-      loadReportCardGradeResolver(this.prisma, tenantId),
+      loadReportCardGradeResolver(
+        this.prisma,
+        tenantId,
+        student.organization_id ?? null,
+      ),
       resolveTenantTimezone(this.prisma, tenantId),
     ]);
     return this.pdf.createPdf(
@@ -129,8 +136,8 @@ export class ReportCardsService {
     })) as TermRecord | null;
     if (!term) throw new NotFoundException('Term not found');
 
-    const [letterGrade, timezone] = await Promise.all([
-      loadReportCardGradeResolver(this.prisma, tenantId),
+    const [letterFor, timezone] = await Promise.all([
+      loadReportCardGradeResolvers(this.prisma, tenantId, enrollments),
       resolveTenantTimezone(this.prisma, tenantId),
     ]);
 
@@ -181,7 +188,7 @@ export class ReportCardsService {
             term,
             gradesByStudent.get(studentId) ?? [],
             attendanceByStudent.get(studentId) ?? [],
-            letterGrade,
+            letterFor(enrollment.students?.organization_id ?? null),
           ),
           timezone,
         );

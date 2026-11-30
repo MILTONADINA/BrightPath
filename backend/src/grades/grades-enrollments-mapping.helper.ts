@@ -1,6 +1,11 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import { letterToPoints } from './grades-academic.helper';
-import { loadGradeRanges, type GradeRange } from './grades-scale.helper';
+import {
+  learnerOrganizationId,
+  loadGradeRanges,
+  loadGradeRangesByOrganization,
+  type GradeRange,
+} from './grades-scale.helper';
 
 type EnrollmentWithCourse = {
   id: string;
@@ -68,21 +73,52 @@ export function mapEnrollmentRow(
   };
 }
 
-/** Map one row using the tenant's configured scale (loaded for this call). */
+/** Map one row using its learner's school scale (ADR-006). */
 export async function mapEnrollmentRowFor(
-  prisma: Pick<PrismaService, 'grading_systems'>,
+  prisma: Pick<PrismaService, 'grading_systems' | 'students'>,
   tenantId: string,
   enrollment: EnrollmentWithCourse,
 ): Promise<StudentEnrollmentRow> {
-  return mapEnrollmentRow(enrollment, await loadGradeRanges(prisma, tenantId));
+  const organizationId = await learnerOrganizationId(
+    prisma,
+    tenantId,
+    enrollment.student_id,
+  );
+  return mapEnrollmentRow(
+    enrollment,
+    await loadGradeRanges(prisma, tenantId, organizationId),
+  );
 }
 
-/** Map a page of rows with one scale load for the whole page. */
+/**
+ * Map a page of rows. Each row is lettered by ITS learner's school scale
+ * (ADR-006 / CTO-GRADE-SCALE-SCOPE-001): one lookup of the learners, then one
+ * scale load per distinct school on the page. A learner not found here has no
+ * school, so only tenant-wide systems apply to that row.
+ */
 export async function mapRowsFor(
-  prisma: Pick<PrismaService, 'grading_systems'>,
+  prisma: Pick<PrismaService, 'grading_systems' | 'students'>,
   tenantId: string,
   rows: EnrollmentWithCourse[],
 ): Promise<StudentEnrollmentRow[]> {
-  const scale = await loadGradeRanges(prisma, tenantId);
-  return rows.map((row) => mapEnrollmentRow(row, scale));
+  const studentIds = [...new Set(rows.map((row) => row.student_id))];
+  const students = studentIds.length
+    ? await prisma.students.findMany({
+        where: { tenant_id: tenantId, id: { in: studentIds } },
+        select: { id: true, organization_id: true },
+        take: studentIds.length,
+      })
+    : [];
+  const orgByStudent = new Map(students.map((s) => [s.id, s.organization_id]));
+  const rowOrganizations = rows.map(
+    (row) => orgByStudent.get(row.student_id) ?? null,
+  );
+  const scales = await loadGradeRangesByOrganization(
+    prisma,
+    tenantId,
+    rowOrganizations,
+  );
+  return rows.map((row, i) =>
+    mapEnrollmentRow(row, scales.get(rowOrganizations[i]) ?? null),
+  );
 }

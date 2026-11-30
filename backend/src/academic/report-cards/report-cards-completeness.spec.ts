@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from '../../grades/grading-systems-findmany.spec-helper';
 import { ReportCardsService } from './report-cards.service';
 
 const TENANT_ID = 'tenant-1';
@@ -60,7 +61,9 @@ function arrange() {
     student_enrollments: { findMany: jest.fn() },
     grades: { findMany: jest.fn() },
     attendance_entries: { findMany: jest.fn() },
-    grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
+    grading_systems: withGradingSystemsFindMany({
+      findFirst: jest.fn().mockResolvedValue(null),
+    }),
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },

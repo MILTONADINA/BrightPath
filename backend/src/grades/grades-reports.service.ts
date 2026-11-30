@@ -28,6 +28,7 @@ export class GradesReportsService {
         first_name: true,
         last_name: true,
         admission_number: true,
+        organization_id: true,
         student_enrollments: {
           where: { term_id: termId, deleted_at: null },
           take: 1,
@@ -119,7 +120,10 @@ export class GradesReportsService {
         entry.assessmentNames.set(grade.assessment_id, grade.assessments.name);
     }
 
-    const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
+    const gradeRanges = await this.gradesCrud.loadGradeRanges(
+      tenantId,
+      student.organization_id,
+    );
 
     const calculatedSubjects = Array.from(subjectResults.values())
       .sort((a, b) => (a.subject ?? '').localeCompare(b.subject ?? ''))

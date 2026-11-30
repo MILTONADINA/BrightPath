@@ -142,7 +142,7 @@ export class GradesAcademicStandingService {
     );
     const student = await this.prisma.students.findFirst({
       where: { id: studentId, tenant_id: tenantId, ...students },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     if (!student) throw new NotFoundException('Student not found');
     // INV-TRUTH-004: loadCompleteGpaRows follows every page before reduction.
@@ -152,7 +152,7 @@ export class GradesAcademicStandingService {
     const summary = calculateGpaSummary(
       rows,
       dto.termId,
-      await loadGradeRanges(this.prisma, tenantId),
+      await loadGradeRanges(this.prisma, tenantId, student.organization_id),
     );
     return {
       student_id: studentId,

@@ -233,6 +233,7 @@ describe('official grade output assessment weighting', () => {
         students: {
           findFirst: jest.fn().mockResolvedValue({
             id: 'student-1',
+            organization_id: 'org-a',
             student_enrollments: [],
           }),
         },
@@ -258,7 +259,7 @@ describe('official grade output assessment weighting', () => {
     });
     expect(result.history[0].termAverage).toBe(65);
     expect(result.cumulativeAverage).toBe(65);
-    expect(crud.loadGradeRanges).toHaveBeenCalledWith('tenant-1');
+    expect(crud.loadGradeRanges).toHaveBeenCalledWith('tenant-1', 'org-a');
     expect(crud.calculateLetterGrade).toHaveBeenCalledWith(65, gradeRanges);
 
     const sql = (

@@ -103,11 +103,13 @@ describe('grades controllers reject a missing tenant before any service call', (
       }
     });
 
-    it('GradesGradingScaleController (getScale, getEffectiveScale, upsertBand)', () => {
+    it('GradesGradingScaleController (getScale, getEffectiveScale, upsertBand)', async () => {
       const service = spies('getScale', 'getEffectiveScale', 'upsertBand');
       const c = new GradesGradingScaleController(service as never);
       expect(() => c.getScale(r)).toThrow(ForbiddenException);
-      expect(() => c.getEffectiveScale(r)).toThrow(ForbiddenException);
+      await expect(c.getEffectiveScale(r, {})).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(() => c.upsertBand({} as never, r)).toThrow(ForbiddenException);
       for (const fn of Object.values(service)) {
         expect(fn).not.toHaveBeenCalled();

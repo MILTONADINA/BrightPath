@@ -102,6 +102,10 @@ function makeDb(seed: Seed) {
   const model = (name: string) => ({
     findFirst: async (args: { where?: Where } = {}) =>
       pick(name, args.where)[0] ?? null,
+    findMany: async (args: { where?: Where; take?: number } = {}) => {
+      const hits = pick(name, args.where);
+      return args.take === undefined ? hits : hits.slice(0, args.take);
+    },
     update: async (args: { where: Where; data: Row }) => {
       const hit = pick(name, args.where)[0];
       if (!hit) {
@@ -301,5 +305,44 @@ describe('grade-upsert-one.helper.ts controls for INV-TENANCY-023 and INV-DATA-0
     await upsertOneGrade(db.tx, dto({ marks_obtained: 90 }), 'u1', 100);
     expect(foreign.deleted_at).not.toBeNull();
     expect(db.tables.grades).toHaveLength(2);
+  });
+});
+
+describe('grade-upsert-one.helper.ts ADR-006 / CTO-GRADE-SCALE-SCOPE-001: a write is lettered by its own school scale', () => {
+  it('letters a write for school org-b with org-b scale, not the sibling org-a scale', async () => {
+    const db = makeDb({
+      grading_systems: [
+        {
+          id: 'gs-a',
+          tenant_id: T1,
+          organization_id: 'org-a',
+          is_active: true,
+          is_default: true,
+          grade_ranges: [
+            { letter: 'A', minScore: 80 },
+            { letter: 'C', minScore: 0 },
+          ],
+        },
+        {
+          id: 'gs-b',
+          tenant_id: T1,
+          organization_id: 'org-b',
+          is_active: true,
+          is_default: true,
+          grade_ranges: [
+            { letter: 'A', minScore: 90 },
+            { letter: 'B', minScore: 0 },
+          ],
+        },
+      ],
+    });
+    const { grade } = await upsertOneGrade(
+      db.tx,
+      dto({ marks_obtained: 85 }),
+      'u1',
+      100,
+      'org-b',
+    );
+    expect(grade.letter_grade).toBe('B');
   });
 });

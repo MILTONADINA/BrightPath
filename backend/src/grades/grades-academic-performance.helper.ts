@@ -78,7 +78,13 @@ export async function subjectPerformance(
         (s) => (Number(s._avg.percentage ?? 0) || 0) >= passMark.percent,
       ).length
     : null;
-  const ranges = await loadGradeRanges(prisma, tenantId);
+  // The learner's own school scale (ADR-006 / CTO-GRADE-SCALE-SCOPE-001); a
+  // learner not found here has no school, so only tenant-wide systems apply.
+  const ranges = await loadGradeRanges(
+    prisma,
+    tenantId,
+    learner?.organization_id ?? null,
+  );
   // Distinct class sections for this student over the FULL set → peer cohort.
   const sections = await prisma.grades.groupBy({
     by: ['class_section_id'],

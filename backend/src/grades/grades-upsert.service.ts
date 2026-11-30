@@ -137,13 +137,17 @@ export class GradesUpsertService {
       this.prisma,
       dtos,
     );
-    const rangesByTenant = await loadBatchGradeRanges(this.prisma, dtos);
     // FR-016: one school-leaf lookup per distinct class section, from the class
-    // the batch was authorized for.
+    // the batch was authorized for (also the school whose scale letters a row).
     const organizationBySection = await resolveBulkGradeRowOrganizations(
       this.prisma,
       dtos[0].tenant_id,
       dtos.map((dto) => dto.class_id),
+    );
+    const rangesFor = await loadBatchGradeRanges(
+      this.prisma,
+      dtos,
+      organizationBySection,
     );
     const now = new Date();
     // Filled inside the transaction (same tx as the upserts), read after commit.
@@ -180,7 +184,7 @@ export class GradesUpsertService {
               maxMarks,
               maxMarksExact: locked?.exact ?? null,
               organizationId: organizationBySection.get(dto.class_id) ?? null,
-              ranges: rangesByTenant.get(dto.tenant_id) ?? null,
+              ranges: rangesFor(dto),
             });
           }),
         );

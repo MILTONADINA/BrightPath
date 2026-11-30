@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:72c5290dd04bb1065fc02b6f370eadcc7325ed232b3b8a1414d5618d911726f9",
-  "count": 3304,
+  "digest": "sha256:d224d26c7a0e45ccdeeaa865b1767eb59b4b7a43d70dad40d37c4fe9b46919af",
+  "count": 3309,
   "unclassified_count": 67,
   "operations": [
     {
@@ -2703,6 +2703,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/ai/ai.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/aid/sponsor-credits",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/aid/sponsor-credits",
+      "owning_module": "finance-adjustments",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance-adjustments/aid-sponsor-credits.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/alumni",
@@ -8934,6 +8945,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-subscriptions.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/plan-referrals/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/plan-referrals/:id",
+      "owning_module": "finance-adjustments",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance-adjustments/finance-plan-referrals.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/platform/plan-instances",
@@ -25344,6 +25366,17 @@
       "source": "backend/src/finance-adjustments/aid.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/aid/decisions/:id/sponsorships",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/aid/decisions/:id/sponsorships",
+      "owning_module": "finance-adjustments",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance-adjustments/aid-award-sponsorships.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/aid/policies",
       "surface": "backend-http",
       "method": "POST",
@@ -31989,6 +32022,17 @@
       "source": "backend/src/finance-adjustments/finance-policies.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/finance/plan-agreements/:id/referrals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/plan-agreements/:id/referrals",
+      "owning_module": "finance-adjustments",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance-adjustments/finance-plan-referrals.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/finance/plan-agreements/:id/renegotiate",
       "surface": "backend-http",
       "method": "POST",
@@ -31998,6 +32042,17 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/finance-adjustments/finance-policies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/plan-referrals/:id/revoke",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/plan-referrals/:id/revoke",
+      "owning_module": "finance-adjustments",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance-adjustments/finance-plan-referrals.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/finance/platform/subscription-invoices/:id/resend",

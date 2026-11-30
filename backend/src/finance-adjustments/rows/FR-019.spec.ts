@@ -1,3 +1,5 @@
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../../prisma/prisma.service';
 import { FinanceCorrectionsService } from '../finance-corrections.service';
 import { balancedEntries } from '../finance-corrections-headroom.helper';
 import { FinanceCorrectionsReadService } from '../finance-corrections-read.service';
@@ -170,10 +172,15 @@ describe('FR-019 scoped correction reads for a distinct approver (GET /finance/c
       prisma.ledger_corrections.findMany.mockResolvedValue(
         Array.from({ length: count }, () => correctionRow()),
       );
-      const res = await new FinanceCorrectionsReadService(prisma as never).list(
-        principal(),
-        { limit: 2 },
-      );
+      const moduleRef = await Test.createTestingModule({
+        providers: [
+          FinanceCorrectionsReadService,
+          { provide: PrismaService, useValue: prisma },
+        ],
+      }).compile();
+      const res = await moduleRef
+        .get(FinanceCorrectionsReadService)
+        .list(principal(), { limit: 2 });
       expect(res.items).toHaveLength(count);
       expect(res.next_cursor).toBeNull();
       expect(res.completeness).toBe('COMPLETE');

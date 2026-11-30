@@ -7,7 +7,7 @@ import { AcademicPublicationBulkController } from '../academic-publication/acade
 import type { AcademicPublicationRequest } from '../academic-publication/academic-publication-actor.helper';
 import { AcademicPublicationAttendanceBulkMarkDto } from '../academic-publication/dto/academic-publication-bulk.dto';
 import type { GradeBulkDraftService } from '../academic-publication/grade-bulk-draft.service';
-import type { AuditService } from '../audit/audit.service';
+import { AuditService } from '../audit/audit.service';
 import {
   ACADEMIC_PUBLICATION_OPERATIONS as OPS,
   ACADEMIC_PUBLICATION_PROFILE_DENIED,
@@ -53,9 +53,9 @@ describe('FR-003 attendance bulk marking', () => {
   it('refuses POST /attendance/records/bulk before any read or write', async () => {
     const { touched, client } = untouchablePrisma();
     const alerts = jest.spyOn(absenceAlert, 'enqueueAbsenceAlerts');
-    const service = new AttendanceMarkService(client, {
-      log: jest.fn(),
-    } as unknown as AuditService);
+    const audit = new AuditService(client);
+    jest.spyOn(audit, 'log').mockImplementation(() => undefined);
+    const service = new AttendanceMarkService(client, audit);
     await expect(
       service.markBulkAttendance(
         createAttendanceMarkAuthorization({

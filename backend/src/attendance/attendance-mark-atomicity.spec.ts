@@ -246,9 +246,9 @@ describe('bulk attendance commit atomicity', () => {
         }
       }),
     } as unknown as PrismaService;
-    const service = new AttendanceMarkService(prisma, {
-      log: jest.fn(),
-    } as unknown as AuditService);
+    const audit = new AuditService(prisma);
+    jest.spyOn(audit, 'log').mockImplementation(() => undefined);
+    const service = new AttendanceMarkService(prisma, audit);
 
     return {
       service,

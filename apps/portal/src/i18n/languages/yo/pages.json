@@ -116,5 +116,12 @@
     "standalone_desc": "Ilé-ẹ̀kọ́ kan tí ó ní ìṣàkóso tirẹ̀",
     "school_group": "Ẹgbẹ́ Ilé-ẹ̀kọ́",
     "school_group_desc": "Ọ̀pọ̀lọpọ̀ ilé-ẹ̀kọ́ lábẹ́ àjọ kan"
+  },
+  "students": {
+    "dob_reason": {
+      "label": "Ìdí fún yíyí ọjọ́ ìbí padà *",
+      "help": "Sọ ìdí tí a fi ń ṣàtúnṣe ọjọ́ náà, fún àpẹẹrẹ \"ìwé ẹ̀rí ìbí fi ọjọ́ mìíràn hàn\". A máa ń tọ́jú ìdí náà sínú àkọsílẹ̀ àyẹ̀wò. Títí dé ohun kíkọ 500.",
+      "refused": "Ìdí kò sí tàbí kò bófin mu. Kọ ìdí kúkúrú fún àyípadà yìí."
+    }
   }
 }

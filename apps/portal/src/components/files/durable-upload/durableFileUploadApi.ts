@@ -14,7 +14,7 @@
  * chooses a bucket, path or URL; the server assigns them (FR-011).
  */
 import { backendApi } from '@/lib/api/backendApi';
-import { assertFileUploadsEnabled } from '@/lib/file-upload-gate';
+import { assertPortalFileUploadsInBuild } from '@/lib/files/portal-upload-gate';
 
 /** Opaque, non-authorizing reservation reference (may be kept in memory). */
 export type DurableUploadReservationRef = string;
@@ -102,7 +102,7 @@ export async function transferDurableUploadBytes(
   contentType: string,
 ): Promise<void> {
   // FR-007 (BP-UX-DRAFT-FILE-001): no bytes leave the portal while the profile gate is closed.
-  assertFileUploadsEnabled();
+  assertPortalFileUploadsInBuild();
   let response: Response;
   try {
     response = await fetch(capability.url, {

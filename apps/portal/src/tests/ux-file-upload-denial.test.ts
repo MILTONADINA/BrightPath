@@ -28,7 +28,11 @@ vi.mock('@/lib/backend-api', () => ({
   },
 }));
 
-import { FILE_UPLOADS_ENABLED, FileUploadNotEnabledError } from '@/lib/file-upload-gate';
+import {
+  PORTAL_FILE_UPLOADS_RELEASE_STATE,
+  FileUploadNotEnabledError,
+  portalFileUploadsInBuild,
+} from '@/lib/files/portal-upload-gate';
 import { uploadThroughReservation } from '@/lib/api/file-reservation';
 import { transferDurableUploadBytes } from '@/components/files/durable-upload/durableFileUploadApi';
 import { uploadFile as uploadFileViaCapability } from '@/lib/storage/storageService';
@@ -73,14 +77,20 @@ describe('FR-007 BP-UX-DRAFT-FILE-001 file upload denial and absence', () => {
   beforeEach(() => {
     mockPost.mockReset();
     mockGet.mockReset();
+    // The real portal-upload-gate treats test/development as non-release builds.
+    // Denial is proven under a release build mode, so the gate is not mocked here.
+    vi.stubEnv('MODE', 'production');
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
 
-  it('FR-007 profile: FIRST_SCHOOL_PORTAL_V1 enables no uploads', () => {
-    expect(FILE_UPLOADS_ENABLED).toBe(false);
+  it('FR-007 BP-UX-DRAFT-FILE-001 profile: release state ABSENT builds no uploads', () => {
+    expect(PORTAL_FILE_UPLOADS_RELEASE_STATE).toBe('ABSENT');
+    expect(portalFileUploadsInBuild('production')).toBe(false);
+    expect(portalFileUploadsInBuild()).toBe(false);
   });
 
   it('FR-007 absence: no direct Storage SDK upload path exists in portal source', () => {

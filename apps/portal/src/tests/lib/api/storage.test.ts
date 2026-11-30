@@ -26,9 +26,9 @@ import {
 // FR-007: these tests pin the upload mechanics for when a file profile is enabled.
 // The V1 denial (uploads disabled, no bytes sent) is proven in
 // src/tests/ux-file-upload-denial.test.ts. The gate is opened here only.
-vi.mock('@/lib/file-upload-gate', () => ({
-  FILE_UPLOADS_ENABLED: true,
-  assertFileUploadsEnabled: () => undefined,
+vi.mock('@/lib/files/portal-upload-gate', () => ({
+  portalFileUploadsInBuild: () => true,
+  assertPortalFileUploadsInBuild: () => undefined,
 }));
 
 describe('api/storage', () => {

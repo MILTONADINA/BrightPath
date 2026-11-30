@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useSharedResources } from "@/hooks/useSharedResources";
 import { useAuth } from "@/contexts/AuthContext";
 import { uploadThroughReservation } from "@/lib/api/file-reservation";
-import { FILE_UPLOADS_ENABLED } from "@/lib/file-upload-gate";
+import { portalFileUploadsInBuild } from "@/lib/files/portal-upload-gate";
 import { toast } from "sonner";
 
 const RESOURCE_TYPES = [
@@ -178,7 +178,7 @@ export function ShareResourceDialog({ open, onOpenChange }: ShareResourceDialogP
               )}
             />
 
-            {FILE_UPLOADS_ENABLED && (
+            {portalFileUploadsInBuild() && (
               <FormItem>
                 <FormLabel>File (optional)</FormLabel>
                 <FormControl>

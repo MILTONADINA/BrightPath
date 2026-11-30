@@ -18,9 +18,9 @@ vi.mock('@/lib/api/backend-api-client', () => ({
   },
 }));
 // Assignment file mechanics only: the FR-007 V1 denial is proven in src/tests/ux-file-upload-denial.test.ts.
-vi.mock('@/lib/file-upload-gate', () => ({
-  FILE_UPLOADS_ENABLED: true,
-  assertFileUploadsEnabled: () => undefined,
+vi.mock('@/lib/files/portal-upload-gate', () => ({
+  portalFileUploadsInBuild: () => true,
+  assertPortalFileUploadsInBuild: () => undefined,
 }));
 
 import {

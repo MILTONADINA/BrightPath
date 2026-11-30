@@ -28,7 +28,8 @@
 --   Revert first the later migrations that mention these objects
 --   (20261110124554_21_identity_round2_backfill_contact_changes,
 --   20261124203000_21_guardian_invitation_purpose, 20261126235000_scoped_access_path_indexes,
---   20261128170000_identity_invitations_revoke_intent_unique).
+--   20261128170000_identity_invitations_revoke_intent_unique,
+--   20261129140000_aid_award_sponsorships).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

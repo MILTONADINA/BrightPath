@@ -70,6 +70,7 @@ const PINNED: Record<string, string> = {
   'aid.policy.publish': 'POST /api/v1/aid/policies',
   'aid.application.submit': 'POST /api/v1/aid/applications',
   'aid.award.sponsor_link': 'POST /api/v1/aid/decisions/:id/sponsorships',
+  'aid.award.sponsor_link_revoke': 'POST /api/v1/aid/sponsorships/:id/revoke',
   'aid.credit.sponsor_read': 'GET /api/v1/aid/sponsor-credits',
   'aid.decision.record': 'POST /api/v1/aid/decisions',
   'aid.credit.apply': 'POST /api/v1/aid/credits',

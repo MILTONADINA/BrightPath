@@ -308,6 +308,14 @@ const DEFINITIONS: readonly OperationDefinition[] = Object.freeze([
     PILOT,
   ),
   define(
+    'aid.award.sponsor_link_revoke',
+    'BP-AID-CREDIT-001',
+    'POST',
+    '/aid/sponsorships/:id/revoke',
+    'aid.decision.record',
+    PILOT,
+  ),
+  define(
     'aid.credit.sponsor_read',
     'BP-AID-CREDIT-001',
     'GET',

@@ -14,6 +14,7 @@ describe('US-18.7 aid as separate policy, application, decision, award and appea
       'aid.decision.record',
       'aid.credit.apply',
       'aid.award.sponsor_link',
+      'aid.award.sponsor_link_revoke',
       'aid.credit.sponsor_read',
       'aid.appeal.submit',
       'aid.appeal.decide',

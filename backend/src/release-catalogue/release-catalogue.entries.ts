@@ -1201,6 +1201,22 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     signal: 'finance_aid_sponsor_link_total',
   }),
   financeOperation({
+    id: 'aid.award.sponsor_link_revoke',
+    binding: 'POST /api/v1/aid/sponsorships/:id/revoke',
+    requirement: 'BP-AID-CREDIT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'revoke one wrong sponsor link so its sponsor can no longer read the award credits',
+    resourceScope: 'one sponsor link inside the caller tenant and leaf school',
+    dutySeparation:
+      'revoking a link changes no amount, balance or ledger row and never changes the link record',
+    projection: 'the link record id and its revoked state only',
+    recovery:
+      'intent replay returns the recorded revocation; a second revocation is refused',
+    signal: 'finance_aid_sponsor_link_revoked_total',
+  }),
+  financeOperation({
     id: 'aid.credit.sponsor_read',
     binding: 'GET /api/v1/aid/sponsor-credits',
     requirement: 'BP-AID-CREDIT-001',

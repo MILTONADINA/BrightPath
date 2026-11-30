@@ -7,9 +7,11 @@ import {
   FinanceAdjustmentsAidRecordResponseDto,
   FinanceAdjustmentsAidSponsorLinkDto,
 } from './dto/finance-adjustments-aid.dto';
+import { FinanceAdjustmentsIntentOnlyDto } from './dto/finance-adjustments-policy.dto';
 import {
   commitOnce,
   semanticDigest,
+  writeFinanceAdjustmentsAudit,
 } from './finance-adjustments-intent.helper';
 import { leafWhere, notInScope } from './finance-adjustments-scope.helper';
 import {
@@ -23,7 +25,8 @@ import {
  * Exactly once: the same intent replays the committed row; the same
  * (award, relationship) under another intent is refused; two concurrent first
  * writes meet the unique (award, relationship) and (tenant, intent) indexes
- * and the loser replays the winner or is refused.
+ * and the loser replays the winner or is refused. A wrong link is corrected by
+ * revoking it (an appended fact), never by changing or deleting the row.
  */
 @Injectable()
 export class AidAwardSponsorshipsService {
@@ -75,5 +78,67 @@ export class AidAwardSponsorshipsService {
       ErrorCode.FINANCE_STATE_INVALID,
     );
     return { id: fact.id, record: 'sponsorship', state: 'linked', replayed };
+  }
+
+  /**
+   * Revoke ONE link by appending a revocation fact; the link row, the award and
+   * every credit are untouched. A replay returns the first answer, a second
+   * revocation of the link is refused, and an unknown link or one of another
+   * tenant or school is the not-found answer. Every sponsor read excludes the
+   * link at the next request.
+   */
+  async revoke(
+    p: FinanceAdjustmentsPrincipal,
+    id: string,
+    dto: FinanceAdjustmentsIntentOnlyDto,
+  ): Promise<FinanceAdjustmentsAidRecordResponseDto> {
+    const digest = semanticDigest(p, dto, id);
+    const find = () =>
+      this.prisma.aid_award_sponsorship_revocations.findFirst({
+        where: { ...leafWhere(p), intent_id: dto.intent_id },
+      });
+    const { fact, replayed } = await commitOnce(
+      digest,
+      find,
+      () =>
+        this.prisma.$transaction(async (tx) => {
+          const link = await tx.aid_award_sponsorships.findFirst({
+            where: { id, ...leafWhere(p) },
+            include: { revocations: { select: { id: true } } },
+          });
+          if (!link) throw notInScope();
+          if (link.revocations.length > 0) {
+            throw new DomainException(
+              ErrorCode.FINANCE_STATE_INVALID,
+              'This sponsor link is already revoked',
+            );
+          }
+          const row = await tx.aid_award_sponsorship_revocations.create({
+            data: {
+              ...leafWhere(p),
+              sponsorship_id: link.id,
+              revoked_by: p.actorId,
+              intent_id: dto.intent_id,
+              request_digest: digest,
+            },
+          });
+          await writeFinanceAdjustmentsAudit(
+            tx,
+            p,
+            'aid.award.sponsorship_revoked',
+            'aid_award_sponsorship',
+            link.id,
+            dto.intent_id,
+          );
+          return row;
+        }),
+      ErrorCode.FINANCE_STATE_INVALID,
+    );
+    return {
+      id: fact.sponsorship_id,
+      record: 'sponsorship',
+      state: 'revoked',
+      replayed,
+    };
   }
 }

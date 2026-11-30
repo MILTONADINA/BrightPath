@@ -97,7 +97,7 @@ describe('feature 18 BP-GLOBAL-AC-002 FR-002 finance-adjustments endpoint inputs
     const controllers = moduleControllers(FinanceAdjustmentsModule);
     expect(controllers.length).toBe(8);
     const { findings, routes, dtos } = await featureDtoFindings(controllers);
-    expect(routes.length).toBe(28);
+    expect(routes.length).toBe(29);
     expect(dtos.size).toBeGreaterThanOrEqual(20);
     expect(findings).toEqual([]);
 

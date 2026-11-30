@@ -822,6 +822,7 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
       'aid.decision.record',
       'aid.credit.apply',
       'aid.award.sponsor_link',
+      'aid.award.sponsor_link_revoke',
       'aid.credit.sponsor_read',
       'aid.appeal.submit',
       'aid.appeal.decide',

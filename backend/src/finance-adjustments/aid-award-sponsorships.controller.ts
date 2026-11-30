@@ -1,6 +1,18 @@
-import { Body, Controller, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import {
   FinanceAdjustmentsOperation,
   type FinanceAdjustmentsPrincipal,
@@ -15,8 +27,9 @@ import {
   FinanceAdjustmentsAidRecordResponseDto,
   FinanceAdjustmentsAidSponsorLinkDto,
 } from './dto/finance-adjustments-aid.dto';
+import { FinanceAdjustmentsIntentOnlyDto } from './dto/finance-adjustments-policy.dto';
 
-/** Records which sponsor relationship funded an existing award (dark). */
+/** Records which sponsor relationship funded an existing award, and revokes a wrong link (dark). */
 @ApiTags('Aid')
 @FinanceAdjustmentsControllerDocs()
 @Controller('aid')
@@ -38,5 +51,22 @@ export class AidAwardSponsorshipsController {
     @Body() dto: FinanceAdjustmentsAidSponsorLinkDto,
   ) {
     return this.sponsorships.link(p, id, dto);
+  }
+
+  @Post('sponsorships/:id/revoke')
+  @HttpCode(200)
+  @Throttle({ long: { limit: 20, ttl: 60_000 } })
+  @FinanceAdjustmentsOperation('aid.award.sponsor_link_revoke')
+  @FinanceAdjustmentsMutationDocs()
+  @ApiOperation({
+    summary: 'Revoke one wrong sponsor link; the sponsor loses read at once',
+  })
+  @ApiOkResponse({ type: FinanceAdjustmentsAidRecordResponseDto })
+  revoke(
+    @FinanceAdjustmentsActor() p: FinanceAdjustmentsPrincipal,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() dto: FinanceAdjustmentsIntentOnlyDto,
+  ) {
+    return this.sponsorships.revoke(p, id, dto);
   }
 }

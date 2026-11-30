@@ -327,6 +327,7 @@ export function sponsorWorld(options: SponsorWorldOptions = {}) {
       ...learnerOf('sponsored'),
     },
   ];
+  const revocations: Row[] = [];
   const takes: number[] = [];
   const audits: Row[] = [];
   const writes: string[] = [];
@@ -336,12 +337,18 @@ export function sponsorWorld(options: SponsorWorldOptions = {}) {
     const app = applications.find((x) => x.id === decision.application_id);
     const appOk = (a: Row | undefined) =>
       a === undefined || (!!app && allEq(app, a));
+    // `revocations: { none: {} }` keeps only links with no appended revocation.
     const linkOk = (s: Row | undefined) =>
       s === undefined ||
-      sponsorships.some(
-        (l) =>
-          l.award_id === decision.id && allEq(l, (s as { some: Row }).some),
-      );
+      sponsorships.some((l) => {
+        const some = (s as { some: Row }).some;
+        const revoked = revocations.some((r) => r.sponsorship_id === l.id);
+        return (
+          l.award_id === decision.id &&
+          allEq(l, some, ['revocations']) &&
+          !(some.revocations !== undefined && revoked)
+        );
+      });
     const or = d.OR as Row[] | undefined;
     return (
       allEq(decision, d, ['application', 'sponsorships', 'OR']) &&
@@ -504,8 +511,20 @@ export function sponsorWorld(options: SponsorWorldOptions = {}) {
         },
       },
       aid_award_sponsorships: {
-        findFirst: ({ where }: { where: Row }) =>
-          Promise.resolve(sponsorships.find((x) => allEq(x, where)) ?? null),
+        findFirst: ({ where, include }: { where: Row; include?: Row }) => {
+          const row = sponsorships.find((x) => allEq(x, where));
+          if (!row) return Promise.resolve(null);
+          return Promise.resolve(
+            include?.revocations
+              ? {
+                  ...row,
+                  revocations: revocations
+                    .filter((r) => r.sponsorship_id === row.id)
+                    .map((r) => ({ id: r.id })),
+                }
+              : row,
+          );
+        },
         create: ({ data }: { data: Row }) => {
           if (
             sponsorships.some(
@@ -521,6 +540,29 @@ export function sponsorWorld(options: SponsorWorldOptions = {}) {
           return Promise.resolve(
             insert(sponsorships, 'aid_award_sponsorships', {
               id: uuid(700 + (seq += 1)),
+              created_at: new Date(Date.UTC(2026, 10, 28, 0, 0, seq)),
+              ...data,
+            }),
+          );
+        },
+      },
+      aid_award_sponsorship_revocations: {
+        findFirst: ({ where }: { where: Row }) =>
+          Promise.resolve(revocations.find((x) => allEq(x, where)) ?? null),
+        create: ({ data }: { data: Row }) => {
+          if (
+            revocations.some(
+              (x) =>
+                x.sponsorship_id === data.sponsorship_id ||
+                (x.tenant_id === data.tenant_id &&
+                  x.intent_id === data.intent_id),
+            )
+          ) {
+            return Promise.reject(uniqueViolation());
+          }
+          return Promise.resolve(
+            insert(revocations, 'aid_award_sponsorship_revocations', {
+              id: uuid(750 + (seq += 1)),
               created_at: new Date(Date.UTC(2026, 10, 28, 0, 0, seq)),
               ...data,
             }),
@@ -573,6 +615,7 @@ export function sponsorWorld(options: SponsorWorldOptions = {}) {
     applications,
     decisions,
     sponsorships,
+    revocations,
     credits,
     takes,
     audits,

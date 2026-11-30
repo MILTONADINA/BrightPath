@@ -19,7 +19,8 @@ import { liveSponsorships } from './aid-sponsor-relationships.helper';
  * or academic details by funding it". A sponsor reads only the minimum
  * disclosure of a credit (SPONSOR_CREDIT_FIELDS), and only when the credit's
  * award is LINKED (aid_award_sponsorships) to one of the caller's own LIVE
- * sponsor relationships (Feature 21) for that award's learner, in the tenant
+ * sponsor relationships (Feature 21) for that award's learner, and that link is
+ * not revoked, in the tenant
  * and the one school its grant names. An award with no link is shown to no
  * sponsor. The relationships are re-read on every request, so an ended one
  * stops the read at the next call. The page carries no total, so a count never
@@ -50,8 +51,13 @@ export class AidSponsorCreditsService {
                 // Each pair is one relationship AND the learner it covers.
                 OR: sponsorships.map((s) => ({
                   application: { ...leafWhere(p), student_id: s.learnerId },
+                  // A revoked link admits no read.
                   sponsorships: {
-                    some: { ...leafWhere(p), sponsor_relationship_id: s.id },
+                    some: {
+                      ...leafWhere(p),
+                      sponsor_relationship_id: s.id,
+                      revocations: { none: {} },
+                    },
                   },
                 })),
               },

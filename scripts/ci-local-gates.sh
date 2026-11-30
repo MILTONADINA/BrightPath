@@ -2830,5 +2830,14 @@ node_test_floor 'mutation-score hostile fixtures' scripts/check-mutation-score.t
 node scripts/check-mutation-score.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[95] security.txt stays valid: exactly one Expires field, at least 60 days ahead (INV-SEC-091)."
+echo "     The file is hand-written (no generator), so nothing else stops the published"
+echo "     vulnerability-disclosure contact from lapsing silently (RFC 9116 section 2.5.5)."
+node scripts/check-security-txt-expiry.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'security.txt expiry floor of 60 days (INV-SEC-091)' \
+  scripts/check-security-txt-expiry.test.mjs 8
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

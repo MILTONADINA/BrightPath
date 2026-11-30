@@ -14817,6 +14817,18 @@ console routes, the bulk paths, the replay, rollback and portal-only cases
 and the actor CHECKs; `backend/src/auth/native-custody-session-end.helper.spec.ts`
 (statement shape and transaction order, canonical mount).
 
+### INV-SEC-090 — A credential recovery or change MUST end every session of the identity before the credential is written
+
+**Applies to:** backend, database
+
+**Normative:** A credential recovery or credential change MUST end every session of the identity on every store the platform authenticates from (BFF sessions; bearer sessions through an identity-wide cutoff on the session's authentication time; provider sessions), fence them before the credential is written, and keep the session the recovered user opens afterwards. A failed provider revoke is owed by the fence and reconciled, never dropped.
+
+**Falsified by:** a recovery or credential change that writes the credential while any BFF, bearer or provider session of the identity remains usable; a recovery or change whose fence rolls back while the credential write still commits; a recovery that ends the session the recovered user opens afterwards; a failed provider revoke that is dropped instead of reconciled.
+
+**Why:** Feature 42 FR-016 and feature 05 FR-003. The 2026-11-28 recovery-revocation verification (`docs/evidence/recovery-revocation-20261128.md`) found recovery and password change ending only the BFF sessions, leaving bearer and provider sessions of the same identity usable after the credential had been replaced.
+
+**Enforced by:** `backend/src/security/fr-016-password-change-fenced.spec.ts` (the password-change fence commits before the credential write and rolls back as a unit); `backend/src/auth/web-ceremonies/fr-016-recovery-revokes-every-session-store.spec.ts` (the recovery ceremony wires the bearer cutoff to `revokeAllUserSessions` for the recovering principal); `backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.spec.ts` (whole-chain PGlite proof of the BFF, bearer and custody writes and the surviving recovered session).
+
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate
 
 **Applies to:** every `*.test.mjs` and `*.sh` file directly under `deploy/selfhost/tests/`,

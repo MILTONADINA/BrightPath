@@ -119,6 +119,57 @@ Options for the owners (privacy / feature 83 and data / feature 14):
    list B). The current endpoint remains a known failing path until the
    feature 83 case model replaces it.
 
+### Independent verification of defect 2 (corrections to the description above)
+
+Re-reproduced on a whole-chain PGlite replay (683 migrations, 0 failures),
+running `eraseClinicalRecords()`'s predicate (`tenant_id`, `student_id IN`)
+against three visits of one learner:
+
+```
+erase visit with none: ok
+erase visit with intent: ERROR 23514 clinic visit intents are append-only
+erase visit with version: ERROR 23514 clinic visit versions are append-only
+erase all visits of subject: ERROR 23514 clinic visit intents are append-only
+```
+
+- The blocker is wider than `clinic_visit_versions`. `clinic_visit_intents`
+  (`20261110124247_clinic_visit_intent_ledger.sql`: `visit_id ... REFERENCES
+  public.clinic_visits(id) ON DELETE CASCADE`, trigger
+  `clinic_visit_intents_immutable` BEFORE UPDATE OR DELETE, always raises)
+  blocks the same cascade. Every backend create path writes an intent row
+  (`clinic-visit-items.helper.ts` `createClinicVisitWithItems`,
+  `clinic-visit-writes.helper.ts` id-upsert path,
+  `clinical-encounter-create.service.ts`), so erasure fails for any learner
+  with any API-created visit, not only one with a corrected version.
+- Neither table is one of the twelve guarded by `20261127010000`; each has
+  its own unconditional trigger from November 10. That migration's "There is
+  no bypass" text describes its own twelve tables; it binds the clinic tables
+  only as the accepted design precedent, not as their own rule.
+- Feature 07 states the retention rule directly, and it weighs against
+  option 1: the data-class table (line 488) says of a minor's health data
+  "history retained, never cascade-deleted", line 495 "history is retained
+  by design (no cascading deletes of academic, financial, safeguarding or
+  audit history)", line 278 "Corrected versions and refusals are retained as
+  history", and line 497 names the release-1 interim as manual handling "and
+  otherwise by holding the record restricted" (option 3 / 4).
+- INV-TENANCY-030 has no erasure exemption. It does admit a declared-
+  transition guard ("every change except those declared transitions, with
+  every other column immutable"), so option 2 is admissible under the clause
+  only once a specification declares the redaction transition. Neither clinic
+  table has the BEFORE TRUNCATE guard the clause also requires of append-only
+  history.
+- `clinic_visit_intents` holds no clinical content (ids, operation, digest),
+  so option 2 would apply to `clinic_visit_versions.content`, while
+  `clinic_visits` (not guarded) would be redacted in place rather than
+  deleted, since deleting it always cascades into the intent ledger.
+- A fifth option is missing: crypto-shredding (version content encrypted
+  under a per-subject key that erasure destroys). It needs no change to the
+  guards but needs a key-custody design and counsel's acceptance that a
+  destroyed key is erasure (LB-08).
+- LB-08 (feature 83 lines 372-374) decides none of the four options: it
+  defers retention periods to counsel's matrix and keeps rights handling
+  manual in release 1 (LB-08-RIGHTS-MANUAL).
+
 ## 3. Cross-tab CSRF: notes
 
 - No registered CSRF error code exists. ADR-005 lists "403

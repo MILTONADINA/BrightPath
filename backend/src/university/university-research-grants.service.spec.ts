@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -222,6 +223,40 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
         .createGrant(CONTEXT, PROJECT, dto)
         .catch((e: unknown) => e);
       expect(code(error)).toBe(ErrorCode.RESEARCH_AUTHORITY_MISSING);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['revoked', { revoked_at: new Date(0) }],
+      ['expired', { valid_to: new Date(1) }],
+      ['not yet valid', { valid_from: new Date(Date.now() + 86_400_000) }],
+    ])(
+      'does not count a %s research.grant.issue grant',
+      async (_label, over) => {
+        prisma.research_capability_grants.findMany.mockResolvedValue([
+          { ...issuerGrant, ...over },
+        ]);
+        const error = await service
+          .createGrant(CONTEXT, PROJECT, dto)
+          .catch((e: unknown) => e);
+        expect(code(error)).toBe(ErrorCode.RESEARCH_AUTHORITY_MISSING);
+        expect(prisma.research_data_grants.findFirst).not.toHaveBeenCalled();
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+      },
+    );
+
+    it('answers 404 for a project outside the caller tenant or school, before any authority read', async () => {
+      prisma.research_projects.findFirst.mockResolvedValue(null);
+      const error = await service
+        .createGrant(CONTEXT, PROJECT, dto)
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(NotFoundException);
+      expect(prisma.research_projects.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: PROJECT, tenant_id: TENANT }),
+        }),
+      );
+      expect(prisma.research_capability_grants.findMany).not.toHaveBeenCalled();
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 

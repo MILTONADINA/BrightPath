@@ -2611,7 +2611,6 @@
 "apps/portal/src/lib/features/feature-registry-extended.ts",
 "apps/portal/src/lib/features/featureRegistry.ts",
 "apps/portal/src/lib/fee-currency.ts",
-"apps/portal/src/lib/file-upload-gate.ts",
 "apps/portal/src/lib/files/portal-upload-gate.ts",
 "apps/portal/src/lib/finance-authority-cache.ts",
 "apps/portal/src/lib/form-autofill-policy.ts",

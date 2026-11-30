@@ -177,6 +177,90 @@ describe('staff offboarding — organization scope', () => {
     });
   });
 
+  // Row state, not only the call: the real revokeAllUserSessions runs against
+  // an in-memory session store that honours the user and tenant predicates.
+  const sessionStore = (
+    rows: { user_id: string; tenant_id: string; is_active: boolean }[],
+  ) =>
+    jest.fn(
+      async ({ where }: { where: { user_id: string; tenant_id?: string } }) => {
+        let count = 0;
+        for (const row of rows) {
+          const tenantMatches =
+            where.tenant_id === undefined || row.tenant_id === where.tenant_id;
+          if (row.user_id === where.user_id && tenantMatches && row.is_active) {
+            row.is_active = false;
+            count += 1;
+          }
+        }
+        return { count };
+      },
+    );
+
+  it('a surviving sibling grant leaves the sibling-school session active', async () => {
+    const prisma = makePrisma((userId) =>
+      userId === 'admin-a'
+        ? [{ role: 'admin', organization_id: 'school-a' }]
+        : [
+            { role: 'teacher', organization_id: 'school-a' },
+            { role: 'teacher', organization_id: 'school-b' },
+          ],
+    );
+    const client: {
+      user_roles: { count: jest.Mock };
+      user_sessions: { updateMany: jest.Mock };
+    } = prisma;
+    client.user_roles.count.mockResolvedValue(1);
+    const rows = [
+      { user_id: 'user-shared', tenant_id: 't-1', is_active: true },
+    ];
+    client.user_sessions.updateMany.mockImplementation(sessionStore(rows));
+
+    await offboardStaff(
+      prisma,
+      supabase,
+      { id: 'staff-a', user_id: 'user-shared', organization_id: 'school-a' },
+      't-1',
+      'admin-a',
+    );
+
+    expect(rows).toEqual([
+      { user_id: 'user-shared', tenant_id: 't-1', is_active: true },
+    ]);
+  });
+
+  it('tenant-wide exit with a surviving grant revokes this tenant sessions', async () => {
+    const prisma = makePrisma((userId) =>
+      userId === 'admin-1' ? [{ role: 'admin' }] : [{ role: 'teacher' }],
+    );
+    const client: {
+      user_roles: { count: jest.Mock };
+      user_sessions: { updateMany: jest.Mock };
+    } = prisma;
+    client.user_roles.count.mockResolvedValue(1);
+    const rows = [{ user_id: 'user-1', tenant_id: 't-1', is_active: true }];
+    client.user_sessions.updateMany.mockImplementation(sessionStore(rows));
+
+    await offboardStaff(
+      prisma,
+      supabase,
+      { id: 'staff-1', user_id: 'user-1', organization_id: 'school-a' },
+      't-1',
+      'admin-1',
+    );
+
+    expect(client.user_sessions.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          user_id: 'user-1',
+          tenant_id: 't-1',
+          is_active: true,
+        }),
+      }),
+    );
+    expect(rows[0].is_active).toBe(false);
+  });
+
   it('refuses rather than guessing when the staff school is unknown', async () => {
     const prisma = makePrisma((userId) =>
       userId === 'admin-a'

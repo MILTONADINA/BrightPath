@@ -7,6 +7,7 @@ import {
   Delete,
   UseGuards,
   Request,
+  Query,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
@@ -32,6 +33,8 @@ import {
 } from './student-course-enrollment-policy.roles';
 import { assertStudentCourseStudentScope } from './student-course-enrollment-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { AcademicListPageQueryDto } from './dto/academic-list-page.dto';
+import { listStudentCourseEnrollmentsPage } from './student-course-enrollments-page.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -55,7 +58,7 @@ export class SubjectsEnrollmentsController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({
     status: 200,
-    description: 'List of course enrollments for the student',
+    description: 'Page: { data, meta: { total, limit, hasMore, nextCursor } }',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
@@ -67,6 +70,7 @@ export class SubjectsEnrollmentsController {
   async getStudentEnrollments(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() query: AcademicListPageQueryDto = {},
   ) {
     // Tenant-scope the read: the service-role connection bypasses RLS, so the
     // tenant filter is the only barrier against reading a foreign tenant's
@@ -80,11 +84,12 @@ export class SubjectsEnrollmentsController {
       studentId,
       STUDENT_COURSE_ENROLLMENT_READ_ROLES,
     );
-    return this.prisma.student_course_enrollments.findMany({
-      where: { student_id: studentId, tenant_id: tenantId },
-      include: { courses: true },
-      take: 500,
-    });
+    return listStudentCourseEnrollmentsPage(
+      this.prisma,
+      tenantId,
+      studentId,
+      query,
+    );
   }
 
   @Post('enrollments')

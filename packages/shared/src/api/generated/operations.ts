@@ -810,6 +810,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/ai/settings',
     tags: ['AI'],
   },
+  AidAwardSponsorshipsController_link: {
+    method: 'POST',
+    path: '/api/v1/aid/decisions/{id}/sponsorships',
+    tags: ['Aid'],
+  },
+  AidAwardSponsorshipsController_revoke: {
+    method: 'POST',
+    path: '/api/v1/aid/sponsorships/{id}/revoke',
+    tags: ['Aid'],
+  },
   AidController_appeal: {
     method: 'POST',
     path: '/api/v1/aid/appeals',
@@ -838,6 +848,11 @@ export const API_OPERATIONS = {
   AidController_publish: {
     method: 'POST',
     path: '/api/v1/aid/policies',
+    tags: ['Aid'],
+  },
+  AidSponsorCreditsController_list: {
+    method: 'GET',
+    path: '/api/v1/aid/sponsor-credits',
     tags: ['Aid'],
   },
   AlumniChaptersController_approve: {
@@ -5904,6 +5919,21 @@ export const API_OPERATIONS = {
     method: 'PATCH',
     path: '/api/v1/finance/payments/{id}',
     tags: ['Finance'],
+  },
+  FinancePlanReferralsController_create: {
+    method: 'POST',
+    path: '/api/v1/finance/plan-agreements/{id}/referrals',
+    tags: ['Finance Adjustments'],
+  },
+  FinancePlanReferralsController_read: {
+    method: 'GET',
+    path: '/api/v1/finance/plan-referrals/{id}',
+    tags: ['Finance Adjustments'],
+  },
+  FinancePlanReferralsController_revoke: {
+    method: 'POST',
+    path: '/api/v1/finance/plan-referrals/{id}/revoke',
+    tags: ['Finance Adjustments'],
   },
   FinancePlatformCatalogController_planInstances: {
     method: 'GET',
@@ -13671,6 +13701,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/subscriptions',
     tags: ['Tenancy Lifecycle'],
   },
+  TenantSubscriptionTermsController_activationChoices: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/activation-offers',
+    tags: ['Tenancy Lifecycle'],
+  },
   TenantSubscriptionTermsController_startTrial: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/trials',
@@ -15979,6 +16014,11 @@ export const API_OPERATIONS = {
   UniversityResearchGrantsController_participantDataAccess: {
     method: 'GET',
     path: '/api/v1/university/research/{id}/participant-data/access',
+    tags: ['University'],
+  },
+  UniversityResearchGrantsController_revokeGrant: {
+    method: 'POST',
+    path: '/api/v1/university/research/{id}/grants/{grantId}/revoke',
     tags: ['University'],
   },
   UniversityResearchProgressController_createCheckIn: {

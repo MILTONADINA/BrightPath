@@ -27,6 +27,7 @@ async function assertAdminRoute(page: Page, route: string, heading: RegExp) {
  */
 test.describe('Student Enrollment Flow', () => {
   test.describe('authenticated admin routes', () => {
+    // skip-ledger: students-S1
     test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
 
     test('student list renders for a real admin session', async ({ adminPage }) => {
@@ -76,7 +77,9 @@ test.describe('Student Enrollment Flow', () => {
 // supplied. Either absent prerequisite is reported explicitly as NOT VERIFIED.
 // ----------------------------------------------------------------------
 test.describe('Student Enrollment Flow (authenticated backend)', () => {
+  // skip-ledger: students-S1
   test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
+  // skip-ledger: students-S1
   test.skip(!BACKEND_AVAILABLE, NEEDS_BACKEND);
 
   test('add student button is visible on students page', async ({ adminPage: page }) => {

@@ -154,6 +154,8 @@ class _$CommittedMarkVersionDto extends CommittedMarkVersionDto {
   final CommittedMarkVersionDtoCurrentStatusEnum currentStatus;
   @override
   final num versionNo;
+  @override
+  final BuiltList<CommittedMarkHistoryEntryDto>? versions;
 
   factory _$CommittedMarkVersionDto(
           [void Function(CommittedMarkVersionDtoBuilder)? updates]) =>
@@ -163,7 +165,8 @@ class _$CommittedMarkVersionDto extends CommittedMarkVersionDto {
       {required this.learnerId,
       required this.committedStatus,
       required this.currentStatus,
-      required this.versionNo})
+      required this.versionNo,
+      this.versions})
       : super._();
   @override
   CommittedMarkVersionDto rebuild(
@@ -181,7 +184,8 @@ class _$CommittedMarkVersionDto extends CommittedMarkVersionDto {
         learnerId == other.learnerId &&
         committedStatus == other.committedStatus &&
         currentStatus == other.currentStatus &&
-        versionNo == other.versionNo;
+        versionNo == other.versionNo &&
+        versions == other.versions;
   }
 
   @override
@@ -191,6 +195,7 @@ class _$CommittedMarkVersionDto extends CommittedMarkVersionDto {
     _$hash = $jc(_$hash, committedStatus.hashCode);
     _$hash = $jc(_$hash, currentStatus.hashCode);
     _$hash = $jc(_$hash, versionNo.hashCode);
+    _$hash = $jc(_$hash, versions.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -201,7 +206,8 @@ class _$CommittedMarkVersionDto extends CommittedMarkVersionDto {
           ..add('learnerId', learnerId)
           ..add('committedStatus', committedStatus)
           ..add('currentStatus', currentStatus)
-          ..add('versionNo', versionNo))
+          ..add('versionNo', versionNo)
+          ..add('versions', versions))
         .toString();
   }
 }
@@ -232,6 +238,12 @@ class CommittedMarkVersionDtoBuilder
   num? get versionNo => _$this._versionNo;
   set versionNo(num? versionNo) => _$this._versionNo = versionNo;
 
+  ListBuilder<CommittedMarkHistoryEntryDto>? _versions;
+  ListBuilder<CommittedMarkHistoryEntryDto> get versions =>
+      _$this._versions ??= ListBuilder<CommittedMarkHistoryEntryDto>();
+  set versions(ListBuilder<CommittedMarkHistoryEntryDto>? versions) =>
+      _$this._versions = versions;
+
   CommittedMarkVersionDtoBuilder() {
     CommittedMarkVersionDto._defaults(this);
   }
@@ -243,6 +255,7 @@ class CommittedMarkVersionDtoBuilder
       _committedStatus = $v.committedStatus;
       _currentStatus = $v.currentStatus;
       _versionNo = $v.versionNo;
+      _versions = $v.versions?.toBuilder();
       _$v = null;
     }
     return this;
@@ -262,17 +275,31 @@ class CommittedMarkVersionDtoBuilder
   CommittedMarkVersionDto build() => _build();
 
   _$CommittedMarkVersionDto _build() {
-    final _$result = _$v ??
-        _$CommittedMarkVersionDto._(
-          learnerId: BuiltValueNullFieldError.checkNotNull(
-              learnerId, r'CommittedMarkVersionDto', 'learnerId'),
-          committedStatus: BuiltValueNullFieldError.checkNotNull(
-              committedStatus, r'CommittedMarkVersionDto', 'committedStatus'),
-          currentStatus: BuiltValueNullFieldError.checkNotNull(
-              currentStatus, r'CommittedMarkVersionDto', 'currentStatus'),
-          versionNo: BuiltValueNullFieldError.checkNotNull(
-              versionNo, r'CommittedMarkVersionDto', 'versionNo'),
-        );
+    _$CommittedMarkVersionDto _$result;
+    try {
+      _$result = _$v ??
+          _$CommittedMarkVersionDto._(
+            learnerId: BuiltValueNullFieldError.checkNotNull(
+                learnerId, r'CommittedMarkVersionDto', 'learnerId'),
+            committedStatus: BuiltValueNullFieldError.checkNotNull(
+                committedStatus, r'CommittedMarkVersionDto', 'committedStatus'),
+            currentStatus: BuiltValueNullFieldError.checkNotNull(
+                currentStatus, r'CommittedMarkVersionDto', 'currentStatus'),
+            versionNo: BuiltValueNullFieldError.checkNotNull(
+                versionNo, r'CommittedMarkVersionDto', 'versionNo'),
+            versions: _versions?.build(),
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'versions';
+        _versions?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+            r'CommittedMarkVersionDto', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

@@ -15,7 +15,7 @@ part 'finance_ledger_allocation_page_dto.g.dart';
 ///
 /// Properties:
 /// * [data]
-/// * [nextCursor]
+/// * [nextCursor] - Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
 /// * [complete]
 /// * [settlement]
 @BuiltValue()
@@ -28,6 +28,7 @@ abstract class FinanceLedgerAllocationPageDto
   @BuiltValueField(wireName: r'data')
   BuiltList<FinanceLedgerAllocationResponseDto> get data;
 
+  /// Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
 

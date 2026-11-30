@@ -363,6 +363,10 @@ echo "     PREFLIGHT G0.1/G0.4: the candidate input inventory hashes HEAD, the i
 echo "     and the receipts, and keeps existing worktree changes apart from the change since base."
 node_test_floor 'candidate input inventory' scripts/candidate-input-inventory.test.mjs 13
 [ $? -ne 0 ] && fail=1
+echo "     PREFLIGHT G5.5: the built serverless artifact, booted release-restricted on localhost,"
+echo "     answers 404 RELEASE.OPERATION.DISABLED over HTTP for every non-catalogued binding."
+node_test_floor 'release artifact HTTP census' scripts/release-artifact-http-census.test.mjs 5
+[ $? -ne 0 ] && fail=1
 echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
 echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
@@ -380,6 +384,10 @@ echo "     typed release-catalogue row or a shrink-only allowlist entry; an empt
 node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 16
 [ $? -ne 0 ] && fail=1
 node scripts/check-edge-control-plane-rows.mjs
+[ $? -ne 0 ] && fail=1
+echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.baseline fails, and a"
+echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
+node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 8
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
@@ -416,7 +424,7 @@ PY
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7b] React Router RSC advisory applicability guard"
-node scripts/check-react-router-rsc-exposure.mjs
+node scripts/check-react-router-rsc-exposure.mjs --selftest && node scripts/check-react-router-rsc-exposure.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7c] Compatibility-sensitive transitive overrides stay exact and importable."
@@ -1076,7 +1084,7 @@ hr; echo "[21] Web surfaces build from this tree and their real suites pass."
 # The old include was rooted at src/tests/, so colocated tests under hooks/ and
 # lib/ existed but no runner could see them. Compare Vitest's actual discovery
 # to the filesystem inventory first; this fails if the include narrows again.
-node scripts/test-portal-vitest-discovery.mjs
+node scripts/test-portal-vitest-discovery.mjs --selftest && node scripts/test-portal-vitest-discovery.mjs
 [ $? -ne 0 ] && fail=1
 
 # R124 then exposed the larger hole: the local CI mirror never RAN the portal
@@ -1420,7 +1428,7 @@ echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
 # failed child all invalidate the receipt. It never runs the backend suite.
-node_test_floor 'canonical backend verification proof' scripts/canonical-backend-verification.test.mjs 20
+node_test_floor 'canonical backend verification proof' scripts/canonical-backend-verification.test.mjs 21
 [ $? -ne 0 ] && fail=1
 # Canonical verification owns a fresh anonymous node_modules volume and runs a
 # fail-closed npm ci from the tracked lockfile before Prisma generation/testing.
@@ -1459,7 +1467,7 @@ node_test_floor 'ci-local gates receipt fail-closed' scripts/ci-local-gates-rece
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[29] Portal CSP is singular, profile-driven, and not broadly widened (INV-SEC-002)."
-node scripts/check-portal-csp.mjs
+node scripts/check-portal-csp.mjs --selftest && node scripts/check-portal-csp.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal CSP single layer and profile-driven target (INV-SEC-002)' \
   scripts/fr-010-portal-csp-single-layer.test.mjs 12
@@ -2063,7 +2071,7 @@ echo "     INV-VERIFY-038: missing/malformed baselines, growth, identity swaps,"
 echo "     cross-counter subsidies, stale concurrent writers, and equality writes"
 echo "     all fail closed; every maintenance-capable script is registered."
 node_test_floor 'shared shrink-only ratchet mutation proof' \
-  scripts/shrink-only-ratchet.test.mjs 13
+  scripts/shrink-only-ratchet.test.mjs 15
 [ $? -ne 0 ] && fail=1
 node_test_floor 'ratchet bootstrap proposal read-only proof' \
   scripts/ratchet-bootstrap-proposals.test.mjs 5
@@ -2177,7 +2185,7 @@ node_test_floor 'migration-order gate rules and fail-closed fixtures' \
   scripts/check-migration-order.test.mjs 20
 [ $? -ne 0 ] && fail=1
 mo_base=$(bash scripts/check-migration-order-ci.sh) || fail=1
-node scripts/check-migration-order.mjs ${mo_base:+--base "$mo_base"}
+node scripts/check-migration-order.mjs --selftest && node scripts/check-migration-order.mjs ${mo_base:+--base "$mo_base"}
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[67] Every path a product declaration names resolves at HEAD (INV-VERIFY-083)."
@@ -2185,7 +2193,7 @@ echo "     A PR that deletes or renames a file must not leave a product task or"
 echo "     boundary naming it: the engineering graph would refuse later, far from"
 echo "     the cause. Read paths must be tracked at HEAD; write paths need a HEAD"
 echo "     parent directory. The working tree is never consulted."
-python3 scripts/check-declared-paths-exist.py
+python3 scripts/check-declared-paths-exist.py --selftest && python3 scripts/check-declared-paths-exist.py
 [ $? -ne 0 ] && fail=1
 python_test_floor 'declared-path gate mutation proofs' 14 scripts/masterpiece/test_declared_paths_exist.py
 [ $? -ne 0 ] && fail=1
@@ -2505,7 +2513,7 @@ echo "     file is a removed target and fails."
 node_test_floor 'FR-007 public-prefix scanner rules and per-root floors' \
   scripts/feature-80-fr-007-public-secret-prefix.test.mjs 7
 [ $? -ne 0 ] && fail=1
-node scripts/check-public-secret-prefix.mjs
+node scripts/check-public-secret-prefix.mjs --selftest && node scripts/check-public-secret-prefix.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[76] Client builds with server-secret canaries leak no canary (INV-SEC-066)."
@@ -2568,7 +2576,7 @@ echo "     contribute overrides; an emptied block is a removed target, not agree
 node_test_floor 'FR-021 cross-manifest override rules and manifest floors' \
   scripts/feature-80-fr-021-override-consistency.test.mjs 6
 [ $? -ne 0 ] && fail=1
-node scripts/check-override-consistency.mjs
+node scripts/check-override-consistency.mjs --selftest && node scripts/check-override-consistency.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[79] Every deployable surface yields a CycloneDX 1.5 SBOM bound to its lockfile (INV-SEC-068)."
@@ -2806,6 +2814,21 @@ if [ "$_wc_status" -ne 0 ] || [ "$_wc_total" -lt 5 ] || [ "$_wc_pass" -ne "$_wc_
 else
   echo "PASS: wire-contract round-trip jest ($_wc_pass/$_wc_total, floor 5)"
 fi
+
+
+hr; echo "[94] Backend mutation score, diff-scoped over an allowlisted module set (scorecard A5, INV-VERIFY-070)."
+echo "     Stryker 10.1.1 mutates backend/mutation-allowlist.json intersected with the"
+echo "     files changed against the merge base with origin/dev. A file's score may only"
+echo "     rise against backend/.mutation-score-baseline.json (high 80 / low 60 are"
+echo "     reported; the gate, not Stryker, decides). The allowlist is content-hashed in"
+echo "     the baseline and may only grow. It fails closed on an empty allowlist, a"
+echo "     missing file, a missing baseline, a missing or empty report, or a mutated"
+echo "     file with no report entry. With no allowlisted file changed it prints so,"
+echo "     after verifying the allowlist hash and the baseline are intact."
+node_test_floor 'mutation-score hostile fixtures' scripts/check-mutation-score.test.mjs 30
+[ $? -ne 0 ] && fail=1
+node scripts/check-mutation-score.mjs
+[ $? -ne 0 ] && fail=1
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

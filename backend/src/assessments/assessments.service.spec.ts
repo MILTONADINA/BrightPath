@@ -289,7 +289,14 @@ describe('AssessmentsService', () => {
   // getStatistics — DB-side aggregate over the FULL grade set (no row cap)
   it('getStatistics returns zeros for assessment with no grades', async () => {
     mockPrisma.$queryRaw.mockResolvedValue([
-      { count: 0n, average: null, highest: null, lowest: null, passed: 0n },
+      {
+        count: 0n,
+        average: null,
+        highest: null,
+        lowest: null,
+        passed: 0n,
+        passing_marks: 50,
+      },
     ]);
     const result = await service.getStatistics('a1', tenantId);
     expect(result).toEqual({
@@ -301,6 +308,8 @@ describe('AssessmentsService', () => {
       passRate: 0,
       highest: 0,
       lowest: 0,
+      passThreshold: 50,
+      passThresholdConfigured: true,
     });
     // The reduced figures come from an uncapped aggregate, not a paged findMany.
     expect(mockPrisma.grades.findMany).not.toHaveBeenCalled();
@@ -309,7 +318,14 @@ describe('AssessmentsService', () => {
   it('getStatistics calculates correct pass/fail rates', async () => {
     // DB-side equivalent of grades [80/100, 40/100, 60/100]: 2 of 3 pass (>=50%).
     mockPrisma.$queryRaw.mockResolvedValue([
-      { count: 3n, average: 60, highest: 80, lowest: 40, passed: 2n },
+      {
+        count: 3n,
+        average: 60,
+        highest: 80,
+        lowest: 40,
+        passed: 2n,
+        passing_marks: 50,
+      },
     ]);
     const result = await service.getStatistics('a1', tenantId);
     expect(result.count).toBe(3);
@@ -324,7 +340,14 @@ describe('AssessmentsService', () => {
   // must report the true totals, never a truncated/biased page reduced in JS.
   it('getStatistics aggregates the FULL set uncapped (no take:500)', async () => {
     mockPrisma.$queryRaw.mockResolvedValue([
-      { count: 800n, average: 72.5, highest: 99, lowest: 5, passed: 600n },
+      {
+        count: 800n,
+        average: 72.5,
+        highest: 99,
+        lowest: 5,
+        passed: 600n,
+        passing_marks: 50,
+      },
     ]);
     const result = await service.getStatistics('a1', tenantId);
     // 800 > the old 500 cap: proves the count is the DB-side total, not a page.
@@ -1500,7 +1523,14 @@ describe('AssessmentsService', () => {
       // A lone max_marks=0 grade: the FILTER (max_marks > 0 ...) excludes it, so
       // passed=0 → passRate 0 even though count=1.
       mockPrisma.$queryRaw.mockResolvedValue([
-        { count: 1n, average: 50, highest: 50, lowest: 50, passed: 0n },
+        {
+          count: 1n,
+          average: 50,
+          highest: 50,
+          lowest: 50,
+          passed: 0n,
+          passing_marks: 50,
+        },
       ]);
       const res = await service.getStatistics('a1', 'u1');
       expect(res.count).toBe(1);

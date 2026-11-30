@@ -28,6 +28,7 @@ const TO_SECTION = 'section-to-fx';
 const OTHER_SECTION = 'section-other-fx';
 const TARGET_YEAR = 'year-2027-fx';
 const SOURCE_YEAR = 'year-2026-fx';
+const SCHOOL = 'school-fx';
 const GRADE = 'grade-fx';
 
 type Row = {
@@ -50,6 +51,7 @@ const row = (over: Partial<Row> & { id: string; student_id: string }): Row => ({
   grade_level_id: GRADE,
   status: 'enrolled',
   deleted_at: null,
+  students: { tenant_id: TENANT, organization_id: SCHOOL },
   ...over,
 });
 
@@ -62,6 +64,13 @@ function matches(r: Row, where: Record<string, unknown>): boolean {
     }
     if (cond && typeof cond === 'object' && 'in' in cond) {
       if (!(cond as { in: unknown[] }).in.includes(value)) return false;
+      continue;
+    }
+    if (cond && typeof cond === 'object' && 'is' in cond) {
+      // to-one relation filter (the promotion's school predicate on `students`)
+      if (!value || !matches(value as Row, (cond as { is: Row }).is)) {
+        return false;
+      }
       continue;
     }
     if (cond && typeof cond === 'object' && 'not' in cond) {
@@ -163,6 +172,7 @@ function buildHarness(rows: Row[]) {
         grade_level_id: null,
         academic_year_id: null,
         capacity: null,
+        classes: { organization_id: SCHOOL },
       })),
       findMany: jest.fn(
         async ({ where }: { where: { id: { in: string[] } } }) =>
@@ -175,7 +185,10 @@ function buildHarness(rows: Row[]) {
       ),
     },
     grade_levels: { findMany: jest.fn(echoIds), findFirst: jest.fn() },
-    academic_years: { findMany: jest.fn(echoIds), findFirst: jest.fn() },
+    academic_years: {
+      findMany: jest.fn(echoIds),
+      findFirst: jest.fn(async () => ({ id: SOURCE_YEAR })),
+    },
     students: { findMany: jest.fn(echoIds), findFirst: jest.fn() },
     tenants: {
       findUnique: jest.fn(async () => ({ timezone: 'Africa/Nairobi' })),
@@ -259,6 +272,8 @@ describe('promotion active natural key (F0745, remaining path)', () => {
       TO_SECTION,
       GRADE,
       TARGET_YEAR,
+      null,
+      SOURCE_YEAR,
     );
 
     expect(results).toEqual([
@@ -357,6 +372,8 @@ describe('promotion active natural key (F0745, remaining path)', () => {
       TO_SECTION,
       GRADE,
       TARGET_YEAR,
+      null,
+      SOURCE_YEAR,
     );
 
     expect(results).toEqual([

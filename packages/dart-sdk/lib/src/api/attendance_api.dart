@@ -14,6 +14,8 @@ import 'package:brightpath_api/src/model/attendance_configured_commit_controller
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_open201_response.dart';
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_roster200_response.dart';
+import 'package:brightpath_api/src/model/attendance_controller_remove_record200_response.dart';
+import 'package:brightpath_api/src/model/attendance_controller_update_record200_response.dart';
 import 'package:brightpath_api/src/model/attendance_correction_controller_correct201_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_create_draft201_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_list200_response.dart';
@@ -45,6 +47,7 @@ class AttendanceApi {
   /// * [id]
   /// * [limit]
   /// * [after] - Exclusive cursor: last learner_id of the previous page
+  /// * [includeHistory] - When true each mark also lists every version (1 = the commit mark, n = correction n)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -59,6 +62,7 @@ class AttendanceApi {
     required String id,
     num? limit = 50,
     String? after,
+    bool? includeHistory = false,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -101,6 +105,12 @@ class AttendanceApi {
           _serializers,
           after,
           const FullType(String),
+        ),
+      if (includeHistory != null)
+        r'include_history': encodeQueryParameter(
+          _serializers,
+          includeHistory,
+          const FullType(bool),
         ),
     };
 
@@ -945,9 +955,10 @@ class AttendanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AttendanceControllerRemoveRecord200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> attendanceControllerRemoveRecord({
+  Future<Response<AttendanceControllerRemoveRecord200Response>>
+  attendanceControllerRemoveRecord({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -982,7 +993,38 @@ class AttendanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AttendanceControllerRemoveRecord200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceControllerRemoveRecord200Response,
+              ),
+            ) as AttendanceControllerRemoveRecord200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AttendanceControllerRemoveRecord200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Update an attendance record
@@ -998,9 +1040,10 @@ class AttendanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AttendanceControllerUpdateRecord200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> attendanceControllerUpdateRecord({
+  Future<Response<AttendanceControllerUpdateRecord200Response>>
+  attendanceControllerUpdateRecord({
     required String id,
     required UpdateAttendanceRecordDto updateAttendanceRecordDto,
     CancelToken? cancelToken,
@@ -1055,7 +1098,38 @@ class AttendanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AttendanceControllerUpdateRecord200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceControllerUpdateRecord200Response,
+              ),
+            ) as AttendanceControllerUpdateRecord200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AttendanceControllerUpdateRecord200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append a reasoned correction of one committed mark (idempotent by intent_id; never overwrites)
@@ -1169,6 +1243,7 @@ class AttendanceApi {
   /// Parameters:
   /// * [page]
   /// * [limit]
+  /// * [cursor] - Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1182,6 +1257,7 @@ class AttendanceApi {
   attendanceMarkableClassesControllerFindMarkableClasses({
     JsonObject? page,
     JsonObject? limit,
+    String? cursor,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1214,6 +1290,12 @@ class AttendanceApi {
           _serializers,
           limit,
           const FullType(JsonObject),
+        ),
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
         ),
     };
 

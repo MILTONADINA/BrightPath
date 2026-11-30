@@ -203,9 +203,9 @@ export default function AssessmentDetail() {
                   <div>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Pass Rate</Box>
                     <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                      {gradeStats ? `${gradeStats.passRate}%` : "N/A"}
+                      {gradeStats ? (gradeStats.passRate === null ? "Pass threshold not configured" : `${gradeStats.passRate}%`) : "N/A"}
                     </Box>
-                    {gradeStats && gradeStats.totalGrades > 0 && (
+                    {gradeStats && gradeStats.passRate !== null && gradeStats.totalGrades > 0 && (
                       <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Server-calculated across {gradeStats.totalGrades} grades
                       </Box>

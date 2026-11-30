@@ -3,6 +3,10 @@
  * Only presentable offers are listed; drafts, expired and other tenants'
  * offers are never offered as choices. Selecting an offer grants nothing: the
  * server decides on submit. Empty state uses the feature 36 copy.
+ *
+ * `source="activation"` reads the BP-SAAS-ACTIVATE-001 supporting read
+ * (GET /platform/tenants/:tenantId/activation-offers, admitted by saas.activate);
+ * the default reads the operator catalogue (saas.catalog.manage).
  */
 import Alert from '@mui/material/Alert';
 import MenuItem from '@mui/material/MenuItem';
@@ -12,7 +16,10 @@ import { useQuery } from '@tanstack/react-query';
 import {
   DENIED_COPY,
   NO_OFFER_COPY,
+  ACTIVATION_OFFER_LIMIT,
+  fetchActivationOffers,
   fetchOfferCatalogue,
+  formatInstant,
   offerLabel,
   platformRefusalMessage,
   presentableOffers,
@@ -27,6 +34,7 @@ interface OfferChoiceFieldProps {
   onChange: (offer: CommercialOffer | null) => void;
   requireTrialTerms?: boolean;
   disabled?: boolean;
+  source?: 'catalogue' | 'activation';
 }
 
 export default function OfferChoiceField({
@@ -36,11 +44,15 @@ export default function OfferChoiceField({
   onChange,
   requireTrialTerms,
   disabled,
+  source = 'catalogue',
 }: OfferChoiceFieldProps) {
   const catalogue = useQuery({
-    queryKey: ['platform', 'commercial-offers', 'catalogue'],
+    queryKey:
+      source === 'activation'
+        ? ['platform', 'tenants', tenantId, 'activation-offers']
+        : ['platform', 'commercial-offers', 'catalogue'],
     retry: false,
-    queryFn: fetchOfferCatalogue,
+    queryFn: () => (source === 'activation' ? fetchActivationOffers(tenantId) : fetchOfferCatalogue()),
   });
 
   if (catalogue.isLoading) {
@@ -63,7 +75,11 @@ export default function OfferChoiceField({
     return (
       <Alert severity="info" role="status">
         {NO_OFFER_COPY}
-        {catalogue.data?.truncated ? ' Only the first 500 catalogue entries were checked.' : ''}
+        {catalogue.data?.truncated
+          ? source === 'activation'
+            ? ` Only the first ${ACTIVATION_OFFER_LIMIT} approved offers were checked.`
+            : ' Only the first 500 catalogue entries were checked.'
+          : ''}
       </Alert>
     );
   }
@@ -88,6 +104,7 @@ export default function OfferChoiceField({
         <MenuItem key={offer.id} value={offer.id}>
           {offerLabel(offer)}
           {requireTrialTerms && offer.trial_days !== null ? ` — ${offer.trial_days}-day trial` : ''}
+          {source === 'activation' ? ` — entitlement ends ${formatInstant(offer.entitlement_ends_at)}` : ''}
         </MenuItem>
       ))}
     </TextField>

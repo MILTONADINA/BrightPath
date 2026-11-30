@@ -31,6 +31,29 @@ export interface RecoveryCeremonyDeps {
   readonly links: CeremonyLinkStore;
   readonly provider: WebCeremonyProviderPort;
   readonly sessions: Pick<BffSessionStore, 'revokeAll'>;
+  /**
+   * Feature 42 FR-016 / feature 05 FR-003: the per-principal cutoff of every
+   * other session store (tracked device rows and the bearer cutoff marker that
+   * rejects any provider session authenticated before it, and the BFF
+   * sessions) plus the identity's trusted devices, in one transaction
+   * (fenceCredentialChange).
+   */
+  readonly revokeBearerSessions: (userId: string) => Promise<unknown>;
+  /**
+   * FR-016 / ADR-012 F10: end every provider session of the identity, the
+   * native ones the backend never recorded included (endAllProviderSessions).
+   * A failure is signalled, not fatal: the bearer cutoff compares the
+   * session's authentication time, so an older session that refreshes is
+   * still refused.
+   */
+  readonly revokeProviderSessions: (userId: string) => Promise<unknown>;
+  /**
+   * FR-015 ("ambiguous provider logout reconciled"): retry the provider
+   * revokes the fences recorded as owed and that are still pending
+   * (settleOwedProviderRevokes). Bounded by each fence's cutoff, so it never
+   * ends a session opened after the recovery.
+   */
+  readonly reconcileProviderSessions: (userId: string) => Promise<unknown>;
   readonly signals: CeremonySignalSink;
   /** Exact allowed portal origin (BFF_PORTAL_ORIGIN). */
   readonly origin: string;
@@ -43,7 +66,8 @@ export interface RecoveryCeremonyDeps {
  * account exists, whether the issue budget is spent or whether delivery
  * failed. complete() answers one generic invalid-link error for every link
  * failure. Neither ever issues a session or a cookie (a fresh sign-in is
- * required), and a completed reset revokes every BFF session of the account.
+ * required), and a completed reset revokes every session of the account on
+ * every session store: BFF (portal cookie) and bearer (native) alike.
  */
 export class RecoveryCeremony {
   private readonly now: () => number;
@@ -122,9 +146,10 @@ export class RecoveryCeremony {
   }
 
   /**
-   * Claim the link, set the password, consume the link, revoke every BFF
-   * session of the account. Returns normally for success or for an exact
-   * replay of the completed intent.
+   * Claim the link, fence every session (bearer cutoff and BFF revocation),
+   * set the password, fence again, consume the link, end the provider
+   * sessions. Returns normally for success or for an exact replay of the
+   * completed intent.
    */
   async complete(
     ceremony: LinkCeremony,
@@ -144,9 +169,21 @@ export class RecoveryCeremony {
       intentId,
       now,
     );
-    // A replay of the completed intent re-runs the revocation: the first call
-    // may have consumed the link and then failed to revoke (FR-016).
-    if (claim.outcome === 'REPLAYED') return this.revokeSessions(claim.userId);
+    // A replay of the completed intent (a lost response) reconciles to the
+    // first outcome and ends nothing: the link is consumed only after both
+    // fences committed, so every pre-recovery session already ended, and a
+    // fence now would end the session the user opened after recovering
+    // (FR-016; feature 05: "the winner gets one coherent session rotation").
+    // It does retry a provider revoke the first call left owed (FR-015): that
+    // retry is bounded by the fence's cutoff and ends no newer session.
+    if (claim.outcome === 'REPLAYED') {
+      await this.reconcileProviderSessions(
+        ceremony,
+        claim.userId,
+        claim.linkId,
+      );
+      return;
+    }
     if (claim.outcome === 'INVALID') {
       this.deps.signals.emit({
         signal: CEREMONY_SIGNALS.CLAIM_REJECTED,
@@ -156,12 +193,26 @@ export class RecoveryCeremony {
       });
       throw ceremonyLinkInvalid();
     }
+    // FR-016: fence first. The cutoff and the BFF revocation commit BEFORE the
+    // credential changes, so a revocation that fails leaves the old password
+    // in place and changes nothing an attacker could keep. The fence only ends
+    // sessions: if the password change then fails, the account keeps its old
+    // password and an unconsumed link, so the user signs in or retries; it can
+    // never lock the account.
+    await this.revokeSessions(claim.userId).catch(async (error: unknown) => {
+      await this.deps.links.failClaim(claim.linkId, this.now());
+      throw error;
+    });
     try {
       await this.deps.provider.setPassword(claim.userId, newPassword);
     } catch {
       await this.deps.links.failClaim(claim.linkId, this.now());
       throw ceremonyUnavailable();
     }
+    // A session signed in with the old password while it was being replaced
+    // is newer than the first cutoff; the second one ends it. The link is
+    // consumed only after both fences committed.
+    await this.revokeSessions(claim.userId);
     if (!(await this.deps.links.complete(claim.linkId, intentId, this.now()))) {
       // A concurrent completion won. When it was this same intent (an
       // overlapping retry), reconcile to its outcome; otherwise the link is
@@ -174,17 +225,65 @@ export class RecoveryCeremony {
         this.now(),
       );
       if (again.outcome !== 'REPLAYED') throw ceremonyLinkInvalid();
+      // The winning call of this intent ends the provider sessions; this one
+      // must not end a session opened after that completion.
+      return;
     }
-    await this.revokeSessions(claim.userId);
+    await this.revokeProviderSessions(ceremony, claim.userId, claim.linkId);
   }
 
   /**
-   * FR-016: a password reset revokes the account's BFF sessions. Revocation is
-   * an epoch bump, so repeating it is safe. A failed revocation is a storage
-   * outage, never a silent success.
+   * FR-016: end the identity's provider sessions. A failure leaves the
+   * recovery complete: every older session is already refused by the cutoff
+   * on its authentication time, so the outcome is a pending signal, never a
+   * silent success and never a rollback of the fence.
+   */
+  private async revokeProviderSessions(
+    ceremony: LinkCeremony,
+    userId: string,
+    linkId: string,
+  ): Promise<void> {
+    await this.deps.revokeProviderSessions(userId).catch(() => {
+      this.deps.signals.emit({
+        signal: CEREMONY_SIGNALS.PROVIDER_REVOCATION_PENDING,
+        ceremony,
+        reason: 'PROVIDER_REVOCATION_FAILED',
+        ref: linkId,
+      });
+    });
+  }
+
+  /**
+   * FR-015: a replay retries the owed provider revokes. A failure leaves them
+   * pending for the drain and is signalled; the replay still succeeds.
+   */
+  private async reconcileProviderSessions(
+    ceremony: LinkCeremony,
+    userId: string,
+    linkId: string,
+  ): Promise<void> {
+    await this.deps.reconcileProviderSessions(userId).catch(() => {
+      this.deps.signals.emit({
+        signal: CEREMONY_SIGNALS.PROVIDER_REVOCATION_PENDING,
+        ceremony,
+        reason: 'PROVIDER_REVOCATION_FAILED',
+        ref: linkId,
+      });
+    });
+  }
+
+  /**
+   * Feature 42 FR-016 / feature 05 FR-003 ("all other sessions end"): a
+   * password reset revokes the account's BFF sessions (an epoch bump) and its
+   * bearer sessions (a per-principal cutoff). Both are idempotent, so a replay
+   * repeats them safely. A failed revocation is a storage outage, never a
+   * silent success.
    */
   private async revokeSessions(userId: string): Promise<void> {
     await this.deps.sessions.revokeAll(userId).catch(() => {
+      throw ceremonyUnavailable();
+    });
+    await this.deps.revokeBearerSessions(userId).catch(() => {
       throw ceremonyUnavailable();
     });
   }

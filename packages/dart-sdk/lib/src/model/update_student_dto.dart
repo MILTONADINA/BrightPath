@@ -16,6 +16,8 @@ part 'update_student_dto.g.dart';
 /// * [dateOfBirth] - Date of birth (ISO string)
 /// * [gender] - Gender
 /// * [admissionNumber] - Admission number
+/// * [dateOfBirthChangeReason] - Why the date of birth changed. Required when date_of_birth differs from the stored value; recorded in the audit trail.
+/// * [parentalConsentId] - Granted verifiable parental consent record of this student. Required when the tenant's child-consent policy is enabled with verifiable parental consent and the new date of birth makes the student a minor.
 @BuiltValue()
 abstract class UpdateStudentDto
     implements Built<UpdateStudentDto, UpdateStudentDtoBuilder> {
@@ -38,6 +40,14 @@ abstract class UpdateStudentDto
   /// Admission number
   @BuiltValueField(wireName: r'admission_number')
   String? get admissionNumber;
+
+  /// Why the date of birth changed. Required when date_of_birth differs from the stored value; recorded in the audit trail.
+  @BuiltValueField(wireName: r'date_of_birth_change_reason')
+  String? get dateOfBirthChangeReason;
+
+  /// Granted verifiable parental consent record of this student. Required when the tenant's child-consent policy is enabled with verifiable parental consent and the new date of birth makes the student a minor.
+  @BuiltValueField(wireName: r'parental_consent_id')
+  String? get parentalConsentId;
 
   UpdateStudentDto._();
 
@@ -97,6 +107,20 @@ class _$UpdateStudentDtoSerializer
       yield r'admission_number';
       yield serializers.serialize(
         object.admissionNumber,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.dateOfBirthChangeReason != null) {
+      yield r'date_of_birth_change_reason';
+      yield serializers.serialize(
+        object.dateOfBirthChangeReason,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.parentalConsentId != null) {
+      yield r'parental_consent_id';
+      yield serializers.serialize(
+        object.parentalConsentId,
         specifiedType: const FullType(String),
       );
     }
@@ -161,6 +185,20 @@ class _$UpdateStudentDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.admissionNumber = valueDes;
+          break;
+        case r'date_of_birth_change_reason':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.dateOfBirthChangeReason = valueDes;
+          break;
+        case r'parental_consent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.parentalConsentId = valueDes;
           break;
         default:
           unhandled.add(key);

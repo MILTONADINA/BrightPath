@@ -18,6 +18,17 @@ import type { AcademicActor } from '../../academic-publication/academic-publicat
 import { ACADEMIC_PUBLICATION_OPERATIONS } from '../capabilities/academic-publication.capabilities';
 import { issueRoleGrant } from '../../auth/role-grants/role-grant-issue.helper';
 import { ErrorCode } from '../errors/error-codes';
+import { AttendanceBulkService } from '../../attendance/attendance-bulk.service';
+import { InvoicesQueryService } from '../../finance/invoices-query.service';
+import { findScopedPayment } from '../../finance/payments-scoped-read.helper';
+import { acceptIdentityInvitation } from '../../identity/identity-invitation-accept.helper';
+import {
+  digestInvitationContact,
+  hashInvitationToken,
+} from '../../identity/identity-invitation-token.helper';
+import { roleGrantInvitationPorts } from '../../auth/role-grants/role-grant-invitation.ports';
+import { listFeeItems } from '../../finance-collection/fee-policy/finance-fee-item-rules.helper';
+import { resetPurposeKeysForTest } from '../purpose-keys.helper';
 
 /**
  * PREFLIGHT G6.3 (INV-TENANCY-001/002/013): two tenants, two sibling schools.
@@ -77,7 +88,41 @@ function matches(row: Row, where: Where = {}): boolean {
   });
 }
 
-type Seen = { table: string; op: string; where: Where | undefined };
+type Seen = {
+  table: string;
+  op: string;
+  where: Where | undefined;
+  values?: unknown[];
+};
+
+/**
+ * A failed interactive transaction rolls back: every row is restored in
+ * place (same object, same fields) and rows the transaction added vanish.
+ */
+async function rollingBack<T>(
+  tables: Record<string, Row[]>,
+  run: () => Promise<T>,
+): Promise<T> {
+  const saved = Object.entries(tables).map(([name, rows]) => ({
+    name,
+    rows: [...rows],
+    fields: rows.map((r) => ({ ...r })),
+  }));
+  try {
+    return await run();
+  } catch (error) {
+    for (const name of Object.keys(tables))
+      if (!saved.some((s) => s.name === name)) tables[name].length = 0;
+    for (const s of saved) {
+      s.rows.forEach((row, i) => {
+        for (const key of Object.keys(row)) delete row[key];
+        Object.assign(row, s.fields[i]);
+      });
+      tables[s.name].splice(0, tables[s.name].length, ...s.rows);
+    }
+    throw error;
+  }
+}
 
 function fakePrisma(tables: Record<string, Row[]>) {
   const seen: Seen[] = [];
@@ -87,11 +132,31 @@ function fakePrisma(tables: Record<string, Row[]>) {
       get: (_t, table: string) => {
         if (table === '$transaction')
           return async (arg: unknown) =>
-            typeof arg === 'function' ? arg(prisma) : arg;
+            typeof arg === 'function'
+              ? rollingBack(tables, () =>
+                  (arg as (tx: unknown) => Promise<unknown>)(prisma),
+                )
+              : arg;
         if (table === '$executeRaw')
           return async () => {
             seen.push({ table, op: 'raw', where: undefined });
             return 0;
+          };
+        if (table === '$queryRaw')
+          // The finance relation-integrity preflight: no poisoned relation.
+          return async (sql: { values?: unknown[] }) => {
+            seen.push({
+              table,
+              op: 'raw',
+              where: undefined,
+              values: sql.values,
+            });
+            return [
+              {
+                poisoned_invoice_relation: false,
+                poisoned_payment_relation: false,
+              },
+            ];
           };
         const rows = (tables[table] ??= []);
         const rec =
@@ -120,6 +185,21 @@ function fakePrisma(tables: Record<string, Row[]>) {
             const data = (a as { data?: Row })?.data ?? {};
             hit.forEach((r) => Object.assign(r, data));
             return { count: hit.length };
+          }),
+          createMany: rec('createMany', (a) => {
+            const data = (a as { data?: Row | Row[] })?.data ?? [];
+            const list = [data].flat();
+            list.forEach((d) =>
+              rows.push({ id: `${table}-${rows.length + 1}`, ...d }),
+            );
+            return { count: list.length };
+          }),
+          // Create-only upsert: every seeded entry table starts empty.
+          upsert: rec('upsert', (a) => {
+            const data = (a as { create?: Row })?.create ?? {};
+            const row = { id: `${table}-${rows.length + 1}`, ...data };
+            rows.push(row);
+            return row;
           }),
         };
       },
@@ -815,6 +895,562 @@ describe('G6.3 two tenants and two sibling schools (INV-TENANCY-001/002/013)', (
       expect(err).toBeInstanceOf(ForbiddenException);
       expect((err as Error).message).not.toContain(A2);
       expect(f.seen.some((s) => s.table === 'audit_logs')).toBe(false);
+    });
+  });
+  describe('attendance bulk write: POST /attendance/entries/bulk (AttendanceBulkService.bulkUpsertEntries)', () => {
+    const TEACHER = 'user-teacher-a1';
+    const DAY = new Date('2026-11-20T00:00:00Z');
+    const record = (id: string, tenant: string, org: string, cls: string) => ({
+      id,
+      tenant_id: tenant,
+      organization_id: org,
+      class_id: cls,
+      date: DAY,
+      status: 'draft',
+      updated_at: new Date('2026-11-20T08:00:00Z'),
+    });
+    const teacherGrant = (tenant: string, org: string) => ({
+      id: `teach-${tenant}-${org}`,
+      tenant_id: tenant,
+      organization_id: org,
+      scope_kind: 'SCHOOL',
+      principal_id: TEACHER,
+      role: 'teacher',
+      status: 'ACTIVE',
+      effective_from: new Date('2026-01-01T00:00:00Z'),
+      effective_to: null,
+    });
+    const tables = () => ({
+      // The same principal teaches at A1 (tenant A) and at B1 (tenant B).
+      access_grants: [teacherGrant(TENANT_A, A1), teacherGrant(TENANT_B, B1)],
+      access_grant_revocations: [],
+      organizations: [
+        { id: A1, tenant_id: TENANT_A, type: 'school', is_active: true },
+        { id: A2, tenant_id: TENANT_A, type: 'school', is_active: true },
+        { id: B1, tenant_id: TENANT_B, type: 'school', is_active: true },
+      ],
+      user_roles: [
+        roleRow(TEACHER, TENANT_A, 'teacher', A1),
+        roleRow(TEACHER, TENANT_A, 'teacher', A2),
+        roleRow(TEACHER, TENANT_B, 'teacher', B1),
+      ],
+      staff: [
+        {
+          id: 'staff-a',
+          tenant_id: TENANT_A,
+          user_id: TEACHER,
+          deleted_at: null,
+        },
+        {
+          id: 'staff-b',
+          tenant_id: TENANT_B,
+          user_id: TEACHER,
+          deleted_at: null,
+        },
+      ],
+      classes: [
+        {
+          id: 'c-a1',
+          tenant_id: TENANT_A,
+          organization_id: A1,
+          class_teacher_id: 'staff-a',
+        },
+        {
+          id: 'c-a2',
+          tenant_id: TENANT_A,
+          organization_id: A2,
+          class_teacher_id: 'staff-a',
+        },
+        {
+          id: 'c-b1',
+          tenant_id: TENANT_B,
+          organization_id: B1,
+          class_teacher_id: 'staff-b',
+        },
+      ],
+      attendance_records: [
+        record('r-a1', TENANT_A, A1, 'c-a1'),
+        record('r-a2', TENANT_A, A2, 'c-a2'),
+        record('r-b1', TENANT_B, B1, 'c-b1'),
+      ],
+      students: [
+        { id: 'st-a1', tenant_id: TENANT_A, deleted_at: null },
+        { id: 'st-a2', tenant_id: TENANT_A, deleted_at: null },
+        { id: 'st-b1', tenant_id: TENANT_B, deleted_at: null },
+      ],
+      student_enrollments: ['st-a1', 'st-a2'].map((student_id, i) => ({
+        student_id,
+        tenant_id: TENANT_A,
+        class_sections: {
+          class_id: i === 0 ? 'c-a1' : 'c-a2',
+          tenant_id: TENANT_A,
+        },
+        enrollment_date: new Date('2026-01-10T00:00:00Z'),
+        completion_date: null,
+        deleted_at: null,
+      })),
+      attendance_entries: [] as Row[],
+    });
+    const entry = (recordId: string, studentId: string) =>
+      ({
+        attendance_record_id: recordId,
+        student_id: studentId,
+        status: 'present',
+      }) as never;
+    const write = (t: ReturnType<typeof tables>, entries: never[]) => {
+      const f = fakePrisma(t);
+      return {
+        ...f,
+        result: new AttendanceBulkService(f.prisma).bulkUpsertEntries(
+          entries,
+          TENANT_A,
+          TEACHER,
+          ['teacher'],
+        ),
+      };
+    };
+    const entryWrites = (f: { seen: Seen[] }) =>
+      f.seen.filter(
+        (s) => s.table === 'attendance_entries' && s.op !== 'findMany',
+      );
+
+    it('G6.3 attendance bulk write: the A1 class teacher writes an A1 entry stamped tenant A, school A1 (control)', async () => {
+      const t = tables();
+      const r = write(t, [entry('r-a1', 'st-a1')]);
+      await expect(r.result).resolves.toHaveLength(1);
+      expect(t.attendance_entries).toEqual([
+        expect.objectContaining({
+          attendance_record_id: 'r-a1',
+          student_id: 'st-a1',
+          tenant_id: TENANT_A,
+          organization_id: A1,
+        }),
+      ]);
+    });
+
+    it('G6.3 attendance bulk write: a tenant-B register or learner id is refused AUTH_TENANT_MISMATCH before any entry write', async () => {
+      expect(tables().attendance_records[2]).toMatchObject({
+        id: 'r-b1',
+        tenant_id: TENANT_B,
+      });
+      for (const bad of [entry('r-b1', 'st-a1'), entry('r-a1', 'st-b1')]) {
+        const t = tables();
+        const r = write(t, [entry('r-a1', 'st-a1'), bad]);
+        await expect(r.result).rejects.toMatchObject({
+          code: ErrorCode.AUTH_TENANT_MISMATCH,
+        });
+        expect(entryWrites(r)).toEqual([]);
+        expect(t.attendance_entries).toEqual([]);
+      }
+    });
+
+    it('G6.3 attendance bulk write: a sibling-school A2 register is refused by school scope (no capture grant at A2) and nothing is written', async () => {
+      const t = tables();
+      const r = write(t, [entry('r-a1', 'st-a1'), entry('r-a2', 'st-a2')]);
+      await expect(r.result).rejects.toThrow(
+        'No role row authorizes attendance in this school',
+      );
+      expect(entryWrites(r)).toEqual([]);
+      expect(t.attendance_entries).toEqual([]);
+    });
+  });
+
+  describe('finance service reads: GET /invoices/:id and GET /payments/:id', () => {
+    const scopeA1 = { tenantWide: false, organizationIds: [A1] };
+    const studentOf = (tenant: string, org: string) => ({
+      tenant_id: tenant,
+      organization_id: org,
+      profile_id: null,
+      organizations: { tenant_id: tenant },
+    });
+    const invoice = (id: string, tenant: string, org: string) => ({
+      id,
+      tenant_id: tenant,
+      student_id: `st-${id}`,
+      deleted_at: null,
+      organization_id: null,
+      term_id: null,
+      students: studentOf(tenant, org),
+      academic_years: { tenant_id: tenant },
+      invoiceItems: [],
+      payments: [],
+    });
+    const payment = (id: string, tenant: string, org: string) => ({
+      id,
+      tenant_id: tenant,
+      deleted_at: null,
+      organization_id: null,
+      guardian_id: null,
+      invoice_id: null,
+      students: studentOf(tenant, org),
+    });
+    const tables = () => ({
+      profiles: [{ id: USER_A1, tenant_id: TENANT_A }],
+      invoices: [
+        invoice('inv-a1', TENANT_A, A1),
+        invoice('inv-a2', TENANT_A, A2),
+        invoice('inv-b1', TENANT_B, B1),
+      ],
+      payments: [
+        payment('pay-a1', TENANT_A, A1),
+        payment('pay-a2', TENANT_A, A2),
+        payment('pay-b1', TENANT_B, B1),
+      ],
+    });
+    const invoiceRead = (id: string) => {
+      const f = fakePrisma(tables());
+      return {
+        ...f,
+        result: new InvoicesQueryService(f.prisma).findOne(
+          USER_A1,
+          id,
+          scopeA1,
+        ),
+      };
+    };
+    const paymentRead = (id: string) => {
+      const f = fakePrisma(tables());
+      return {
+        ...f,
+        result: findScopedPayment(f.prisma, USER_A1, id, scopeA1),
+      };
+    };
+
+    it('G6.3 finance invoice read: the service returns the A1 invoice and null for sibling A2 and tenant-B ids', async () => {
+      await expect(invoiceRead('inv-a1').result).resolves.toMatchObject({
+        id: 'inv-a1',
+      });
+      await expect(invoiceRead('inv-a2').result).resolves.toBeNull();
+      await expect(invoiceRead('inv-b1').result).resolves.toBeNull();
+    });
+
+    it('G6.3 finance payment read: the service returns the A1 payment and null for sibling A2 and tenant-B ids', async () => {
+      await expect(paymentRead('pay-a1').result).resolves.toMatchObject({
+        id: 'pay-a1',
+      });
+      await expect(paymentRead('pay-a2').result).resolves.toBeNull();
+      await expect(paymentRead('pay-b1').result).resolves.toBeNull();
+    });
+
+    it('G6.3 finance service reads: the raw-SQL cohort snapshot is bound to tenant A and school A1 only', async () => {
+      expect(scopeA1.organizationIds).toEqual([A1]);
+      for (const r of [invoiceRead('inv-b1'), paymentRead('pay-b1')]) {
+        await r.result;
+        const raw = r.seen.filter((s) => s.table === '$queryRaw');
+        expect(raw).toHaveLength(1);
+        expect(raw[0].values).toEqual(expect.arrayContaining([TENANT_A, A1]));
+        expect(raw[0].values).not.toEqual(expect.arrayContaining([TENANT_B]));
+        expect(raw[0].values).not.toEqual(expect.arrayContaining([A2]));
+      }
+    });
+  });
+
+  describe('grant accept: POST /identity/invitations/accept (acceptIdentityInvitation + role-grant ports)', () => {
+    const NOW = new Date('2026-11-28T12:00:00Z');
+    const TEACHER_A = 'user-teacher-a';
+    const EMAIL = 'teacher-a@example.org';
+    const adminGrant = (tenant: string, org: string) => ({
+      id: `admin-${tenant}-${org}`,
+      tenant_id: tenant,
+      organization_id: org,
+      scope_kind: 'SCHOOL',
+      principal_id: USER_A1,
+      role: 'school_administrator',
+      status: 'ACTIVE',
+      effective_from: new Date('2026-01-01T00:00:00Z'),
+      effective_to: null,
+    });
+    const invite = (id: string, token: string, org: string) => ({
+      id,
+      token_hash: hashInvitationToken(token),
+      tenant_id: TENANT_A,
+      organization_id: org,
+      state: 'pending',
+      expires_at: new Date('2026-12-28T00:00:00Z'),
+      issued_by: USER_A1,
+      intended_contact_digest: digestInvitationContact(EMAIL),
+      capability_ceiling_ref: 'ceiling:teacher',
+      purpose: 'staff',
+      relationship_id: null,
+      consumed_by_subject: null,
+      version: 1,
+    });
+    const tables = (profileTenant: string | null = TENANT_A) => ({
+      identity_invitations: [
+        invite('invite-a1', 'tok-a1', A1),
+        invite('invite-a2', 'tok-a2', A2),
+      ],
+      tenants: [
+        { id: TENANT_A, status: 'active', is_active: true },
+        { id: TENANT_B, status: 'active', is_active: true },
+      ],
+      tenant_restrictions: [],
+      entitlement_suspensions: [],
+      tenant_cancellations: [],
+      // The inviter administers A1 in tenant A and B1 in tenant B, never A2.
+      access_grants: [adminGrant(TENANT_A, A1), adminGrant(TENANT_B, B1)],
+      access_grant_revocations: [],
+      access_grant_events: [],
+      audit_logs: [],
+      organizations: [
+        { id: A1, tenant_id: TENANT_A, type: 'school', is_active: true },
+        { id: A2, tenant_id: TENANT_A, type: 'school', is_active: true },
+        { id: B1, tenant_id: TENANT_B, type: 'school', is_active: true },
+      ],
+      profiles: [{ id: TEACHER_A, tenant_id: profileTenant, email: EMAIL }],
+      public_users: [{ id: TEACHER_A, tenant_id: TENANT_A }],
+    });
+    const session = (tenantId: string | null) => ({
+      subjectId: TEACHER_A,
+      tenantId,
+      verifiedEmail: EMAIL,
+      now: NOW,
+    });
+    const accept = (
+      t: ReturnType<typeof tables>,
+      token: string,
+      tenantId: string | null,
+    ) => {
+      const f = fakePrisma(t);
+      return acceptIdentityInvitation(
+        {
+          prisma: f.prisma,
+          ports: roleGrantInvitationPorts(f.prisma, () => NOW),
+          refusalFloorMs: 0,
+        },
+        session(tenantId),
+        { token, intent_id: `accept-${token}-${tenantId}` } as never,
+      );
+    };
+    const refused = { code: ErrorCode.IDENTITY_INVITATION_REFUSED };
+    const issuedGrants = (t: ReturnType<typeof tables>) =>
+      t.access_grants.filter((g) => g.principal_id === TEACHER_A);
+    const saved = process.env.ENCRYPTION_KEY;
+    beforeAll(() => {
+      process.env.ENCRYPTION_KEY = 'g63-two-tenant-axes-root-0123456789';
+      resetPurposeKeysForTest();
+    });
+    afterAll(() => {
+      process.env.ENCRYPTION_KEY = saved;
+      resetPurposeKeysForTest();
+    });
+
+    it('G6.3 grant accept: the tenant-A invitee accepts the A1 invitation and gets exactly one teacher grant at tenant A, school A1 (control)', async () => {
+      const t = tables();
+      await expect(accept(t, 'tok-a1', TENANT_A)).resolves.toMatchObject({
+        invitation_id: 'invite-a1',
+      });
+      expect(issuedGrants(t)).toEqual([
+        expect.objectContaining({
+          tenant_id: TENANT_A,
+          organization_id: A1,
+          role: 'teacher',
+        }),
+      ]);
+      expect(t.identity_invitations[0].state).toBe('consumed');
+    });
+
+    it('G6.3 grant accept: the same token from a session bound to tenant B is refused; the invitation stays pending and no grant is written', async () => {
+      const t = tables();
+      await expect(accept(t, 'tok-a1', TENANT_B)).rejects.toMatchObject(
+        refused,
+      );
+      expect(t.identity_invitations[0].state).toBe('pending');
+      expect(issuedGrants(t)).toEqual([]);
+    });
+
+    it('G6.3 grant accept: an invitation at sibling school A2, where the inviter holds no grantor authority, is refused with no grant', async () => {
+      const t = tables();
+      await expect(accept(t, 'tok-a2', TENANT_A)).rejects.toMatchObject(
+        refused,
+      );
+      expect(t.identity_invitations[1].state).toBe('pending');
+      expect(issuedGrants(t)).toEqual([]);
+    });
+
+    it('G6.3 axis concurrency: a tenant-B and a tenant-A acceptance of one token race; only the tenant-A one wins and exactly one grant exists', async () => {
+      const t = tables();
+      const [fromB, fromA] = await Promise.allSettled([
+        accept(t, 'tok-a1', TENANT_B),
+        accept(t, 'tok-a1', TENANT_A),
+      ]);
+      expect(fromB).toMatchObject({ status: 'rejected', reason: refused });
+      expect(fromA).toMatchObject({ status: 'fulfilled' });
+      expect(issuedGrants(t)).toHaveLength(1);
+      expect(issuedGrants(t)[0]).toMatchObject({
+        tenant_id: TENANT_A,
+        organization_id: A1,
+      });
+      expect(t.identity_invitations[0].consumed_by_subject).toBe(TEACHER_A);
+    });
+
+    it('G6.3 axis failure: a tenant-less invitee whose profile now belongs to tenant B loses the membership bind mid-transaction; consumption and grant roll back', async () => {
+      const t = tables(TENANT_B);
+      await expect(accept(t, 'tok-a1', null)).rejects.toMatchObject(refused);
+      expect(t.identity_invitations[0]).toMatchObject({
+        state: 'pending',
+        version: 1,
+        consumed_by_subject: null,
+      });
+      expect(t.profiles[0].tenant_id).toBe(TENANT_B);
+      expect(issuedGrants(t)).toEqual([]);
+      expect(t.access_grant_events).toEqual([]);
+    });
+
+    it('G6.3 axis recovery: after the wrong-tenant attempt and the rolled-back attempt, the rightful tenant-A invitee still accepts and lands at A1 only', async () => {
+      const t = tables();
+      await expect(accept(t, 'tok-a1', TENANT_B)).rejects.toMatchObject(
+        refused,
+      );
+      await expect(accept(t, 'tok-a1', TENANT_A)).resolves.toMatchObject({
+        invitation_id: 'invite-a1',
+      });
+      expect(issuedGrants(t)).toEqual([
+        expect.objectContaining({ tenant_id: TENANT_A, organization_id: A1 }),
+      ]);
+      // The replay of the consumed token is refused, not re-granted.
+      await expect(accept(t, 'tok-a1', TENANT_A)).rejects.toMatchObject(
+        refused,
+      );
+      expect(issuedGrants(t)).toHaveLength(1);
+    });
+  });
+
+  describe('axis retry: POST /access/role-grants replays only within the tenant', () => {
+    const NOW = new Date('2026-11-28T12:00:00Z');
+    const TEACHER_A = 'user-teacher-a';
+    const PERSON_B = 'user-person-b';
+    const adminGrant = (tenant: string, org: string) => ({
+      id: `admin-${tenant}-${org}`,
+      tenant_id: tenant,
+      organization_id: org,
+      scope_kind: 'SCHOOL',
+      principal_id: USER_A1,
+      role: 'school_administrator',
+      status: 'ACTIVE',
+      effective_from: new Date('2026-01-01T00:00:00Z'),
+      effective_to: null,
+    });
+    const tables = () => ({
+      access_grants: [adminGrant(TENANT_A, A1), adminGrant(TENANT_B, B1)],
+      access_grant_revocations: [],
+      access_grant_events: [],
+      audit_logs: [],
+      organizations: [
+        { id: A1, tenant_id: TENANT_A, type: 'school', is_active: true },
+        { id: A2, tenant_id: TENANT_A, type: 'school', is_active: true },
+        { id: B1, tenant_id: TENANT_B, type: 'school', is_active: true },
+      ],
+      profiles: [
+        { id: TEACHER_A, tenant_id: TENANT_A },
+        { id: PERSON_B, tenant_id: TENANT_B },
+      ],
+    });
+    const issue = (
+      f: ReturnType<typeof fakePrisma>,
+      tenantId: string,
+      dto: Record<string, unknown>,
+    ) =>
+      issueRoleGrant(
+        f.prisma,
+        { tenantId, principalId: USER_A1, impersonated: false },
+        { intent_id: 'intent-shared', role: 'teacher', ...dto } as never,
+        NOW,
+      );
+
+    it('G6.3 axis retry: a tenant-A retry of the same intent replays its own grant; the same intent id in tenant B issues a separate tenant-B grant', async () => {
+      const t = tables();
+      const f = fakePrisma(t);
+      const a = { principal_id: TEACHER_A, organization_id: A1 };
+      const first = await issue(f, TENANT_A, a);
+      expect(first).toMatchObject({ tenant_id: TENANT_A, replayed: false });
+      await expect(issue(f, TENANT_A, a)).resolves.toMatchObject({
+        id: first.id,
+        replayed: true,
+      });
+      const b = await issue(f, TENANT_B, {
+        principal_id: PERSON_B,
+        organization_id: B1,
+      });
+      expect(b).toMatchObject({
+        tenant_id: TENANT_B,
+        organization_id: B1,
+        replayed: false,
+      });
+      expect(b.id).not.toBe(first.id);
+      const issued = t.access_grants.filter((g) => g.role === 'teacher');
+      expect(issued.map((g) => [g.tenant_id, g.organization_id])).toEqual([
+        [TENANT_A, A1],
+        [TENANT_B, B1],
+      ]);
+    });
+  });
+
+  describe('axis old client: GET /finance/fee-items cursor across tenants and sibling schools', () => {
+    const fee = (n: number, tenant: string, org: string) => ({
+      id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+      tenant_id: tenant,
+      organization_id: org,
+      item_key: 'tuition',
+      version: 1,
+      status: 'published',
+      supersedes_id: null,
+      academic_year_id: 'ay',
+      term_id: null,
+      cohort_grade_level_id: 'g',
+      name: 'Tuition',
+      category: 'tuition',
+      amount: '100',
+      currency: 'KES',
+      due_rule: 'days_after_issue',
+      due_offset: 14,
+    });
+    const rows = () => [
+      fee(1, TENANT_A, A1),
+      fee(2, TENANT_A, A1),
+      fee(3, TENANT_A, A1),
+      fee(4, TENANT_A, A2),
+      fee(5, TENANT_B, B1),
+    ];
+    const page = (tenant: string, schools: string[], cursor?: string) => {
+      const f = fakePrisma({ finance_fee_items: rows() });
+      return {
+        ...f,
+        result: listFeeItems(
+          f.prisma,
+          tenant,
+          { tenantWide: false, organizationIds: schools },
+          { limit: 2, cursor } as never,
+        ),
+      };
+    };
+    const saved = process.env.ENCRYPTION_KEY;
+    beforeAll(() => {
+      process.env.ENCRYPTION_KEY = 'g63-two-tenant-axes-root-0123456789';
+      resetPurposeKeysForTest();
+    });
+    afterAll(() => {
+      process.env.ENCRYPTION_KEY = saved;
+      resetPurposeKeysForTest();
+    });
+
+    it('G6.3 axis old client: an A1 cursor continues only for A1 in tenant A; tenant B, sibling A2 and a pre-G4.2 bare key are refused PAGE.CURSOR.INVALID before any read', async () => {
+      const first = await page(TENANT_A, [A1]).result;
+      expect(first.next_cursor).toMatch(/^c1\./);
+      const next = await page(TENANT_A, [A1], first.next_cursor!).result;
+      expect(next.data.map((d) => d.id)).toEqual([fee(3, TENANT_A, A1).id]);
+      for (const [tenant, schools, cursor] of [
+        [TENANT_B, [B1], first.next_cursor!],
+        [TENANT_A, [A2], first.next_cursor!],
+        [TENANT_A, [A1, A2], first.next_cursor!],
+        [TENANT_A, [A1], fee(2, TENANT_A, A1).id],
+      ] as const) {
+        const r = page(tenant, [...schools], cursor);
+        await expect(r.result).rejects.toMatchObject({
+          code: ErrorCode.PAGE_CURSOR_INVALID,
+        });
+        expect(r.seen).toEqual([]);
+      }
     });
   });
 });

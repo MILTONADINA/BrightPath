@@ -39,7 +39,7 @@ describe('ChildConsentPolicyController', () => {
     service.updatePolicy.mockResolvedValue({ enabled: true });
     const dto = { enabled: true, minor_age_threshold: 16 };
     await controller.updatePolicy(req, dto as any);
-    expect(service.updatePolicy).toHaveBeenCalledWith('tenant-1', dto);
+    expect(service.updatePolicy).toHaveBeenCalledWith('tenant-1', dto, 'u1');
   });
 
   it('rejects when tenant context is missing', async () => {

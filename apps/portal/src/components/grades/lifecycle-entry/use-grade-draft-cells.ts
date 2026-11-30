@@ -136,7 +136,7 @@ export function useGradeDraftCells(args: UseGradeDraftCellsArgs) {
           // Outcome unknown: keep the intent so a retry cannot duplicate.
           patch(learnerId, {
             status: 'unknown',
-            error: 'Save outcome unknown. Your entry is kept; Save again to retry the same request.',
+            error: 'Save outcome unknown: the server may have saved it. Your entry is kept; Retry save sends the same request and cannot save it twice.',
           });
           return;
         }

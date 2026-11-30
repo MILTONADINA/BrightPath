@@ -110,7 +110,9 @@ export interface AcademicPerformanceResult {
   average: number;
   averageGrade: string;
   totalSubjects: number;
-  passedSubjects: number;
+  /** null when no school pass mark is configured (INV-TRUTH-021). */
+  passedSubjects: number | null;
+  passMarkConfigured?: boolean;
   classAverage?: number;
 }
 

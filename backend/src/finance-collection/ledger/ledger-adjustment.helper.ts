@@ -1,5 +1,9 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma, type ledger_adjustments } from '@prisma/client';
+import {
+  decodeListCursorId,
+  encodeListCursor,
+} from '../../common/bound-list-cursor.helper';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type {
@@ -128,13 +132,22 @@ export async function listAdjustments(
   query: FinanceLedgerAdjustmentListQueryDto,
 ): Promise<FinanceLedgerAdjustmentPageDto> {
   const limit = ledgerPageLimit(query.limit);
+  const binding = {
+    endpoint:
+      kind === 'credit' ? 'GET /finance/credits' : 'GET /finance/reversals',
+    keyKind: 'id' as const,
+    filter: { kind, status: query.status },
+    tenantId,
+    schoolIds: scope.tenantWide ? null : scope.organizationIds,
+  };
+  const after = decodeListCursorId(query.cursor, binding);
   const rows = await prisma.ledger_adjustments.findMany({
     where: {
       tenant_id: tenantId,
       kind,
       ...ledgerOrganizationWhere(scope),
       ...(query.status ? { status: query.status } : {}),
-      ...(query.cursor ? { id: { gt: query.cursor } } : {}),
+      ...(after !== undefined ? { id: { gt: after } } : {}),
     },
     orderBy: { id: 'asc' },
     take: limit + 1,
@@ -143,7 +156,9 @@ export async function listAdjustments(
   const hasMore = rows.length > limit;
   return {
     data: page.map(toAdjustmentResponse),
-    next_cursor: hasMore ? page[page.length - 1].id : null,
+    next_cursor: hasMore
+      ? encodeListCursor(page[page.length - 1].id, binding)
+      : null,
     complete: !hasMore,
   };
 }

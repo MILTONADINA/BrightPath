@@ -1,7 +1,10 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { isMissingRelationError } from '../applied-schema-fallback.helper';
-import { revokeAllUserSessions } from '../session-tracking.helper';
+import {
+  revokeAllUserSessions,
+  type KeptSession,
+} from '../session-tracking.helper';
 import {
   elevationExpiry,
   evaluateElevation,
@@ -145,6 +148,7 @@ export class SessionElevationStore {
   async endAssuranceOnFactorChange(
     principal: { tenantId: string | null; userId: string },
     nowMs = Date.now(),
+    keep: KeptSession | null = null,
   ): Promise<void> {
     const now = new Date(nowMs);
     await this.prisma.$transaction(async (tx: Tx) => {
@@ -161,6 +165,7 @@ export class SessionElevationStore {
         now,
         transactionClient: true,
         custodyActor: 'SERVER_POLICY',
+        keep,
       });
     });
   }

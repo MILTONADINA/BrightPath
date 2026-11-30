@@ -72,7 +72,7 @@ export function useGradeSubmission(args: UseGradeSubmissionArgs) {
         setOutcome({
           kind: 'unknown',
           message:
-            'Submission outcome unknown. Nothing is shown as submitted; Submit again to retry the same request.',
+            'Submission outcome unknown: the server may have received it. Nothing is shown as submitted; Retry submission sends the same request and cannot submit twice.',
         });
         return;
       }

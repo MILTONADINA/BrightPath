@@ -16,7 +16,8 @@
 --   tenancy_lifecycle_append_only_guard(), commercial_offers_immutable_guard().
 --   Revert first the later migrations that mention these objects
 --   (20261110124517_36_tenancy_lifecycle_controls, 20261110124528_36_school_create_archive,
---   20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id).
+--   20261118160000_op_rls_close_classification, 20261118160001_commercial_offers_tenant_id,
+--   20261129120300_commercial_offers_entitlement_term).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

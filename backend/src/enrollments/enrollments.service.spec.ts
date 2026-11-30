@@ -109,6 +109,7 @@ describe('EnrollmentsService', () => {
     // individual tests override to exercise the cross-tenant reject path.
     mockPrismaService.class_sections.findFirst.mockResolvedValue({
       id: 'cs-t',
+      classes: { organization_id: 'org-t' },
     });
     mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl-t' });
     mockPrismaService.class_sections.findMany.mockImplementation(echoIds);
@@ -1539,6 +1540,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(results).toEqual(
@@ -1610,6 +1613,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(mockTx.student_enrollments.createMany).toHaveBeenCalledWith({
@@ -1670,6 +1675,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       const inserts =
@@ -1706,6 +1713,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(results).toEqual([
@@ -1726,6 +1735,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(results).toEqual([]);
@@ -1752,6 +1763,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(results).toHaveLength(2);
@@ -1793,6 +1806,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       expect(results).toEqual([
@@ -1853,6 +1868,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       // Consistent partition: exactly one result, the promoted success — the
@@ -1906,6 +1923,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       // Neither the existing-id lookup nor the re-query may cap rows.
@@ -1961,6 +1980,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       // No second target enrollment is created and no back-link runs.
@@ -2053,6 +2074,8 @@ describe('EnrollmentsService', () => {
         'to-class',
         'grade-2',
         'year-2',
+        null,
+        'src-year',
       );
 
       // Only the non-overlapping student-2 is inserted; student-1 is skipped.
@@ -2081,6 +2104,8 @@ describe('EnrollmentsService', () => {
           'to-class',
           'grade-2',
           'foreign-ay',
+          null,
+          'src-year',
         ),
       ).rejects.toThrow('Target academic year not found');
       expect(createMany).not.toHaveBeenCalled();
@@ -3329,6 +3354,8 @@ describe('EnrollmentsService', () => {
         'to-cs',
         'gl-1',
         'ay-1',
+        null,
+        'src-year',
       );
       // Line 559: if (!newId) return Promise.resolve()
       expect(result).toBeDefined();
@@ -3532,7 +3559,15 @@ describe('EnrollmentsService', () => {
       (mockPrismaService as any).$transaction = jest.fn((fn: any) =>
         fn(withUnlimitedPromotionCapacity(mockTx)),
       );
-      await service.batchPromote('t1', ['e1'], 'cs', 'gl', 'ay');
+      await service.batchPromote(
+        't1',
+        ['e1'],
+        'cs',
+        'gl',
+        'ay',
+        null,
+        'src-year',
+      );
       const arg = mockTx.student_enrollments.createMany.mock.calls[0][0];
       expect(arg.data[0].enrollment_date.toISOString()).toBe(EXPECTED_LOCAL);
       const claimArg =

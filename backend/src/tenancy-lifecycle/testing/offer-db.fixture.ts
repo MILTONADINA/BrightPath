@@ -34,6 +34,8 @@ export function offerRow(
     approved_at: new Date('2026-11-01T00:00:00Z'),
     valid_from: new Date('2026-11-01T00:00:00Z'),
     valid_to: new Date('2027-04-30T00:00:00Z'),
+    // LB-06-F05 decided value (entitlement expiry); an explicit offer term.
+    entitlement_ends_at: new Date('2027-06-30T00:00:00Z'),
     intent_id: 'offer-intent-1',
     request_digest: 'x',
     created_at: new Date('2026-11-01T00:00:00Z'),
@@ -62,11 +64,21 @@ interface Where extends Row {
 type ByWhere = { where: Where };
 type WithData = { data: Row };
 
-export function makeOfferDb(offers: CommercialOfferRow[] = []) {
+export function makeOfferDb(
+  offers: CommercialOfferRow[] = [],
+  priorSubscriptions: Row[] = [],
+) {
   const terms: Row[] = [];
   const trials: Row[] = [];
   const audits: Row[] = [];
+  /** tenant_subscription rows, one per tenant_id (the table's unique key). */
+  const subscriptions: Row[] = priorSubscriptions.map((r) => ({ ...r }));
   const subscriptionWrites = jest.fn();
+  const subscriptionView = (row: Row) => ({
+    id: row.id,
+    status: row.status,
+    current_period_end: row.current_period_end ?? null,
+  });
   const tx = {
     $queryRaw: jest.fn().mockResolvedValue([{ id: TENANT_A }]),
     tenants: {
@@ -196,9 +208,43 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
       }),
     },
     tenant_subscription: {
-      create: subscriptionWrites,
+      findUnique: jest.fn(
+        ({ where, select }: ByWhere & { select?: Record<string, boolean> }) => {
+          const row = subscriptions.find(
+            (r) => r.tenant_id === where.tenant_id,
+          );
+          if (!row) return Promise.resolve(null);
+          const keys = select ? Object.keys(select) : Object.keys(row);
+          return Promise.resolve(
+            Object.fromEntries(keys.map((k) => [k, row[k] ?? null])),
+          );
+        },
+      ),
+      create: jest.fn(({ data }: WithData) => {
+        subscriptionWrites('create', data);
+        if (subscriptions.some((r) => r.tenant_id === data.tenant_id)) {
+          return Promise.reject(
+            new Error('unique tenant_subscription_tenant_id'),
+          );
+        }
+        const row = {
+          id: `5ab50000-0000-4000-8000-${String(subscriptions.length + 1).padStart(12, '0')}`,
+          version: 1,
+          ...data,
+        };
+        subscriptions.push(row);
+        return Promise.resolve(subscriptionView(row));
+      }),
+      update: jest.fn(({ where, data }: ByWhere & WithData) => {
+        subscriptionWrites('update', data);
+        const row = subscriptions.find((r) => r.tenant_id === where.tenant_id);
+        if (!row)
+          return Promise.reject(new Error('record to update not found'));
+        const { version: _v, ...rest } = data;
+        Object.assign(row, rest, { version: Number(row.version ?? 1) + 1 });
+        return Promise.resolve(subscriptionView(row));
+      }),
       upsert: subscriptionWrites,
-      update: subscriptionWrites,
     },
     audit_logs: {
       create: jest.fn(({ data }: WithData) => {
@@ -207,9 +253,31 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
       }),
     },
   };
+  /**
+   * Interactive-transaction double with rollback: if the callback rejects,
+   * every row written inside it is discarded, as PostgreSQL would.
+   */
+  const tables = [terms, trials, audits, subscriptions];
   const prisma = {
     ...tx,
-    $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+    $transaction: async <T>(fn: (t: typeof tx) => Promise<T>): Promise<T> => {
+      const before = tables.map((t) => t.map((r) => ({ ...r })));
+      try {
+        return await fn(tx);
+      } catch (error) {
+        tables.forEach((t, i) => t.splice(0, t.length, ...before[i]));
+        throw error;
+      }
+    },
   };
-  return { prisma, tx, offers, terms, trials, audits, subscriptionWrites };
+  return {
+    prisma,
+    tx,
+    offers,
+    terms,
+    trials,
+    audits,
+    subscriptions,
+    subscriptionWrites,
+  };
 }

@@ -116,5 +116,12 @@
     "standalone_desc": "Une seule école avec sa propre administration",
     "school_group": "Groupe Scolaire",
     "school_group_desc": "Plusieurs écoles sous une seule organisation"
+  },
+  "students": {
+    "dob_reason": {
+      "label": "Motif du changement de la date de naissance *",
+      "help": "Indiquez pourquoi la date est corrigée, par exemple « l'acte de naissance indique une autre date ». Ce motif est conservé dans le journal d'audit. 500 caractères au maximum.",
+      "refused": "Le motif est manquant ou invalide. Saisissez un motif court pour ce changement."
+    }
   }
 }

@@ -19,7 +19,9 @@ import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import HighlightOffIcon from '@mui/icons-material/HighlightOff';
 import type { ReactElement } from 'react';
 import {
+  isBootstrapOwnerState,
   isProvisioningState,
+  type BootstrapOwnerState,
   type ProvisionResultView,
   type ProvisioningState,
 } from '@/lib/api/platform-tenant-lifecycle';
@@ -46,6 +48,12 @@ const STATE_MESSAGE: Record<ProvisioningState, string> = {
   FAILED: COPY.provisioning.failed,
 };
 
+const OWNER_MESSAGE: Record<BootstrapOwnerState, string> = {
+  INVITED_NOT_ACCEPTED: COPY.provisioning.ownerInvited,
+  ACCEPTED: COPY.provisioning.ownerAccepted,
+  INVITATION_UNUSABLE: COPY.provisioning.ownerUnusable,
+};
+
 export interface ProvisioningStatusCardProps {
   intentId: string;
   result: ProvisionResultView;
@@ -69,6 +77,8 @@ export function ProvisioningStatusCard({
   // An unknown state is shown as pending: the screen never claims success it was not told.
   const state: ProvisioningState = isProvisioningState(result.state) ? result.state : 'PENDING';
   const retryable = state === 'PENDING' || state === 'FAILED';
+  // Owner state is shown only as the server reports it; an unknown value is not shown.
+  const owner = state === 'COMMITTED' && isBootstrapOwnerState(result.owner_state) ? result.owner_state : null;
 
   return (
     <Paper variant="outlined" component="section" aria-label={T.title} sx={{ p: 2, display: 'grid', gap: 2 }}>
@@ -98,6 +108,15 @@ export function ProvisioningStatusCard({
         {result.recovery_hint && <Typography variant="body2">{result.recovery_hint}</Typography>}
         {result.tenant_id && <Typography variant="body2">{T.tenantLine(result.tenant_id)}</Typography>}
       </Alert>
+
+      {owner && (
+        <Alert severity={owner === 'ACCEPTED' ? 'success' : 'warning'} role="status" data-owner-state={owner}>
+          <Typography variant="body2">{OWNER_MESSAGE[owner]}</Typography>
+          {owner === 'INVITED_NOT_ACCEPTED' && result.owner_invitation_expires_at && (
+            <Typography variant="body2">{T.ownerExpiresLine(result.owner_invitation_expires_at)}</Typography>
+          )}
+        </Alert>
+      )}
 
       {retryable && !canRetry && <Typography variant="body2">{T.retryNeedsDetails}</Typography>}
 

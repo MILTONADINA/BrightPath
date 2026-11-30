@@ -1,7 +1,7 @@
 import type { ProvisioningFormValues } from './ProvisioningRequestForm';
 
 export const EMPTY_PROVISIONING_FORM: ProvisioningFormValues = {
-  providerSubjectProof: '',
+  ownerContactEmail: '',
   countryCode: '',
   institutionType: '',
   institutionName: '',

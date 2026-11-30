@@ -395,7 +395,7 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 legacy entry and register writes'
         id: 'rec-a',
         tenant_id: TENANT,
         organization_id: ORG_A,
-        status: { not: 'approved' },
+        status: 'draft',
       },
     });
     expect(records.map((r) => r.id)).toEqual(['rec-x']);
@@ -406,10 +406,14 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 legacy entry and register writes'
     await deleteUnapprovedAttendanceRecord(
       {
         attendance_records: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({ status: 'draft', organization_id: ORG_A }),
+          findFirst: jest.fn().mockResolvedValue({
+            status: 'draft',
+            organization_id: ORG_A,
+            class_id: 'class-a',
+            date: new Date('2026-08-14T00:00:00.000Z'),
+          }),
         },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) },
         $executeRaw: executeRaw,
       } as never,
       'rec-a',

@@ -28,6 +28,7 @@ import { isGatewayReady } from '../finance/finance-gateway-settings.util';
 import { resolveSchoolFeeMerchantBinding as bindMerchant } from '../finance/merchant-initiation-binding.guard';
 import { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
 import { darajaWholeKesAmount } from './financial-mpesa-amount.helper';
+import { requireAdmittedMpesaCallbackUrl } from './financial-mpesa-callback-admission.helper';
 
 @Injectable()
 export class FinancialMpesaService {
@@ -49,6 +50,9 @@ export class FinancialMpesaService {
     data: InitiateMpesaPaymentDto,
     userRoles: string[] = [],
   ) {
+    // Admission first: no admitted callback contract means no gateway read, no
+    // row and no Daraja call (feature 55 FR-001); there is no fallback host.
+    const callbackUrl = requireAdmittedMpesaCallbackUrl(this.mpesaCallbackUrl);
     const phoneNumber = data.phone_number;
     const requestedAmount = new Prisma.Decimal(data.amount);
     const accountReference = 'BrightPath';
@@ -144,7 +148,7 @@ export class FinancialMpesaService {
         consumerSecret: gateway.consumer_secret as string,
         passkey: gateway.passkey as string,
         shortcode: gateway.business_shortcode as string,
-        callbackUrl: this.mpesaCallbackUrl || `${baseUrl}/callback`,
+        callbackUrl,
         amount: darajaWholeKes,
         phoneNumber,
         accountReference,

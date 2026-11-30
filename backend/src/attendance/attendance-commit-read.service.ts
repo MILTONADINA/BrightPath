@@ -10,7 +10,7 @@ import {
   readCommittedSession,
   type CommittedSessionView,
 } from './attendance-commit-read.helper';
-import type { ConfiguredRosterQueryDto } from './dto/attendance-configured-session.dto';
+import type { CommittedSessionQueryDto } from './dto/attendance-commit-read.dto';
 
 /**
  * Read of a session's committed register (feature-31 FR-010, BP-ATTENDANCE-CORRECT-001):
@@ -27,7 +27,7 @@ export class AttendanceCommitReadService {
     tenantId: string,
     authority: AttendanceReadAuthority,
     sessionId: string,
-    query: ConfiguredRosterQueryDto,
+    query: CommittedSessionQueryDto,
   ): Promise<CommittedSessionView> {
     return requireAppliedSchema(
       ATTENDANCE_CONFIGURED_FEATURE,

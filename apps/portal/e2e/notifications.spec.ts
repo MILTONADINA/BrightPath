@@ -10,6 +10,7 @@ import { expectAuthenticatedView, realPageErrors } from './authenticated-view';
  */
 test.describe('Notifications Flow', () => {
   test.describe('Authenticated notifications routes', () => {
+    // skip-ledger: users-S1
     test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
 
     // E2E-NOTIF-01: Email notification preferences

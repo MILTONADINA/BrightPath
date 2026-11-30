@@ -105,6 +105,7 @@ import 'package:brightpath_api/src/model/activate_award_rule_dto.dart';
 import 'package:brightpath_api/src/model/activate_gpa_rule_dto.dart';
 import 'package:brightpath_api/src/model/activate_grading_scale_dto.dart';
 import 'package:brightpath_api/src/model/activate_language_dto.dart';
+import 'package:brightpath_api/src/model/activated_subscription_response.dart';
 import 'package:brightpath_api/src/model/active_enrollment_count_response_dto.dart';
 import 'package:brightpath_api/src/model/activities_event_schedule_controller_schedule201_response.dart';
 import 'package:brightpath_api/src/model/activities_lists_controller_events200_response.dart';
@@ -216,6 +217,7 @@ import 'package:brightpath_api/src/model/advanced_overview_figures_dto.dart';
 import 'package:brightpath_api/src/model/advanced_overview_scope_dto.dart';
 import 'package:brightpath_api/src/model/advanced_student_ranking_dto.dart';
 import 'package:brightpath_api/src/model/aid_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/aid_sponsor_credits_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/airtel_initiate_dto.dart';
 import 'package:brightpath_api/src/model/alighting_response_dto.dart';
 import 'package:brightpath_api/src/model/allocate_section_dto.dart';
@@ -836,6 +838,8 @@ import 'package:brightpath_api/src/model/attendance_configured_commit_controller
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_open201_response.dart';
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_roster200_response.dart';
+import 'package:brightpath_api/src/model/attendance_controller_remove_record200_response.dart';
+import 'package:brightpath_api/src/model/attendance_controller_update_record200_response.dart';
 import 'package:brightpath_api/src/model/attendance_correction_controller_correct201_response.dart';
 import 'package:brightpath_api/src/model/attendance_correction_view_dto.dart';
 import 'package:brightpath_api/src/model/attendance_policy_configuration_dto.dart';
@@ -843,6 +847,8 @@ import 'package:brightpath_api/src/model/attendance_policy_controller_create_dra
 import 'package:brightpath_api/src/model/attendance_policy_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_page_dto.dart';
 import 'package:brightpath_api/src/model/attendance_policy_view_dto.dart';
+import 'package:brightpath_api/src/model/attendance_record_response_dto.dart';
+import 'package:brightpath_api/src/model/attendance_register_discard_response_dto.dart';
 import 'package:brightpath_api/src/model/attendance_report_response_dto.dart';
 import 'package:brightpath_api/src/model/attendance_session_marker_dto.dart';
 import 'package:brightpath_api/src/model/attendance_session_page_dto.dart';
@@ -1177,6 +1183,7 @@ import 'package:brightpath_api/src/model/commit_configured_session_dto.dart';
 import 'package:brightpath_api/src/model/commit_copy_loan_dto.dart';
 import 'package:brightpath_api/src/model/commit_mark_dto.dart';
 import 'package:brightpath_api/src/model/commit_tertiary_registration_dto.dart';
+import 'package:brightpath_api/src/model/committed_mark_history_entry_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_dto.dart';
 import 'package:brightpath_api/src/model/committed_mark_version_page_dto.dart';
 import 'package:brightpath_api/src/model/committed_session_view_dto.dart';
@@ -1904,12 +1911,14 @@ import 'package:brightpath_api/src/model/finance_adjustments_aid_credit_dto.dart
 import 'package:brightpath_api/src/model/finance_adjustments_aid_decision_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_aid_policy_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_aid_record_response_dto.dart';
+import 'package:brightpath_api/src/model/finance_adjustments_aid_sponsor_link_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_approval_policy_response_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_collection_policy_response_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_correction_detail_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_correction_list_response_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_correction_response_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_correction_summary_dto.dart';
+import 'package:brightpath_api/src/model/finance_adjustments_create_referral_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_currency_group_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_decide_correction_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_export_response_dto.dart';
@@ -1926,10 +1935,14 @@ import 'package:brightpath_api/src/model/finance_adjustments_prepare_collection_
 import 'package:brightpath_api/src/model/finance_adjustments_prepare_correction_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_propose_plan_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_record_settlement_dto.dart';
+import 'package:brightpath_api/src/model/finance_adjustments_referral_disclosure_dto.dart';
+import 'package:brightpath_api/src/model/finance_adjustments_referral_response_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_renegotiate_plan_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_report_response_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_report_row_dto.dart';
 import 'package:brightpath_api/src/model/finance_adjustments_settlement_response_dto.dart';
+import 'package:brightpath_api/src/model/finance_adjustments_sponsor_credit_dto.dart';
+import 'package:brightpath_api/src/model/finance_adjustments_sponsor_credit_page_dto.dart';
 import 'package:brightpath_api/src/model/finance_analytics_controller_avg_invoice200_response.dart';
 import 'package:brightpath_api/src/model/finance_analytics_controller_collection_rate200_response.dart';
 import 'package:brightpath_api/src/model/finance_analytics_controller_monthly_revenue200_response.dart';
@@ -2020,6 +2033,8 @@ import 'package:brightpath_api/src/model/finance_payments_controller_create_paym
 import 'package:brightpath_api/src/model/finance_payments_controller_find_all_payments200_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_extra_controller_export_payments_page200_response.dart';
 import 'package:brightpath_api/src/model/finance_payments_extra_controller_update_payment200_response.dart';
+import 'package:brightpath_api/src/model/finance_plan_referrals_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/finance_plan_referrals_controller_read200_response.dart';
 import 'package:brightpath_api/src/model/finance_platform_invoices_controller_list_all200_response.dart';
 import 'package:brightpath_api/src/model/finance_policies_controller_prepare_approval201_response.dart';
 import 'package:brightpath_api/src/model/finance_policies_controller_prepare_collection201_response.dart';
@@ -3656,6 +3671,7 @@ import 'package:brightpath_api/src/model/review_upgrade_request_dto.dart';
 import 'package:brightpath_api/src/model/revoke_consent_dto.dart';
 import 'package:brightpath_api/src/model/revoke_ethics_approval_dto.dart';
 import 'package:brightpath_api/src/model/revoke_issuer_key_dto.dart';
+import 'package:brightpath_api/src/model/revoke_purpose_grant_dto.dart';
 import 'package:brightpath_api/src/model/rights_case_export_controller_issue201_response.dart';
 import 'package:brightpath_api/src/model/rights_case_export_controller_prepare200_response.dart';
 import 'package:brightpath_api/src/model/rights_case_fulfilment_controller_append_correction201_response.dart';
@@ -4048,6 +4064,8 @@ import 'package:brightpath_api/src/model/teacher_assessments_controller_get_asse
 import 'package:brightpath_api/src/model/teacher_grade_entry_dto.dart';
 import 'package:brightpath_api/src/model/telemetry_signal_health_controller_get_health200_response.dart';
 import 'package:brightpath_api/src/model/tenancy_lifecycle_activate_dto.dart';
+import 'package:brightpath_api/src/model/tenancy_lifecycle_activation_offer_dto.dart';
+import 'package:brightpath_api/src/model/tenancy_lifecycle_activation_offers_dto.dart';
 import 'package:brightpath_api/src/model/tenancy_lifecycle_approve_offer_dto.dart';
 import 'package:brightpath_api/src/model/tenancy_lifecycle_archive_school_dto.dart';
 import 'package:brightpath_api/src/model/tenancy_lifecycle_cancel_service_dto.dart';
@@ -4101,9 +4119,10 @@ import 'package:brightpath_api/src/model/tenant_platform_lifecycle_controller_ar
 import 'package:brightpath_api/src/model/tenant_platform_lifecycle_controller_provision201_response.dart';
 import 'package:brightpath_api/src/model/tenant_restriction_controller_restrict201_response.dart';
 import 'package:brightpath_api/src/model/tenant_restriction_view.dart';
+import 'package:brightpath_api/src/model/tenant_subscription_activation_view.dart';
 import 'package:brightpath_api/src/model/tenant_subscription_terms_controller_activate201_response.dart';
+import 'package:brightpath_api/src/model/tenant_subscription_terms_controller_activation_choices200_response.dart';
 import 'package:brightpath_api/src/model/tenant_subscription_terms_controller_start_trial201_response.dart';
-import 'package:brightpath_api/src/model/tenant_subscription_terms_view.dart';
 import 'package:brightpath_api/src/model/tenant_trial_view.dart';
 import 'package:brightpath_api/src/model/term_currency_total_dto.dart';
 import 'package:brightpath_api/src/model/term_financial_report_response_dto.dart';
@@ -5274,6 +5293,7 @@ part 'serializers.g.dart';
   ActivateGpaRuleDto,
   ActivateGradingScaleDto,
   ActivateLanguageDto,
+  ActivatedSubscriptionResponse,
   ActiveEnrollmentCountResponseDto,
   ActivitiesEventScheduleControllerSchedule201Response,
   ActivitiesListsControllerEvents200Response,
@@ -5385,6 +5405,7 @@ part 'serializers.g.dart';
   AdvancedOverviewScopeDto,
   AdvancedStudentRankingDto,
   AidControllerPublish201Response,
+  AidSponsorCreditsControllerList200Response,
   AirtelInitiateDto,
   AlightingResponseDto,
   AllocateSectionDto,
@@ -6005,6 +6026,8 @@ part 'serializers.g.dart';
   AttendanceConfiguredSessionControllerList200Response,
   AttendanceConfiguredSessionControllerOpen201Response,
   AttendanceConfiguredSessionControllerRoster200Response,
+  AttendanceControllerRemoveRecord200Response,
+  AttendanceControllerUpdateRecord200Response,
   AttendanceCorrectionControllerCorrect201Response,
   AttendanceCorrectionViewDto,
   AttendancePolicyConfigurationDto,
@@ -6012,6 +6035,8 @@ part 'serializers.g.dart';
   AttendancePolicyControllerList200Response,
   AttendancePolicyPageDto,
   AttendancePolicyViewDto,
+  AttendanceRecordResponseDto,
+  AttendanceRegisterDiscardResponseDto,
   AttendanceReportResponseDto,
   AttendanceSessionMarkerDto,
   AttendanceSessionPageDto,
@@ -6346,6 +6371,7 @@ part 'serializers.g.dart';
   CommitCopyLoanDto,
   CommitMarkDto,
   CommitTertiaryRegistrationDto,
+  CommittedMarkHistoryEntryDto,
   CommittedMarkVersionDto,
   CommittedMarkVersionPageDto,
   CommittedSessionViewDto,
@@ -7073,12 +7099,14 @@ part 'serializers.g.dart';
   FinanceAdjustmentsAidDecisionDto,
   FinanceAdjustmentsAidPolicyDto,
   FinanceAdjustmentsAidRecordResponseDto,
+  FinanceAdjustmentsAidSponsorLinkDto,
   FinanceAdjustmentsApprovalPolicyResponseDto,
   FinanceAdjustmentsCollectionPolicyResponseDto,
   FinanceAdjustmentsCorrectionDetailDto,
   FinanceAdjustmentsCorrectionListResponseDto,
   FinanceAdjustmentsCorrectionResponseDto,
   FinanceAdjustmentsCorrectionSummaryDto,
+  FinanceAdjustmentsCreateReferralDto,
   FinanceAdjustmentsCurrencyGroupDto,
   FinanceAdjustmentsDecideCorrectionDto,
   FinanceAdjustmentsExportResponseDto,
@@ -7095,10 +7123,14 @@ part 'serializers.g.dart';
   FinanceAdjustmentsPrepareCorrectionDto,
   FinanceAdjustmentsProposePlanDto,
   FinanceAdjustmentsRecordSettlementDto,
+  FinanceAdjustmentsReferralDisclosureDto,
+  FinanceAdjustmentsReferralResponseDto,
   FinanceAdjustmentsRenegotiatePlanDto,
   FinanceAdjustmentsReportResponseDto,
   FinanceAdjustmentsReportRowDto,
   FinanceAdjustmentsSettlementResponseDto,
+  FinanceAdjustmentsSponsorCreditDto,
+  FinanceAdjustmentsSponsorCreditPageDto,
   FinanceAnalyticsControllerAvgInvoice200Response,
   FinanceAnalyticsControllerCollectionRate200Response,
   FinanceAnalyticsControllerMonthlyRevenue200Response,
@@ -7189,6 +7221,8 @@ part 'serializers.g.dart';
   FinancePaymentsControllerFindAllPayments200Response,
   FinancePaymentsExtraControllerExportPaymentsPage200Response,
   FinancePaymentsExtraControllerUpdatePayment200Response,
+  FinancePlanReferralsControllerCreate201Response,
+  FinancePlanReferralsControllerRead200Response,
   FinancePlatformInvoicesControllerListAll200Response,
   FinancePoliciesControllerPrepareApproval201Response,
   FinancePoliciesControllerPrepareCollection201Response,
@@ -8825,6 +8859,7 @@ part 'serializers.g.dart';
   RevokeConsentDto,
   RevokeEthicsApprovalDto,
   RevokeIssuerKeyDto,
+  RevokePurposeGrantDto,
   RightsCaseExportControllerIssue201Response,
   RightsCaseExportControllerPrepare200Response,
   RightsCaseFulfilmentControllerAppendCorrection201Response,
@@ -9217,6 +9252,8 @@ part 'serializers.g.dart';
   TeacherGradeEntryDto,
   TelemetrySignalHealthControllerGetHealth200Response,
   TenancyLifecycleActivateDto,
+  TenancyLifecycleActivationOfferDto,
+  TenancyLifecycleActivationOffersDto,
   TenancyLifecycleApproveOfferDto,
   TenancyLifecycleArchiveSchoolDto,
   TenancyLifecycleCancelServiceDto,
@@ -9270,9 +9307,10 @@ part 'serializers.g.dart';
   TenantPlatformLifecycleControllerProvision201Response,
   TenantRestrictionControllerRestrict201Response,
   TenantRestrictionView,
+  TenantSubscriptionActivationView,
   TenantSubscriptionTermsControllerActivate201Response,
+  TenantSubscriptionTermsControllerActivationChoices200Response,
   TenantSubscriptionTermsControllerStartTrial201Response,
-  TenantSubscriptionTermsView,
   TenantTrialView,
   TermCurrencyTotalDto,
   TermFinancialReportResponseDto,

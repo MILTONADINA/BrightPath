@@ -34,6 +34,7 @@ test.describe('Session Expiry & Token Invalidation', () => {
   });
 
   test.describe('real session invalidation', () => {
+    // skip-ledger: auth-S1
     test.skip(!authRequirements.default.available, authRequirements.default.notVerified);
 
     test('removing persisted browser state prevents session rehydration', async ({ authedPage }) => {

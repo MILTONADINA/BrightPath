@@ -17,6 +17,7 @@ part 'upsert_attendance_entry_dto.g.dart';
 /// * [status] - Attendance status
 /// * [notes] - Notes or reason for absence
 /// * [arrivalTime] - Arrival time (for late students)
+/// * [correctionReason] - Required to change an existing mark on a committed register (a correction): why the mark changes. The prior value is kept.
 @BuiltValue()
 abstract class UpsertAttendanceEntryDto
     implements
@@ -41,6 +42,10 @@ abstract class UpsertAttendanceEntryDto
   /// Arrival time (for late students)
   @BuiltValueField(wireName: r'arrival_time')
   String? get arrivalTime;
+
+  /// Required to change an existing mark on a committed register (a correction): why the mark changes. The prior value is kept.
+  @BuiltValueField(wireName: r'correction_reason')
+  String? get correctionReason;
 
   UpsertAttendanceEntryDto._();
 
@@ -98,6 +103,13 @@ class _$UpsertAttendanceEntryDtoSerializer
       yield r'arrival_time';
       yield serializers.serialize(
         object.arrivalTime,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.correctionReason != null) {
+      yield r'correction_reason';
+      yield serializers.serialize(
+        object.correctionReason,
         specifiedType: const FullType(String),
       );
     }
@@ -162,6 +174,13 @@ class _$UpsertAttendanceEntryDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.arrivalTime = valueDes;
+          break;
+        case r'correction_reason':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.correctionReason = valueDes;
           break;
         default:
           unhandled.add(key);

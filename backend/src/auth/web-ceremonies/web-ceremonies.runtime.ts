@@ -39,6 +39,11 @@ import { ProviderAttemptStore } from './provider-attempt.store';
 import { ProviderCeremonyFlow } from './provider-ceremony.helper';
 import { InvitationSetupCeremony } from './invitation-setup.helper';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
+import { fenceCredentialChange } from '../credential-change-fence.helper';
+import {
+  endProviderSessionsAndSettle,
+  settleOwedProviderRevokes,
+} from '../provider-session-revoke-owed.helper';
 import { SessionCreationGate } from './session-creation.gate';
 
 /** Injection token. Null unless BFF_WEB_SESSION_ENABLED and BFF_CEREMONIES_ENABLED are both true. */
@@ -133,6 +138,11 @@ export function createWebCeremoniesRuntime(
       links: new CeremonyLinkStore(prisma, limits),
       provider,
       sessions,
+      revokeBearerSessions: (userId) => fenceCredentialChange(prisma, userId),
+      revokeProviderSessions: (userId) =>
+        endProviderSessionsAndSettle(prisma, userId),
+      reconcileProviderSessions: (userId) =>
+        settleOwedProviderRevokes(prisma, userId),
       signals,
       origin,
     }),

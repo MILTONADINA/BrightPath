@@ -4,6 +4,11 @@ import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-cla
 jest.mock('./attendance-class-ownership.helper', () => ({
   resolveAttendanceClassOrganizationFromSnapshot: jest.fn(),
 }));
+jest.mock('./attendance-capture-grant.helper', () => ({
+  requireAttendanceCaptureGrants: jest
+    .fn()
+    .mockResolvedValue([{ organizationId: 'school-1', role: 'teacher' }]),
+}));
 jest.mock('../common/organization-scope.helper', () => ({
   resolveActorRoleRows: jest.fn().mockResolvedValue([]),
 }));

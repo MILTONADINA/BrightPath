@@ -18,6 +18,7 @@ part 'finance_adjustments_aid_decision_dto.g.dart';
 /// * [award] - 0 for decline
 /// * [reason]
 /// * [noticeRef] - Notice reference sent to the applicant
+/// * [sponsorRelationshipId] - The Feature 21 sponsor relationship that funds this award (award outcome only). Without it the award is linked to no sponsor and no sponsor reads its credits
 @BuiltValue()
 abstract class FinanceAdjustmentsAidDecisionDto
     implements
@@ -45,6 +46,10 @@ abstract class FinanceAdjustmentsAidDecisionDto
   /// Notice reference sent to the applicant
   @BuiltValueField(wireName: r'notice_ref')
   String get noticeRef;
+
+  /// The Feature 21 sponsor relationship that funds this award (award outcome only). Without it the award is linked to no sponsor and no sponsor reads its credits
+  @BuiltValueField(wireName: r'sponsor_relationship_id')
+  String? get sponsorRelationshipId;
 
   FinanceAdjustmentsAidDecisionDto._();
 
@@ -108,6 +113,13 @@ class _$FinanceAdjustmentsAidDecisionDtoSerializer
       object.noticeRef,
       specifiedType: const FullType(String),
     );
+    if (object.sponsorRelationshipId != null) {
+      yield r'sponsor_relationship_id';
+      yield serializers.serialize(
+        object.sponsorRelationshipId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -178,6 +190,13 @@ class _$FinanceAdjustmentsAidDecisionDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.noticeRef = valueDes;
+          break;
+        case r'sponsor_relationship_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.sponsorRelationshipId = valueDes;
           break;
         default:
           unhandled.add(key);

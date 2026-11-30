@@ -18,7 +18,7 @@ import { classifyFailure } from '@/pages/platform/tenant-lifecycle/tenant-lifecy
 
 const INTENT = '7f0f4d8e-1c2b-4a5d-9e6f-0a1b2c3d4e5f';
 const request: ProvisionTenantRequest = {
-  provider_subject_proof: 'proof-0123456789abcdef',
+  owner_contact_email: 'principal@example-hill.example',
   country_code: 'KE',
   institution_type: 'secondary_school',
   institution_name: 'Example Hill School',
@@ -50,7 +50,7 @@ describe('FR-013 provisioning client', () => {
     await provisionTenant(injected as ProvisionTenantRequest);
     const body = api.post.mock.calls[0][1] as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual(
-      ['country_code', 'institution_name', 'institution_type', 'intent_id', 'legal_ack', 'provider_subject_proof', 'topology'].sort()
+      ['country_code', 'institution_name', 'institution_type', 'intent_id', 'legal_ack', 'owner_contact_email', 'topology'].sort()
     );
   });
 

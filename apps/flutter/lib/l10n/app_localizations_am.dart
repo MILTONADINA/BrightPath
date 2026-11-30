@@ -1073,4 +1073,66 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get messageCustodyOpenRepair => 'Open sync repair';
+
+  @override
+  String get payerTitle => 'ክፍያዎ';
+
+  @override
+  String get payerLoading => 'ክፍያዎ በመጫን ላይ ነው';
+
+  @override
+  String get payerFeeAmount => 'የክፍያ መጠን';
+
+  @override
+  String get payerPendingLabel => 'ማረጋገጫ በመጠበቅ ላይ';
+
+  @override
+  String get payerPendingGuidance =>
+      'ይህን ክፍያ እየመረመርን ነው። ይህ ጥቂት ደቂቃዎችን ሊወስድ ይችላል። እንደገና አይክፈሉ።';
+
+  @override
+  String get payerWaitingLabel => 'አቅራቢውን በመጠበቅ ላይ';
+
+  @override
+  String get payerWaitingGuidance =>
+      'ይህ ክፍያ ተጀምሯል፤ አቅራቢውን እየጠበቀ ነው። እንደገና አይክፈሉ።';
+
+  @override
+  String get payerFailedLabel => 'አልተጠናቀቀም';
+
+  @override
+  String get payerFailedGuidance =>
+      'አቅራቢው ይህ ክፍያ እንዳልተጠናቀቀ ዘግቧል። እንደገና ከመክፈልዎ በፊት የትምህርት ቤቱን ቢሮ ይጠይቁ።';
+
+  @override
+  String get payerUnknownLabel => 'ሁኔታው አይገኝም';
+
+  @override
+  String get payerUnknownGuidance =>
+      'ይህን ሁኔታ አሁን ማሳየት አልቻልንም። እንደገና አይክፈሉ፤ የትምህርት ቤቱን ቢሮ ይጠይቁ።';
+
+  @override
+  String get payerAlternativesTitle => 'እርዳታ ለማግኘት ሌሎች መንገዶች';
+
+  @override
+  String get payerAlternativeOffice => 'ስለ ሌሎች የመክፈያ መንገዶች የትምህርት ቤቱን ቢሮ ይጠይቁ።';
+
+  @override
+  String get payerAlternativeHelp =>
+      'ከትምህርት ቤቱ ቢሮ ሰው እርዳታ ይጠይቁ። እርዳታ ለማግኘት ይህን ማያ ማንበብ አያስፈልግዎትም።';
+
+  @override
+  String get payerCheckAgain => 'እንደገና ይመልከቱ';
+
+  @override
+  String get payerFinish => 'ጨርስና ይህን ማያ አጽዳ';
+
+  @override
+  String get payerClearedTitle => 'ይህ ማያ ጸድቷል';
+
+  @override
+  String get payerClearedBody => 'ስለ ክፍያዎ ምንም ነገር በዚህ መሣሪያ ላይ አይቀመጥም።';
+
+  @override
+  String get payerAmountUnavailable => 'መጠኑ አይገኝም';
 }

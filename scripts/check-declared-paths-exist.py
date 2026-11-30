@@ -16,13 +16,18 @@ Exit 0: every declared path resolves. Exit 1: at least one declared path is
 missing at HEAD (each is printed with its task or package id). Exit 2: an input is
 unreadable, malformed, empty, or HEAD cannot be listed, so the gate fails closed.
 
-Usage: check-declared-paths-exist.py [--root DIR]
+Usage: check-declared-paths-exist.py [--root DIR] | --selftest
+
+--selftest (INV-VERIFY-001) builds throwaway git repositories, one clean and several
+hostile, and fails unless each is classified as it must be; the gate runs it first.
 """
 import importlib
 import json
 import posixpath
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import NoReturn
 
@@ -149,7 +154,66 @@ def check(root=REPO):
     return problems, len(reads), len(writes), len(tasks), len(boundaries)
 
 
+def selftest():
+    """Hostile and clean declaration repositories; returns the failed case names."""
+    failures = []
+    made = []
+
+    def build(reads, writes, tasks=True):
+        tmp = tempfile.mkdtemp(prefix='declared-paths-selftest-')
+        made.append(tmp)
+        git = ['git', '-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid',
+               '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', '-C', tmp]
+        subprocess.run(['git', 'init', '-q', tmp], check=True)
+        (Path(tmp) / 'docs/product').mkdir(parents=True)
+        (Path(tmp) / 'present.txt').write_text('x\n')
+        entry = {'input_paths': reads, 'write_paths': writes}
+        task = {'id': 'T1', **entry}
+        boundary = {'package': 'P1', **entry}
+        (Path(tmp) / DECLARATIONS).write_text(json.dumps({
+            'schema_version': 1, 'kind': 'PRODUCT_TASK_DECLARATIONS', 'tasks': [task] if tasks else []}))
+        (Path(tmp) / BOUNDARIES).write_text(json.dumps({
+            'schema_version': 1, 'kind': 'PRODUCT_TASK_BOUNDARIES', 'boundaries': [boundary]}))
+        subprocess.run(git + ['add', '-A'], check=True, capture_output=True)
+        subprocess.run(git + ['commit', '-q', '-m', 'fixture'], check=True, capture_output=True)
+        return tmp
+
+    def problems_for(reads, writes):
+        return check(build(reads, writes))[0]
+
+    clean = ['present.txt'], ['docs/product/out.txt']
+    if problems_for(*clean):
+        failures.append('a resolvable declaration is clean')
+    if not any('missing at HEAD' in p for p in problems_for(['absent.txt'], clean[1])):
+        failures.append('a read path missing at HEAD is a problem')
+    if not any('not an exact repository path' in p for p in problems_for(['*.txt'], clean[1])):
+        failures.append('a glob read path is refused')
+    if not any('not an exact repository path' in p for p in problems_for(clean[0], ['../escape.txt'])):
+        failures.append('a parent-escaping write path is refused')
+    if not any('names a directory' in p for p in problems_for(clean[0], ['docs/product'])):
+        failures.append('a write path naming a directory is a problem')
+    if not any('parent directory missing' in p for p in problems_for(clean[0], ['nodir/out.txt'])):
+        failures.append('a write path with no HEAD parent is a problem')
+    try:
+        check(build(clean[0], clean[1], tasks=False))
+        failures.append('an empty task catalogue cannot pass')
+    except GateError:
+        pass
+    finally:
+        for tmp in made:
+            shutil.rmtree(tmp, ignore_errors=True)
+    return failures
+
+
 def main(argv):
+    if argv == ['--selftest']:
+        failures = selftest()
+        for name in failures:
+            print(f'check-declared-paths-exist: SELFTEST FAIL {name}')
+        if failures:
+            return 1
+        print('check-declared-paths-exist: SELFTEST PASS 7 hostile and clean repositories classified')
+        return 0
     root = REPO
     if argv[:1] == ['--root'] and len(argv) == 2:
         root = Path(argv[1])

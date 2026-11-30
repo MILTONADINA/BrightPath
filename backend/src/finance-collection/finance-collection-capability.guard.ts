@@ -61,6 +61,12 @@ export const RequiresFinanceCollectionApproval = (
  * the capability is held, so a grant in one school never reaches a sibling.
  * A handler that declares no capability is refused. The refusal and its log
  * line carry no identifier (FR-001, `finance.access.denied`).
+ *
+ * Why derivation suffices here (row 91a): a school the request names is never
+ * read as authority. Every handler that accepts one (due-policy record and
+ * current, fee-item create, supersede and list, ledger reconciliation) refuses
+ * or narrows it against this scope before any database access, proven per
+ * handler in finance-collection-named-school.row-91a.spec.ts.
  */
 @Injectable()
 export class FinanceCollectionCapabilityGuard implements CanActivate {

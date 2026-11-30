@@ -1097,4 +1097,68 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get messageCustodyOpenRepair => 'Open sync repair';
+
+  @override
+  String get payerTitle => 'Votre paiement';
+
+  @override
+  String get payerLoading => 'Chargement de votre paiement';
+
+  @override
+  String get payerFeeAmount => 'Montant des frais';
+
+  @override
+  String get payerPendingLabel => 'Rapprochement en attente';
+
+  @override
+  String get payerPendingGuidance =>
+      'Nous vérifions ce paiement. Cela peut prendre quelques minutes. Ne payez pas à nouveau.';
+
+  @override
+  String get payerWaitingLabel => 'En attente du prestataire';
+
+  @override
+  String get payerWaitingGuidance =>
+      'Ce paiement a été lancé et attend le prestataire. Ne payez pas à nouveau.';
+
+  @override
+  String get payerFailedLabel => 'Non abouti';
+
+  @override
+  String get payerFailedGuidance =>
+      'Le prestataire indique que ce paiement n\'a pas abouti. Demandez au secrétariat de l\'école avant de payer à nouveau.';
+
+  @override
+  String get payerUnknownLabel => 'État indisponible';
+
+  @override
+  String get payerUnknownGuidance =>
+      'Nous ne pouvons pas afficher cet état pour le moment. Ne payez pas à nouveau ; demandez au secrétariat de l\'école.';
+
+  @override
+  String get payerAlternativesTitle => 'Autres façons d\'obtenir de l\'aide';
+
+  @override
+  String get payerAlternativeOffice =>
+      'Demandez au secrétariat de l\'école quelles autres façons de payer existent.';
+
+  @override
+  String get payerAlternativeHelp =>
+      'Demandez de l\'aide à une personne du secrétariat. Vous n\'avez pas besoin de lire cet écran pour être aidé.';
+
+  @override
+  String get payerCheckAgain => 'Vérifier à nouveau';
+
+  @override
+  String get payerFinish => 'Terminer et effacer cet écran';
+
+  @override
+  String get payerClearedTitle => 'Cet écran est effacé';
+
+  @override
+  String get payerClearedBody =>
+      'Rien de votre paiement n\'est conservé sur cet appareil.';
+
+  @override
+  String get payerAmountUnavailable => 'Montant indisponible';
 }

@@ -8,7 +8,9 @@
  * MIN_OVERRIDES_PER_MANIFEST overrides: removing one manifest's overrides block
  * is a removed scanner target, not agreement (US-80.3).
  *
- * Usage: node scripts/check-override-consistency.mjs [--root <dir>]
+ * Usage: node scripts/check-override-consistency.mjs [--selftest] [--root <dir>]
+ * `--selftest` (INV-VERIFY-001) feeds the detectors hostile manifests and fails
+ * unless each is classified as the defect it is; the gate runs it first.
  * Wired as gate [78] in scripts/ci-local-gates.sh and in the dependency-audit
  * job of .github/workflows/security.yml.
  *
@@ -77,8 +79,34 @@ export function runCheck(root = ROOT) {
   return { errors, population: r.population };
 }
 
+/** Hostile cases: each must be caught, and agreement must stay clean. */
+export function selftest() {
+  const failures = [];
+  const expect = (name, ok) => ok || failures.push(name);
+  const split = compareOverrides({ a: { x: '1.0.0' }, b: { x: '2.0.0' } });
+  expect('differing pins for one package are a mismatch', split.mismatches.length === 1);
+  const same = compareOverrides({ a: { x: '1.0.0' }, b: { x: '1.0.0' } });
+  expect('identical pins are not a mismatch', same.mismatches.length === 0 && same.population === 2);
+  expect('zero overrides read as an empty population', compareOverrides({ a: {}, b: {} }).population === 0);
+  const emptied = { 'package.json': { x: '1' }, 'backend/package.json': {} };
+  expect('an emptied manifest block is underpopulated', underpopulated(emptied).join() === 'backend/package.json');
+  expect('nested overrides flatten to parent>child', flatten({ p: { c: '1' } })['p>c'] === '1');
+  const missing = runCheck('/nonexistent-selftest-root');
+  expect('an unreadable root fails closed', missing.errors.length === 1 && missing.population === 0);
+  return failures;
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const args = process.argv.slice(2);
+  if (args.includes('--selftest')) {
+    const failures = selftest();
+    if (failures.length) {
+      for (const f of failures) console.error(`override-consistency: SELFTEST FAIL ${f}`);
+      process.exit(1);
+    }
+    console.log('override-consistency: SELFTEST PASS 6 hostile cases classified');
+    process.exit(0);
+  }
   const at = args.indexOf('--root');
   const r = runCheck(at >= 0 && args[at + 1] ? path.resolve(args[at + 1]) : ROOT);
   if (r.errors.length) {

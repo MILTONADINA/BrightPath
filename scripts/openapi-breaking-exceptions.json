@@ -6041,6 +6041,34 @@
       "clause": "INV-CONTRACT-009",
       "approver": "CTO (owner delegation 2026-11-25), reviewed 2026-11-28",
       "expires": "2027-05-20"
+    },
+    {
+      "key": "changed-constraint GET /api/v1/assessments/{id}/statistics response 200 application/json/properties/data/properties/passed :: nullable loosened (undefined -> true)",
+      "reason": "889a460d97 / da5bd17a50 (batch 40): pass/fail statistics used a hardcoded 50% of max marks; they now use the assessment's passing_marks, and when no pass mark is configured the four counts/rates are null (the DTO says so) instead of a fabricated figure. Intentional: an invented pass rate is wrong data. The portal client types them number | null and AssessmentDetail renders the not-configured state (AssessmentDetail.test.tsx).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-29)",
+      "expires": "2027-05-28"
+    },
+    {
+      "key": "changed-constraint GET /api/v1/assessments/{id}/statistics response 200 application/json/properties/data/properties/failed :: nullable loosened (undefined -> true)",
+      "reason": "889a460d97 / da5bd17a50 (batch 40): pass/fail statistics used a hardcoded 50% of max marks; they now use the assessment's passing_marks, and when no pass mark is configured the four counts/rates are null (the DTO says so) instead of a fabricated figure. Intentional: an invented pass rate is wrong data. The portal client types them number | null and AssessmentDetail renders the not-configured state (AssessmentDetail.test.tsx).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-29)",
+      "expires": "2027-05-28"
+    },
+    {
+      "key": "changed-constraint GET /api/v1/assessments/{id}/statistics response 200 application/json/properties/data/properties/passRate :: nullable loosened (undefined -> true)",
+      "reason": "889a460d97 / da5bd17a50 (batch 40): pass/fail statistics used a hardcoded 50% of max marks; they now use the assessment's passing_marks, and when no pass mark is configured the four counts/rates are null (the DTO says so) instead of a fabricated figure. Intentional: an invented pass rate is wrong data. The portal client types them number | null and AssessmentDetail renders the not-configured state (AssessmentDetail.test.tsx).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-29)",
+      "expires": "2027-05-28"
+    },
+    {
+      "key": "changed-constraint GET /api/v1/assessments/{id}/statistics response 200 application/json/properties/data/properties/failRate :: nullable loosened (undefined -> true)",
+      "reason": "889a460d97 / da5bd17a50 (batch 40): pass/fail statistics used a hardcoded 50% of max marks; they now use the assessment's passing_marks, and when no pass mark is configured the four counts/rates are null (the DTO says so) instead of a fabricated figure. Intentional: an invented pass rate is wrong data. The portal client types them number | null and AssessmentDetail renders the not-configured state (AssessmentDetail.test.tsx).",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-29)",
+      "expires": "2027-05-28"
     }
   ]
 }

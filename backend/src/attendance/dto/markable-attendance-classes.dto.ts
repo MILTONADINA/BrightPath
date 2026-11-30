@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { queryInt } from '../../common/dto/query-int.transform';
 
@@ -20,6 +20,15 @@ export class MarkableAttendanceClassesQueryDto {
   @Max(100)
   @Transform(({ value }) => queryInt(value))
   limit = 100;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.',
+  })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
 }
 
 export class MarkableAttendanceClassDto {
@@ -36,6 +45,13 @@ export class MarkableAttendanceClassesMetaDto {
 
   @ApiProperty()
   hasMore!: boolean;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Cursor of the next page; null when no more pages exist.',
+  })
+  nextCursor!: string | null;
 }
 
 export class MarkableAttendanceClassesResponseDto {

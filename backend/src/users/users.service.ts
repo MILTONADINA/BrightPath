@@ -12,7 +12,8 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersProfileService } from './users-profile.service';
 import { deprovisionProfile } from './users-deprovision.helper';
 import { updateForcedPassword } from './users-password-change.helper';
-import { endAssuranceAfterPasswordChange } from '../security/factor-removal-revocation.helper';
+import { changePasswordBehindFence } from '../security/factor-removal-revocation.helper';
+import type { KeptSession as Kept } from '../auth/session-tracking.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { createScopedProfile } from './users-create-school.helper';
 import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
@@ -179,9 +180,10 @@ export class UsersService {
     return profile?.must_change_password ?? false;
   }
 
-  async updateForcedPassword(userId: string, newPassword: string) {
-    await updateForcedPassword(this.supabase, userId, newPassword);
-    await endAssuranceAfterPasswordChange(this.prisma, userId); // F42 FR-016
+  updateForcedPassword(userId: string, password: string, keep?: Kept) {
+    // F42 FR-016: fenced before and after the write, the caller's session kept.
+    const write = () => updateForcedPassword(this.supabase, userId, password);
+    return changePasswordBehindFence(this.prisma, userId, write, keep);
   }
 
   async clearMustChangePassword(userId: string) {

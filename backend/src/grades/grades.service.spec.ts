@@ -84,7 +84,7 @@ function splitTopLevel(text: string): string[] {
 
 /** Remove balanced aggregate calls so only bare column references remain. */
 function stripAggregates(text: string): string {
-  const aggregate = /\b(SUM|COUNT|MIN|MAX|AVG)\s*\(/i;
+  const aggregate = /\b(SUM|COUNT|MIN|MAX|AVG|JSONB_AGG)\s*\(/i;
   let out = text;
   for (;;) {
     const match = aggregate.exec(out);
@@ -98,7 +98,22 @@ function stripAggregates(text: string): string {
         if (depth === 0) break;
       }
     }
-    out = `${out.slice(0, match.index)} ${out.slice(end + 1)}`;
+    let rest = out.slice(end + 1);
+    // An aggregate may carry a `FILTER (WHERE ...)` clause: it is part of it.
+    const filter = /^\s*FILTER\s*\(/i.exec(rest);
+    if (filter) {
+      let filterDepth = 0;
+      let at = filter[0].length - 1;
+      for (; at < rest.length; at += 1) {
+        if (rest[at] === '(') filterDepth += 1;
+        else if (rest[at] === ')') {
+          filterDepth -= 1;
+          if (filterDepth === 0) break;
+        }
+      }
+      rest = rest.slice(at + 1);
+    }
+    out = `${out.slice(0, match.index)} ${rest}`;
   }
 }
 
@@ -168,9 +183,13 @@ function runTranscriptAggregate(text: string, gradeRows: any[]): any[] {
       group = {};
       for (const entry of selectEntries) {
         const expression = expressionOf(entry);
+        // The weight-completeness columns (grades-3 sweep): no staged grade is
+        // ever partly weighted, so they stay at their neutral values.
         group[aliasOf(entry)] = TRANSCRIPT_COLUMNS[expression]
           ? TRANSCRIPT_COLUMNS[expression](grade)
-          : 0;
+          : aliasOf(entry) === 'unweighted'
+            ? null
+            : 0;
       }
       groups.set(key, group);
     }
@@ -181,6 +200,7 @@ function runTranscriptAggregate(text: string, gradeRows: any[]): any[] {
       const expression = expressionOf(entry);
       if (TRANSCRIPT_COLUMNS[expression]) continue;
       const alias = aliasOf(entry);
+      if (alias === 'weighted_count' || alias === 'unweighted') continue;
       if (maxMarks <= 0) continue;
       const contribution = /marks_obtained/i.test(expression)
         ? weighted
@@ -2314,9 +2334,21 @@ describe('GradesService', () => {
   describe('getGradeStatistics', () => {
     it('should return correct statistics', async () => {
       mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 80, max_marks: 100 },
-        { marks_obtained: 60, max_marks: 100 },
-        { marks_obtained: 40, max_marks: 100 },
+        {
+          marks_obtained: 80,
+          max_marks: 100,
+          assessments: { passing_marks: '50' },
+        },
+        {
+          marks_obtained: 60,
+          max_marks: 100,
+          assessments: { passing_marks: '50' },
+        },
+        {
+          marks_obtained: 40,
+          max_marks: 100,
+          assessments: { passing_marks: '50' },
+        },
       ]);
 
       const result = await service.getGradeStatistics(
@@ -3368,6 +3400,7 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         max_marks: 100,
+        passing_marks: 50,
       });
 
       const result = await service.getAssessmentStatistics('a1', 'tenant-1');
@@ -3412,6 +3445,7 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         max_marks: 100,
+        passing_marks: 50,
       });
 
       const result = await service.getAssessmentStatistics('a1', 'tenant-1');
@@ -3421,6 +3455,8 @@ describe('GradesService', () => {
         average: 72.5,
         highest: 100,
         lowest: 5,
+        passThreshold: 50,
+        passThresholdConfigured: true,
         passRate: 75, // 900 / 1200 * 100 — computed over the full set
       });
       // Lock the fix: the aggregate carries no row cap...
@@ -4603,6 +4639,7 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         max_marks: 100,
+        passing_marks: 50,
       });
 
       const result = await service.getAssessmentStatistics('a1', 'tenant-1');

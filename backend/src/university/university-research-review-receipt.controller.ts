@@ -24,7 +24,7 @@ import {
   ResearchReviewReceiptDto,
   ResearchReviewStateDto,
 } from './dto/university-research-review-receipt.dto';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
 
 /**
  * UniversityResearchReviewReceiptController - FR-013 / US-77.6. The registrar
@@ -62,12 +62,7 @@ export class UniversityResearchReviewReceiptController {
     @Body() dto: ResearchReviewReceiptDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.record(
-      universityAuthorizationContext(req),
-      id,
-      aid,
-      dto,
-    );
+    return this.service.record(researchAuthorityContext(req), id, aid, dto);
   }
 
   @Get(':id/examiners/:aid/review-state')
@@ -86,6 +81,6 @@ export class UniversityResearchReviewReceiptController {
     @Param('aid', ParseUUIDPipe) aid: string,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.state(universityAuthorizationContext(req), id, aid);
+    return this.service.state(researchAuthorityContext(req), id, aid);
   }
 }

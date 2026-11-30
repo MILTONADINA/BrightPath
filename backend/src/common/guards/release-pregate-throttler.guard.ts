@@ -9,6 +9,7 @@ import {
   ThrottlerException,
   type ThrottlerStorage,
 } from '@nestjs/throttler';
+import { normalizeIp } from '@nestjs/throttler/dist/ip';
 import {
   isReleaseRestrictedRuntime,
   releaseAuthorityUnavailable,
@@ -59,7 +60,7 @@ export class ReleasePreGateThrottlerGuard implements CanActivate {
     let record;
     try {
       record = await this.storage.increment(
-        `release-pregate:${req.ip ?? 'unknown'}`,
+        `release-pregate:${req.ip ? normalizeIp(req.ip) : 'unknown'}`,
         this.budget.ttl_ms,
         this.budget.limit,
         this.budget.ttl_ms,

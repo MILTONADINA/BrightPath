@@ -583,6 +583,29 @@ describe('EnrollmentsController', () => {
         'gl',
         'ay',
         'u1',
+        undefined,
+      );
+    });
+
+    it('passes the optional sourceAcademicYearId through to the service', async () => {
+      getSvc().batchPromote = jest.fn().mockResolvedValue([]);
+
+      await controller.batchPromote(mockReq(), {
+        enrollmentIds: ['e1'],
+        toClassSectionId: 'to',
+        toGradeLevelId: 'gl',
+        academicYearId: 'ay',
+        sourceAcademicYearId: 'src',
+      });
+
+      expect(getSvc().batchPromote).toHaveBeenCalledWith(
+        'tenant-1',
+        ['e1'],
+        'to',
+        'gl',
+        'ay',
+        'u1',
+        'src',
       );
     });
   });

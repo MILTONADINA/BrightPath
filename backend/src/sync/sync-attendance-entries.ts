@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { ATTENDANCE_RECORD_STATUS } from '../attendance/attendance-record-status';
 import { SyncAttendanceEntryDto } from './dto/sync-push-attendance.dto';
 
 /**
@@ -133,4 +134,28 @@ export async function upsertSyncedAttendanceEntries(
   if (toCreate.length > 0) {
     await tx.attendance_entries.createMany({ data: toCreate });
   }
+}
+
+/**
+ * attendance-9: after commit (any register status but draft) a change to an
+ * existing mark is a correction that needs a reason and keeps the prior value.
+ * An offline entry carries no reason, so a replay that would change an existing
+ * mark of a committed register is refused as a sync conflict; the same marks
+ * before commit, and unchanged marks, are written as before.
+ */
+export function rewritesCommittedMark(
+  register: {
+    status: string;
+    attendance_entries: { student_id: string; status: string }[];
+  },
+  entries: readonly { student_id: string; status: string }[],
+): boolean {
+  if (register.status === ATTENDANCE_RECORD_STATUS.DRAFT) return false;
+  const stored = new Map(
+    register.attendance_entries.map((e) => [e.student_id, e.status]),
+  );
+  return entries.some((e) => {
+    const prior = stored.get(e.student_id);
+    return prior !== undefined && prior !== e.status;
+  });
 }

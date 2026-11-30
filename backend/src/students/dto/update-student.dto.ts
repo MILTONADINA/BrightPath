@@ -4,6 +4,7 @@ import {
   IsString,
   IsOptional,
   IsDateString,
+  IsUUID,
   Matches,
   MaxLength,
 } from 'class-validator';
@@ -62,4 +63,25 @@ export class UpdateStudentDto {
   @Matches(/\S/, { message: 'admission_number must not be blank' })
   @MaxLength(100)
   admission_number?: string;
+
+  // students-8: these two steer a date-of-birth change and are never written
+  // to the students row (student-atomic-update.helper.ts strips them).
+  @ApiPropertyOptional({
+    description:
+      'Why the date of birth changed. Required when date_of_birth differs from the stored value; recorded in the audit trail.',
+    maxLength: 500,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  date_of_birth_change_reason?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Granted verifiable parental consent record of this student. Required when the tenant's child-consent policy is enabled with verifiable parental consent and the new date of birth makes the student a minor.",
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  parental_consent_id?: string;
 }

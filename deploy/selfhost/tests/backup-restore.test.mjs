@@ -116,6 +116,7 @@ function dropDatabase(container, name) {
 test('nightly backup restores into a fresh database with matching row counts', (t) => {
   const located = locateDatabase();
   if (located.skip) {
+    // skip-ledger: audit-S3
     t.skip(located.skip);
     return;
   }
@@ -124,6 +125,7 @@ test('nightly backup restores into a fresh database with matching row counts', (
 
   const probe = psql(container, 'postgres', 'SELECT 1');
   if (!ok(probe)) {
+    // skip-ledger: audit-S3
     t.skip(`cannot query container ${container} as ${ADMIN} (${why(probe)}); backup/restore proof skipped`);
     return;
   }

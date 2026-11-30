@@ -129,6 +129,8 @@ export interface CommercialOffer {
   terms_ref: string;
   valid_from: string;
   valid_to: string;
+  /** BP-SAAS-ACTIVATE-001: entitlement end activation copies to the tenant subscription; null is not activatable. */
+  entitlement_ends_at?: string | null;
   state: string;
   authored_by: string;
   approved_by: string | null;
@@ -203,6 +205,7 @@ export async function offerTermsDigest(offer: CommercialOffer): Promise<string> 
     offer.terms_ref,
     new Date(offer.valid_from).toISOString(),
     new Date(offer.valid_to).toISOString(),
+    offer.entitlement_ends_at ? new Date(offer.entitlement_ends_at).toISOString() : null,
   ];
   if (typeof crypto === 'undefined' || !crypto.subtle) {
     throw new LocalPreconditionError('A secure browser context is required to confirm offer terms. Nothing was saved.');
@@ -229,4 +232,21 @@ export async function fetchOfferCatalogue(): Promise<{ offers: CommercialOffer[]
     if (!cursor) return { offers, truncated: false };
   }
   return { offers, truncated: true };
+}
+
+/** At most this many activation choices per read (the backend's bound). */
+export const ACTIVATION_OFFER_LIMIT = 100;
+
+/**
+ * BP-SAAS-ACTIVATE-001 supporting read (INV-AUTHZ-046): the approved, current
+ * offers this one tenant may activate, admitted by the activation duty itself
+ * rather than the catalogue capability. The server applies the activation rule;
+ * `truncated` says more versions exist than one read returns.
+ */
+export async function fetchActivationOffers(tenantId: string): Promise<{ offers: CommercialOffer[]; truncated: boolean }> {
+  const response = await backendApi.get<{ items: CommercialOffer[]; truncated: boolean }>(
+    `/platform/tenants/${tenantId}/activation-offers`,
+    { params: { limit: ACTIVATION_OFFER_LIMIT } },
+  );
+  return { offers: response.data.items, truncated: response.data.truncated === true };
 }

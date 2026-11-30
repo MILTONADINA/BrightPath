@@ -20,7 +20,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { AppointExaminerDto } from './dto/university-research-examiner.dto';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
 import { UniversityResearchExaminerAppointmentView } from './dto/university-research-examination-response.dto';
 
 /**
@@ -61,6 +61,6 @@ export class UniversityResearchExaminerController {
     @Body() dto: AppointExaminerDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.appoint(universityAuthorizationContext(req), id, dto);
+    return this.service.appoint(researchAuthorityContext(req), id, dto);
   }
 }

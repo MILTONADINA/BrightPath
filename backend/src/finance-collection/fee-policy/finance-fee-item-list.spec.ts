@@ -3,6 +3,11 @@ import {
   listFeeItems,
   toFeeItemResponse,
 } from './finance-fee-item-rules.helper';
+import {
+  decodeListCursorId,
+  encodeListCursor,
+} from '../../common/bound-list-cursor.helper';
+import { resetPurposeKeysForTest } from '../../common/purpose-keys.helper';
 
 const row = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -39,6 +44,21 @@ describe('toFeeItemResponse', () => {
 
 describe('listFeeItems', () => {
   const scope = { tenantWide: false, organizationIds: ['s1', 's2'] };
+  // G4.2: cursors are HMAC-bound under the server-held LIST_CURSOR key.
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'fee-item-list-spec-root-0123456789';
+    resetPurposeKeysForTest();
+  });
+  const binding = (
+    filter: Record<string, unknown>,
+    schoolIds: string[] = ['s1', 's2'],
+  ) => ({
+    endpoint: 'GET /finance/fee-items',
+    keyKind: 'id' as const,
+    filter,
+    tenantId: 't1',
+    schoolIds,
+  });
   const prismaWith = (rows: unknown[]) => ({
     finance_fee_items: { findMany: jest.fn().mockResolvedValue(rows) },
   });
@@ -64,7 +84,13 @@ describe('listFeeItems', () => {
       organization_id: 's2',
       academic_year_id: 'ay1',
       status: 'draft',
-      cursor: 'c1',
+      cursor: encodeListCursor(
+        'c1',
+        binding(
+          { organization_id: 's2', academic_year_id: 'ay1', status: 'draft' },
+          ['s2'],
+        ),
+      ),
     } as never);
     expect(p.finance_fee_items.findMany.mock.calls[0][0].where).toEqual({
       tenant_id: 't1',
@@ -91,6 +117,9 @@ describe('listFeeItems', () => {
       limit: 2,
     } as never);
     expect(out.data).toHaveLength(2);
-    expect(out).toMatchObject({ next_cursor: 'b', complete: false });
+    expect(out).toMatchObject({ complete: false });
+    expect(decodeListCursorId(out.next_cursor ?? undefined, binding({}))).toBe(
+      'b',
+    );
   });
 });

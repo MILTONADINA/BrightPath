@@ -2,9 +2,12 @@ import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
+  Get,
+  Logger,
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -23,17 +26,24 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   TenancyLifecycleActivateDto,
   TenancyLifecyclePresentOfferDto,
 } from './dto/commercial-offer.dto';
+import {
+  TenancyLifecycleActivationOffersDto,
+  TenancyLifecycleActivationOffersQueryDto,
+} from './dto/activation-offers.dto';
+import { ActivationOffersService } from './activation-offers.service';
 import { SubscriptionActivationService } from './subscription-activation.service';
 import { TenantTrialService } from './tenant-trial.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 import {
-  TenantSubscriptionTermsView,
+  TenantSubscriptionActivationView,
   TenantTrialView,
 } from './dto/tenancy-lifecycle-response.dto';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 
 /**
  * BP-SAAS-ACTIVATE-001 and BP-SAAS-TRIAL-001 operator transitions (feature 36
@@ -50,11 +60,38 @@ import {
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.PLATFORM_ADMIN)
 export class TenantSubscriptionTermsController {
+  private readonly logger = new Logger(TenantSubscriptionTermsController.name);
+
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
     private readonly activation: SubscriptionActivationService,
     private readonly trials: TenantTrialService,
+    private readonly activationOffers: ActivationOffersService,
+    private readonly subscriptionCache: SubscriptionCacheService,
   ) {}
+
+  /** INV-AUTHZ-046: the activation input's choices, admitted by saas.activate only. */
+  @Get('activation-offers')
+  @ApiOperation({
+    summary: 'Approved offers this tenant may activate (SAAS_ACTIVATE read)',
+  })
+  @ApiParam({ name: 'tenantId', format: 'uuid' })
+  @ProjectedResponse(TenancyLifecycleActivationOffersDto)
+  async activationChoices(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Query() query: TenancyLifecycleActivationOffersQueryDto,
+    @Req() req: Request,
+  ) {
+    const actor = requestGrantPrincipalId(req);
+    try {
+      await this.authority.assertGranted(actor, 'saas.activate');
+    } catch (error) {
+      // No actor, tenant or offer identifier is logged.
+      this.logger.warn('Activation offer read denied: saas.activate not held');
+      throw error;
+    }
+    return this.activationOffers.listForActivation(tenantId, query.limit);
+  }
 
   @Post('subscriptions')
   @ApiOperation({
@@ -63,8 +100,9 @@ export class TenantSubscriptionTermsController {
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiResponse({
     status: 201,
-    type: TenantSubscriptionTermsView,
-    description: 'Terms active, or pending_evidence for a charged offer',
+    type: TenantSubscriptionActivationView,
+    description:
+      'Terms active with the tenant_subscription row set until the offer entitlement end, or pending_evidence (subscription null) for a charged offer',
   })
   @ApiConflictResponse({
     description:
@@ -77,7 +115,10 @@ export class TenantSubscriptionTermsController {
   ) {
     const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.activate', req);
-    return this.activation.activate(tenantId, actor, dto);
+    const result = await this.activation.activate(tenantId, actor, dto);
+    // SubscriptionGuard may hold this tenant's earlier 402 snapshot for 60 s.
+    await this.subscriptionCache.invalidateTenantCache(tenantId);
+    return result;
   }
 
   @Post('trials')

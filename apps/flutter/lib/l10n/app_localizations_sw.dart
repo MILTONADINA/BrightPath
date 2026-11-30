@@ -1087,4 +1087,68 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get messageCustodyOpenRepair => 'Open sync repair';
+
+  @override
+  String get payerTitle => 'Malipo yako';
+
+  @override
+  String get payerLoading => 'Inapakia malipo yako';
+
+  @override
+  String get payerFeeAmount => 'Kiasi cha ada';
+
+  @override
+  String get payerPendingLabel => 'Uthibitisho unasubiriwa';
+
+  @override
+  String get payerPendingGuidance =>
+      'Tunakagua malipo haya. Hii inaweza kuchukua dakika chache. Usilipe tena.';
+
+  @override
+  String get payerWaitingLabel => 'Inasubiri mtoa huduma';
+
+  @override
+  String get payerWaitingGuidance =>
+      'Malipo haya yameanzishwa na yanasubiri mtoa huduma. Usilipe tena.';
+
+  @override
+  String get payerFailedLabel => 'Hayakukamilika';
+
+  @override
+  String get payerFailedGuidance =>
+      'Mtoa huduma ameripoti kuwa malipo haya hayakukamilika. Uliza ofisi ya shule kabla ya kulipa tena.';
+
+  @override
+  String get payerUnknownLabel => 'Hali haipatikani';
+
+  @override
+  String get payerUnknownGuidance =>
+      'Hatuwezi kuonyesha hali hii sasa. Usilipe tena; uliza ofisi ya shule.';
+
+  @override
+  String get payerAlternativesTitle => 'Njia nyingine za kupata msaada';
+
+  @override
+  String get payerAlternativeOffice =>
+      'Uliza ofisi ya shule kuhusu njia nyingine za kulipa.';
+
+  @override
+  String get payerAlternativeHelp =>
+      'Mwombe mtu wa ofisi ya shule msaada. Huhitaji kusoma skrini hii ili upate msaada.';
+
+  @override
+  String get payerCheckAgain => 'Angalia tena';
+
+  @override
+  String get payerFinish => 'Maliza na ufute skrini hii';
+
+  @override
+  String get payerClearedTitle => 'Skrini hii imefutwa';
+
+  @override
+  String get payerClearedBody =>
+      'Hakuna chochote kuhusu malipo yako kinachohifadhiwa kwenye kifaa hiki.';
+
+  @override
+  String get payerAmountUnavailable => 'Kiasi hakipatikani';
 }

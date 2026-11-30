@@ -20,6 +20,7 @@ import {
   COMM_PROVIDER_CALLBACK_PATH,
   commProviderCallbackRawParser,
 } from './communication/provider-callback/comm-provider-callback-raw-parser.helper';
+import { providerCallbackRawParser } from './common/provider-callback-raw-parser.helper';
 import { SENSITIVE_NO_STORE_CACHE_CONTROL } from './common/interceptors/response.interceptor';
 import { answerUnregisteredRoutesAsDisabled } from './release-catalogue/adr007-unregistered-route.helper';
 
@@ -164,7 +165,7 @@ export function configureApp(
   // bytes, so this prefix (and only this prefix) keeps the body as a Buffer.
   // Mounted before express.json so the JSON parser never re-serialises it.
   // Operator routes under .../callbacks/receipts keep ordinary JSON parsing.
-  const rawCallbackBody = express.raw({ type: () => true, limit: '64kb' });
+  const rawCallbackBody = providerCallbackRawParser('64kb');
   app.use(
     '/api/v1/integrations/callbacks',
     (
@@ -177,10 +178,7 @@ export function configureApp(
         : rawCallbackBody(req, res, next),
   );
   // FR-023: provider callbacks are verified over their exact raw bytes.
-  app.use(
-    '/api/v1/payments/providers',
-    express.raw({ type: () => true, limit: '64kb' }),
-  );
+  app.use('/api/v1/payments/providers', providerCallbackRawParser('64kb'));
   // Feature 09 FR-013 / feature 55 FR-002: the communication status callback is
   // verified over its exact raw bytes before anything parses them, so a
   // malformed body never meets the JSON parser ahead of the signature check;
@@ -190,7 +188,7 @@ export function configureApp(
   // bytes, so its path gets a capped raw parser before the global JSON parser.
   app.use(
     '/api/v1/integrations/video/webhooks',
-    express.raw({ type: () => true, limit: LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES }),
+    providerCallbackRawParser(LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES),
   );
   // Body parsing. The per-route cap (feature 79 FR-015, O-79-6: 1 MB default,
   // larger caps justified per route) parses JSON/urlencoded bodies first and

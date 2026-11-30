@@ -102,6 +102,15 @@ export class TenancyLifecycleCreateOfferDto {
   @IsDateString({ strict: true })
   valid_to!: string;
 
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description:
+      'Entitlement end activation copies to the tenant subscription; an offer without one cannot be activated',
+  })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  entitlement_ends_at?: string;
+
   @ApiProperty()
   @Matches(INTENT_PATTERN)
   intent_id!: string;

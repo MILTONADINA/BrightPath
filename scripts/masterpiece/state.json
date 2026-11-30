@@ -4341,9 +4341,13 @@
       "module": "assessments",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 5f962f359: backend/src/assessments/assessment-read.helper.ts:320 [5f962f359] The statistics passed count ignores the stored passing_marks and hardcodes 50%; whether that is a defect or the intended rule needs an owner decision. | evidence: Code confirmed: 320: COUNT(*) FILTER (WHERE max_marks > 0 AND marks_obtained >= 0.5 * max_marks)::bigint AS passed; grades/grades-reads.service.ts:159: (g) => g.max_marks > 0 && Number(g.marks_obtained) / g.max_marks >= 0.5, ; no statistics path reads passing_marks. Not a repro: the pass threshold is an unresolved product decision (the grades module uses the same 50% rule, and no spec clause names passing_marks as the authority).",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "backend/src/assessments/assessment-read.helper.ts [1ab57921af] The statistics pass count hardcoded 50% of the maximum and ignored the assessment passing_marks, in three places (assessment-read.helper.ts getReadableStatistics, grades/assessment-stats.util.ts, grades/grades-reads.service.ts getGradeStatistics). CTO decision 2026-11-29: the threshold is the assessment passing_marks; with none set no pass/fail statistic is reported (INV-TRUTH-021). | pre-fix reproducing evidence: backend/src/assessments/assessment-pass-threshold.INV-TRUTH-021.spec.ts with the three production files at HEAD: Tests:       7 failed, 1 passed, 8 total | fixed by commit f319b49c69 | part 2 (CTO 2026-11-29 10:30): the fallback tier is grading_systems.passing_score of the tenant's one default+active system, scaled by min_score/max_score and school-predicated via organization_id (resolveSchoolPassMark, resolveAssessmentPassThreshold in assessments/assessment-pass-threshold.helper.ts); proved by backend/src/assessments/school-pass-mark.INV-TRUTH-021.spec.ts (pre-fix: Tests:       16 failed, 1 passed, 17 total; with the is_default predicate removed: Tests:       2 failed, 15 passed, 17 total; fixed: Tests:       17 passed, 17 total) | fixed by commit f4c1a62bba",
+      "regression_test": {
+        "path": "backend/src/assessments/assessment-pass-threshold.INV-TRUTH-021.spec.ts",
+        "body_sha256": "a29c6710b843ec55273c7a9f496ccbb021e31b7897a3fb89c6e78a154bd36483",
+        "revert_proof": "Reverting assessment-read.helper.ts, assessment-stats.util.ts and grades-reads.service.ts to HEAD 1ab57921af: Tests:       7 failed, 1 passed, 8 total; restored: Tests:       8 passed, 8 total (three fresh processes). Pinned spec: backend/src/assessments/assessment-pass-threshold.INV-TRUTH-021.spec.ts. Re-pinned after commit f4c1a62bba, which added an empty grading_systems double to this spec (no assertion removed); the school pass mark is pinned by backend/src/assessments/school-pass-mark.INV-TRUTH-021.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -4451,9 +4455,13 @@
       "module": "attendance",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-records.service.ts:159 [1d560e15c] Hard delete of a completed (non-approved) register cascades entries with no audit row; may be intended, open product question. | evidence: backend/src/attendance/attendance-records.service.ts:156-158 (code comment: an approved register is the official record; this delete predicate excludes only approved). Non-approved register delete reproduces, but no clause says completed registers must be undeletable.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-records.service.ts:159 [1d560e15c] Hard delete of a completed (non-approved) register cascades entries with no audit row; may be intended, open product question. | evidence: backend/src/attendance/attendance-records.service.ts:156-158 (code comment: an approved register is the official record; this delete predicate excludes only approved). Non-approved register delete reproduces, but no clause says completed registers must be undeletable. | decision: CTO 2026-11-29 02:55 CST: a committed register is never deleted, it is corrected; a draft may be discarded and the discard writes an audit fact in the same transaction. | fixed by commit 186c7ea12e (docs/evidence/fixq-ledger-attendance-20261129.md)",
+      "regression_test": {
+        "path": "backend/src/attendance/attendance-5.register-discard.audit.spec.ts",
+        "body_sha256": "01e57f2f669f84b9b97c6bcd389143baf1f5be6596618d37dcfa95b5a05e09a1",
+        "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (186c7ea12e): mutation backend/src/attendance/attendance-records.service.ts and backend/src/sync/sync-attendance-record-delete.helper.ts: restored the pre-fix delete of any non-approved register (git show HEAD:path); run over this spec and backend/src/sync/attendance-5.sync-register-discard.spec.ts; reverted: Tests:       7 failed, 3 passed, 10 total (pre-fix run of the pinned spec alone: Tests:       4 failed, 2 passed, 6 total); restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
+      },
       "owner_decision_id": null
     },
     {
@@ -4475,9 +4483,13 @@
       "module": "attendance",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-markable-classes.service.ts:52 [1d560e15c] Markable-classes scan has no ceiling; a large page or a teacher with no assignments walks the whole tenant class list. | evidence: backend/src/attendance/attendance-markable-classes.service.ts:39 const targetCount = targetStart + normalizedLimit + 1; and :52 while (!exhausted && authorized.length < targetCount) {. Clause INV-TRUTH-006 forbids an exhaustive pager with no ceiling, but gives no numeric ceiling to test against.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 52f9d0c20: backend/src/attendance/attendance-markable-classes.service.ts:52 [52f9d0c20] Markable-classes scan has no ceiling; a caller with no authorized class walks every class of the tenant and the scan never reports an exceeded ceiling as an error (INV-TRUTH-006). | evidence: docs/evidence/ledger-adjudicate-hypotheses-20261129/attendance-7.attendance-markable-classes-scan-ceiling.repro.spec.ts.txt (copy to backend/src/attendance/attendance-markable-classes-scan-ceiling.repro.spec.ts; cd backend && npx jest <it> --maxWorkers=2 --coverage=false); failing line: 'Expected: not \"SCAN_UNBOUNDED\"' (a mock tenant of 1000 batches of 100 unauthorized classes is walked to the end with no error). The clause gives no number; the spec accepts any ceiling up to 100,000 classes. | decision: CTO 2026-11-29 05:16 CST: the feed predicates tenant + the schools where the caller holds the capture grant + the current academic year, cursor-paginated (max 100), no tenant-wide scan; no grant = one refusal. | fixed by commit ee4c4c98c1 (docs/evidence/fixq-ledger-attendance-20261129.md)",
+      "regression_test": {
+        "path": "backend/src/attendance/attendance-7.markable-classes-scope.INV-TRUTH-006.spec.ts",
+        "body_sha256": "720fe69fc513d823ec1b182448ffeed06b85bd09f76b35c3a4ddb91019e897eb",
+        "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (ee4c4c98c1): mutation backend/src/attendance/attendance-markable-classes.service.ts: restored the pre-fix tenant-wide, offset-paged scan (git show HEAD:path); reverted: Tests:       3 failed, 3 total; restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
+      },
       "owner_decision_id": null
     },
     {
@@ -4485,9 +4497,13 @@
       "module": "attendance",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-mark.service.ts:72 [1d560e15c] Guardian absence alerts are fire-and-forget after commit and have no retry path. | evidence: backend/src/attendance/attendance-mark.service.ts:72 void this.notifyGuardiansOfAbsence(; :126 await Promise.allSettled(. No clause in PLATFORM_INVARIANTS_SPEC requires durable absence alerts; loss on serverless freeze is an environment claim not reproduced here.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-mark.service.ts:72 [1d560e15c] Guardian absence alerts are fire-and-forget after commit and have no retry path. | evidence: backend/src/attendance/attendance-mark.service.ts:72 void this.notifyGuardiansOfAbsence(; :126 await Promise.allSettled(. No clause in PLATFORM_INVARIANTS_SPEC requires durable absence alerts; loss on serverless freeze is an environment claim not reproduced here. | decision: CTO 2026-11-29 02:55 CST: the alert is written to the communication outbox in the same transaction as the mark (at-least-once, idempotent on the mark identity), through the outbox gates; no void notify. | fixed by commit 695ce65a71 (docs/evidence/fixq-ledger-attendance-20261129.md)",
+      "regression_test": {
+        "path": "backend/src/attendance/attendance-8.absence-alert-outbox.spec.ts",
+        "body_sha256": "e6f3d4617950ba3f9973ed51bd454309fc756297c55d3973c92be3d68ec0cd7e",
+        "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (695ce65a71): mutation backend/src/attendance/attendance-mark.service.ts and attendance-mark-transaction.helper.ts: restored the pre-fix `void this.notifyGuardiansOfAbsence(` after commit (git show HEAD:path); wiring tests are the attendance-8 block of attendance-mark.service.spec.ts; reverted: Tests:       2 failed, 17 skipped, 1 passed, 20 total (pinned spec before the helper existed: Cannot find module './attendance-absence-alert.helper'); restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
+      },
       "owner_decision_id": null
     },
     {
@@ -4495,9 +4511,13 @@
       "module": "attendance",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-entry-transaction.helper.ts:63 [1d560e15c] Entry status is overwritten in place with no per-student history, so a prior mark is unrecoverable. | evidence: backend/src/attendance/attendance-entry-transaction.helper.ts:63 status: entry.status, (in-place overwrite). Marks on non-approved registers are not official per the code's own definition; no clause requires per-student history.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance-entry-transaction.helper.ts:63 [1d560e15c] Entry status is overwritten in place with no per-student history, so a prior mark is unrecoverable. | evidence: backend/src/attendance/attendance-entry-transaction.helper.ts:63 status: entry.status, (in-place overwrite). Marks on non-approved registers are not official per the code's own definition; no clause requires per-student history. | decision: CTO 2026-11-29 02:55 CST: before commit a mark may be overwritten in place; after commit a change is a correction with a reason that keeps the prior value. | fixed by commit e00968493d (docs/evidence/fixq-ledger-attendance-20261129.md)",
+      "regression_test": {
+        "path": "backend/src/attendance/attendance-9.entry-correction.spec.ts",
+        "body_sha256": "2f8df2c137c9263faba5301e1a626633a5615f08ddf890a0d6b8166bf3c0e54f",
+        "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (e00968493d): mutation backend/src/attendance/attendance-entry-transaction.helper.ts, attendance-record-version.helper.ts and backend/src/sync/sync-upsert.runners.ts: restored the in-place overwrite (git show HEAD:path); run over this spec and backend/src/sync/attendance-9.sync-entry-correction.spec.ts; reverted: Tests:       7 failed, 8 passed, 15 total (pre-fix run of the pinned spec alone: Tests:       6 failed, 6 passed, 12 total); restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
+      },
       "owner_decision_id": null
     },
     {
@@ -4525,9 +4545,13 @@
       "module": "attendance",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance.controller.ts:111 [1d560e15c] Swagger for PATCH/DELETE register documents only 404; the 409 conflict responses are undocumented. | evidence: attendance.controller.ts:111 status: 404, documents only 404; records.service.ts:128 throws ConflictException (409). No clause in API_DESIGN_SPEC requires documenting all error responses.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 1d560e15c: backend/src/attendance/attendance.controller.ts:111 [1d560e15c] Swagger for PATCH/DELETE register documents only 404; the 409 conflict responses are undocumented. | evidence: attendance.controller.ts:111 status: 404, documents only 404; records.service.ts:128 throws ConflictException (409). No clause in API_DESIGN_SPEC requires documenting all error responses. | decision: CTO 2026-11-29 02:55 CST: every typed refusal a handler own path can send is documented in OpenAPI. | fixed by commit 6c86426727 (docs/evidence/fixq-ledger-attendance-20261129.md)",
+      "regression_test": {
+        "path": "backend/src/attendance/attendance-12.documented-refusals.INV-CONTRACT-001.spec.ts",
+        "body_sha256": "909a2d9c7a8dbfbae4fbe82ad1e4d5cd2ca974465a62208e1bd1dc821229ca1d",
+        "revert_proof": "revert->fail->restore->pass run 2026-11-29 on branch feature/batch38-gates-20261129 (6c86426727): mutation backend/src/attendance/attendance.controller.ts, attendance-write.controller.ts and attendance-sessions.controller.ts: restored the pre-fix decorators (git show HEAD:path); reverted: Tests:       10 failed, 10 total; restored 3x in fresh processes: all passed (docs/evidence/gate66/proofs-fixq-attendance-20261129.json)."
+      },
       "owner_decision_id": null
     },
     {
@@ -4761,8 +4785,8 @@
       "module": "auth",
       "category": "general",
       "severity": "low",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 4d3105880: backend/src/auth/impersonation-audit-query.helper.ts:84 [4d3105880] Keyset pagination could skip rows whose started_at is NULL; only reachable with out-of-app rows. | evidence: backend/src/auth/impersonation-audit-query.helper.ts:84 ' AND (${cursor}::uuid IS NULL OR (il.started_at, il.id) < (' with ORDER BY il.started_at DESC NULLS LAST at :90. Not reproduced: the defect depends on Postgres NULL row-comparison semantics, which the JS fakes here cannot evaluate faithfully. Reachability is limited to rows written outside the app (impersonation.service.ts writes NOW()).",
+      "status": "REFUTED",
+      "artifact": "REFUTED @ 52f9d0c20: backend/src/auth/impersonation-audit-query.helper.ts:84 [52f9d0c20] The keyset predicate cannot skip a NULL started_at row because no such row can exist. | evidence: supabase/migrations/20261110124442_82_impersonation_expiry_mandatory.sql:38 'ALTER COLUMN started_at SET NOT NULL' (after the :15 backfill of NULL started_at); no later migration touches impersonation_logs (every migration file sorting after 20261110124442 was searched for 'impersonation_logs': only that file matches). The row-comparison NULL semantics the hypothesis relied on are unreachable.",
       "regression_test": null,
       "owner_decision_id": null
     },
@@ -4959,8 +4983,8 @@
       "artifact": "backend/src/enrollments/enrollments-promotions.service.ts:147 [08396c757] The claim flips the source row to completed before the writer skips the student already active in the target year, leaving a completed source with no promoted_to link. | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-claim.repro.spec.ts \"REPRO batchPromote\" fails: \"Expected: \\\"enrolled\\\"\" / \"Received: \\\"completed\\\"\" | fixed by merged PR #475 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-promotion-claim.spec.ts",
-        "body_sha256": "241dbb6f075fa8f8eae8377b908fd0530947396418a3e53dc3ed118118ed4fec",
-        "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts."
+        "body_sha256": "be397a321af1d22b35ddcdd22e2f3605d0bba57c49c33ccf8f4f1bd87daf21ff",
+        "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts. Re-pinned after commit d471f216de (enrollments-8): this spec's batchPromote calls now declare a source year and its Prisma/guard doubles carry the school; no assertion was removed or weakened."
       },
       "owner_decision_id": null
     },
@@ -4969,9 +4993,13 @@
       "module": "enrollments",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 08396c757: backend/src/enrollments/enrollments-promotions.service.ts:119 [08396c757] batchPromote does not check that a source row's academic year matches the promotion's source year; it was reproduced as behaviour, not as a clause violation. | evidence: enrollments-promotions.service.ts:123-127 `where: { deleted_at: null, id: { in: enrollmentIds }, tenant_id: tenantId }` has no academic_year_id predicate; the existing preservation specs require 2026->2027 promotion, so an out-of-year source is not shown to violate any clause",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "backend/src/enrollments/enrollment-batch-promote.helper.ts [1ab572c85a] batchPromote read its source rows with tenant only, so a row of any academic year or school could be completed and promoted; the request declared no source year. CTO decision 2026-11-29 10:30: BatchPromoteDto gains optional sourceAcademicYearId; absent, the source is the target year's unique predecessor by start_date (@db.Date) in the tenant, else 400 ENROLLMENT.PROMOTION.SOURCE_YEAR_REQUIRED with nothing written; rows outside tenant+source year+school are reported Conflicted (INV-TRUTH-040, INV-TENANCY-013). | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-source-year.INV-TRUTH-040.spec.ts with the production files at HEAD: Tests:       6 failed, 1 passed, 7 total | fixed by commit d471f216de",
+      "regression_test": {
+        "path": "backend/src/enrollments/enrollment-promotion-source-year.INV-TRUTH-040.spec.ts",
+        "body_sha256": "6e3be5f821f50301fd045af44e987429e9b9f01d0ea0b618e5017d5da345802d",
+        "revert_proof": "Removing the academic_year_id and students school predicates from the source read in enrollment-batch-promote.helper.ts: Tests:       3 failed, 4 passed, 7 total; restored: Tests:       7 passed, 7 total. Pinned spec: backend/src/enrollments/enrollment-promotion-source-year.INV-TRUTH-040.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -4983,8 +5011,8 @@
       "artifact": "backend/src/enrollments/enrollment-promotion-writer.ts:105 [08396c757] The promoted_to back-link update is keyed on id alone; INV-TENANCY-001 names this as a falsifier even though the id is a primary key and the claim is tenant-scoped (rated low by the detector; raised to high by the categorical rule). | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-claim.repro.spec.ts \"REPRO: the promoted_to write does not touch a foreign-tenant row\" fails: \"Received: \\\"new-1-fx\\\"\" | fixed by merged PR #475 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-promotion-claim.spec.ts",
-        "body_sha256": "241dbb6f075fa8f8eae8377b908fd0530947396418a3e53dc3ed118118ed4fec",
-        "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts."
+        "body_sha256": "be397a321af1d22b35ddcdd22e2f3605d0bba57c49c33ccf8f4f1bd87daf21ff",
+        "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts. Re-pinned after commit d471f216de (enrollments-8): this spec's batchPromote calls now declare a source year and its Prisma/guard doubles carry the school; no assertion was removed or weakened."
       },
       "owner_decision_id": null
     },
@@ -5277,9 +5305,13 @@
       "module": "grades",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 5901ec827: backend/src/grades/grades-reports.service.ts:131 [5901ec827] A null assessment weight is treated as 1 on a 0-100 scale; no spec clause or schema default defines the correct value, so it needs a product decision and cannot be reproduced against a defined expectation. | evidence: grades-reports.service.ts:131 'grade.assessments?.weight?.toString() ?? 1,' (null weight coerced to 1)",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "backend/src/grades/grades-reports.service.ts:131 [1ab57921af] A null assessment weight was coerced to 1 (also grades-average.helper.ts and grades-student-average.helper.ts), so an official report-card percentage silently mixed real weights with an invented 1. CTO decision 2026-11-29: all-null weighs equally; a mix is refused naming the assessments (INV-TRUTH-040). | pre-fix reproducing evidence: backend/src/grades/grades-null-weight.INV-TRUTH-040.spec.ts with the three production files at HEAD: Tests:       4 failed, 4 passed, 8 total | fixed by commit 278df40bc1",
+      "regression_test": {
+        "path": "backend/src/grades/grades-null-weight.INV-TRUTH-040.spec.ts",
+        "body_sha256": "73429041b075a07c643ae13dbbe069d7a6a77385e97b8be5482f9f7a5791daf9",
+        "revert_proof": "Reverting grades-average.helper.ts, grades-student-average.helper.ts and grades-reports.service.ts to HEAD 1ab57921af: Tests:       4 failed, 4 passed, 8 total; restored: Tests:       8 passed, 8 total (three fresh processes). Pinned spec: backend/src/grades/grades-null-weight.INV-TRUTH-040.spec.ts."
+      },
       "owner_decision_id": null
     },
     {
@@ -5831,8 +5863,8 @@
       "artifact": "backend/src/students/student-atomic-update.helper.ts:36 [5e24a24b9] PATCH spreads date_of_birth raw and skips the future-date check that create applies (INV-TIME-001). | pre-fix reproducing evidence: backend/src/students/student-record-writes.repro.spec.ts:127 -> 'Received promise resolved instead of rejected' (PATCH date_of_birth 2099-01-01); the baseline create rejection passes in the same file. | fixed by merged PR #480",
       "regression_test": {
         "path": "backend/src/students/student-record-writes.spec.ts",
-        "body_sha256": "0e8e6007d7334830d4d1d4627b724b270658569df25705d7daa851b8e4868b09",
-        "revert_proof": "PR #480 body revert->fail->restore->pass evidence (PATCH / status / delete audit removed | 1 / 1 / 1 failed; Future date-of-birth check removed | 2 failed; Local-time getters restored (year / month) | 1 / 1 failed; Medical info to `special_needs` | 1 failed; `is_active` removed | 2 failed). Pinned spec: students/student-record-writes.spec.ts."
+        "body_sha256": "318f61b95a61f2481bd76323bef6b054c2188b15be94c8ca83cc0249a910939a",
+        "revert_proof": "PR #480 body revert->fail->restore->pass evidence (PATCH / status / delete audit removed | 1 / 1 / 1 failed; Future date-of-birth check removed | 2 failed; Local-time getters restored (year / month) | 1 / 1 failed; Medical info to `special_needs` | 1 failed; `is_active` removed | 2 failed). Pinned spec: students/student-record-writes.spec.ts. | Re-pinned 2026-11-29 after students-8 changed the spec fixture (docs/evidence/gate66/proofs-replay-students-20261129.json): delete the assertDateOfBirthNotFuture call in resolveStudentDateOfBirth (PATCH path) -> Tests:       1 failed, 5 passed, 6 total; restored -> 'Tests: 6 passed, 6 total' x3."
       },
       "owner_decision_id": null
     },
@@ -5841,9 +5873,13 @@
       "module": "students",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 5e24a24b9: backend/src/students/students-lifecycle.controller.ts:52 [5e24a24b9] An update that moves an adult's date_of_birth into minor range skips the create-only consent gate. Detector said high; I rated general/medium because no rubric category or clause covers consent-on-update. | evidence: backend/src/students/students-lifecycle.controller.ts:55 'return this.studentsService.update(' ; backend/src/students/students-core.service.ts:39 'constructor(private prisma: PrismaService) {}' (no consent policy in the update path). Not reproduced: no spec clause defines a consent rule for an update that changes date_of_birth.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 5e24a24b9: backend/src/students/students-lifecycle.controller.ts:52 [5e24a24b9] An update that moves an adult's date_of_birth into minor range skips the create-only consent gate. Detector said high; I rated general/medium because no rubric category or clause covers consent-on-update. | evidence: backend/src/students/students-lifecycle.controller.ts:55 'return this.studentsService.update(' ; backend/src/students/students-core.service.ts:39 'constructor(private prisma: PrismaService) {}' (no consent policy in the update path). Not reproduced: no spec clause defines a consent rule for an update that changes date_of_birth. | OWNER decision 2026-11-29: a date-of-birth change follows the tenant child-consent policy as collection does, cites the consent record under verifiable parental consent, and is audited with a reason. BINDING repro first: that spec failed on the old student-atomic-update.helper.ts ('Tests: 7 failed, 1 passed, 8 total'); fixed by commit 4b1186a3d9 (student-dob-change-consent.helper.ts, UpdateStudentDto date_of_birth_change_reason and parental_consent_id).",
+      "regression_test": {
+        "path": "backend/src/students/student-dob-change-consent.spec.ts",
+        "body_sha256": "f5bf701b899373e7dbce917e491d30fb9f6ef5f9065c89c13114fdf3bf29bdaa",
+        "revert_proof": "Old student-atomic-update.helper.ts and update-student.dto.ts restored | Tests: 7 failed, 1 passed, 8 total; fix restored | Tests: 8 passed, 8 total; three fresh-process runs 15 passed with its two sibling specs."
+      },
       "owner_decision_id": null
     },
     {
@@ -5879,8 +5915,8 @@
       "artifact": "backend/src/students/students-lifecycle.controller.ts:55 [5e24a24b9] PATCH, status change, and DELETE of an official student record write no audit row (INV-VERIFY-068 names unaudited official-record mutation as high). | pre-fix reproducing evidence: backend/src/students/student-record-writes.repro.spec.ts:157 -> 'Expected number of calls: >= 1' / 'Received number of calls: 0' (PATCH); :164 same message (DELETE). Aliases with the same root cause: students-core.service.ts:106 (status) and student-soft-delete.helper.ts:31. | fixed by merged PR #480",
       "regression_test": {
         "path": "backend/src/students/student-record-writes.spec.ts",
-        "body_sha256": "0e8e6007d7334830d4d1d4627b724b270658569df25705d7daa851b8e4868b09",
-        "revert_proof": "PR #480 body revert->fail->restore->pass evidence (PATCH / status / delete audit removed | 1 / 1 / 1 failed; Future date-of-birth check removed | 2 failed; Local-time getters restored (year / month) | 1 / 1 failed; Medical info to `special_needs` | 1 failed; `is_active` removed | 2 failed). Pinned spec: students/student-record-writes.spec.ts."
+        "body_sha256": "318f61b95a61f2481bd76323bef6b054c2188b15be94c8ca83cc0249a910939a",
+        "revert_proof": "PR #480 body revert->fail->restore->pass evidence (PATCH / status / delete audit removed | 1 / 1 / 1 failed; Future date-of-birth check removed | 2 failed; Local-time getters restored (year / month) | 1 / 1 failed; Medical info to `special_needs` | 1 failed; `is_active` removed | 2 failed). Pinned spec: students/student-record-writes.spec.ts. | Re-pinned 2026-11-29 after students-8 changed the spec fixture (docs/evidence/gate66/proofs-replay-students-20261129.json): auditStudentRecordMutation returns before writing the audit row -> Tests:       3 failed, 3 passed, 6 total; restored -> 'Tests: 6 passed, 6 total' x3."
       },
       "owner_decision_id": null
     },
@@ -6001,9 +6037,13 @@
       "module": "students",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 5e24a24b9: backend/src/students/child-consent-policy.service.ts:58 [5e24a24b9] Changing the minor-consent legal basis (require_guardian_for_minor, threshold) writes no audit row. Detector said medium under INV-SEC-010; I did not treat policy config as a security event. | evidence: backend/src/students/child-consent-policy.service.ts:58 ' async updatePolicy(' ; the body at :71-96 has no audit call. Not reproduced: whether a consent-policy change must be audited is a judgement the spec does not settle (INV-SEC-010 scope excludes it unless security-relevant).",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "HYPOTHESIS @ 5e24a24b9: backend/src/students/child-consent-policy.service.ts:58 [5e24a24b9] Changing the minor-consent legal basis (require_guardian_for_minor, threshold) writes no audit row. Detector said medium under INV-SEC-010; I did not treat policy config as a security event. | evidence: backend/src/students/child-consent-policy.service.ts:58 ' async updatePolicy(' ; the body at :71-96 has no audit call. Not reproduced: whether a consent-policy change must be audited is a judgement the spec does not settle (INV-SEC-010 scope excludes it unless security-relevant). | OWNER decision 2026-11-29: a child-consent policy change is an audited privileged configuration change written in the same transaction. BINDING repro first: that spec failed on the old updatePolicy ('Tests: 4 failed, 4 total'); fixed by commit 2d86c342e9 (child-consent-policy-write.helper.ts, updatePolicy takes the actor).",
+      "regression_test": {
+        "path": "backend/src/students/child-consent-policy-audit.spec.ts",
+        "body_sha256": "0e1746fad8d90a9f21fb5866ec22c2af9eb767e413b7a4a5c06a9c850c6884f0",
+        "revert_proof": "Old child-consent-policy.service.ts and controller restored | Tests: 4 failed, 4 total; fix restored | Tests: 4 passed, 4 total; three fresh-process runs 15 passed with its two sibling specs."
+      },
       "owner_decision_id": null
     },
     {
@@ -6011,8 +6051,8 @@
       "module": "students",
       "category": "general",
       "severity": "low",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS @ 5e24a24b9: backend/src/students/child-consent-policy.service.ts:71 [5e24a24b9] First-time concurrent saves of the consent policy race on find-then-create and the loser gets an unhandled P2002 (500). | evidence: backend/src/students/child-consent-policy.service.ts:71 'const existing = await this.prisma.tenant_settings.findFirst({' and :90 'await this.prisma.tenant_settings.create({'. Not reproduced: needs real concurrency. The unique index (schema.prisma:5083) is from the detector and was not re-checked here.",
+      "status": "REFUTED",
+      "artifact": "REFUTED @ 52f9d0c20: backend/src/students/child-consent-policy.service.ts:90 [52f9d0c20] The first-save race loser is not an unhandled 500: the unique index (tenant_id, setting_category) rejects the second create with P2002, the service lets it propagate, and the global filter maps P2002 to 409 CONFLICT (backend/src/common/filters/prisma-error.mapper.ts:40, used at http-exception.filter.ts:100). | evidence: backend/src/students/child-consent-policy-first-save-race.spec.ts 'surfaces the unique violation as an error the global filter maps to 409' passes (Tests: 1 passed, 1 total); backend/src/common/filters/http-exception.filter.spec.ts:337 'maps an unhandled Prisma P2002 to 409 (not 500)'.",
       "regression_test": null,
       "owner_decision_id": null
     },
@@ -6323,9 +6363,13 @@
       "module": "students",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS (no reproducing artifact): getByProfileWithEnrollments has the same include-based notes exposure that PR #495 fixed for students-profile.service.ts:112. Source: PR #495 body 'Follow-up candidates ... not yet findings, because each one needs a reproducing test first'.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 52f9d0c20: backend/src/students/students-profile.service.ts:143 [52f9d0c20] getByProfileWithEnrollments reads students with a bare include, so students.notes is returned; getByProfile uses the studentByProfileSelect allowlist whose header says notes cannot escape (INV-TENANCY-013 allowlist parity). | evidence: docs/evidence/ledger-adjudicate-hypotheses-20261129/students-F1.students-by-profile-enrollments-notes.repro.spec.ts.txt (copy to backend/src/students/students-by-profile-enrollments-notes.repro.spec.ts; cd backend && npx jest <it> --maxWorkers=2 --coverage=false); failing line: 'expect(args.select).toBeDefined()' 'Received: undefined'. Positive control on getByProfile passes (Tests: 1 failed, 1 passed, 2 total). The route GET /students/by-profile/:profileId/with-enrollments is open to student and parent callers. | BINDING repro first: that spec failed on the bare include ('Tests: 2 failed, 1 passed, 3 total'); fixed by commit 33b6e10787 (getByProfileWithEnrollments uses STUDENT_BY_PROFILE_SCALARS plus the tenant-scoped enrollments include).",
+      "regression_test": {
+        "path": "backend/src/students/students-profile-with-enrollments-allowlist.spec.ts",
+        "body_sha256": "7e7047d924494dbac9b1de501d923767de0dfa4ca7857c94cf4c7803953e367e",
+        "revert_proof": "Bare include restored in students-profile.service.ts getByProfileWithEnrollments | Tests: 2 failed, 1 passed, 3 total; restored allowlist | Tests: 3 passed, 3 total; three fresh-process runs 15 passed with its two sibling specs."
+      },
       "owner_decision_id": null
     },
     {
@@ -6333,8 +6377,8 @@
       "module": "students",
       "category": "general",
       "severity": "medium",
-      "status": "HYPOTHESIS",
-      "artifact": "HYPOTHESIS (no reproducing artifact): StudentTranscript calls record.subjects.map on an object (portal crash). Source: PR #495 body 'Follow-up candidates ... needs a reproducing test first'.",
+      "status": "BINDING",
+      "artifact": "BINDING @ 52f9d0c20: apps/portal/src/components/students/StudentTranscript.tsx:239 [52f9d0c20] The transcript renders record.subjects.map (:119, :239) and reduce, but GET /students/:id/transcript-history (backend/src/students/students-transcript.service.ts grades select) sends one grades row whose subjects is a single object, so the page throws a TypeError (INV-CONTRACT-004: a client must decode the shape the server sends). | evidence: docs/evidence/ledger-adjudicate-hypotheses-20261129/students-F2.StudentTranscript.history-row-shape.repro.test.tsx.txt (copy to apps/portal/src/tests/components/students/StudentTranscript.history-row-shape.repro.test.tsx; cd apps/portal && npx vitest run <it> --maxWorkers=3); failing line: 'TypeError: record.subjects.map is not a function'.",
       "regression_test": null,
       "owner_decision_id": null
     },
@@ -6347,8 +6391,8 @@
       "artifact": "pre-fix finding: transfer, update, promote and batch-withdraw of an enrolment still write no audit row. Source: PR #474 body 'Transfer, update, promote and batch-withdraw still write no audit row. No repro covers them yet.' (enrollments-5 closed only withdraw/complete/delete, the mutations its repro covered). | fixed by merged PR #516",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-official-record-audit.spec.ts",
-        "body_sha256": "3def00dedad62dfb00515b74a01eba19daff70cd988adb9174c4a40e5a582a42",
-        "revert_proof": "PR #516 (merged) revert->fail->restore->pass, re-run by the CTO: revert `refund-create.helper.ts` | 2 failed; revert `enrollment-update-transition.helper.ts` | 21 failed; revert `enrollments-mutations-transfer.helper.ts` | 1 failed; revert `enrollment-batch-withdraw.helper.ts` | 1 failed; revert `enrollments-mutations.service.ts` | 14 failed; revert `enrollments-promotions.service.ts` / `enrollments-bulk.service.ts` | 2 / 1 failed. Pinned spec: backend/src/enrollments/enrollment-official-record-audit.spec.ts."
+        "body_sha256": "60a9be0a5195f1b746b04e0480f9d9d86199ba8bfc33cbe616adff9d924f6ed3",
+        "revert_proof": "PR #516 (merged) revert->fail->restore->pass, re-run by the CTO: revert `refund-create.helper.ts` | 2 failed; revert `enrollment-update-transition.helper.ts` | 21 failed; revert `enrollments-mutations-transfer.helper.ts` | 1 failed; revert `enrollment-batch-withdraw.helper.ts` | 1 failed; revert `enrollments-mutations.service.ts` | 14 failed; revert `enrollments-promotions.service.ts` / `enrollments-bulk.service.ts` | 2 / 1 failed. Pinned spec: backend/src/enrollments/enrollment-official-record-audit.spec.ts. Re-pinned after commit d471f216de (enrollments-8): this spec's batchPromote calls now declare a source year and its Prisma/guard doubles carry the school; no assertion was removed or weakened."
       },
       "owner_decision_id": null
     },
@@ -6383,6 +6427,96 @@
       "severity": "high",
       "status": "REFUTED",
       "artifact": "REFUTED (grades-f, HANDOVER 2026-11-08 21:50): no promised audit is dropped. assertHodSubjectAuthorityAudited never uses its _audit parameter, and since 1868c5d56 an unmapped relationship is denied rather than allowed with an audit. Residual LOW (rename function or drop the parameter) and an owner policy question on durably auditing HOD denials are not findings.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "academic-S1",
+      "module": "academic",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E journeys E2E-ACADEMIC-01..03 (teacher grade entry, admin publish) skip unless E2E teacher/admin credentials exist; run only on the CTO staging stack with credentials. Skipped tests: apps/portal/e2e/academic.spec.ts:14,43. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "attendance-S1",
+      "module": "attendance",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E journeys attendance tracker (teacher) and attendance admin, plus the 50-learner low-end attendance usability journey (needs E2E_ATTENDANCE_CLASS_ID seeded class), skip without credentials/seed; run on the CTO staging stack. Skipped tests: apps/portal/e2e/attendance.spec.ts:13,36; apps/portal/e2e/ux-attendance-lowend-usability.spec.ts:80,144,145. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "auth-S1",
+      "module": "auth",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E auth journeys (authenticated session, MFA TOTP enrolment, session expiry, invitee password recovery BP-IDENTITY-RECOVERY-001) skip unless default/admin credentials or the invitation journey invitee exist; run on the CTO staging stack. Skipped tests: apps/portal/e2e/auth.spec.ts:127; apps/portal/e2e/auth-mfa-totp.spec.ts:72; apps/portal/e2e/session-expiry.spec.ts:37; apps/portal/e2e/list-a-recovery-acceptance.spec.ts:218. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "users-S1",
+      "module": "users",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E role-dashboard, notifications and communications journeys (admin, teacher, parent, student, finance principals) skip unless that role credential exists; run on the CTO staging stack. Skipped tests: apps/portal/e2e/dashboard.spec.ts:5; apps/portal/e2e/multi-role-dashboard.spec.ts:91,98,105,112,119; apps/portal/e2e/notifications.spec.ts:13; apps/portal/e2e/communications.spec.ts:14,26. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "students-S1",
+      "module": "students",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E student-enrollment journeys skip unless admin credentials and E2E_BACKEND_URL exist; run on the CTO staging stack. Skipped tests: apps/portal/e2e/student-enrollment.spec.ts:30,79,80. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "finance-S1",
+      "module": "finance",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E fee-payment journeys skip when no finance session exists or the finance API redirects (NOT VERIFIED annotation); run on the CTO staging stack with E2E_REQUIRE_API=true. Skipped tests: apps/portal/e2e/fee-payment-flow.spec.ts:79,99. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "audit-S1",
+      "module": "audit",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): E2E release-evidence journeys skip unless a deployed target, service worker, Vite dev-server UX harness, UX_RELEASE_EVIDENCE_FILE or app reachability exists (security headers, clickjacking, offline service worker, UX accessibility/responsive/effect-confirmation/release-gate/deployed synthetics); run on the CTO staging stack. Skipped tests: apps/portal/e2e/security.spec.ts:406,525; apps/portal/e2e/offline.spec.ts:54; apps/portal/e2e/ux-accessibility-critical-journeys.spec.ts:129,215,222; apps/portal/e2e/ux-deployed-journey-synthetics.spec.ts:52,103; apps/portal/e2e/ux-effect-confirmation.spec.ts:64; apps/portal/e2e/ux-release-gate-evidence.spec.ts:48,118; apps/portal/e2e/ux-responsive-layout.spec.ts:36. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "audit-S2",
+      "module": "audit",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): Flutter native device-lab integration tests (root/jailbreak signal, distribution channel, transport-trust TLS fixtures) skip when the lab --dart-define input is empty; run only on the device lab. Skipped tests: apps/flutter/integration_test/native_target_artifact_matrix_test.dart:55,63; apps/flutter/integration_test/native_transport_trust_test.dart:50. Each carries a skip-ledger marker naming this id.",
+      "regression_test": null,
+      "owner_decision_id": null
+    },
+    {
+      "id": "audit-S3",
+      "module": "audit",
+      "category": "general",
+      "severity": "low",
+      "status": "BINDING",
+      "artifact": "BINDING (skip ratchet A13, INV-VERIFY-075): the self-host backup and restore proof (nightly backup restores into a fresh database with matching row counts) skips when no database container can be located or queried; it runs in the CTO backup drill on the local self-host stack (docker). Skipped tests: deploy/selfhost/tests/backup-restore.test.mjs:119,127. Each carries a skip-ledger marker naming this id.",
       "regression_test": null,
       "owner_decision_id": null
     }

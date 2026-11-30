@@ -112,6 +112,7 @@ export class EnrollmentsPromotionsService {
     toGradeLevelId: string,
     academicYearId: string,
     actorId?: string | null,
+    sourceAcademicYearId?: string,
   ) {
     return batchPromoteEnrollments(
       this.prisma,
@@ -122,6 +123,7 @@ export class EnrollmentsPromotionsService {
       toGradeLevelId,
       academicYearId,
       actorId ?? null,
+      sourceAcademicYearId,
     );
   }
 }

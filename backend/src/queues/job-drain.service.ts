@@ -14,6 +14,7 @@ import { JOB_OPERATION_POLICIES } from './job-operation-policy';
 import { loadDrainPolicy, reportStarvation } from './job-drain-fairness.helper';
 import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
 import { type DrainOutcome, runDrainJob } from './job-drain-run.helper';
+import * as owedRevoke from '../auth/provider-session-revoke-owed.helper';
 export interface DrainResult {
   processed: number;
   failed: number;
@@ -133,6 +134,11 @@ export class JobDrainService {
         return this.reportProcessor.process(shim);
       case QUEUE_NAMES.IMPORT:
         return this.importProcessor.process(shim);
+      case QUEUE_NAMES.PROVIDER_SESSION_REVOKE: // F42 FR-015: owed revoke
+        return owedRevoke.runOwedProviderRevoke(
+          this.prisma,
+          owedRevoke.parseOwedProviderRevoke(job.payload),
+        );
       default:
         throw new Error(`Unknown queue: ${job.queue}`);
     }

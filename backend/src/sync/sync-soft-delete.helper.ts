@@ -42,8 +42,8 @@ export async function softDeleteSyncRecord(
       break;
     }
     case 'attendance_records':
-      // Approved registers are official records: never hard-deleted offline.
-      await deleteUnapprovedAttendanceRecord(db, id, tenantId);
+      // Committed registers are official records: never hard-deleted offline.
+      await deleteUnapprovedAttendanceRecord(db, id, tenantId, actorUserId);
       break;
     case 'security_rounds':
       await db.$executeRaw`DELETE FROM security_rounds WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;

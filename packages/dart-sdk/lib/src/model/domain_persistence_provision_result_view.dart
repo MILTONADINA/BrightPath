@@ -16,6 +16,8 @@ part 'domain_persistence_provision_result_view.g.dart';
 /// * [organizationIds]
 /// * [state]
 /// * [recoveryHint]
+/// * [ownerState] - Bootstrap owner: INVITED_NOT_ACCEPTED until the invitation is accepted; no principal exists before ACCEPTED
+/// * [ownerInvitationExpiresAt]
 @BuiltValue()
 abstract class DomainPersistenceProvisionResultView
     implements
@@ -35,6 +37,14 @@ abstract class DomainPersistenceProvisionResultView
 
   @BuiltValueField(wireName: r'recovery_hint')
   String? get recoveryHint;
+
+  /// Bootstrap owner: INVITED_NOT_ACCEPTED until the invitation is accepted; no principal exists before ACCEPTED
+  @BuiltValueField(wireName: r'owner_state')
+  DomainPersistenceProvisionResultViewOwnerStateEnum? get ownerState;
+  // enum ownerStateEnum {  INVITED_NOT_ACCEPTED,  ACCEPTED,  INVITATION_UNUSABLE,  };
+
+  @BuiltValueField(wireName: r'owner_invitation_expires_at')
+  DateTime? get ownerInvitationExpiresAt;
 
   DomainPersistenceProvisionResultView._();
 
@@ -90,6 +100,22 @@ class _$DomainPersistenceProvisionResultViewSerializer
       yield serializers.serialize(
         object.recoveryHint,
         specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.ownerState != null) {
+      yield r'owner_state';
+      yield serializers.serialize(
+        object.ownerState,
+        specifiedType: const FullType.nullable(
+          DomainPersistenceProvisionResultViewOwnerStateEnum,
+        ),
+      );
+    }
+    if (object.ownerInvitationExpiresAt != null) {
+      yield r'owner_invitation_expires_at';
+      yield serializers.serialize(
+        object.ownerInvitationExpiresAt,
+        specifiedType: const FullType.nullable(DateTime),
       );
     }
   }
@@ -151,6 +177,24 @@ class _$DomainPersistenceProvisionResultViewSerializer
           if (valueDes == null) continue;
           result.recoveryHint = valueDes;
           break;
+        case r'owner_state':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              DomainPersistenceProvisionResultViewOwnerStateEnum,
+            ),
+          ) as DomainPersistenceProvisionResultViewOwnerStateEnum?;
+          if (valueDes == null) continue;
+          result.ownerState = valueDes;
+          break;
+        case r'owner_invitation_expires_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.ownerInvitationExpiresAt = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -204,4 +248,36 @@ class DomainPersistenceProvisionResultViewStateEnum extends EnumClass {
       _$domainPersistenceProvisionResultViewStateEnumValues;
   static DomainPersistenceProvisionResultViewStateEnum valueOf(String name) =>
       _$domainPersistenceProvisionResultViewStateEnumValueOf(name);
+}
+
+class DomainPersistenceProvisionResultViewOwnerStateEnum extends EnumClass {
+  /// Bootstrap owner: INVITED_NOT_ACCEPTED until the invitation is accepted; no principal exists before ACCEPTED
+  @BuiltValueEnumConst(wireName: r'INVITED_NOT_ACCEPTED')
+  static const DomainPersistenceProvisionResultViewOwnerStateEnum
+  INVITED_NOT_ACCEPTED =
+      _$domainPersistenceProvisionResultViewOwnerStateEnum_INVITED_NOT_ACCEPTED;
+
+  /// Bootstrap owner: INVITED_NOT_ACCEPTED until the invitation is accepted; no principal exists before ACCEPTED
+  @BuiltValueEnumConst(wireName: r'ACCEPTED')
+  static const DomainPersistenceProvisionResultViewOwnerStateEnum ACCEPTED =
+      _$domainPersistenceProvisionResultViewOwnerStateEnum_ACCEPTED;
+
+  /// Bootstrap owner: INVITED_NOT_ACCEPTED until the invitation is accepted; no principal exists before ACCEPTED
+  @BuiltValueEnumConst(wireName: r'INVITATION_UNUSABLE')
+  static const DomainPersistenceProvisionResultViewOwnerStateEnum
+  INVITATION_UNUSABLE =
+      _$domainPersistenceProvisionResultViewOwnerStateEnum_INVITATION_UNUSABLE;
+
+  static Serializer<DomainPersistenceProvisionResultViewOwnerStateEnum>
+  get serializer =>
+      _$domainPersistenceProvisionResultViewOwnerStateEnumSerializer;
+
+  const DomainPersistenceProvisionResultViewOwnerStateEnum._(String name)
+    : super(name);
+
+  static BuiltSet<DomainPersistenceProvisionResultViewOwnerStateEnum>
+  get values => _$domainPersistenceProvisionResultViewOwnerStateEnumValues;
+  static DomainPersistenceProvisionResultViewOwnerStateEnum valueOf(
+    String name,
+  ) => _$domainPersistenceProvisionResultViewOwnerStateEnumValueOf(name);
 }

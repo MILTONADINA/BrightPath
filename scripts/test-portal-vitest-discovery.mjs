@@ -1,12 +1,64 @@
 #!/usr/bin/env node
 
 import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
   readdirSync,
   realpathSync,
+  rmSync,
+  writeFileSync,
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+/**
+ * `--selftest` (INV-VERIFY-001): runs this script against throwaway portal
+ * trees whose stand-in Vitest binary lists a chosen set of files, and fails
+ * unless each hostile discovery is rejected and the faithful one accepted.
+ */
+function runSelftest() {
+  const self = fileURLToPath(import.meta.url);
+  const tests = ['src/a.test.ts', 'src/tests/b.test.tsx'];
+  const cases = [
+    ['a discovery that lists every test passes', tests, 'list', 0],
+    ['a discovery missing a test fails', tests.slice(1), 'list', 1],
+    ['a discovery listing an unexpected file fails', [...tests, 'src/ghost.test.ts'], 'list', 1],
+    ['an empty test inventory fails', [], 'list', 1],
+    ['a Vitest that exits non-zero fails', tests, 'exit', 1],
+    ['a Vitest that prints no JSON fails', tests, 'text', 1],
+  ];
+  const failures = [];
+  for (const [name, listed, mode, want] of cases) {
+    const dir = realpathSync(mkdtempSync(resolve(tmpdir(), 'vitest-discovery-selftest-')));
+    try {
+      const portal = resolve(dir, 'apps/portal');
+      mkdirSync(resolve(portal, 'src/tests'), { recursive: true });
+      mkdirSync(resolve(portal, 'node_modules/.bin'), { recursive: true });
+      const onDisk = name.startsWith('an empty') ? [] : tests;
+      for (const file of onDisk) writeFileSync(resolve(portal, file), '');
+      const json = JSON.stringify(listed.map((file) => resolve(portal, file)));
+      const body = { list: `echo '${json}'`, exit: 'exit 3', text: 'echo not-json' }[mode];
+      const binary = resolve(portal, 'node_modules/.bin/vitest');
+      writeFileSync(binary, `#!/bin/sh\n${body}\n`);
+      chmodSync(binary, 0o755);
+      const result = spawnSync(process.execPath, [self, dir], { encoding: 'utf8' });
+      if (result.status !== want) failures.push(`${name} (exit ${result.status}, expected ${want})`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  if (failures.length > 0) {
+    for (const failure of failures) console.error(`vitest-discovery: SELFTEST FAIL ${failure}`);
+    process.exit(1);
+  }
+  console.log(`vitest-discovery: SELFTEST PASS ${cases.length} hostile and clean discoveries classified`);
+  process.exit(0);
+}
+
+if (process.argv[2] === '--selftest') runSelftest();
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const repoRoot = realpathSync(resolve(process.argv[2] ?? scriptDirectory, process.argv[2] ? '.' : '..'));

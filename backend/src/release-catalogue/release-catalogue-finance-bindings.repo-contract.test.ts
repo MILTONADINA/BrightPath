@@ -50,7 +50,8 @@ const BY_BINDING = new Map(
 
 describe('E5 finance bindings agree with the product requirement register', () => {
   it('BP-RELEASE-AC-005 each finance entry carries the register acceptance ids of its row', () => {
-    expect(FINANCE_BINDINGS.length).toBe(44);
+    // 44 + 6 (batch 40): the F18 plan-referral, sponsorship and sponsor-credit bindings.
+    expect(FINANCE_BINDINGS.length).toBe(50);
     for (const row of FINANCE_BINDINGS) {
       const entry = BY_BINDING.get(row.binding);
       expect(entry).toBeDefined();

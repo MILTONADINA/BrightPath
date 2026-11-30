@@ -55,15 +55,14 @@ export async function calculateStudentGradeAverage(
   const assessments = assessmentIds.length
     ? ((await prisma.assessments.findMany({
         where: { id: { in: assessmentIds }, tenant_id: tenantId },
-        select: { id: true, weight: true },
+        select: { id: true, name: true, weight: true },
         // Complete and bounded by the de-duplicated grade assessment ids.
         take: assessmentIds.length,
       })) ?? [])
     : [];
-  const weightMap = new Map(
-    assessments.map((row) => [row.id, row.weight ?? 1]),
-  );
-  const result = calculateWeightedAverage(grades, weightMap);
+  const weightMap = new Map(assessments.map((row) => [row.id, row.weight]));
+  const names = new Map(assessments.map((row) => [row.id, row.name]));
+  const result = calculateWeightedAverage(grades, weightMap, names);
   const ranges = await gradesCrud.loadGradeRanges(tenantId);
   return {
     average: result.average,

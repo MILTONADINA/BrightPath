@@ -9,7 +9,10 @@ import { buildCounselingSessionData } from './students-profile.helpers';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import type { PageWindow } from '../common/dto/page-window.dto';
 import type { StudentRecordPageQueryDto } from './dto/student-record-page-query.dto';
-import { studentByProfileSelect } from './student-by-profile-select';
+import {
+  STUDENT_BY_PROFILE_SCALARS,
+  studentByProfileSelect,
+} from './student-by-profile-select';
 import {
   callerStudentScopeWhere,
   enforceParentChildAccess,
@@ -140,7 +143,8 @@ export class StudentsProfileService {
         tenant_id: tenantId,
         ...callerStudentScopeWhere(caller),
       },
-      include: {
+      select: {
+        ...STUDENT_BY_PROFILE_SCALARS,
         student_enrollments: {
           where: {
             deleted_at: null,

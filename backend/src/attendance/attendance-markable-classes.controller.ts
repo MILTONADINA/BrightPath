@@ -48,6 +48,7 @@ export class AttendanceMarkableClassesController {
       req.authorizedRoles ?? req.userRoles ?? [],
       query.page,
       query.limit,
+      query.cursor,
     );
     return { success: true as const, ...result };
   }

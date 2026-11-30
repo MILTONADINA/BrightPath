@@ -21,6 +21,10 @@ part 'university_research_data_grant_view.g.dart';
 /// * [grantedBy]
 /// * [grantedAt]
 /// * [intentId]
+/// * [validTo]
+/// * [revokedAt]
+/// * [revokedBy]
+/// * [revokeIntentId]
 @BuiltValue()
 abstract class UniversityResearchDataGrantView
     implements
@@ -57,6 +61,18 @@ abstract class UniversityResearchDataGrantView
 
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
+
+  @BuiltValueField(wireName: r'valid_to')
+  DateTime? get validTo;
+
+  @BuiltValueField(wireName: r'revoked_at')
+  DateTime? get revokedAt;
+
+  @BuiltValueField(wireName: r'revoked_by')
+  String? get revokedBy;
+
+  @BuiltValueField(wireName: r'revoke_intent_id')
+  String? get revokeIntentId;
 
   UniversityResearchDataGrantView._();
 
@@ -138,6 +154,34 @@ class _$UniversityResearchDataGrantViewSerializer
       object.intentId,
       specifiedType: const FullType(String),
     );
+    yield r'valid_to';
+    yield object.validTo == null
+        ? null
+        : serializers.serialize(
+            object.validTo,
+            specifiedType: const FullType.nullable(DateTime),
+          );
+    yield r'revoked_at';
+    yield object.revokedAt == null
+        ? null
+        : serializers.serialize(
+            object.revokedAt,
+            specifiedType: const FullType.nullable(DateTime),
+          );
+    yield r'revoked_by';
+    yield object.revokedBy == null
+        ? null
+        : serializers.serialize(
+            object.revokedBy,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'revoke_intent_id';
+    yield object.revokeIntentId == null
+        ? null
+        : serializers.serialize(
+            object.revokeIntentId,
+            specifiedType: const FullType.nullable(String),
+          );
   }
 
   @override
@@ -234,6 +278,38 @@ class _$UniversityResearchDataGrantViewSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.intentId = valueDes;
+          break;
+        case r'valid_to':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.validTo = valueDes;
+          break;
+        case r'revoked_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.revokedAt = valueDes;
+          break;
+        case r'revoked_by':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.revokedBy = valueDes;
+          break;
+        case r'revoke_intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.revokeIntentId = valueDes;
           break;
         default:
           unhandled.add(key);

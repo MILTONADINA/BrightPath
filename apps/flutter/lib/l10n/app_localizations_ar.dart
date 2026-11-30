@@ -1080,4 +1080,66 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get messageCustodyOpenRepair => 'Open sync repair';
+
+  @override
+  String get payerTitle => 'دفعتك';
+
+  @override
+  String get payerLoading => 'جارٍ تحميل دفعتك';
+
+  @override
+  String get payerFeeAmount => 'مبلغ الرسوم';
+
+  @override
+  String get payerPendingLabel => 'المطابقة قيد الانتظار';
+
+  @override
+  String get payerPendingGuidance =>
+      'نحن نتحقق من هذه الدفعة. قد يستغرق ذلك بضع دقائق. لا تدفع مرة أخرى.';
+
+  @override
+  String get payerWaitingLabel => 'في انتظار مزود الخدمة';
+
+  @override
+  String get payerWaitingGuidance =>
+      'بدأت هذه الدفعة وهي في انتظار مزود الخدمة. لا تدفع مرة أخرى.';
+
+  @override
+  String get payerFailedLabel => 'لم تكتمل';
+
+  @override
+  String get payerFailedGuidance =>
+      'أفاد مزود الخدمة بأن هذه الدفعة لم تكتمل. اسأل مكتب المدرسة قبل الدفع مرة أخرى.';
+
+  @override
+  String get payerUnknownLabel => 'الحالة غير متاحة';
+
+  @override
+  String get payerUnknownGuidance =>
+      'لا يمكننا عرض هذه الحالة الآن. لا تدفع مرة أخرى؛ اسأل مكتب المدرسة.';
+
+  @override
+  String get payerAlternativesTitle => 'طرق أخرى للحصول على المساعدة';
+
+  @override
+  String get payerAlternativeOffice => 'اسأل مكتب المدرسة عن طرق أخرى للدفع.';
+
+  @override
+  String get payerAlternativeHelp =>
+      'اطلب المساعدة من شخص في مكتب المدرسة. لا تحتاج إلى قراءة هذه الشاشة للحصول على المساعدة.';
+
+  @override
+  String get payerCheckAgain => 'تحقق مرة أخرى';
+
+  @override
+  String get payerFinish => 'إنهاء ومسح هذه الشاشة';
+
+  @override
+  String get payerClearedTitle => 'تم مسح هذه الشاشة';
+
+  @override
+  String get payerClearedBody => 'لا يُحفظ أي شيء عن دفعتك على هذا الجهاز.';
+
+  @override
+  String get payerAmountUnavailable => 'المبلغ غير متاح';
 }

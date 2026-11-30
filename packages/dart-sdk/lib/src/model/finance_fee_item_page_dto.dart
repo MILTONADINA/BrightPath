@@ -14,7 +14,7 @@ part 'finance_fee_item_page_dto.g.dart';
 ///
 /// Properties:
 /// * [data]
-/// * [nextCursor]
+/// * [nextCursor] - Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
 /// * [complete] - True when no further page exists
 @BuiltValue()
 abstract class FinanceFeeItemPageDto
@@ -22,6 +22,7 @@ abstract class FinanceFeeItemPageDto
   @BuiltValueField(wireName: r'data')
   BuiltList<FinanceFeeItemResponseDto> get data;
 
+  /// Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
 

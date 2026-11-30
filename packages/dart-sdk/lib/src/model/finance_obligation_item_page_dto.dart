@@ -14,7 +14,7 @@ part 'finance_obligation_item_page_dto.g.dart';
 ///
 /// Properties:
 /// * [data]
-/// * [nextCursor]
+/// * [nextCursor] - Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
 /// * [complete]
 @BuiltValue()
 abstract class FinanceObligationItemPageDto
@@ -26,8 +26,9 @@ abstract class FinanceObligationItemPageDto
   @BuiltValueField(wireName: r'data')
   BuiltList<FinanceObligationItemResponseDto> get data;
 
+  /// Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
   @BuiltValueField(wireName: r'next_cursor')
-  num? get nextCursor;
+  String? get nextCursor;
 
   @BuiltValueField(wireName: r'complete')
   bool get complete;
@@ -74,7 +75,7 @@ class _$FinanceObligationItemPageDtoSerializer
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(num),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'complete';
     yield serializers.serialize(
@@ -120,8 +121,8 @@ class _$FinanceObligationItemPageDtoSerializer
         case r'next_cursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

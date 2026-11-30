@@ -130,6 +130,7 @@ export const ENCRYPTION_KEY_DERIVED_PURPOSES = Object.freeze([
   'INVITATION_CONTACT',
   'ONBOARDING_OTP',
   'GRADE_REVIVAL_CAPABILITY',
+  'LIST_CURSOR',
 ]);
 
 /** Secrets that may never root an application encryption or signing key. */

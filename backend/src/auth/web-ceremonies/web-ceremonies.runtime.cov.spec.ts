@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { DomainException } from '../../common/errors/domain.exception';
 import { BffConfigError } from '../bff-config.helper';
+import { BffSubjectReference } from '../bff-subject-reference.helper';
 import {
   attemptDigests,
   type ProviderAttemptRecord,
@@ -668,7 +669,13 @@ describe('ProviderCeremonyController origin and issued session', () => {
           assertAnonymousUnsafe: () => undefined,
         },
       } as never,
-      { policy, idleMs: 5_000 } as never,
+      {
+        policy,
+        idleMs: 5_000,
+        subjectReference: BffSubjectReference.fromEnv({
+          BFF_SUBJECT_REFERENCE_KEY: Buffer.alloc(32, 5).toString('base64url'),
+        }),
+      } as never,
     );
     const body = await controller.callback(
       { ceremony: 'OAUTH', state: STATE, code: 'c', redirect: '/' },
@@ -676,6 +683,9 @@ describe('ProviderCeremonyController origin and issued session', () => {
       res as never,
     );
     expect(body.csrfToken).toBe('csrf-1');
+    // ADR-007 §7: the session answer is the subject reference and the CSRF
+    // value only.
+    expect(Object.keys(body).sort()).toEqual(['csrfToken', 'subjectReference']);
     expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', 'cookie=1');
     expect(providerFlow.callback).toHaveBeenCalledWith(
       expect.objectContaining({ origin: ORIGIN, verifier: '', flightKey: '' }),

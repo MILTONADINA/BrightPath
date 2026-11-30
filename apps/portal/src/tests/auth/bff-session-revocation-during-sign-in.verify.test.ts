@@ -16,15 +16,20 @@ import { createBffSessionClient } from '@/lib/web-session/bff-session-client';
 import { SignInFlight } from '@/lib/web-session/sign-in-flight';
 import { clearCsrfProof } from '@/lib/web-session/csrf-proof';
 import type { BffLoginResult, BffRefreshOutcome } from '@/lib/web-session/bff-session-types';
+import { answerBodyOf, statusBodyOf, subjectRefOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 
 const holder = { userId: '20000000-0000-4000-8000-000000000021', tenantId: '30000000-0000-4000-8000-000000000001',
   role: 'teacher', mustChangePassword: false };
 const other = { ...holder, userId: '20000000-0000-4000-8000-000000000099' };
 type Who = typeof holder;
-const json = (status: number, who: Who = holder) => new Response(
-  JSON.stringify(status === 200 ? { success: true, data: { principal: who, csrfToken: 'r'.repeat(43) } } : { success: false }),
+/** ADR-007 §7: sign-in and refresh answer the reference and the CSRF value; status answers the principal. */
+const json = (status: number, who: Who = holder, read: 'answer' | 'status' = 'answer') => new Response(
+  JSON.stringify(status === 200
+    ? { success: true, data: read === 'status' ? statusBodyOf(who, 'r'.repeat(43)) : answerBodyOf(who, 'r'.repeat(43)) }
+    : { success: false }),
   { status },
 );
+const holderPrincipal = { ...holder, subjectReference: subjectRefOf(holder.userId) };
 const flag = () => ({ value: false, get() { return this.value; }, set(v: boolean) { this.value = v; } });
 const sentTo = (fetch: ReturnType<typeof vi.fn>, path: string) =>
   fetch.mock.calls.filter(([url]) => String(url).endsWith(path)).length;
@@ -36,15 +41,17 @@ const sentTo = (fetch: ReturnType<typeof vi.fn>, path: string) =>
 function revokedWire(logins: Array<[number, Who?]>) {
   let release: (() => void) | null = null;
   let n = 0;
+  let current: Who = holder; // whose cookie the browser holds: the status read names it
   const fetch = vi.fn(async (url: string) => {
     if (url.endsWith('/login')) {
       const [status, who] = logins[n] ?? [401];
       n += 1;
       if (n === logins.length) await new Promise<void>((resolve) => { release = resolve; });
+      if (status === 200) current = who ?? holder;
       return json(status, who);
     }
     if (url.endsWith('/refresh')) return json(401);
-    return json(200);
+    return json(200, current, 'status');
   });
   return { fetch, release: () => release?.() };
 }
@@ -146,7 +153,7 @@ describe('verify: an in-flight sign-in that REJECTS', () => {
     const failure = new Error('purge failed');
     const realRefresh = vi.fn(async (): Promise<BffRefreshOutcome> => 'reauth_required');
     const signIn = flight.track(Promise.reject<BffLoginResult>(failure));
-    const shared = flight.sharedRefresh(holder.userId, realRefresh);
+    const shared = flight.sharedRefresh(subjectRefOf(holder.userId), realRefresh);
     expect(realRefresh).not.toHaveBeenCalled();
     await expect(signIn).rejects.toBe(failure);
     await expect(shared).resolves.toBe('reauth_required');
@@ -159,7 +166,7 @@ describe('verify: an in-flight sign-in that REJECTS', () => {
     await expect(flight.settled()).resolves.toBeUndefined();
     await signIn.catch(() => undefined);
     expect(flight.generation()).toBe(0);
-    expect(flight.sharedRefresh(holder.userId, async () => 'reauth_required')).toBeNull();
+    expect(flight.sharedRefresh(subjectRefOf(holder.userId), async () => 'reauth_required')).toBeNull();
   });
 
   it('tracking a sign-in never counts it; replaced() does, at once; settled() waits for the one on the wire', async () => {
@@ -168,7 +175,7 @@ describe('verify: an in-flight sign-in that REJECTS', () => {
     const refused = flight.track(Promise.resolve<BffLoginResult>({ ok: false, reason: 'invalid' }));
     await refused;
     expect(flight.generation()).toBe(0);
-    await flight.track(Promise.resolve<BffLoginResult>({ ok: true, principal: holder }));
+    await flight.track(Promise.resolve<BffLoginResult>({ ok: true, principal: holderPrincipal }));
     expect(flight.generation()).toBe(0); // the client counts it (replaced()), never the tracking
     const accepted = flight.track(new Promise<BffLoginResult>((resolve) => { answer = resolve; }));
     let seen: number | null = null;
@@ -180,7 +187,7 @@ describe('verify: an in-flight sign-in that REJECTS', () => {
     expect(flight.generation()).toBe(0); // and nothing is replaced yet
     expect(flight.replaced('epoch')).toBe('epoch'); // the success answer arrives: counted before anything else
     expect(flight.generation()).toBe(1);
-    answer({ ok: true, principal: holder });
+    answer({ ok: true, principal: holderPrincipal });
     await waiting;
     expect(seen).toBe(1);
     await expect(accepted).resolves.toMatchObject({ ok: true });

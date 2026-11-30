@@ -14,6 +14,7 @@ import {
 } from './manifest-admission.helper-shape';
 import { artifactBuildFindings } from './artifact-build-observation.helper';
 import { catalogueDependencyFindings } from './profile-dependency-admission.helper';
+import { PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
 import {
   PROFILE_POLICY_SHAPES,
   profilePolicyDeclarationFindings,
@@ -42,6 +43,7 @@ import {
 import {
   RELEASE_AUTHORITY_ACTION_ROLES,
   RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
+  deploymentTargetKey,
   type AdmissionReceipt,
   type ArtifactManifestBody,
   type ArtifactBuildObservation,
@@ -233,11 +235,18 @@ export function admitArtifactManifest(
   );
 }
 
+/**
+ * `baseline` is the target's one admitted, non-terminal cohort-free profile
+ * body, read by the store inside the admission transaction and re-verified
+ * under the current boot policy; null when it is absent, ambiguous or does
+ * not verify. A cohort candidate with no such baseline is refused.
+ */
 export function admitProfileManifest(
   bytes: string,
   ctx: AdmissionContext,
   admittedArtifactDigests: ReadonlySet<string>,
   prior: PriorProfile | null,
+  baseline: ProfileManifestBody | null = null,
 ): AdmissionVerdict<ProfileManifestBody> {
   const env = parseEnvelope(bytes, PROFILE_KEYS, PROFILE_MANIFEST_SCHEMA);
   if (!env.ok) return env;
@@ -272,13 +281,23 @@ export function admitProfileManifest(
     f.push('IDENTIFIER_INVALID');
   if (f.length === 0 && !sameTarget(b.target, ctx.target))
     f.push('WRONG_TARGET');
+  if (
+    f.length === 0 &&
+    b.scope.kind === 'PUBLICATION' &&
+    !isTargetPublication(b)
+  )
+    f.push('PUBLICATION_SCOPE_NOT_TARGET_KEY');
   if (!admittedArtifactDigests.has(b.artifact_manifest_digest))
     f.push('ARTIFACT_NOT_ADMITTED');
+  const cohort = cohortFindings(b.cohort);
   f.push(
     ...sequenceFindings(b, prior),
     ...windowFindings(b, ctx.now),
-    ...cohortFindings(b.cohort),
+    ...cohort,
   );
+  if (cohort.length === 0)
+    f.push(...cohortBaselineFindings(b, baseline, ctx.now));
+  f.push(...baselinePrePrincipalFindings(b));
   f.push(...operationFindings(b, ctx.catalogue_ids), ...streamBoundFindings(b));
   if (
     !isStringArray(b.evidence_digests) ||
@@ -295,6 +314,7 @@ export function admitProfileManifest(
         ctx.profile_contract,
         ctx.catalogue_digest,
         ctx.now,
+        baselinePublicationSet(b, baseline, ctx.now),
       ),
     );
   if (f.length === 0)
@@ -391,6 +411,90 @@ function cohortFindings(cohort: unknown): string[] {
     (c.revision as number) >= 1
     ? []
     : ['COHORT_INVALID'];
+}
+
+/**
+ * ADR-007 section 6: "admission checks that a cohort manifest's enabled set
+ * contains the publication baseline's `PUBLICATION` set" (repeated in T3
+ * (ii) for the three `PRE_PRINCIPAL` operations: "a cohort manifest's enabled
+ * set contains the baseline's `PUBLICATION` set"). Build-list choice 5: with no admitted baseline for
+ * the target (absent, ambiguous, unverifiable, of another target or out of
+ * its window) the cohort is refused. The baseline's `PUBLICATION` set is its
+ * enabled set when its own verified scope is `PUBLICATION`. A baseline that
+ * does not list sign-in, refresh and logout does not resolve either, so with
+ * containment T3 (iii) holds: "a cohort manifest whose enabled set lacks any
+ * of the three is refused admission".
+ */
+function cohortBaselineFindings(
+  b: ProfileManifestBody,
+  baseline: ProfileManifestBody | null,
+  now: Date,
+): string[] {
+  if (b.cohort === null) return [];
+  if (
+    !baseline ||
+    baseline.cohort !== null ||
+    !sameTarget(baseline.target, b.target) ||
+    !isStringArray(baseline.enabled_operations) ||
+    windowFindings(baseline, now).length > 0 ||
+    baselinePrePrincipalFindings(baseline).length > 0 ||
+    !isTargetPublication(baseline)
+  )
+    return ['COHORT_BASELINE_UNRESOLVED'];
+  const enabled = new Set(
+    isStringArray(b.enabled_operations) ? b.enabled_operations : [],
+  );
+  return baseline.enabled_operations
+    .filter((op) => !enabled.has(op))
+    .map((op) => `COHORT_BASELINE_NOT_CONTAINED:${op}`);
+}
+
+/**
+ * ADR-007 section 6 (T1): "the `PUBLICATION` scope value is the
+ * deployment-target key of the first bullet", so a baseline is a
+ * `PUBLICATION` manifest whose `publication_id` is its own target's key.
+ */
+function isTargetPublication(b: ProfileManifestBody): boolean {
+  return (
+    b.scope.kind === 'PUBLICATION' &&
+    b.scope.publication_id === deploymentTargetKey(b.target)
+  );
+}
+
+/**
+ * ADR-007 section 6, T3 (ii): "the baseline and every cohort manifest each
+ * list all three". A cohort-free `PUBLICATION` manifest (the baseline) that
+ * lacks sign-in, refresh or logout is refused. The three are the execution
+ * ids of the catalogue vocabulary's closed id list, never a second list.
+ */
+function baselinePrePrincipalFindings(b: ProfileManifestBody): string[] {
+  if (b.cohort !== null || b.scope.kind !== 'PUBLICATION') return [];
+  const enabled = new Set(
+    isStringArray(b.enabled_operations) ? b.enabled_operations : [],
+  );
+  return PRE_PRINCIPAL_EXECUTION_IDS.filter((op) => !enabled.has(op)).map(
+    (op) => `BASELINE_PRE_PRINCIPAL_MISSING:${op}`,
+  );
+}
+
+/**
+ * The resolved baseline's `PUBLICATION` set for a cohort candidate it
+ * contains; empty for a cohort-free candidate, when no baseline resolves, when
+ * the baseline is not `PUBLICATION`-scoped or when containment fails.
+ */
+function baselinePublicationSet(
+  b: ProfileManifestBody,
+  baseline: ProfileManifestBody | null,
+  now: Date,
+): ReadonlySet<string> {
+  if (
+    b.cohort === null ||
+    !baseline ||
+    baseline.scope.kind !== 'PUBLICATION' ||
+    cohortBaselineFindings(b, baseline, now).length > 0
+  )
+    return new Set();
+  return new Set(baseline.enabled_operations);
 }
 
 function operationFindings(

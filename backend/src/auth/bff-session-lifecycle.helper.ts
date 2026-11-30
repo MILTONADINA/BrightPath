@@ -1,14 +1,20 @@
 import {
+  HttpException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { PendingMigrationException } from '../common/pending-schema.helper';
+import {
+  isLoggedPreprincipalRefusal,
+  preprincipalUnavailable,
+} from '../common/guards/preprincipal-unavailable.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import type { SupabaseStrategy } from './supabase.strategy';
 import type { BffProviderExchange } from './bff-provider-exchange.helper';
 import type { BffSessionStore, BffRefreshClaim } from './bff-session.store';
 import type { BffSessionAuthenticator } from './bff-session-authenticator';
+import { probeDependencies } from './bff-account-probe.helper';
 import {
   padToLoginFloor,
   resolveLoginTiming,
@@ -24,6 +30,34 @@ export interface BffLifetimePolicy {
 }
 const denied = () => new UnauthorizedException('Authentication failed');
 
+/**
+ * ADR-007 AC-006: an unavailability reaches the caller only as the one
+ * registered refusal. A refusal already issued passes; a pending session
+ * schema (its message names a migration) is made the registered one.
+ */
+function registered(error: unknown): unknown {
+  if (isLoggedPreprincipalRefusal(error)) return error;
+  if (error instanceof PendingMigrationException)
+    return preprincipalUnavailable('session_schema_pending');
+  return error;
+}
+
+/**
+ * A failure that is not an HTTP exception is neither a refusal nor a typed
+ * unavailability: it becomes the registered 503 with its own cause token, as
+ * sign-in does, so a caller cannot tell an internal fault (500) from an
+ * unavailability. Every HTTP exception passes unchanged (a 401 refusal stays
+ * a 401; `registered` then handles the rest).
+ */
+function classified(
+  error: unknown,
+  cause: 'refresh_unclassified_failure' | 'logout_unclassified_failure',
+): unknown {
+  return error instanceof HttpException
+    ? error
+    : preprincipalUnavailable(cause);
+}
+
 /** Private orchestration; callers must apply the separate HTTP ceremony policy. */
 export class BffSessionLifecycle {
   readonly #policy: Readonly<BffLifetimePolicy>;
@@ -34,6 +68,7 @@ export class BffSessionLifecycle {
     private readonly store: Pick<
       BffSessionStore,
       | 'beginLogin'
+      | 'probeAvailable'
       | 'create'
       | 'load'
       | 'claimRefresh'
@@ -89,7 +124,7 @@ export class BffSessionLifecycle {
         LIMIT 2`);
       return users.length === 1 ? users[0].id : null;
     } catch {
-      throw new ServiceUnavailableException('Authentication is unavailable');
+      throw preprincipalUnavailable('identity_lookup_unavailable');
     }
   }
 
@@ -105,14 +140,23 @@ export class BffSessionLifecycle {
       // INV-SEC-020: canonical account diagnostics are private, not a public
       // primary-login result. Disabled/unknown/mismatched accounts look alike.
       if (error instanceof UnauthorizedException) throw denied();
-      if (error instanceof PendingMigrationException) throw error;
-      throw new ServiceUnavailableException('Authentication is unavailable');
+      // This catch has always answered 503 for every other failure; it still
+      // does, and now only as the registered refusal.
+      const refusal = registered(error);
+      throw isLoggedPreprincipalRefusal(refusal)
+        ? refusal
+        : preprincipalUnavailable('sign_in_unclassified_failure');
     }
   }
 
   private async completePasswordLogin(email: string, password: string) {
     const userId = await this.loginIdentity(email);
-    if (!userId) throw denied();
+    if (!userId) {
+      // Unknown or ambiguous: the same dependency calls as a known address,
+      // so an outage answers the registered 503 for all three alike.
+      await probeDependencies(this.store, this.provider);
+      throw denied();
+    }
     const attempt = await this.store.beginLogin(
       userId,
       new Date(this.now() + this.#policy.loginAttemptMs),
@@ -148,7 +192,16 @@ export class BffSessionLifecycle {
     }
   }
 
-  async refresh(handle: string) {
+  /** `onEnded` runs once a refusal after the claim has ended the session. */
+  async refresh(handle: string, onEnded?: () => void) {
+    try {
+      return await this.rotate(handle, onEnded);
+    } catch (error) {
+      throw registered(classified(error, 'refresh_unclassified_failure'));
+    }
+  }
+
+  private async rotate(handle: string, onEnded?: () => void) {
     // Reading private custody does not require the expired access JWT to pass.
     const active = await this.store.load(handle);
     const deadline = new Date(
@@ -188,12 +241,17 @@ export class BffSessionLifecycle {
         absoluteExpiresAt: claim.absoluteExpiresAt,
       };
     } catch (error) {
+      const failure = classified(error, 'refresh_unclassified_failure');
       await this.fenceFailedRefresh(claim);
       // Finalization may have COMMITTED before its acknowledgement was lost.
       // Old-generation failure then cannot fence ACTIVE custody. The historical
       // handle still revokes exactly this session, never any other session.
       await this.store.revoke(handle).catch(() => undefined);
-      throw error;
+      // ADR-007 §7: a refusal here (a gone tenant link included) ends the
+      // session, so the caller also clears the browser cookie.
+      // An unavailability carries no Set-Cookie, like every other 503 (AC-006).
+      if (!(failure instanceof ServiceUnavailableException)) onEnded?.();
+      throw failure;
     }
   }
 
@@ -205,6 +263,8 @@ export class BffSessionLifecycle {
 
   async logout(handle: string): Promise<void> {
     // A matching historical handle may revoke, but can never load/refresh.
-    await this.store.revoke(handle);
+    await this.store.revoke(handle).catch((error: unknown) => {
+      throw registered(classified(error, 'logout_unclassified_failure'));
+    });
   }
 }

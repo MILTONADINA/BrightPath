@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { followUpStatus, sessionBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 /**
@@ -19,7 +20,7 @@ const holder = {
   role: 'teacher', mustChangePassword: false, assurance: 'aal1' as const, mfaRequired: false,
 };
 const ok = () => new Response(
-  JSON.stringify({ success: true, data: { principal: holder, csrfToken: 'r'.repeat(43) } }),
+  JSON.stringify({ success: true, data: sessionBodyOf(holder, 'r'.repeat(43)) }),
   { status: 200, headers: { 'Content-Type': 'application/json' } },
 );
 const refused = (status: number) => new Response(status === 204 ? null : JSON.stringify({ success: false }), { status });
@@ -49,7 +50,8 @@ beforeEach(() => {
   flushClientSessionData.mockClear();
   assign = vi.fn();
   Object.defineProperty(window, 'location', { configurable: true, value: { pathname: '/dashboard', assign } });
-  vi.stubGlobal('fetch', fetch);
+  // ADR-007 §7: the status read after a sign-in or refresh answer repeats that session.
+  vi.stubGlobal('fetch', followUpStatus(fetch));
 });
 afterEach(() => {
   Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });

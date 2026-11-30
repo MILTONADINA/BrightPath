@@ -1,6 +1,7 @@
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { DomainException } from '../../common/errors/domain.exception';
+import { ServiceUnavailableException } from '@nestjs/common';
+import { releaseAuthorityUnavailable } from '../../common/guards/release-admission.guard';
 import { ErrorCode, ERROR_STATUS_MAP } from '../../common/errors/error-codes';
 import {
   assertCredentialChannelManifest,
@@ -65,10 +66,10 @@ describe('FR-004 credential_channel derivation and stage-two Bearer denial', () 
     } catch (error) {
       thrown = error;
     }
-    expect(thrown).toBeInstanceOf(DomainException);
-    expect((thrown as DomainException).getStatus()).toBe(503);
-    expect((thrown as DomainException).code).toBe(
-      ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
+    expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+    expect((thrown as ServiceUnavailableException).getStatus()).toBe(503);
+    expect((thrown as ServiceUnavailableException).getResponse()).toEqual(
+      releaseAuthorityUnavailable().getResponse(),
     );
     expect(ERROR_STATUS_MAP[ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE]).toBe(503);
   });
@@ -136,9 +137,9 @@ describe('BP-BLUEPRINT-0122-001 FR-004 credential_channel is derived after authe
     } catch (error) {
       thrown = error;
     }
-    expect((thrown as DomainException).getStatus()).toBe(503);
-    expect((thrown as DomainException).code).toBe(
-      ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
+    expect((thrown as ServiceUnavailableException).getStatus()).toBe(503);
+    expect((thrown as ServiceUnavailableException).getResponse()).toEqual(
+      releaseAuthorityUnavailable().getResponse(),
     );
     expect(
       decideCredentialChannel(V1, 'attendance.mark', 'BEARER'),

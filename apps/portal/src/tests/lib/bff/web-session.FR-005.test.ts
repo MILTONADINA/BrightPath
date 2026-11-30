@@ -37,6 +37,7 @@ import {
 import { createBffAuthAdapter } from '@/lib/bff/web-session/auth-adapter';
 import { DIRECT_SUPABASE_CALL_SITES } from '@/lib/bff/web-session/direct-supabase-inventory';
 import { GENERIC_LOGIN_FAILURE } from '@/lib/auth/primary-auth-errors';
+import { answerBodyOf, statusBodyOf, subjectRefOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 
 const CSRF = 'A'.repeat(21) + '_' + 'b'.repeat(20) + '-'; // 43 base64url chars
 const PRINCIPAL = {
@@ -46,6 +47,10 @@ const PRINCIPAL = {
   mustChangePassword: false,
 };
 const FAKE_JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJjYW5hcnkifQ.c2lnbmF0dXJl';
+/** ADR-007 §7: sign-in and refresh answer ANSWER; the status read answers STATUS (the principal lives only there). */
+const ANSWER = answerBodyOf(PRINCIPAL, CSRF);
+const STATUS = statusBodyOf(PRINCIPAL, CSRF);
+const SEEN = STATUS.principal;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -85,7 +90,7 @@ afterEach(() => {
 describe('FR-005 web-session client: no provider token reaches JS', () => {
   it('drops a status body that carries a provider access token and raises a contract error', async () => {
     const { fetchImpl } = recordingFetch(
-      json({ principal: PRINCIPAL, csrfToken: CSRF, access_token: FAKE_JWT }),
+      json({ ...STATUS, access_token: FAKE_JWT }),
     );
     const client = createBffWebSessionClient(fetchImpl);
 
@@ -108,7 +113,7 @@ describe('FR-005 web-session client: no provider token reaches JS', () => {
     ['provider_token', { provider_token: 'x' }],
     ['JWT under an innocent key', { note: FAKE_JWT }],
   ])('rejects a login body carrying %s', async (_label, extra) => {
-    const { fetchImpl } = recordingFetch(json({ principal: PRINCIPAL, csrfToken: CSRF, ...extra }));
+    const { fetchImpl } = recordingFetch(json({ ...ANSWER, ...extra }));
     const client = createBffWebSessionClient(fetchImpl);
 
     await expect(client.login('teacher@example.test', 'pw')).rejects.toMatchObject({ kind: 'contract' });
@@ -116,27 +121,32 @@ describe('FR-005 web-session client: no provider token reaches JS', () => {
   });
 
   it('projects only the browser-safe fields and writes nothing to Web Storage', async () => {
-    const { fetchImpl } = recordingFetch(json({ principal: { ...PRINCIPAL, extra: 1 }, csrfToken: CSRF, other: 2 }));
+    const { fetchImpl } = recordingFetch(
+      json({ ...ANSWER, other: 2 }),
+      json({ principal: { ...SEEN, extra: 1 }, csrfToken: CSRF, other: 2 }),
+    );
     const client = createBffWebSessionClient(fetchImpl);
 
     const status = await client.login('teacher@example.test', 'pw');
 
-    expect(status).toEqual({ principal: PRINCIPAL, csrfToken: CSRF });
+    expect(status).toEqual({ principal: SEEN, csrfToken: CSRF });
     expect(carriesProviderToken(status)).toBe(false);
     expect(setItem).not.toHaveBeenCalled();
   });
 
   it('uses same-origin web-session paths with credentials included and no Authorization header', async () => {
-    const { calls, fetchImpl } = recordingFetch(
-      json({ principal: PRINCIPAL, csrfToken: CSRF }),
-      json({ principal: PRINCIPAL, csrfToken: CSRF }),
-    );
+    const { calls, fetchImpl } = recordingFetch(json(ANSWER), json(STATUS), json(STATUS));
     const client = createBffWebSessionClient(fetchImpl);
 
     await client.login('teacher@example.test', 'pw');
     await client.status();
 
-    expect(calls.map((c) => c.url)).toEqual([BFF_WEB_SESSION_PATHS.login, BFF_WEB_SESSION_PATHS.status]);
+    // ADR-007 §7: the sign-in answer is followed by the stage-two status read.
+    expect(calls.map((c) => c.url)).toEqual([
+      BFF_WEB_SESSION_PATHS.login,
+      BFF_WEB_SESSION_PATHS.status,
+      BFF_WEB_SESSION_PATHS.status,
+    ]);
     for (const call of calls) {
       expect(call.url.startsWith('/api/')).toBe(true);
       expect(call.init.credentials).toBe('include');
@@ -145,18 +155,40 @@ describe('FR-005 web-session client: no provider token reaches JS', () => {
   });
 
   it('rejects a malformed CSRF value as a contract error', async () => {
-    const { fetchImpl } = recordingFetch(json({ principal: PRINCIPAL, csrfToken: 'short' }));
+    const { fetchImpl } = recordingFetch(json({ ...STATUS, csrfToken: 'short' }));
     const client = createBffWebSessionClient(fetchImpl);
 
     await expect(client.status()).rejects.toMatchObject({ kind: 'contract' });
+  });
+
+  it('ADR-007 §7: a sign-in answer without a well-formed subject reference is a contract error', async () => {
+    for (const answer of [{ csrfToken: CSRF }, { ...ANSWER, subjectReference: 'short' }, { principal: PRINCIPAL, csrfToken: CSRF }]) {
+      const { calls, fetchImpl } = recordingFetch(json(answer));
+      const client = createBffWebSessionClient(fetchImpl);
+      await expect(client.login('teacher@example.test', 'pw')).rejects.toMatchObject({ kind: 'contract' });
+      expect(calls).toHaveLength(1);
+      expect(client.csrfToken()).toBeNull();
+    }
+  });
+
+  it('ADR-007 §7: a status read naming another subject than the answer is a contract error', async () => {
+    const { fetchImpl } = recordingFetch(
+      json({ subjectReference: subjectRefOf('20000000-0000-4000-8000-0000000000ff'), csrfToken: CSRF }),
+      json(STATUS),
+    );
+    const client = createBffWebSessionClient(fetchImpl);
+    await expect(client.login('teacher@example.test', 'pw')).rejects.toMatchObject({ kind: 'contract' });
+    expect(client.csrfToken()).toBeNull();
   });
 });
 
 describe('FR-005 web-session client: CSRF header on mutations', () => {
   it('sends X-BP-CSRF with the session value on refresh and logout, and none on login', async () => {
     const { calls, fetchImpl } = recordingFetch(
-      json({ principal: PRINCIPAL, csrfToken: CSRF }),
-      json({ principal: PRINCIPAL, csrfToken: CSRF }),
+      json(ANSWER),
+      json(STATUS),
+      json(ANSWER),
+      json(STATUS),
       new Response(null, { status: 204 }),
     );
     const client = createBffWebSessionClient(fetchImpl);
@@ -167,20 +199,20 @@ describe('FR-005 web-session client: CSRF header on mutations', () => {
 
     expect(BFF_CSRF_HEADER.toLowerCase()).toBe('x-bp-csrf');
     expect(headerOf(calls[0], BFF_CSRF_HEADER)).toBeNull();
-    expect(calls[1].url).toBe(BFF_WEB_SESSION_PATHS.refresh);
-    expect(calls[1].init.method).toBe('POST');
-    expect(headerOf(calls[1], BFF_CSRF_HEADER)).toBe(CSRF);
-    expect(calls[2].url).toBe(BFF_WEB_SESSION_PATHS.logout);
+    expect(calls[1].url).toBe(BFF_WEB_SESSION_PATHS.status);
+    expect(headerOf(calls[1], BFF_CSRF_HEADER)).toBeNull();
+    expect(calls[2].url).toBe(BFF_WEB_SESSION_PATHS.refresh);
     expect(calls[2].init.method).toBe('POST');
     expect(headerOf(calls[2], BFF_CSRF_HEADER)).toBe(CSRF);
+    expect(calls[3].url).toBe(BFF_WEB_SESSION_PATHS.status);
+    expect(calls[4].url).toBe(BFF_WEB_SESSION_PATHS.logout);
+    expect(calls[4].init.method).toBe('POST');
+    expect(headerOf(calls[4], BFF_CSRF_HEADER)).toBe(CSRF);
     expect(client.csrfToken()).toBeNull();
   });
 
   it('re-derives the CSRF value from status before a mutation after a reload', async () => {
-    const { calls, fetchImpl } = recordingFetch(
-      json({ principal: PRINCIPAL, csrfToken: CSRF }),
-      json({ principal: PRINCIPAL, csrfToken: CSRF }),
-    );
+    const { calls, fetchImpl } = recordingFetch(json(STATUS), json(ANSWER), json(STATUS));
     const client = createBffWebSessionClient(fetchImpl);
 
     await client.refresh();
@@ -242,16 +274,18 @@ describe('FR-005 session-mode selector', () => {
 describe('FR-005 BFF auth adapter', () => {
   it('signs in, reads status, refreshes and signs out without touching supabase-js', async () => {
     const { fetchImpl } = recordingFetch(
-      json({ principal: PRINCIPAL, csrfToken: CSRF }),
-      json({ principal: PRINCIPAL, csrfToken: CSRF }),
-      json({ principal: PRINCIPAL, csrfToken: CSRF }),
+      json(ANSWER),
+      json(STATUS),
+      json(STATUS),
+      json(ANSWER),
+      json(STATUS),
       new Response(null, { status: 204 }),
     );
     const adapter = createBffAuthAdapter(createBffWebSessionClient(fetchImpl));
 
-    expect(await adapter.signIn('teacher@example.test', 'pw')).toEqual({ error: null, principal: PRINCIPAL });
-    expect(await adapter.currentPrincipal()).toEqual(PRINCIPAL);
-    expect(await adapter.refresh()).toEqual(PRINCIPAL);
+    expect(await adapter.signIn('teacher@example.test', 'pw')).toEqual({ error: null, principal: SEEN });
+    expect(await adapter.currentPrincipal()).toEqual(SEEN);
+    expect(await adapter.refresh()).toEqual(SEEN);
     await adapter.signOut();
 
     expect(providerAccess.count).toBe(0);
@@ -269,7 +303,7 @@ describe('FR-005 BFF auth adapter', () => {
   });
 
   it('never accepts a token-bearing login as a session', async () => {
-    const { fetchImpl } = recordingFetch(json({ principal: PRINCIPAL, csrfToken: CSRF, access_token: FAKE_JWT }));
+    const { fetchImpl } = recordingFetch(json({ ...ANSWER, access_token: FAKE_JWT }));
     const adapter = createBffAuthAdapter(createBffWebSessionClient(fetchImpl));
 
     const result = await adapter.signIn('teacher@example.test', 'pw');

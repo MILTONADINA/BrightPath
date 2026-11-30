@@ -22,6 +22,7 @@ export type WebSessionFailure =
   | 'throttled' // 429: generic budget answer
   | 'unavailable' // 503 / network: provider or BFF unavailable
   | 'disabled' // 404: ceremony not enabled in this release profile
+  | 'not-enabled' // signed in, but stage-two operations are not enabled (ADR-007 §7)
   | 'refused' // 400/403/409/422: generic refusal
   | 'step-up'; // 403 STEP_UP_REQUIRED / AUTH.MFA.REQUIRED
 
@@ -31,6 +32,7 @@ export const WEB_SESSION_MESSAGES: Record<WebSessionFailure, string> = {
   throttled: 'Unable to sign in with those details. Check them and try again.',
   unavailable: 'Sign-in is temporarily unavailable. Please try again shortly.',
   disabled: 'This option is not available.',
+  'not-enabled': 'This service is not enabled yet',
   refused: 'This request could not be completed. Please try again.',
   'step-up': 'Please confirm your identity to continue.',
 };

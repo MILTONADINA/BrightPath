@@ -4,11 +4,9 @@ import { resolve } from 'node:path';
 import { Client, Pool, type QueryResultRow } from 'pg';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
-import {
-  UnauthorizedException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { UnauthorizedException } from '@nestjs/common';
 import { PendingMigrationException } from '../common/pending-schema.helper';
+import { releaseAuthorityUnavailable } from '../common/guards/preprincipal-unavailable.helper';
 import { BffSessionStore } from './bff-session.store';
 import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
 import {
@@ -862,7 +860,7 @@ describePg(
       );
       try {
         await expect(storeB.load(handle)).rejects.toThrow(
-          new ServiceUnavailableException('BFF session storage is unavailable'),
+          releaseAuthorityUnavailable(),
         );
       } finally {
         await owner.query(
@@ -943,7 +941,7 @@ describePg(
           future(),
           future(1200),
         ),
-      ).rejects.toThrow('BFF session storage is unavailable');
+      ).rejects.toThrow(releaseAuthorityUnavailable());
       expect(
         (
           await owner.query(
@@ -995,7 +993,7 @@ describePg(
         },
       );
       await expect(lifecycle.refresh(session.handle)).rejects.toThrow(
-        'BFF session storage is unavailable',
+        releaseAuthorityUnavailable(),
       );
       expect(
         (

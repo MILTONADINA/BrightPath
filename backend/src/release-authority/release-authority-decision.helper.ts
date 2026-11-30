@@ -10,7 +10,11 @@ import type {
   ReleaseAuthorityBootSource,
 } from './release-authority-gate.helper';
 import type { ReleaseAuthorityStore } from './release-authority-store.service';
-import { deploymentTargetKey } from './release-authority.types';
+import {
+  deploymentTargetKey,
+  type SelectableManifest,
+} from './release-authority.types';
+import { PRE_PRINCIPAL_EXECUTION_IDS } from '../common/release-pre-principal-ids';
 import {
   executionProfiles,
   assertExecutionEnabled,
@@ -73,12 +77,8 @@ export async function decideAdmission(
   const trusted = trustedSelectable(snapshot.manifests, trust);
   if (!execution) {
     if (
-      !trusted.some(
-        (manifest) =>
-          (manifest.state === 'ENABLED' || manifest.state === 'STAGED') &&
-          manifest.effective_from <= snapshot.now &&
-          snapshot.now < manifest.effective_to &&
-          manifest.enabled_operations.includes(operationId),
+      !trusted.some((manifest) =>
+        opensIngress(manifest, operationId, snapshot.now),
       )
     )
       return deps.deny('NOT_ENABLED');
@@ -129,6 +129,35 @@ export async function decideAdmission(
     operation_id: operationId,
     stream_bound: bound,
   };
+}
+
+/**
+ * Does one trusted manifest open the pre-authentication ingress for the
+ * operation? ADR-007 section 6: the three pre-principal operations are
+ * "served by the cohort-free ENABLED PUBLICATION baseline ... and by no other
+ * manifest", so for them only such a manifest counts; a STAGED or ENABLED
+ * cohort manifest never opens stage one (it would tell a caller that a
+ * cohort is staged while the baseline is gone). Every other operation keeps
+ * the rule: an ENABLED or STAGED in-window manifest that lists it.
+ */
+function opensIngress(
+  manifest: SelectableManifest,
+  operationId: string,
+  now: Date,
+): boolean {
+  if (!(
+    manifest.effective_from <= now &&
+    now < manifest.effective_to &&
+    manifest.enabled_operations.includes(operationId)
+  ))
+    return false;
+  if (PRE_PRINCIPAL_EXECUTION_IDS.includes(operationId))
+    return (
+      manifest.state === 'ENABLED' &&
+      manifest.cohort === null &&
+      manifest.scope_kind === 'PUBLICATION'
+    );
+  return manifest.state === 'ENABLED' || manifest.state === 'STAGED';
 }
 
 async function cohortFor(

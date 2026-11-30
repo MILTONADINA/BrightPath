@@ -9,10 +9,10 @@
  * bodies are reduced to an allowlisted projection, so a provider token that a
  * faulty server might echo is dropped before it can reach state or storage.
  */
-import { parseSessionStatus as parseCoreStatus } from "@/lib/bff/web-session/contract";
+import { BFF_CSRF_PATTERN, BFF_SUBJECT_REFERENCE_PATTERN, parseSessionStatus as parseCoreStatus } from "@/lib/bff/web-session/contract";
 import { webSessionResponse, unwrap, WebSessionError } from "@/lib/api/auth/web-session-helpers";
 import { getCsrfProof } from "./csrf-proof";
-import type { BffPrincipal } from "./bff-session-types";
+import type { BffLoginResult, BffPrincipal } from "./bff-session-types";
 
 export const BFF_SESSION_BASE = "/api/v1/auth/web-session";
 
@@ -22,6 +22,8 @@ export interface BffHttpResult {
   /** HTTP status, or 0 when no response was received (network loss). */
   status: number;
   body: unknown;
+  /** The registered ADR-007 release 503 (RELEASE_AUTHORITY_UNAVAILABLE), as opposed to any other 503. */
+  releaseRefused?: boolean;
 }
 
 export interface BffRequest {
@@ -59,8 +61,10 @@ export interface ParsedSessionStatus {
 
 /**
  * Allowlist projection of BffSessionStatusDto. Anything outside
- * `{ principal: { userId, tenantId, role, mustChangePassword }, csrfToken }`
- * is discarded; a malformed body is treated as no session.
+ * `{ principal: { userId, tenantId, role, mustChangePassword, assurance,
+ * mfaRequired, subjectReference }, csrfToken }` is discarded; a malformed body
+ * is treated as no session. Sign-in and refresh reach this through the status
+ * read that follows their ADR-007 §7 answer (lib/bff/web-session/client.ts).
  */
 export function parseSessionStatus(body: unknown): ParsedSessionStatus | null {
   try {
@@ -72,6 +76,37 @@ export function parseSessionStatus(body: unknown): ParsedSessionStatus | null {
   } catch {
     return null;
   }
+}
+
+/** A valid sign-in/refresh outcome: a principal, or none when operations are not enabled (ADR-007 §7). */
+export interface ParsedSignedIn {
+  principal: BffPrincipal | null;
+  subjectReference: string;
+  csrfToken: string;
+}
+
+function parseNotEnabled(body: unknown): { subjectReference: string; csrfToken: string } | null {
+  if (typeof body !== "object" || body === null) return null;
+  if (!("principal" in body) || body.principal !== null) return null;
+  if (!("operationsEnabled" in body) || body.operationsEnabled !== false) return null;
+  if (!("subjectReference" in body) || typeof body.subjectReference !== "string") return null;
+  if (!("csrfToken" in body) || typeof body.csrfToken !== "string") return null;
+  const { subjectReference, csrfToken } = body;
+  if (!BFF_SUBJECT_REFERENCE_PATTERN.test(subjectReference) || !BFF_CSRF_PATTERN.test(csrfToken)) return null;
+  return { subjectReference, csrfToken };
+}
+
+export function parseSignedIn(body: unknown): ParsedSignedIn | null {
+  const parsed = parseSessionStatus(body);
+  if (parsed) return { principal: parsed.principal, subjectReference: parsed.principal.subjectReference, csrfToken: parsed.csrfToken };
+  const none = parseNotEnabled(body);
+  return none ? { principal: null, ...none } : null;
+}
+
+export function loginResultOf(parsed: ParsedSignedIn): BffLoginResult {
+  return parsed.principal
+    ? { ok: true, principal: parsed.principal }
+    : { ok: true, principal: null, subjectReference: parsed.subjectReference };
 }
 
 /** Disabled (route absent / unadmitted) or degraded (authority/storage down). */

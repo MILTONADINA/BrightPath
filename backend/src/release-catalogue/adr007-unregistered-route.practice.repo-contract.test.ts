@@ -64,6 +64,7 @@ import { FinanceLedgerReportsController } from '../finance-adjustments/finance-l
 import { FinanceReportsService } from '../finance-adjustments/finance-reports.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { manifestDigest } from '../release-authority/manifest-admission.helper';
+import { syntheticPracticeSelection } from '../release-authority/testing/practice-selection.fixtures';
 import {
   PRACTICE_STACK_MARKER,
   PRACTICE_STACK_MARKER_VALUE,
@@ -141,6 +142,7 @@ const UNSET_ENV = [
 const out = join(mkdtempSync(join(tmpdir(), 'bp-gap3-practice-')), 'root');
 const read = (name: string) => readFileSync(join(out, name), 'utf8');
 let practice: Record<string, string> = {};
+let fixtureRows: SelectableManifest[] | null = null;
 
 function generate(): void {
   const run = spawnSync(
@@ -204,7 +206,7 @@ function bootEnv(
 
 const DAY = 86_400_000;
 
-/** The STAGED row standin-<variant>.sql writes for one generated profile. */
+/** The DISABLED row standin-<variant>.sql writes for one generated profile. */
 function stagedRow(variant: string): SelectableManifest {
   const bytes = read(`profile-${variant}.json`);
   const body = (JSON.parse(bytes) as { body: ProfileManifestBody }).body;
@@ -212,13 +214,14 @@ function stagedRow(variant: string): SelectableManifest {
   return {
     manifest_digest: manifestDigest(body),
     target_key: practice.PRACTICE_TARGET_KEY,
-    state: 'STAGED',
+    state: fixtureRows ? 'STAGED' : 'DISABLED',
     cohort: { cohort_id: `practice-cohort-${INSTANCE}`, revision: 1 },
     effective_from: new Date(now - DAY),
     effective_to: new Date(now + 30 * DAY),
     enabled_operations: body.enabled_operations,
     sequence: body.sequence,
-    policy_digest: practice.PRACTICE_BOOT_POLICY_DIGEST,
+    policy_digest:
+      fixtureRows?.[0].policy_digest ?? practice.PRACTICE_BOOT_POLICY_DIGEST,
     artifact_manifest_digest: body.artifact_manifest_digest,
     manifest_bytes: bytes,
   };
@@ -461,26 +464,32 @@ afterAll(() => {
 beforeEach(() => {
   published.listPublished.mockClear();
   published.history.mockClear();
-  store.manifests = [stagedRow('good')];
+  store.manifests = fixtureRows ? [...fixtureRows] : [stagedRow('good')];
   store.members = [membership()];
   controlState.row = null;
 });
 
-describe('gap 3 on the practice root: a marked practice stack (boot installed)', () => {
+describe('gap 3 signed TEST baseline/cohort fixtures (not generated practice state)', () => {
   let app: INestApplication;
   let ref: TestingModule;
 
   beforeAll(async () => {
     ({ app, ref } = await boot(bootEnv()));
+    const source = ref.get<ReleaseAuthorityBootSource>(RELEASE_AUTHORITY_BOOT);
+    const body = (
+      JSON.parse(read('profile-good.json')) as { body: ProfileManifestBody }
+    ).body;
+    fixtureRows = syntheticPracticeSelection(source, body).rows;
   }, 60_000);
 
   afterAll(async () => {
+    fixtureRows = null;
     await app?.close();
   });
 
-  it('the boot installed the generated practice root and the build left the finance reads out', () => {
+  it('the TEST policy is distinct and the build left the finance reads out', () => {
     const source = ref.get<ReleaseAuthorityBootSource>(RELEASE_AUTHORITY_BOOT);
-    expect(source.policy_bytes).toBe(read('boot-policy.json'));
+    expect(source.policy_bytes).not.toBe(read('boot-policy.json'));
     const profile = stagedRow('good');
     expect(profile.enabled_operations).toContain(
       'backend:GET /api/v1/finance/ledger-reports/:kind',
@@ -590,6 +599,29 @@ describe('gap 3 on the practice root: a marked practice stack (boot installed)',
       refusal.getResponse(),
     );
     expect((denied as typeof refusal).getStatus()).toBe(refusal.getStatus());
+  });
+});
+
+describe('gap 3 generated practice target without an owner receipt', () => {
+  it('refuses service with the registered 503 and keeps the absent-route registered 404', async () => {
+    fixtureRows = null;
+    store.manifests = [stagedRow('good')];
+    const { app, ref } = await boot(bootEnv());
+    try {
+      const source = ref.get<ReleaseAuthorityBootSource>(
+        RELEASE_AUTHORITY_BOOT,
+      );
+      expect(source.policy_bytes).toBe(read('boot-policy.json'));
+      expect(store.manifests[0].state).toBe('DISABLED');
+      expect(read('standin-good.sql')).not.toMatch(/SET state = 'STAGED'/);
+      const res = await signedIn(app, PUBLISHED);
+      expect(res.status).toBe(503);
+      expect(res.body.error.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
+      expect(published.listPublished).not.toHaveBeenCalled();
+      await expectAbsentDisabled(app);
+    } finally {
+      await app.close();
+    }
   });
 });
 

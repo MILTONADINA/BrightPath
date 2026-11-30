@@ -13,7 +13,7 @@ export function createCoreSessionWire(fetcher: FetchLike) {
     } catch (error) {
       if (!(error instanceof BffWebSessionError)) return { status: 0, body: null };
       // A malformed success must fence, never become an authenticated state.
-      return { status: error.status ?? 0, body: null };
+      return { status: error.status ?? 0, body: null, releaseRefused: error.releaseRefused };
     }
   };
 }

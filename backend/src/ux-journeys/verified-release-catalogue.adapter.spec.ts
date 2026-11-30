@@ -75,6 +75,12 @@ const BINDINGS: Record<string, string> = {
   [OPS.platformRevoke]: 'BP-GRANT-REVOKE-001',
   [OPS.uncatalogued]: 'BP-ACADEMIC-LEVEL-001',
 };
+/**
+ * ADR-007 section 6 (D10-3): "no cohort-free `ENABLED` manifest may serve a
+ * `TENANT` or `SCHOOL` operation". A school or tenant profile is therefore
+ * served only as the STAGED manifest of the cohort its tenant is assigned to.
+ */
+const COHORT = { cohort_id: 'cohort-a', revision: 1 };
 const owner = testSigner('owner-online-1');
 const rogue = testSigner('owner-online-1');
 const policyBytes = JSON.stringify(
@@ -120,6 +126,7 @@ function profile(
       acceptance_id: `${BINDINGS[op]}-AC`,
       evidence_digest: sha256Digest('evidence'),
     })),
+    cohort: COHORT,
     scope: { kind: 'SCHOOL', tenant_id: TENANT_A, leaf_school_id: SCHOOL_A },
     surface_channel: { surface: 'PORTAL', channel: 'web-production' },
     credential_channels: Object.fromEntries(
@@ -130,8 +137,8 @@ function profile(
   return {
     manifest_digest: manifestDigest(b),
     target_key: deploymentTargetKey(TEST_TARGET),
-    state: 'ENABLED',
-    cohort: null,
+    state: 'STAGED',
+    cohort: b.cohort,
     effective_from: new Date(b.effective_from),
     effective_to: new Date(b.effective_to),
     enabled_operations: b.enabled_operations,
@@ -158,7 +165,17 @@ const fakeStore = {
           now: new Date('2026-06-02T00:00:00Z'),
         }),
   generation: () => Promise.resolve(state.advance ? 5n : 4n),
-  cohortAssignments: () => Promise.resolve([]),
+  cohortAssignments: (_target: string, tenant_id: string) =>
+    Promise.resolve([
+      {
+        tenant_id,
+        school_id: null,
+        ...COHORT,
+        generation: 1,
+        effective_from: new Date('2026-01-01T00:00:00Z'),
+        effective_to: new Date('2027-01-01T00:00:00Z'),
+      },
+    ]),
 };
 
 async function readerWith(boot: ReleaseAuthorityBootSource) {

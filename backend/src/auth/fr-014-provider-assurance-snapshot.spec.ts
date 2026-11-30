@@ -11,6 +11,7 @@ import {
   principalSummary,
   type BffPrincipal,
 } from './bff-web-session.response';
+import { BffSubjectReference } from './bff-subject-reference.helper';
 
 // FR-014 (INV-TENANCY-001, ADR-006, INV-AUTHZ-022) with FR-004: the ONE
 // immutable per-request snapshot derives assurance only from the
@@ -203,7 +204,12 @@ describe('FR-014 MFA policy verdict over the provider assurance', () => {
   });
 });
 
-describe('FR-014 BFF login/status projection carries the derived assurance', () => {
+// ADR-007 §7 (TRUST-R4): sign-in and refresh no longer carry this projection;
+// only the stage-two status read does, with the subject reference.
+describe('FR-014 BFF status projection carries the derived assurance', () => {
+  const subjects = BffSubjectReference.fromEnv({
+    BFF_SUBJECT_REFERENCE_KEY: Buffer.alloc(32, 9).toString('base64url'),
+  });
   const bffPrincipal = () =>
     ({
       userId: SUBJECT,
@@ -212,7 +218,7 @@ describe('FR-014 BFF login/status projection carries the derived assurance', () 
       mustChangePassword: false,
     }) as unknown as BffPrincipal;
 
-  it('login in a require_mfa tenant answers aal1 + mfaRequired', async () => {
+  it('status in a require_mfa tenant answers aal1 + mfaRequired', async () => {
     const p = bffPrincipal();
     carrySnapshot(
       p,
@@ -222,7 +228,7 @@ describe('FR-014 BFF login/status projection carries the derived assurance', () 
       ),
     );
     expect(carriedSnapshotOf(p)).toBeDefined();
-    expect(principalSummary(p)).toMatchObject({
+    expect(principalSummary(p, subjects)).toMatchObject({
       assurance: 'aal1',
       mfaRequired: true,
     });
@@ -237,14 +243,14 @@ describe('FR-014 BFF login/status projection carries the derived assurance', () 
         principal(),
       ),
     );
-    expect(principalSummary(p)).toMatchObject({
+    expect(principalSummary(p, subjects)).toMatchObject({
       assurance: 'aal2',
       mfaRequired: false,
     });
   });
 
   it('without a carried snapshot it claims nothing (aal1, no client prompt)', () => {
-    expect(principalSummary(bffPrincipal())).toMatchObject({
+    expect(principalSummary(bffPrincipal(), subjects)).toMatchObject({
       assurance: 'aal1',
       mfaRequired: false,
     });
@@ -259,14 +265,15 @@ describe('FR-014 BFF login/status projection carries the derived assurance', () 
         principal(),
       ),
     );
-    const body = JSON.stringify(principalSummary(p));
+    const body = JSON.stringify(principalSummary(p, subjects));
     expect(body).not.toContain(SESSION);
     expect(body).not.toContain('factor-1');
-    expect(Object.keys(principalSummary(p)).sort()).toEqual([
+    expect(Object.keys(principalSummary(p, subjects)).sort()).toEqual([
       'assurance',
       'mfaRequired',
       'mustChangePassword',
       'role',
+      'subjectReference',
       'tenantId',
       'userId',
     ]);

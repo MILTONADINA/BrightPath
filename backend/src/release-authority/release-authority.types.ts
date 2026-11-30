@@ -133,6 +133,8 @@ export interface ProfileCompatibility {
 
 /** Independently reviewed input; never populated from candidate declarations. */
 export interface ProfileAdmissionContract {
+  /** Independently reviewed producer output, never a manifest declaration. */
+  pre_principal_response_proof?: import('./pre-principal-response-evidence.helper').PrePrincipalResponseProof;
   artifact_manifest_digest: string;
   catalogue_digest: string;
   scope: TaggedProfileScope;
@@ -206,6 +208,11 @@ export interface SelectableManifest {
   policy_digest: string;
   artifact_manifest_digest: string;
   manifest_bytes: string;
+  /**
+   * The signed scope kind, set only from verified manifest bytes. Absent: not
+   * verified, so never a tier-2 baseline (D10-3, profile-selector.helper).
+   */
+  scope_kind?: TaggedProfileScope['kind'];
   /** Set only from verified manifest bytes (release-authority-trust.helper). */
   stream_bounds?: Readonly<
     Record<string, { max_bytes: number; chunk_bytes: number }>

@@ -15,15 +15,16 @@ import {
   resetCustodyRegistryForTest,
 } from "./custody-quarantine";
 import { purgeLocalPrivateState } from "./local-private-state";
+import { withSignIn } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 
 const USER_A = "20000000-0000-4000-8000-00000000000a";
 const USER_B = "20000000-0000-4000-8000-00000000000b";
 const CSRF = "Q".repeat(43);
 const RESUME_KEY = "brightpath:student-import:resume";
 
-function statusBody(userId: string) {
-  return { principal: { userId, tenantId: null, role: "teacher", mustChangePassword: false }, csrfToken: CSRF };
-}
+/** ADR-007 §7: sign-in answers the subject reference; its status read answers the principal. */
+const signingIn = (rest: (url: string, init?: RequestInit) => Promise<Response>) =>
+  withSignIn({ userId: USER_A, tenantId: null, role: "teacher", mustChangePassword: false }, CSRF, rest);
 
 function fakeIndexedDb() {
   const deleted: string[] = [];
@@ -120,11 +121,7 @@ describe("FR-018 local private state purge on revocation", () => {
 
   it("logout revokes the exact session, purges for its owner and ends anonymous", async () => {
     const purge = vi.fn(async () => undefined);
-    const fetch = vi.fn(async (url: string, _init?: RequestInit) =>
-      url.endsWith("/login")
-        ? ({ status: 200, json: async () => statusBody(USER_A) } as Response)
-        : ({ status: 204, json: async () => null } as Response),
-    );
+    const fetch = vi.fn(signingIn(async () => ({ status: 204, json: async () => null }) as Response));
     const flag = { value: false, get() { return this.value; }, set(v: boolean) { this.value = v; } };
     const client = createBffSessionClient({ fetch, purge, pendingLogout: flag });
     await client.login("a@school.test", "pw");
@@ -139,13 +136,12 @@ describe("FR-018 local private state purge on revocation", () => {
 
   it("a lost logout response is retried with the same cookie and reconciles to the same revocation", async () => {
     let logoutAttempts = 0;
-    const fetch = vi.fn(async (url: string, _init?: RequestInit) => {
-      if (url.endsWith("/login")) return { status: 200, json: async () => statusBody(USER_A) } as Response;
+    const fetch = vi.fn(signingIn(async () => {
       logoutAttempts += 1;
       if (logoutAttempts === 1) throw new TypeError("network");
       // The first revoke committed: the retried handle is already revoked.
       return { status: 401, json: async () => null } as Response;
-    });
+    }));
     const client = createBffSessionClient({ fetch, purge: async () => undefined });
     await client.login("a@school.test", "pw");
     await expect(client.logout()).resolves.toBe("revoked");
@@ -156,12 +152,11 @@ describe("FR-018 local private state purge on revocation", () => {
   it("an unconfirmed logout still purges locally and completes on the next load", async () => {
     const purge = vi.fn(async () => undefined);
     let offline = true;
-    const fetch = vi.fn(async (url: string, _init?: RequestInit) => {
-      if (url.endsWith("/login")) return { status: 200, json: async () => statusBody(USER_A) } as Response;
+    const fetch = vi.fn(signingIn(async (url: string) => {
       if (offline) throw new TypeError("offline");
       if (url.endsWith("/status")) return { status: 401, json: async () => null } as Response;
       return { status: 204, json: async () => null } as Response;
-    });
+    }));
     const flag = { value: false, get() { return this.value; }, set(v: boolean) { this.value = v; } };
     const client = createBffSessionClient({ fetch, purge, pendingLogout: flag });
     await client.login("a@school.test", "pw");
@@ -183,14 +178,13 @@ describe("FR-018 local private state purge on revocation", () => {
   it("revoke-all sends one intent under Idempotency-Key and replays the same key after a lost response", async () => {
     const bodies: Array<{ key: string; body: string }> = [];
     let attempts = 0;
-    const fetch = vi.fn(async (url: string, init: RequestInit) => {
-      if (url.endsWith("/login")) return { status: 200, json: async () => statusBody(USER_A) } as Response;
-      const headers = init.headers as Record<string, string>;
-      bodies.push({ key: headers["Idempotency-Key"], body: String(init.body) });
+    const fetch = vi.fn(signingIn(async (_url: string, init?: RequestInit) => {
+      const headers = init!.headers as Record<string, string>;
+      bodies.push({ key: headers["Idempotency-Key"], body: String(init!.body) });
       attempts += 1;
       if (attempts === 1) throw new TypeError("lost");
       return { status: 204, json: async () => null } as Response;
-    });
+    }));
     const purge = vi.fn(async () => undefined);
     const client = createBffSessionClient({ fetch, purge });
     await client.login("a@school.test", "pw");
@@ -204,10 +198,8 @@ describe("FR-018 local private state purge on revocation", () => {
   });
 
   it("revoke-all is disabled (not faked) while its route is not registered", async () => {
-    const fetch = vi.fn(async (url: string, _init?: RequestInit) =>
-      url.endsWith("/login")
-        ? ({ status: 200, json: async () => statusBody(USER_A) } as Response)
-        : ({ status: 404, json: async () => ({ error: { code: "RELEASE.OPERATION.DISABLED" } }) } as Response),
+    const fetch = vi.fn(
+      signingIn(async () => ({ status: 404, json: async () => ({ error: { code: "RELEASE.OPERATION.DISABLED" } }) }) as Response),
     );
     const purge = vi.fn(async () => undefined);
     const client = createBffSessionClient({ fetch, purge });

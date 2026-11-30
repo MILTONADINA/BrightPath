@@ -3,11 +3,20 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { isReleaseActivationState } from '../release-activation/release-activation-states';
 import { authorizeTransition } from './release-authority-widening.helper';
-import type { BootPolicy } from './release-authority.types';
+import { storedProfileStillTrusted } from './manifest-admission.helper';
+import type {
+  BootPolicy,
+  ProfileAdmissionContract,
+  ProfileManifestBody,
+} from './release-authority.types';
+import { prePrincipalResponseProven } from './pre-principal-response-evidence.helper';
+import { profileEvidenceFindings } from './profile-evidence-admission.helper';
 import { isPlainObject } from './release-authority-canonical.helper';
 import {
   TransitionRefused,
+  baselineOrderRefusal,
   decideTransition,
+  requiresEnabledBaseline,
   transitionIdempotencyKey,
   type TransitionOutcome,
   type TransitionRequest,
@@ -24,6 +33,7 @@ export async function commitTransition(
   req: TransitionRequest,
   requestDigest: string,
   policy: BootPolicy | null,
+  contract?: ProfileAdmissionContract,
 ): Promise<TransitionOutcome> {
   const activation = await tx.release_authority_activations.findUnique({
     where: { manifest_digest: req.manifest_digest },
@@ -85,6 +95,38 @@ export async function commitTransition(
     max_enabled_sequence: fence.max_enabled_sequence,
     now,
   });
+  if (req.to === 'ENABLED') {
+    const body =
+      manifest &&
+      livePolicy &&
+      storedProfileStillTrusted(
+        manifest.manifest_bytes,
+        manifest.manifest_digest,
+        livePolicy,
+      );
+    if (!body) throw new TransitionRefused('FORBIDDEN_EDGE');
+    if (
+      body.scope.kind === 'PUBLICATION' &&
+      (!prePrincipalResponseProven(body, contract, now) ||
+        profileEvidenceFindings(
+          body,
+          contract,
+          contract?.catalogue_digest ?? '',
+          now,
+        ).length > 0)
+    )
+      throw new TransitionRefused('FORBIDDEN_EDGE');
+  }
+  if (requiresEnabledBaseline(req.from, req.to, activation.cohort_id)) {
+    const baselines = await verifiedPublicationBaselines(
+      tx,
+      req.target_key,
+      livePolicy,
+      'ENABLED',
+    );
+    const order = baselineOrderRefusal(req.target_key, baselines, now);
+    if (order) throw new TransitionRefused(order);
+  }
   const generation = fence.generation + 1n;
   const effectId = randomUUID();
   const audit = await tx.release_authority_audit.create({
@@ -164,4 +206,57 @@ export async function lookupTransition(
 export async function databaseNow(tx: Prisma.TransactionClient): Promise<Date> {
   const rows = await tx.$queryRaw<{ now: Date }[]>`SELECT now() AS now`;
   return rows[0].now;
+}
+
+/** More cohort-free rows than this is never a baseline question: it fails closed. */
+const MAX_COHORT_FREE_ROWS = 64;
+
+/**
+ * ADR-007 sections 6 and 7: the baseline is the cohort-free `ENABLED`
+ * `PUBLICATION` manifest, and only that. A cohort-free manifest of another
+ * scope (an admissible `TENANT` or `SCHOOL` manifest is never served
+ * cohort-free, D10-3) is not a baseline: it must neither count nor make the
+ * baseline ambiguous (review F6 (i)).
+ *
+ * Reads the target's cohort-free activations in `state`, re-verifies each
+ * stored body under `policy` and returns the bodies whose verified scope is
+ * `PUBLICATION`. A row that does not verify (altered or unsigned bytes, a
+ * revoked key, a missing manifest, no policy) cannot be shown to be of another
+ * scope, so it stays in the list as `null` and the caller denies (missing,
+ * corrupt or ambiguous authority denies the dependent operation). So does a
+ * target with more cohort-free rows than `MAX_COHORT_FREE_ROWS`.
+ */
+export async function verifiedPublicationBaselines(
+  tx: Prisma.TransactionClient,
+  targetKey: string,
+  policy: BootPolicy | null,
+  state: string | { in: string[] },
+): Promise<(ProfileManifestBody | null)[]> {
+  const rows = await tx.release_authority_activations.findMany({
+    where: { target_key: targetKey, cohort_id: null, state },
+    select: { manifest_digest: true },
+    orderBy: { manifest_digest: 'asc' },
+    take: MAX_COHORT_FREE_ROWS + 1,
+  });
+  if (rows.length > MAX_COHORT_FREE_ROWS) return [null, null];
+  const baselines: (ProfileManifestBody | null)[] = [];
+  for (const row of rows) {
+    const stored = await tx.release_authority_manifests.findUnique({
+      where: { manifest_digest: row.manifest_digest },
+    });
+    const body =
+      stored &&
+      policy &&
+      stored.kind === 'PROFILE' &&
+      stored.target_key === targetKey
+        ? storedProfileStillTrusted(
+            stored.manifest_bytes,
+            stored.manifest_digest,
+            policy,
+          )
+        : null;
+    if (body === null || body.scope.kind === 'PUBLICATION')
+      baselines.push(body);
+  }
+  return baselines;
 }

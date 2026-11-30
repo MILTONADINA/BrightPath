@@ -20118,7 +20118,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/BffSessionStatusDto"
+                      "$ref": "#/components/schemas/BffPreprincipalAnswerDto"
                     },
                     "message": {
                       "type": "string"
@@ -20201,7 +20201,7 @@
             "description": "Rate limit exceeded for this client."
           },
           "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+            "description": "Identity provider unavailable; generic, identity-opaque."
           }
         },
         "security": [
@@ -20238,7 +20238,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/BffSessionStatusDto"
+                      "$ref": "#/components/schemas/BffPreprincipalAnswerDto"
                     },
                     "message": {
                       "type": "string"
@@ -20262,7 +20262,7 @@
             "description": "Rate limit exceeded for this client."
           },
           "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+            "description": "Identity provider unavailable; generic, identity-opaque."
           }
         },
         "security": [
@@ -20294,7 +20294,7 @@
             "description": "Rate limit exceeded for this client."
           },
           "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+            "description": "Identity provider unavailable; generic, identity-opaque."
           }
         },
         "security": [
@@ -21054,7 +21054,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/BffSessionStatusDto"
+                      "$ref": "#/components/schemas/BffPreprincipalAnswerDto"
                     },
                     "message": {
                       "type": "string"
@@ -223628,6 +223628,24 @@
           "password"
         ]
       },
+      "BffPreprincipalAnswerDto": {
+        "type": "object",
+        "properties": {
+          "subjectReference": {
+            "type": "string",
+            "description": "Opaque per-account subject reference: HMAC-SHA-256 of the account id under a server-held key, base64url without padding.",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "csrfToken": {
+            "type": "string",
+            "description": "Session-bound CSRF value for unsafe requests (X-BP-CSRF)."
+          }
+        },
+        "required": [
+          "subjectReference",
+          "csrfToken"
+        ]
+      },
       "BffPrincipalDto": {
         "type": "object",
         "properties": {
@@ -223655,6 +223673,10 @@
           },
           "mfaRequired": {
             "type": "boolean"
+          },
+          "subjectReference": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
           }
         },
         "required": [
@@ -223663,7 +223685,8 @@
           "role",
           "mustChangePassword",
           "assurance",
-          "mfaRequired"
+          "mfaRequired",
+          "subjectReference"
         ]
       },
       "BffSessionStatusDto": {

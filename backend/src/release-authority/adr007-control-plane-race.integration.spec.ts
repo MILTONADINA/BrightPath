@@ -41,11 +41,15 @@ import {
   ownerReceipt,
   signEnvelope,
   testArtifactBody,
+  testBaselineBody,
+  testBaselineContract,
   testBuildObservation,
   testPolicy,
   testProfileBody,
   testProfileContract,
   testSigner,
+  withPrePrincipalContract,
+  withPrePrincipalOps,
 } from './testing/release-authority.fixtures';
 
 const URL_ENV = 'BP_RELEASE_AUTHORITY_POSTGRES_URL';
@@ -509,7 +513,7 @@ describePg(
         signers,
       );
     }
-    /** An ENABLED two-operation baseline and a STAGED one-operation pilot cohort profile (revision 1). */
+    /** An ENABLED PUBLICATION baseline (the three) and a STAGED two-operation pilot cohort profile (revision 1). */
     async function cohortTarget() {
       const t = freshTarget();
       await pool.query(
@@ -525,29 +529,37 @@ describePg(
           )
         ).outcome,
       ).toBe('ADMITTED');
-      const baseline = testProfileBody(t.ART, {
+      // T1: the baseline is the target's PUBLICATION(target key) manifest;
+      // T3 (ii): it and the pilot cohort both list sign-in, refresh, logout.
+      const baseline = testBaselineBody(t.ART, {
         target: t.target,
         sequence: 1,
-        profile_manifest_id: 'baseline',
       });
-      const pilot = testProfileBody(t.ART, {
-        target: t.target,
-        sequence: 2,
-        predecessor_digest: manifestDigest(baseline),
-        profile_manifest_id: 'pilot',
-        cohort: { cohort_id: 'pilot', revision: 1 },
-        enabled_operations: [TEST_OPS[0]],
-        dependencies: {},
-        credential_channels: { [TEST_OPS[0]]: ['BFF_SESSION'] },
-        evidence_bindings: testProfileContract()
-          .bindings.slice(0, 1)
-          .map((b) => ({ ...b })),
-      });
+      // The pilot serves two business operations (TEST_OPS[0] and [1]).
+      const pilot = withPrePrincipalOps(
+        testProfileBody(t.ART, {
+          target: t.target,
+          sequence: 2,
+          predecessor_digest: manifestDigest(baseline),
+          profile_manifest_id: 'pilot',
+          cohort: { cohort_id: 'pilot', revision: 1 },
+        }),
+      );
+      const contracts = [
+        testBaselineContract(t.target),
+        withPrePrincipalContract(testProfileContract()),
+      ];
       for (const [i, body] of [baseline, pilot].entries())
         expect(
           await admissions.admitProfile(
             signEnvelope(body, [victim]),
-            t.ctx,
+            {
+              ...t.ctx,
+              profile_contract: {
+                ...contracts[i],
+                artifact_manifest_digest: t.ART,
+              },
+            },
             intent(`${t.key}:profile-${i}`),
           ),
         ).toMatchObject({ outcome: 'ADMITTED' });
@@ -576,33 +588,45 @@ describePg(
           )
         ).outcome,
       ).toBe('COMMITTED');
-      return t;
+      return { ...t, pilot };
     }
 
-    it('cohort changes are classified by real effective authority: narrowing takes an online owner key, falling back to a wider baseline takes root', async () => {
+    const assignmentRows = async (key: string) =>
+      (
+        await pool.query<{ c: string | null; r: number; g: string }>(
+          `SELECT cohort_id AS c, revision AS r, generation::text AS g FROM public.release_authority_cohort_assignments WHERE target_key = $1 ORDER BY generation`,
+          [key],
+        )
+      ).rows;
+
+    it('adding a tenant to the pilot widens its effective authority (D-CP-5): an online owner key is refused with no write, root commits, and a removal stays a root act', async () => {
       const t = await cohortTarget();
       const g = Number(await fence(t.key));
+      expect(
+        await control.changeCohort(
+          cohortDoc(t, 0, members(TENANT_A), [online]),
+          members(TENANT_A),
+          t.ctx,
+          'race-operator',
+        ),
+      ).toMatchObject({ outcome: 'REFUSED', code: 'ROOT_SIGNATURE_REQUIRED' });
+      expect(Number(await fence(t.key))).toBe(g);
+      expect(await assignmentRows(t.key)).toEqual([]);
       const add = await control.changeCohort(
-        cohortDoc(t, 0, members(TENANT_A), [online]),
+        cohortDoc(t, 0, members(TENANT_A)),
         members(TENANT_A),
         t.ctx,
         'race-operator',
       );
       expect(add).toMatchObject({
         outcome: 'COMMITTED',
-        classification: 'NARROWING_OR_EQUAL',
+        classification: 'WIDENING',
         revision: 1,
         generation: BigInt(g + 1),
       });
-      const { rows } = await pool.query<{
-        c: string | null;
-        r: number;
-        g: string;
-      }>(
-        `SELECT cohort_id AS c, revision AS r, generation::text AS g FROM public.release_authority_cohort_assignments WHERE target_key = $1`,
-        [t.key],
-      );
-      expect(rows).toEqual([{ c: 'pilot', r: 1, g: String(g + 1) }]);
+      expect(await assignmentRows(t.key)).toEqual([
+        { c: 'pilot', r: 1, g: String(g + 1) },
+      ]);
       expect(
         await control.changeCohort(
           cohortDoc(t, 1, members(), [online]),
@@ -620,10 +644,94 @@ describePg(
         ),
       ).toMatchObject({
         outcome: 'COMMITTED',
-        classification: 'WIDENING',
+        classification: 'NARROWING_OR_EQUAL',
         revision: 2,
       });
       expect(Number(await fence(t.key))).toBe(g + 2);
+    });
+
+    it('a staged replacement that removes an operation from the pilot narrows: the online owner key commits the revision step', async () => {
+      const t = await cohortTarget();
+      const g = Number(await fence(t.key));
+      expect(
+        await control.changeCohort(
+          cohortDoc(t, 0, members(TENANT_A)),
+          members(TENANT_A),
+          t.ctx,
+          'race-operator',
+        ),
+      ).toMatchObject({ outcome: 'COMMITTED', classification: 'WIDENING' });
+      // Revision 2 of the pilot keeps TENANT_A as a member; until a revision-2
+      // profile is staged, TENANT_A is served by the baseline only.
+      expect(
+        await control.changeCohort(
+          cohortDoc(t, 1, members(TENANT_A), [online]),
+          members(TENANT_A),
+          t.ctx,
+          'race-operator',
+        ),
+      ).toMatchObject({
+        outcome: 'COMMITTED',
+        classification: 'NARROWING_OR_EQUAL',
+        revision: 2,
+        generation: BigInt(g + 2),
+      });
+      expect((await assignmentRows(t.key)).at(-1)).toEqual({
+        c: 'pilot',
+        r: 2,
+        g: String(g + 2),
+      });
+      // The replacement lists TEST_OPS[0] only: one operation fewer.
+      const p = manifestDigest(t.pilot);
+      const replacement = withPrePrincipalOps(
+        testProfileBody(t.ART, {
+          target: t.target,
+          sequence: 3,
+          predecessor_digest: p,
+          profile_manifest_id: 'pilot-r2',
+          cohort: { cohort_id: 'pilot', revision: 2 },
+          enabled_operations: [TEST_OPS[0]],
+          dependencies: {},
+          credential_channels: { [TEST_OPS[0]]: ['BFF_SESSION'] },
+          evidence_bindings: testProfileContract()
+            .bindings.slice(0, 1)
+            .map((b) => ({ ...b })),
+        }),
+      );
+      expect(
+        await admissions.admitProfile(
+          signEnvelope(replacement, [victim]),
+          {
+            ...t.ctx,
+            profile_contract: {
+              ...withPrePrincipalContract(testProfileContract()),
+              artifact_manifest_digest: t.ART,
+            },
+          },
+          intent(`${t.key}:profile-r2`),
+        ),
+      ).toMatchObject({ outcome: 'ADMITTED' });
+      const r2 = manifestDigest(replacement);
+      expect(
+        (
+          await store.transition(
+            {
+              ...widen(t, p, 'STAGED', 'DISABLED', `${t.key}:p-off`, 2),
+              owner_receipt: null,
+            },
+            policy,
+          )
+        ).outcome,
+      ).toBe('COMMITTED');
+      expect(
+        (
+          await store.transition(
+            widen(t, r2, 'DISABLED', 'STAGED', `${t.key}:r2`, 1),
+            policy,
+          )
+        ).outcome,
+      ).toBe('COMMITTED');
+      expect([await state(p), await state(r2)]).toEqual(['DISABLED', 'STAGED']);
     });
 
     it('two concurrent cohort changes from the same expected revision: exactly one commits and the fence steps once', async () => {

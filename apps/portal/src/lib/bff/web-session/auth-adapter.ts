@@ -12,17 +12,21 @@ import { BffWebSessionError, type BffWebPrincipal } from './contract';
 
 export const BFF_RATE_LIMITED_MESSAGE = 'Too many login attempts. Please try again later.';
 export const BFF_UNAVAILABLE_MESSAGE = 'Sign-in is temporarily unavailable. Please try again later.';
+export const BFF_NOT_ENABLED_MESSAGE = 'This service is not enabled yet';
 export const BFF_EMAIL_ONLY_MESSAGE = 'Please sign in with your email address';
 
 export interface BffSignInResult {
   readonly error: Error | null;
+  /** Null on failure, and when the session stands but operations are not enabled (ADR-007 §7). */
   readonly principal: BffWebPrincipal | null;
+  /** True when signed in while the stage-two status read is not enabled: no principal exists. */
+  readonly operationsNotEnabled?: boolean;
 }
 
 export interface BffAuthAdapter {
   signIn(email: string, password: string): Promise<BffSignInResult>;
-  /** Rotates the session handle; resolves the refreshed principal. Throws on failure. */
-  refresh(): Promise<BffWebPrincipal>;
+  /** Rotates the session handle; resolves the refreshed principal, or null when operations are not enabled. Throws on failure. */
+  refresh(): Promise<BffWebPrincipal | null>;
   /** Revokes the server session. Resolves when no live session remains. */
   signOut(): Promise<void>;
   /** Current principal from GET status, or null when there is no live session. */
@@ -53,6 +57,9 @@ export function createBffAuthAdapter(
       }
       try {
         const status = await client.login(email, password);
+        if (status.principal === null) {
+          return { error: null, principal: null, operationsNotEnabled: true };
+        }
         return { error: null, principal: status.principal };
       } catch (error) {
         return { error: publicSignInError(error), principal: null };

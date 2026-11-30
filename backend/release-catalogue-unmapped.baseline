@@ -1105,6 +1105,7 @@ GET /api/v1/platform/tenants
 GET /api/v1/platform/tenants/:id
 GET /api/v1/platform/tenants/:id/analytics
 GET /api/v1/platform/tenants/:id/principal-user
+GET /api/v1/platform/tenants/:tenantId/activation-offers
 GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId
 GET /api/v1/platform/tenants/:tenantId/lifecycle
 GET /api/v1/platform/tenants/:tenantId/subscription
@@ -3054,6 +3055,7 @@ POST /api/v1/university/research/:id/ethics-approvals/:approvalId/revoke
 POST /api/v1/university/research/:id/examiners
 POST /api/v1/university/research/:id/examiners/:aid/receipts
 POST /api/v1/university/research/:id/grants
+POST /api/v1/university/research/:id/grants/:grantId/revoke
 POST /api/v1/university/research/:id/progress
 POST /api/v1/university/research/:id/proposal-versions
 POST /api/v1/university/research/:id/publications

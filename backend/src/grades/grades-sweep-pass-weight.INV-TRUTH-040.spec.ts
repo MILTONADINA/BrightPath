@@ -22,7 +22,18 @@ const system = (passing: number | null) => [
   { passing_score: passing, min_score: 0, max_score: 100 },
 ];
 
-function performancePrisma(averages: number[], systems: unknown[]) {
+/** The learner lookup and pass-mark read of the most recent performancePrisma(). */
+let lastMocks: { findFirst: jest.Mock; findMany: jest.Mock };
+
+function performancePrisma(
+  averages: number[],
+  systems: unknown[],
+  learner: { organization_id: string } | null = { organization_id: 'org-a' },
+) {
+  lastMocks = {
+    findFirst: jest.fn().mockResolvedValue(learner),
+    findMany: jest.fn().mockResolvedValue(systems),
+  };
   const groupBy = jest.fn(({ by }: { by: string[] }) => {
     if (by[0] === 'subject_id') {
       return Promise.resolve(
@@ -39,7 +50,8 @@ function performancePrisma(averages: number[], systems: unknown[]) {
       groupBy,
       aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: 55 } }),
     },
-    grading_systems: { findMany: jest.fn().mockResolvedValue(systems) },
+    students: { findFirst: lastMocks.findFirst },
+    grading_systems: { findMany: lastMocks.findMany },
   } as never;
 }
 
@@ -77,6 +89,39 @@ describe('grades sweep: subjectPerformance pass mark', () => {
       'stu-1',
     );
     expect(res).toMatchObject({ passedSubjects: null });
+  });
+
+  it('ADR-006 reads only the learner school or a tenant-wide pass mark, never a sibling school', async () => {
+    await subjectPerformance(
+      performancePrisma([55, 65], system(60)),
+      'user-1',
+      'stu-1',
+    );
+    expect(lastMocks.findFirst).toHaveBeenCalledWith({
+      where: { id: 'stu-1', tenant_id: 'tenant-1' },
+      select: { organization_id: true },
+    });
+    expect(lastMocks.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          OR: [{ organization_id: null }, { organization_id: 'org-a' }],
+        }),
+      }),
+    );
+  });
+
+  it('ADR-006 a learner not found in the tenant gets no pass count and no tenant-wide pass-mark read', async () => {
+    const res = await subjectPerformance(
+      performancePrisma([55, 65], system(60), null),
+      'user-1',
+      'stu-1',
+    );
+    expect(res).toMatchObject({
+      passedSubjects: null,
+      passMarkConfigured: false,
+    });
+    expect(lastMocks.findMany).not.toHaveBeenCalled();
   });
 });
 

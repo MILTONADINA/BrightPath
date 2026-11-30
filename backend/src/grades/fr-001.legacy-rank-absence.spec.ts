@@ -52,6 +52,10 @@ function performancePrisma() {
       aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: 55 } }),
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // ADR-006: the pass mark is read for the learner's own school.
+    students: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+    },
     // The school pass mark (50% of a 0..100 scale): passedSubjects is judged against it.
     grading_systems: {
       findMany: jest

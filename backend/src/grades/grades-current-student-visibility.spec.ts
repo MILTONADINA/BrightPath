@@ -209,6 +209,9 @@ describe('current gradebook student visibility', () => {
         groupBy: standingGroupBy,
         aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: 80 } }),
       },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
+      },
       grading_systems: {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),

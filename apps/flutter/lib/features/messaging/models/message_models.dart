@@ -13,6 +13,8 @@ class Message {
   final MessageSender sender;
   final String content;
   final String contentType;
+  /// Display-only, issued by the server on a read. Never a send input: a send
+  /// carries `attachmentFileId` of a confirmed file (feature 09 FR-025).
   final String? attachmentUrl;
   final String? clientMessageId;
   final String? replyToId;

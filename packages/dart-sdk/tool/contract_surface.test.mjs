@@ -8,6 +8,7 @@ import { mkdtemp } from 'node:fs/promises';
 import test from 'node:test';
 
 import {
+  inspectDigestCoverage,
   normalizeBuiltValueAssignments,
   verifySurface,
   writeSurface,
@@ -76,6 +77,31 @@ test('an exact complete generated runtime surface passes', async (t) => {
   });
   assert.equal(result.apiCount, 2);
   assert.equal(result.modelCount, 2);
+});
+
+test('digest coverage rejects an uncovered generated Dart part', async (t) => {
+  const item = await fixture();
+  t.after(() => rmSync(item.root, { recursive: true, force: true }));
+  writeFileSync(join(item.target, 'lib/src/model/uncovered.g.dart'), '// generated\n');
+  assert.throws(() => inspectDigestCoverage(item.target),
+    /uncovered generated Dart part: lib\/src\/model\/uncovered.g.dart/);
+});
+
+test('digest coverage enumerates sources and gives every exclusion a reason', async (t) => {
+  const item = await fixture();
+  t.after(() => rmSync(item.root, { recursive: true, force: true }));
+  writeFileSync(join(item.target, 'lib/src/model/alpha_dto.g.dart'), '// generated\n');
+  mkdirSync(join(item.target, 'mobile/lib'), { recursive: true });
+  writeFileSync(join(item.target, 'mobile/lib/mobile.dart'), source('Mobile'));
+  writeFileSync(join(item.target, 'mobile/lib/mobile.g.dart'), '// generated\n');
+  const coverage = inspectDigestCoverage(item.target);
+  assert.equal(coverage.covered.length, 8);
+  assert.equal(coverage.exclusions.length, 3);
+  assert.equal(coverage.total, 11);
+  assert.ok(coverage.exclusions.every(({ reason }) => reason.length > 0));
+  writeFileSync(join(item.target, 'mobile/lib/uncovered.g.dart'), '// generated\n');
+  assert.throws(() => inspectDigestCoverage(item.target),
+    /uncovered generated Dart part: mobile\/lib\/uncovered.g.dart/);
 });
 
 test('a generator selecting only one API fails non-vacuity even when target matches it', async (t) => {

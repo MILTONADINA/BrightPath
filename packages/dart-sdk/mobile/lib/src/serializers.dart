@@ -29,6 +29,14 @@ import 'package:brightpath_mobile_api/src/model/create_grade_dto.dart';
 import 'package:brightpath_mobile_api/src/model/event_feed_item_dto.dart';
 import 'package:brightpath_mobile_api/src/model/event_feed_response_dto.dart';
 import 'package:brightpath_mobile_api/src/model/events_controller_list200_response.dart';
+import 'package:brightpath_mobile_api/src/model/native_bind_dto.dart';
+import 'package:brightpath_mobile_api/src/model/native_bind_response_dto.dart';
+import 'package:brightpath_mobile_api/src/model/native_capture_lease_dto.dart';
+import 'package:brightpath_mobile_api/src/model/native_logout_dto.dart';
+import 'package:brightpath_mobile_api/src/model/native_revocation_dto.dart';
+import 'package:brightpath_mobile_api/src/model/native_revocation_response_dto.dart';
+import 'package:brightpath_mobile_api/src/model/native_session_controller_bind200_response.dart';
+import 'package:brightpath_mobile_api/src/model/native_session_controller_logout200_response.dart';
 import 'package:brightpath_mobile_api/src/model/page_meta_dto.dart';
 
 part 'serializers.g.dart';
@@ -49,6 +57,14 @@ part 'serializers.g.dart';
   EventFeedItemDto,
   EventFeedResponseDto,
   EventsControllerList200Response,
+  NativeBindDto,
+  NativeBindResponseDto,
+  NativeCaptureLeaseDto,
+  NativeLogoutDto,
+  NativeRevocationDto,
+  NativeRevocationResponseDto,
+  NativeSessionControllerBind200Response,
+  NativeSessionControllerLogout200Response,
   PageMetaDto,
 ])
 Serializers serializers = (_$serializers.toBuilder()

@@ -24,7 +24,7 @@ class FileUploadReconcileException extends FileUploadNonRetryableException {
 }
 
 /// Default reconciler. Dispatches on `opData['context']`:
-///   - `message` / `chat_image` → POST /messages with the resolved attachmentUrl
+///   - `message` / `chat_image` → POST /messages with the confirmed attachmentFileId
 ///     (idempotent by clientMessageId — the backend dedupes on it).
 ///   - `profile` / `avatar`     → PATCH /users/me/profile with the avatar url.
 /// Unknown contexts are a no-op (the upload + confirm already persisted the file
@@ -48,7 +48,8 @@ class FileUploadReconciler {
     }
   }
 
-  /// Sends the deferred image message now that the attachment URL is known.
+  /// Sends the deferred image message now that the file is confirmed. The body
+  /// carries the confirmed file id, never a URL (feature 09 FR-025).
   /// Idempotent: the backend dedupes on [clientMessageId], so a re-run after a
   /// transient post-success failure cannot create a duplicate message.
   Future<void> _reconcileChatImage(
@@ -69,7 +70,7 @@ class FileUploadReconciler {
         'content': opData['content'] as String? ?? '',
         'clientMessageId': clientMessageId,
         'contentType': 'image',
-        'attachmentUrl': result.fileUrl,
+        'attachmentFileId': result.fileId,
         if (opData['replyToId'] != null) 'replyToId': opData['replyToId'],
       },
     );

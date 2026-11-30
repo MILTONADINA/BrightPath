@@ -5,6 +5,7 @@ analysis_options.yaml
 lib/brightpath_mobile_api.dart
 lib/src/api.dart
 lib/src/api/attendance_api.dart
+lib/src/api/auth_api.dart
 lib/src/api/events_api.dart
 lib/src/api/grades_api.dart
 lib/src/api_util.dart
@@ -30,6 +31,14 @@ lib/src/model/date.dart
 lib/src/model/event_feed_item_dto.dart
 lib/src/model/event_feed_response_dto.dart
 lib/src/model/events_controller_list200_response.dart
+lib/src/model/native_bind_dto.dart
+lib/src/model/native_bind_response_dto.dart
+lib/src/model/native_capture_lease_dto.dart
+lib/src/model/native_logout_dto.dart
+lib/src/model/native_revocation_dto.dart
+lib/src/model/native_revocation_response_dto.dart
+lib/src/model/native_session_controller_bind200_response.dart
+lib/src/model/native_session_controller_logout200_response.dart
 lib/src/model/page_meta_dto.dart
 lib/src/serializers.dart
 pubspec.yaml

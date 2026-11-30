@@ -69,10 +69,14 @@ function sources(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** Signed-URL issuers under src/queues and the processor that must refuse. */
-const SIGNED_URL_ISSUERS: Readonly<Record<string, string>> = {
-  'processors/report.processor.ts': 'isProfileAdmitted',
-};
+/**
+ * Signed-URL issuers under src/queues. Each one listed here has a BEHAVIOURAL
+ * refusal proof (the report processor's is the describe block above); a new
+ * issuer fails this census until its own behavioural proof is added.
+ */
+const SIGNED_URL_ISSUERS: readonly string[] = [
+  'processors/report.processor.ts',
+];
 
 describe('OWNER-EXPORT-001 census of queue sources that issue a signed URL', () => {
   const files = sources(QUEUES_DIR);
@@ -87,13 +91,6 @@ describe('OWNER-EXPORT-001 census of queue sources that issue a signed URL', () 
   });
 
   it('lists exactly the reviewed signed-URL issuers', () => {
-    expect(issuers).toEqual(Object.keys(SIGNED_URL_ISSUERS).sort());
+    expect(issuers).toEqual([...SIGNED_URL_ISSUERS].sort());
   });
-
-  it.each(Object.entries(SIGNED_URL_ISSUERS))(
-    '%s consults the profile admission %s before it acts',
-    (file, marker) => {
-      expect(readFileSync(join(QUEUES_DIR, file), 'utf8')).toContain(marker);
-    },
-  );
 });

@@ -170,13 +170,13 @@ class ConversationMessagesController {
   Future<void> sendMessage(
     String content, {
     String contentType = 'text',
-    String? attachmentUrl,
+    String? attachmentFileId,
     String? replyToId,
   }) =>
       ConversationMessagesSend(this).sendDurably(
         content,
         contentType: contentType,
-        attachmentUrl: attachmentUrl,
+        attachmentFileId: attachmentFileId,
         replyToId: replyToId,
       );
 

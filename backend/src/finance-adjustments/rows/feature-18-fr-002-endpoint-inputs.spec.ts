@@ -18,7 +18,16 @@ import { FinanceAdjustmentsReportQueryDto } from '../dto/finance-adjustments-rep
 import { FinanceCorrectionsReadService } from '../finance-corrections-read.service';
 import { FinanceReportsService } from '../finance-reports.service';
 import { correctionRow } from './correction-fixtures';
-import { prismaMock, principal, settlementRow } from './row-fixtures';
+import { AidSponsorCreditsService } from '../aid-sponsor-credits.service';
+import { FinanceAdjustmentsSponsorCreditQueryDto } from '../dto/finance-adjustments-sponsor-credit.dto';
+import { AWARD, L, REL, SPONSOR } from './sponsor-credit-fixtures';
+import {
+  prismaMock,
+  principal,
+  SCHOOL,
+  settlementRow,
+  TENANT,
+} from './row-fixtures';
 
 /**
  * Feature 18 FR-002 (BP-GLOBAL-AC-002), proven over the LIVE route metadata of
@@ -82,7 +91,53 @@ const report: ListDriver = async (total, limit, cursor) => {
   };
 };
 
+// The sponsor read (FR-016) over one live sponsor link: every credit row is
+// in scope, so paging and completeness are the service's own.
+const sponsorCredits: ListDriver = async (total, limit, cursor) => {
+  const rows = Array.from({ length: total }, (_, i) => ({
+    id: seededId(i),
+    decision_id: AWARD.sponsored,
+    amount_minor: BigInt(1000 + i),
+    currency: 'KES',
+    created_at: new Date('2026-11-20T00:00:00.000Z'),
+    decision: { created_at: new Date('2026-11-19T00:00:00.000Z') },
+  }));
+  const table = keysetTable(rows, 'id');
+  const link = {
+    id: REL.sponsored,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    learner_id: L.sponsored,
+    party_type: 'principal',
+    party_id: SPONSOR,
+    purpose: 'sponsor',
+    state: 'active',
+    effective_from: new Date('2026-01-01T00:00:00.000Z'),
+    effective_to: null,
+  };
+  const prisma = {
+    learner_relationships: { findMany: jest.fn().mockResolvedValue([link]) },
+    aid_credits: { findMany: table.findMany },
+    audit_logs: { createMany: jest.fn().mockResolvedValue({ count: 0 }) },
+  };
+  const page = await new AidSponsorCreditsService(prisma as never).list(
+    principal({ actorId: SPONSOR }),
+    Object.assign(new FinanceAdjustmentsSponsorCreditQueryDto(), {
+      limit,
+      after: asCursor(cursor),
+    }),
+  );
+  expect(page.completeness).toBe('COMPLETE');
+  return {
+    ids: page.items.map((i) => i.credit_id),
+    hasMore: page.next_cursor !== null,
+    nextCursor: page.next_cursor,
+    takes: table.takes,
+  };
+};
+
 const DRIVEN: Record<string, ListDriver> = {
+  'AidSponsorCreditsController.list': sponsorCredits,
   'FinanceCorrectionsController.list': corrections,
   'FinanceLedgerReportsController.view': report,
 };
@@ -123,6 +178,7 @@ describe('feature 18 BP-GLOBAL-AC-002 FR-002 finance-adjustments endpoint inputs
       'FinanceAdjustmentsAidDecisionDto.outcome',
       'FinanceAdjustmentsAidPolicyDto.currency',
       'FinanceAdjustmentsCorrectionListQueryDto.status',
+      'FinanceAdjustmentsCreateReferralDto.purpose',
       'FinanceAdjustmentsDecideCorrectionDto.decision',
       'FinanceAdjustmentsGenerateExportDto.irreversible_disclosure_acknowledged',
       'FinanceAdjustmentsGenerateExportDto.kind',

@@ -1,3 +1,8 @@
+import {
+  decodeListCursorId,
+  decodeListCursorSequence,
+  encodeListCursor,
+} from '../../common/bound-list-cursor.helper';
 import { Prisma } from '@prisma/client';
 import {
   keysetTable,
@@ -91,6 +96,29 @@ function view<T extends string | number>(
   };
 }
 
+// Signed keyset cursors (G42): the paging proof speaks in row keys, the real
+// list speaks in signed cursors. `sign` turns the proof's key into the list's
+// cursor with the list's own binding; `named` decodes the returned cursor back
+// to the key it names, so "the cursor is the last row" is checked through the
+// real codec rather than assumed.
+type SignedBinding = Parameters<typeof encodeListCursor>[1];
+const sign = (key: string | number | undefined, binding: SignedBinding) =>
+  key === undefined ? undefined : encodeListCursor(key, binding);
+function named<T extends { next_cursor: string | null; complete: boolean }>(
+  page: T,
+  binding: SignedBinding,
+): Omit<T, 'next_cursor'> & { next_cursor: string | number | null } {
+  if (page.next_cursor === null) return { ...page, next_cursor: null };
+  const key =
+    binding.keyKind === 'sequence'
+      ? decodeListCursorSequence(page.next_cursor, {
+          ...binding,
+          keyKind: 'sequence',
+        })
+      : decodeListCursorId(page.next_cursor, { ...binding, keyKind: 'id' });
+  return { ...page, next_cursor: key ?? null };
+}
+
 const waivers: ListDriver = async (total, limit, cursor) => {
   const table = keysetTable(ids(total, { invoice_id: SCHOOL }), 'id');
   const page = await new FinanceWaiverService({
@@ -139,16 +167,27 @@ const feeItems: ListDriver = async (total, limit, cursor) => {
     }),
     'id',
   );
+  const binding = {
+    endpoint: 'GET /finance/fee-items',
+    keyKind: 'id' as const,
+    filter: {
+      organization_id: undefined,
+      academic_year_id: undefined,
+      status: undefined,
+    },
+    tenantId: TENANT,
+    schoolIds: scope.organizationIds,
+  };
   const page = await listFeeItems(
     { finance_fee_items: { findMany: table.findMany } } as never,
     TENANT,
     scope,
     Object.assign(new FinanceFeeItemListQueryDto(), {
       limit,
-      cursor: asString(cursor),
+      cursor: sign(asString(cursor), binding),
     }),
   );
-  return view(page.data, page, table.takes, 'id');
+  return view(page.data, named(page, binding), table.takes, 'id');
 };
 
 const batchItems: ListDriver = async (total, limit, cursor) => {
@@ -164,16 +203,23 @@ const batchItems: ListDriver = async (total, limit, cursor) => {
     currency: null,
   }));
   const table = keysetTable(items, 'sequence');
+  const binding = {
+    endpoint: 'GET /finance/obligation-batches/:id/items',
+    keyKind: 'sequence' as const,
+    filter: { batch_id: 'b1', outcome: undefined },
+    tenantId: TENANT,
+    schoolIds: [SCHOOL],
+  };
   const page = await listBatchItems(
     { finance_obligation_batch_items: { findMany: table.findMany } } as never,
     TENANT,
     { id: 'b1', organization_id: SCHOOL },
     Object.assign(new FinanceObligationItemListQueryDto(), {
       limit,
-      cursor: asNumber(cursor),
+      cursor: sign(asNumber(cursor), binding),
     }),
   );
-  return view(page.data, page, table.takes, 'sequence');
+  return view(page.data, named(page, binding), table.takes, 'sequence');
 };
 
 const adjustments =
@@ -189,6 +235,14 @@ const adjustments =
       }),
       'id',
     );
+    const binding = {
+      endpoint:
+        kind === 'credit' ? 'GET /finance/credits' : 'GET /finance/reversals',
+      keyKind: 'id' as const,
+      filter: { kind, status: undefined },
+      tenantId: TENANT,
+      schoolIds: scope.tenantWide ? null : scope.organizationIds,
+    };
     const page = await listAdjustments(
       { ledger_adjustments: { findMany: table.findMany } } as never,
       TENANT,
@@ -196,12 +250,19 @@ const adjustments =
       kind,
       Object.assign(new FinanceLedgerAdjustmentListQueryDto(), {
         limit,
-        cursor: asString(cursor),
+        cursor: sign(asString(cursor), binding),
       }),
     );
-    return view(page.data, page, table.takes, 'id');
+    return view(page.data, named(page, binding), table.takes, 'id');
   };
 
+const allocationBinding = {
+  endpoint: 'GET /finance/settlements/:id/allocations',
+  keyKind: 'id' as const,
+  filter: { settlement_id: 'set-1' },
+  tenantId: TENANT,
+  schoolIds: scope.tenantWide ? null : scope.organizationIds,
+};
 const allocations: ListDriver = async (total, limit, cursor) => {
   jest.mocked(loadLedgerSettlement).mockResolvedValue({
     id: 'set-1',
@@ -236,10 +297,10 @@ const allocations: ListDriver = async (total, limit, cursor) => {
     'set-1',
     Object.assign(new FinanceLedgerAllocationListQueryDto(), {
       limit,
-      cursor: asString(cursor),
+      cursor: sign(asString(cursor), allocationBinding),
     }),
   );
-  return view(page.data, page, table.takes, 'id');
+  return view(page.data, named(page, allocationBinding), table.takes, 'id');
 };
 
 const reconcile: ListDriver = async (total, limit, cursor) => {
@@ -286,6 +347,11 @@ const DRIVEN: Record<string, ListDriver> = {
 };
 /** The one unpaged collection: per-currency totals over a capped group read. */
 const AGGREGATES = ['FinanceLedgerReadModelController.reconciliation'];
+
+// The fee-item list signs its keyset cursor with a purpose key derived from
+// ENCRYPTION_KEY (G42); set here so the driven list does not depend on another
+// spec file having set it in the same worker.
+process.env.ENCRYPTION_KEY = 'feature-19-fr-002-list-cursor-root-0123456789';
 
 describe('feature 19 BP-GLOBAL-AC-002 FR-002 finance-collection endpoint inputs', () => {
   it('feature 19 BP-GLOBAL-AC-002 FR-002: every finance-collection endpoint takes a bounded whitelisted DTO or piped id, unknown fields are refused before the handler without echo, enumerated inputs are closed IsIn/IsEnum vocabularies refused out of vocabulary by the real pipe, and every list is driven through its real service: capped at 100 with truthful completeness', async () => {

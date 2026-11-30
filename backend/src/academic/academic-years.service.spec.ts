@@ -9,6 +9,7 @@ describe('AcademicYearsService', () => {
     academic_years: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      count: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
@@ -64,7 +65,33 @@ describe('AcademicYearsService', () => {
       expect(mockPrismaService.academic_years.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: tenantId } }),
       );
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
+    });
+
+    it('academic-12 caps the list at 100 rows and signals completeness', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const rows = Array.from({ length: 101 }, (_, i) => ({
+        id: `ay-${i}`,
+        tenant_id: 'tenant-1',
+        created_at: new Date('2025-01-01'),
+        start_date: new Date('2025-01-01'),
+      }));
+      mockPrismaService.academic_years.findMany.mockImplementation(
+        async ({ take }: { take: number }) => rows.slice(0, take),
+      );
+      mockPrismaService.academic_years.count.mockResolvedValue(101);
+
+      const page = await service.findAll('user-1');
+
+      expect(page.data).toHaveLength(100);
+      expect(page.meta).toMatchObject({
+        total: 101,
+        limit: 100,
+        hasMore: true,
+      });
+      expect(page.meta.nextCursor).toEqual(expect.any(String));
     });
 
     it('should throw if user has no tenant', async () => {

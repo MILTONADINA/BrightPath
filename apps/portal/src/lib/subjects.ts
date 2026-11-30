@@ -5,6 +5,7 @@
 
 import { backendApi } from "@/lib/api/backendApi";
 import { fetchAllSubjectRows } from "@/lib/api/subject-pages";
+import { fetchSubjectOptionGroupRows } from "@/lib/api/academic-list-pages";
 
 export interface SubjectCatalog {
   id: string;
@@ -128,8 +129,7 @@ export async function deleteSubject(
  * Get all option groups
  */
 export async function getOptionGroups(): Promise<SubjectOptionGroup[]> {
-  const { data } = await backendApi.get<SubjectOptionGroup[]>('/academic/subjects/option-groups');
-  return data || [];
+  return fetchSubjectOptionGroupRows<SubjectOptionGroup>();
 }
 
 /**

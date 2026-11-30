@@ -18,6 +18,7 @@ describe('SubjectsEnrollmentsController', () => {
       findFirst: jest.fn(),
       delete: jest.fn(),
       create: jest.fn(),
+      count: jest.fn(),
     },
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),
@@ -83,8 +84,34 @@ describe('SubjectsEnrollmentsController', () => {
       ).toHaveBeenCalledWith({
         where: { student_id: 's-1', tenant_id: 't-1' },
         include: { courses: true },
-        take: 500,
+        orderBy: [{ id: 'asc' }],
+        take: 101,
       });
+    });
+
+    it('academic-15 caps the student enrollment list at 100 rows and signals completeness', async () => {
+      const rows = Array.from({ length: 101 }, (_, i) => ({
+        id: `e-${i}`,
+        tenant_id: 't-1',
+        student_id: 's-1',
+        course_id: 'c-1',
+        created_at: new Date('2025-01-01'),
+        courses: { id: 'c-1' },
+      }));
+      mockPrisma.student_course_enrollments.findMany.mockImplementationOnce(
+        async ({ take }: { take: number }) => rows.slice(0, take),
+      );
+      mockPrisma.student_course_enrollments.count.mockResolvedValueOnce(101);
+
+      const page = await controller.getStudentEnrollments(req, 's-1', {});
+
+      expect(page.data).toHaveLength(100);
+      expect(page.meta).toMatchObject({
+        total: 101,
+        limit: 100,
+        hasMore: true,
+      });
+      expect(page.meta.nextCursor).toEqual(expect.any(String));
     });
 
     it('never queries without a tenant_id filter', async () => {

@@ -8,6 +8,7 @@ import {
   Delete,
   UseGuards,
   Request,
+  Query,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
@@ -20,6 +21,7 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AcademicYearsService } from './academic/academic-years.service';
+import { AcademicListPageQueryDto } from './academic/dto/academic-list-page.dto';
 import { requireActorId } from './common/require-actor-id';
 import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
@@ -75,9 +77,15 @@ export class AcademicController {
     UserRole.OWNER,
   )
   @ApiOperation({ summary: 'List all academic years for the current tenant' })
-  @ApiResponse({ status: 200, description: 'List of academic years' })
-  findAllYears(@Request() req: Express.Request) {
-    return this.yearsService.findAll(requireActorId(req.user?.sub));
+  @ApiResponse({
+    status: 200,
+    description: 'Page: { data, meta: { total, limit, hasMore, nextCursor } }',
+  })
+  findAllYears(
+    @Request() req: Express.Request,
+    @Query() query: AcademicListPageQueryDto,
+  ) {
+    return this.yearsService.findAll(requireActorId(req.user?.sub), query);
   }
 
   @Get('years/:id')

@@ -48,6 +48,7 @@ export class AssessmentsController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({ status: 404, description: 'Tenant not found for the caller' })
   create(
     @Body() createDto: CreateAssessmentDto,
     @Req() req: AuthenticatedRequest,

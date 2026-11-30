@@ -14,6 +14,8 @@ import {
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
 import { PROGRAM_READ_ROLES } from './programs-policy.roles';
+import { listProgramsPage } from './programs-list-page.helper';
+import type { AcademicListPage } from './dto/academic-list-page.dto';
 
 @Injectable()
 export class ProgramsService {
@@ -44,7 +46,11 @@ export class ProgramsService {
     });
   }
 
-  async findAll(userId: string, organizationId?: string) {
+  async findAll(
+    userId: string,
+    organizationId?: string,
+    page: AcademicListPage = {},
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -61,16 +67,11 @@ export class ProgramsService {
       organizationId,
       PROGRAM_READ_ROLES,
     );
-    return this.prisma.programs.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        organization_id: effectiveOrganizationId,
-      },
-      orderBy: {
-        program_name: 'asc',
-      },
-      take: 100,
-    });
+    return listProgramsPage(
+      this.prisma,
+      { tenant_id: user.tenant_id, organization_id: effectiveOrganizationId },
+      page,
+    );
   }
   async getEnrollmentCounts(userId: string): Promise<Record<string, number>> {
     const user = await this.prisma.profiles.findUnique({

@@ -127,6 +127,7 @@ describe('SubjectsController', () => {
       },
       student_course_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
         findFirst: jest.fn().mockResolvedValue({
           id: 'e1',
           students: { organization_id: 'school-a' },
@@ -274,14 +275,14 @@ describe('SubjectsController', () => {
         expect.objectContaining({
           where: { student_id: 'stu1', tenant_id: 't1' },
           include: { courses: true },
-          take: 500,
+          take: 101,
         }),
       );
     });
 
-    it('listOptionGroups delegates to the option-groups service with sub', async () => {
-      const res = await ctrl.listOptionGroups(req);
-      expect(mockOptionGroups.list).toHaveBeenCalledWith('u1');
+    it('listOptionGroups delegates to the option-groups service with sub and page query', async () => {
+      const res = await ctrl.listOptionGroups(req, {});
+      expect(mockOptionGroups.list).toHaveBeenCalledWith('u1', {});
       expect(res).toEqual([{ id: 'og1', name: 'Sciences' }]);
     });
 

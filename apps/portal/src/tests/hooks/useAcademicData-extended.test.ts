@@ -106,17 +106,17 @@ describe('useAcademicData Extended', () => {
 
   describe('useAcademicYears', () => {
     it('should fetch academic years', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'ay1', name: '2026' }] });
+      mockGet.mockResolvedValue({ data: { data: [{ id: 'ay1', name: '2026' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } } });
       const { result } = renderHook(() => useAcademicYears(), { wrapper });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(result.current.data).toEqual([{ id: 'ay1', name: '2026' }]);
     });
 
-    it('should return empty array for non-array response', async () => {
+    it('should error (not return []) for a non-page response', async () => {
       mockGet.mockResolvedValue({ data: null });
       const { result } = renderHook(() => useAcademicYears(), { wrapper });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(result.current.data).toEqual([]);
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(result.current.data).toBeUndefined();
     });
   });
 

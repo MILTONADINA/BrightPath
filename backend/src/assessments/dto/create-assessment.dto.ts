@@ -117,7 +117,7 @@ export class CreateAssessmentDto {
 
   @ApiPropertyOptional({ description: 'Weight of assessment in final grade' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(100)
   weight?: number;

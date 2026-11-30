@@ -13,6 +13,12 @@ import {
   assertYearDatesValid,
   updateAcademicYearSafely,
 } from './academic-year-write.helper';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import type { AcademicListPage } from './dto/academic-list-page.dto';
 
 @Injectable()
 export class AcademicYearsService {
@@ -57,7 +63,7 @@ export class AcademicYearsService {
     });
   }
 
-  async findAll(userId: string) {
+  async findAll(userId: string, page: AcademicListPage = {}) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -69,11 +75,21 @@ export class AcademicYearsService {
       );
     }
 
-    return this.prisma.academic_years.findMany({
-      where: { tenant_id: user.tenant_id },
-      orderBy: { start_date: 'desc' },
-      take: 100,
-    });
+    // academic-12: a tenant can hold more than 100 years; serve a keyset page
+    // with meta.hasMore/nextCursor so the list is never silently truncated.
+    const limit = Math.min(page.limit ?? 100, 100);
+    const cursor = decodeCreatedAtCursor(page.after);
+    const where = { tenant_id: user.tenant_id };
+    const [rows, total] = await Promise.all([
+      this.prisma.academic_years.findMany({
+        where,
+        orderBy: [{ start_date: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...createdAtCursorArgs(cursor),
+      }),
+      this.prisma.academic_years.count({ where }),
+    ]);
+    return toCursorPage(rows, limit, total);
   }
 
   async findOne(id: string, tenantId: string) {

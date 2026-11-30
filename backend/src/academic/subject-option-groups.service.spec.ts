@@ -7,7 +7,11 @@ describe('SubjectOptionGroupsService', () => {
   let service: SubjectOptionGroupsService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
-    subject_option_groups: { findMany: jest.fn(), create: jest.fn() },
+    subject_option_groups: {
+      findMany: jest.fn(),
+      count: jest.fn(),
+      create: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -28,21 +32,49 @@ describe('SubjectOptionGroupsService', () => {
   it('is defined', () => expect(service).toBeDefined());
 
   describe('list', () => {
-    it('returns [] with no tenant', async () => {
+    it('returns an empty page with no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
-      expect(await service.list('u1')).toEqual([]);
+      expect(await service.list('u1')).toEqual({
+        data: [],
+        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      });
       expect(prisma.subject_option_groups.findMany).not.toHaveBeenCalled();
     });
 
     it('scopes by tenant', async () => {
       withTenant();
       prisma.subject_option_groups.findMany.mockResolvedValue([{ id: 'og1' }]);
+      prisma.subject_option_groups.count.mockResolvedValue(1);
       await service.list('u1');
       expect(prisma.subject_option_groups.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
-        orderBy: { name: 'asc' },
-        take: 500,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: 101,
       });
+    });
+
+    it('academic-14 caps the option-group list at 100 rows and signals completeness', async () => {
+      withTenant();
+      const rows = Array.from({ length: 101 }, (_, i) => ({
+        id: `og-${i}`,
+        tenant_id: 'tenant-1',
+        name: `Group ${String(i).padStart(3, '0')}`,
+        created_at: new Date('2025-01-01'),
+      }));
+      prisma.subject_option_groups.findMany.mockImplementationOnce(
+        async ({ take }: { take: number }) => rows.slice(0, take),
+      );
+      prisma.subject_option_groups.count.mockResolvedValueOnce(101);
+
+      const page = await service.list('u1');
+
+      expect(page.data).toHaveLength(100);
+      expect(page.meta).toMatchObject({
+        total: 101,
+        limit: 100,
+        hasMore: true,
+      });
+      expect(page.meta.nextCursor).toEqual(expect.any(String));
     });
   });
 

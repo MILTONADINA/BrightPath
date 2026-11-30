@@ -106,6 +106,8 @@ class AcademicApi {
   ///
   ///
   /// Parameters:
+  /// * [limit]
+  /// * [after] - Opaque continuation cursor from meta.nextCursor
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -116,6 +118,8 @@ class AcademicApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> academicControllerFindAllYears({
+    num? limit = 100,
+    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -136,9 +140,25 @@ class AcademicApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -1068,8 +1088,10 @@ class AcademicApi {
   ///
   ///
   /// Parameters:
-  /// * [organizationId]
-  /// * [schoolId]
+  /// * [limit]
+  /// * [after] - Opaque continuation cursor from meta.nextCursor
+  /// * [organizationId] - Filter by organization (school)
+  /// * [schoolId] - Legacy alias of organizationId
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1080,8 +1102,10 @@ class AcademicApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> academicProgramsCoursesControllerFindAllPrograms({
-    required String organizationId,
-    required String schoolId,
+    num? limit = 100,
+    String? after,
+    String? organizationId,
+    @Deprecated('schoolId is deprecated') String? schoolId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1103,16 +1127,30 @@ class AcademicApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'organizationId': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
-      r'schoolId': encodeQueryParameter(
-        _serializers,
-        schoolId,
-        const FullType(String),
-      ),
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+      if (organizationId != null)
+        r'organizationId': encodeQueryParameter(
+          _serializers,
+          organizationId,
+          const FullType(String),
+        ),
+      if (schoolId != null)
+        r'schoolId': encodeQueryParameter(
+          _serializers,
+          schoolId,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(

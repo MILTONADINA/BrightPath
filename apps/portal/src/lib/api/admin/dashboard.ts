@@ -5,6 +5,7 @@
 import { backendApi } from '../backendApi';
 import { fetchAllRows } from '../pagination';
 import { fetchAllAcademicPrograms } from '../academic-program-pages';
+import { fetchAcademicYearRows } from '../academic-list-pages';
 
 // ============================================================================
 // TYPES
@@ -203,8 +204,7 @@ export async function fetchTerms(tenantId: string): Promise<Term[]> {
 export async function fetchAcademicYears(
   _tenantId: string,
 ): Promise<AcademicYear[]> {
-  const { data } = await backendApi.get('/academic/years');
-  return data;
+  return fetchAcademicYearRows<AcademicYear>();
 }
 
 // ============================================================================

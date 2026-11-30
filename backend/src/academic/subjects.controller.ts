@@ -23,6 +23,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubjectOptionGroupsService } from './subject-option-groups.service';
 import { CreateOptionGroupDto } from './dto/subject-option-group.dto';
+import { AcademicListPageQueryDto } from './dto/academic-list-page.dto';
 import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { ListSubjectsQueryDto } from './dto/list-subjects-query.dto';
@@ -84,9 +85,15 @@ export class SubjectsController {
     UserRole.OWNER,
   )
   @ApiOperation({ summary: 'List subject option-groups' })
-  @ApiResponse({ status: 200, description: 'Option groups' })
-  listOptionGroups(@Request() req: AuthenticatedRequest) {
-    return this.optionGroups.list(req.user.sub);
+  @ApiResponse({
+    status: 200,
+    description: 'Page: { data, meta: { total, limit, hasMore, nextCursor } }',
+  })
+  listOptionGroups(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: AcademicListPageQueryDto,
+  ) {
+    return this.optionGroups.list(req.user.sub, query);
   }
 
   @Post('option-groups')

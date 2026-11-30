@@ -4,7 +4,7 @@
 | --- | --- |
 | Decision IDs | `PRODUCT_SPEC.md` row `OWNER-COMMERCIAL-001`; profile row `BP-SAAS-ACTIVATE-001`; census LB-19 and LB-27 |
 | Accountable | Product, commercial, finance and legal owners (the owner; counsel for the agreement) |
-| Status | OPEN |
+| Status | DECIDED, AMENDED by J-C01, J-C03, J-C07, J-C08; record: [OWNER_DECISIONS_2026-10-07.md](OWNER_DECISIONS_2026-10-07.md#owner-commercial-001) (line 492) |
 | Unblocks | The school's entitlement (without an active or trial subscription, `SubscriptionGuard` answers 402 Payment Required), tenant provisioning (LB-19) and the public pricing page |
 
 ## Question

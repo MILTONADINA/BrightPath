@@ -21,6 +21,7 @@ const paths = {
   guardrails: "docs/architecture/guardrails/SURFACE_GUARDRAILS.md",
   appModule: "backend/src/app.module.ts",
   releaseGuard: "backend/src/common/guards/release-admission.guard.ts",
+  releaseHelper: "backend/src/common/guards/preprincipal-unavailable.helper.ts",
   health: "backend/src/common/health.controller.ts",
   appSetup: "backend/src/app-setup.ts",
   serverless: "backend/src/serverless.ts",
@@ -39,6 +40,7 @@ export function releaseAuthorityProblems(documents) {
   const guardrails = documents.guardrails ?? "";
   const appModule = documents.appModule ?? "";
   const releaseGuard = documents.releaseGuard ?? "";
+  const releaseHelper = documents.releaseHelper ?? "";
   const health = documents.health ?? "";
   const appSetup = documents.appSetup ?? "";
   const serverless = documents.serverless ?? "";
@@ -169,7 +171,6 @@ export function releaseAuthorityProblems(documents) {
       "environment.VERCEL === '1'",
       "environment.VERCEL_ENV !== undefined",
       "RELEASE_AUTHORITY_PROBE_KEY",
-      "code: 'RELEASE_AUTHORITY_UNAVAILABLE'",
     ]
   ) {
     if (!releaseGuard.includes(required)) {
@@ -177,6 +178,28 @@ export function releaseAuthorityProblems(documents) {
         `ReleaseAdmissionGuard is missing fail-closed contract: ${required}`,
       );
     }
+  }
+  // The registered refusal lives in the decorator-free helper the guard
+  // imports (a5c95591ae). Follow the import: the guard must refuse by calling
+  // that helper when no release authority is installed, and the helper must
+  // carry the registered code.
+  if (
+    !releaseGuard.includes(
+      "import { releaseAuthorityUnavailable } from './preprincipal-unavailable.helper';",
+    ) ||
+    !releaseGuard.includes("throw releaseAuthorityUnavailable();")
+  ) {
+    problems.push(
+      "ReleaseAdmissionGuard must refuse with releaseAuthorityUnavailable() (imported from preprincipal-unavailable.helper) when no release authority is installed.",
+    );
+  }
+  if (
+    !releaseHelper.includes("export function releaseAuthorityUnavailable()") ||
+    !releaseHelper.includes("code: 'RELEASE_AUTHORITY_UNAVAILABLE'")
+  ) {
+    problems.push(
+      "preprincipal-unavailable.helper must define releaseAuthorityUnavailable() with code 'RELEASE_AUTHORITY_UNAVAILABLE'.",
+    );
   }
   if (
     /ALLOW_UNRELEASED|RELEASE_AUTHORITY_ENABLED|RELEASE_PROFILE_ENABLED/.test(
@@ -448,8 +471,8 @@ function readEdgeEntrypoints(root) {
   return entrypoints;
 }
 
-function selftest() {
-  const valid = {
+export function releaseAuthorityFixture() {
+  return {
     product:
       "| Approved release profile | None |\nconfers no authority\nPENDING_OWNER_DECISION",
     adr:
@@ -472,7 +495,15 @@ function selftest() {
 !isExplicitDevelopmentOrTest(environment.NODE_ENV)
 environment.VERCEL === '1'
 environment.VERCEL_ENV !== undefined
-code: 'RELEASE_AUTHORITY_UNAVAILABLE'`,
+import { releaseAuthorityUnavailable } from './preprincipal-unavailable.helper';
+throw releaseAuthorityUnavailable();`,
+    releaseHelper: `import { ServiceUnavailableException } from '@nestjs/common';
+export function releaseAuthorityUnavailable() {
+  return new ServiceUnavailableException({
+    statusCode: 503,
+    code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+  });
+}`,
     health: `@Get()
 @ReleaseAuthorityProbe()
 @Get('detailed')
@@ -498,6 +529,10 @@ export const serve = createReleaseContainedServe(stdServe);`,
 await this.initializeIndexes()
 Meilisearch index bootstrap withheld: release authority is unavailable`,
   };
+}
+
+function selftest() {
+  const valid = releaseAuthorityFixture();
   assert.deepEqual(releaseAuthorityProblems(valid), []);
   for (
     const mutation of [
@@ -521,6 +556,27 @@ Meilisearch index bootstrap withheld: release authority is unavailable`,
         releaseGuard: valid.releaseGuard.replace(
           "!isExplicitDevelopmentOrTest(environment.NODE_ENV)",
           "environment.NODE_ENV === 'production'",
+        ),
+      },
+      // Refusal removed from the guard: release-admission lets traffic through.
+      {
+        releaseGuard: valid.releaseGuard.replace(
+          "throw releaseAuthorityUnavailable();",
+          "return true;",
+        ),
+      },
+      // Guard no longer imports the registered refusal from the helper.
+      {
+        releaseGuard: valid.releaseGuard.replace(
+          "import { releaseAuthorityUnavailable } from './preprincipal-unavailable.helper';",
+          "",
+        ),
+      },
+      // Helper no longer carries the registered code.
+      {
+        releaseHelper: valid.releaseHelper.replace(
+          "'RELEASE_AUTHORITY_UNAVAILABLE'",
+          "'SERVICE_UNAVAILABLE'",
         ),
       },
       { health: valid.health.replace("? 'down'", "? 'up'") },

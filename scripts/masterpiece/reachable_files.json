@@ -8650,6 +8650,7 @@
 "backend/src/grades/grades-scale.controller.ts",
 "backend/src/grades/grades-scale.helper.ts",
 "backend/src/grades/grades-scoped-write.helper.ts",
+"backend/src/grades/grades-statistics.helper.ts",
 "backend/src/grades/grades-stats.controller.ts",
 "backend/src/grades/grades-student-average.helper.ts",
 "backend/src/grades/grades-student-pagination.helper.ts",

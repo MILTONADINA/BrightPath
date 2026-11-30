@@ -1026,6 +1026,8 @@ export 'package:brightpath_api/src/model/attendance_configured_commit_controller
 export 'package:brightpath_api/src/model/attendance_configured_session_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/attendance_configured_session_controller_open201_response.dart';
 export 'package:brightpath_api/src/model/attendance_configured_session_controller_roster200_response.dart';
+export 'package:brightpath_api/src/model/attendance_controller_remove_record200_response.dart';
+export 'package:brightpath_api/src/model/attendance_controller_update_record200_response.dart';
 export 'package:brightpath_api/src/model/attendance_correction_controller_correct201_response.dart';
 export 'package:brightpath_api/src/model/attendance_correction_view_dto.dart';
 export 'package:brightpath_api/src/model/attendance_policy_configuration_dto.dart';
@@ -1033,6 +1035,8 @@ export 'package:brightpath_api/src/model/attendance_policy_controller_create_dra
 export 'package:brightpath_api/src/model/attendance_policy_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/attendance_policy_page_dto.dart';
 export 'package:brightpath_api/src/model/attendance_policy_view_dto.dart';
+export 'package:brightpath_api/src/model/attendance_record_response_dto.dart';
+export 'package:brightpath_api/src/model/attendance_register_discard_response_dto.dart';
 export 'package:brightpath_api/src/model/attendance_report_response_dto.dart';
 export 'package:brightpath_api/src/model/attendance_session_marker_dto.dart';
 export 'package:brightpath_api/src/model/attendance_session_page_dto.dart';

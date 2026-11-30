@@ -14,6 +14,8 @@ import 'package:brightpath_api/src/model/attendance_configured_commit_controller
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_open201_response.dart';
 import 'package:brightpath_api/src/model/attendance_configured_session_controller_roster200_response.dart';
+import 'package:brightpath_api/src/model/attendance_controller_remove_record200_response.dart';
+import 'package:brightpath_api/src/model/attendance_controller_update_record200_response.dart';
 import 'package:brightpath_api/src/model/attendance_correction_controller_correct201_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_create_draft201_response.dart';
 import 'package:brightpath_api/src/model/attendance_policy_controller_list200_response.dart';
@@ -953,9 +955,10 @@ class AttendanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AttendanceControllerRemoveRecord200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> attendanceControllerRemoveRecord({
+  Future<Response<AttendanceControllerRemoveRecord200Response>>
+  attendanceControllerRemoveRecord({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -990,7 +993,38 @@ class AttendanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AttendanceControllerRemoveRecord200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceControllerRemoveRecord200Response,
+              ),
+            ) as AttendanceControllerRemoveRecord200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AttendanceControllerRemoveRecord200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Update an attendance record
@@ -1006,9 +1040,10 @@ class AttendanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AttendanceControllerUpdateRecord200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> attendanceControllerUpdateRecord({
+  Future<Response<AttendanceControllerUpdateRecord200Response>>
+  attendanceControllerUpdateRecord({
     required String id,
     required UpdateAttendanceRecordDto updateAttendanceRecordDto,
     CancelToken? cancelToken,
@@ -1063,7 +1098,38 @@ class AttendanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AttendanceControllerUpdateRecord200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceControllerUpdateRecord200Response,
+              ),
+            ) as AttendanceControllerUpdateRecord200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AttendanceControllerUpdateRecord200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append a reasoned correction of one committed mark (idempotent by intent_id; never overwrites)

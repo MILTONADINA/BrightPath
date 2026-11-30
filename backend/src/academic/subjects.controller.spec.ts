@@ -279,9 +279,9 @@ describe('SubjectsController', () => {
       );
     });
 
-    it('listOptionGroups delegates to the option-groups service with sub', async () => {
-      const res = await ctrl.listOptionGroups(req);
-      expect(mockOptionGroups.list).toHaveBeenCalledWith('u1');
+    it('listOptionGroups delegates to the option-groups service with sub and page query', async () => {
+      const res = await ctrl.listOptionGroups(req, {});
+      expect(mockOptionGroups.list).toHaveBeenCalledWith('u1', {});
       expect(res).toEqual([{ id: 'og1', name: 'Sciences' }]);
     });
 

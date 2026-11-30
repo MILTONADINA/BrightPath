@@ -175,7 +175,7 @@ declareListAJourney(
         // release-profile-routes.ts: a release (or unknown) build drops the ABSENT routes; an explicit development or
         // test build keeps them so they stay verifiable against the backend (src/tests/routes/alumni-release-absent.test.tsx).
         // The staging run builds with PORTAL_BUILD_MODE=test, so the journey follows the build it was given.
-        const releaseBuild = !['development', 'test'].includes(process.env.PORTAL_BUILD_MODE ?? '');
+        const releaseBuild = !['development', 'test'].includes(process.env.PORTAL_BUILD_MODE || '');
         for (const route of ['/alumni', '/alumni/dashboard']) {
           await page.goto(route, { waitUntil: 'domcontentloaded' });
           if (releaseBuild) {

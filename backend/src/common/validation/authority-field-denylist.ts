@@ -199,6 +199,17 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'academic/assessment-definition-persistence.helper.ts assertSchoolInTenant (same-tenant organization + assertSchoolInScope over the RolesGuard-authorized scope; called by assessment-assignments-read.helper.ts listMyAssignments)',
     },
+  'academic/dto/programs-list-query.dto.ts::ProgramsListQueryDto.organizationId':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'academic/program-organization-scope.helper.ts resolveProgramOrganization -> common/organization-tenant-guard.ts assertOrganizationInTenant (same-tenant organization + assertScopeCoversOrganization over resolveActorCapabilityOrganizationScope; called by programs.service.ts findAll)',
+    },
+  'academic/dto/programs-list-query.dto.ts::ProgramsListQueryDto.schoolId': {
+    declarationClass: 'SCHOOL_LEAF_SELECTOR',
+    check:
+      'academic/programs-list-page.helper.ts (legacy alias; must equal organizationId when both are sent) -> academic/program-organization-scope.helper.ts resolveProgramOrganization -> assertOrganizationInTenant (same-tenant + assertScopeCoversOrganization; programs.service.ts findAll)',
+  },
   'admissions/dto/admissions-lead-staff.dto.ts::AdmissionsLeadConvertDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',

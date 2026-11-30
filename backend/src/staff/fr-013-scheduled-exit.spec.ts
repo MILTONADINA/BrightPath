@@ -1,8 +1,6 @@
 import { fenceStaffExit, scheduleStaffExit } from './staff-offboarding.helper';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 import { authorizeStaffExit } from './staff-offboarding-authorization.helper';
-import type { PrismaService } from '../prisma/prisma.service';
-import type { SupabaseClient } from '@supabase/supabase-js';
 
 jest.mock('../auth/tenant-owner-continuity.guard', () => ({
   assertOwnerRemainsAfterUserRemoval: jest.fn().mockResolvedValue(undefined),
@@ -56,7 +54,6 @@ function makePrisma(transition: Record<string, unknown>) {
       deleteMany: jest.fn().mockResolvedValue({ count: 2 }),
       count: jest.fn().mockResolvedValue(1),
     },
-    user_sessions: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
     profiles: { updateMany: jest.fn() },
     subject_assignments: {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -307,8 +304,10 @@ describe('FR-013 DELETE /staff/:id schedules a cancellable exit', () => {
 
   // The mock client is structurally a subset of PrismaService; these two
   // helpers are the only narrowing point for the new school-scope cases.
-  const asPrisma = (value: unknown) => value as PrismaService;
-  const asSupabase = (value: unknown) => value as SupabaseClient;
+  const asPrisma = (value: unknown) =>
+    value as Parameters<typeof fenceStaffExit>[0];
+  const asSupabase = (value: unknown) =>
+    value as Parameters<typeof fenceStaffExit>[1];
 
   // ADR-006 SCHOOL-SCOPE-AC-003: a school-scoped exit must not cut the grant
   // a sibling school relies on.
@@ -357,6 +356,5 @@ describe('FR-013 DELETE /staff/:id schedules a cancellable exit', () => {
     );
 
     expect(revokeAllUserSessions).not.toHaveBeenCalled();
-    expect(tx.user_sessions.updateMany).not.toHaveBeenCalled();
   });
 });

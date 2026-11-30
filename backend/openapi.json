@@ -70323,7 +70323,18 @@
     "/api/v1/grading/scale/effective": {
       "get": {
         "operationId": "GradesGradingScaleController_getEffectiveScale",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "student_id",
+            "required": false,
+            "in": "query",
+            "description": "Learner whose school grade scale is returned",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Effective grade scale bands"

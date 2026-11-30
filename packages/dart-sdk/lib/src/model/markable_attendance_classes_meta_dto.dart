@@ -14,6 +14,7 @@ part 'markable_attendance_classes_meta_dto.g.dart';
 /// * [page]
 /// * [limit]
 /// * [hasMore]
+/// * [nextCursor] - Cursor of the next page; null when no more pages exist.
 @BuiltValue()
 abstract class MarkableAttendanceClassesMetaDto
     implements
@@ -29,6 +30,10 @@ abstract class MarkableAttendanceClassesMetaDto
 
   @BuiltValueField(wireName: r'hasMore')
   bool get hasMore;
+
+  /// Cursor of the next page; null when no more pages exist.
+  @BuiltValueField(wireName: r'nextCursor')
+  String? get nextCursor;
 
   MarkableAttendanceClassesMetaDto._();
 
@@ -75,6 +80,13 @@ class _$MarkableAttendanceClassesMetaDtoSerializer
       object.hasMore,
       specifiedType: const FullType(bool),
     );
+    yield r'nextCursor';
+    yield object.nextCursor == null
+        ? null
+        : serializers.serialize(
+            object.nextCursor,
+            specifiedType: const FullType.nullable(String),
+          );
   }
 
   @override
@@ -122,6 +134,14 @@ class _$MarkableAttendanceClassesMetaDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.hasMore = valueDes;
+          break;
+        case r'nextCursor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.nextCursor = valueDes;
           break;
         default:
           unhandled.add(key);

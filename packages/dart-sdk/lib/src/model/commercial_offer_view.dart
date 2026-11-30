@@ -35,6 +35,7 @@ part 'commercial_offer_view.g.dart';
 /// * [approvedAt]
 /// * [validFrom]
 /// * [validTo]
+/// * [entitlementEndsAt]
 /// * [intentId]
 /// * [requestDigest]
 /// * [createdAt]
@@ -108,6 +109,9 @@ abstract class CommercialOfferView
 
   @BuiltValueField(wireName: r'valid_to')
   DateTime get validTo;
+
+  @BuiltValueField(wireName: r'entitlement_ends_at')
+  DateTime? get entitlementEndsAt;
 
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -272,6 +276,13 @@ class _$CommercialOfferViewSerializer
       object.validTo,
       specifiedType: const FullType(DateTime),
     );
+    yield r'entitlement_ends_at';
+    yield object.entitlementEndsAt == null
+        ? null
+        : serializers.serialize(
+            object.entitlementEndsAt,
+            specifiedType: const FullType.nullable(DateTime),
+          );
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
@@ -476,6 +487,14 @@ class _$CommercialOfferViewSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.validTo = valueDes;
+          break;
+        case r'entitlement_ends_at':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.entitlementEndsAt = valueDes;
           break;
         case r'intent_id':
           final valueDes = serializers.deserialize(

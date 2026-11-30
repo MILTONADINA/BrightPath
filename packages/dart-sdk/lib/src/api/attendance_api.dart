@@ -45,6 +45,7 @@ class AttendanceApi {
   /// * [id]
   /// * [limit]
   /// * [after] - Exclusive cursor: last learner_id of the previous page
+  /// * [includeHistory] - When true each mark also lists every version (1 = the commit mark, n = correction n)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -59,6 +60,7 @@ class AttendanceApi {
     required String id,
     num? limit = 50,
     String? after,
+    bool? includeHistory = false,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -101,6 +103,12 @@ class AttendanceApi {
           _serializers,
           after,
           const FullType(String),
+        ),
+      if (includeHistory != null)
+        r'include_history': encodeQueryParameter(
+          _serializers,
+          includeHistory,
+          const FullType(bool),
         ),
     };
 
@@ -1169,6 +1177,7 @@ class AttendanceApi {
   /// Parameters:
   /// * [page]
   /// * [limit]
+  /// * [cursor] - Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -1182,6 +1191,7 @@ class AttendanceApi {
   attendanceMarkableClassesControllerFindMarkableClasses({
     JsonObject? page,
     JsonObject? limit,
+    String? cursor,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1214,6 +1224,12 @@ class AttendanceApi {
           _serializers,
           limit,
           const FullType(JsonObject),
+        ),
+      if (cursor != null)
+        r'cursor': encodeQueryParameter(
+          _serializers,
+          cursor,
+          const FullType(String),
         ),
     };
 

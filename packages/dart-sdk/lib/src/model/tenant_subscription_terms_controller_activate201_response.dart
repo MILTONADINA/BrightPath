@@ -4,7 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/tenant_subscription_terms_view.dart';
+import 'package:brightpath_api/src/model/tenant_subscription_activation_view.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -28,7 +28,7 @@ abstract class TenantSubscriptionTermsControllerActivate201Response
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  TenantSubscriptionTermsView get data;
+  TenantSubscriptionActivationView get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -81,7 +81,7 @@ class _$TenantSubscriptionTermsControllerActivate201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(TenantSubscriptionTermsView),
+      specifiedType: const FullType(TenantSubscriptionActivationView),
     );
     if (object.message != null) {
       yield r'message';
@@ -134,8 +134,8 @@ class _$TenantSubscriptionTermsControllerActivate201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(TenantSubscriptionTermsView),
-          ) as TenantSubscriptionTermsView;
+            specifiedType: const FullType(TenantSubscriptionActivationView),
+          ) as TenantSubscriptionActivationView;
           result.data.replace(valueDes);
           break;
         case r'message':

@@ -2572,7 +2572,7 @@ class FinanceApi {
   /// * [organizationId]
   /// * [academicYearId]
   /// * [status]
-  /// * [cursor] - Opaque cursor (last id)
+  /// * [cursor] - Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope
   /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -6848,7 +6848,7 @@ class FinanceApi {
   ///
   /// Parameters:
   /// * [id]
-  /// * [cursor] - Opaque cursor (last id)
+  /// * [cursor] - Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope
   /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -7058,7 +7058,7 @@ class FinanceApi {
   ///
   /// Parameters:
   /// * [status]
-  /// * [cursor] - Opaque cursor (last id)
+  /// * [cursor] - Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope
   /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -7632,7 +7632,7 @@ class FinanceApi {
   ///
   /// Parameters:
   /// * [status]
-  /// * [cursor] - Opaque cursor (last id)
+  /// * [cursor] - Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope
   /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -8235,7 +8235,7 @@ class FinanceApi {
   /// Parameters:
   /// * [id]
   /// * [outcome] - \"pending\" lists the unfinished items
-  /// * [cursor] - Last sequence seen
+  /// * [cursor] - Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope
   /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -8250,7 +8250,7 @@ class FinanceApi {
   financeObligationBatchControllerItems({
     required String id,
     String? outcome,
-    num? cursor,
+    String? cursor,
     num? limit = 50,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -8288,7 +8288,7 @@ class FinanceApi {
         r'cursor': encodeQueryParameter(
           _serializers,
           cursor,
-          const FullType(num),
+          const FullType(String),
         ),
       if (limit != null)
         r'limit': encodeQueryParameter(

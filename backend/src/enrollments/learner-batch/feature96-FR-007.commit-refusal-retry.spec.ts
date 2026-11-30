@@ -1,3 +1,5 @@
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../../prisma/prisma.service';
 import { LearnerBatchService } from './learner-batch.service';
 import * as scope from './learner-batch-scope.helper';
 import { runEnrollmentSerializableTransaction } from '../enrollment-serializable-transaction';
@@ -163,7 +165,7 @@ describe('feature-96 FR-007 PROFILE-R2 Q2: a refused bulk commit leaves the batc
     }),
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
     batch = freshBatch();
     items = [freshItem()];
@@ -179,7 +181,13 @@ describe('feature-96 FR-007 PROFILE-R2 Q2: a refused bulk commit leaves the batc
       enrolment_memberships: { create: membershipCreate },
       $transaction: jest.fn(async (run: (tx: unknown) => unknown) => run(fake)),
     };
-    service = new LearnerBatchService(fake as never);
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        LearnerBatchService,
+        { provide: PrismaService, useValue: fake },
+      ],
+    }).compile();
+    service = moduleRef.get(LearnerBatchService);
 
     (scope.loadScopedLearnerBatch as jest.Mock).mockImplementation(
       async () => ({ ...batch }),

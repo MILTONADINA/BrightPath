@@ -483,10 +483,11 @@ describe('AcademicController', () => {
   describe('findAllPrograms', () => {
     it('should delegate to programsService.findAll', () => {
       mockProgramsService.findAll.mockResolvedValue([]);
-      controller.findAllPrograms(mockReq, 'org-school-a');
+      controller.findAllPrograms(mockReq, { organizationId: 'org-school-a' });
       expect(mockProgramsService.findAll).toHaveBeenCalledWith(
         'user-1',
         'org-school-a',
+        { organizationId: 'org-school-a' },
       );
     });
   });
@@ -882,10 +883,11 @@ describe('AcademicController', () => {
 
     it('findAllPrograms with tenant present', () => {
       mockProgramsService.findAll.mockResolvedValue([]);
-      controller.findAllPrograms(mockReq, undefined, 'org-legacy-school');
+      controller.findAllPrograms(mockReq, { schoolId: 'org-legacy-school' });
       expect(mockProgramsService.findAll).toHaveBeenCalledWith(
         'user-1',
         'org-legacy-school',
+        { schoolId: 'org-legacy-school' },
       );
     });
 

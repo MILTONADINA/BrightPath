@@ -148,8 +148,10 @@ describe('GET grading/scale/effective — school of the ladder (CTO-GRADE-SCALE-
     );
     await controller.getEffectiveScale(request(undefined), {});
 
-    for (const [args] of findMany.mock.calls) {
-      expect(args.where.organization_id).toBeNull();
-    }
+    const scopes = findMany.mock.calls.map(
+      ([args]) => args.where.organization_id,
+    );
+    expect(scopes.length).toBeGreaterThanOrEqual(2);
+    expect(scopes.filter((scope) => scope !== null)).toEqual([]);
   });
 });

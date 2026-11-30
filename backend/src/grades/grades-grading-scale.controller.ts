@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Body, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -7,6 +15,7 @@ import {
 } from '@nestjs/swagger';
 import { GradesGradingScaleService } from './grades-grading-scale.service';
 import { GradeScaleBandDto } from './dto/grade-scale-band.dto';
+import { GradeScaleEffectiveQueryDto } from './dto/grade-scale-effective-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -66,8 +75,17 @@ export class GradesGradingScaleController {
     summary: 'Get the grade bands the server stamps letters with',
   })
   @ApiResponse({ status: 200, description: 'Effective grade scale bands' })
-  getEffectiveScale(@Req() req: RoleScopedRequest) {
-    return this.service.getEffectiveScale(requireTenantId(req.user?.tenant_id));
+  async getEffectiveScale(
+    @Req() req: RoleScopedRequest,
+    @Query() query: GradeScaleEffectiveQueryDto,
+  ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const organizationId = await this.service.resolveEffectiveScaleSchool(
+      tenantId,
+      req,
+      query.student_id,
+    );
+    return this.service.getEffectiveScale(tenantId, organizationId);
   }
 
   @Post('grade-scale-settings')

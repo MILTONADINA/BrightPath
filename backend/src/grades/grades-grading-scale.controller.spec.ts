@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
+import { withGradingSystemsFindMany } from './grading-systems-findmany.spec-helper';
 import { GradesGradingScaleController } from './grades-grading-scale.controller';
 import { GradesGradingScaleService } from './grades-grading-scale.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -15,11 +16,11 @@ describe('GradesGradingScaleController + Service', () => {
   let service: GradesGradingScaleService;
 
   const mockPrisma = {
-    grading_systems: {
+    grading_systems: withGradingSystemsFindMany({
       findFirst: jest.fn(),
       upsert: jest.fn(),
       create: jest.fn(),
-    },
+    }),
     $executeRaw: jest.fn(),
   };
 
@@ -61,11 +62,18 @@ describe('GradesGradingScaleController + Service', () => {
         ],
       });
 
-      const result = await controller.getEffectiveScale(req);
+      const result = await controller.getEffectiveScale(req, {});
 
-      expect(mockPrisma.grading_systems.findFirst).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1', is_active: true, is_default: true },
-      });
+      expect(mockPrisma.grading_systems.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            organization_id: null,
+            is_active: true,
+            is_default: true,
+          },
+        }),
+      );
       expect(result).toEqual([
         {
           grade: 'DIST',
@@ -91,7 +99,7 @@ describe('GradesGradingScaleController + Service', () => {
         grade_ranges: [{ letter: 'A', minScore: 90, maxScore: 100 }],
       });
 
-      await expect(controller.getEffectiveScale(req)).resolves.toEqual([
+      await expect(controller.getEffectiveScale(req, {})).resolves.toEqual([
         {
           grade: 'A',
           min_score: 90,
@@ -113,14 +121,14 @@ describe('GradesGradingScaleController + Service', () => {
         ],
       });
 
-      const result = await controller.getEffectiveScale(req);
+      const result = await controller.getEffectiveScale(req, {});
 
       expect(result.map((b) => b.is_active)).toEqual([true, false]);
     });
 
     it('returns [] when the tenant has no active grading system', async () => {
       mockPrisma.grading_systems.findFirst.mockResolvedValue(null);
-      await expect(controller.getEffectiveScale(req)).resolves.toEqual([]);
+      await expect(controller.getEffectiveScale(req, {})).resolves.toEqual([]);
     });
   });
 
@@ -313,7 +321,9 @@ describe('GradesGradingScaleController', () => {
     } as unknown as RoleScopedRequest;
 
     await expect(scaleController.getScale(req)).resolves.toEqual([]);
-    await expect(scaleController.getEffectiveScale(req)).resolves.toEqual([]);
+    await expect(scaleController.getEffectiveScale(req, {})).resolves.toEqual(
+      [],
+    );
 
     const answers = await Promise.all(
       (['grade_mapping', 'gpa', 'official_transcript', 'fee'] as const).map(

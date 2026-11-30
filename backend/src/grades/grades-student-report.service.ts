@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesCrudService } from './grades-crud.service';
+import { learnerOrganizationId } from './grades-scale.helper';
 import {
   queryGradeCardAverages,
   querySubjectTermCells,
@@ -55,7 +56,10 @@ export class GradesStudentReportService {
       studentId,
       learnerOnly,
     );
-    const ranges = await this.crud.loadGradeRanges(tenantId);
+    const ranges = await this.crud.loadGradeRanges(
+      tenantId,
+      await learnerOrganizationId(this.prisma, tenantId, studentId),
+    );
     const subjects = rows.map((r) => {
       const score = round2(Number(r.avg_pct) || 0);
       return {
@@ -92,7 +96,10 @@ export class GradesStudentReportService {
       learnerOnly,
     );
     if (!cells.length) return [];
-    const ranges = await this.crud.loadGradeRanges(tenantId);
+    const ranges = await this.crud.loadGradeRanges(
+      tenantId,
+      await learnerOrganizationId(this.prisma, tenantId, studentId),
+    );
     // Order terms so they map to term1/2/3 slots.
     const terms = await this.prisma.terms.findMany({
       where: { tenant_id: tenantId },

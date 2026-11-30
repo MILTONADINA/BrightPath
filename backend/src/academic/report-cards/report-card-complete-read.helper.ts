@@ -28,6 +28,8 @@ const enrollmentInclude = {
       first_name: true,
       last_name: true,
       admission_number: true,
+      // ADR-006: the roster's cards are lettered by each learner's own school.
+      organization_id: true,
     },
   },
   class_sections: { select: { name: true } },

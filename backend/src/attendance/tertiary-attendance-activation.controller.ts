@@ -1,3 +1,4 @@
+import { ApiTertiaryRefusals } from './tertiary-refusals-api.decorator';
 import {
   Body,
   Controller,
@@ -69,6 +70,7 @@ export class TertiaryAttendanceActivationController {
   @ApiConflictResponse({
     description: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
   })
+  @ApiTertiaryRefusals(400)
   async recordMethodEvidence(
     @Req() req: RoleScopedRequest,
     @Param('method', TertiaryLabelPipe) method: string,
@@ -89,6 +91,7 @@ export class TertiaryAttendanceActivationController {
   })
   @ApiParam({ name: 'method' })
   @ApiOkResponse({ type: TertiaryCaptureMethodActivationViewDto })
+  @ApiTertiaryRefusals(400)
   async methodActivation(
     @Req() req: RoleScopedRequest,
     @Param('method', TertiaryLabelPipe) method: string,
@@ -125,6 +128,7 @@ export class TertiaryAttendanceActivationController {
   })
   @ApiParam({ name: 'operation' })
   @ApiOkResponse({ type: TertiaryBoundaryCompletenessViewDto })
+  @ApiTertiaryRefusals(400)
   async boundaryCompleteness(
     @Req() req: RoleScopedRequest,
     @Param('operation', TertiaryLabelPipe) operation: string,

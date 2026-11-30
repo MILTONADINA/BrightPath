@@ -1,3 +1,4 @@
+import { ApiTertiaryRefusals } from './tertiary-refusals-api.decorator';
 import {
   Body,
   Controller,
@@ -68,6 +69,7 @@ export class TertiaryAttendanceNoticesController {
   @ApiOperation(doc.WITHDRAW_NOTICE_OPERATION)
   @ApiParam(doc.ID_PARAM)
   @ApiCreatedResponse(doc.NOTICE_CREATED)
+  @ApiTertiaryRefusals(409)
   async withdrawNotice(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -94,6 +96,7 @@ export class TertiaryAttendanceNoticesController {
   @ApiOperation(doc.REQUEST_EXCUSE_OPERATION)
   @ApiCreatedResponse(doc.EXCUSE_CREATED)
   @ApiConflictResponse(doc.REQUEST_EXCUSE_CONFLICT)
+  @ApiTertiaryRefusals(400)
   async requestExcuse(
     @Req() req: RoleScopedRequest,
     @Body() dto: excuseDtos.TertiaryRequestExcuseDto,
@@ -107,6 +110,7 @@ export class TertiaryAttendanceNoticesController {
   @ApiParam(doc.ID_PARAM)
   @ApiCreatedResponse(doc.EXCUSE_CREATED)
   @ApiConflictResponse(doc.DECIDE_EXCUSE_CONFLICT)
+  @ApiTertiaryRefusals(400)
   async decideExcuse(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

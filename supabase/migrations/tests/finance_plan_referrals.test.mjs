@@ -15,7 +15,7 @@ import { PGlite } from "@electric-sql/pglite";
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationPath = resolve(
   process.env.MIGRATIONS_DIR ?? join(here, ".."),
-  "20261129100000_finance_plan_referrals.sql",
+  "20261129130000_finance_plan_referrals.sql",
 );
 
 const T1 = "10000000-0000-4000-8000-000000000001";

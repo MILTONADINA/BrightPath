@@ -75,6 +75,21 @@ describe('CreateAssessmentDto', () => {
     expect(errors.filter((e) => e.property === 'weight')).toHaveLength(0);
   });
 
+  // assessments-14: the weight column is Decimal(5,2). A value with more than
+  // two decimal places cannot be stored exactly, so the DTO must reject it at
+  // the boundary (passing_marks in this DTO already enforces maxDecimalPlaces: 2).
+  it('assessments-14 rejects a weight with more than two decimal places', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      total_marks: 100,
+      weight: 12.345,
+    });
+    const errors = await validate(dto);
+    const weightError = errors.find((e) => e.property === 'weight');
+    expect(weightError).toBeDefined();
+    expect(weightError?.constraints).toHaveProperty('isNumber');
+  });
+
   // name maps to assessments.name VarChar(255). Over-length input must 400 at
   // the boundary, not 500 inside the insert (Postgres 22001 string-too-long).
   it('accepts a name of exactly 255 chars', async () => {

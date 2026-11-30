@@ -51836,6 +51836,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "The updated attendance record"
+          },
           "400": {
             "description": "ATTENDANCE.DATE.INVALID: the attendance day is after the tenant’s own today"
           },
@@ -51879,6 +51882,9 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "The draft register entry was discarded"
+          },
           "401": {
             "description": "Unauthorized"
           },

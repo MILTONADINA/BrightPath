@@ -12,6 +12,7 @@ import '../../features/transport/data/transport_api.dart';
 import '../api/api_client.dart';
 import '../auth/app_secure_storage.dart';
 import '../auth/native_session_isolate_mutex.dart';
+import '../auth/native_unbound_session.dart';
 import '../auth/refresh_only_session.dart';
 import '../auth/sync_session_fence.dart';
 import '../database/app_database.dart';
@@ -122,6 +123,7 @@ Future<bool> runBackgroundSyncTask({
         final userId = await storage.read(key: syncUserIdKey);
         final tenantId = await storage.read(key: syncTenantIdKey);
         await _rejectHiddenLegacyFence(storage, userId, tenantId);
+        if (await purgeUnboundCredentialIn(storage)) return;
         await runQueueFlush(
           api: ApiClient(storage: storage),
           queue: driftSyncQueue(opened, legacyStorage: storage),

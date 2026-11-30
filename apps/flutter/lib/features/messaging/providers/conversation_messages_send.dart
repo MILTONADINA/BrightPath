@@ -4,14 +4,14 @@ extension ConversationMessagesSend on ConversationMessagesController {
   Future<void> sendDurably(
     String content, {
     String contentType = 'text',
-    String? attachmentUrl,
+    String? attachmentFileId,
     String? replyToId,
   }) async {
     final normalizedContent = content.trim();
     final validationError = validateBoundedSyncText(
       normalizedContent,
       maxLength: messageContentMaxLength,
-      requiredMessage: attachmentUrl == null ? 'Message is required' : null,
+      requiredMessage: attachmentFileId == null ? 'Message is required' : null,
     );
     if (validationError != null) {
       throw ArgumentError(validationError, 'content');
@@ -27,7 +27,6 @@ extension ConversationMessagesSend on ConversationMessagesController {
       senderId: currentUserId,
       content: normalizedContent,
       contentType: contentType,
-      attachmentUrl: attachmentUrl,
       clientMessageId: clientMessageId,
       replyToId: replyToId,
     );
@@ -41,7 +40,7 @@ extension ConversationMessagesSend on ConversationMessagesController {
         content: normalizedContent,
         clientMessageId: clientMessageId,
         contentType: contentType,
-        attachmentUrl: attachmentUrl,
+        attachmentFileId: attachmentFileId,
         replyToId: replyToId,
       );
     }
@@ -58,7 +57,7 @@ extension ConversationMessagesSend on ConversationMessagesController {
         content: normalizedContent,
         clientMessageId: clientMessageId,
         contentType: contentType,
-        attachmentUrl: attachmentUrl,
+        attachmentFileId: attachmentFileId,
         replyToId: replyToId,
       );
       await _persistHistoryBestEffort([sent]);

@@ -89,7 +89,7 @@ class _StubController extends ConversationMessagesController {
   Future<void> sendMessage(
     String content, {
     String contentType = 'text',
-    String? attachmentUrl,
+    String? attachmentFileId,
     String? replyToId,
   }) async {
     sentMessages.add(content);

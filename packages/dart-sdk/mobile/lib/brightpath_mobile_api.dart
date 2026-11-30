@@ -11,6 +11,7 @@ export 'package:brightpath_mobile_api/src/serializers.dart';
 export 'package:brightpath_mobile_api/src/model/date.dart';
 
 export 'package:brightpath_mobile_api/src/api/attendance_api.dart';
+export 'package:brightpath_mobile_api/src/api/auth_api.dart';
 export 'package:brightpath_mobile_api/src/api/events_api.dart';
 export 'package:brightpath_mobile_api/src/api/grades_api.dart';
 
@@ -28,4 +29,12 @@ export 'package:brightpath_mobile_api/src/model/create_grade_dto.dart';
 export 'package:brightpath_mobile_api/src/model/event_feed_item_dto.dart';
 export 'package:brightpath_mobile_api/src/model/event_feed_response_dto.dart';
 export 'package:brightpath_mobile_api/src/model/events_controller_list200_response.dart';
+export 'package:brightpath_mobile_api/src/model/native_bind_dto.dart';
+export 'package:brightpath_mobile_api/src/model/native_bind_response_dto.dart';
+export 'package:brightpath_mobile_api/src/model/native_capture_lease_dto.dart';
+export 'package:brightpath_mobile_api/src/model/native_logout_dto.dart';
+export 'package:brightpath_mobile_api/src/model/native_revocation_dto.dart';
+export 'package:brightpath_mobile_api/src/model/native_revocation_response_dto.dart';
+export 'package:brightpath_mobile_api/src/model/native_session_controller_bind200_response.dart';
+export 'package:brightpath_mobile_api/src/model/native_session_controller_logout200_response.dart';
 export 'package:brightpath_mobile_api/src/model/page_meta_dto.dart';

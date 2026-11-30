@@ -15,6 +15,7 @@ import { __resetWebSessionForTests, currentCsrfToken, webSessionLogin } from '@/
 import { resetBffSessionClientForTest } from '@/lib/web-session/bff-session-client';
 import { clearCsrfProof } from '@/lib/web-session/csrf-proof';
 import { backendApi } from '@/lib/api/backend-api-client';
+import { answerBodyOf, isStatusUrl, statusBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 
 vi.mock('@/lib/config', () => ({ getConfig: () => ({ api: { timeout: 1000 } }) }));
 vi.mock('@/lib/web-session/local-private-state', () => ({ purgeLocalPrivateState: async () => undefined }));
@@ -39,7 +40,8 @@ beforeEach(() => {
   statusReads = 0;
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (url.endsWith('/status')) statusReads += 1;
-    return json({ principal, csrfToken: serverProof });
+    // ADR-007 §7 (PR #839): sign-in answers only subject + CSRF; the principal comes from the status read.
+    return json(isStatusUrl(url) ? statusBodyOf(principal, serverProof) : answerBodyOf(principal, serverProof));
   }));
 });
 afterEach(() => {

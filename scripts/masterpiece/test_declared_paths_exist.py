@@ -22,7 +22,7 @@ assert spec is not None and spec.loader is not None
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
 sys.path.insert(0, str(REPO / 'scripts' / 'masterpiece'))
-compact = importlib.import_module('graph_product_compact')
+compact = importlib.import_module('product_compact')
 
 TRACE = ('approved_spec', 'outcome', 'decision', 'verification', 'production_signal', 'recovery')
 TASKS_PATH = 'docs/product/PRODUCT_DEVELOPMENT_TASKS.json'
@@ -124,6 +124,17 @@ class DeclaredPathsTests(unittest.TestCase):
         self.assertEqual(code, 1, text)
         self.assertIn('D1 source docs/gone-source.md (missing at HEAD)', text)
         self.assertIn('PRODUCT-X-ONE trace.approved_spec docs/gone-trace.md (missing at HEAD)', text)
+
+    def test_retired_graph_paths_are_exempt_but_no_other_missing_path_is(self):
+        self.tasks = [task('PRODUCT-X-ONE', ['src/a.ts', *sorted(gate.RETIRED_PATHS)])]
+        self.write_catalogues()
+        code, text = self.run_main()
+        self.assertEqual(code, 0, text)
+        self.tasks = [task('PRODUCT-X-ONE', ['src/a.ts', 'scripts/masterpiece/graph_other.py'])]
+        self.write_catalogues()
+        code, text = self.run_main()
+        self.assertEqual(code, 1, text)
+        self.assertIn('PRODUCT-X-ONE input_paths scripts/masterpiece/graph_other.py (missing at HEAD)', text)
 
     def test_uncommitted_file_does_not_satisfy_head(self):
         (self.root / 'src' / 'uncommitted.ts').write_text('not committed\n')

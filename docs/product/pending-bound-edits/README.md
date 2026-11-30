@@ -34,8 +34,8 @@ All three targets are content-bound:
   `BLUEPRINT_REQUIREMENT_DECISIONS.json` and in `PRODUCT_DEVELOPMENT_PLAN.md`
   (which the manifest binds 3,798 times). Historical review evidence must not
   be rewritten to follow a new digest.
-- `scripts/masterpiece/engineering_graph.py` validates the manifest's structure
-  when it projects the graph.
+- `scripts/masterpiece/blueprint_reconciliation.py --structure` validates the
+  manifest's structure.
 
 A direct edit therefore makes `blueprint_reconciliation.py --root . --structure`
 fail (`candidates[0].acceptance_criteria[0].sha256 is stale` for the

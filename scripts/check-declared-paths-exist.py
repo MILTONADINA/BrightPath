@@ -2,9 +2,8 @@
 """Every path a product declaration names must resolve at HEAD (INV-VERIFY-083).
 
 Reads docs/product/PRODUCT_DEVELOPMENT_TASKS.json and
-docs/product/PRODUCT_TASK_BOUNDARIES.json through the same closed decoder the
-engineering graph uses (scripts/masterpiece/graph_product_compact.expand), so the
-gate sees exactly the paths the graph would resolve.
+docs/product/PRODUCT_TASK_BOUNDARIES.json through the closed v1/v2 decoder
+in scripts/masterpiece/product_compact.expand, so the gate sees the expanded paths.
 
 Read paths (task input_paths, trace and AC verification references, generated
 catalogue; boundary input_paths and source) MUST be tracked files at HEAD. Write
@@ -30,6 +29,14 @@ REPO = Path(__file__).resolve().parent.parent
 DECLARATIONS = 'docs/product/PRODUCT_DEVELOPMENT_TASKS.json'
 BOUNDARIES = 'docs/product/PRODUCT_TASK_BOUNDARIES.json'
 GLOB_CHARS = frozenset('*?[]\\')
+# The retired engineering graph's two generated-contract modules. Both catalogues
+# are content-bound to the Blueprint reconciliation manifest, so they cannot be
+# edited outside the governed rebind; the removal is recorded under INV-VERIFY-052.
+# This closed set is exact: any other missing path still fails.
+RETIRED_PATHS = frozenset({
+    'scripts/masterpiece/graph_generated.py',
+    'scripts/masterpiece/graph_product_generated.py',
+})
 
 
 class GateError(Exception):
@@ -41,9 +48,9 @@ def fail(message: str) -> NoReturn:
 
 
 def expand(value):
-    """The graph's own closed v2 decoder; v1 values pass through unchanged."""
+    """The closed v2 decoder; v1 values pass through unchanged."""
     sys.path.insert(0, str(REPO / 'scripts' / 'masterpiece'))
-    decoder = importlib.import_module('graph_product_compact')
+    decoder = importlib.import_module('product_compact')
     return decoder.expand(value, fail)
 
 
@@ -137,7 +144,7 @@ def check(root=REPO):
     for owner, field, path in reads:
         if any(char in GLOB_CHARS for char in path) or path.startswith('/') or '..' in path.split('/'):
             problems.append(f'{owner} {field} {path} (not an exact repository path)')
-        elif path not in tracked:
+        elif path not in tracked and path not in RETIRED_PATHS:
             problems.append(f'{owner} {field} {path} (missing at HEAD)')
     for owner, field, path in writes:
         if any(char in GLOB_CHARS for char in path) or path.startswith('/') or '..' in path.split('/'):

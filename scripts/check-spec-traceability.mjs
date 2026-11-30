@@ -25,7 +25,7 @@
  * yet. The latter must ship with a wired PROCESS control rather than replenishing
  * frozen enforcement debt. So:
  *   - a clause that WAS enforced may never become UNENFORCED;
- *   - a clause that existed may never disappear (retire it with SUPERSEDED BY);
+ *   - a clause that existed may never disappear (retire it with SUPERSEDED BY or RETIRED);
  *   - a NEW clause must be mechanically enforced or PROCESS-controlled.
  *
  * Usage:
@@ -108,7 +108,7 @@ const MIN_PROCESS_AGENTS = 10;
 const MIN_PROCESS_SKILLS = 10;
 const MIN_PROCESS_CONTROLS = 1;
 
-const SUPERSEDED = /^\*\*SUPERSEDED BY\s+(INV-[A-Z]+-\d{3})\*\*/;
+const SUPERSEDED = /^\s*\*\*(?:SUPERSEDED BY\s+(INV-[A-Z]+-\d{3})|RETIRED)\*\*/;
 /**
  * "A clause is **falsifiable**: it names the observation that would prove a
  * violation" is a rule of the spec's own construction (its "Rules of the spec

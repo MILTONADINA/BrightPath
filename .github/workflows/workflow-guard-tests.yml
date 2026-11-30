@@ -192,7 +192,6 @@ jobs:
           run_proof scripts/owner-pending-migrations-runbook.test.mjs 2
           run_proof scripts/script-tests-registered.test.mjs 10
           run_proof scripts/gitleaks-database-uri-rule.test.mjs 3
-          run_proof scripts/masterpiece/dashboard/server.test.mjs 27
           run_proof scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs 5
           run_proof scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs 3
           run_proof scripts/check-masterpiece-lifecycle.test.mjs 28

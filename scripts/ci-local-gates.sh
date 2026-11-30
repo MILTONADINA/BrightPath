@@ -923,62 +923,6 @@ python_test_floor() {
   return 0
 }
 
-graph_runtime_contract() {
-  PYTHONDONTWRITEBYTECODE=1 python3 -B - "$@" <<'PYGRAPH'
-import json
-import os
-from pathlib import Path
-import subprocess
-import sys
-import tempfile
-from scripts.masterpiece import engineering_graph as graph
-from scripts.masterpiece import engineering_graph_runtime as runtime
-from scripts.masterpiece.graph_completion import HANDLERS, task_tests
-from scripts.masterpiece.graph_check_worker import CHECKS, collect
-
-label, floor_text, *paths = sys.argv[1:]
-floor = int(floor_text)
-declared = [path.removesuffix('.py').replace('/', '.') for path in paths]
-registered = [module for modules in CHECKS.values() for module in modules]
-if floor <= 0 or len(declared) != len(set(declared)) or sorted(declared) != sorted(registered):
-    raise SystemExit('FAIL: graph gate inventory differs from the fixed registered worker')
-parent = Path(os.environ.get('RUNNER_TEMP', tempfile.gettempdir())).resolve(strict=True)
-if parent == graph.ROOT or graph.ROOT in parent.parents:
-    raise SystemExit('FAIL: graph CI evidence must be outside the repository')
-directory = Path(tempfile.mkdtemp(prefix='brightpath-graph-ci-', dir=parent)).resolve()
-print(f'Graph evidence retained: {directory}', flush=True)
-primary = [sys.executable, '-B', str(graph.ROOT / 'scripts/masterpiece/engineering_graph.py')]
-for operation in (['init'], ['run', '--task', 'GRAPH-PROJECTION'], ['run', '--task', 'GRAPH-RUNTIME']):
-    completed = subprocess.run([*primary, *operation, '--evidence-dir', str(directory)],
-                               cwd=graph.ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    print(completed.stdout, end='', flush=True)
-    if completed.returncode:
-        raise SystemExit(completed.returncode)
-    outcome = graph.strict_json(completed.stdout)
-    if operation[0] == 'run' and outcome.get('state') != 'PASSED':
-        raise SystemExit('FAIL: registered graph worker did not admit a complete successful attempt')
-view = runtime.observe(directory)
-if {item['id'] for item in view['checks']} != set(runtime.TASKS) or any(
-        item['state'] != 'VERIFIED_LOCAL_CHECK' for item in view['checks']):
-    raise SystemExit('FAIL: registered graph receipts are not current')
-total = 0
-successful = set()
-for item in view['checks']:
-    report = graph.strict_json((directory / item['attempt'] / 'result.json').read_bytes())
-    attempt = {'id': item['attempt'], 'task': item['id'], 'binding': view['binding']}
-    expected = collect(runtime.TASKS[item['id']]['check'])[1]
-    if not runtime.report_valid(report, attempt, expected):
-        raise SystemExit('FAIL: graph receipt has missing, skipped, adverse or incomplete viewer evidence')
-    total += report['tests_run']
-    successful.update(report['successes'])
-if total < floor:
-    raise SystemExit(f'FAIL: graph contract shrank ({total} tests, floor {floor})')
-for task in HANDLERS:
-    task_tests(task, successful)  # Fixed criterion cases must actually have run.
-print(f'PASS: {label} ({total} exact successful tests; floor {floor}; no product/sweep authority)')
-PYGRAPH
-}
-
 hr; echo "[18] PreToolUse safety-rail regression suites (dangerous-bash, god-files, invariants)."
 # This hook must inspect quoted/heredoc SQL without blocking harmless prose.
 # Gate both behavior and test count so the safety rail cannot silently go inert.
@@ -1819,13 +1763,6 @@ echo "     gate [N] names exactly one gate; the traceability check refuses a rep
 node_test_floor 'duplicate gate label mutation proof' \
   scripts/check-spec-traceability-duplicate-gates.test.mjs 2
 [ $? -ne 0 ] && fail=1
-# GE-TOOL-PARITY-004 (INV-VERIFY-052): the graph recipe below is invoked with
-# exactly the modules registered in graph_check_worker.CHECKS, each once. Its own
-# guard refuses any other inventory, and test_graph_integration.CiGraphContractTests
-# reads this whole checked-in command to fail on drift in either direction. The
-# number after the label is the minimum total test count and must equal the
-# registered planned count (49 projection + 1571 runtime): that test fails until
-# it is raised with new tests, and lowering it is a deliberate edit.
 node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contract.test.mjs 1 && \
   node --test scripts/check-masterpiece-lifecycle.test.mjs && \
   node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
@@ -1834,36 +1771,8 @@ node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contr
   node scripts/check-release-authority-readiness.mjs && \
   python_test_floor 'blueprint reconciliation mutation proofs' 23 \
     scripts/masterpiece/test_blueprint_reconciliation.py && \
-  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1638 \
-    scripts/masterpiece/test_engineering_graph.py \
-    scripts/masterpiece/test_engineering_graph_runtime.py \
-    scripts/masterpiece/test_graph_authorities.py \
-    scripts/masterpiece/test_graph_controller.py \
-    scripts/masterpiece/test_graph_handoffs.py \
-    scripts/masterpiece/test_graph_bootstrap.py \
-    scripts/masterpiece/test_graph_workspace.py \
-    scripts/masterpiece/test_graph_admission.py \
-    scripts/masterpiece/test_graph_scopes.py \
-    scripts/masterpiece/test_graph_feature_semantics.py \
-    scripts/masterpiece/test_graph_reservations.py \
-    scripts/masterpiece/test_graph_completion.py \
-    scripts/masterpiece/test_graph_dashboard.py \
-    scripts/masterpiece/test_graph_execution.py \
-    scripts/masterpiece/test_graph_integration.py \
-    scripts/masterpiece/test_graph_product_tasks.py \
-    scripts/masterpiece/test_graph_product_declarations.py \
-    scripts/masterpiece/test_graph_product_execution.py \
-    scripts/masterpiece/test_graph_blueprint_capture.py \
-    scripts/masterpiece/test_graph_blueprint_initial.py \
-    scripts/masterpiece/test_graph_product_compact.py \
-    scripts/masterpiece/test_graph_product_generated.py \
-    scripts/masterpiece/test_graph_generated.py \
-    scripts/masterpiece/test_graph_agent_topology.py \
-    scripts/masterpiece/test_graph_ge_bridge.py \
-    scripts/masterpiece/test_graph_git_publication.py \
-    scripts/masterpiece/test_graph_agent_execution.py \
-    scripts/masterpiece/test_detector_contract.py \
-    scripts/masterpiece/test_control_plane.py && \
+  python_test_floor 'detector execution contract proofs' 136 \
+    scripts/masterpiece/test_detector_contract.py && \
   python3 scripts/masterpiece/build_blueprint_task_catalog.py --root . --check && \
   python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure
 [ $? -ne 0 ] && fail=1
@@ -2153,15 +2062,13 @@ echo "     INV-VERIFY-067/069/073/074/075: critical-category hypotheses, cycle b
 echo "     (K >= 4, M <= 3), redesign and residual caps, and CLOSED regression-test"
 echo "     hash pins are derived from state.json by ledger_integrity.py. Clauses"
 echo "     INV-VERIFY-066/068/070/071/072/076/077/078 are PROCESS, not checked here."
-echo "     INV-VERIFY-053(2): the module-convergence decision and the REPEAT-2 close-on-COMPLETE"
-echo "     refusal are proven by test_convergence_decision.py and test_graph_lifecycle_convergence.py."
+echo "     INV-VERIFY-053(2): the module-convergence decision is proven by test_convergence_decision.py."
 echo "     INV-VERIFY-053/077 (G8.3): test_anchor_invalidation.py changes one bound source,"
-echo "     control, evidence or clause input in a real git fixture and proves the active anchor"
-echo "     is refused as historical and the scheduler restarts at ZERO (ANCHOR_INVALIDATION)."
-python_test_floor 'ledger-integrity derivation, convergence decision and anchor invalidation proofs' 80 \
+echo "     control, evidence or clause input in a real git fixture and proves the audit input"
+echo "     fingerprint of the frozen anchor no longer matches (the anchor is historical)."
+python_test_floor 'ledger-integrity derivation, convergence decision and anchor invalidation proofs' 71 \
   scripts/masterpiece/test_ledger_integrity.py \
   scripts/masterpiece/test_convergence_decision.py \
-  scripts/masterpiece/test_graph_lifecycle_convergence.py \
   scripts/masterpiece/test_anchor_invalidation.py
 [ $? -ne 0 ] && fail=1
 python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .
@@ -2177,12 +2084,12 @@ node scripts/check-migration-order.mjs ${mo_base:+--base "$mo_base"}
 
 hr; echo "[67] Every path a product declaration names resolves at HEAD (INV-VERIFY-083)."
 echo "     A PR that deletes or renames a file must not leave a product task or"
-echo "     boundary naming it: the engineering graph would refuse later, far from"
+echo "     boundary naming it: a stale declaration would be found later, far from"
 echo "     the cause. Read paths must be tracked at HEAD; write paths need a HEAD"
 echo "     parent directory. The working tree is never consulted."
 python3 scripts/check-declared-paths-exist.py
 [ $? -ne 0 ] && fail=1
-python_test_floor 'declared-path gate mutation proofs' 14 scripts/masterpiece/test_declared_paths_exist.py
+python_test_floor 'declared-path gate mutation proofs' 17 scripts/masterpiece/test_declared_paths_exist.py
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[68] Third-party source text never enters the repository's documents."

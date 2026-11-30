@@ -71,6 +71,9 @@ describe('EmploymentRelationshipsExitService coverage', () => {
         action: 'employment.exit.schedule',
         changes: { effective_at: FUTURE.toISOString() },
       });
+      expect(
+        JSON.stringify(tx.audit_logs.create.mock.calls[0][0].data.changes),
+      ).not.toContain('Resigned');
     });
 
     it('replays the stored transition for the same intent, employment and instant', async () => {

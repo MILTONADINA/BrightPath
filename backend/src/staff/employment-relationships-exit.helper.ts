@@ -83,7 +83,11 @@ export async function scheduleExitIn(
     action: 'employment.exit.schedule',
     resourceType: 'hr_exit_transition',
     resourceId: transition.id,
-    changes: { effective_at: effectiveAt.toISOString() },
+    changes: {
+      effective_at: effectiveAt.toISOString(),
+      transition_ref: transition.id,
+      scope: scope.tenantWide ? 'tenant' : 'school',
+    },
   });
   return transition;
 }

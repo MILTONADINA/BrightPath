@@ -622,19 +622,36 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     expect(state.enrolment_prerequisite_records).toEqual([]);
   });
 
-  it('a deleted or foreign-school record under the number refuses (direct decision)', () => {
-    expect(() =>
+  it('BP-LEARNER-ONBOARD-001 ADR-006: a deleted record, or a record of another school, under the number refuses as a number conflict, never as a duplicate of this school', () => {
+    const refusalOf = (decide: () => void): unknown => {
+      try {
+        decide();
+      } catch (error) {
+        return error;
+      }
+      return undefined;
+    };
+    const deleted = refusalOf(() =>
       assertNumberAvailable(
-        learner({ deleted_at: new Date() }) as never,
+        { id: 'st-deleted', organization_id: SCHOOL_A, deleted_at: new Date() },
         SCHOOL_A,
       ),
-    ).toThrow(ConflictException);
-    expect(() =>
+    );
+    const foreign = refusalOf(() =>
       assertNumberAvailable(
-        learner({ organization_id: SCHOOL_B }) as never,
+        { id: 'st-foreign', organization_id: SCHOOL_B, deleted_at: null },
         input().organization_id,
       ),
-    ).toThrow(ConflictException);
+    );
+
+    expect(deleted).toBeInstanceOf(ConflictException);
+    expect(deleted).toMatchObject({
+      response: { code: 'LEARNER_ONBOARD_NUMBER_CONFLICT' },
+    });
+    expect(foreign).toBeInstanceOf(ConflictException);
+    expect(foreign).toMatchObject({
+      response: { code: 'LEARNER_ONBOARD_NUMBER_CONFLICT' },
+    });
   });
 
   it('BP-LEARNER-ONBOARD-001 PROFILE-R2 Q12: a live record of this school under the number is a duplicate, decided without date of birth or sex', () => {

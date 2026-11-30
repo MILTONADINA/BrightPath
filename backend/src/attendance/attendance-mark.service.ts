@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { NotificationService } from '../notifications/notification.service';
 import {
   ATTENDANCE_CLASS_SCOPE_UNRESOLVED,
   ATTENDANCE_SCHOOL_SCOPE_DENIED,
@@ -28,7 +27,6 @@ import {
 export class AttendanceMarkService {
   constructor(
     private prisma: PrismaService,
-    private notificationService: NotificationService,
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
   ) {}
 

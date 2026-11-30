@@ -13,7 +13,7 @@ import { AttendanceConfiguredCommitService } from './attendance-configured-commi
 import { AttendanceMarkService } from './attendance-mark.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { NotificationService } from '../notifications/notification.service';
+import * as absenceAlert from './attendance-absence-alert.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
@@ -219,18 +219,18 @@ describe('FR-007 bulk present is absent in FIRST_SCHOOL_PORTAL_V1 (C11)', () => 
     attendance_entries: { upsert: jest.fn() },
     $transaction: jest.fn(),
   };
-  const notify = { notifyAbsence: jest.fn() };
   const audit = { log: jest.fn() };
   let service: AttendanceMarkService;
+  let alerts: jest.SpyInstance;
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    alerts = jest.spyOn(absenceAlert, 'enqueueAbsenceAlerts');
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AttendanceMarkService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: audit },
-        { provide: NotificationService, useValue: notify },
       ],
     }).compile();
     service = module.get(AttendanceMarkService);
@@ -264,7 +264,7 @@ describe('FR-007 bulk present is absent in FIRST_SCHOOL_PORTAL_V1 (C11)', () => 
     expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
     expect(prisma.classes.findFirst).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(notify.notifyAbsence).not.toHaveBeenCalled();
+    expect(alerts).not.toHaveBeenCalled();
     expect(audit.log).not.toHaveBeenCalled();
   });
 });

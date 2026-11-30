@@ -3863,7 +3863,7 @@
       "artifact": "backend/src/academic/report-cards/report-cards.service.ts:41 [47e674db8] Single report card filters student_enrollments by term_id, which no writer sets, so every card prints class N/A. | pre-fix reproducing evidence: backend/src/academic/academic-convergence-records.repro.spec.ts 'prints the real class for a student whose enrollment has no term_id': Expected: \"Form 2A\" / Received: \"N/A\" | fixed by merged PR #479",
       "regression_test": {
         "path": "backend/src/academic/report-cards/report-cards-term-class.spec.ts",
-        "body_sha256": "cf12119a17403bf10d8a1723e1dad2df0cbab1eaab2260e579521b13746dddc1",
+        "body_sha256": "9c1e74941dcc9a5f26411e10de116715d8e684f9c66a2248c19a23047f38372d",
         "revert_proof": "PR #479 body revert->fail->restore->pass evidence (Source close removed | 2 failed; Year fallback removed | 1 failed; Research create / update date reverted | 1 / 1 failed; Academic year date reverted | 1 failed; Term date reverted | 1 failed). Pinned spec: academic/report-cards/report-cards-term-class.spec.ts."
       },
       "owner_decision_id": null
@@ -5295,7 +5295,7 @@
       "artifact": "backend/src/grades/grade-upsert-one.helper.ts:26 [5901ec827] The single-upsert existing lookup omits subject_id and term_id, so a subject-B write mutates a subject-A grade. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'existing lookup ignores subject and term': 'Received: 80' (expected 40) | fixed by merged PR #466",
       "regression_test": {
         "path": "backend/src/grades/grade-upsert-one.helper.spec.ts",
-        "body_sha256": "75f724f527db01c1ab6fc48b1ccdb9661d7aa0a744274a32c1a5c0965edd1f95",
+        "body_sha256": "9962568509f9323322daf3ca7d6cd37f38a284b0b0e65def3703ae295909b1b9",
         "revert_proof": "PR #466 body revert->fail->restore->pass evidence (M1: delete only the subject_id and term_id lookup lines | 2 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grade-upsert-one.helper.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-12-23.json): mutation backend/src/grades/grade-upsert-one.helper.ts; reverted: Tests:       2 failed, 5 passed, 7 total; restored 3x in fresh processes: Tests:       7 passed, 7 total. | revert->fail->restore->pass replayed 2026-11-28 on ef4c19816d after prettier-only ed37c5a073 (REPIN_OK; docs/evidence/gate66/proofs-replay-format-20261128.json): mutation backend/src/grades/grade-upsert-one.helper.ts; reverted: Tests:       2 failed, 5 passed, 7 total; restored 3x in fresh processes (five pinned specs): Tests:       48 passed, 48 total."
       },
       "owner_decision_id": null
@@ -5309,7 +5309,7 @@
       "artifact": "backend/src/grades/grades-reports.service.ts:131 [1ab57921af] A null assessment weight was coerced to 1 (also grades-average.helper.ts and grades-student-average.helper.ts), so an official report-card percentage silently mixed real weights with an invented 1. CTO decision 2026-11-29: all-null weighs equally; a mix is refused naming the assessments (INV-TRUTH-040). | pre-fix reproducing evidence: backend/src/grades/grades-null-weight.INV-TRUTH-040.spec.ts with the three production files at HEAD: Tests:       4 failed, 4 passed, 8 total | fixed by commit 278df40bc1",
       "regression_test": {
         "path": "backend/src/grades/grades-null-weight.INV-TRUTH-040.spec.ts",
-        "body_sha256": "73429041b075a07c643ae13dbbe069d7a6a77385e97b8be5482f9f7a5791daf9",
+        "body_sha256": "8a933e8ecb59c20fec2d979a223ac743b28c25ad3c578892c04edc2852300b71",
         "revert_proof": "Reverting grades-average.helper.ts, grades-student-average.helper.ts and grades-reports.service.ts to HEAD 1ab57921af: Tests:       4 failed, 4 passed, 8 total; restored: Tests:       8 passed, 8 total (three fresh processes). Pinned spec: backend/src/grades/grades-null-weight.INV-TRUTH-040.spec.ts."
       },
       "owner_decision_id": null
@@ -5351,7 +5351,7 @@
       "artifact": "backend/src/grades/grades-enrollments.service.ts:67 [5901ec827] The enrollment list returns 1000 of 1001 rows with no completeness signal (INV-TRUTH-004 and INV-TRUTH-022). | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'enrollment list silently capped at 1000': 'Received length: 1000' | fixed by merged PR #487",
       "regression_test": {
         "path": "backend/src/grades/grades-capped-lists.spec.ts",
-        "body_sha256": "b2ddcff4dea7140c5ff8e0e492e0d9ceff5887915df90d8fb8f77702c3a870d5",
+        "body_sha256": "72284a43f9e4e85a82e5ac6e24dbcac375f676b0a56891461599ab3f601d200a",
         "revert_proof": "PR #487 body revert->fail->restore->pass evidence (Cursor not applied (each of the 4 lists) | 1 failed each; `?? 'draft'` restored | 1 failed). Pinned spec: grades/grades-capped-lists.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-12-23.json): mutation backend/src/grades/grades-enrollments.service.ts; reverted: Tests:       1 failed, 3 passed, 4 total; restored 3x in fresh processes: Tests:       4 passed, 4 total."
       },
       "owner_decision_id": null
@@ -5365,7 +5365,7 @@
       "artifact": "backend/src/grades/grades-upsert.service.ts:137 [5901ec827] The bulk upsert where clause has no tenant_id (literal INV-TENANCY-001 falsifier); the foreign row is written only if a same-tuple row exists in another tenant, which upstream assessment checks make hard to reach. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk upsert matches on the composite key': 'Received: 95' (expected 40) | fixed by merged PR #467 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/grades/grades-bulk-upsert.spec.ts",
-        "body_sha256": "fb6a98f14f7ecd1e9859697485559fc4838418794827daad065c3e8143f651a9",
+        "body_sha256": "6112db5b5946703cd4f37e704139e45e2a2aee176a3320ac1cc625f8a9e1ed01",
         "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPLAYED_AFTER_SPEC_STRENGTHENED; docs/evidence/gate66/proofs-replay-grades.json): mutation backend/src/grades/grades-bulk-upsert-row.helper.ts; reverted: Tests:       1 failed, 6 passed, 7 total; restored 3x in fresh processes: Tests:       7 passed, 7 total."
       },
       "owner_decision_id": null
@@ -5407,7 +5407,7 @@
       "artifact": "backend/src/grades/grades-assessments.service.ts:72 [5901ec827] findAllAssessments returns 100 of 101 rows with no completeness signal (INV-TRUTH-004). | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'assessment list silently capped at 100': 'Received length: 100' | fixed by merged PR #487",
       "regression_test": {
         "path": "backend/src/grades/grades-capped-lists.spec.ts",
-        "body_sha256": "b2ddcff4dea7140c5ff8e0e492e0d9ceff5887915df90d8fb8f77702c3a870d5",
+        "body_sha256": "72284a43f9e4e85a82e5ac6e24dbcac375f676b0a56891461599ab3f601d200a",
         "revert_proof": "PR #487 body revert->fail->restore->pass evidence (Cursor not applied (each of the 4 lists) | 1 failed each; `?? 'draft'` restored | 1 failed). Pinned spec: grades/grades-capped-lists.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-24-35.json): mutation backend/src/grades/grades-assessments.service.ts; reverted: [L119 mutant] Tests:       1 failed, 3 passed, 4 total; restored 3x in fresh processes: [L119 pass1] Tests:       4 passed, 4 total."
       },
       "owner_decision_id": null
@@ -5421,7 +5421,7 @@
       "artifact": "backend/src/grades/grades-assessment-result-read.helper.ts:38 [5901ec827] getReadableAssessmentGrades returns 100 of 101 grade rows with no completeness signal, so a gradebook built on it reads as the whole class. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'assessment grades silently capped at 100': 'Received length: 100' | fixed by merged PR #487",
       "regression_test": {
         "path": "backend/src/grades/grades-capped-lists.spec.ts",
-        "body_sha256": "b2ddcff4dea7140c5ff8e0e492e0d9ceff5887915df90d8fb8f77702c3a870d5",
+        "body_sha256": "72284a43f9e4e85a82e5ac6e24dbcac375f676b0a56891461599ab3f601d200a",
         "revert_proof": "PR #487 body revert->fail->restore->pass evidence (Cursor not applied (each of the 4 lists) | 1 failed each; `?? 'draft'` restored | 1 failed). Pinned spec: grades/grades-capped-lists.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-24-35.json): mutation backend/src/grades/grades-assessment-result-read.helper.ts; reverted: [L120 mutant] Tests:       1 failed, 3 passed, 4 total; restored 3x in fresh processes: [L120 pass1] Tests:       4 passed, 4 total."
       },
       "owner_decision_id": null
@@ -5497,7 +5497,7 @@
       "artifact": "backend/src/grades/grades-upsert-one.helper.ts:50 [5901ec827] The single-upsert update branch keeps the stale letter and points after a re-save changes the marks; create and PATCH paths differ. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'update branch keeps derived letter and points stale': 'Expected: not \"D\"' | fixed by merged PR #466",
       "regression_test": {
         "path": "backend/src/grades/grade-upsert-one.helper.spec.ts",
-        "body_sha256": "75f724f527db01c1ab6fc48b1ccdb9661d7aa0a744274a32c1a5c0965edd1f95",
+        "body_sha256": "9962568509f9323322daf3ca7d6cd37f38a284b0b0e65def3703ae295909b1b9",
         "revert_proof": "PR #466 body revert->fail->restore->pass evidence (M1: delete only the subject_id and term_id lookup lines | 2 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grade-upsert-one.helper.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-24-35.json): mutation backend/src/grades/grade-upsert-one.helper.ts; reverted: [L126 mutant] Tests:       2 failed, 5 passed, 7 total; restored 3x in fresh processes: [L126 pass1] Tests:       7 passed, 7 total. | revert->fail->restore->pass replayed 2026-11-28 on ef4c19816d after prettier-only ed37c5a073 (REPIN_OK; docs/evidence/gate66/proofs-replay-format-20261128.json): mutation backend/src/grades/grade-upsert-one.helper.ts; reverted: Tests:       2 failed, 5 passed, 7 total; restored 3x in fresh processes (five pinned specs): Tests:       48 passed, 48 total."
       },
       "owner_decision_id": null
@@ -5511,7 +5511,7 @@
       "artifact": "backend/src/grades/grades-upsert.service.ts:164 [5901ec827] The bulk update branch keeps the stale letter and points after a re-save changes the marks. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk update keeps derived letter and points stale': 'Expected: not \"D\"' | fixed by merged PR #467 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/grades/grades-bulk-upsert.spec.ts",
-        "body_sha256": "fb6a98f14f7ecd1e9859697485559fc4838418794827daad065c3e8143f651a9",
+        "body_sha256": "6112db5b5946703cd4f37e704139e45e2a2aee176a3320ac1cc625f8a9e1ed01",
         "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPLAYED_AFTER_SPEC_STRENGTHENED; docs/evidence/gate66/proofs-replay-grades.json): mutation backend/src/grades/grades-bulk-upsert-row.helper.ts; reverted: Tests:       2 failed, 5 passed, 7 total; restored 3x in fresh processes: Tests:       7 passed, 7 total."
       },
       "owner_decision_id": null
@@ -5525,7 +5525,7 @@
       "artifact": "backend/src/grades/grade-upsert-one.helper.ts:43 [5901ec827] A soft-deleted verified grade is restored with changed marks and keeps the original verifier stamp, unlike createOrRestore. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'restores a soft-deleted verified grade': 'Received: 2026-10-01T00:00:00.000Z' (expected null) | fixed by merged PR #466",
       "regression_test": {
         "path": "backend/src/grades/grade-upsert-one.helper.spec.ts",
-        "body_sha256": "75f724f527db01c1ab6fc48b1ccdb9661d7aa0a744274a32c1a5c0965edd1f95",
+        "body_sha256": "9962568509f9323322daf3ca7d6cd37f38a284b0b0e65def3703ae295909b1b9",
         "revert_proof": "PR #466 body revert->fail->restore->pass evidence (M1: delete only the subject_id and term_id lookup lines | 2 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grade-upsert-one.helper.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-24-35.json): mutation backend/src/grades/grade-upsert-one.helper.ts; reverted: [L128 mutant] Tests:       1 failed, 6 passed, 7 total; restored 3x in fresh processes: [L128 pass1] Tests:       7 passed, 7 total. | revert->fail->restore->pass replayed 2026-11-28 on ef4c19816d after prettier-only ed37c5a073 (REPIN_OK; docs/evidence/gate66/proofs-replay-format-20261128.json): mutation backend/src/grades/grade-upsert-one.helper.ts; reverted: Tests:       1 failed, 6 passed, 7 total; restored 3x in fresh processes (five pinned specs): Tests:       48 passed, 48 total."
       },
       "owner_decision_id": null
@@ -5539,7 +5539,7 @@
       "artifact": "backend/src/grades/grades-upsert.service.ts:169 [5901ec827] Bulk upsert restores a verified tombstone with changed marks and keeps the stamp. The withdrawn sub-claim is REFUTED: grades-verified-lock.helper.ts:58 throws GRADE_LOCKED for withdrawn rows before any write. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk resurrects a verified tombstone': 'Received: 2026-10-01T00:00:00.000Z' (expected null) | fixed by merged PR #467 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/grades/grades-bulk-upsert.spec.ts",
-        "body_sha256": "fb6a98f14f7ecd1e9859697485559fc4838418794827daad065c3e8143f651a9",
+        "body_sha256": "6112db5b5946703cd4f37e704139e45e2a2aee176a3320ac1cc625f8a9e1ed01",
         "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPLAYED_AFTER_SPEC_STRENGTHENED; docs/evidence/gate66/proofs-replay-grades.json): mutation backend/src/grades/grades-bulk-upsert-row.helper.ts; reverted: Tests:       1 failed, 6 passed, 7 total; restored 3x in fresh processes: Tests:       7 passed, 7 total."
       },
       "owner_decision_id": null
@@ -6405,7 +6405,7 @@
       "artifact": "pre-fix finding: grades-c follow-up, add tenant_id to the bulkWriteActions pre-read. Source: HANDOVER 2026-11-08 20:10 (held in adj-grades-c until #466/#467 merged). The identifier bulkWriteActions is not present in backend/src at HEAD, so the target could not be located; no failing test exists in adj/grades.jest.json for it. | fixed by merged PR #512",
       "regression_test": {
         "path": "backend/src/grades/grades-bulk-upsert.spec.ts",
-        "body_sha256": "fb6a98f14f7ecd1e9859697485559fc4838418794827daad065c3e8143f651a9",
+        "body_sha256": "6112db5b5946703cd4f37e704139e45e2a2aee176a3320ac1cc625f8a9e1ed01",
         "revert_proof": "PR #512 (merged) revert->fail->restore->pass, re-run by the CTO: The audit's MUTATION_NOT_FAILING flags are false. I reverted each production file to dev against the 3 new specs (17 tests):. Pinned spec: backend/src/grades/grades-bulk-upsert.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (STRENGTHENED_THEN_OK; docs/evidence/gate66/proofs-36-47.json): mutation backend/src/grades/grade-upsert-action.helper.ts; reverted: Tests:       1 failed, 6 passed, 7 total (\u25cf ... the created-vs-updated pre-read never reads another tenant row (grades-F1, INV-TENANCY-002)); restored 3x in fresh processes: run 1: Tests:       7 passed, 7 total."
       },
       "owner_decision_id": null

@@ -228,7 +228,7 @@ export function makeOfferDb(
           );
         }
         const row = {
-          id: `sub-${subscriptions.length + 1}`,
+          id: `5ab50000-0000-4000-8000-${String(subscriptions.length + 1).padStart(12, '0')}`,
           version: 1,
           ...data,
         };

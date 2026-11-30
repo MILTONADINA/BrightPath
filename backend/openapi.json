@@ -8010,7 +8010,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/TenantSubscriptionTermsView"
+                      "$ref": "#/components/schemas/TenantSubscriptionActivationView"
                     },
                     "message": {
                       "type": "string"
@@ -214403,6 +214403,11 @@
             "type": "string",
             "format": "date-time"
           },
+          "entitlement_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "intent_id": {
             "type": "string"
           },
@@ -214437,6 +214442,7 @@
           "approved_at",
           "valid_from",
           "valid_to",
+          "entitlement_ends_at",
           "intent_id",
           "request_digest",
           "created_at"
@@ -214784,7 +214790,29 @@
           "intent_id"
         ]
       },
-      "TenantSubscriptionTermsView": {
+      "ActivatedSubscriptionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "current_period_end": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "current_period_end"
+        ]
+      },
+      "TenantSubscriptionActivationView": {
         "type": "object",
         "properties": {
           "id": {
@@ -214831,6 +214859,15 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "subscription": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivatedSubscriptionResponse"
+              }
+            ]
           }
         },
         "required": [
@@ -214845,7 +214882,8 @@
           "request_digest",
           "activated_by",
           "activated_at",
-          "created_at"
+          "created_at",
+          "subscription"
         ]
       },
       "TenancyLifecyclePresentOfferDto": {

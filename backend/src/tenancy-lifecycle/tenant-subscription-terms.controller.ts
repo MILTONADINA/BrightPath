@@ -40,7 +40,7 @@ import { SubscriptionActivationService } from './subscription-activation.service
 import { TenantTrialService } from './tenant-trial.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 import {
-  TenantSubscriptionTermsView,
+  TenantSubscriptionActivationView,
   TenantTrialView,
 } from './dto/tenancy-lifecycle-response.dto';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
@@ -100,7 +100,7 @@ export class TenantSubscriptionTermsController {
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiResponse({
     status: 201,
-    type: TenantSubscriptionTermsView,
+    type: TenantSubscriptionActivationView,
     description:
       'Terms active with the tenant_subscription row set until the offer entitlement end, or pending_evidence (subscription null) for a charged offer',
   })

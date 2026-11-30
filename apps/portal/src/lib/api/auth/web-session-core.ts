@@ -49,6 +49,7 @@ export function onWebSessionChange(listener: Listener): () => void {
 export async function webSessionLogin(email: string, password: string): Promise<WebSessionPrincipal> {
   if (getPortalSessionMode() === 'unavailable') throw new WebSessionError('disabled', 404);
   const result = await getBffSessionClient().login(email, password);
+  if (result.ok && result.principal === null) throw new WebSessionError('not-enabled', 200);
   if (result.ok) return project(result.principal);
   const failure = result.reason === 'invalid' ? 'denied' : result.reason === 'throttled' ? 'throttled'
     : result.reason === 'disabled' ? 'disabled' : result.reason === 'rejected' ? 'refused' : 'unavailable';

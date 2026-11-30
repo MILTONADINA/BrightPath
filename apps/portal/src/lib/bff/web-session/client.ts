@@ -13,26 +13,30 @@
  *   Web Storage, IndexedDB, script-visible cookies or the Cache API;
  * - sign-in and refresh answer only the subject reference and the CSRF value
  *   (ADR-007 §7), so both then read the principal from the stage-two status
- *   read and require the same subject reference there.
+ *   read and require the same subject reference there. When that read is
+ *   refused with the registered release 503 the ceremony still stands, as the
+ *   typed operations-not-enabled state (no principal, CSRF kept).
  */
 import { unwrap } from '@/lib/api/auth/web-session-helpers';
 import { boundedFetch } from '@/lib/web-session/bounded-fetch';
 import {
   BFF_CSRF_HEADER,
   BFF_WEB_SESSION_PATHS,
+  BFF_RELEASE_UNAVAILABLE_CODE,
   BffWebSessionError,
   carriesProviderToken,
   errorKindForStatus,
   parsePreprincipalAnswer,
   parseSessionStatus,
   type BffPreprincipalAnswer,
+  type BffSignedIn,
   type BffWebSessionStatus,
 } from './contract';
 
 export interface BffWebSessionClient {
-  login(email: string, password: string): Promise<BffWebSessionStatus>;
+  login(email: string, password: string): Promise<BffSignedIn>;
   status(): Promise<BffWebSessionStatus>;
-  refresh(): Promise<BffWebSessionStatus>;
+  refresh(): Promise<BffSignedIn>;
   logout(): Promise<void>;
   /** In-memory CSRF value for other same-origin unsafe requests, or null. */
   csrfToken(): string | null;
@@ -47,6 +51,18 @@ const BASE_INIT: RequestInit = Object.freeze({
   redirect: 'error',
   mode: 'same-origin',
 });
+
+/** True for the registered ADR-007 release-disabled 503; any other 503 body is not. */
+async function isRegisteredReleaseRefusal(response: Response): Promise<boolean> {
+  if (response.status !== 503) return false;
+  try {
+    const body: unknown = await response.json();
+    return typeof body === 'object' && body !== null && 'code' in body
+      && body.code === BFF_RELEASE_UNAVAILABLE_CODE;
+  } catch {
+    return false;
+  }
+}
 
 async function readJson(response: Response): Promise<unknown> {
   if (response.status === 204) return undefined;
@@ -91,8 +107,11 @@ export function createBffWebSessionClient(
     return parsed;
   }
 
-  /** A §7 answer, then the principal from status; another subject there is a contract break. */
-  async function expectAnswer(response: Response): Promise<BffWebSessionStatus> {
+  /**
+   * A §7 answer, then the principal from status; another subject there is a contract break.
+   * The registered release 503 on that read keeps the answer's CSRF and subject: no principal.
+   */
+  async function expectAnswer(response: Response): Promise<BffSignedIn> {
     if (response.status < 200 || response.status >= 300) {
       if (response.status === 401) csrf = null;
       throw new BffWebSessionError(errorKindForStatus(response.status), response.status);
@@ -106,7 +125,14 @@ export function createBffWebSessionClient(
       throw error;
     }
     csrf = answer.csrfToken;
-    const current = await status();
+    const statusResponse = await send(BFF_WEB_SESSION_PATHS.status, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    if (await isRegisteredReleaseRefusal(statusResponse)) {
+      return Object.freeze({ principal: null, subjectReference: answer.subjectReference, csrfToken: answer.csrfToken, operationsEnabled: false });
+    }
+    const current = await expectStatus(statusResponse);
     if (current.principal.subjectReference !== answer.subjectReference) {
       csrf = null;
       throw new BffWebSessionError('contract', response.status);

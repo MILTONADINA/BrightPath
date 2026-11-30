@@ -21,12 +21,16 @@ export type BffSessionState =
   | { kind: "unknown" }
   | { kind: "anonymous" }
   | { kind: "authenticated"; principal: BffPrincipal }
+  /** ADR-007 §7: sign-in/refresh stood, the stage-two status read is not enabled: no principal exists. */
+  | { kind: "operations_not_enabled" }
   /** Terminal fence (401/403/409 or ambiguous refresh): a fresh ceremony is required. */
   | { kind: "reauth_required" }
   | { kind: "unavailable"; reason: BffUnavailableReason };
 
 export type BffLoginResult =
   | { ok: true; principal: BffPrincipal }
+  /** ADR-007 §7: signed in, no principal readable (stage-two status not enabled). */
+  | { ok: true; principal: null; subjectReference: string }
   | { ok: false; reason: "invalid" | "throttled" | "rejected" | BffUnavailableReason };
 
 export type BffRefreshOutcome =
@@ -49,6 +53,7 @@ export const BFF_COPY = {
   throttled: "Too many attempts. Try again later.",
   rejected: "Sign-in could not be completed. Reload the page and try again.",
   disabled: "Sign-in is not available for this portal right now.",
+  notEnabled: "This service is not enabled yet",
   degraded: "Sign-in is temporarily unavailable",
   offline: "You are offline. Nothing was saved. Reconnect to sign in.",
   reauth: "Your session has ended. Please sign in again.",

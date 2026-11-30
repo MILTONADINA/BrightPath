@@ -55,6 +55,24 @@ export interface BffPreprincipalAnswer {
   readonly csrfToken: string;
 }
 
+/**
+ * ADR-007 §7: the status read runs at stage two. When the release profile's only
+ * ENABLED publication is the pre-principal baseline, it is refused with the
+ * registered 503 whose machine code is this one (backend `ErrorCode`).
+ */
+export const BFF_RELEASE_UNAVAILABLE_CODE = 'RELEASE_AUTHORITY_UNAVAILABLE' as const;
+
+/** Signed in (§7 answer valid) while stage-two operations are not enabled: no principal exists to show. */
+export interface BffOperationsNotEnabled {
+  readonly principal: null;
+  readonly subjectReference: string;
+  readonly csrfToken: string;
+  readonly operationsEnabled: false;
+}
+
+/** Result of sign-in or refresh: a principal, or the typed operations-not-enabled state. */
+export type BffSignedIn = BffWebSessionStatus | BffOperationsNotEnabled;
+
 /** Exact subject-reference shape: HMAC-SHA-256, unpadded base64url. */
 export const BFF_SUBJECT_REFERENCE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 

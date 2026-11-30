@@ -17,8 +17,8 @@ import { SignInFlight } from "./sign-in-flight";
 import { clearCsrfProof, getCsrfProof, setCsrfProof } from "./csrf-proof";
 import { sendRevocation } from "./session-revocation";
 import { boundedFetch } from "./bounded-fetch";
-import { newIntentId, parseSessionStatus, unavailableReasonFor, type FetchLike, type ParsedSessionStatus } from "./bff-session-http";
-import type { BffLoginResult, BffPrincipal, BffRefreshOutcome, BffRevocationOutcome, BffSessionState } from "./bff-session-types";
+import { newIntentId, parseSessionStatus, loginResultOf, parseSignedIn, unavailableReasonFor, type FetchLike, type ParsedSignedIn } from "./bff-session-http";
+import type { BffLoginResult, BffRefreshOutcome, BffRevocationOutcome, BffSessionState } from "./bff-session-types";
 import type { PurgeReason } from "./local-private-state";
 import { bffSessionClientDeps, type BffSessionClientDeps } from "./bff-session-deps";
 
@@ -34,7 +34,7 @@ export class BffSessionClient {
   #epoch = 0;
   /** Bumped only by a fence or a sign-out: unlike #epoch, a sign-in that starts does not move it. */
   #ends = 0;
-  #holder: { id: string; subject: string } | null = null; // account id + ADR-007 §7 subject reference
+  #holder: { id: string | null; subject: string } | null = null; // account id + ADR-007 §7 subject reference
   readonly signIns = new SignInFlight(); // the one in flight, and how many replaced the session
 
   readonly #core;
@@ -62,9 +62,9 @@ export class BffSessionClient {
     for (const listener of this.#listeners) listener();
   }
 
-  async #authenticated(principal: BffPrincipal, csrfToken: string, epoch: number): Promise<boolean> {
+  async #authenticated({ principal, subjectReference, csrfToken }: ParsedSignedIn, epoch: number): Promise<boolean> {
     const prior = this.#holder?.id ?? null;
-    if (this.#holder !== null && this.#holder.subject !== principal.subjectReference) {
+    if (this.#holder !== null && this.#holder.subject !== subjectReference) {
       // A different subject reference on this browser: nothing of the prior principal survives.
       const pending = this.#purge.run("principal-changed", prior);
       clearCsrfProof();
@@ -74,8 +74,8 @@ export class BffSessionClient {
     if (epoch !== this.#epoch) return false;
     setCsrfProof(csrfToken);
     if (this.#ending) return false;
-    this.#holder = { id: principal.userId, subject: principal.subjectReference };
-    this.#set({ kind: "authenticated", principal });
+    this.#holder = { id: principal?.userId ?? null, subject: subjectReference };
+    this.#set(principal ? { kind: "authenticated", principal } : { kind: "operations_not_enabled" });
     return true;
   }
 
@@ -119,7 +119,7 @@ export class BffSessionClient {
     if (result.status === 200) {
       const parsed = parseSessionStatus(result.body);
       if (parsed) {
-        await this.#authenticated(parsed.principal, parsed.csrfToken, epoch);
+        await this.#authenticated({ ...parsed, subjectReference: parsed.principal.subjectReference }, epoch);
         return this.#state;
       }
       await this.#fence("reauth");
@@ -151,11 +151,11 @@ export class BffSessionClient {
     const result = await this.#core("login", email, password);
     if (epoch !== this.#epoch) return { ok: false, reason: "rejected" };
     if (result.status === 200) {
-      const parsed = parseSessionStatus(result.body);
+      const parsed = parseSignedIn(result.body);
       if (!parsed) return { ok: false, reason: "rejected" };
       const committed = this.signIns.replaced(++this.#epoch);
-      const accepted = await this.#authenticated(parsed.principal, parsed.csrfToken, committed);
-      return accepted ? { ok: true, principal: parsed.principal } : { ok: false, reason: "rejected" };
+      const accepted = await this.#authenticated(parsed, committed);
+      return accepted ? loginResultOf(parsed) : { ok: false, reason: "rejected" };
     }
     if (result.status === 401 || result.status === 400) return { ok: false, reason: "invalid" };
     if (result.status === 429) return { ok: false, reason: "throttled" };
@@ -185,11 +185,11 @@ export class BffSessionClient {
     const ends = this.#ends;
     const generation = this.signIns.generation();
     const result = await this.#core("refresh");
-    const parsed = result.status === 200 ? parseSessionStatus(result.body) : null;
+    const parsed = result.status === 200 ? parseSignedIn(result.body) : null;
     // A stale answer: a 200 has already rotated the cookie, so it is weighed, never read as a revocation.
     if (epoch !== this.#epoch) return parsed ? this.#rotatedUnderSignIn(parsed, ends, generation) : "reauth_required";
     if (result.status === 200) {
-      if (parsed) return await this.#authenticated(parsed.principal, parsed.csrfToken, ++this.#epoch) ? "refreshed" : "reauth_required";
+      if (parsed) return await this.#authenticated(parsed, ++this.#epoch) ? "refreshed" : "reauth_required";
     } else if (result.status === 429) {
       return "throttled";
     } else if (result.status === 404 || result.status === 501) {
@@ -207,7 +207,7 @@ export class BffSessionClient {
    * revocation: the cookie is rotated and only its CSRF proof is missing. It stands once no sign-in is in flight,
    * unless a sign-in replaced the session or a fence/sign-out ended it meanwhile (that session never comes back).
    */
-  async #rotatedUnderSignIn(parsed: ParsedSessionStatus, ends: number, generation: number): Promise<BffRefreshOutcome> {
+  async #rotatedUnderSignIn(parsed: ParsedSignedIn, ends: number, generation: number): Promise<BffRefreshOutcome> {
     const ended = (): boolean => this.#ending !== null || ends !== this.#ends;
     await this.signIns.settledUnless(ended);
     const replaced = generation !== this.signIns.generation();
@@ -215,7 +215,7 @@ export class BffSessionClient {
     if (ended() && this.#ending && !replaced) setCsrfProof(parsed.csrfToken);
     if (ended()) return "reauth_required";
     if (replaced) return this.#replacedRotation();
-    return await this.#authenticated(parsed.principal, parsed.csrfToken, ++this.#epoch) ? "refreshed" : "reauth_required";
+    return await this.#authenticated(parsed, ++this.#epoch) ? "refreshed" : "reauth_required";
   }
 
   /** A sign-in replaced the session, but this rotation's cookie may have landed last: the holder keeps only its own. */

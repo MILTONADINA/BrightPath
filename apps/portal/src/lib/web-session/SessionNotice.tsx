@@ -12,6 +12,7 @@ import { BFF_COPY } from "./bff-session-types";
 
 export type SessionNoticeKind =
   | "disabled"
+  | "notEnabled"
   | "degraded"
   | "offline"
   | "reauth"
@@ -20,6 +21,7 @@ export type SessionNoticeKind =
 
 const TITLES: Record<SessionNoticeKind, string> = {
   disabled: "Sign-in unavailable",
+  notEnabled: "Not enabled yet",
   degraded: "Sign-in unavailable",
   offline: "You are offline",
   reauth: "Session ended",

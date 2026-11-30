@@ -74,7 +74,8 @@ export class SignInFlight {
     if (!flight) return null;
     return flight.then((result) => {
       if (!result.ok) return realRefresh();
-      return holderSubject !== null && result.principal.subjectReference === holderSubject ? "refreshed" : "reauth_required";
+      const subject = result.principal ? result.principal.subjectReference : result.subjectReference;
+      return holderSubject !== null && subject === holderSubject ? "refreshed" : "reauth_required";
     }, realRefresh);
   }
 }

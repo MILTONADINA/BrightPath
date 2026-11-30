@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:d224d26c7a0e45ccdeeaa865b1767eb59b4b7a43d70dad40d37c4fe9b46919af",
-  "count": 3309,
+  "digest": "sha256:cd6b86b846f2f1c374e87a2d22eaf729c3adb692b1174ede0966d9f80c446d60",
+  "count": 3310,
   "unclassified_count": 67,
   "operations": [
     {
@@ -25386,6 +25386,17 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/finance-adjustments/aid.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/aid/sponsorships/:id/revoke",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/aid/sponsorships/:id/revoke",
+      "owning_module": "finance-adjustments",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance-adjustments/aid-award-sponsorships.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/alumni",

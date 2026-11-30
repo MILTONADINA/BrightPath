@@ -8,6 +8,7 @@ import {
 } from './learner-batch-create.helper';
 import {
   INTENT,
+  PUBLISHED_POLICY,
   SCHOOL,
   TENANT,
   YEAR,
@@ -67,6 +68,9 @@ describe('Feature 96 FR-004 (BP-BLUEPRINT-0472-001): validate-then-commit, idemp
 
   it('resume reads only non-terminal items, so committed items are never re-applied', async () => {
     const prisma = {
+      enrolment_prerequisite_policy_versions: {
+        findFirst: jest.fn().mockResolvedValue(PUBLISHED_POLICY),
+      },
       learner_batch_items: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn(),
     };

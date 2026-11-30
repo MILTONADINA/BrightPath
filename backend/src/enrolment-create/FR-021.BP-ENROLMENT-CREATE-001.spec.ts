@@ -85,7 +85,9 @@ function makeTx() {
       }),
     },
     students: {
-      findFirst: jest.fn().mockResolvedValue({ id: LEARNER }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: LEARNER, current_status: 'active' }),
     },
     academic_cohort_versions: {
       findFirst: jest.fn().mockResolvedValue({

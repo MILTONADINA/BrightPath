@@ -4,7 +4,11 @@ import {
   LEARNER_BATCH_POLICY_VERSION,
 } from './learner-batch-item-commit.helper';
 import { runLearnerBatchChunk } from './learner-batch-chunk.helper';
-import { itemContext, itemTx } from './learner-batch.spec-helper';
+import {
+  itemContext,
+  itemTx,
+  PUBLISHED_POLICY,
+} from './learner-batch.spec-helper';
 
 jest.mock('../enrollment-serializable-transaction', () => ({
   runEnrollmentSerializableTransaction: jest.fn(),
@@ -50,6 +54,9 @@ describe('Feature 96 FR-003 (BP-BLUEPRINT-0472-001): capacity and policy evaluat
       },
     };
     const prisma = {
+      enrolment_prerequisite_policy_versions: {
+        findFirst: jest.fn().mockResolvedValue(PUBLISHED_POLICY),
+      },
       learner_batch_items: {
         findMany: jest
           .fn()

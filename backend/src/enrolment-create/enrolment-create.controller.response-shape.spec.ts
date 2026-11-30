@@ -37,6 +37,7 @@ describe('INV-CONTRACT-023 enrolment membership response matches its published D
           tenant_id: TENANT,
           organization_id: SCHOOL,
           deleted_at: null,
+          current_status: 'active',
         },
       ],
       academic_cohort_versions: [

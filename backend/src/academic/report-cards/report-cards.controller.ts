@@ -106,6 +106,9 @@ export class ReportCardsController {
   }
 
   @Get('class/:classId/bulk')
+  // Enqueues a whole-class PDF job per call: cap per caller like the single
+  // route so repeated GETs cannot flood the queue with duplicate jobs.
+  @Throttle({ long: { ttl: 60000, limit: 10 } })
   @UseGuards(FeatureEntitlementGuard)
   @RequireEntitlement('custom_reports')
   @ApiOperation({ summary: 'Generate bulk report cards for a class' })

@@ -57,7 +57,10 @@ const corrections: ListDriver = async (total, limit, cursor) => {
       after: asCursor(cursor),
     }),
   );
-  expect(page.completeness).toBe('COMPLETE');
+  // COMPLETE only when next_cursor is null (finance-adjustments-correction.dto.ts).
+  expect(page.completeness).toBe(
+    page.next_cursor === null ? 'COMPLETE' : 'INCOMPLETE',
+  );
   return {
     ids: page.items.map((i) => i.id),
     hasMore: page.next_cursor !== null,

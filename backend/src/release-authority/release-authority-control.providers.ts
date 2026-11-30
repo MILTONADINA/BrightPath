@@ -6,19 +6,42 @@ import {
   ReleaseAuthorityControlService,
   type ControlAuthority,
 } from './release-authority-control.service';
+import {
+  OperatorSessionControlAuthority,
+  type ControlContextSource,
+  type OperatorSessionSource,
+} from './release-authority-operator-session.adapter';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 
 /**
  * D-CP-2/D-CP-6: where a live, server-owned operator session and the verified
  * boot context come from. Replacing the default is a boot-path change owned by
  * the release authority itself, never a request field or an environment
- * switch. No adapter is installed today: the operator-session elevation
- * purposes are a closed catalogue that has no release-authority purpose yet,
- * so the default answers "no session" and nothing widens.
+ * switch. The adapter (`OperatorSessionControlAuthority`) is installed only
+ * when BOTH sources below are registered in this module. None is registered
+ * today (the operator-session elevation purposes are a closed catalogue that
+ * has no release-authority purpose yet), so the default answers "no session"
+ * and nothing widens.
  */
+export const RELEASE_AUTHORITY_OPERATOR_SESSION_SOURCE = Symbol(
+  'RELEASE_AUTHORITY_OPERATOR_SESSION_SOURCE',
+);
+export const RELEASE_AUTHORITY_CONTROL_CONTEXT_SOURCE = Symbol(
+  'RELEASE_AUTHORITY_CONTROL_CONTEXT_SOURCE',
+);
 export const RELEASE_AUTHORITY_CONTROL_AUTHORITY = Symbol(
   'RELEASE_AUTHORITY_CONTROL_AUTHORITY',
 );
+
+/** The installed adapter only when both sources exist; otherwise fail closed. */
+export function controlAuthorityFrom(
+  sessions: OperatorSessionSource | null | undefined,
+  contexts: ControlContextSource | null | undefined,
+): ControlAuthority {
+  return sessions && contexts
+    ? new OperatorSessionControlAuthority(sessions, contexts)
+    : uninstalledControlAuthority();
+}
 
 /** Fail-closed default: no session and no boot context can be resolved. */
 export function uninstalledControlAuthority(): ControlAuthority {
@@ -37,7 +60,14 @@ export function releaseAuthorityControlProviders(): Provider[] {
   return [
     {
       provide: RELEASE_AUTHORITY_CONTROL_AUTHORITY,
-      useValue: uninstalledControlAuthority(),
+      inject: [
+        {
+          token: RELEASE_AUTHORITY_OPERATOR_SESSION_SOURCE,
+          optional: true,
+        },
+        { token: RELEASE_AUTHORITY_CONTROL_CONTEXT_SOURCE, optional: true },
+      ],
+      useFactory: controlAuthorityFrom,
     },
     {
       provide: ReleaseAuthorityControlService,

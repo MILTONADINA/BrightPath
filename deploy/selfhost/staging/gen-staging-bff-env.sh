@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Generates the local BFF activation config for the staging backend: deploy/selfhost/staging/bff.env (mode 600,
 # git-ignored). It holds one key version (handle and encryption keys, 32 random bytes each, base64url), the
-# idle and absolute lifetimes, as backend/src/auth/bff-config.helper.ts requires, and the ceremony switch.
+# idle and absolute lifetimes, as backend/src/auth/bff-config.helper.ts requires, the subject-reference key
+# (backend/src/auth/bff-subject-reference.helper.ts) and the ceremony switch.
 # Values go only to the file; nothing is printed except the path. Refuses to overwrite unless
 # BP_STAGING_FORCE=1 (a rotated key ends every existing session).
 set -euo pipefail
@@ -31,6 +32,12 @@ tmp="$OUT.tmp"
   echo "BFF_ENCRYPTION_KEY_S1=$(key)"
   echo "BFF_IDLE_TIMEOUT_SECONDS=1800"
   echo "BFF_ABSOLUTE_TIMEOUT_SECONDS=28800"
+  # ADR-007 §7 subject-reference key (backend/src/auth/bff-subject-reference.helper.ts, BFF_SUBJECT_REFERENCE_ENV):
+  # the HMAC key of the opaque per-account reference that sign-in and refresh answer. A new 32-byte secret per
+  # generation, never printed, never a session key. Missing or shorter than 32 bytes, the backend refuses every
+  # sign-in and refresh (503), so the staging portal cannot sign in without it. Regenerating it changes every
+  # reference, so each portal wipes its local data once.
+  echo "BFF_SUBJECT_REFERENCE_KEY=$(key)"
   # SYSTEM IDENTITY EMAIL — LOCAL STAGING TEST VALUES ONLY.
   # These are not owner-approved production limits and must never be copied to a
   # deployment: the sender, origin and ceilings are the local Mailpit catcher

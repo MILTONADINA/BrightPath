@@ -8,7 +8,7 @@ import {
   Post,
   Req,
   Res,
-  UnauthorizedException,
+  UseFilters,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -23,11 +23,11 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { AbuseBudget } from '../common/abuse-budget/abuse-budget.decorator';
 import { AUTH_LOGIN_BUDGET } from '../common/abuse-budget/abuse-budget-routes.helper';
+import { BffPreprincipalUnavailableFilter } from './bff-preprincipal-unavailable.filter';
 import { BffRoute } from './bff-route-mode.decorator';
 import { Public } from './public.decorator';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
 import { SupabaseGuard } from './supabase.guard';
-import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 import { sessionHandleOf } from './bff-session-handle.helper';
 import {
   BffSessionApiErrors,
@@ -39,11 +39,15 @@ import {
   type BffWebSessionRuntime,
 } from './bff-web-session.runtime';
 import {
-  issueSession,
-  principalSummary,
-  type BffPrincipal,
+  rotateSession,
+  sessionStatus,
+  signIn,
 } from './bff-web-session.response';
-import { BffLoginDto, BffSessionStatusDto } from './dto/bff-web-session.dto';
+import {
+  BffLoginDto,
+  BffPreprincipalAnswerDto,
+  BffSessionStatusDto,
+} from './dto/bff-web-session.dto';
 import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
 
 /**
@@ -70,6 +74,7 @@ export class BffWebSessionController {
   }
 
   @Post('login')
+  @UseFilters(BffPreprincipalUnavailableFilter)
   @Public()
   @BffRoute('login')
   @HttpCode(200)
@@ -82,18 +87,13 @@ export class BffWebSessionController {
   @ApiOperation({
     summary: 'Portal password login; sets the opaque session cookie',
   })
-  @ApiOkResponse({ type: BffSessionStatusDto })
+  @ApiOkResponse({ type: BffPreprincipalAnswerDto })
   @BffSessionApiErrors(400, 401, 403, 429, 503)
-  async login(
+  login(
     @Body() dto: BffLoginDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<BffSessionStatusDto> {
-    const runtime = this.live();
-    const session = await runtime.lifecycle.passwordLogin(
-      dto.email,
-      dto.password,
-    );
-    return issueSession(runtime, session, res);
+  ): Promise<BffPreprincipalAnswerDto> {
+    return signIn(this.live(), dto, res);
   }
 
   @Get('status')
@@ -102,42 +102,35 @@ export class BffWebSessionController {
   @BffRoute('principal')
   @BffSessionRouteDoc('Current portal principal and session CSRF value')
   @ApiOkResponse({ type: BffSessionStatusDto })
-  @BffSessionApiErrors(401, 403, 429)
+  @BffSessionApiErrors(401, 403, 429, 503)
   status(@Req() req: Request): BffSessionStatusDto {
-    const runtime = this.live();
-    const handle = sessionHandleOf(runtime, req);
-    if (!hasValidatedBffPrincipal(req)) throw new UnauthorizedException();
-    return {
-      principal: principalSummary(req.user as BffPrincipal),
-      csrfToken: runtime.policy.csrfToken(handle),
-    };
+    return sessionStatus(this.live(), req);
   }
 
   @Post('refresh')
+  @UseFilters(BffPreprincipalUnavailableFilter)
   @Public()
   @BffRoute('handle')
   @HttpCode(200)
   @BffSessionRouteDoc('Rotate the session handle (old handle is dead)')
-  @ApiOkResponse({ type: BffSessionStatusDto })
-  @BffSessionApiErrors(401, 403, 429)
-  async refresh(
+  @ApiOkResponse({ type: BffPreprincipalAnswerDto })
+  @BffSessionApiErrors(401, 403, 429, 503)
+  refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<BffSessionStatusDto> {
+  ): Promise<BffPreprincipalAnswerDto> {
     const runtime = this.live();
-    const session = await runtime.lifecycle.refresh(
-      sessionHandleOf(runtime, req),
-    );
-    return issueSession(runtime, session, res);
+    return rotateSession(runtime, sessionHandleOf(runtime, req), res);
   }
 
   @Post('logout')
+  @UseFilters(BffPreprincipalUnavailableFilter)
   @Public()
   @BffRoute('handle')
   @HttpCode(204)
   @BffSessionRouteDoc('Revoke this portal session and clear the cookie')
   @ApiNoContentResponse({ description: 'Session revoked; cookie cleared' })
-  @BffSessionApiErrors(401, 403, 429)
+  @BffSessionApiErrors(401, 403, 429, 503)
   async logout(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,

@@ -12,6 +12,7 @@ import { BffProviderExchange } from './bff-provider-exchange.helper';
 import { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
 import { compareBffSessionPolicy } from './web-credentials/bff-session-policy';
+import { BffSubjectReference } from './bff-subject-reference.helper';
 
 /** Injection token. Its value is null whenever BFF_WEB_SESSION_ENABLED is off. */
 export const BFF_WEB_SESSION_RUNTIME = 'BFF_WEB_SESSION_RUNTIME';
@@ -26,6 +27,12 @@ export interface BffWebSessionRuntime {
   readonly authenticator: BffSessionAuthenticator;
   readonly lifecycle: BffSessionLifecycle;
   readonly idleMs: number;
+  /**
+   * ADR-007 §7 subject reference, keyed from server-only configuration
+   * (BFF_SUBJECT_REFERENCE_KEY). A missing or short key does not stop boot:
+   * it refuses sign-in and refresh, and no key is ever generated here.
+   */
+  readonly subjectReference: BffSubjectReference;
 }
 
 type Env = Record<string, string | undefined>;
@@ -102,7 +109,8 @@ export function createBffWebSessionRuntime(
       refreshAttemptMs: REFRESH_ATTEMPT_MS,
     },
   );
-  return { policy, authenticator, lifecycle, idleMs };
+  const subjectReference = BffSubjectReference.fromEnv(env);
+  return { policy, authenticator, lifecycle, idleMs, subjectReference };
 }
 
 function wrapConfig<T>(variables: string[], build: () => T): T {

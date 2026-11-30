@@ -22,6 +22,7 @@ import {
 import {
   RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
   RELEASE_AUTHORITY_TCB,
+  deploymentTargetKey,
   type ArtifactManifestBody,
   type ArtifactBuildObservation,
   type BootPolicy,
@@ -30,6 +31,7 @@ import {
   type ProfileAdmissionContract,
   type SignerRole,
 } from '../release-authority.types';
+import { PRE_PRINCIPAL_MANIFEST_IDS } from '../release-authority-pre-principal.helper';
 
 export interface TestSigner {
   key_id: string;
@@ -62,8 +64,12 @@ export const TEST_OPS = [
   'backend:POST /api/v1/widgets/:id',
   'backend:GET /api/v1/gadgets',
 ];
+/** Sign-in, refresh and logout as a manifest lists them (execution ids). */
+export const TEST_PRE_PRINCIPAL_OPS: readonly string[] =
+  PRE_PRINCIPAL_MANIFEST_IDS;
 export const TEST_CATALOGUE_IDS = new Set<string>([
   ...TEST_OPS,
+  ...TEST_PRE_PRINCIPAL_OPS,
   ...RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
 ]);
 export const TEST_CATALOGUE_DIGEST = sha256Digest('test-catalogue');
@@ -259,6 +265,88 @@ export function testProfileContract(): ProfileAdmissionContract {
     },
     evidence: { [sha256Digest('evidence')]: { ...interval } },
   };
+}
+
+/** ADR-007 section 6: the `PUBLICATION` scope value is the deployment-target key. */
+export function testPublicationScope(target: DeploymentTarget = TEST_TARGET): {
+  kind: 'PUBLICATION';
+  publication_id: string;
+} {
+  return { kind: 'PUBLICATION', publication_id: deploymentTargetKey(target) };
+}
+
+const prePrincipalBindings = () =>
+  TEST_PRE_PRINCIPAL_OPS.map((op, i) => ({
+    catalogue_operation_id: op,
+    requirement_id: `BP-PRE-PRINCIPAL-00${i + 1}`,
+    acceptance_id: `PRE-PRINCIPAL-AC-00${i + 1}`,
+    evidence_digest: sha256Digest('evidence'),
+  }));
+const prePrincipalChannels = () =>
+  Object.fromEntries(
+    TEST_PRE_PRINCIPAL_OPS.map((op) => [op, ['BFF_SESSION' as const]]),
+  );
+
+/** The contract also reviews the three `PUBLICATION`-kind operations. */
+export function withPrePrincipalContract(
+  contract: ProfileAdmissionContract,
+): ProfileAdmissionContract {
+  return {
+    ...contract,
+    operation_scope_kinds: {
+      ...contract.operation_scope_kinds,
+      ...Object.fromEntries(
+        TEST_PRE_PRINCIPAL_OPS.map((op) => [op, 'PUBLICATION' as const]),
+      ),
+    },
+    credential_channels: {
+      ...contract.credential_channels,
+      ...prePrincipalChannels(),
+    },
+    bindings: [...contract.bindings, ...prePrincipalBindings()],
+  };
+}
+
+/** A profile body that also lists sign-in, refresh and logout. */
+export function withPrePrincipalOps(
+  body: ProfileManifestBody,
+): ProfileManifestBody {
+  return {
+    ...body,
+    enabled_operations: [...body.enabled_operations, ...TEST_PRE_PRINCIPAL_OPS],
+    credential_channels: {
+      ...body.credential_channels,
+      ...prePrincipalChannels(),
+    },
+    evidence_bindings: [...body.evidence_bindings, ...prePrincipalBindings()],
+  };
+}
+
+/** The reviewed contract of a target's `PUBLICATION` baseline. */
+export function testBaselineContract(
+  target: DeploymentTarget = TEST_TARGET,
+): ProfileAdmissionContract {
+  return {
+    ...withPrePrincipalContract(testProfileContract()),
+    scope: testPublicationScope(target),
+    bindings: prePrincipalBindings(),
+  };
+}
+
+/** A cohort-free `PUBLICATION` baseline listing exactly the three. */
+export function testBaselineBody(
+  artifactDigest: string,
+  overrides: Partial<ProfileManifestBody> = {},
+): ProfileManifestBody {
+  return testProfileBody(artifactDigest, {
+    profile_manifest_id: 'baseline',
+    scope: testPublicationScope(overrides.target ?? TEST_TARGET),
+    enabled_operations: [...TEST_PRE_PRINCIPAL_OPS],
+    dependencies: {},
+    credential_channels: prePrincipalChannels(),
+    evidence_bindings: prePrincipalBindings(),
+    ...overrides,
+  });
 }
 
 /** A signed owner receipt (review F4/F5) for one exact transition. */

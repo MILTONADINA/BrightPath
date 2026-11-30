@@ -11,6 +11,31 @@ export const BFF_PRIVATE_HEADERS = Object.freeze({
   Pragma: 'no-cache',
 });
 type HttpRequest = Pick<Request, 'headers' | 'rawHeaders' | 'method'>;
+/**
+ * The cookie name of one `;`-separated part of a Cookie header, exactly as
+ * `BffHttpPolicy.sessionHandle` reads it: the part trimmed, then the text
+ * before its first `=` trimmed, or the whole part when it has no `=`.
+ */
+export function cookiePartName(part: string): string {
+  const item = part.trim();
+  const separator = item.indexOf('=');
+  return separator < 0 ? item : item.slice(0, separator).trim();
+}
+
+/**
+ * The ONE predicate for "this request carries the portal session cookie",
+ * shared by the policy, the intake gate's ambiguity refusal and the credential
+ * channel guard so they cannot disagree on a shape. A malformed portal cookie
+ * (space before `=`, no `=`) is still present: the policy refuses it, it is
+ * never read as anonymous.
+ */
+export function hasSessionCookie(cookie: unknown): boolean {
+  return (
+    typeof cookie === 'string' &&
+    cookie.split(';').some((part) => cookiePartName(part) === BFF_COOKIE)
+  );
+}
+
 const deny = (): never => {
   throw new ForbiddenException('Web session request refused');
 };
@@ -86,8 +111,7 @@ export class BffHttpPolicy {
     for (const part of cookie.split(';')) {
       const item = part.trim();
       const separator = item.indexOf('=');
-      const name = separator < 0 ? item : item.slice(0, separator).trim();
-      if (name !== BFF_COOKIE) continue;
+      if (cookiePartName(part) !== BFF_COOKIE) continue;
       if (
         handle !== null ||
         separator < 0 ||

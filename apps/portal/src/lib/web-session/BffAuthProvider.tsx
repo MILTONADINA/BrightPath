@@ -118,6 +118,7 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
     if (!disabled) {
       const outcome = await client.logout();
       if (outcome === "unconfirmed") throw new Error(BFF_COPY.signOutUnconfirmed);
+      if (outcome === "release-unavailable") throw new Error(BFF_COPY.signOutReleaseUnavailable);
     }
     queryClient.clear();
     void navigate("/", { replace: true });

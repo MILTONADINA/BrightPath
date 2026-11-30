@@ -1,5 +1,5 @@
 import { setCsrfProof } from "./csrf-proof";
-import { parseSessionStatus, type BffHttpResult } from "./bff-session-http";
+import { parseSessionStatus, parseSignedIn, type BffHttpResult } from "./bff-session-http";
 
 /**
  * ADR-005: a sign-in the server answered with a session AFTER a sign-out began is discarded (the tab never shows it),
@@ -14,7 +14,8 @@ export async function revokeStaleSignIn(run: {
   status: () => Promise<BffHttpResult>;
   logout: () => Promise<unknown>;
 }): Promise<void> {
-  const answered = run.result.status === 200 ? parseSessionStatus(run.result.body) : null;
+  // The sign-in answer may be the not-enabled shape (ADR-007 §7): parse it as a sign-in, the probe as a status.
+  const answered = run.result.status === 200 ? parseSignedIn(run.result.body) : null;
   if (!answered || !run.ended) return;
   await run.ending?.catch(() => undefined);
   const probe = await run.status();

@@ -1,9 +1,7 @@
-import {
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { UnauthorizedException } from '@nestjs/common';
 import { Prisma, type bff_sessions } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailable.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   PENDING_MIGRATION,
@@ -17,8 +15,7 @@ import {
 } from './bff-session-crypto.helper';
 
 const denied = () => new UnauthorizedException('BFF session is unavailable');
-const unavailable = () =>
-  new ServiceUnavailableException('BFF session storage is unavailable');
+const unavailable = () => preprincipalUnavailable('session_store_unavailable');
 
 export interface BffSessionMaterial {
   binding: BffCredentialBinding;
@@ -128,6 +125,25 @@ export class BffSessionStore {
         )
           throw unavailable();
         return attemptId;
+      },
+    );
+  }
+
+  /**
+   * The availability check an UNKNOWN address makes in place of `beginLogin`
+   * (INV-SEC-082): same schema guard, same service_role RPC family, same
+   * unavailable answer, but read-only and keyed to no account. A random digest
+   * matches no session, so zero rows is the healthy answer.
+   */
+  async probeAvailable(): Promise<void> {
+    await requireAppliedSchema(
+      'Web session storage',
+      PENDING_MIGRATION.DURABLE_BFF_SESSIONS,
+      async () => {
+        const rows = await this.query<unknown[]>(
+          Prisma.sql`SELECT * FROM public.bff_read_session(${randomUUID()}::text)`,
+        );
+        if (!Array.isArray(rows)) throw unavailable();
       },
     );
   }

@@ -7,6 +7,12 @@
  */
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Controller, Get, Post } from '@nestjs/common';
+import {
+  selectionAssignment,
+  selectionBaseline,
+  selectionProfileBody as testProfileBody,
+  TEST_SELECTION_COHORT,
+} from './testing/receipted-selection.fixtures';
 import { APP_ROLES } from '../auth/app-roles';
 import {
   attachAuthorizationSnapshot,
@@ -46,7 +52,6 @@ import {
   signEnvelope,
   testObservation,
   testPolicy,
-  testProfileBody,
   testSigner,
 } from './testing/release-authority.fixtures';
 
@@ -394,6 +399,7 @@ describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
   describe('installed authority and the gate', () => {
     function gateWorld() {
       const body = testProfileBody(ARTIFACT, {
+        cohort: TEST_SELECTION_COHORT,
         enabled_operations: [ROOT],
         dependencies: {},
         scope: { kind: 'SCHOOL', tenant_id: TENANT, leaf_school_id: SCHOOL },
@@ -402,8 +408,8 @@ describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
       const row: SelectableManifest = {
         manifest_digest: manifestDigest(body),
         target_key: TARGET_KEY,
-        state: 'ENABLED',
-        cohort: null,
+        state: 'STAGED',
+        cohort: body.cohort,
         effective_from: new Date(body.effective_from),
         effective_to: new Date(body.effective_to),
         enabled_operations: body.enabled_operations,
@@ -418,11 +424,14 @@ describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
           snapshot: async (target_key: string) => ({
             target_key,
             generation: 1n,
-            manifests: [row],
+            manifests: [
+              selectionBaseline(ARTIFACT, sha256Digest(policyBytes), owner),
+              row,
+            ],
             now: new Date('2026-06-02T00:00:00Z'),
           }),
           generation: async () => 1n,
-          cohortAssignments: async () => [],
+          cohortAssignments: async () => [selectionAssignment(body.scope)],
         },
       );
       expect(

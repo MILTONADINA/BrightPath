@@ -5,6 +5,7 @@
  * CSRF value, and no request ever combines the cookie with a Bearer header.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { followUpStatus, sessionBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import {
   __resetWebSessionForTests,
   completeLink,
@@ -40,19 +41,17 @@ function jsonResponse(status: number, body: unknown): Response {
 /** BFF twin returns the canonical browser-safe NestJS envelope. Canary rejection is tested separately. */
 function installBff() {
   calls = [];
+  // ADR-007 §7: the status read after a sign-in or refresh answer repeats that session (not recorded in `calls`).
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string, init: RequestInit) => {
-      calls.push({ url, init });
+    followUpStatus(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init: init ?? {} });
       const path = url.slice(WEB_SESSION_BASE.length);
       if (path === '/auth/web-session/logout') return jsonResponse(204, null);
       if (path.startsWith('/auth/web-session/')) {
         return jsonResponse(200, {
           success: true,
-          data: {
-            principal: PRINCIPAL,
-            csrfToken: CSRF,
-          },
+          data: sessionBodyOf(PRINCIPAL, CSRF),
         });
       }
       if (path === '/auth/recovery/request') return jsonResponse(202, { success: true, data: { accepted: true } });
@@ -84,7 +83,7 @@ describe('FR-011 portal web-session client', () => {
     const p3 = await webSessionRefresh();
     for (const p of [p1, p2, p3, currentWebSessionPrincipal()]) {
       expect(JSON.stringify(p)).not.toContain('provider-');
-      expect(Object.keys(p ?? {}).sort()).toEqual(['assurance', 'mfaRequired', 'mustChangePassword', 'role', 'tenantId', 'userId']);
+      expect(Object.keys(p ?? {}).sort()).toEqual(['assurance', 'mfaRequired', 'mustChangePassword', 'role', 'subjectReference', 'tenantId', 'userId']);
       expect(p).not.toHaveProperty('access_token');
     }
     expect(currentCsrfToken()).toBe(CSRF);

@@ -26,6 +26,7 @@ import 'package:brightpath_api/src/model/bff_login_dto.dart';
 import 'package:brightpath_api/src/model/bff_mfa_challenge_controller_challenge200_response.dart';
 import 'package:brightpath_api/src/model/bff_mfa_challenge_controller_factors200_response.dart';
 import 'package:brightpath_api/src/model/bff_web_session_controller_login200_response.dart';
+import 'package:brightpath_api/src/model/bff_web_session_controller_status200_response.dart';
 import 'package:brightpath_api/src/model/check_permission_dto.dart';
 import 'package:brightpath_api/src/model/dev_assign_role_dto.dart';
 import 'package:brightpath_api/src/model/elevation_ceremony_controller_elevate200_response.dart';
@@ -1899,9 +1900,9 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [BffWebSessionControllerLogin200Response] as data
+  /// Returns a [Future] containing a [Response] with a [BffWebSessionControllerStatus200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<BffWebSessionControllerLogin200Response>>
+  Future<Response<BffWebSessionControllerStatus200Response>>
   bffWebSessionControllerStatus({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1936,7 +1937,7 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    BffWebSessionControllerLogin200Response? _responseData;
+    BffWebSessionControllerStatus200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1945,9 +1946,9 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BffWebSessionControllerLogin200Response,
+                BffWebSessionControllerStatus200Response,
               ),
-            ) as BffWebSessionControllerLogin200Response;
+            ) as BffWebSessionControllerStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1958,7 +1959,7 @@ class AuthApi {
       );
     }
 
-    return Response<BffWebSessionControllerLogin200Response>(
+    return Response<BffWebSessionControllerStatus200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

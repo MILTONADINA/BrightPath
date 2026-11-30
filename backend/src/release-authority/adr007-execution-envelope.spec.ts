@@ -1,4 +1,10 @@
 import { Logger } from '@nestjs/common';
+import {
+  selectionAssignment,
+  selectionBaseline,
+  selectionProfileBody as testProfileBody,
+  TEST_SELECTION_COHORT,
+} from './testing/receipted-selection.fixtures';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
@@ -25,7 +31,6 @@ import {
   TEST_CATALOGUE_DIGEST,
   testObservation,
   testPolicy,
-  testProfileBody,
   testSigner,
   signEnvelope,
   manifestDigest,
@@ -68,9 +73,10 @@ function context(input: object, fn = handler) {
 }
 function row(
   overrides: Partial<ProfileManifestBody> = {},
-  state: SelectableManifest['state'] = 'ENABLED',
+  state: SelectableManifest['state'] = 'STAGED',
 ): SelectableManifest {
   const body = testProfileBody(artifact, {
+    cohort: TEST_SELECTION_COHORT,
     enabled_operations: [ROOT, CHILD],
     dependencies: { [CHILD]: [ROOT] },
     credential_channels: { [ROOT]: ['BEARER'], [CHILD]: ['BEARER'] },
@@ -81,6 +87,7 @@ function row(
     target_key: TARGET,
     state,
     cohort: body.cohort,
+    scope_kind: body.scope.kind,
     effective_from: new Date(body.effective_from),
     effective_to: new Date(body.effective_to),
     enabled_operations: body.enabled_operations,
@@ -96,7 +103,9 @@ function setup() {
     manifests: [row()],
     generation: 1n,
     now: NOW,
-    assignments: [] as CohortAssignment[],
+    assignments: [
+      selectionAssignment({ kind: 'TENANT', tenant_id: 'tenant-1' }),
+    ] as CohortAssignment[],
     identity: {
       scope: { kind: 'TENANT', tenant_id: 'tenant-1' },
       surface_channel: { surface: 'PORTAL', channel: 'web-production' },
@@ -113,7 +122,12 @@ function setup() {
         target_key: TARGET,
         generation: state.generation,
         now: state.now,
-        manifests: state.manifests,
+        manifests: state.manifests.some((m) => m.scope_kind === 'PUBLICATION')
+          ? state.manifests
+          : [
+              selectionBaseline(artifact, trust.policy_digest, owner),
+              ...state.manifests,
+            ],
       })),
       generation: jest.fn(async () => state.generation),
       cohortAssignments: jest.fn(async () => state.assignments),
@@ -498,11 +512,14 @@ describe('ADR-007 exact execution envelope', () => {
     s.definition.authentication = 'PUBLIC';
     s.definition.scope_kind = 'PUBLICATION';
     s.state.identity.authentication = 'PUBLIC';
+    // ADR-007 section 6 (T1): the PUBLICATION value is the target key.
     s.state.identity.scope = {
       kind: 'PUBLICATION',
-      publication_id: 'public-host',
+      publication_id: TARGET,
     };
-    s.state.manifests = [row({ scope: s.state.identity.scope })];
+    s.state.manifests = [
+      row({ scope: s.state.identity.scope, cohort: null }, 'ENABLED'),
+    ];
     Reflect.deleteProperty(s.input, 'user');
     await s.http();
     expect(s.store.cohortAssignments).not.toHaveBeenCalled();

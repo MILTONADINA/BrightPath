@@ -315,6 +315,15 @@ Three things the bring-up needs that the base .env does not supply by itself (al
   the approved values); docker-compose.staging.yml resets those entries so bff.env supplies them here.
   tests/ceremony-settings.test.mjs fails if any name the reader's WEB_CEREMONY_ENV map lists is
   missing from the generated bff.env, the compose files, .env.example or this README.
+  It also writes BFF_SUBJECT_REFERENCE_KEY, a new 32-byte base64url secret per generation (ADR-007 §7: the
+  server-held key of the opaque per-account subject reference that sign-in and refresh answer;
+  backend/src/auth/bff-subject-reference.helper.ts names it in BFF_SUBJECT_REFERENCE_ENV). The backend never
+  generates, defaults or borrows it: missing or shorter than 32 bytes, every sign-in and refresh answers a generic
+  503 and the portal cannot sign in. It reaches the container through env_file (./staging/bff.env) only; do not add
+  it to the backend `environment:` mapping of docker-compose.yml (a value-less entry there overrides env_file).
+  Regenerating it (BP_STAGING_FORCE=1) changes every subject reference, so each portal wipes its local data once.
+  The base stack does not enable the BFF, so it does not read this key; a practice stack that enables the BFF from
+  an out-of-tree overlay must supply it there the same way.
 - .env: BP_API_REPLAY_RETENTION_MS, TRANSCRIPT_RETENTION_MS and TRANSCRIPT_RETRIEVAL_TTL_MS have no default in
   backend/src and this directory ships no numbers for them; generate-secrets.sh names them and leaves the value to
   you. Each is a positive integer of milliseconds (the replay retention strictly longer than the replay window,

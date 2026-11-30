@@ -5,6 +5,7 @@ import { isReleaseActivationState } from '../release-activation/release-activati
 import type { CohortAssignment } from './profile-selector.helper';
 import type {
   BootPolicy,
+  ProfileAdmissionContract,
   ReleaseAuthoritySnapshot,
   SelectableManifest,
 } from './release-authority.types';
@@ -146,6 +147,7 @@ export class ReleaseAuthorityStore {
   async transition(
     req: TransitionRequest,
     policy: BootPolicy | null,
+    contract?: ProfileAdmissionContract,
   ): Promise<TransitionOutcome> {
     const requestDigest = transitionRequestDigest(req);
     const prior = await lookupTransition(
@@ -156,7 +158,7 @@ export class ReleaseAuthorityStore {
     if (prior) return prior;
     try {
       return await this.prisma.$transaction(
-        (tx) => commitTransition(tx, req, requestDigest, policy),
+        (tx) => commitTransition(tx, req, requestDigest, policy, contract),
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
     } catch (error) {

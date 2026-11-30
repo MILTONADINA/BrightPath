@@ -5,6 +5,7 @@
  * sign-in step called it and got 503, so no admin could finish signing in.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { followUpStatus, sessionBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import { __resetWebSessionForTests, webSessionLogin, webSessionMfa } from '@/lib/api/auth/web-session';
 import { CSRF_HEADER, WEB_SESSION_BASE } from '@/lib/api/auth/web-session-helpers';
 
@@ -26,16 +27,17 @@ const ok = (data: unknown) =>
 beforeEach(() => {
   __resetWebSessionForTests();
   calls = [];
+  // ADR-007 §7: the status read after a sign-in answer repeats that session (not recorded in `calls`).
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string, init: RequestInit) => {
+    followUpStatus(async (url: string, init?: RequestInit) => {
       const path = url.slice(WEB_SESSION_BASE.length);
-      calls.push({ path, init });
+      calls.push({ path, init: init ?? {} });
       if (path === '/auth/web-session/mfa/factors') {
         return ok([{ factor_ref: REF_A }, { factor_ref: 'not-a-uuid' }, { factor_ref: REF_B, secret: 'x' }]);
       }
       if (path === '/auth/web-session/mfa/challenge') return ok({ status: 'VERIFIED' });
-      return ok({ principal: PRINCIPAL, csrfToken: CSRF });
+      return ok(sessionBodyOf(PRINCIPAL, CSRF));
     }),
   );
 });

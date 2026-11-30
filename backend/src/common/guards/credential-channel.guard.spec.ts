@@ -2,10 +2,12 @@
  * Feature 35 FR-010 / US-35.3 (BP-BLUEPRINT-0008-AC-001): a Bearer request to
  * an operation whose catalogue entry names only BFF_SESSION, or a request with
  * cookie plus Bearer, is rejected before any business effect; the channel is
- * never read from a header, query, claim or payload (ADR-007-A7).
+ * never read from a header, query, claim or payload (ADR-007-A7). ADR-007
+ * RELEASE-AUTH-AC-006: the Bearer-alone refusal is the registered 503; the
+ * cookie-plus-Bearer refusal stays the 403 "rejected as ambiguous".
  * Written by the feature-35 coder; not yet run (owner order 2026-11-10).
  */
-import type { ExecutionContext } from '@nestjs/common';
+import { HttpException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
@@ -14,6 +16,7 @@ import {
   presentedCredentials,
 } from './credential-channel.guard';
 import { CredentialChannels } from './credential-channel.decorator';
+import { releaseAuthorityUnavailable } from './release-admission.guard';
 
 jest.mock('../../auth/bff-request-intake.guard', () => ({
   hasValidatedBffPrincipal: jest.fn(() => false),
@@ -30,6 +33,12 @@ class PortalOnly {
 }
 class BothChannels {
   @CredentialChannels('BFF_SESSION', 'BEARER')
+  read(): string {
+    return 'handler-ran';
+  }
+}
+class NativeOnly {
+  @CredentialChannels('BEARER')
   read(): string {
     return 'handler-ran';
   }
@@ -70,7 +79,7 @@ describe('FR-010 / US-35.3 CredentialChannelGuard', () => {
     (hasValidatedBffPrincipal as jest.Mock).mockReturnValue(false);
   });
 
-  it('FR-010: rejects a Bearer request to a BFF_SESSION-only operation before the handler', () => {
+  it('ADR-007 AC-006: a Bearer alone on a BFF_SESSION-only operation gets the registered 503 before the handler', () => {
     // A guard that throws stops Nest before the route handler is invoked.
     let thrown: unknown;
     try {
@@ -80,11 +89,55 @@ describe('FR-010 / US-35.3 CredentialChannelGuard', () => {
     } catch (e) {
       thrown = e;
     }
+    expect(thrown).toBeInstanceOf(HttpException);
+    expect(thrown).not.toBeInstanceOf(DomainException);
+    expect((thrown as HttpException).getStatus()).toBe(503);
+    // Byte for byte the release-authority gate's refusal (no oracle).
+    expect((thrown as HttpException).getResponse()).toEqual(
+      releaseAuthorityUnavailable().getResponse(),
+    );
+  });
+
+  it('ADR-007 AC-006: an unverified Bearer alone gets the same 503 as a verified-looking one', () => {
+    const answer = (authorization: string): unknown => {
+      try {
+        guard.canActivate(ctx(PortalOnly, 'status', { authorization }));
+      } catch (e) {
+        return (e as HttpException).getResponse();
+      }
+      return 'admitted';
+    };
+    expect(answer('Bearer not-a-token')).toEqual(answer('Bearer a.b.c'));
+    expect(answer('Basic Zm9vOmJhcg==')).toEqual(
+      releaseAuthorityUnavailable().getResponse(),
+    );
+  });
+
+  it('keeps 403 CHANNEL_NOT_ADMITTED for a portal cookie on an operation that does not name BFF_SESSION', () => {
+    let thrown: unknown;
+    try {
+      guard.canActivate(ctx(NativeOnly, 'read', { cookie: COOKIE }));
+    } catch (e) {
+      thrown = e;
+    }
     expect(thrown).toBeInstanceOf(DomainException);
     expect((thrown as DomainException).code).toBe(
       ErrorCode.AUTH_CREDENTIAL_CHANNEL_NOT_ADMITTED,
     );
     expect((thrown as DomainException).getStatus()).toBe(403);
+  });
+
+  it('keeps 403 CHANNEL_NOT_ADMITTED when intake verified a cookie principal on a Bearer-only operation', () => {
+    (hasValidatedBffPrincipal as jest.Mock).mockReturnValue(true);
+    let thrown: unknown;
+    try {
+      guard.canActivate(ctx(NativeOnly, 'read', { cookie: COOKIE }));
+    } catch (e) {
+      thrown = e;
+    }
+    expect((thrown as DomainException).code).toBe(
+      ErrorCode.AUTH_CREDENTIAL_CHANNEL_NOT_ADMITTED,
+    );
   });
 
   it('FR-010: rejects cookie plus Bearer as mixed credentials', () => {
@@ -102,6 +155,25 @@ describe('FR-010 / US-35.3 CredentialChannelGuard', () => {
     expect((thrown as DomainException).code).toBe(
       ErrorCode.AUTH_CREDENTIAL_MIXED,
     );
+    expect((thrown as DomainException).getStatus()).toBe(403);
+  });
+
+  it('ADR-005: cookie plus Bearer on a BFF_SESSION-only operation stays 403 MIXED, not the 503', () => {
+    let thrown: unknown;
+    try {
+      guard.canActivate(
+        ctx(PortalOnly, 'status', {
+          cookie: COOKIE,
+          authorization: 'Bearer x',
+        }),
+      );
+    } catch (e) {
+      thrown = e;
+    }
+    expect((thrown as DomainException).code).toBe(
+      ErrorCode.AUTH_CREDENTIAL_MIXED,
+    );
+    expect((thrown as DomainException).getStatus()).toBe(403);
   });
 
   it('US-35.3: admits the portal cookie on a BFF_SESSION-only operation', () => {
@@ -131,7 +203,7 @@ describe('FR-010 / US-35.3 CredentialChannelGuard', () => {
       { channel: 'BFF_SESSION' },
       { credential_channel: 'BFF_SESSION' },
     );
-    expect(() => guard.canActivate(forged)).toThrow(DomainException);
+    expect(() => guard.canActivate(forged)).toThrow(HttpException);
   });
 
   it('ADR-007-A7: a cookie-like name that is not the session cookie is not a session', () => {
@@ -161,9 +233,9 @@ describe('FR-010 / US-35.3 CredentialChannelGuard', () => {
           authorization: 'Bearer secret-token-value',
         }),
       ),
-    ).toThrow(DomainException);
+    ).toThrow(HttpException);
     const line = String((warn.mock.calls[0] as unknown[])[0]);
-    expect(line).toContain('credential_channel_not_admitted');
+    expect(line).toContain('bearer_on_portal_only');
     expect(line).not.toContain('secret-token-value');
   });
 

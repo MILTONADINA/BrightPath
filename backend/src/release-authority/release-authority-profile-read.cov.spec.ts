@@ -1,4 +1,10 @@
 import { Test } from '@nestjs/testing';
+import {
+  selectionAssignment,
+  selectionBaseline,
+  selectionProfileBody as testProfileBody,
+  TEST_SELECTION_COHORT,
+} from './testing/receipted-selection.fixtures';
 import { sha256Digest } from './release-authority-canonical.helper';
 import {
   RELEASE_AUTHORITY_BOOT,
@@ -26,7 +32,6 @@ import {
   signEnvelope,
   testObservation,
   testPolicy,
-  testProfileBody,
   testSigner,
 } from './testing/release-authority.fixtures';
 
@@ -58,12 +63,16 @@ function row(
   body: Partial<ProfileManifestBody> = {},
   artifact = ARTIFACT,
 ): SelectableManifest {
-  const b = testProfileBody(artifact, { dependencies: {}, ...body });
+  const b = testProfileBody(artifact, {
+    cohort: TEST_SELECTION_COHORT,
+    dependencies: {},
+    ...body,
+  });
   return {
     manifest_digest: manifestDigest(b),
     target_key: deploymentTargetKey(TEST_TARGET),
-    state: 'ENABLED',
-    cohort: null,
+    state: 'STAGED',
+    cohort: b.cohort,
     effective_from: new Date(b.effective_from),
     effective_to: new Date(b.effective_to),
     enabled_operations: b.enabled_operations,
@@ -87,11 +96,18 @@ async function reader(source: ReleaseAuthorityBootSource) {
             Promise.resolve({
               target_key,
               generation: 1n,
-              manifests,
+              manifests: [
+                selectionBaseline(ARTIFACT, trust.policy_digest, owner),
+                ...manifests,
+              ],
               now: new Date('2026-06-02T00:00:00Z'),
             }),
           generation: () => Promise.resolve(1n),
-          cohortAssignments: () => Promise.resolve([]),
+          cohortAssignments: () =>
+            Promise.resolve([
+              selectionAssignment({ kind: 'TENANT', tenant_id: TENANT }),
+              selectionAssignment({ kind: 'TENANT', tenant_id: 'tenant-2' }),
+            ]),
         },
       },
     ],

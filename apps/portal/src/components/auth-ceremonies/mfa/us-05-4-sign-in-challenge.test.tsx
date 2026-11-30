@@ -20,6 +20,7 @@ import { SignInMfaStep } from './SignInMfaStep';
 import { SIGN_IN_MFA_COPY } from './SignInMfaStep.helpers';
 import { MFA_MESSAGES } from './mfa-messages';
 import { MfaTransportError } from './mfa-transport';
+import { answerBodyOf, isStatusUrl, statusBodyOf, subjectRefOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 
 vi.mock('qrcode', () => ({
   toDataURL: vi.fn(async () => 'data:image/png;base64,QUFBQQ=='),
@@ -33,6 +34,7 @@ const principal = (over: Partial<WebSessionPrincipal> = {}): WebSessionPrincipal
   mustChangePassword: false,
   assurance: 'aal2',
   mfaRequired: false,
+  subjectReference: subjectRefOf('u-1'),
   ...over,
 });
 
@@ -177,44 +179,55 @@ describe('BPA-AUTH-CEREMONIES US-05.4 web-session assurance projection', () => {
   const json = (data: unknown, status = 200) =>
     new Response(JSON.stringify({ success: true, data }), { status, headers: { 'Content-Type': 'application/json' } });
 
+  /** A fetch double whose recorded calls are typed (url, init): no cast is needed to read them. */
+  const typedFetch = (answer: (url: string) => Response) =>
+    vi.fn(async (url: string, _init: RequestInit) => answer(url));
+
   beforeEach(() => __resetWebSessionForTests());
   afterEach(() => vi.unstubAllGlobals());
 
-  it('login projects only server assurance and mfaRequired', async () => {
+  const ADMIN = { userId: '20000000-0000-4000-8000-00000000000a', tenantId: '20000000-0000-4000-8000-00000000000b', role: 'school_admin', mustChangePassword: false };
+  /** ADR-007 §7: sign-in answers the reference and the CSRF value only; the status read answers the principal. */
+  const wire = (status: Record<string, unknown>, answer: Record<string, unknown> = answerBodyOf(ADMIN, 'c'.repeat(43))) =>
+    typedFetch((url) => json(isStatusUrl(url) ? statusBodyOf({ ...ADMIN, ...status }, 'c'.repeat(43)) : answer));
+
+  it('login projects only server assurance and mfaRequired, read from the status read (ADR-007 §7)', async () => {
     // The real BFF login path (core-session-wire -> createBffWebSessionClient)
-    // unwraps the NestJS {success, data} envelope and the session client's
-    // parseSessionStatus requires a UUID principal, so the handler answers the
-    // browser-safe status body directly: { principal, csrfToken }, no provider
-    // credential (INV-SEC-074 / FR-007). The projection keeps only the server
-    // assurance and mfaRequired.
-    const fetchMock = vi.fn(async () => json({
-      principal: { userId: '20000000-0000-4000-8000-00000000000a', tenantId: '20000000-0000-4000-8000-00000000000b', role: 'school_admin', mustChangePassword: false, assurance: 'aal1', mfaRequired: true },
-      csrfToken: 'c'.repeat(43),
-    }));
+    // unwraps the NestJS {success, data} envelope. The sign-in answer carries
+    // no flag at all; the MFA prompt is driven by the stage-two status read
+    // that follows it. No provider credential (INV-SEC-074 / FR-007).
+    const fetchMock = wire({ assurance: 'aal1', mfaRequired: true });
     vi.stubGlobal('fetch', fetchMock);
     const p = await webSessionLogin('a@school.test', 'pw');
-    expect(p).toEqual({ userId: '20000000-0000-4000-8000-00000000000a', tenantId: '20000000-0000-4000-8000-00000000000b', role: 'school_admin', mustChangePassword: false, assurance: 'aal1', mfaRequired: true });
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(p).toEqual({ ...ADMIN, assurance: 'aal1', mfaRequired: true, subjectReference: subjectRefOf(ADMIN.userId) });
+    const calls = fetchMock.mock.calls;
+    expect(calls.map(([u]) => u)).toEqual(['/api/v1/auth/web-session/login', '/api/v1/auth/web-session/status']);
+    const [url, init] = calls[0];
     expect(url).toBe('/api/v1/auth/web-session/login');
     expect(init.method).toBe('POST');
     expect(init.credentials).toBe('include');
     expect(new Headers(init.headers).has('Authorization')).toBe(false);
   });
 
+  it('the must-change-password prompt is driven by the status read, never by the sign-in answer', async () => {
+    vi.stubGlobal('fetch', wire({ mustChangePassword: true }));
+    const p = await webSessionLogin('a@school.test', 'pw');
+    expect(p.mustChangePassword).toBe(true);
+    // A flag smuggled into the sign-in answer is not read: only status decides.
+    vi.stubGlobal('fetch', wire({}, { ...answerBodyOf(ADMIN, 'c'.repeat(43)), mustChangePassword: true, mfaRequired: true }));
+    __resetWebSessionForTests();
+    const q = await webSessionLogin('a@school.test', 'pw');
+    expect(q.mustChangePassword).toBe(false);
+    expect(q.mfaRequired).toBe(false);
+  });
+
   it('a login body carrying a provider credential is refused, never projected', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({
-      principal: { userId: '20000000-0000-4000-8000-00000000000a', tenantId: '20000000-0000-4000-8000-00000000000b', role: 'school_admin', mustChangePassword: false },
-      csrfToken: 'c'.repeat(43),
-      refresh_token: 'leak',
-    })));
+    vi.stubGlobal('fetch', wire({}, { ...answerBodyOf(ADMIN, 'c'.repeat(43)), refresh_token: 'leak' }));
     await expect(webSessionLogin('a@school.test', 'pw')).rejects.toMatchObject({ failure: 'refused' });
   });
 
   it('anything but an exact aal2 is aal1', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({
-      principal: { userId: '20000000-0000-4000-8000-00000000000a', tenantId: null, role: 'r', mustChangePassword: false, assurance: 'AAL2', mfaRequired: 'yes' },
-      csrfToken: 'c'.repeat(43),
-    })));
+    vi.stubGlobal('fetch', wire({ tenantId: null, role: 'r', assurance: 'AAL2', mfaRequired: 'yes' }));
     const p = await webSessionLogin('a@school.test', 'pw');
     expect(p.assurance).toBe('aal1');
     expect(p.mfaRequired).toBe(false);
@@ -222,13 +235,13 @@ describe('BPA-AUTH-CEREMONIES US-05.4 web-session assurance projection', () => {
 
   it('factors() is a cookie GET without Authorization and keeps only the active factor reference', async () => {
     const ref = '0b8f6a52-3c1e-4c5a-9d55-8f0f2b1c7a10';
-    const fetchMock = vi.fn(async () => json([
+    const fetchMock = typedFetch(() => json([
       { factor_ref: ref, friendly_name: 'Work', secret: 'S3CRET', otpauth_uri: 'otpauth://x' },
     ]));
     vi.stubGlobal('fetch', fetchMock);
     const list = await webSessionMfa.factors();
     expect(list).toEqual([{ factor_id: ref, friendly_name: null, verified: true }]);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0];
     // INV-SEC-075: the cookie-session route, never the native bearer ceremony.
     expect(url).toBe('/api/v1/auth/web-session/mfa/factors');
     expect(init.method).toBe('GET');

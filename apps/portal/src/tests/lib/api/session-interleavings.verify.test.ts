@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sessionBodyOf } from '@/lib/web-session/bff-preprincipal-wire.fixture';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 /**
@@ -47,7 +48,7 @@ function bff() {
   };
   const json = (status: number, body: unknown) => new Response(body === undefined ? null : JSON.stringify(body), {
     status, headers: { 'Content-Type': 'application/json' } });
-  const answer = (s: Session) => ({ success: true, data: { principal: s.who, csrfToken: s.csrf } });
+  const answer = (s: Session) => ({ success: true, data: sessionBodyOf(s.who, s.csrf) });
 
   function handle(path: string, cookie: string | null, csrf: string | null, body: unknown): [Response, string | null | undefined] {
     const forcedStatus = forced[path]?.shift();

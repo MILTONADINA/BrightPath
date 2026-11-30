@@ -13,14 +13,14 @@ import {
   BFF_ROUTE_MODE_KEY,
   type BffRouteMode,
 } from './bff-route-mode.decorator';
-import { BFF_COOKIE, BFF_PRIVATE_HEADERS } from './bff-http-policy.helper';
+import { BFF_PRIVATE_HEADERS } from './bff-http-policy.helper';
 import {
   BFF_WEB_SESSION_RUNTIME,
   type BffWebSessionRuntime,
 } from './bff-web-session.runtime';
 import { BffRequestIntakeGuard } from './bff-request-intake.guard';
-
-const AMBIGUOUS_COOKIE = new RegExp(`(?:^|;)\\s*${BFF_COOKIE}=`);
+import { presentedCredentials } from '../common/guards/credential-channel.guard';
+import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailable.helper';
 
 /**
  * ADR-005 / AUTH-WEB-AC-004 (F10): a portal cookie and a Bearer token in one
@@ -33,12 +33,33 @@ const AMBIGUOUS_COOKIE = new RegExp(`(?:^|;)\\s*${BFF_COOKIE}=`);
 export function assertUnambiguousCredentials(
   headers: Record<string, string | string[] | undefined>,
 ): void {
-  if (
-    headers.cookie &&
-    AMBIGUOUS_COOKIE.test(String(headers.cookie)) &&
-    /^Bearer\s/i.test(String(headers.authorization ?? ''))
-  )
+  const presented = presentedCredentials({ headers });
+  if (presented.sessionCookiePresent && presented.bearerPresent)
     throw new ForbiddenException('Ambiguous credentials');
+}
+
+/**
+ * ADR-007 section 7 (the three session routes): "a Bearer token and no portal
+ * cookie is denied at stage two, before the handler, with the registered 503
+ * (AC-006)". Cookie plus Bearer was refused as ambiguous before this runs.
+ *
+ * It runs for every route declared `@BffRoute('login')`, which is exactly six:
+ * sign-in (`POST auth/web-session/login`), the two provider-ceremony routes
+ * (`auth/web-session/provider/start`, `auth/web-session/provider/callback`) and
+ * the three recovery-ceremony routes (`auth/web-session/recovery/start`,
+ * `auth/web-session/recovery/complete`, `auth/web-session/setup/complete`); and
+ * for the two cookie-handle routes, refresh and logout (mode `handle`), through
+ * the branch below. The five ceremony routes are NOT named by the signed
+ * sentence (the ADR admits no id for them): covering them is a deliberate
+ * fail-closed widening, pinned by `adr007-bearer-alone-ceremony-routes.spec.ts`.
+ * A request that lacks Origin,
+ * Fetch Metadata or a CSRF token gets the same refusal, so the intake checks
+ * of cookie requests cannot tell a caller anything about it.
+ */
+function refuseBearerAlone(request: Request): void {
+  const presented = presentedCredentials(request);
+  if (presented.bearerPresent && !presented.sessionCookiePresent)
+    throw preprincipalUnavailable('credential_channel_refused');
 }
 
 /**
@@ -98,11 +119,15 @@ export class BffIntakeGate implements CanActivate {
     const request = http.getRequest<Request>();
     const policy = this.runtime.policy;
     if (mode === 'login') {
+      // ADR-007: a Bearer token and no portal cookie is the registered 503
+      // before any Origin, Fetch-Metadata or CSRF check.
+      refuseBearerAlone(request);
       // Any supplied cookie/Bearer shape is still validated; no principal yet.
       policy.sessionHandle(request);
       policy.assertAnonymousUnsafe(request);
       return true;
     }
+    refuseBearerAlone(request);
     const handle = policy.sessionHandle(request);
     if (handle === null) throw new UnauthorizedException();
     http.getResponse<Response>().set(BFF_PRIVATE_HEADERS);

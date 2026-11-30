@@ -923,9 +923,11 @@ import 'package:brightpath_api/src/model/batch_withdraw_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/bff_login_dto.dart';
 import 'package:brightpath_api/src/model/bff_mfa_challenge_controller_challenge200_response.dart';
 import 'package:brightpath_api/src/model/bff_mfa_challenge_controller_factors200_response.dart';
+import 'package:brightpath_api/src/model/bff_preprincipal_answer_dto.dart';
 import 'package:brightpath_api/src/model/bff_principal_dto.dart';
 import 'package:brightpath_api/src/model/bff_session_status_dto.dart';
 import 'package:brightpath_api/src/model/bff_web_session_controller_login200_response.dart';
+import 'package:brightpath_api/src/model/bff_web_session_controller_status200_response.dart';
 import 'package:brightpath_api/src/model/billing_contact_dto.dart';
 import 'package:brightpath_api/src/model/block_user_dto.dart';
 import 'package:brightpath_api/src/model/boarding_bed_allocation_view.dart';
@@ -6109,9 +6111,11 @@ part 'serializers.g.dart';
   BffLoginDto,
   BffMfaChallengeControllerChallenge200Response,
   BffMfaChallengeControllerFactors200Response,
+  BffPreprincipalAnswerDto,
   BffPrincipalDto,
   BffSessionStatusDto,
   BffWebSessionControllerLogin200Response,
+  BffWebSessionControllerStatus200Response,
   BillingContactDto,
   BlockUserDto,
   BoardingBedAllocationView,

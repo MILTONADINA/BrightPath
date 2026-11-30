@@ -196,12 +196,13 @@ for (const account of ACCOUNTS) {
     const password = creds.get(`SYNTH_${account.key}_PASSWORD`);
     assert.ok(email && password, `credentials for ${account.key} are missing from the seed file`);
 
-    // 1. Login sets the opaque HttpOnly session cookie and returns the browser-safe projection in the
-    // { success, data } envelope. principal.role is the Supabase JWT claim ("authenticated"), not the business
-    // role, so the business role is asserted on the roles read below instead.
+    // 1. Login sets the opaque HttpOnly session cookie and answers, in the { success, data } envelope, only the
+    // opaque subject reference and the CSRF value (ADR-007 section 7): no principal, tenant or role. The
+    // identity is read from the stage-two status read below, and the business role from the roles read.
     const first = await login(email, password);
     const loginData = first.json?.data;
-    assert.equal(typeof loginData?.principal?.userId, 'string', 'login returned no principal');
+    assert.equal(typeof loginData?.subjectReference, 'string', 'login returned no subject reference');
+    assert.equal(loginData.principal, undefined, 'login answered principal content before any principal exists');
     assert.equal(typeof loginData?.csrfToken, 'string', 'login returned no CSRF value');
     let cookie = sessionCookie(first);
     let csrf = loginData.csrfToken;
@@ -225,15 +226,15 @@ for (const account of ACCOUNTS) {
       `roles response does not include the seeded role ${account.role}`,
     );
 
-    // The cookie principal is the user that logged in.
+    // The status read's principal carries the same subject reference the sign-in answered.
     const principal = await request('GET', '/api/v1/auth/web-session/status', {
       headers: { ...sameOrigin, Cookie: cookie },
     });
     assert.equal(principal.status, 200, `status returned ${principal.status}`);
     assert.equal(
-      principal.json?.data?.principal?.userId,
-      loginData.principal.userId,
-      'cookie principal is a different user from the login',
+      principal.json?.data?.principal?.subjectReference,
+      loginData.subjectReference,
+      'the status read names a different subject from the login',
     );
 
     // 3. Logout needs the CSRF value and revokes the session; the cookie is then rejected.

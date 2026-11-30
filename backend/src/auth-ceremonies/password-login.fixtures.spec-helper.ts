@@ -145,6 +145,7 @@ export function passwordLoginHarness(
       writes.push({ op: 'beginLogin', userId });
       return Promise.resolve('attempt');
     },
+    probeAvailable: () => Promise.resolve(),
     create: (_a: unknown, binding: unknown, credentials: unknown) => {
       writes.push({ op: 'create', binding, credentials });
       return Promise.resolve({ handle: 'opaque-handle', binding });

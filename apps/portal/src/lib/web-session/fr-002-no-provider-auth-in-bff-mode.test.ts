@@ -7,6 +7,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { answerBodyOf, isStatusUrl, statusBodyOf } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 
 const SRC = resolve(__dirname, "../..");
 
@@ -52,16 +53,12 @@ const PRINCIPAL = { userId: "20000000-0000-4000-8000-000000000001", tenantId: nu
 const CSRF = "A".repeat(43);
 
 function fakeFetch() {
-  const body = {
-    success: true,
-    data: {
-      principal: { ...PRINCIPAL, assurance: "aal1", mfaRequired: false },
-      csrfToken: CSRF,
-    },
-  };
+  // ADR-007 §7: sign-in and refresh answer the reference and the CSRF value; status answers the principal.
+  const status = { success: true, data: statusBodyOf({ ...PRINCIPAL, assurance: "aal1", mfaRequired: false }, CSRF) };
+  const answer = { success: true, data: answerBodyOf(PRINCIPAL, CSRF) };
   return vi.fn(async (url: string) => {
     if (url.endsWith("/logout")) return new Response(null, { status: 204 });
-    return new Response(JSON.stringify(body), {
+    return new Response(JSON.stringify(isStatusUrl(url) ? status : answer), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });

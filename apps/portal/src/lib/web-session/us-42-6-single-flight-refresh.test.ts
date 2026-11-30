@@ -9,12 +9,16 @@ import { createBffSessionClient } from "./bff-session-client";
 import { createBffTransportHooks } from "./bff-transport";
 import { BFF_COPY } from "./bff-session-types";
 import { noticeForState } from "./SessionNotice.helpers";
+import { answerBodyOf, isStatusUrl, statusBodyOf } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 
 const A = "20000000-0000-4000-8000-00000000000a";
-const body = (csrf: string) => ({
-  principal: { userId: A, tenantId: null, role: "teacher", mustChangePassword: false },
-  csrfToken: csrf.repeat(43),
-});
+const principal = { userId: A, tenantId: null, role: "teacher", mustChangePassword: false };
+/** The live handle's CSRF value: an ADR-007 §7 answer sets it, the status read repeats it. */
+let live = "a";
+const body = (csrf: string) => {
+  live = csrf;
+  return answerBodyOf(principal, csrf.repeat(43));
+};
 const respond = (status: number, json: unknown = null) => ({ status, json: async () => json }) as Response;
 
 function deferred<T>() {
@@ -26,9 +30,12 @@ function deferred<T>() {
 }
 
 async function signedIn(refresh: (url: string) => Promise<Response>) {
-  const fetch = vi.fn(async (url: string, _init?: RequestInit) =>
-    url.endsWith("/login") ? respond(200, body("a")) : refresh(url),
-  );
+  const fetch = vi.fn(async (url: string, _init?: RequestInit) => {
+    if (url.endsWith("/login")) return respond(200, body("a"));
+    // ADR-007 §7: sign-in and refresh are followed by the stage-two status read.
+    if (isStatusUrl(url)) return respond(200, statusBodyOf(principal, live.repeat(43)));
+    return refresh(url);
+  });
   const purge = vi.fn(async () => undefined);
   const client = createBffSessionClient({ fetch, purge, pendingLogout: { get: () => false, set: () => undefined } });
   await client.login("a@school.test", "pw");

@@ -32,6 +32,8 @@ export interface WebSessionPrincipal {
   assurance: WebSessionAssurance;
   /** True while the server MFA policy still requires the sign-in challenge step. */
   mfaRequired: boolean;
+  /** ADR-007 §7 opaque per-account subject reference, from the status read. */
+  subjectReference: string;
 }
 
 export {

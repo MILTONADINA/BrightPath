@@ -13,7 +13,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../../common/decorators/skip-subscription.decorator';
 import { SkipIdempotency } from '../../common/skip-idempotency.decorator';
-import { BffSessionStatusDto } from '../dto/bff-web-session.dto';
+import { BffPreprincipalAnswerDto } from '../dto/bff-web-session.dto';
 import { issueSession } from '../bff-web-session.response';
 import { BffRoute } from '../bff-route-mode.decorator';
 import type { BffWebSessionRuntime } from '../bff-web-session.runtime';
@@ -91,13 +91,13 @@ export class ProviderCeremonyController {
   @HttpCode(200)
   @Throttle(CEREMONY_THROTTLE)
   @ApiOperation({ summary: 'Complete a provider ceremony (all disabled: 404)' })
-  @ApiOkResponse({ type: BffSessionStatusDto })
+  @ApiOkResponse({ type: BffPreprincipalAnswerDto })
   @WebCeremonyApiErrors(400, 401, 403, 404, 429, 503)
   async callback(
     @Body() dto: WebCeremonyProviderCallbackDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<BffSessionStatusDto> {
+  ): Promise<BffPreprincipalAnswerDto> {
     const { runtime, bff } = this.live();
     const origin =
       typeof req.headers.origin === 'string' ? req.headers.origin : '';

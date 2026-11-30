@@ -18,6 +18,7 @@ part 'bff_principal_dto.g.dart';
 /// * [mustChangePassword]
 /// * [assurance]
 /// * [mfaRequired]
+/// * [subjectReference]
 @BuiltValue()
 abstract class BffPrincipalDto
     implements Built<BffPrincipalDto, BffPrincipalDtoBuilder> {
@@ -39,6 +40,9 @@ abstract class BffPrincipalDto
 
   @BuiltValueField(wireName: r'mfaRequired')
   bool get mfaRequired;
+
+  @BuiltValueField(wireName: r'subjectReference')
+  String get subjectReference;
 
   BffPrincipalDto._();
 
@@ -97,6 +101,11 @@ class _$BffPrincipalDtoSerializer
     yield serializers.serialize(
       object.mfaRequired,
       specifiedType: const FullType(bool),
+    );
+    yield r'subjectReference';
+    yield serializers.serialize(
+      object.subjectReference,
+      specifiedType: const FullType(String),
     );
   }
 
@@ -167,6 +176,13 @@ class _$BffPrincipalDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.mfaRequired = valueDes;
+          break;
+        case r'subjectReference':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.subjectReference = valueDes;
           break;
         default:
           unhandled.add(key);

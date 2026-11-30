@@ -2,6 +2,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ACCOUNT_PROBE_EMAIL } from './bff-account-probe.helper';
 import {
   BffSessionLifecycle,
   type BffLifetimePolicy,
@@ -36,6 +37,7 @@ function harness(rows: Array<{ id: string }>) {
   };
   const store = {
     beginLogin: jest.fn().mockResolvedValue('login-attempt'),
+    probeAvailable: jest.fn().mockResolvedValue(undefined),
     create: jest.fn(),
     load: jest.fn(),
     claimRefresh: jest.fn(),
@@ -86,7 +88,12 @@ describe('BFF password login refusal timing (INV-SEC-082)', () => {
     await expect(
       unknown.lifecycle.passwordLogin('nobody@example.test', 'password'),
     ).rejects.toMatchObject({ status: 401, message: 'Authentication failed' });
-    expect(unknown.provider.password).not.toHaveBeenCalled();
+    // The unknown address pays the same provider call, against the fixed one.
+    expect(unknown.provider.password).toHaveBeenCalledTimes(1);
+    expect(unknown.provider.password).toHaveBeenCalledWith(
+      ACCOUNT_PROBE_EMAIL,
+      expect.any(String),
+    );
 
     const known = harness([{ id: userId }]);
     await expect(
@@ -124,15 +131,23 @@ describe('BFF password login refusal timing (INV-SEC-082)', () => {
       slow.lifecycle.passwordLogin('a@example.test', 'password'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(slow.sleeps).toEqual([]);
-    expect(slow.elapsed()).toBe(FLOOR_MS + 1);
+    // The lookup alone passed the floor; the unknown address then also pays
+    // the provider call a known one pays (review F2), and nothing more.
+    expect(slow.elapsed()).toBe(FLOOR_MS + 1 + PROVIDER_MS);
   });
 
   it('pads with the real monotonic clock and timer by default', async () => {
     const db = { $queryRaw: jest.fn().mockResolvedValue([]) };
     const lifecycle = new BffSessionLifecycle(
       db,
-      {} as never,
-      {} as never,
+      { probeAvailable: jest.fn().mockResolvedValue(undefined) } as never,
+      {
+        password: jest
+          .fn()
+          .mockRejectedValue(
+            new UnauthorizedException('Authentication failed'),
+          ),
+      } as never,
       {} as never,
       {} as never,
       policy,

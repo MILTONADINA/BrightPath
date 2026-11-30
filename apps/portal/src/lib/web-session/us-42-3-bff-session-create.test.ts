@@ -12,20 +12,22 @@ import { getCsrfProof } from "./csrf-proof";
 import { loadPrincipalData } from "./bff-principal-data";
 import { resolvePortalSessionMode } from "./session-mode";
 import { BFF_COPY } from "./bff-session-types";
+import { answerBodyOf, isStatusUrl, statusBodyOf, subjectRefOf } from "@/lib/web-session/bff-preprincipal-wire.fixture";
 
 const A = "20000000-0000-4000-8000-00000000000a";
 const B = "20000000-0000-4000-8000-00000000000b";
 const CSRF = "z".repeat(43);
 
-const body = (userId: string, extra: Record<string, unknown> = {}) => ({
-  principal: { userId, tenantId: null, role: "teacher", mustChangePassword: false, ...extra },
-  csrfToken: CSRF,
-});
+/** The stage-two status read body (ADR-007 §7: the principal lives only here). */
+const body = (userId: string, extra: Record<string, unknown> = {}) =>
+  statusBodyOf({ userId, tenantId: null, role: "teacher", mustChangePassword: false, ...extra }, CSRF);
 const respond = (status: number, json: unknown = null) => ({ status, json: async () => json }) as Response;
+/** Sign-in and refresh answer the subject reference and the CSRF value only; status answers the principal. */
+const reply = (url: string, userId: string) => respond(200, isStatusUrl(url) ? body(userId) : answerBodyOf({ userId }, CSRF));
 
 describe("US-42.3 create one surface-appropriate session only after an enabled ceremony", () => {
   it("login posts credentials to NestJS only, same-origin, without CSRF or Authorization", async () => {
-    const fetch = vi.fn(async () => respond(200, body(A)));
+    const fetch = vi.fn(async (url: string, _init?: RequestInit) => reply(url, A));
     const client = createBffSessionClient({ fetch, purge: async () => undefined });
     const result = await client.login("staff@school.test", "pw");
 
@@ -44,7 +46,7 @@ describe("US-42.3 create one surface-appropriate session only after an enabled c
   });
 
   it("the session-bound CSRF proof is attached to unsafe cookie requests only", async () => {
-    const fetch = vi.fn(async (url: string, _init?: RequestInit) => respond(url.endsWith("/logout") ? 204 : 200, body(A)));
+    const fetch = vi.fn(async (url: string, _init?: RequestInit) => (url.endsWith("/logout") ? respond(204) : reply(url, A)));
     const client = createBffSessionClient({ fetch, purge: async () => undefined });
     await client.login("staff@school.test", "pw");
     await client.status();
@@ -83,8 +85,18 @@ describe("US-42.3 create one surface-appropriate session only after an enabled c
   });
 
   it("a malformed or foreign-shaped principal never becomes a session", async () => {
-    for (const bad of [body("not-a-uuid"), { ...body(A), csrfToken: "short" }, { principal: null, csrfToken: CSRF }]) {
-      const client = createBffSessionClient({ fetch: async () => respond(200, bad), purge: async () => undefined });
+    const cases: Array<(url: string) => Response> = [
+      // A well-formed answer whose status read names a malformed principal.
+      (url) => respond(200, isStatusUrl(url) ? body("not-a-uuid") : answerBodyOf({ userId: "not-a-uuid" }, CSRF)),
+      (url) => respond(200, isStatusUrl(url) ? body(A) : { ...answerBodyOf({ userId: A }, CSRF), csrfToken: "short" }),
+      (url) => respond(200, isStatusUrl(url) ? body(A) : { subjectReference: null, csrfToken: CSRF }),
+      // The retired wire (a principal in the sign-in answer) is not an ADR-007 §7 answer.
+      (url) => respond(200, isStatusUrl(url) ? body(A) : { principal: body(A).principal, csrfToken: CSRF }),
+      // The status read names another subject than the answer did.
+      (url) => respond(200, isStatusUrl(url) ? body(B) : { subjectReference: subjectRefOf(A), csrfToken: CSRF }),
+    ];
+    for (const bad of cases) {
+      const client = createBffSessionClient({ fetch: async (url: string) => bad(url), purge: async () => undefined });
       await expect(client.login("a@school.test", "pw")).resolves.toEqual({ ok: false, reason: "rejected" });
       expect(client.getState().kind).toBe("unknown");
     }
@@ -93,7 +105,7 @@ describe("US-42.3 create one surface-appropriate session only after an enabled c
   it("a different principal on the same browser purges the prior principal first", async () => {
     const purge = vi.fn(async () => undefined);
     let who = A;
-    const client = createBffSessionClient({ fetch: async () => respond(200, body(who)), purge });
+    const client = createBffSessionClient({ fetch: async (url: string) => reply(url, who), purge });
     await client.login("a@school.test", "pw");
     who = B;
     await client.status();
@@ -132,7 +144,7 @@ describe("US-42.3 create one surface-appropriate session only after an enabled c
 
   it("a stale principal denied at the first protected read is fenced to reauthentication", async () => {
     const purge = vi.fn(async () => undefined);
-    const client = createBffSessionClient({ fetch: async () => respond(200, body(A)), purge });
+    const client = createBffSessionClient({ fetch: async (url: string) => reply(url, A), purge });
     await client.login("a@school.test", "pw");
     await client.fenceFromDenial();
     expect(client.getState()).toEqual({ kind: "reauth_required" });

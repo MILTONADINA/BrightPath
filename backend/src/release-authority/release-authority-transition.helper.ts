@@ -15,6 +15,10 @@ import {
   canonicalJson,
   sha256Digest,
 } from './release-authority-canonical.helper';
+import {
+  deploymentTargetKey,
+  type ProfileManifestBody,
+} from './release-authority.types';
 
 export interface TransitionRequest {
   target_key: string;
@@ -80,6 +84,51 @@ export function decideTransition(
   if (cohortId !== null && (to === 'ENABLED' || to === 'SUSPENDED'))
     return 'COHORT_CANNOT_BE_BASELINE';
   return null;
+}
+
+/**
+ * ADR-007 section 6, T3 (iii): "a cohort manifest's `DISABLED → STAGED`
+ * transition is refused unless the baseline of the same deployment target is
+ * `ENABLED` at that moment." Recovery is a DISABLED -> STAGED intent too.
+ */
+export function requiresEnabledBaseline(
+  from: ReleaseActivationState,
+  to: ReleaseActivationState,
+  cohortId: string | null,
+): boolean {
+  return cohortId !== null && from === 'DISABLED' && to === 'STAGED';
+}
+
+/**
+ * The order check over durable state read inside the transaction: one body per
+ * ENABLED cohort-free activation of the target, each re-verified under the
+ * live boot policy (null when its stored bytes do not verify). Absent,
+ * ambiguous, corrupt or stale refuses ("Missing, corrupt, stale or ambiguous
+ * authority denies the dependent operation"); the baseline must carry this
+ * exact deployment-target key (section 6, first bullet).
+ */
+export function baselineOrderRefusal(
+  targetKey: string,
+  baselines: readonly (ProfileManifestBody | null)[],
+  now: Date,
+): TransitionRefusal | null {
+  const body = baselines.length === 1 ? baselines[0] : null;
+  if (!body || body.cohort !== null) return 'FORBIDDEN_EDGE';
+  if (deploymentTargetKey(body.target) !== targetKey) return 'FORBIDDEN_EDGE';
+  // T1: the baseline is PUBLICATION-scoped with this target's key as its value.
+  if (
+    body.scope.kind !== 'PUBLICATION' ||
+    body.scope.publication_id !== targetKey
+  )
+    return 'FORBIDDEN_EDGE';
+  const from = Date.parse(body.effective_from);
+  const to = Date.parse(body.effective_to);
+  const current =
+    Number.isFinite(from) &&
+    Number.isFinite(to) &&
+    from <= now.getTime() &&
+    now.getTime() < to;
+  return current ? null : 'FORBIDDEN_EDGE';
 }
 
 /** Canonical semantic-request digest (ADR-007 section 1). */

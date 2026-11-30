@@ -6,7 +6,6 @@ import {
   NotFoundException,
   Logger,
   Optional,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
@@ -27,6 +26,8 @@ import {
   type ReleaseEvidenceReader,
   type ReleaseEvidenceSnapshot,
 } from './release-evidence-admission.helper';
+import { releaseAuthorityUnavailable } from './preprincipal-unavailable.helper';
+export { releaseAuthorityUnavailable };
 
 /**
  * Temporary fail-closed production boundary for ADR-007 / INV-AUTHZ-028.
@@ -166,16 +167,8 @@ export class ReleaseAdmissionGuard implements CanActivate {
   }
 }
 
-/** The single registered response for an unadmitted operation (today's form). */
-export function releaseAuthorityUnavailable(): ServiceUnavailableException {
-  return new ServiceUnavailableException({
-    statusCode: 503,
-    error: 'Service Unavailable',
-    code: 'RELEASE_AUTHORITY_UNAVAILABLE',
-    message:
-      'This BrightPath release is not authorized to serve product traffic.',
-  });
-}
+// releaseAuthorityUnavailable lives in the decorator-free preprincipal-unavailable.helper (re-exported above),
+// so session-store code can use the one registered refusal without loading this decorated guard.
 
 /** Exported for exhaustive environment-boundary tests. */
 export function isReleaseRestrictedRuntime(

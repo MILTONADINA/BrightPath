@@ -26,14 +26,14 @@ import {
   EXISTING_LEARNER_PREREQUISITE_KIND,
   LEARNER_ONBOARD_WRITE_SURFACE,
   type LearnerOnboardInput,
-  reconcileDecision,
+  assertNumberAvailable,
 } from './learner-onboard.helper';
 
 /**
  * BP-LEARNER-ONBOARD-001 (LB-06-F01 Path 1, OWNER_DECISIONS_2026-10-07.md:713): one learner,
  * typed by the school administrator; validate then commit; the school learner number is
- * the unique key; a name-only match never merges; minimum data only; the membership is
- * created through the BP-ENROLMENT-CREATE-001 rules. The fake transaction matches every
+ * the unique key; a name-only match never merges; minimum data only; no membership is
+ * created (PRODUCT_SPEC S:1036). The fake transaction matches every
  * `where`, so a dropped tenant or school predicate changes the outcome.
  */
 
@@ -90,6 +90,7 @@ function seed(): State {
     students: [],
     enrolment_prerequisite_records: [],
     enrolment_memberships: [],
+    learner_onboard_intents: [],
     tenant_settings: [],
     parental_consents: [],
   };
@@ -241,8 +242,6 @@ function dto(over: Partial<LearnerOnboardDto> = {}): LearnerOnboardDto {
     learner_number: 'ADM-1',
     first_name: 'Amina',
     last_name: 'Okafor',
-    date_of_birth: '2015-03-15',
-    gender: 'female',
     cohort_version_id: COHORT,
     effective_from: '2027-01-11',
     intent_id: INTENT,
@@ -256,7 +255,7 @@ function input(over: Partial<LearnerOnboardDto> = {}): LearnerOnboardInput {
 }
 
 describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
-  it('commit creates the learner with minimum data, then one membership through the enrolment prerequisite', async () => {
+  it('commit creates the learner with minimum data and no membership, and stores the replay record keyed by learner and intent (PRODUCT_SPEC S:1036; PROFILE-R2 Q26)', async () => {
     const state = seed();
     const h = harness(state);
     const result = await h.service.onboard(
@@ -277,10 +276,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
         'admission_number',
         'created_at',
         'current_status',
-        'date_of_birth',
-        'enrollment_date',
         'first_name',
-        'gender',
         'id',
         'last_name',
         'middle_name',
@@ -293,22 +289,18 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       organization_id: SCHOOL_A,
       admission_number: 'ADM-1',
     });
-    expect(state.enrolment_prerequisite_records).toEqual([
-      expect.objectContaining({
-        learner_id: created.id,
-        prerequisite_kind: EXISTING_LEARNER_PREREQUISITE_KIND,
-        consumed_by_membership_id: state.enrolment_memberships[0].id,
-      }),
-    ]);
-    expect(state.enrolment_memberships).toEqual([
+    expect(result.learner_id).toBe(created.id);
+    expect(created).not.toHaveProperty('enrollment_date');
+    expect(state.enrolment_prerequisite_records).toEqual([]);
+    expect(state.enrolment_memberships).toEqual([]);
+    expect(state.learner_onboard_intents).toEqual([
       expect.objectContaining({
         tenant_id: TENANT_A,
         organization_id: SCHOOL_A,
         learner_id: created.id,
-        cohort_version_id: COHORT,
-        calendar_version_id: CALENDAR,
         intent_id: INTENT,
-        status: 'active',
+        request_digest: expect.any(String),
+        created_by: ADMIN,
       }),
     ]);
     expect(h.audit.logAwait).toHaveBeenCalledWith(
@@ -394,24 +386,27 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     expect(h.audit.logAwait).not.toHaveBeenCalled();
   });
 
-  it('reconciles a live learner of this school with the same number and identity, without overwriting it', async () => {
+  it('BP-LEARNER-ONBOARD-001 PROFILE-R2 Q12: a single entry under a school learner number this school already holds is a typed duplicate in validate and commit, with no merge, update or extra learner', async () => {
     const state = seed();
     const existing = learner({ id: 'st-existing', first_name: 'AMINA ' });
     state.students.push(existing);
     const h = harness(state);
-    const result = await h.service.onboard(
-      TENANT_A,
-      ADMIN,
-      [grantAt(SCHOOL_A)],
-      SCHOOL_A,
-      dto(),
-    );
-    expect(result).toMatchObject({
-      outcome: 'RECONCILED',
-      learner_id: 'st-existing',
-    });
-    expect(h.writes).not.toContainEqual(['students', 'create']);
+    for (const mode of ['validate', 'commit'] as const) {
+      await expect(
+        h.service.onboard(
+          TENANT_A,
+          ADMIN,
+          [grantAt(SCHOOL_A)],
+          SCHOOL_A,
+          dto({ mode }),
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'LEARNER_ONBOARD_DUPLICATE_NUMBER' },
+      });
+    }
+    expect(h.writes).toEqual([]);
     expect(state.students).toEqual([existing]);
+    expect(state.learner_onboard_intents).toEqual([]);
   });
 
   it('a name-only match under another number never merges: a new learner is created', async () => {
@@ -432,16 +427,17 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     expect(state.students).toHaveLength(2);
   });
 
-  it('the same number for a different person is refused and nothing is written', async () => {
+  it('the same number for a different person at this school is a typed duplicate and nothing is written (PROFILE-R2 Q12)', async () => {
     const state = seed();
     state.students.push(learner({ first_name: 'Chidi' }));
     const h = harness(state);
     await expect(
       h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], SCHOOL_A, dto()),
     ).rejects.toMatchObject({
-      response: { code: 'LEARNER_ONBOARD_NUMBER_CONFLICT' },
+      response: { code: 'LEARNER_ONBOARD_DUPLICATE_NUMBER' },
     });
     expect(state.enrolment_memberships).toEqual([]);
+    expect(state.learner_onboard_intents).toEqual([]);
   });
 
   it('a number held in a sibling school is refused in validate and commit without disclosing it', async () => {
@@ -482,7 +478,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     );
     expect(result).toMatchObject({ outcome: 'CREATED' });
     expect(result.learner_id).not.toBe('st-tenant-b');
-    expect(state.enrolment_memberships[0]).toMatchObject({
+    expect(state.learner_onboard_intents[0]).toMatchObject({
       tenant_id: TENANT_A,
     });
   });
@@ -521,7 +517,8 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       learner_id: first.learner_id,
     });
     expect(state.students).toHaveLength(1);
-    expect(state.enrolment_memberships).toHaveLength(1);
+    expect(state.learner_onboard_intents).toHaveLength(1);
+    expect(state.enrolment_memberships).toEqual([]);
     await expect(
       h.service.onboard(
         TENANT_A,
@@ -574,7 +571,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     });
   });
 
-  it('refuses a learner whose status does not permit a membership, and an existing active membership', async () => {
+  it('a withdrawn learner and an enrolled one under the number are both typed duplicates; status is no longer a gate (PROFILE-R2 Q12)', async () => {
     const withdrawn = seed();
     withdrawn.students.push(learner({ current_status: 'withdrawn' }));
     await expect(
@@ -586,7 +583,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
         dto(),
       ),
     ).rejects.toMatchObject({
-      response: { code: 'LEARNER_ONBOARD_STATUS_NOT_ENROLLABLE' },
+      response: { code: 'LEARNER_ONBOARD_DUPLICATE_NUMBER' },
     });
     const enrolled = seed();
     enrolled.students.push(learner({ id: 'st-1' }));
@@ -608,7 +605,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
         dto(),
       ),
     ).rejects.toMatchObject({
-      response: { code: 'ENROLMENT_DUPLICATE_ACTIVE' },
+      response: { code: 'LEARNER_ONBOARD_DUPLICATE_NUMBER' },
     });
   });
 
@@ -620,29 +617,40 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], SCHOOL_A, dto()),
     ).rejects.toThrow('audit down');
     expect(state.students).toEqual([]);
+    expect(state.learner_onboard_intents).toEqual([]);
     expect(state.enrolment_memberships).toEqual([]);
     expect(state.enrolment_prerequisite_records).toEqual([]);
   });
 
   it('a deleted or foreign-school record under the number refuses (direct decision)', () => {
     expect(() =>
-      reconcileDecision(learner({ deleted_at: new Date() }) as never, input()),
+      assertNumberAvailable(
+        learner({ deleted_at: new Date() }) as never,
+        SCHOOL_A,
+      ),
     ).toThrow(ConflictException);
     expect(() =>
-      reconcileDecision(
+      assertNumberAvailable(
         learner({ organization_id: SCHOOL_B }) as never,
-        input(),
+        input().organization_id,
       ),
     ).toThrow(ConflictException);
   });
 
-  it('a learner recorded without a date of birth or sex never reconciles on name alone (FR-006 minimum data)', () => {
-    expect(() =>
-      reconcileDecision(
+  it('BP-LEARNER-ONBOARD-001 PROFILE-R2 Q12: a live record of this school under the number is a duplicate, decided without date of birth or sex', () => {
+    let thrown: unknown;
+    try {
+      assertNumberAvailable(
         learner({ date_of_birth: null, gender: null }) as never,
-        input(),
-      ),
-    ).toThrow(ConflictException);
+        SCHOOL_A,
+      );
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(ConflictException);
+    expect(thrown).toMatchObject({
+      response: { code: 'LEARNER_ONBOARD_DUPLICATE_NUMBER' },
+    });
   });
 });
 
@@ -656,7 +664,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
 describe('BP-LEARNER-ONBOARD-001 student-sink parity (consent, seat, date of birth)', () => {
   const grants = [grantAt(SCHOOL_A)];
 
-  it('R1 a consent-enabled tenant refuses a minor without a guardian basis, in validate and commit, writing nothing', async () => {
+  it('R1 a consent-enabled tenant refuses a new learner it cannot age (no date of birth is recorded), in validate and commit, writing nothing (PROFILE-R2 Q27)', async () => {
     for (const mode of ['validate', 'commit'] as const) {
       const state = seed();
       state.tenant_settings.push(consentPolicy({}));
@@ -664,15 +672,15 @@ describe('BP-LEARNER-ONBOARD-001 student-sink parity (consent, seat, date of bir
       await expect(
         h.service.onboard(TENANT_A, ADMIN, grants, SCHOOL_A, dto({ mode })),
       ).rejects.toMatchObject({
-        response: { code: 'STUDENT.MINOR.GUARDIAN_REQUIRED' },
+        response: { code: 'LEARNER_ONBOARD_CONSENT_AGE_UNKNOWN' },
       });
       expect(state.students).toEqual([]);
-      expect(state.enrolment_memberships).toEqual([]);
+      expect(state.learner_onboard_intents).toEqual([]);
       expect(state.parental_consents).toEqual([]);
     }
   });
 
-  it('R1 verifiable parental consent with no contact channel refuses (no legal basis)', async () => {
+  it('R1 verifiable parental consent is refused the same way: with no date of birth the minor gate cannot run', async () => {
     const state = seed();
     state.tenant_settings.push(
       consentPolicy({
@@ -683,16 +691,14 @@ describe('BP-LEARNER-ONBOARD-001 student-sink parity (consent, seat, date of bir
     await expect(
       harness(state).service.onboard(TENANT_A, ADMIN, grants, SCHOOL_A, dto()),
     ).rejects.toMatchObject({
-      response: { code: 'STUDENT.MINOR.CONSENT_REQUIRED' },
+      response: { code: 'LEARNER_ONBOARD_CONSENT_AGE_UNKNOWN' },
     });
     expect(state.students).toEqual([]);
   });
 
-  it('R1 under school authorization the minor is created and the legal basis recorded on the same transaction', async () => {
+  it('R1 a consent-disabled tenant creates the learner and records no legal basis', async () => {
     const state = seed();
-    state.tenant_settings.push(
-      consentPolicy({ require_guardian_for_minor: false }),
-    );
+    state.tenant_settings.push(consentPolicy({ enabled: false }));
     const h = harness(state);
     const result = await h.service.onboard(
       TENANT_A,
@@ -702,14 +708,7 @@ describe('BP-LEARNER-ONBOARD-001 student-sink parity (consent, seat, date of bir
       dto(),
     );
     expect(result).toMatchObject({ outcome: 'CREATED' });
-    expect(state.parental_consents).toEqual([
-      expect.objectContaining({
-        tenant_id: TENANT_A,
-        student_id: result.learner_id,
-        consent_type: 'school_authorization',
-        granted: true,
-      }),
-    ]);
+    expect(state.parental_consents).toEqual([]);
   });
 
   it('R1 a consent policy of another tenant is never applied', async () => {
@@ -740,7 +739,7 @@ describe('BP-LEARNER-ONBOARD-001 student-sink parity (consent, seat, date of bir
     expect(state.enrolment_prerequisite_records).toEqual([]);
   });
 
-  it('R2 the seat is held before the insert and committed with the created learner; a reconcile holds none', async () => {
+  it('R2 the seat is held before the insert and committed with the created learner; a duplicate holds none', async () => {
     const state = seed();
     const h = harness(state, { seatLimit: 5 });
     const created = await h.service.onboard(
@@ -760,48 +759,174 @@ describe('BP-LEARNER-ONBOARD-001 student-sink parity (consent, seat, date of bir
       `student:${created.learner_id}`,
       { tenantLocked: true },
     );
-    // The tenant is full, but a reconcile creates no learner, so it needs no seat.
+    // A duplicate of a learner this school holds is refused before any seat is held.
     const existing = seed();
     existing.students.push(learner({ id: 'st-existing' }));
     const again = harness(existing, { seatLimit: 1 });
-    const reconciled = await again.service.onboard(
+    await expect(
+      again.service.onboard(TENANT_A, ADMIN, grants, SCHOOL_A, dto()),
+    ).rejects.toMatchObject({
+      response: { code: 'LEARNER_ONBOARD_DUPLICATE_NUMBER' },
+    });
+    expect(again.quota.reserveInTransaction).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * PROFILE-R2 items 1-4 (row 50). Q27 removed date of birth and sex from the contract
+ * (the R3 future-date rule has no field left to apply to); Q25 and Q26 are the enrolment
+ * date and the replay record; the S:1036 effect tests prove no membership, file,
+ * guardian, payer, login or history effect.
+ */
+describe('BP-LEARNER-ONBOARD-001 PROFILE-R2 Q25-Q27 and S:1036 effects', () => {
+  const grants = [grantAt(SCHOOL_A)];
+  const opts = { whitelist: true, forbidNonWhitelisted: true };
+
+  it('BP-LEARNER-ONBOARD-001 PROFILE-R2 Q27: date of birth and sex are refused by field name, and a minimum-data request succeeds', async () => {
+    for (const extra of [
+      { date_of_birth: '2015-03-15' },
+      { gender: 'female' },
+      { date_of_birth: '2015-03-15', gender: 'female' },
+    ]) {
+      const errors = await validate(
+        plainToInstance(LearnerOnboardDto, { ...dto(), ...extra }),
+        opts,
+      );
+      expect(
+        errors
+          .map((e) => e.property)
+          .filter((p) => p in extra)
+          .sort(),
+      ).toEqual(Object.keys(extra).sort());
+    }
+    expect(
+      await validate(plainToInstance(LearnerOnboardDto, dto()), opts),
+    ).toEqual([]);
+    const state = seed();
+    const result = await harness(state).service.onboard(
       TENANT_A,
       ADMIN,
       grants,
       SCHOOL_A,
       dto(),
     );
-    expect(reconciled).toMatchObject({
-      outcome: 'RECONCILED',
-      learner_id: 'st-existing',
-    });
-    expect(again.quota.reserveInTransaction).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ outcome: 'CREATED' });
+    expect(state.students[0]).not.toHaveProperty('date_of_birth');
+    expect(state.students[0]).not.toHaveProperty('gender');
   });
 
-  it('R3 a future date of birth refuses with the student create/PATCH validator error before any read', async () => {
-    const tomorrow = new Date(Date.now() + 2 * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
-    for (const mode of ['validate', 'commit'] as const) {
-      const h = harness(seed());
-      const error = await h.service
-        .onboard(
-          TENANT_A,
-          ADMIN,
-          grants,
-          SCHOOL_A,
-          dto({ mode, date_of_birth: tomorrow }),
-        )
-        .catch((e: unknown) => e);
-      expect(error).toMatchObject({
-        response: {
-          code: 'VALIDATION.FIELD_INVALID',
-          message: 'date_of_birth cannot be in the future',
-        },
-      });
-      expect(h.prisma.$transaction).not.toHaveBeenCalled();
-    }
+  it('BP-LEARNER-ONBOARD-001 PROFILE-R2 Q25: a learner-only record stores no enrolment date and invents none', async () => {
+    const state = seed();
+    await harness(state).service.onboard(
+      TENANT_A,
+      ADMIN,
+      grants,
+      SCHOOL_A,
+      dto(),
+    );
+    expect(state.students).toHaveLength(1);
+    expect(state.students[0]).not.toHaveProperty('enrollment_date');
+    expect(state.enrolment_memberships).toEqual([]);
   });
+
+  it('BP-LEARNER-ONBOARD-001 PROFILE-R2 Q26: the replay record is keyed by learner and intent; a retry after a lost response replays that learner with no second effect; a membership-era intent is replayed, never re-applied', async () => {
+    const state = seed();
+    const h = harness(state);
+    const first = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      grants,
+      SCHOOL_A,
+      dto(),
+    );
+    expect(state.learner_onboard_intents).toEqual([
+      expect.objectContaining({
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        learner_id: first.learner_id,
+        intent_id: INTENT,
+      }),
+    ]);
+    const retry = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      grants,
+      SCHOOL_A,
+      dto(),
+    );
+    expect(retry).toMatchObject({
+      outcome: 'REPLAYED',
+      learner_id: first.learner_id,
+    });
+    expect(state.students).toHaveLength(1);
+    expect(state.learner_onboard_intents).toHaveLength(1);
+
+    const legacy = seed();
+    legacy.students.push(
+      learner({ id: 'st-legacy', admission_number: 'ADM-LEGACY' }),
+    );
+    legacy.enrolment_memberships.push({
+      id: 'm-legacy',
+      tenant_id: TENANT_A,
+      organization_id: SCHOOL_A,
+      learner_id: 'st-legacy',
+      intent_id: INTENT,
+      request_digest: 'x'.repeat(64),
+    });
+    const legacyHarness = harness(legacy);
+    await expect(
+      legacyHarness.service.onboard(TENANT_A, ADMIN, grants, SCHOOL_A, dto()),
+    ).resolves.toMatchObject({ outcome: 'REPLAYED', learner_id: 'st-legacy' });
+    expect(legacy.students).toHaveLength(1);
+    expect(legacyHarness.writes).toEqual([]);
+  });
+
+  /** Records any write to these delegates on the transaction the service runs in. */
+  function probeEffects(
+    h: ReturnType<typeof harness>,
+    delegates: readonly string[],
+  ) {
+    for (const name of delegates) {
+      h.tx[name] = new Proxy(
+        {},
+        {
+          get: (_t, method: string) =>
+            method === 'findFirst'
+              ? async () => null
+              : () => {
+                  h.writes.push([name, method]);
+                  return undefined;
+                },
+        },
+      );
+    }
+  }
+
+  const EFFECT_CASES: Array<[string, string[]]> = [
+    ['membership', ['enrolment_memberships', 'enrolment_prerequisite_records']],
+    ['file', ['file_records', 'file_upload_intents', 'file_objects']],
+    ['guardian', ['student_guardians', 'parent_students', 'guardian_links']],
+    ['payer', ['payer_links', 'student_payers']],
+    ['login', ['auth_users', 'identity_links']],
+    ['history', ['enrollment_history']],
+  ];
+
+  it.each(EFFECT_CASES)(
+    'BP-LEARNER-ONBOARD-001 S:1036 creates no %s effect on commit',
+    async (_effect, delegates) => {
+      const h = harness(seed());
+      probeEffects(h, delegates);
+      const result = await h.service.onboard(
+        TENANT_A,
+        ADMIN,
+        grants,
+        SCHOOL_A,
+        dto(),
+      );
+      expect(result).toMatchObject({ outcome: 'CREATED' });
+      expect(h.writes.filter(([name]) => delegates.includes(name))).toEqual([]);
+    },
+  );
 });
 
 describe('BP-LEARNER-ONBOARD-001 contract', () => {

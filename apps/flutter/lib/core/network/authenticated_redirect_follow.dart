@@ -124,7 +124,9 @@ String? _location(Response<dynamic> response) {
 /// A filtered copy. Not removeWhere: on SDK 3.47.4 removeWhere on Dio's
 /// case-insensitive header map corrupts it (the next insert throws).
 Map<String, dynamic> _without(
-        Map<String, dynamic> headers, Set<String> names) =>
+  Map<String, dynamic> headers,
+  Set<String> names,
+) =>
     {
       for (final entry in headers.entries)
         if (!names.contains(entry.key.toLowerCase())) entry.key: entry.value,

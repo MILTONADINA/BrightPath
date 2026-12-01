@@ -28,8 +28,10 @@ RedirectFollow _follow(RedirectStep step) {
 void main() {
   group('isSameOrigin is exact-origin only', () {
     test('equal scheme, host and effective port', () {
-      expect(isSameOrigin(_origin, Uri.parse('https://api.example.test/x')),
-          isTrue);
+      expect(
+        isSameOrigin(_origin, Uri.parse('https://api.example.test/x')),
+        isTrue,
+      );
       expect(
         isSameOrigin(_origin, Uri.parse('https://API.example.test:443/x')),
         isTrue,
@@ -90,12 +92,14 @@ void main() {
     test('GET and HEAD keep the method on 301, 302, 307 and 308', () {
       for (final status in [301, 302, 307, 308]) {
         for (final method in ['GET', 'HEAD']) {
-          final step = _follow(_decide(
-            from: Uri.parse('https://api.example.test/api/v1/x'),
-            method: method,
-            status: status,
-            location: '/api/v1/y',
-          ));
+          final step = _follow(
+            _decide(
+              from: Uri.parse('https://api.example.test/api/v1/x'),
+              method: method,
+              status: status,
+              location: '/api/v1/y',
+            ),
+          );
           expect(step.method, method, reason: '$status $method');
           expect(step.dropBody, isFalse);
         }

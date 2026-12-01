@@ -408,33 +408,6 @@ function enrolmentBatchEntry(
 }
 
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
-  enrolmentBatchEntry(
-    'enrolment.existing_batch.validate',
-    'POST /api/v1/enrolment-batches',
-    'BOUNDED_GRAPH',
-    1500,
-  ),
-  enrolmentBatchEntry(
-    'enrolment.existing_batch.commit',
-    'POST /api/v1/enrolment-batches/:batchId/commit',
-    'BOUNDED_GRAPH',
-    100,
-  ),
-  enrolmentBatchEntry(
-    'enrolment.existing_batch.read',
-    'GET /api/v1/enrolment-batches/:batchId',
-    'NONE',
-  ),
-  enrolmentBatchEntry(
-    'enrolment.existing_batch.items',
-    'GET /api/v1/enrolment-batches/:batchId/items',
-    'NONE',
-  ),
-  enrolmentBatchEntry(
-    'enrolment.existing_batch.cancel',
-    'POST /api/v1/enrolment-batches/:batchId/cancel',
-    'ZERO_OR_ONE',
-  ),
   // ------------------------------------------------------------ HEALTH (FR-012)
   {
     catalogue_operation_id: 'meta.health.liveness',
@@ -3210,6 +3183,34 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     'legacy.sync.offline_pack',
     'POST /api/v1/sync/offline-pack',
     'NONE',
+  ),
+  // Row 55 (BP-ENROLMENT-BATCH-001): appended, so the first entry stays the catalogue's original head.
+  enrolmentBatchEntry(
+    'enrolment.existing_batch.validate',
+    'POST /api/v1/enrolment-batches',
+    'BOUNDED_GRAPH',
+    1500,
+  ),
+  enrolmentBatchEntry(
+    'enrolment.existing_batch.commit',
+    'POST /api/v1/enrolment-batches/:batchId/commit',
+    'BOUNDED_GRAPH',
+    100,
+  ),
+  enrolmentBatchEntry(
+    'enrolment.existing_batch.read',
+    'GET /api/v1/enrolment-batches/:batchId',
+    'NONE',
+  ),
+  enrolmentBatchEntry(
+    'enrolment.existing_batch.items',
+    'GET /api/v1/enrolment-batches/:batchId/items',
+    'NONE',
+  ),
+  enrolmentBatchEntry(
+    'enrolment.existing_batch.cancel',
+    'POST /api/v1/enrolment-batches/:batchId/cancel',
+    'ZERO_OR_ONE',
   ),
 ];
 

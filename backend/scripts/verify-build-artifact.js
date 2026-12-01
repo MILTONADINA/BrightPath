@@ -69,10 +69,15 @@ function verifyBuildArtifact({
   const sourceRoot = join(backendRoot, 'src');
   const distRoot = join(backendRoot, 'dist');
   const errors = [];
-  // tsconfig.build.json excludes src/**/testing/** (test-only support code).
+  // tsconfig.build.json excludes src/**/testing/** (test-only support code) and
+  // src/common/fixtures/adverse-persistence/** (a harness only specs import).
+  const adversePersistence = ['common', 'fixtures', 'adverse-persistence'].join(sep);
   const sourceFiles = walkFiles(sourceRoot)
     .filter(isProductionTypeScript)
-    .filter((file) => !relative(sourceRoot, file).split(sep).includes('testing'));
+    .filter((file) => !relative(sourceRoot, file).split(sep).includes('testing'))
+    .filter(
+      (file) => !relative(sourceRoot, file).startsWith(adversePersistence + sep),
+    );
   const javascriptFiles = walkFiles(distRoot).filter(
     (file) => extname(file) === '.js',
   );

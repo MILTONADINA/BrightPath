@@ -100,12 +100,7 @@ export class LearnerBatchService {
     }
   }
 
-  /**
-   * Start or resume commit: claims the lease, applies at most one chunk of
-   * pending items (each in its own Serializable transaction), then finalizes
-   * when nothing is pending. A repeated call after completion returns the
-   * stored state and effect ids; committed items are never re-applied.
-   */
+  /** Resume one Serializable chunk; terminal items are never reapplied. */
   async commit(actor: LearnerBatchActor, batchId: string, intentId: string) {
     const batch = await loadScopedLearnerBatch(this.prisma, actor, batchId);
     if (batch.intent_id !== intentId) throw idempotencyMismatch();
@@ -127,6 +122,8 @@ export class LearnerBatchService {
       batchId: batch.id,
     };
     assertLearnerOnlyContract(batch.contract_version);
+    if (!batch.academic_year_id)
+      throw new Error('Learner batch has no academic year');
     await assertBatchPolicy(this.prisma, key);
     const owner = await claimLearnerBatchLease(this.prisma, key);
     try {
@@ -190,6 +187,7 @@ export class LearnerBatchService {
       where: {
         tenant_id: actor.tenantId,
         organization_id: dto.organization_id,
+        operation: 'learner-onboard',
         OR: [
           { intent_id: dto.intent_id },
           { created_by: actor.actorId, idempotency_key: idempotencyKey },

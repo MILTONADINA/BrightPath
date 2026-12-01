@@ -115,7 +115,12 @@ export async function finalizeLearnerBatch(
         : LEARNER_BATCH_STATES.COMPLETED_WITH_FAILURES;
     const now = new Date();
     await tx.learner_batches.updateMany({
-      where: { id: batch.id, tenant_id: key.tenantId, lease_owner: owner },
+      where: {
+        id: batch.id,
+        tenant_id: key.tenantId,
+        organization_id: key.organizationId,
+        lease_owner: owner,
+      },
       data: {
         state,
         lease_owner: null,

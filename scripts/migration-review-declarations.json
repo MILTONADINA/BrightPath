@@ -2,6 +2,17 @@
   "version": 1,
   "note": "Reviewed gate [73] declarations (INV-TENANCY-030, feature 14 FR-007/FR-014) for migrations that have never been released. scripts/add-migration-review-declarations.mjs writes them into the creating migration as comment lines only; --check proves the files match. restore: one note per creating file, classified from its SQL (additive or non-additive). scope: feature-14 closed class and owner per table, mapped from scripts/migration-rls-control-plane-allowlist.json. undeclared: tables left without a class on purpose, with the reason.",
   "restore": {
+    "20261201160000_separate_enrolment_batch.sql": {
+      "classification": "non-additive",
+      "lines": [
+        "Restore path: forward recovery. Deny both batch capabilities before recovery.",
+        "Retain all batch and item outcomes and membership and prerequisite facts.",
+        "Reversal is a new migration. Export enrolment batches before removing their target columns.",
+        "Restore academic_year_id NOT NULL only if no NULL remains. Never fabricate academic years.",
+        "Keep the expanded schema while enrolment receipts exist. Removing columns loses their values."
+      ],
+      "summary": "learner_batches operation discriminator and cohort target; nullable legacy academic year; item prerequisite; scoped operation index"
+    },
     "20261201152000_learner_batch_placement_optional.sql": {
       "classification": "non-additive",
       "lines": [

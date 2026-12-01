@@ -27931,7 +27931,10 @@ model learner_batches {
   id                      String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id               String                @db.Uuid
   organization_id         String                @db.Uuid
-  academic_year_id        String                @db.Uuid
+  academic_year_id        String?               @db.Uuid
+  operation               String                @default("learner-onboard") @db.VarChar(32)
+  cohort_version_id       String?               @db.Uuid
+  effective_from          DateTime?             @db.Date
   created_by              String                @db.Uuid
   intent_id               String                @db.Uuid
   idempotency_key         String                @db.Char(64)
@@ -27975,6 +27978,7 @@ model learner_batch_items {
   grade_level_id     String?         @db.Uuid
   class_section_id   String?         @db.Uuid
   requested_status   String          @db.VarChar(32)
+  prerequisite_record_id String?     @db.Uuid
   date_of_birth      DateTime?       @db.Date
   gender             String?         @db.VarChar(20)
   duplicate_of_index Int?

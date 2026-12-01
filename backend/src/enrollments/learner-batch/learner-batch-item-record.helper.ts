@@ -40,9 +40,9 @@ export async function recordLearnerBatchItemOutcome(
     data: {
       outcome: decision.outcome,
       error_code: decision.error_code,
-      policy_version: ctx.learnerOnly
-        ? 'learner-only:v2'
-        : LEARNER_BATCH_POLICY_VERSION,
+      policy_version:
+        ctx.policyVersion ??
+        (ctx.learnerOnly ? 'learner-only:v2' : LEARNER_BATCH_POLICY_VERSION),
       capacity_snapshot: decision.capacity_snapshot ?? Prisma.DbNull,
       effect_id: decision.effect_id,
       student_id: decision.student_id,
@@ -105,6 +105,7 @@ export async function markLearnerBatchItemFailure(
   itemIndex: number,
   outcome: string,
   errorCode: string,
+  capacitySnapshot?: Prisma.InputJsonValue | null,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const now = new Date();
@@ -119,9 +120,12 @@ export async function markLearnerBatchItemFailure(
       data: {
         outcome,
         error_code: errorCode,
-        policy_version: ctx.learnerOnly
-          ? 'learner-only:v2'
-          : LEARNER_BATCH_POLICY_VERSION,
+        ...(capacitySnapshot === undefined
+          ? {}
+          : { capacity_snapshot: capacitySnapshot ?? Prisma.DbNull }),
+        policy_version:
+          ctx.policyVersion ??
+          (ctx.learnerOnly ? 'learner-only:v2' : LEARNER_BATCH_POLICY_VERSION),
         decided_at: now,
         updated_at: now,
       },

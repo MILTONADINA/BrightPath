@@ -28,6 +28,7 @@ export interface LearnerBatchItemContext {
   actorId: string;
   enrollmentDate: Date;
   learnerOnly?: boolean;
+  policyVersion?: string;
 }
 
 type ItemRow = Prisma.learner_batch_itemsGetPayload<object>;

@@ -13,13 +13,15 @@ import { ErrorCode } from './errors/error-codes';
  */
 export interface EffectDigestInput {
   subjectId: string;
-  amountMinor: number;
+  /** Minor units as a decimal digit string (exact; never a JS number). */
+  amountMinor: string;
   currency: string;
   effectKind: string;
   resourceVersion: number;
 }
 
 const CURRENCY_PATTERN = /^[A-Z]{3}$/;
+const AMOUNT_MINOR_PATTERN = /^(0|[1-9]\d*)$/;
 
 export function computeEffectDigest(input: EffectDigestInput): string {
   if (typeof input.subjectId !== 'string' || input.subjectId.trim() === '') {
@@ -29,10 +31,13 @@ export function computeEffectDigest(input: EffectDigestInput): string {
       { fields: [{ path: 'subject_id', code: 'VALIDATION.FIELD_REQUIRED' }] },
     );
   }
-  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 0) {
+  if (
+    typeof input.amountMinor !== 'string' ||
+    !AMOUNT_MINOR_PATTERN.test(input.amountMinor)
+  ) {
     throw new DomainException(
       ErrorCode.VALIDATION_FIELD_INVALID,
-      'amount_minor must be a non-negative safe integer',
+      'amount_minor must be a non-negative integer of minor units written in digits',
       { fields: [{ path: 'amount_minor', code: 'VALIDATION.FIELD_INVALID' }] },
     );
   }

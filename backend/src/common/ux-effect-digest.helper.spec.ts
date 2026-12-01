@@ -8,7 +8,7 @@ import {
 
 const base: EffectDigestInput = {
   subjectId: '6f1c2b1e-0000-4000-8000-000000000001',
-  amountMinor: 150000,
+  amountMinor: '150000',
   currency: 'NGN',
   effectKind: 'FIN_MANUAL_SETTLEMENT',
   resourceVersion: 7,
@@ -20,7 +20,7 @@ describe('FR-008 BP-UX-EFFECT-CONFIRMATION-001 effect_digest binding', () => {
       resourceVersion: 7,
       effectKind: 'FIN_MANUAL_SETTLEMENT',
       currency: 'NGN',
-      amountMinor: 150000,
+      amountMinor: '150000',
       subjectId: base.subjectId,
     };
     expect(computeEffectDigest(reordered)).toBe(computeEffectDigest(base));
@@ -29,7 +29,7 @@ describe('FR-008 BP-UX-EFFECT-CONFIRMATION-001 effect_digest binding', () => {
 
   it('changes when the amount, subject, effect or resource version changes', () => {
     const digest = computeEffectDigest(base);
-    expect(computeEffectDigest({ ...base, amountMinor: 150001 })).not.toBe(
+    expect(computeEffectDigest({ ...base, amountMinor: '150001' })).not.toBe(
       digest,
     );
     expect(
@@ -49,7 +49,7 @@ describe('FR-008 BP-UX-EFFECT-CONFIRMATION-001 effect_digest binding', () => {
 
   it('rejects a stale confirmation for another amount with UX.CONFIRMATION.STALE and no value echo', () => {
     const confirmed = computeEffectDigest(base);
-    const current = computeEffectDigest({ ...base, amountMinor: 999900 });
+    const current = computeEffectDigest({ ...base, amountMinor: '999900' });
     let caught: unknown;
     try {
       assertConfirmedEffectDigest(current, confirmed);
@@ -76,10 +76,10 @@ describe('FR-008 BP-UX-EFFECT-CONFIRMATION-001 effect_digest binding', () => {
   });
 
   it('refuses malformed inputs before hashing (amount, currency, subject)', () => {
-    expect(() => computeEffectDigest({ ...base, amountMinor: 1.5 })).toThrow(
+    expect(() => computeEffectDigest({ ...base, amountMinor: '1.5' })).toThrow(
       DomainException,
     );
-    expect(() => computeEffectDigest({ ...base, amountMinor: -1 })).toThrow(
+    expect(() => computeEffectDigest({ ...base, amountMinor: '-1' })).toThrow(
       DomainException,
     );
     expect(() => computeEffectDigest({ ...base, currency: 'ngn' })).toThrow(

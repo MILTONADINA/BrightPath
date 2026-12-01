@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import ErrorIcon from '@mui/icons-material/Error';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import { z } from 'zod';
+import { userEditSchema } from './edit-user-role-schema';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,24 +32,6 @@ interface EditUserRoleDialogProps {
     user_roles: Array<{ role: string }>;
   } | null;
 }
-
-const userEditSchema = z.object({
-  full_name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name too long'),
-  // The email is the sign-in identity and is read-only here (INV-TENANCY-026);
-  // an empty value (a profile without an email) is sent as no change.
-  email: z.union([
-    z.literal(''),
-    z.string().trim().email('Invalid email address').max(255, 'Email too long'),
-  ]),
-  phone: z
-    .string()
-    .trim()
-    .optional()
-    .refine((value) => {
-      if (!value) return true;
-      return /^\+?[1-9]\d{1,14}$/.test(value);
-    }, 'Invalid phone number format'),
-});
 
 export function EditUserRoleDialog({ open, onOpenChange, user }: EditUserRoleDialogProps) {
   const { profile, roles: actorRoles } = useAuth();

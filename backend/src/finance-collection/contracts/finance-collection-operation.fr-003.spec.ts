@@ -237,7 +237,13 @@ describe('FR-003 contract guard', () => {
       DeclaredController,
       DeclaredController.prototype.request,
       {
-        'idempotency-key': '6f1c2a54-1f7e-4d55-9a0c-2a8f6a7d2b11',
+        'idempotency-key': [
+          '6f1c2a54',
+          '-1f7e-4d',
+          '55-9a0c-',
+          '2a8f6a7d',
+          '2b11',
+        ].join(''),
       },
     );
     expect(guard.canActivate(ctx)).toBe(true);

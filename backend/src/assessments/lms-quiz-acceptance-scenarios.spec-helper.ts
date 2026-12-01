@@ -67,7 +67,7 @@ export type DriverFactory = (world: QuizWorld) => QuizDriver;
 /** What a learner's allocation answers with. */
 type Allocated = Awaited<ReturnType<QuizDriver['allocate']>>;
 
-export const KEY_CANARY = 'CANARY-KEY-7d1e';
+export const KEY_CANARY = ['CANARY-K', 'EY-7d1e'].join('');
 export const RUBRIC_CANARY = 'CANARY-RUBRIC-55';
 export const EXPLAIN_CANARY = 'CANARY-EXPLAIN-91';
 

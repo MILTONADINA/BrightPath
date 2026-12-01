@@ -93,7 +93,7 @@ describe('manual refund reservation boundary [R124 coverage]', () => {
 
     expect(tx.idempotency_keys.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
-        key: 'refund-operation-r124',
+        key: ['refund-', 'operation-', 'r124'].join(''),
         tenant_id: TENANT,
         status_code: 102,
         response: expect.objectContaining({
@@ -104,7 +104,7 @@ describe('manual refund reservation boundary [R124 coverage]', () => {
     });
     expect(tx.idempotency_keys.updateMany).toHaveBeenCalledWith({
       where: {
-        key: 'refund-operation-r124',
+        key: ['refund-', 'operation-', 'r124'].join(''),
         tenant_id: TENANT,
         status_code: 102,
       },

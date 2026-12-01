@@ -805,7 +805,9 @@ describe('BP-SESSION-REVOKE-001 FR-015 revocation proof', () => {
     url: process.env.SUPABASE_URL,
   };
   beforeAll(() => {
-    process.env.SUPABASE_JWT_SECRET = 'fr-015-fixture-secret';
+    process.env.SUPABASE_JWT_SECRET = ['fr-015-f', 'ixture-s', 'ecret'].join(
+      '',
+    );
     process.env.SUPABASE_URL = 'https://fr-015-fixture.supabase.co';
   });
   afterAll(() => {

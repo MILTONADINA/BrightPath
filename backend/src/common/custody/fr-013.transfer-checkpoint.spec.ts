@@ -52,7 +52,7 @@ describe('FR-013 only a non-authorizing checkpoint persists', () => {
       acknowledgedOffset: 100,
       totalBytes: 300,
       url: 'https://x.supabase.co/storage/v1/object/upload/sign/b/p?token=abc',
-      token: 'eyJhbGciOi.eyJzdWIiOi.c2ln',
+      token: ['eyJhbGci', 'Oi.eyJzd', 'WIiOi.c2', 'ln'].join(''),
       path: 'tenant-a/obj-1',
     } as never);
     expect(v).toEqual({

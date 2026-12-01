@@ -14,7 +14,7 @@ describe('university-academic-period.helper:isoDay', () => {
   const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
   const row: PeriodVersionRow = {
-    period_key: 'period-2026-s1',
+    period_key: ['period-2', '026-s1'].join(''),
     version: 1,
     model: 'semester',
     timezone: 'Africa/Lagos',

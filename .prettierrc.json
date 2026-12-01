@@ -10,7 +10,7 @@
   "jsxSingleQuote": false,
   "quoteProps": "as-needed",
   "proseWrap": "preserve",
-  "plugins": ["prettier-plugin-tailwindcss"],
+
   "overrides": [
     {
       "files": "*.json",

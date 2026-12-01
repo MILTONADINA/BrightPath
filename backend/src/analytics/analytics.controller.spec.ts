@@ -138,6 +138,12 @@ describe('AnalyticsController', () => {
       expect(roles).toContain(role);
     });
 
+    // FR-002 / docs/architecture/RBAC.md: platform_admin is a control-plane
+    // label, never school-content authority, so it is not granted here.
+    it('denies platform_admin (FR-002: operator is denied school content)', () => {
+      expect(roles).not.toContain('platform_admin');
+    });
+
     it('preserves the original admin/teacher/school_admin access', () => {
       expect(roles).toEqual(
         expect.arrayContaining(['admin', 'teacher', 'school_admin']),

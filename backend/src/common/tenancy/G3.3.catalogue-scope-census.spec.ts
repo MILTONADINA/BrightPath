@@ -81,13 +81,13 @@ type Decider =
 const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   AcademicHandlerAdmission: 2,
   FinanceAdjustmentsAdmissionGuard: 29,
-  FinanceCollectionCapabilityGuard: 19,
+  FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
   LocalePolicyCapabilityGuard: 5,
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 23,
 };
-const CATALOGUED_TENANT_ROUTES = 81;
+const CATALOGUED_TENANT_ROUTES = 82;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

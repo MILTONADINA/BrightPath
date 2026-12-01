@@ -1554,6 +1554,23 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     dependencies: ['finance.reversal.record'],
   }),
   financeOperation({
+    id: 'finance.reversal.list',
+    binding: 'GET /api/v1/finance/reversals',
+    requirement: 'BP-PAYMENT-REVERSAL-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose:
+      'list reversal facts for the approver queue, filtered by status, in the caller scope',
+    resourceScope:
+      'reversal rows inside the caller tenant and leaf school (cursor page, max 100)',
+    dutySeparation:
+      'read-only; recording and deciding are separate catalogued operations',
+    projection:
+      'reversal headers with their status and version, no other school rows',
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_reversal_read_total',
+  }),
+  financeOperation({
     id: 'finance.dispute.open',
     binding: 'POST /api/v1/finance/disputes',
     requirement: 'BP-PAYMENT-DISPUTE-001',

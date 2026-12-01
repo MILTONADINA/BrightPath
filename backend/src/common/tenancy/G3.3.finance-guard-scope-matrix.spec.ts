@@ -80,10 +80,10 @@ import {
 } from '../testing/app-module-routes.spec-helper';
 
 /** Derived on this tree, then pinned: a change must be reviewed here. */
-const FINANCE_GUARD_OPERATIONS = 48;
-const COLLECTION_OPERATIONS = 19;
+const FINANCE_GUARD_OPERATIONS = 49;
+const COLLECTION_OPERATIONS = 20;
 /** Collection operations whose declared capability a school role holds. */
-const COLLECTION_HELD = 10;
+const COLLECTION_HELD = 11;
 const ADJUSTMENTS_OPERATIONS = 29;
 /** Adjustments operations with a list A capability a school role holds. */
 const ADJUSTMENTS_HELD = 7;

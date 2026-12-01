@@ -59,9 +59,11 @@ assert.ok(
 // Batch 40: +2 deny-by-default routes (GET .../activation-offers, POST .../grants/:grantId/revoke;
 // both in backend/release-catalogue-unmapped.baseline) and +6 typed F18 bindings (plan referrals,
 // aid sponsorships, sponsor credits) in release-catalogue.entries.ts.
-const NON_CATALOGUED_BINDINGS = 2804;
+// BP-PAYMENT-REVERSAL-001: +1 typed binding (GET /finance/reversals, finance.reversal.list) moved
+// from the unmapped baseline to the catalogue: non-catalogued 2804 -> 2803, typed 91 -> 92.
+const NON_CATALOGUED_BINDINGS = 2803;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 91;
+const TYPED_CATALOGUE_BINDINGS = 92;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

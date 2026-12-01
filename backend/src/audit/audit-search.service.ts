@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from './audit.service';
 import {
   createdAtCursorArgs,
   decodeCreatedAtCursor,
@@ -18,11 +19,14 @@ import {
   GlobalQueryClass,
 } from '../common/custody/global-query-catalogue';
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
+import { authorizedAuditSearchWhere } from './audit-search-denial.helper';
 
 /** Who is searching, resolved server-side from the JWT and role rows. */
 export interface AuditSearchCaller {
   /** Caller's tenant from the JWT. Null for a global platform operator. */
   tenantId: string | null;
+  /** Acting user from the JWT; recorded on a denial fact (FR-013). */
+  actorId?: string | null;
   /** Platform operator (LB-06-F09): control-plane facts only, across tenants. */
   operator: boolean;
   /** Organization ids the caller holds a role in (user_roles.organization_id). */
@@ -129,7 +133,10 @@ export function buildAuditSearchWhere(
 
 @Injectable()
 export class AuditSearchService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   /**
    * Map the caller's organization ids to the school ids audit_logs stores.
@@ -160,7 +167,11 @@ export class AuditSearchService {
   }
 
   async search(caller: AuditSearchCaller, query: AuditSearchQueryDto) {
-    const where = buildAuditSearchWhere(await this.resolveScope(caller), query);
+    const where = await authorizedAuditSearchWhere(
+      this.audit,
+      caller,
+      async () => buildAuditSearchWhere(await this.resolveScope(caller), query),
+    );
     const limit = query.limit ?? 50;
     const cursor = decodeCreatedAtCursor(query.after);
 

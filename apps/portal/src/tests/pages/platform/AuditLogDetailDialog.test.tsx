@@ -44,11 +44,13 @@ const sampleLog = {
   entity_id: 'ent1',
   user_id: 'u1',
   tenant_id: 't1',
-  ip_address: '192.168.1.1',
-  user_agent: 'Mozilla/5.0',
-  old_values: { name: 'Old Name' },
-  new_values: { name: 'New Name' },
-  metadata: { source: 'admin' }
+  // FR-002: the operator audit search is redacted (metadata-only).
+  ip_address: null,
+  user_agent: null,
+  old_values: null,
+  new_values: null,
+  metadata: null,
+  payload_redacted: true,
 };
 
 describe('AuditLogDetailDialog', () => {
@@ -94,19 +96,14 @@ describe('AuditLogDetailDialog', () => {
     expect(getByText('tenant')).toBeTruthy();
   });
 
-  it('shows IP address', () => {
-    const { getByText } = wrap(
+  it('FR-002: shows Redacted in place of IP and user agent, and no payload sections', () => {
+    const { getAllByText, queryByText } = wrap(
       <AuditLogDetailDialog selectedLog={sampleLog} onClose={vi.fn()} />
     );
-    expect(getByText('192.168.1.1')).toBeTruthy();
-  });
-
-  it('shows old and new values sections when present', () => {
-    const { getByText } = wrap(
-      <AuditLogDetailDialog selectedLog={sampleLog} onClose={vi.fn()} />
-    );
-    expect(getByText('Old Values')).toBeTruthy();
-    expect(getByText('New Values')).toBeTruthy();
+    expect(getAllByText('Redacted (operator view)')).toHaveLength(2);
+    expect(queryByText('Old Values')).toBeNull();
+    expect(queryByText('New Values')).toBeNull();
+    expect(queryByText('Metadata')).toBeNull();
   });
 
   it('does not show log details when selectedLog is null', () => {

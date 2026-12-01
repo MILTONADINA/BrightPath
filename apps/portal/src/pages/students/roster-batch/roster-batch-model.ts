@@ -184,9 +184,8 @@ export function toLearnerBatchInput(
   organizationId: string,
   periodId: string,
   rows: RosterDraftRow[],
-  cohorts: RosterCohortOption[],
+  _cohorts: RosterCohortOption[],
 ): LearnerBatchCreateInput {
-  const byId = new Map(cohorts.map((c) => [c.id, c]));
   return {
     intent_id: intentId,
     organization_id: organizationId,
@@ -195,8 +194,6 @@ export function toLearnerBatchInput(
       learner_number: row.learner_number.trim(),
       first_name: row.first_name.trim(),
       last_name: row.last_name.trim(),
-      class_section_id: row.cohort_id,
-      grade_level_id: byId.get(row.cohort_id)?.grade_level_id ?? '',
       status: 'enrolled' as const,
     })),
   };

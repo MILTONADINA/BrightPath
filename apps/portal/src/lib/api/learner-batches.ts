@@ -70,8 +70,6 @@ export interface LearnerBatchItemInput {
   learner_number: string;
   first_name: string;
   last_name: string;
-  grade_level_id: string;
-  class_section_id: string;
   status: 'enrolled';
   date_of_birth?: string;
   gender?: string;

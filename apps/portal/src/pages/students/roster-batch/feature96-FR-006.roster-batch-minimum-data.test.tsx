@@ -46,8 +46,10 @@ describe('feature96 FR-006 minimum data', () => {
     expect(Object.keys(input).sort()).toEqual(['academic_year_id', 'intent_id', 'items', 'organization_id']);
     expect(input.items[0]).toEqual({
       learner_number: 'LN-1', first_name: 'Amina', last_name: 'Okafor',
-      class_section_id: 'sec-7a', grade_level_id: 'g7', status: 'enrolled',
+      status: 'enrolled',
     });
+    expect(input.items[0]).not.toHaveProperty('class_section_id');
+    expect(input.items[0]).not.toHaveProperty('grade_level_id');
   });
 
   it('flags missing fields, unknown classes, classes without a grade and non-enrolled statuses', () => {

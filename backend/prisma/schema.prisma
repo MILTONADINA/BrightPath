@@ -27972,8 +27972,8 @@ model learner_batch_items {
   learner_number     String          @db.VarChar(100)
   first_name         String          @db.VarChar(100)
   last_name          String          @db.VarChar(100)
-  grade_level_id     String          @db.Uuid
-  class_section_id   String          @db.Uuid
+  grade_level_id     String?         @db.Uuid
+  class_section_id   String?         @db.Uuid
   requested_status   String          @db.VarChar(32)
   date_of_birth      DateTime?       @db.Date
   gender             String?         @db.VarChar(20)
@@ -27993,6 +27993,7 @@ model learner_batch_items {
 
   @@id([tenant_id, batch_id, item_index])
   @@index([tenant_id, batch_id, outcome, item_index], map: "idx_learner_batch_items_outcome")
+  @@index([tenant_id, organization_id, batch_id, outcome, item_index], map: "idx_learner_batch_items_school_outcome")
   @@schema("public")
 }
 

@@ -58,7 +58,7 @@ const batchRow = (over: Record<string, unknown> = {}) => ({
   conflicted_count: 0,
   indeterminate_count: 0,
   skipped_duplicate_count: 0,
-  contract_version: 1,
+  contract_version: 2,
   request_fingerprint: create.learnerBatchFingerprint(dto),
   ...over,
 });
@@ -99,7 +99,12 @@ describe('LearnerBatchService', () => {
       );
       expect(validate.validateLearnerBatchItems).toHaveBeenCalledWith(
         prisma,
-        { tenantId: TENANT, organizationId: SCHOOL, academicYearId: YEAR },
+        {
+          tenantId: TENANT,
+          organizationId: SCHOOL,
+          academicYearId: YEAR,
+          learnerOnly: true,
+        },
         (dto as { items: unknown }).items,
       );
       expect(create.persistValidatedLearnerBatch).toHaveBeenCalledWith(
@@ -186,6 +191,20 @@ describe('LearnerBatchService', () => {
       (bulk.resolveBulkEnrollDate as jest.Mock).mockResolvedValue(
         new Date('2026-11-10'),
       );
+    });
+
+    it('refuses legacy pending composite intents without effects, but replays terminal legacy receipts', async () => {
+      load(batchRow({ contract_version: 1 }));
+      await expect(service.commit(actor, BATCH, INTENT)).rejects.toThrow(
+        'Legacy composite batch',
+      );
+      expect(lease.claimLearnerBatchLease).not.toHaveBeenCalled();
+      expect(chunk.runLearnerBatchChunk).not.toHaveBeenCalled();
+      load(batchRow({ contract_version: 1, state: 'committed' }));
+      await expect(service.commit(actor, BATCH, INTENT)).resolves.toMatchObject(
+        { state: 'committed' },
+      );
+      expect(chunk.runLearnerBatchChunk).not.toHaveBeenCalled();
     });
 
     it('rejects a different intent id before touching the lease', async () => {

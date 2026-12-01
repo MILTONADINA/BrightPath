@@ -126,8 +126,10 @@ describe('feature96 US-96.1 roster batch screen', () => {
     expect(sent.items).toHaveLength(5);
     expect(sent.items[0]).toEqual({
       learner_number: 'LN-1', first_name: 'Amina', last_name: 'Learner 1',
-      class_section_id: 'sec-7a', grade_level_id: 'grade-7', status: 'enrolled',
+      status: 'enrolled',
     });
+    expect(sent.items[0]).not.toHaveProperty('class_section_id');
+    expect(sent.items[0]).not.toHaveProperty('grade_level_id');
 
     fireEvent.click(await screen.findByRole('button', { name: 'Commit' }));
     await waitFor(() => expect(api.commitLearnerBatch).toHaveBeenCalledTimes(1));

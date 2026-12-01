@@ -1,10 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { resolveBulkEnrollDate } from '../enrollment-bulk-capacity-guard';
 import { LEARNER_BATCH_STATES } from './learner-batch.constants';
+import {
+  assertLearnerBatchBound,
+  assertLearnerOnlyContract,
+} from './learner-only-batch-guard-helper';
 import type { Feature96LearnerBatchCreateDto } from './dto/learner-batch-create.dto';
 import {
   assertLearnerBatchAuthority,
@@ -14,6 +17,7 @@ import {
 import { validateLearnerBatchItems } from './learner-batch-validate.helper';
 import {
   idempotencyMismatch,
+  isUniqueViolation,
   learnerBatchFingerprint,
   learnerBatchIdempotencyKey,
   persistValidatedLearnerBatch,
@@ -55,6 +59,7 @@ export class LearnerBatchService {
     dto: Feature96LearnerBatchCreateDto,
     headerKey?: string,
   ) {
+    assertLearnerBatchBound(dto.items.length);
     await assertLearnerBatchAuthority(this.prisma, actor, dto.organization_id);
     const idempotencyKey = learnerBatchIdempotencyKey(dto.intent_id, headerKey);
     const fingerprint = learnerBatchFingerprint(dto);
@@ -71,6 +76,7 @@ export class LearnerBatchService {
         tenantId: actor.tenantId,
         organizationId: dto.organization_id,
         academicYearId: dto.academic_year_id,
+        learnerOnly: true,
       },
       dto.items,
     );
@@ -120,10 +126,10 @@ export class LearnerBatchService {
       organizationId: batch.organization_id,
       batchId: batch.id,
     };
+    assertLearnerOnlyContract(batch.contract_version);
     await assertBatchPolicy(this.prisma, key);
     const owner = await claimLearnerBatchLease(this.prisma, key);
     try {
-      // "Revoked access mid-flow": authority is re-checked before the chunk.
       await assertLearnerBatchAuthority(
         this.prisma,
         actor,
@@ -134,6 +140,7 @@ export class LearnerBatchService {
         academicYearId: batch.academic_year_id,
         leaseOwner: owner,
         actorId: actor.actorId,
+        learnerOnly: true,
         enrollmentDate: await resolveBulkEnrollDate(
           this.prisma,
           actor.tenantId,
@@ -190,11 +197,4 @@ export class LearnerBatchService {
       },
     });
   }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2002'
-  );
 }

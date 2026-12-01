@@ -8,6 +8,7 @@ import {
   LEARNER_BATCH_STATES,
 } from './learner-batch.constants';
 import { recordLearnerBatchItemOutcome } from './learner-batch-item-record.helper';
+import { decideLearnerOnlyItem } from './learner-only-item-helper';
 
 /**
  * Version label of the rule evaluated at each item's commit (FR-003). The
@@ -26,6 +27,7 @@ export interface LearnerBatchItemContext {
   leaseOwner: string;
   actorId: string;
   enrollmentDate: Date;
+  learnerOnly?: boolean;
 }
 
 type ItemRow = Prisma.learner_batch_itemsGetPayload<object>;
@@ -71,7 +73,9 @@ export async function commitLearnerBatchItem(
     },
   });
   if (!item) return null; // already terminal: never re-applied
-  const decided = await decideItem(tx, ctx, item);
+  const decided = ctx.learnerOnly
+    ? await decideLearnerOnlyItem(tx, ctx, item)
+    : await decideItem(tx, ctx, item);
   await recordLearnerBatchItemOutcome(tx, ctx, item, decided);
   return decided.outcome;
 }
@@ -107,7 +111,7 @@ async function decideItem(
 ): Promise<LearnerBatchItemDecision> {
   const { REJECTED, CONFLICTED } = LEARNER_BATCH_OUTCOMES;
   const section = await lockTargetSection(tx, ctx, item);
-  if (!section)
+  if (!section || !item.grade_level_id)
     return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
 
   const learner = await tx.students.findFirst({
@@ -229,6 +233,7 @@ async function lockTargetSection(
   ctx: LearnerBatchItemContext,
   item: ItemRow,
 ): Promise<LockedSection | null> {
+  if (!item.class_section_id || !item.grade_level_id) return null;
   const rows = await tx.$queryRaw<LockedSection[]>(Prisma.sql`
     SELECT cs.id, cs.capacity, cs.grade_level_id, cs.academic_year_id, cs.is_active
       FROM public.class_sections cs

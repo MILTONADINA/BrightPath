@@ -1,5 +1,31 @@
 # G6.2 fixture proofs for controlling checkers — 2026-11-30
 
+## Part 2 — PROPOSED: awaiting CTO review
+
+The historical report below describes the starting tree, not final row closure.
+Part 2 exercises real subprocesses against temporary repository fixtures. No
+workflow deployment, database startup or production command is executed.
+
+First six invocation proofs (each clean rc=0, planted rc=1, restored rc=0):
+
+| Checker | Test | Planted violation | Observed diagnostic |
+| --- | --- | --- | --- |
+| code-quality-subgates.py unbounded-queries | scripts/g62-unbounded.test.mjs | findMany without take; unchanged 400-file/600-call floors | `FAIL: unbounded findMany queries (no top-level `take`)` |
+| validate-mpesa-allowlist.sh ACCEPT invocation | scripts/g62-mpesa.test.mjs | replace public address with 10.0.0.0/8 | `REJECT: range too broad (shorter than /16): 10.0.0.0/8` |
+| validate-mpesa-allowlist.sh REJECT invocation | scripts/g62-mpesa.test.mjs | same prohibited range, with clean restoration | `REJECT: range too broad (shorter than /16): 10.0.0.0/8` |
+| test-deploy-smoke-workflows.py | scripts/g62-deploy-smoke.test.mjs | remove reusable workflow trigger | `FAIL: post-deploy smoke is reusable via workflow_call` |
+| test-schema-validation-guards.py | scripts/g62-schema-validation.test.mjs | remove local migration-build command from workflow text | `FAIL: schema workflow does not build a database from local migrations` |
+| test-security-workflow-guards.py | scripts/g62-security-workflow.test.mjs | drift pinned Semgrep image | `FAIL: Semgrep image must stay aligned with the parser-error baseline` |
+
+Execution: `node --test --test-concurrency=3 scripts/g62-unbounded.test.mjs scripts/g62-mpesa.test.mjs scripts/g62-schema-validation.test.mjs scripts/g62-deploy-smoke.test.mjs scripts/g62-security-workflow.test.mjs`
+returned rc=0, `ℹ tests 6`, `ℹ pass 6`, `ℹ fail 0`.
+
+Graph scheduling receipt could not be retained within the worker's permitted
+write scope: `engineering_graph.py next --evidence-dir <repository-directory>`
+returned `{"error": "evidence must be outside the repository and filesystem root", "execution": "REFUSED"}`.
+The worker instruction permits writes only inside this repository; no external
+evidence directory was created. This does not approve graph admission.
+
 Status: PARTIAL. Fifteen checkers have an in-process clean/violating/restored
 fixture proof. This does not meet the full G6.2 requirement and is not release
 approval.

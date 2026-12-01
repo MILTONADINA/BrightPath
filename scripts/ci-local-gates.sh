@@ -307,6 +307,8 @@ PY
 # variable/spread arguments that the legacy inline literal scanner cannot see.
 python3 scripts/code-quality-subgates.py unbounded-queries
 [ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 unbounded queries fixture' scripts/g62-unbounded.test.mjs 1
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[5a] Capped reads may not masquerade as complete results."
 echo "     INV-TRUTH-004: count, sum, and difference claims over a bounded"
@@ -536,6 +538,8 @@ sh scripts/assertion-free-spec-ratchet.sh --selftest \
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[12] Edge-function (Deno) test suite. NOTHING ran these — not CI, not"
+node_test_floor 'G6.2 offline allowlist fixtures' scripts/g62-mpesa.test.mjs 2
+[ $? -ne 0 ] && fail=1
 echo "     this script — so 5 of the 554 tests were red and unnoticed, including"
 echo "     one asserting a table name that does not exist and one pinned to a"
 echo "     renamed migration. An unrun test suite is worse than no suite: it"
@@ -1483,9 +1487,15 @@ python3 scripts/test-verification-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-deploy-smoke-workflows.py
 [ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 deploy smoke fixture' scripts/g62-deploy-smoke.test.mjs 1
+[ $? -ne 0 ] && fail=1
 python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 security workflow fixture' scripts/g62-security-workflow.test.mjs 1
+[ $? -ne 0 ] && fail=1
 python3 scripts/test-schema-validation-guards.py
+[ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 schema validation fixture' scripts/g62-schema-validation.test.mjs 1
 [ $? -ne 0 ] && fail=1
 echo "     INV-VERIFY-050: two-cycle branch graph recurrence behaviour."
 python3 scripts/test-branch-graph-recurrence.py

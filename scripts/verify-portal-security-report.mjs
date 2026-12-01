@@ -113,6 +113,10 @@ const PRINCIPAL_REQUIREMENTS = Object.freeze({
     `SYNTH_LEARNER_EMAIL / SYNTH_LEARNER_PASSWORD / SYNTH_LEARNER_TOTP_SECRET in ${SEED_FILE}`,
   finance:
     `E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD, or SYNTH_PREPARER_EMAIL / SYNTH_PREPARER_PASSWORD in ${SEED_FILE}`,
+  // The role-holding seeded administrator (apps/portal/e2e/auth-principals.ts): the admin screens are
+  // admitted by the role label, which the grant-only E2E_ADMIN_* principal does not hold.
+  seededAdmin:
+    `SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE} (never E2E_ADMIN_*)`,
 });
 
 const PRINCIPAL_SKIP_REASONS = Object.freeze(

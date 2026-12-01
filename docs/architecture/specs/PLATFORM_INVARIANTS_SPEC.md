@@ -1251,7 +1251,7 @@ on a platform serving 54 countries. A default rate does not merely compute the
 wrong total; it stamps an invoice line asserting a tax the payer never
 configured and may not owe.
 
-**Enforced by:** `backend/src/common/invariants/money-statutory-rate-config.spec.ts`
+**Enforced by:** `backend/src/common/invariants/money-statutory-rate-config.repo-contract.test.ts`
 — an absent or unreadable configuration resolves to disabled/rate 0 and an
 unconfigured payer is invoiced the listed price with no tax line (behavioural,
 through `normalizeTaxConfig` and `buildPlanInvoiceData`), a stored rate is still
@@ -1736,7 +1736,7 @@ device's zone.
 working day in Nairobi; attendance marks were rejected as "future" and dropped
 rather than queued; a travelling teacher would overwrite the adjacent day.
 
-**Enforced by:** `backend/src/common/invariants/time-tenant-calendar-day.spec.ts`
+**Enforced by:** `backend/src/common/invariants/time-tenant-calendar-day.repo-contract.test.ts`
 — a repository-wide scan of `backend/src`, `apps/portal/src`, `apps/flutter/lib`
 and `supabase/functions` refuses a calendar day derived from the CURRENT clock
 (ISO slice/split of `new Date()`, a device-zone `format(new Date(), 'yyyy-MM-dd')`,
@@ -7564,7 +7564,7 @@ error text MUST NOT be echoed in a response body.
 systems, and long-lived retention. A secret or personal message disclosed there
 escapes the access controls and deletion lifecycle of its authoritative store.
 
-**Enforced by:** `backend/src/common/invariants/sec-log-response-redaction.spec.ts`
+**Enforced by:** `backend/src/common/invariants/sec-log-response-redaction.repo-contract.test.ts`
 — a repository-wide scan of `backend/src` and `supabase/functions`: no log call
 may receive a request/webhook body (`req.body`, `rawBody`) or carry a phone
 number, OTP or message-content value, and no HTTP response or exception may echo

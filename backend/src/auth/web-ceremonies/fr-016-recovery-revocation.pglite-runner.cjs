@@ -1,6 +1,6 @@
 // Feature 42 FR-016 / feature 05 FR-003 on a real PostgreSQL engine (PGlite in a
 // child process; jest cannot load PGlite in-process). Driven by
-// fr-016-recovery-revocation.pglite.spec.ts. No application environment, no
+// fr-016-recovery-revocation.pglite.repo-contract.test.ts. No application environment, no
 // network: the provider (GoTrue) is faked only at its HTTP edge (the
 // GoTrueCeremonyProvider transport) and by its own session tables
 // (auth.sessions / auth.refresh_tokens, GoTrue's shape, ON DELETE CASCADE).

@@ -14827,7 +14827,7 @@ and the actor CHECKs; `backend/src/auth/native-custody-session-end.helper.spec.t
 
 **Why:** Feature 42 FR-016 and feature 05 FR-003. The 2026-11-28 recovery-revocation verification (`docs/evidence/recovery-revocation-20261128.md`) found recovery and password change ending only the BFF sessions, leaving bearer and provider sessions of the same identity usable after the credential had been replaced.
 
-**Enforced by:** `backend/src/security/fr-016-password-change-fenced.spec.ts` (the password-change fence commits before the credential write and rolls back as a unit); `backend/src/auth/web-ceremonies/fr-016-recovery-revokes-every-session-store.spec.ts` (the recovery ceremony wires the bearer cutoff to `revokeAllUserSessions` for the recovering principal); `backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.spec.ts` (whole-chain PGlite proof of the BFF, bearer and custody writes and the surviving recovered session).
+**Enforced by:** `backend/src/security/fr-016-password-change-fenced.spec.ts` (the password-change fence commits before the credential write and rolls back as a unit); `backend/src/auth/web-ceremonies/fr-016-recovery-revokes-every-session-store.spec.ts` (the recovery ceremony wires the bearer cutoff to `revokeAllUserSessions` for the recovering principal); `backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts` (whole-chain PGlite proof of the BFF, bearer and custody writes and the surviving recovered session).
 
 ### INV-SEC-091 — The published security.txt MUST stay valid, with one Expires field at least 60 days ahead
 

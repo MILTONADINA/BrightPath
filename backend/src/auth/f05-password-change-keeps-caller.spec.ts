@@ -3,7 +3,7 @@
  * end other sessions by changing the password or recovery"): a password
  * change by the signed-in user ends every OTHER session and keeps the one
  * that made it. Unit branches; the engine-level proof is the "P ..." cases of
- * web-ceremonies/fr-016-recovery-followups.pglite.spec.ts.
+ * web-ceremonies/fr-016-recovery-followups.pglite.repo-contract.test.ts.
  */
 import { Prisma } from '@prisma/client';
 import {

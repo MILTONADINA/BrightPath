@@ -49,7 +49,7 @@ const OMIT = 'publication.grade.history.read';
 const out = join(mkdtempSync(join(tmpdir(), 'bp-practice-root-')), 'root');
 
 const SCRIPTS = resolve(BACKEND, '..', 'scripts');
-const PROOF_SCRIPT = join(SCRIPTS, 'pre-principal-response-proof.mjs');
+const PROOF_SCRIPT = join(BACKEND, 'scripts', 'pre-principal-response-proof.mjs');
 
 function generate(output: string, extra: string[] = []) {
   return spawnSync(
@@ -322,7 +322,7 @@ describe('practice release root: production format, refused unless the stack is 
       'root',
     );
     const fixtureRoot = () => {
-      const code = `import {fixtureArtifact} from ${JSON.stringify(join(SCRIPTS, 'pre-principal-response-fixture.mjs'))};
+      const code = `import {fixtureArtifact} from ${JSON.stringify(join(BACKEND, 'scripts', 'pre-principal-response-fixture.mjs'))};
 console.log(fixtureArtifact({}).root);`;
       const run = spawnSync(
         process.execPath,

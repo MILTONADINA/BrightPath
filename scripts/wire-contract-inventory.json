@@ -3,9 +3,9 @@
     "fields": 483,
     "decimal": 198,
     "date": 285,
-    "mappedFields": 29,
-    "mappings": 32,
-    "unmapped": 454,
+    "mappedFields": 30,
+    "mappings": 33,
+    "unmapped": 453,
     "handlersWithResponseDto": 837
   },
   "mapped": [
@@ -168,6 +168,16 @@
       "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
       "projected": false,
       "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48"
+    },
+    {
+      "model": "learner_batches",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "EnrolmentBatchSummaryDto",
+      "property": "effective_from",
+      "dtoFile": "backend/src/enrollments/enrolment-batch/enrolment-batch-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/enrollments/enrolment-batch/enrolment-batch.controller.ts:52"
     },
     {
       "model": "ledger_settlements",
@@ -1835,13 +1845,6 @@
       "field": "date_of_birth",
       "kind": "Date",
       "serializer": "backend/src/enrollments/enrolment-batch/enrolment-batch-create.helper.ts:149"
-    },
-    {
-      "model": "learner_batches",
-      "table": "learner_batches",
-      "field": "effective_from",
-      "kind": "Date",
-      "serializer": "backend/src/enrollments/enrolment-batch/enrolment-batch-create.helper.ts:124"
     },
     {
       "model": "learner_memberships",

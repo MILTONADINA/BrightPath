@@ -4865,6 +4865,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrollments/{id}/withdraw',
     tags: ['Enrollments'],
   },
+  EnrolmentBatchController_cancel: {
+    method: 'POST',
+    path: '/api/v1/enrolment-batches/{batchId}/cancel',
+    tags: ['Enrolment batches'],
+  },
+  EnrolmentBatchController_commit: {
+    method: 'POST',
+    path: '/api/v1/enrolment-batches/{batchId}/commit',
+    tags: ['Enrolment batches'],
+  },
+  EnrolmentBatchController_create: {
+    method: 'POST',
+    path: '/api/v1/enrolment-batches',
+    tags: ['Enrolment batches'],
+  },
+  EnrolmentBatchController_get: {
+    method: 'GET',
+    path: '/api/v1/enrolment-batches/{batchId}',
+    tags: ['Enrolment batches'],
+  },
+  EnrolmentBatchController_items: {
+    method: 'GET',
+    path: '/api/v1/enrolment-batches/{batchId}/items',
+    tags: ['Enrolment batches'],
+  },
   EnrolmentCreateController_create: {
     method: 'POST',
     path: '/api/v1/enrolment-memberships',

@@ -17,7 +17,7 @@
 // the practice backend will run (see deploy/selfhost/practice/README.md):
 //   node gen-practice-release-root.mjs --backend /app/dist --out /out --instance <id> \
 //     --environment practice-<name> --tenant <uuid> --school <uuid> [--omit <catalogue id>]... \\
-//     [--artifact-root /app/dist --response-proof-script <scripts/pre-principal-response-proof.mjs>]
+//     [--artifact-root /app/dist --response-proof-script <backend/scripts/pre-principal-response-proof.mjs>]
 // With the last two flags the artifact's backend member is the measured tree of the built backend, the
 // response proof for exactly that artifact is produced by that script, and the cohort-free PUBLICATION
 // baseline (signed by the practice owner key) is written with its reviewed contract and the proof.

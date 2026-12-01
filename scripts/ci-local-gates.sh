@@ -2013,6 +2013,8 @@ python3 scripts/masterpiece/loop.py --self-test
 [ $? -ne 0 ] && fail=1
 python3 scripts/masterpiece/loop.py status >/dev/null
 [ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 audit control fixtures' scripts/g62-audit-controls.test.mjs 3
+[ $? -ne 0 ] && fail=1
 # Wait for the background slow test
 if [ -f "$_bg_cp_pid" ]; then
   _cp_pid=$(cat "$_bg_cp_pid")
@@ -2546,6 +2548,8 @@ node scripts/check-public-secret-prefix.mjs --selftest && node scripts/check-pub
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[76] Client builds with server-secret canaries leak no canary (INV-SEC-066)."
+node_test_floor 'G6.2 secret canary fixture' scripts/g62-secret-canary.test.mjs 1
+[ $? -ne 0 ] && fail=1
 echo "     FR-010: one random canary per server-secret name from the committed env"
 echo "     examples; portal and marketing are built with them and every artifact"
 echo "     plus its build log is scanned raw, base64, hex and URL-encoded (large files"
@@ -2609,6 +2613,8 @@ node scripts/check-override-consistency.mjs --selftest && node scripts/check-ove
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[79] Every deployable surface yields a CycloneDX 1.5 SBOM bound to its lockfile (INV-SEC-068)."
+node_test_floor 'G6.2 SBOM acceptance fixtures' scripts/g62-sbom.test.mjs 1
+[ $? -ne 0 ] && fail=1
 echo "     FR-022/O-80-6: one SBOM per surface from its committed lockfile only: backend"
 echo "     by the exact pinned @cyclonedx/cyclonedx-npm (--package-lock-only), portal and"
 echo "     marketing by the exact, integrity-pinned pnpm sbom (--lockfile-only --prod)."
@@ -2814,6 +2820,8 @@ echo "     certifying a tree it never read."
 node_test_floor 'skip ratchet hostile fixtures' scripts/check-skip-ratchet.test.mjs 33
 [ $? -ne 0 ] && fail=1
 node scripts/check-skip-ratchet.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 skip ratchet fixture' scripts/g62-skip-ratchet.test.mjs 1
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[93] The wire contract round-trips the declared serialized type (INV-VERIFY-078)."

@@ -8,6 +8,9 @@ import { GradeReviewQueueService } from './grade-review-queue.service';
 import { findForbiddenGradeKeys } from './grade-version-view.helper';
 import type { AcademicActor } from './academic-publication-actor.helper';
 import { selectQueueIds } from './grade-review-queue-postgres.spec-helper';
+import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
+import { LIST_CURSOR_PATTERN } from '../common/bound-list-cursor.helper';
+import { ErrorCode } from '../common/errors/error-codes';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -15,6 +18,18 @@ const ASSESSMENT = '33333333-3333-4333-8333-333333333333';
 const LEARNER_A = '44444444-4444-4444-8444-444444444444';
 const LEARNER_B = '55555555-5555-4555-8555-555555555555';
 const REVIEWER = '66666666-6666-4666-8666-666666666666';
+
+// Cursors are MAC-protected under the LIST_CURSOR purpose key (test-only root, built at run time).
+const savedRoot = process.env.ENCRYPTION_KEY;
+beforeEach(() => {
+  process.env.ENCRYPTION_KEY = 'synthetic-cursor-key-'.padEnd(32, 'x');
+  resetPurposeKeysForTest();
+});
+afterAll(() => {
+  if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
+  else process.env.ENCRYPTION_KEY = savedRoot;
+  resetPurposeKeysForTest();
+});
 
 const actor: AcademicActor = {
   actorId: REVIEWER,
@@ -202,7 +217,7 @@ describe('FR-014 review-queue read', () => {
     });
     expect(db.grade_versions.findMany.mock.calls[0][0].take).toBe(2);
     expect(page.items.map((item) => item.version.id)).toEqual(['v-a']);
-    expect(page.next_cursor).toBe(LEARNER_A);
+    expect(page.next_cursor).toMatch(LIST_CURSOR_PATTERN);
     const next = await service.list(actor, {
       assessment_id: ASSESSMENT,
       limit: 1,
@@ -315,6 +330,18 @@ describe('FR-014 review-queue read', () => {
     });
   });
 
+  it('FR-014 refuses a pre-G4.2 bare learner id as a cursor', async () => {
+    const db = makeDb();
+    await expect(
+      new GradeReviewQueueService(db as never).list(actor, {
+        assessment_id: ASSESSMENT,
+        cursor: LEARNER_A,
+        limit: 1,
+      }),
+    ).rejects.toMatchObject({ code: ErrorCode.PAGE_CURSOR_INVALID });
+    expect(db.$queryRaw).not.toHaveBeenCalled();
+  });
+
   it('FR-014 caps pages at 100 learners', async () => {
     const db = makeDb();
     await new GradeReviewQueueService(db as never).list(actor, {
@@ -326,9 +353,16 @@ describe('FR-014 review-queue read', () => {
 
   it('FR-014 bounds a parameterised, tenant/school/assessment-scoped SQL selection after latest-version filtering', async () => {
     const db = makeDb();
-    await new GradeReviewQueueService(db as never).list(actor, {
+    const service = new GradeReviewQueueService(db as never);
+    const first = await service.list(actor, {
       assessment_id: ASSESSMENT,
-      cursor: LEARNER_A,
+      limit: 1,
+    });
+    db.$queryRaw.mockClear();
+    db.grade_versions.findMany.mockClear();
+    await service.list(actor, {
+      assessment_id: ASSESSMENT,
+      cursor: first.next_cursor ?? undefined,
       limit: 1,
     });
     expect(db.$queryRaw).toHaveBeenCalledTimes(1);

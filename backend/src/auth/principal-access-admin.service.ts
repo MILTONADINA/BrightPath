@@ -9,6 +9,7 @@ import {
   delegableOperationIds,
 } from './principal-custom-role.helper';
 import { listGrantDeliveries } from './principal-grant-delivery.helper';
+import { listPrincipalGrantPage } from './principal-grant-list-page.helper';
 import {
   type PrincipalAccessAdminDeps,
   processExitFence,
@@ -39,18 +40,7 @@ export class PrincipalAccessAdminService {
     actor: PrincipalActor,
     query: PrincipalCapabilitiesGrantListQueryDto,
   ) {
-    const take = query.limit ?? 25;
-    const items = await this.grants.store().listGrants({
-      tenantId: actor.tenantId,
-      organizationId: query.organization_id,
-      principalId: query.principal_id,
-      cursor: query.cursor,
-      take,
-    });
-    return {
-      items,
-      next_cursor: items.length === take ? items[items.length - 1].id : null,
-    };
+    return listPrincipalGrantPage(this.grants.store(), actor, query);
   }
 
   /** Explains the caller's own access: the allowing grant id or a reason code, never a rank. */

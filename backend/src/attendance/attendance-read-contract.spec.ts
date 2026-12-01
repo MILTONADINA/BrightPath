@@ -1,6 +1,8 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { listAttendanceSessions } from './attendance-session-read.helper';
 import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transaction.helper';
+import { LIST_CURSOR_PATTERN } from '../common/bound-list-cursor.helper';
+import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
 
 /**
  * Regression specs for the attendance read contract (INV-TRUTH-004 /
@@ -9,8 +11,23 @@ import { upsertAttendanceEntriesInTransaction } from './attendance-entry-transac
  */
 
 describe('listAttendanceSessions — bounded page with explicit continuation (INV-TRUTH-004 / INV-TRUTH-022)', () => {
+  // Cursors are MAC-protected under the LIST_CURSOR purpose key (test-only root).
+  const saved = process.env.ENCRYPTION_KEY;
+  beforeEach(() => {
+    process.env.ENCRYPTION_KEY =
+      'attendance-read-contract-test-root-0123456789';
+    resetPurposeKeysForTest();
+  });
+  afterAll(() => {
+    if (saved === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = saved;
+    resetPurposeKeysForTest();
+  });
+
+  const uuid = (i: number) =>
+    `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
   const rows = Array.from({ length: 150 }, (_, i) => ({
-    id: `rec-${i}`,
+    id: uuid(i),
     class_id: 'class-1',
     date: new Date(Date.UTC(2026, 2, 1) + i * 86_400_000),
     created_at: new Date('2026-03-01T00:00:00Z'),
@@ -57,8 +74,9 @@ describe('listAttendanceSessions — bounded page with explicit continuation (IN
       meta: { hasMore: true, total: 150, limit: 100 },
     });
     expect(result.data).toHaveLength(100);
-    expect(result.meta.nextCursor).toBe('rec-50');
-    // Newest first, with a unique tiebreak so the cursor order is total.
+    // G4.2: the cursor is integrity-bound, never a raw record id.
+    expect(result.meta.nextCursor).toMatch(LIST_CURSOR_PATTERN);
+    // Newest business date first; the unique id breaks ties (API_DESIGN_SPEC §1).
     expect(prisma.attendance_records.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         take: 101,
@@ -67,21 +85,38 @@ describe('listAttendanceSessions — bounded page with explicit continuation (IN
     );
   });
 
-  it('a continuation cursor reads the page after that session', async () => {
-    const prisma = buildPrisma();
-    await listAttendanceSessions(
+  // One call site for every page of this fixture (first page, then continuation).
+  const listPage = (prisma: ReturnType<typeof buildPrisma>, after?: string) =>
+    listAttendanceSessions(
       prisma as unknown as PrismaService,
       'tenant-1',
       'admin-1',
       100,
       ['admin'],
-      'rec-50',
+      after,
     );
 
-    expect(prisma.attendance_records.findMany).toHaveBeenCalledWith(
+  it('a continuation cursor reads the page after that session', async () => {
+    const prisma = buildPrisma();
+    const first = await listPage(prisma);
+    await listPage(prisma, first.meta.nextCursor ?? undefined);
+
+    // The 100th row of the first page is index 99 (date 2026-04-20, uuid(50)).
+    const lastDate = new Date('2026-04-20T00:00:00.000Z');
+    expect(prisma.attendance_records.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        cursor: { id: 'rec-50' },
-        skip: 1,
+        where: {
+          AND: [
+            expect.objectContaining({ tenant_id: 'tenant-1' }),
+            {
+              OR: [
+                { date: { lt: lastDate } },
+                { date: lastDate, id: { lt: uuid(50) } },
+              ],
+            },
+          ],
+        },
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
       }),
     );
   });

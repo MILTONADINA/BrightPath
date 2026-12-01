@@ -1,6 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsUUID,
+  IsString,
+  Matches,
+  MaxLength,
+  Max,
+  Min,
+} from 'class-validator';
+import { LIST_CURSOR_ID_DTO_PATTERN } from '../../common/bound-list-cursor.helper';
 
 /** Keyset page of grade versions routed to reviewers for one assessment. */
 export class AcademicPublicationReviewQueueQueryDto {
@@ -8,9 +18,15 @@ export class AcademicPublicationReviewQueueQueryDto {
   @IsUUID()
   assessment_id!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Last learner id seen' })
+  @ApiPropertyOptional({
+    maxLength: 220,
+    description:
+      'Opaque integrity-bound next_cursor for the same endpoint, assessment, tenant and school',
+  })
   @IsOptional()
-  @IsUUID()
+  @IsString()
+  @MaxLength(220)
+  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
   cursor?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
@@ -115,6 +131,10 @@ export class AcademicPublicationReviewQueuePageDto {
   @ApiProperty({ enum: ['LIVE_KEYSET'] })
   pagination!: 'LIVE_KEYSET';
 
-  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Opaque integrity-bound continuation cursor',
+  })
   next_cursor!: string | null;
 }

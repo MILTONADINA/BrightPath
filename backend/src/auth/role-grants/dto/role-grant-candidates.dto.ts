@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { OffsetPaginationQueryDto } from '../../../common/dto/pagination.dto';
-import { GrantPrincipalDto, RoleGrantListMetaDto } from './role-grant-list.dto';
+import { GrantPrincipalDto } from './role-grant-list.dto';
 
 export class RoleGrantCandidatesQueryDto extends OffsetPaginationQueryDto {
   @ApiProperty({
@@ -21,7 +21,16 @@ export class RoleGrantCandidatesQueryDto extends OffsetPaginationQueryDto {
   q?: string;
 }
 
+/** Recipient discovery retains its existing contract; it is not a grant list. */
+export class RoleGrantCandidatesMetaDto {
+  @ApiProperty() total!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() limit!: number;
+  @ApiProperty() hasMore!: boolean;
+}
+
 export class RoleGrantCandidatesResponseDto {
   @ApiProperty({ type: [GrantPrincipalDto] }) data!: GrantPrincipalDto[];
-  @ApiProperty({ type: RoleGrantListMetaDto }) meta!: RoleGrantListMetaDto;
+  @ApiProperty({ type: RoleGrantCandidatesMetaDto })
+  meta!: RoleGrantCandidatesMetaDto;
 }

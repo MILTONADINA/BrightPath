@@ -82,7 +82,13 @@ describe('cross-domain query DTO transform contracts', () => {
 
     expect(markable).toMatchObject({ page: 2, limit: 75 });
     expect(sessions.limit).toBe(33);
-    expect(validateSync(markable)).toHaveLength(0);
+    // G4.2: markable classes refuse live offset page jumping (page max 1);
+    // later pages are reached only through next_cursor.
+    expect(
+      validateSync(markable)
+        .map(({ property }) => property)
+        .sort(),
+    ).toEqual(['page']);
     expect(validateSync(sessions)).toHaveLength(0);
   });
 

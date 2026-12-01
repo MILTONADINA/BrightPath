@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
+import { LIST_CURSOR_PATTERN } from '../common/bound-list-cursor.helper';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import {
@@ -18,9 +19,23 @@ jest.mock('./attendance-roster-overlay.helper', () => ({
   overlayCorrectedStatuses: jest.fn(async (_p, _t, _o, _s, data) => data),
 }));
 
+import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
+
 const TENANT = 'tenant-1';
 const ORG = 'org-1';
 const ACTOR = 'user-1';
+
+// Cursors are MAC-protected under the LIST_CURSOR purpose key (test-only root, built at run time).
+const savedRoot = process.env.ENCRYPTION_KEY;
+beforeEach(() => {
+  process.env.ENCRYPTION_KEY = 'synthetic-cursor-key-'.padEnd(32, 'x');
+  resetPurposeKeysForTest();
+});
+afterAll(() => {
+  if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
+  else process.env.ENCRYPTION_KEY = savedRoot;
+  resetPurposeKeysForTest();
+});
 
 describe('configured session read edges', () => {
   beforeEach(() => jest.clearAllMocks());
@@ -110,7 +125,11 @@ describe('configured session read edges', () => {
       'session-1',
       { limit: 1 },
     );
-    expect(page.meta).toEqual({ limit: 1, hasMore: true, nextCursor: 'a' });
+    expect(page.meta).toEqual({
+      limit: 1,
+      hasMore: true,
+      nextCursor: expect.stringMatching(LIST_CURSOR_PATTERN),
+    });
     expect(page.data).toEqual([{ learner_id: 'a', status: 'PRESENT' }]);
   });
 });

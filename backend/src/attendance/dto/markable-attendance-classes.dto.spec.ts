@@ -24,11 +24,19 @@ describe('MarkableAttendanceClassesQueryDto query coercion', () => {
 
   it('still accepts plain digit strings', async () => {
     const dto = plainToInstance(MarkableAttendanceClassesQueryDto, {
-      page: '3',
+      page: '1',
       limit: '25',
     });
     expect(await validate(dto)).toHaveLength(0);
-    expect(dto.page).toBe(3);
+    expect(dto.page).toBe(1);
     expect(dto.limit).toBe(25);
+  });
+
+  it('refuses an offset page past the first (continuation cursors only)', async () => {
+    const dto = plainToInstance(MarkableAttendanceClassesQueryDto, {
+      page: '3',
+    });
+    const errors = await validate(dto);
+    expect(errors.map((e) => e.property)).toContain('page');
   });
 });

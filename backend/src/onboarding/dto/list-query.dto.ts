@@ -1,6 +1,15 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  IsString,
+  MaxLength,
+  Max,
+  Min,
+} from 'class-validator';
 import { queryInt } from '../../common/dto/query-int.transform';
 
 /** Statuses the onboarding invitation writers persist (persistence + acceptance). */
@@ -36,7 +45,18 @@ export class OnboardingListQueryDto {
   cursor?: string;
 }
 
-export class ListInvitationsQueryDto extends OnboardingListQueryDto {
+export class ListInvitationsQueryDto extends OmitType(OnboardingListQueryDto, [
+  'cursor',
+] as const) {
+  @ApiPropertyOptional({
+    maxLength: 220,
+    description:
+      'Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school scope',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(220)
+  cursor?: string;
   @ApiPropertyOptional({
     enum: INVITATION_LIST_STATUSES,
     description: 'Filter by invitation status; unknown values are rejected',

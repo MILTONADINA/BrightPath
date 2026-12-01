@@ -4,6 +4,7 @@ import { InvitationsController } from './invitations.controller';
 import { InvitationsManagementService } from './invitations-management.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { g42RawPage } from '../common/g42-list-semantics.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -93,6 +94,19 @@ describe('InvitationsController.list school scope (c1r1 repro)', () => {
       ),
     },
     organizations: { findFirst: jest.fn() },
+    $queryRaw: g42RawPage(
+      'public.user_invitations_v2',
+      'id TEXT, tenant_id TEXT, organization_id TEXT, status TEXT, created_at TIMESTAMPTZ, updated_at TIMESTAMPTZ',
+      [
+        'id',
+        'tenant_id',
+        'organization_id',
+        'status',
+        'created_at',
+        'updated_at',
+      ],
+      invitations,
+    ),
   };
 
   beforeEach(async () => {

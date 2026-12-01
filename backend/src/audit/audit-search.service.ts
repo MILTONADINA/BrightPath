@@ -8,10 +8,9 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from './audit.service';
 import {
-  createdAtCursorArgs,
-  decodeCreatedAtCursor,
-  toCursorPage,
-} from '../common/keyset-pagination.helper';
+  auditSearchBinding,
+  auditSearchKeysetPage,
+} from './audit-search-keyset.helper';
 import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from './audit-search.constants';
 import {
   AUDIT_SEARCH_CONTROL_PLANE_OPERATION,
@@ -167,24 +166,35 @@ export class AuditSearchService {
   }
 
   async search(caller: AuditSearchCaller, query: AuditSearchQueryDto) {
-    const where = await authorizedAuditSearchWhere(
+    // The scope denial is audited (FR-013); the same scope then binds the cursor (G4.2).
+    const { scope, where } = await authorizedAuditSearchWhere(
       this.audit,
       caller,
-      async () => buildAuditSearchWhere(await this.resolveScope(caller), query),
+      async () => {
+        const resolved = await this.resolveScope(caller);
+        return {
+          scope: resolved,
+          where: buildAuditSearchWhere(resolved, query),
+        };
+      },
     );
-    const limit = query.limit ?? 50;
-    const cursor = decodeCreatedAtCursor(query.after);
-
-    const [rows, total] = await Promise.all([
-      this.prisma.audit_logs.findMany({
-        where,
-        select: AUDIT_SEARCH_SELECT,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
-        ...createdAtCursorArgs(cursor),
-      }),
-      this.prisma.audit_logs.count({ where }),
-    ]);
-    return toCursorPage(rows, limit, total);
+    const limit = Math.min(Math.max(query.limit ?? 50, 1), 100);
+    const page = await auditSearchKeysetPage(this.prisma, {
+      where,
+      binding: auditSearchBinding(scope, where),
+      after: query.after,
+      limit,
+      select: AUDIT_SEARCH_SELECT,
+    });
+    return {
+      data: page.data.slice(0, limit),
+      meta: {
+        total: page.total,
+        limit,
+        hasMore: page.hasMore,
+        pagination: 'LIVE_KEYSET' as const,
+        nextCursor: page.nextCursor,
+      },
+    };
   }
 }

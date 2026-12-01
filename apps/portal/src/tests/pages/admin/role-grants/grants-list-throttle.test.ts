@@ -14,7 +14,7 @@ function throttled(): Error {
   });
 }
 
-const PARAMS = { page: 1, limit: 20, principalId: 'p1', status: 'all' };
+const PARAMS = { limit: 20, principalId: 'p1', status: 'all' };
 
 /**
  * BP-GRANT-REVOKE-001: the grants table re-reads after each filter change, and a

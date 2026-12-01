@@ -7,6 +7,13 @@ import {
 } from '../common/organization-scope.helper';
 import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-class-ownership.helper';
 import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
+import {
+  decodeListCursorId,
+  encodeListCursor,
+  type ListCursorBinding,
+} from '../common/bound-list-cursor.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 interface MarkableClassesPage {
   data: Array<{ id: string }>;
@@ -45,15 +52,28 @@ export class AttendanceMarkableClassesService {
     limit: number,
     cursor?: string,
   ): Promise<MarkableClassesPage> {
-    const normalizedLimit = Math.max(1, limit);
+    const normalizedLimit = Math.min(Math.max(1, limit), 100);
+    if (page !== 1)
+      throw new DomainException(
+        ErrorCode.PAGE_CURSOR_INVALID,
+        'Use a continuation cursor, not an offset page',
+      );
     const captureGrants = await requireAttendanceCaptureGrants(
       this.prisma,
       userId,
       tenantId,
     );
     const schoolIds = [...new Set(captureGrants.map((g) => g.organizationId))];
-    // A cursor names where the page starts; `page` only offsets without one.
-    const targetStart = cursor ? 0 : Math.max(0, page - 1) * normalizedLimit;
+    // Continuations seek by immutable id; live offset page jumping is refused.
+    const binding: ListCursorBinding & { keyKind: 'id' } = {
+      endpoint: 'GET /attendance/markable-classes',
+      keyKind: 'id',
+      tenantId,
+      schoolIds,
+      filter: { userId, roles: [...roles].sort(), order: 'id:asc' },
+    };
+    const after = decodeListCursorId(cursor, binding);
+    const targetStart = 0;
     const targetCount = targetStart + normalizedLimit + 1;
     const batchSize = 100;
     const authorized: Array<{ id: string }> = [];
@@ -64,7 +84,7 @@ export class AttendanceMarkableClassesService {
       tenantId,
       userId,
     );
-    let lastId = cursor;
+    let lastId = after;
     let exhausted = false;
 
     while (!exhausted && authorized.length < targetCount) {
@@ -108,7 +128,9 @@ export class AttendanceMarkableClassesService {
         page,
         limit: normalizedLimit,
         hasMore,
-        nextCursor: hasMore ? data[data.length - 1].id : null,
+        nextCursor: hasMore
+          ? encodeListCursor(data[data.length - 1].id, binding)
+          : null,
       },
     };
   }

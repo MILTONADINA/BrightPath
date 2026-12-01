@@ -606,10 +606,13 @@ describe('BP-AUDIT-EXPORT-001 FR-012 bounded tenant and school predicated reads'
     const tooBig = plainToInstance(AuditSearchQueryDto, { limit: '101' });
     expect((await validate(tooBig)).length).toBeGreaterThan(0);
     const findMany = jest.fn().mockResolvedValue([]);
+    const queryRaw = jest.fn().mockResolvedValue([]);
+    const count = jest.fn().mockResolvedValue(0);
     const school = '88888888-8888-4888-8888-888888888888';
     const prisma = {
       schools: { findMany: jest.fn().mockResolvedValue([{ id: school }]) },
-      audit_logs: { findMany, count: jest.fn().mockResolvedValue(0) },
+      audit_logs: { findMany, count },
+      $queryRaw: queryRaw,
     };
     await new AuditSearchService(prisma as unknown as PrismaService).search(
       { tenantId: TEST_TENANT, operator: false, organizationIds: [SCHOOL_ORG] },
@@ -618,8 +621,11 @@ describe('BP-AUDIT-EXPORT-001 FR-012 bounded tenant and school predicated reads'
     expect(prisma.schools.findMany.mock.calls[0][0].where.tenant_id).toBe(
       TEST_TENANT,
     );
-    const w = findMany.mock.calls[0][0];
-    expect(w.take).toBeLessThanOrEqual(101);
+    // The keyset SQL reads limit + 1 rows (lookahead) and carries the tenant.
+    const raw = queryRaw.mock.calls[0][0];
+    expect(raw.values.at(-1)).toBeLessThanOrEqual(101);
+    expect(raw.values).toContain(TEST_TENANT);
+    const w = count.mock.calls[0][0];
     expect(w.where.tenant_id).toBe(TEST_TENANT);
     expect(w.where.school_id).toBeDefined();
     const page = jest.fn().mockResolvedValue([]);

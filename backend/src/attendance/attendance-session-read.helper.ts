@@ -1,6 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { toIdCursorPage } from '../common/id-cursor-page.helper';
+import {
+  decodeCompoundListCursor,
+  encodeCompoundListCursor,
+  type ListCursorBinding,
+} from '../common/bound-list-cursor.helper';
 import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
 import type { AttendanceSessionView } from './attendance-sessions.service';
@@ -46,14 +50,30 @@ export async function listAttendanceSessions(
     userId,
     roles,
   );
+  const binding: ListCursorBinding & { keyKind: 'date-id' } = {
+    endpoint: 'GET /attendance/sessions',
+    keyKind: 'date-id',
+    tenantId,
+    schoolIds: null,
+    filter: { where, userId, order: 'date:desc,id:desc' },
+  };
+  const cursor = decodeCompoundListCursor(after, binding);
+  // `date` is @db.Date: the day is exact at UTC midnight, so Prisma can seek it.
+  const seek = cursor
+    ? {
+        OR: [
+          { date: { lt: utcDay(cursor.sort) } },
+          { date: utcDay(cursor.sort), id: { lt: cursor.id } },
+        ],
+      }
+    : {};
   const [records, total] = await Promise.all([
     prisma.attendance_records.findMany({
-      where,
+      where: cursor ? { AND: [where, seek] } : where,
       // One extra row proves whether another page exists.
       take: take + 1,
-      // Newest first; id breaks ties so the cursor order is total.
+      // Newest business date first; id breaks ties (many classes share a date).
       orderBy: [{ date: 'desc' }, { id: 'desc' }],
-      ...(after ? { cursor: { id: after }, skip: 1 } : {}),
       include: {
         classes: { select: { id: true, name: true } },
         attendance_entries: { select: { status: true } },
@@ -61,20 +81,37 @@ export async function listAttendanceSessions(
     }),
     prisma.attendance_records.count({ where }),
   ]);
-  const page = toIdCursorPage(records, take, total);
+  const hasMore = records.length > take;
+  const data = records.slice(0, take);
+  const last = data.at(-1);
   const names = await markerNames(prisma, tenantId, [
-    ...new Set(page.data.map((record) => record.marked_by)),
+    ...new Set(data.map((record) => record.marked_by)),
   ]);
   return {
-    ...page,
-    data: page.data.map((record) =>
+    data: data.map((record) =>
       mapAttendanceSessionView(
         record,
         record.classes,
         names.get(record.marked_by) ?? null,
       ),
     ),
+    meta: {
+      total,
+      limit: take,
+      hasMore,
+      nextCursor:
+        hasMore && last
+          ? encodeCompoundListCursor(
+              { sort: last.date.toISOString().slice(0, 10), id: last.id },
+              binding,
+            )
+          : null,
+    },
   };
+}
+
+function utcDay(day: string): Date {
+  return new Date(`${day}T00:00:00.000Z`);
 }
 
 export async function getAttendanceSession(

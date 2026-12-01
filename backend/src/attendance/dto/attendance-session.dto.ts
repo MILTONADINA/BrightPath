@@ -7,10 +7,12 @@ import {
   IsUUID,
   IsDateString,
   IsString,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { IsReasonableDate } from './is-reasonable-date.validator';
+import { LIST_CURSOR_ID_DTO_PATTERN } from '../../common/bound-list-cursor.helper';
 
 /** Query params for GET /attendance/sessions (the directory list). */
 export class AttendanceSessionsQueryDto {
@@ -29,11 +31,13 @@ export class AttendanceSessionsQueryDto {
 
   @ApiPropertyOptional({
     description:
-      'Continuation cursor: the meta.nextCursor of the previous page (a session id)',
-    format: 'uuid',
+      'Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school scope',
+    maxLength: 220,
   })
   @IsOptional()
-  @IsUUID()
+  @IsString()
+  @MaxLength(220)
+  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
   after?: string;
 }
 

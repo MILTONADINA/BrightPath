@@ -2,6 +2,20 @@ import { ForbiddenException } from '@nestjs/common';
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
 import { ATTENDANCE_CAPTURE_NOT_GRANTED } from './attendance-capture-grant.helper';
 import { captureGrantStore } from './attendance-capture-grant.spec-helper';
+import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
+import { LIST_CURSOR_PATTERN } from '../common/bound-list-cursor.helper';
+
+// Cursors are MAC-protected under the LIST_CURSOR purpose key (test-only root, built at run time).
+const savedRoot = process.env.ENCRYPTION_KEY;
+beforeEach(() => {
+  process.env.ENCRYPTION_KEY = 'synthetic-cursor-key-'.padEnd(32, 'x');
+  resetPurposeKeysForTest();
+});
+afterAll(() => {
+  if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
+  else process.env.ENCRYPTION_KEY = savedRoot;
+  resetPurposeKeysForTest();
+});
 
 /**
  * attendance-7 (INV-TRUTH-006): the markable-classes feed used to walk every
@@ -95,7 +109,7 @@ describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () 
       page: 1,
       limit: 2,
       hasMore: true,
-      nextCursor: 'c-1',
+      nextCursor: expect.stringMatching(LIST_CURSOR_PATTERN),
     });
 
     const second = await service.findPage(
@@ -107,7 +121,7 @@ describe('attendance-7: markable-classes feed is scoped, never tenant-wide', () 
       first.meta.nextCursor ?? undefined,
     );
     expect(second.data).toEqual([{ id: 'c-2' }, { id: 'c-3' }]);
-    expect(second.meta.nextCursor).toBe('c-3');
+    expect(second.meta.nextCursor).toMatch(LIST_CURSOR_PATTERN);
 
     const last = await service.findPage(
       'teacher-a',

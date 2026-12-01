@@ -1,8 +1,39 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsUUID } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
+import {
+  IsIn,
+  IsOptional,
+  IsUUID,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import { OffsetPaginationQueryDto } from '../../../common/dto/pagination.dto';
+import {
+  LIST_CURSOR_ID_DTO_PATTERN,
+  LIST_CURSOR_MAX_LENGTH,
+  LIST_CURSOR_QUERY_DESCRIPTION,
+} from '../../../common/bound-list-cursor.helper';
 
-export class RoleGrantListQueryDto extends OffsetPaginationQueryDto {
+export class RoleGrantListQueryDto extends OmitType(OffsetPaginationQueryDto, [
+  'page',
+] as const) {
+  @ApiPropertyOptional({
+    description: LIST_CURSOR_QUERY_DESCRIPTION,
+    maxLength: LIST_CURSOR_MAX_LENGTH,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(LIST_CURSOR_MAX_LENGTH)
+  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
+  cursor?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Restrict to this authorized school',
+  })
+  @IsOptional()
+  @IsUUID()
+  schoolId?: string;
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUUID()
@@ -46,8 +77,8 @@ export class RoleGrantListItemDto {
 }
 
 export class RoleGrantListMetaDto {
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
   @ApiProperty() limit!: number;
   @ApiProperty() hasMore!: boolean;
 }

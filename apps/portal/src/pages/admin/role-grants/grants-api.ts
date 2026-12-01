@@ -83,17 +83,30 @@ export interface GrantListItem {
   revoked_at: string | null;
   revocation_reason: string | null;
 }
+/** LIVE_KEYSET page: continue with `meta.nextCursor` unchanged. There is no total or page number. */
 export interface GrantList {
   data: GrantListItem[];
-  meta: { total: number; page: number; limit: number; hasMore: boolean };
+  meta: { pagination: 'LIVE_KEYSET'; nextCursor: string | null; limit: number; hasMore: boolean };
 }
 /** A read: one short-window 429 is retried after the stated wait instead of emptying the table (list A run 080130). */
-export async function fetchGrants(params: { page: number; limit: number; principalId?: string; status: string }) {
-  return (await retryOnceWhenThrottled(() => backendApi.get<GrantList>('/access/role-grants', { params }))).data;
+export async function fetchGrants(params: { cursor?: string | null; limit: number; principalId?: string; status: string }) {
+  const query = {
+    limit: params.limit,
+    status: params.status,
+    ...(params.principalId ? { principalId: params.principalId } : {}),
+    ...(params.cursor ? { cursor: params.cursor } : {}),
+  };
+  return (await retryOnceWhenThrottled(() => backendApi.get<GrantList>('/access/role-grants', { params: query }))).data;
+}
+
+/** PAGE.CURSOR.INVALID: the cursor is bound to other filters or authority; restart from the first page. */
+export function isRefusedGrantCursor(error: unknown): boolean {
+  const data = (error as { response?: { data?: { error?: { code?: string }; code?: string } } })?.response?.data;
+  return (data?.error?.code ?? data?.code) === 'PAGE.CURSOR.INVALID';
 }
 
 export async function fetchGrantCandidates(params: { schoolId: string; q?: string; page: number; limit: number }) {
-  return (await backendApi.get<{ data: GrantStaff[]; meta: GrantList['meta'] }>(
+  return (await backendApi.get<{ data: GrantStaff[]; meta: { total: number; page: number; limit: number; hasMore: boolean } }>(
     '/access/role-grants/candidates', { params },
   )).data;
 }

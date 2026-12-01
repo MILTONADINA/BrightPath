@@ -59,7 +59,7 @@ export class AttendanceSessionsController {
   @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({
     summary:
-      'List attendance sessions (records) for the directory, newest first, one bounded page at a time',
+      'List attendance sessions in ascending immutable id order (LIVE_KEYSET), one bounded page at a time',
   })
   @ApiOkResponse({
     description:

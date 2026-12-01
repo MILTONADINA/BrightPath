@@ -10,6 +10,8 @@ import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
 import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from './audit-search.constants';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from './audit.service';
+import { g42Id } from '../common/g42-list-semantics.spec-helper';
+import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
 
 const TENANT_A = '11111111-1111-4111-8111-111111111111';
 const TENANT_B = '22222222-2222-4222-8222-222222222222';
@@ -43,12 +45,25 @@ const query = (q: Partial<AuditSearchQueryDto> = {}): AuditSearchQueryDto =>
 
 describe('AuditSearchService', () => {
   let service: AuditSearchService;
+  // Cursors are MAC-protected under the LIST_CURSOR purpose key (test-only root).
+  const saved = process.env.ENCRYPTION_KEY;
+  beforeEach(() => {
+    process.env.ENCRYPTION_KEY = 'audit-search-service-test-root-0123456789';
+    resetPurposeKeysForTest();
+  });
+  afterAll(() => {
+    if (saved === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = saved;
+    resetPurposeKeysForTest();
+  });
 
   const mockPrisma = {
     audit_logs: {
       findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn().mockResolvedValue(0),
     },
+    // The keyset page: ids and exact sort text (PostgreSQL), then Prisma hydrates.
+    $queryRaw: jest.fn().mockResolvedValue([]),
     schools: {
       findMany: jest
         .fn()
@@ -78,7 +93,18 @@ describe('AuditSearchService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const lastWhere = () => mockPrisma.audit_logs.findMany.mock.calls[0][0].where;
+  /** One keyset page: the SQL returns these ids in order, Prisma hydrates them. */
+  const pageOf = (rows: { id: string; created_at: Date }[]) => {
+    mockPrisma.$queryRaw.mockResolvedValueOnce(
+      rows.map((r) => ({
+        id: r.id,
+        sort: r.created_at.toISOString().replace('Z', '000Z'),
+      })),
+    );
+    mockPrisma.audit_logs.findMany.mockResolvedValueOnce(rows);
+  };
+  // The count runs over the same where as the page SQL.
+  const lastWhere = () => mockPrisma.audit_logs.count.mock.calls[0][0].where;
 
   describe('school administrator (positive)', () => {
     it('scopes to the caller tenant AND the one school they hold a role in', async () => {
@@ -268,10 +294,10 @@ describe('AuditSearchService', () => {
   describe('keyset pagination', () => {
     it('caps the page at limit, orders deterministically and emits a cursor when more rows exist', async () => {
       const rows = Array.from({ length: 3 }, (_, i) => ({
-        id: `row-${i}`,
+        id: g42Id(i + 1),
         created_at: new Date(2026, 0, 3 - i),
       }));
-      mockPrisma.audit_logs.findMany.mockResolvedValueOnce(rows);
+      pageOf(rows);
       mockPrisma.audit_logs.count.mockResolvedValueOnce(9);
 
       const page = await service.search(
@@ -279,9 +305,10 @@ describe('AuditSearchService', () => {
         query({ limit: 2 }),
       );
 
-      const args = mockPrisma.audit_logs.findMany.mock.calls[0][0];
-      expect(args.take).toBe(3);
-      expect(args.orderBy).toEqual([{ created_at: 'desc' }, { id: 'desc' }]);
+      // One lookahead row beyond the limit, newest first (created_at DESC, id DESC).
+      const raw = mockPrisma.$queryRaw.mock.calls[0][0];
+      expect(raw.values.at(-1)).toBe(3);
+      expect(raw.text).toContain('ORDER BY t.created_at DESC, t.id DESC');
       expect(page.data).toHaveLength(2);
       expect(page.meta).toEqual(
         expect.objectContaining({ total: 9, limit: 2, hasMore: true }),
@@ -290,9 +317,7 @@ describe('AuditSearchService', () => {
     });
 
     it('returns a null cursor on the last page', async () => {
-      mockPrisma.audit_logs.findMany.mockResolvedValueOnce([
-        { id: 'only', created_at: new Date() },
-      ]);
+      pageOf([{ id: 'only', created_at: new Date() }]);
       const page = await service.search(
         schoolAdmin([SCHOOL_A1]),
         query({ limit: 2 }),
@@ -305,6 +330,7 @@ describe('AuditSearchService', () => {
       await expect(
         service.search(schoolAdmin([SCHOOL_A1]), query({ after: '%%%' })),
       ).rejects.toThrow();
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
       expect(mockPrisma.audit_logs.findMany).not.toHaveBeenCalled();
     });
   });

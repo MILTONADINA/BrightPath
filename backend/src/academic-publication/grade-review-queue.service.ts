@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  decodeListCursorId,
+  encodeListCursor,
+  type ListCursorBinding,
+} from '../common/bound-list-cursor.helper';
 import type { AcademicActor } from './academic-publication-actor.helper';
 import { loadScopedAssessment } from './grade-target.helper';
 import { toGradeVersionView } from './grade-version-view.helper';
@@ -29,15 +34,28 @@ export class GradeReviewQueueService {
     actor: AcademicActor,
     query: AcademicPublicationReviewQueueQueryDto,
   ) {
+    const binding: ListCursorBinding & { keyKind: 'id' } = {
+      endpoint: 'GET /academic-publication/grades/review-queue',
+      keyKind: 'id',
+      tenantId: actor.tenantId,
+      schoolIds: [actor.organizationId],
+      filter: {
+        assessmentId: query.assessment_id,
+        actorId: actor.actorId,
+        operation: actor.operation,
+        order: 'learner_id:asc',
+      },
+    };
+    const cursor = decodeListCursorId(query.cursor, binding);
     await loadScopedAssessment(this.prisma, actor, query.assessment_id);
-    const limit = Math.min(query.limit ?? DEFAULT_LIMIT, 100);
+    const limit = Math.min(Math.max(query.limit ?? DEFAULT_LIMIT, 1), 100);
     const policy = await loadSignedPolicyStages(this.prisma, actor);
     const versions = await loadReviewQueueVersions(
       this.prisma,
       actor,
       query.assessment_id,
       limit,
-      query.cursor,
+      cursor,
     );
     const page = versions.slice(0, limit);
     const learnerIds = page.map((v) => v.learner_id);
@@ -64,7 +82,9 @@ export class GradeReviewQueueService {
       items,
       pagination: 'LIVE_KEYSET' as const,
       next_cursor:
-        versions.length > limit ? page[page.length - 1].learner_id : null,
+        versions.length > limit
+          ? encodeListCursor(page[page.length - 1].learner_id, binding)
+          : null,
     };
   }
 }

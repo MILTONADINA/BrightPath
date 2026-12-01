@@ -11043,6 +11043,7 @@ model learner_onboard_intents {
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "learner_onboard_intents_tenant_intent_key")
+  @@index([tenant_id, organization_id, created_at], map: "learner_onboard_intents_tenant_org_idx")
   @@schema("public")
 }
 

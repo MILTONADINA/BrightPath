@@ -9,6 +9,10 @@
 --
 -- Direct client access is denied; NestJS (service_role) is the only writer, as for
 -- enrolment_prerequisite_records. RLS is enabled and tenant_id is present.
+--
+-- Forward recovery: additive only (one new table, its index and policies). If this migration
+-- must be undone, a later forward migration drops the table after the onboarding service is
+-- redeployed without the receipt write; no existing row or column is altered here.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.learner_onboard_intents (
@@ -24,6 +28,10 @@ CREATE TABLE IF NOT EXISTS public.learner_onboard_intents (
     REFERENCES public.organizations (tenant_id, id) ON DELETE CASCADE,
   CONSTRAINT learner_onboard_intents_tenant_intent_key UNIQUE (tenant_id, intent_id)
 );
+
+-- Scope index: every read is by tenant and school (service_role bypasses RLS, INV-TENANCY-030).
+CREATE INDEX IF NOT EXISTS learner_onboard_intents_tenant_org_idx
+  ON public.learner_onboard_intents (tenant_id, organization_id, created_at);
 
 ALTER TABLE public.learner_onboard_intents ENABLE ROW LEVEL SECURITY;
 

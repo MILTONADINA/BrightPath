@@ -843,6 +843,9 @@ elif [ -n "$IGNORED_SRC" ]; then
 else echo "PASS"; fi
 
 hr; echo "[15a] Backend lint (the exact lint:ci command used by deploy CI)"
+# The root Prettier configuration must load for every file kind the repository formats (a:34).
+node_test_floor 'root Prettier configuration loads' scripts/fixq-hygiene-prettier.test.mjs 2
+[ $? -ne 0 ] && fail=1
 # A CI-only lint check is precisely how backend lint rot accumulated unnoticed.
 # Gate on the real exit status, never grepped output: failure to start must fail.
 # No heap override here: backend-deploy.yml runs `npm run lint:ci` with no
@@ -1831,6 +1834,9 @@ echo "     INV-VERIFY-061: every gate banner label is unique, so a clause citing
 echo "     gate [N] names exactly one gate; the traceability check refuses a repeat."
 node_test_floor 'duplicate gate label mutation proof' \
   scripts/check-spec-traceability-duplicate-gates.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'release-authority readiness checker follows the refusal to its helper' \
+  scripts/check-release-authority-readiness.test.mjs 5
 [ $? -ne 0 ] && fail=1
 # GE-TOOL-PARITY-004 (INV-VERIFY-052): the graph recipe below is invoked with
 # exactly the modules registered in graph_check_worker.CHECKS, each once. Its own

@@ -2,6 +2,7 @@ import { ConflictException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { runEnrollmentSerializableTransaction } from '../enrollment-serializable-transaction';
+import { assertPublishedPrerequisitePolicy } from '../../enrolment-create/enrolment-prerequisite-policy.helper';
 import {
   LEARNER_BATCH_CHUNK_SIZE,
   LEARNER_BATCH_ITEM_CODES,
@@ -27,6 +28,13 @@ export async function runLearnerBatchChunk(
   prisma: PrismaService,
   ctx: LearnerBatchItemContext,
 ): Promise<number> {
+  // Same published-policy gate as single enrolment: refuses the whole request
+  // before any item is applied (no effect, lease released by the caller).
+  await assertPublishedPrerequisitePolicy(
+    prisma,
+    ctx.tenantId,
+    ctx.organizationId,
+  );
   const pending = await prisma.learner_batch_items.findMany({
     where: {
       tenant_id: ctx.tenantId,

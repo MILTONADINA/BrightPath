@@ -11,6 +11,12 @@ export const BATCH = '77777777-7777-4777-8777-777777777777';
 export const ACTOR = '88888888-8888-4888-8888-888888888888';
 export const INTENT = '99999999-9999-4999-8999-999999999999';
 
+/** A published enrolment-prerequisite policy (feature-96 FR-003/FR-004 gate). */
+export const PUBLISHED_POLICY = {
+  id: 'policy-1',
+  configuration: { prerequisite_kinds: ['EXISTING_LEARNER_RECORD'] },
+};
+
 export function rosterItem(
   n: number,
   overrides: Partial<Feature96LearnerBatchItemDto> = {},

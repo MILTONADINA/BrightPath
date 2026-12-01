@@ -5,6 +5,7 @@ import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { enrolmentGrantScope } from './enrolment-grant-scope.helper';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
+import { assertLearnerStatusPermitsMembership } from './enrolment-prerequisite-policy.helper';
 import {
   EnrolmentTx,
   assertLearnerAtSchool,
@@ -67,6 +68,12 @@ export class EnrolmentCreateService {
         if (!policy) throw prerequisiteNotConfigured();
 
         await assertLearnerAtSchool(
+          tx,
+          tenantId,
+          dto.organization_id,
+          dto.learner_id,
+        );
+        await assertLearnerStatusPermitsMembership(
           tx,
           tenantId,
           dto.organization_id,

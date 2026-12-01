@@ -409,6 +409,27 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     expect(state.learner_onboard_intents).toEqual([]);
   });
 
+  it.each(['active', 'admitted', 'enrolled'])(
+    'an existing learner with status %s reconciles (shared policy-v1 status set)',
+    async (status) => {
+      const state = seed();
+      state.students.push(
+        learner({ id: 'st-existing', current_status: status }),
+      );
+      const result = await harness(state).service.onboard(
+        TENANT_A,
+        ADMIN,
+        [grantAt(SCHOOL_A)],
+        SCHOOL_A,
+        dto(),
+      );
+      expect(result).toMatchObject({
+        outcome: 'RECONCILED',
+        learner_id: 'st-existing',
+      });
+    },
+  );
+
   it('a name-only match under another number never merges: a new learner is created', async () => {
     const state = seed();
     state.students.push(

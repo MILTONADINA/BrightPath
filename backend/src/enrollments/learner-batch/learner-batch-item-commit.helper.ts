@@ -1,11 +1,11 @@
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
+import { learnerStatusPermitsMembership } from '../../enrolment-create/enrolment-prerequisite-policy.helper';
 import {
   LEARNER_BATCH_ITEM_CODES,
   LEARNER_BATCH_OUTCOMES,
   LEARNER_BATCH_STATES,
-  LEARNER_STATUSES_PERMITTING_MEMBERSHIP,
 } from './learner-batch.constants';
 import { recordLearnerBatchItemOutcome } from './learner-batch-item-record.helper';
 
@@ -123,7 +123,7 @@ async function decideItem(
     learner &&
     (learner.organization_id !== ctx.organizationId ||
       learner.deleted_at !== null ||
-      !LEARNER_STATUSES_PERMITTING_MEMBERSHIP.includes(learner.current_status))
+      !learnerStatusPermitsMembership(learner.current_status))
   ) {
     return refuse(CONFLICTED, LEARNER_BATCH_ITEM_CODES.LEARNER_CONFLICT);
   }

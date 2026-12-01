@@ -1817,7 +1817,7 @@
       "table": "learner_batch_items",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/enrollments/learner-batch/learner-batch-chunk.helper.ts:30"
+      "serializer": "backend/src/enrollments/learner-batch/learner-batch-chunk.helper.ts:38"
     },
     {
       "model": "learner_memberships",

@@ -307,6 +307,8 @@ PY
 # variable/spread arguments that the legacy inline literal scanner cannot see.
 python3 scripts/code-quality-subgates.py unbounded-queries
 [ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 unbounded queries fixture' scripts/g62-unbounded.test.mjs 1
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[5a] Capped reads may not masquerade as complete results."
 echo "     INV-TRUTH-004: count, sum, and difference claims over a bounded"
@@ -460,7 +462,7 @@ node_test_floor 'portal diagnostic-identity normalization and swap policy' \
   scripts/portal-typecheck-diagnostics.test.mjs 7
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal typecheck ratchet fail-closed behavior' \
-  scripts/portal-typecheck-baseline.test.mjs 18
+  scripts/portal-typecheck-baseline.test.mjs 28
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal production-build warning policy' \
   scripts/portal-production-build.test.mjs 8
@@ -536,6 +538,8 @@ sh scripts/assertion-free-spec-ratchet.sh --selftest \
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[12] Edge-function (Deno) test suite. NOTHING ran these — not CI, not"
+node_test_floor 'G6.2 offline allowlist fixtures' scripts/g62-mpesa.test.mjs 2
+[ $? -ne 0 ] && fail=1
 echo "     this script — so 5 of the 554 tests were red and unnoticed, including"
 echo "     one asserting a table name that does not exist and one pinned to a"
 echo "     renamed migration. An unrun test suite is worse than no suite: it"
@@ -1267,6 +1271,8 @@ hr; echo "[22] Flutter workflow trigger and failure-propagation guards."
 # the guard from every required check at once.
 bash scripts/test-flutter-workflow-guards.sh
 [ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 Flutter workflow fixture' scripts/g62-flutter-workflow.test.mjs 1
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[23] Shared TypeScript package typechecks and is consumed by the portal."
 # A green orphan-package typecheck does not prove either web surface consumes
@@ -1483,15 +1489,25 @@ python3 scripts/test-verification-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-deploy-smoke-workflows.py
 [ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 deploy smoke fixture' scripts/g62-deploy-smoke.test.mjs 1
+[ $? -ne 0 ] && fail=1
 python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 security workflow fixture' scripts/g62-security-workflow.test.mjs 1
+[ $? -ne 0 ] && fail=1
 python3 scripts/test-schema-validation-guards.py
+[ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 schema validation fixture' scripts/g62-schema-validation.test.mjs 1
 [ $? -ne 0 ] && fail=1
 echo "     INV-VERIFY-050: two-cycle branch graph recurrence behaviour."
 python3 scripts/test-branch-graph-recurrence.py
 [ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 branch recurrence fixture' scripts/g62-branch-recurrence.test.mjs 1
+[ $? -ne 0 ] && fail=1
 echo "     INV-CONC-037: no-queryraw-void-function Semgrep rule canary."
 python3 scripts/test_brightpath_semgrep_rules.py
+[ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 Semgrep behavior fixture' scripts/g62-semgrep.test.mjs 1
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[31] Vendored applied DDL matches supabase/migrations."
@@ -1887,6 +1903,9 @@ node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contr
   python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure
 [ $? -ne 0 ] && fail=1
 
+node_test_floor 'G6.2 Blueprint fixtures' scripts/g62-blueprint.test.mjs 2
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[42] DTO validation bounds fit the columns they ultimately write."
 echo "     INV-CONTRACT-007: @Max, @MaxLength and bounded numeric regexes"
 echo "     are useful only when the accepted value fits the destination; a"
@@ -1993,6 +2012,8 @@ node_test_floor 'masterpiece archived-workflow recovery proof' scripts/masterpie
 python3 scripts/masterpiece/loop.py --self-test
 [ $? -ne 0 ] && fail=1
 python3 scripts/masterpiece/loop.py status >/dev/null
+[ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 audit control fixtures' scripts/g62-audit-controls.test.mjs 3
 [ $? -ne 0 ] && fail=1
 # Wait for the background slow test
 if [ -f "$_bg_cp_pid" ]; then
@@ -2495,7 +2516,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 332
+jest_repo_contract_floor 346
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-097: no jest-collected backend spec may resolve a path above
@@ -2527,6 +2548,8 @@ node scripts/check-public-secret-prefix.mjs --selftest && node scripts/check-pub
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[76] Client builds with server-secret canaries leak no canary (INV-SEC-066)."
+node_test_floor 'G6.2 secret canary fixture' scripts/g62-secret-canary.test.mjs 1
+[ $? -ne 0 ] && fail=1
 echo "     FR-010: one random canary per server-secret name from the committed env"
 echo "     examples; portal and marketing are built with them and every artifact"
 echo "     plus its build log is scanned raw, base64, hex and URL-encoded (large files"
@@ -2590,6 +2613,8 @@ node scripts/check-override-consistency.mjs --selftest && node scripts/check-ove
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[79] Every deployable surface yields a CycloneDX 1.5 SBOM bound to its lockfile (INV-SEC-068)."
+node_test_floor 'G6.2 SBOM acceptance fixtures' scripts/g62-sbom.test.mjs 1
+[ $? -ne 0 ] && fail=1
 echo "     FR-022/O-80-6: one SBOM per surface from its committed lockfile only: backend"
 echo "     by the exact pinned @cyclonedx/cyclonedx-npm (--package-lock-only), portal and"
 echo "     marketing by the exact, integrity-pinned pnpm sbom (--lockfile-only --prod)."
@@ -2795,6 +2820,8 @@ echo "     certifying a tree it never read."
 node_test_floor 'skip ratchet hostile fixtures' scripts/check-skip-ratchet.test.mjs 33
 [ $? -ne 0 ] && fail=1
 node scripts/check-skip-ratchet.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 skip ratchet fixture' scripts/g62-skip-ratchet.test.mjs 1
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[93] The wire contract round-trips the declared serialized type (INV-VERIFY-078)."

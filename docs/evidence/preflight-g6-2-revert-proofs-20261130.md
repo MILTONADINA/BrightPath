@@ -1,5 +1,135 @@
 # G6.2 fixture proofs for controlling checkers — 2026-11-30
 
+## Part 2 — PROPOSED: awaiting CTO review
+
+Verdict: PARTIAL pending CTO review and the existing default-reachability
+failure described below. The historical report below describes the starting
+tree, not final row closure. Part 2 exercises real CLIs or exported authoritative
+functions against temporary repository fixtures. Exported findings are mapped
+to 0/1 by test adapters; those are not claims about the CLI exit code. No workflow
+deployment, database startup or production command is executed.
+
+First six invocation proofs (each clean rc=0, planted rc=1, restored rc=0):
+
+| Checker | Test | Planted violation | Observed diagnostic |
+| --- | --- | --- | --- |
+| code-quality-subgates.py unbounded-queries | scripts/g62-unbounded.test.mjs | findMany without take; unchanged 400-file/600-call floors | ``FAIL: unbounded findMany queries (no top-level `take`)`` |
+| validate-mpesa-allowlist.sh ACCEPT invocation | scripts/g62-mpesa.test.mjs | replace public address with 10.0.0.0/8 | `REJECT: range too broad (shorter than /16): 10.0.0.0/8` |
+| validate-mpesa-allowlist.sh REJECT invocation | scripts/g62-mpesa.test.mjs | same prohibited range, with clean restoration | `REJECT: range too broad (shorter than /16): 10.0.0.0/8` |
+| test-deploy-smoke-workflows.py | scripts/g62-deploy-smoke.test.mjs | remove reusable workflow trigger | `FAIL: post-deploy smoke is reusable via workflow_call` |
+| test-schema-validation-guards.py | scripts/g62-schema-validation.test.mjs | remove local migration-build command from workflow text | `FAIL: schema workflow does not build a database from local migrations` |
+| test-security-workflow-guards.py | scripts/g62-security-workflow.test.mjs | drift pinned Semgrep image | `FAIL: Semgrep image must stay aligned with the parser-error baseline` |
+
+Execution: `node --test --test-concurrency=3 scripts/g62-unbounded.test.mjs scripts/g62-mpesa.test.mjs scripts/g62-schema-validation.test.mjs scripts/g62-deploy-smoke.test.mjs scripts/g62-security-workflow.test.mjs`
+returned rc=0, `ℹ tests 6`, `ℹ pass 6`, `ℹ fail 0`.
+
+Second six invocation proofs:
+
+| Checker | Test | Planted violation | Observed result line |
+| --- | --- | --- | --- |
+| portal-typecheck-ratchet.sh | scripts/portal-typecheck-baseline.test.mjs | compiler transcript grows from one allowed error to two | `G6.2 portal-typecheck: clean rc=0; planted rc=1; restored rc=0; FAIL: error count rose 1 -> 2. New errors (vs baseline):` |
+| test-flutter-workflow-guards.sh | scripts/g62-flutter-workflow.test.mjs | stable channel replaced with master | `G6.2 flutter-workflow: clean rc=0; planted rc=1; restored rc=0; FAIL: flutter-ci.yml: mutable Flutter master channel is forbidden` |
+| test-branch-graph-recurrence.py | scripts/g62-branch-recurrence.test.mjs | first reconciliation omitted from offline scenario | `G6.2 branch-recurrence: clean rc=0; planted rc=1; restored rc=0; Main advance lacks exactly one reconciliation before the next main advance.` |
+| test_brightpath_semgrep_rules.py | scripts/g62-semgrep.test.mjs | obsolete-Zod detector renamed | `brightpath-no-obsolete-zod-errors missed positive canaries:` (followed by all four exact source locations) |
+| build_blueprint_task_catalog.py --check | scripts/g62-blueprint.test.mjs | catalogue replaced with empty object | `G6.2 blueprint-catalog: clean rc=0; planted rc=1; restored rc=0; Blueprint reconciliation task catalogue is missing or stale; run --write` |
+| blueprint_reconciliation.py --structure | scripts/g62-blueprint.test.mjs | unbound Blueprint bytes appended | `G6.2 blueprint-structure: clean rc=0; planted rc=1; restored rc=0; FAIL: BLUEPRINT.md source identity is stale` |
+
+All four new suites were individually run with `node --test <file>` and rc=0:
+Blueprint `ℹ tests 2`; branch, Semgrep and Flutter each `ℹ tests 1` and
+`ℹ fail 0`. The portal suite ran in the bounded combined command and passed
+all 28 cases, including its new diagnostic proof. Its gate floor is now 28
+(previous floor 18); none was lowered. The Flutter guard's fixture cleanup
+uses non-forced recursive removal; its checking behavior is unchanged.
+
+The branch harness emulates GitHub responses offline; it does not write to
+GitHub. Semgrep uses the exported behavior oracle and real local engine rather
+than replaying every existing mutation. Blueprint fixtures are deliberately
+INCOMPLETE, not new approved product requirements.
+
+Final six invocation proofs:
+
+| Checker | Test | Planted violation | Observed result line |
+| --- | --- | --- | --- |
+| reachability.py --check (`check_manifest`) | scripts/g62-audit-controls.test.mjs | remove src/a.ts from recorded manifest | ``G6.2 reachability: clean rc=0; planted rc=1; restored rc=0; reachable manifest is stale (expected 1 paths but recorded 0; missing 1; extra 0; first missing: src/a.ts). Regenerate it with `python3 scripts/masterpiece/reachability.py --write`.`` |
+| loop.py --self-test (`collect_round_artifacts`) | scripts/g62-audit-controls.test.mjs | duplicate dispatch task identifier in the real self-test's qualification fixture | `G6.2 loop-self-test: clean rc=0; planted rc=1; restored rc=0; duplicate task id: c1` |
+| loop.py status (`validate_state_plan`) | scripts/g62-audit-controls.test.mjs | unsupported next-round mode | `G6.2 loop-status: clean rc=0; planted rc=1; restored rc=0; unsupported round mode 'unsupported-mode'` |
+| secret-canary-scan.mjs build (shared scan boundary through scan CLI) | scripts/g62-secret-canary.test.mjs | runtime-created synthetic canary embedded in artifact | `G6.2 secret-canary: clean rc=0; planted rc=1; restored rc=0; secret-canary-scan: FAIL canary #0 found in artifact.js` |
+| sbom.mjs all (`verifySurface`) | scripts/g62-sbom.test.mjs | wrong lockfile digest, independently on all three surfaces | `G6.2 sbom-backend: clean rc=0; planted rc=1; restored rc=0; sbom: FAIL SBOM_LOCKFILE_MISMATCH backend` (portal and marketing have corresponding lines) |
+| check-skip-ratchet.mjs (`scan`, `compare`, `floorFailures`) | scripts/g62-skip-ratchet.test.mjs | new disabled test, with all production corpus floors satisfied | `G6.2 skip-ratchet: clean rc=0; planted rc=1; restored rc=0; backend/fixture0.test.mjs: 1 skip(s) in a file with no baseline entry (new skip)` |
+
+The reachability function accepts an optional manifest input path; its default
+still uses the canonical manifest. Existing reachability regression suite:
+`python3 -B -m unittest scripts.masterpiece.test_reachability`, rc=0,
+`Ran 8 tests in 0.353s`, `OK`. The default Flutter guard was also run after its
+cleanup change: rc=0, `PASS: Flutter workflow failure and trigger guards`.
+Read-only custody fixture directories are unsealed only under each owned
+temporary root before deletion; symlinks are never followed.
+
+### Final suite receipts
+
+Each file below was individually run as `node --test <file>` in a serial loop.
+Every command returned rc=0 and `ℹ fail 0`; these are full suite counts, not
+name-filtered runs:
+
+| File under scripts/ | Tests / passes |
+| --- | --- |
+| g62-unbounded.test.mjs | 1 / 1 |
+| g62-mpesa.test.mjs | 2 / 2 |
+| g62-deploy-smoke.test.mjs | 1 / 1 |
+| g62-schema-validation.test.mjs | 1 / 1 |
+| g62-security-workflow.test.mjs | 1 / 1 |
+| portal-typecheck-baseline.test.mjs | 28 / 28 |
+| g62-flutter-workflow.test.mjs | 1 / 1 |
+| g62-branch-recurrence.test.mjs | 1 / 1 |
+| g62-semgrep.test.mjs | 1 / 1 |
+| g62-blueprint.test.mjs | 2 / 2 |
+| g62-audit-controls.test.mjs | 3 / 3 |
+| g62-secret-canary.test.mjs | 1 / 1 |
+| g62-sbom.test.mjs | 1 / 1 |
+| g62-skip-ratchet.test.mjs | 1 / 1 |
+
+Other requested checks, all rc=0:
+
+- `bash -n scripts/ci-local-gates.sh`: `RESULT bash -n scripts/ci-local-gates.sh rc=0`.
+- `node --test scripts/script-tests-registered.test.mjs`: `ℹ tests 10`, `ℹ pass 10`, `ℹ fail 0`.
+- `node scripts/check-spec-traceability.mjs | tail -1`: `PASS`.
+- `python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root . | tail -1`:
+  `PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)`.
+- `gitleaks git --redact --log-opts "origin/dev..HEAD" 2>&1 | grep -E "leaks found"`:
+  `3:15AM INF no leaks found` (before the final six-checker commit; the final
+  committed-range receipt is reported separately in the worker's final report
+  to avoid a self-referential evidence commit).
+
+### Current list of checker invocations without an added boundary proof
+
+Empty: all 18 invocations in the historical list now have an added fixture
+proof registered in their controlling gate. This is boundary coverage, not
+exhaustive mutation coverage or proof that full build/generator orchestration
+ran. NOT RUN: the full canary client builds and network-backed SBOM generators;
+the proofs exercise their actual acceptance boundaries instead. Loop status
+coverage proves executable-plan rejection, not every durable-receipt branch.
+
+### Remaining prerequisite failure (not hidden by fixture passes)
+
+`python3 -B scripts/masterpiece/reachability.py --check` returned rc=1:
+
+    RuntimeError: reachable manifest is stale (expected 12423 paths but recorded 12415; missing 8; extra 0; first missing: apps/flutter/lib/core/offline/background_legacy_fence.dart). Regenerate it with `python3 scripts/masterpiece/reachability.py --write`.
+
+The starting-tree checker bytes from `git show 4955129254:scripts/masterpiece/reachability.py`
+were executed against the same current tree and returned the identical failure
+with rc=1 (`RESULT starting-tree reachability rc=1`). Thus a default pass cannot
+be claimed. No audit denominator, ratchet, ledger or lifecycle status was
+rewritten to conceal this failure. CTO review and canonical source-inventory
+reconciliation remain open; this document does not approve G6.2 closure or release.
+
+Graph scheduling receipt could not be retained within the worker's permitted
+write scope: `engineering_graph.py next --evidence-dir <repository-directory>`
+returned `{"error": "evidence must be outside the repository and filesystem root", "execution": "REFUSED"}`.
+The worker instruction permits writes only inside this repository; no external
+evidence directory was created. This does not approve graph admission.
+
+## Historical part 1 report
+
 Status: PARTIAL. Fifteen checkers have an in-process clean/violating/restored
 fixture proof. This does not meet the full G6.2 requirement and is not release
 approval.
@@ -75,7 +205,7 @@ supply-chain-exceptions 7; edge-unchecked-writes 24.
   `ℹ pass 10`, `ℹ fail 0`.
 - `node scripts/check-spec-traceability.mjs | tail -1`: `PASS`.
 
-## Checker invocations still without a proof
+## Historical starting-tree invocations without a proof
 
 Source: `node scripts/check-gate-mutation-proofs.mjs --list-unproven` (exit 0),
 which parses `scripts/ci-local-gates.sh`. Its line:

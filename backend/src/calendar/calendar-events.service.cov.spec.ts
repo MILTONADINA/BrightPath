@@ -1,4 +1,5 @@
 import { CalendarEventsService } from './calendar-events.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { assertCanUpdateCalendarEvent } from './calendar-event-update-authz.helper';
 import { updateCalendarEventAtomically } from './calendar-event-update-write.helper';
 
@@ -37,5 +38,24 @@ describe('CalendarEventsService.updateEvent optional fields', () => {
         reminder_hours_before: 2,
       }),
     );
+  });
+
+  it('writes the all-day flag when it is supplied', async () => {
+    const service = new CalendarEventsService(
+      Object.create(PrismaService.prototype),
+    );
+    await service.updateEvent(
+      'event-1',
+      'tenant-1',
+      { allDay: true },
+      {
+        userId: 'user-1',
+        roles: [],
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      },
+    );
+    const data = (updateCalendarEventAtomically as jest.Mock).mock
+      .lastCall?.[3];
+    expect(data).toEqual(expect.objectContaining({ all_day: true }));
   });
 });

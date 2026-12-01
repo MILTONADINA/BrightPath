@@ -159,3 +159,7 @@ service role key.txt
 apps/portal/e2e/.accounts.local.json
 apps/portal/e2e/.accounts.local.json.*.tmp
 apps/portal/playwright-report-roles/
+
+# G6.2 checker proofs build their fixture at the repository root (some checkers resolve the repo from
+# their working directory); an interrupted proof must not leave an untracked directory behind.
+/.g62-fixture-*/

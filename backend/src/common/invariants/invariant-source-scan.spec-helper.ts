@@ -42,12 +42,10 @@ export function walkSourceFiles(
   const pending = [resolve(REPO_ROOT, root)];
   while (pending.length > 0) {
     const directory = pending.pop()!;
-    let entries: string[];
-    try {
-      entries = readdirSync(directory);
-    } catch {
-      continue;
-    }
+    // A root that cannot be read is an error, never an empty scan: inside a mount
+    // that lacks the tree, a swallowed read made every invariant pass on zero files
+    // (INV-VERIFY-010, INV-VERIFY-097).
+    const entries = readdirSync(directory);
     for (const entry of entries) {
       const path = join(directory, entry);
       const stats = statSync(path);

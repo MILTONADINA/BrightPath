@@ -12,20 +12,18 @@ part 'learner_onboard_dto.g.dart';
 /// LearnerOnboardDto
 ///
 /// Properties:
-/// * [mode] - validate: report the outcome and every refusal with no effect; commit: create or reconcile the learner, then enrol
+/// * [mode] - validate: report the outcome and every refusal with no effect; commit: create the learner record (no membership)
 /// * [learnerNumber] - School learner number: the unique key. A name-only match never merges two learners.
 /// * [firstName] - Given name. May be empty only when last_name is given.
 /// * [middleName]
 /// * [lastName] - Family name. May be empty only when first_name is given.
-/// * [dateOfBirth] - Date of birth (YYYY-MM-DD). Required by the current learner record schema; see the LB-08 open question.
-/// * [gender] - Sex/gender. Required by the current learner record schema; see the LB-08 open question.
 /// * [cohortVersionId] - Published cohort version; the academic period is derived from it
 /// * [effectiveFrom] - Effective date of the membership (local calendar date, YYYY-MM-DD)
 /// * [intentId] - Required when mode=commit. A retry with the same intent returns the same outcome with no second effect; reuse for different content is refused.
 @BuiltValue()
 abstract class LearnerOnboardDto
     implements Built<LearnerOnboardDto, LearnerOnboardDtoBuilder> {
-  /// validate: report the outcome and every refusal with no effect; commit: create or reconcile the learner, then enrol
+  /// validate: report the outcome and every refusal with no effect; commit: create the learner record (no membership)
   @BuiltValueField(wireName: r'mode')
   LearnerOnboardDtoModeEnum get mode;
   // enum modeEnum {  validate,  commit,  };
@@ -44,15 +42,6 @@ abstract class LearnerOnboardDto
   /// Family name. May be empty only when first_name is given.
   @BuiltValueField(wireName: r'last_name')
   String get lastName;
-
-  /// Date of birth (YYYY-MM-DD). Required by the current learner record schema; see the LB-08 open question.
-  @BuiltValueField(wireName: r'date_of_birth')
-  String get dateOfBirth;
-
-  /// Sex/gender. Required by the current learner record schema; see the LB-08 open question.
-  @BuiltValueField(wireName: r'gender')
-  LearnerOnboardDtoGenderEnum get gender;
-  // enum genderEnum {  male,  female,  other,  prefer_not_to_say,  };
 
   /// Published cohort version; the academic period is derived from it
   @BuiltValueField(wireName: r'cohort_version_id')
@@ -118,16 +107,6 @@ class _$LearnerOnboardDtoSerializer
     yield serializers.serialize(
       object.lastName,
       specifiedType: const FullType(String),
-    );
-    yield r'date_of_birth';
-    yield serializers.serialize(
-      object.dateOfBirth,
-      specifiedType: const FullType(String),
-    );
-    yield r'gender';
-    yield serializers.serialize(
-      object.gender,
-      specifiedType: const FullType(LearnerOnboardDtoGenderEnum),
     );
     yield r'cohort_version_id';
     yield serializers.serialize(
@@ -208,20 +187,6 @@ class _$LearnerOnboardDtoSerializer
           ) as String;
           result.lastName = valueDes;
           break;
-        case r'date_of_birth':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.dateOfBirth = valueDes;
-          break;
-        case r'gender':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LearnerOnboardDtoGenderEnum),
-          ) as LearnerOnboardDtoGenderEnum;
-          result.gender = valueDes;
-          break;
         case r'cohort_version_id':
           final valueDes = serializers.deserialize(
             value,
@@ -273,12 +238,12 @@ class _$LearnerOnboardDtoSerializer
 }
 
 class LearnerOnboardDtoModeEnum extends EnumClass {
-  /// validate: report the outcome and every refusal with no effect; commit: create or reconcile the learner, then enrol
+  /// validate: report the outcome and every refusal with no effect; commit: create the learner record (no membership)
   @BuiltValueEnumConst(wireName: r'validate')
   static const LearnerOnboardDtoModeEnum validate =
       _$learnerOnboardDtoModeEnum_validate;
 
-  /// validate: report the outcome and every refusal with no effect; commit: create or reconcile the learner, then enrol
+  /// validate: report the outcome and every refusal with no effect; commit: create the learner record (no membership)
   @BuiltValueEnumConst(wireName: r'commit')
   static const LearnerOnboardDtoModeEnum commit =
       _$learnerOnboardDtoModeEnum_commit;
@@ -292,36 +257,4 @@ class LearnerOnboardDtoModeEnum extends EnumClass {
       _$learnerOnboardDtoModeEnumValues;
   static LearnerOnboardDtoModeEnum valueOf(String name) =>
       _$learnerOnboardDtoModeEnumValueOf(name);
-}
-
-class LearnerOnboardDtoGenderEnum extends EnumClass {
-  /// Sex/gender. Required by the current learner record schema; see the LB-08 open question.
-  @BuiltValueEnumConst(wireName: r'male')
-  static const LearnerOnboardDtoGenderEnum male =
-      _$learnerOnboardDtoGenderEnum_male;
-
-  /// Sex/gender. Required by the current learner record schema; see the LB-08 open question.
-  @BuiltValueEnumConst(wireName: r'female')
-  static const LearnerOnboardDtoGenderEnum female =
-      _$learnerOnboardDtoGenderEnum_female;
-
-  /// Sex/gender. Required by the current learner record schema; see the LB-08 open question.
-  @BuiltValueEnumConst(wireName: r'other')
-  static const LearnerOnboardDtoGenderEnum other =
-      _$learnerOnboardDtoGenderEnum_other;
-
-  /// Sex/gender. Required by the current learner record schema; see the LB-08 open question.
-  @BuiltValueEnumConst(wireName: r'prefer_not_to_say')
-  static const LearnerOnboardDtoGenderEnum preferNotToSay =
-      _$learnerOnboardDtoGenderEnum_preferNotToSay;
-
-  static Serializer<LearnerOnboardDtoGenderEnum> get serializer =>
-      _$learnerOnboardDtoGenderEnumSerializer;
-
-  const LearnerOnboardDtoGenderEnum._(String name) : super(name);
-
-  static BuiltSet<LearnerOnboardDtoGenderEnum> get values =>
-      _$learnerOnboardDtoGenderEnumValues;
-  static LearnerOnboardDtoGenderEnum valueOf(String name) =>
-      _$learnerOnboardDtoGenderEnumValueOf(name);
 }

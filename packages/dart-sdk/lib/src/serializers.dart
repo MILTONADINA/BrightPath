@@ -2436,7 +2436,6 @@ import 'package:brightpath_api/src/model/learner_membership_transfer_saga_dto.da
 import 'package:brightpath_api/src/model/learner_membership_transfer_stage_dto.dart';
 import 'package:brightpath_api/src/model/learner_onboard_controller_onboard200_response.dart';
 import 'package:brightpath_api/src/model/learner_onboard_dto.dart';
-import 'package:brightpath_api/src/model/learner_onboard_membership_dto.dart';
 import 'package:brightpath_api/src/model/learner_onboard_result_dto.dart';
 import 'package:brightpath_api/src/model/learner_relationships_controller_establish200_response.dart';
 import 'package:brightpath_api/src/model/learner_relationships_controller_list200_response.dart';
@@ -7624,7 +7623,6 @@ part 'serializers.g.dart';
   LearnerMembershipTransferStageDto,
   LearnerOnboardControllerOnboard200Response,
   LearnerOnboardDto,
-  LearnerOnboardMembershipDto,
   LearnerOnboardResultDto,
   LearnerRelationshipsControllerEstablish200Response,
   LearnerRelationshipsControllerList200Response,

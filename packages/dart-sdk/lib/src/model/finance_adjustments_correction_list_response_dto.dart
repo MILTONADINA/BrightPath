@@ -15,7 +15,7 @@ part 'finance_adjustments_correction_list_response_dto.g.dart';
 /// Properties:
 /// * [items]
 /// * [nextCursor] - Pass as `after` for the next page; null on the last page
-/// * [completeness] - COMPLETE: every matching correction in the caller school is reachable through next_cursor; nothing is silently dropped
+/// * [completeness] - COMPLETE only when next_cursor is null; INCOMPLETE means more matching corrections remain in the caller school
 @BuiltValue()
 abstract class FinanceAdjustmentsCorrectionListResponseDto
     implements
@@ -30,10 +30,10 @@ abstract class FinanceAdjustmentsCorrectionListResponseDto
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
 
-  /// COMPLETE: every matching correction in the caller school is reachable through next_cursor; nothing is silently dropped
+  /// COMPLETE only when next_cursor is null; INCOMPLETE means more matching corrections remain in the caller school
   @BuiltValueField(wireName: r'completeness')
   FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum get completeness;
-  // enum completenessEnum {  COMPLETE,  };
+  // enum completenessEnum {  COMPLETE,  INCOMPLETE,  };
 
   FinanceAdjustmentsCorrectionListResponseDto._();
 
@@ -172,11 +172,17 @@ class _$FinanceAdjustmentsCorrectionListResponseDtoSerializer
 
 class FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum
     extends EnumClass {
-  /// COMPLETE: every matching correction in the caller school is reachable through next_cursor; nothing is silently dropped
+  /// COMPLETE only when next_cursor is null; INCOMPLETE means more matching corrections remain in the caller school
   @BuiltValueEnumConst(wireName: r'COMPLETE')
   static const FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum
   COMPLETE =
       _$financeAdjustmentsCorrectionListResponseDtoCompletenessEnum_COMPLETE;
+
+  /// COMPLETE only when next_cursor is null; INCOMPLETE means more matching corrections remain in the caller school
+  @BuiltValueEnumConst(wireName: r'INCOMPLETE')
+  static const FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum
+  INCOMPLETE =
+      _$financeAdjustmentsCorrectionListResponseDtoCompletenessEnum_INCOMPLETE;
 
   static Serializer<FinanceAdjustmentsCorrectionListResponseDtoCompletenessEnum>
   get serializer =>

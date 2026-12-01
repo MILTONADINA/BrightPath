@@ -2624,7 +2624,6 @@ export 'package:brightpath_api/src/model/learner_membership_transfer_saga_dto.da
 export 'package:brightpath_api/src/model/learner_membership_transfer_stage_dto.dart';
 export 'package:brightpath_api/src/model/learner_onboard_controller_onboard200_response.dart';
 export 'package:brightpath_api/src/model/learner_onboard_dto.dart';
-export 'package:brightpath_api/src/model/learner_onboard_membership_dto.dart';
 export 'package:brightpath_api/src/model/learner_onboard_result_dto.dart';
 export 'package:brightpath_api/src/model/learner_relationships_controller_establish200_response.dart';
 export 'package:brightpath_api/src/model/learner_relationships_controller_list200_response.dart';

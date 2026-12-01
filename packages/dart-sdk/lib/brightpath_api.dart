@@ -77,6 +77,7 @@ export 'package:brightpath_api/src/api/disciplinary_api.dart';
 export 'package:brightpath_api/src/api/documents_api.dart';
 export 'package:brightpath_api/src/api/enrollments_api.dart';
 export 'package:brightpath_api/src/api/enrolment_api.dart';
+export 'package:brightpath_api/src/api/enrolment_batches_api.dart';
 export 'package:brightpath_api/src/api/entitlements_api.dart';
 export 'package:brightpath_api/src/api/events_api.dart';
 export 'package:brightpath_api/src/api/exams_api.dart';
@@ -2006,6 +2007,10 @@ export 'package:brightpath_api/src/model/enrollments_controller_find_by_student_
 export 'package:brightpath_api/src/model/enrollments_controller_get_stats200_response.dart';
 export 'package:brightpath_api/src/model/enrollments_mutations_controller_withdraw200_response.dart';
 export 'package:brightpath_api/src/model/enrollments_transfer_enrollment_dto.dart';
+export 'package:brightpath_api/src/model/enrolment_batch_controller_create201_response.dart';
+export 'package:brightpath_api/src/model/enrolment_batch_create_dto.dart';
+export 'package:brightpath_api/src/model/enrolment_batch_item_dto.dart';
+export 'package:brightpath_api/src/model/enrolment_batch_summary_dto.dart';
 export 'package:brightpath_api/src/model/enrolment_create_controller_create201_response.dart';
 export 'package:brightpath_api/src/model/enrolment_exit_closed_membership_view.dart';
 export 'package:brightpath_api/src/model/enrolment_exit_correction_controller_append201_response.dart';

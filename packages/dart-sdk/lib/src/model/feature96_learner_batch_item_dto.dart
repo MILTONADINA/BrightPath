@@ -16,8 +16,8 @@ part 'feature96_learner_batch_item_dto.g.dart';
 /// * [learnerNumber] - School learner number (unique key per school)
 /// * [firstName]
 /// * [lastName]
-/// * [gradeLevelId] - Cohort: grade level id
-/// * [classSectionId] - Cohort: class section id
+/// * [gradeLevelId] - Legacy placement metadata; not used for learner-only onboarding
+/// * [classSectionId] - Legacy placement metadata; not used for learner-only onboarding
 /// * [status]
 /// * [dateOfBirth] - Only used when a new learner record must be created
 /// * [gender] - Only used when a new learner record must be created
@@ -38,13 +38,13 @@ abstract class Feature96LearnerBatchItemDto
   @BuiltValueField(wireName: r'last_name')
   String get lastName;
 
-  /// Cohort: grade level id
+  /// Legacy placement metadata; not used for learner-only onboarding
   @BuiltValueField(wireName: r'grade_level_id')
-  String get gradeLevelId;
+  String? get gradeLevelId;
 
-  /// Cohort: class section id
+  /// Legacy placement metadata; not used for learner-only onboarding
   @BuiltValueField(wireName: r'class_section_id')
-  String get classSectionId;
+  String? get classSectionId;
 
   @BuiltValueField(wireName: r'status')
   Feature96LearnerBatchItemDtoStatusEnum get status;
@@ -103,16 +103,20 @@ class _$Feature96LearnerBatchItemDtoSerializer
       object.lastName,
       specifiedType: const FullType(String),
     );
-    yield r'grade_level_id';
-    yield serializers.serialize(
-      object.gradeLevelId,
-      specifiedType: const FullType(String),
-    );
-    yield r'class_section_id';
-    yield serializers.serialize(
-      object.classSectionId,
-      specifiedType: const FullType(String),
-    );
+    if (object.gradeLevelId != null) {
+      yield r'grade_level_id';
+      yield serializers.serialize(
+        object.gradeLevelId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.classSectionId != null) {
+      yield r'class_section_id';
+      yield serializers.serialize(
+        object.classSectionId,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'status';
     yield serializers.serialize(
       object.status,

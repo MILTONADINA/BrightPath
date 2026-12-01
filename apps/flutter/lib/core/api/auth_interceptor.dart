@@ -6,6 +6,7 @@ import '../auth/native_session_authority.dart';
 import '../auth/refresh_only_session.dart';
 import '../auth/sync_session_fence.dart';
 import '../monitoring/sentry_service.dart';
+import '../network/authenticated_redirect_follow.dart';
 import 'auth_replay_scope_binding.dart';
 import 'auth_retry_identity_signal.dart';
 import 'auth_session_clear.dart';
@@ -41,6 +42,9 @@ class AuthInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     bindSyncReplayScope(options);
+    // Redirects are decided here (ADR-012 4.6), never by dart:io, whose
+    // header handling differs by SDK version.
+    options.followRedirects = false;
     // The bearer goes only to the configured NestJS origin; an absolute URL to
     // any other host (e.g. a storage capability) never receives it.
     final token = _isNestTransport(options)
@@ -52,8 +56,20 @@ class AuthInterceptor extends Interceptor {
     handler.next(options);
   }
 
+  /// A 3xx reaches here only when a caller accepts it as a response.
+  @override
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) async {
+    if (await followRedirectOnResponse(_dio, response, handler)) return;
+    handler.next(response);
+  }
+
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
+    // Default validateStatus rejects a 3xx as badResponse; follow it or pass on.
+    if (await followRedirectOnError(_dio, err, handler)) return;
     // Only attempt refresh on 401 responses that have not already been retried.
     // The 'retried' flag in requestOptions.extra prevents infinite retry loops.
     if (err.response?.statusCode == 401 &&

@@ -287,6 +287,34 @@ void main() {
     }
 
     test(
+        'an http->https redirect on the same host is foreign: nothing the '
+        'proxy sees for the target carries the Bearer', () async {
+      rig.signedIn();
+      final origins = await _Origins.start();
+      addTearDown(origins.close);
+      origins.redirect = (path) => path.startsWith('/api/v1/auth/')
+          ? 'https://api.example.test/landing'
+          : null;
+      final port = GeneratedNativeSessionPort(
+        authenticated: realAuthenticated(origins),
+        authority: rig.authority,
+        isOnline: () => true,
+      );
+
+      expect(await port.bindCurrentSession(), isFalse);
+      final nest =
+          origins.hits.where((h) => h.path.startsWith('/api/v1/auth/'));
+      expect(nest.every(_bearer), isTrue, reason: 'control: NestJS has it');
+      // The https target is tunnelled (CONNECT) or refused; it never carries
+      // the Bearer, whatever the tunnel records.
+      final away =
+          origins.hits.where((h) => !h.path.startsWith('/api/v1/auth/'));
+      for (final hit in away) {
+        expect(_bearer(hit), isFalse, reason: 'http->https: $hit');
+      }
+    });
+
+    test(
         'control: a same-origin 303 keeps the Bearer, and a 302 or 307 on the '
         'POST is not followed at all', () async {
       rig.signedIn();

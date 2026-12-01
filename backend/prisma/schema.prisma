@@ -6674,7 +6674,7 @@ model students {
   national_id                  String?                        @db.VarChar(100)
   photo_url                    String?
   current_status               String                         @default("active") @db.VarChar(50)
-  enrollment_date              DateTime                       @db.Date
+  enrollment_date              DateTime?                      @db.Date
   graduation_date              DateTime?                      @db.Date
   withdrawal_date              DateTime?                      @db.Date
   withdrawal_reason            String?
@@ -11029,6 +11029,20 @@ model enrolment_prerequisite_records {
   request_digest            String?   @db.VarChar(64)
 
   @@unique([tenant_id, organization_id, id], map: "enrolment_prereq_record_scope_key")
+  @@schema("public")
+}
+
+model learner_onboard_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  learner_id      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "learner_onboard_intents_tenant_intent_key")
   @@schema("public")
 }
 

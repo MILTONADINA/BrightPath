@@ -33,6 +33,8 @@ const REVERSAL_SCENARIO =
   'src/finance-collection/ledger/ledger-reversal.separation-of-duty.spec.ts';
 const REVERSAL_PROOF =
   'src/finance-collection/ledger/ledger-reversal.fr-028.spec.ts';
+const REQUESTER_NOT_RECORDED_PROOF =
+  'src/finance-collection/ledger/ledger-requester.separation-of-duty.spec.ts';
 const FEE_PUBLISH = 'src/finance/fee-policy-publish.service.spec.ts';
 const CREDIT_PROOF =
   'src/finance-collection/ledger/ledger-credit.fr-018.spec.ts';
@@ -97,7 +99,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'finance.fee_policy_draft.revise', proofs: [FEE_PUBLISH] },
   { id: 'finance.fee_policy.publish', proofs: [FEE_PUBLISH] },
   { id: 'finance.credit.request', proofs: [CREDIT_PROOF] },
-  { id: 'finance.credit.decide', proofs: [CREDIT_PROOF] },
+  {
+    id: 'finance.credit.decide',
+    proofs: [CREDIT_PROOF, REQUESTER_NOT_RECORDED_PROOF],
+  },
   { id: 'finance.waiver.request', proofs: [WAIVER_SCENARIO, WAIVER_PROOF] },
   { id: 'finance.waiver.decide', proofs: [WAIVER_SCENARIO, WAIVER_PROOF] },
   {
@@ -106,7 +111,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   },
   {
     id: 'finance.reversal.decide',
-    proofs: [REVERSAL_SCENARIO, REVERSAL_PROOF],
+    proofs: [REVERSAL_SCENARIO, REVERSAL_PROOF, REQUESTER_NOT_RECORDED_PROOF],
   },
   { id: 'finance.dispute.open', proofs: [DISPUTE_PROOF] },
   { id: 'finance.dispute.resolve', proofs: [DISPUTE_PROOF] },

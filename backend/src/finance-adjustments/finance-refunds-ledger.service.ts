@@ -151,7 +151,7 @@ export class FinanceRefundsLedgerService {
         if (refund.status !== 'requested') {
           throw new ConflictException('This refund has already been decided');
         }
-        assertDistinctActor(refund.requested_by ?? '', actorId);
+        assertDistinctActor(refund.requested_by, actorId);
         const status = dto.decision === 'apply' ? 'applied' : 'rejected';
         if (status === 'applied') {
           await applyRefundDecision(tx, {

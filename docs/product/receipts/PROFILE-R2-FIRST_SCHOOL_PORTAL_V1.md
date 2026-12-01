@@ -383,9 +383,12 @@ The following list is exactly the work still open; no item is marked done.
 7. Owner and competent authorities. Answer state of the 27 signing questions:
    1-4 answered by the owner (provenance); 14, 15 and 17 decided as platform
    defaults; 5-13, 16 and 18-26 carry recommended answers awaiting the owner's
-   signature. One question is still unanswered: 27 (date of birth and sex at
-   learner-only onboarding); its restrictive default stands and it needs the
-   LB-08 matrix. No other question is unanswered. Engineering
+   signature; 27 (date of birth and sex at learner-only onboarding) was
+   answered by the owner on 2026-11-30 (provenance in the answer sheet):
+   collected only once a supplied LB-08 matrix requires them, under the consent
+   and lawful basis it names, and not collected until then. No question is
+   unanswered. Recording it changed the answer sheet's bytes, so its section 10
+   binding must be recomputed (item 7's rebind) before signature. Engineering
    then performs any authorized source edits, rebind, independent delta review
    and reconciliation refresh. A changed bound input requires new section 5
    digests and CHECK OK, not a signature over stale bytes.

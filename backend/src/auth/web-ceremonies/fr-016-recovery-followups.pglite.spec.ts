@@ -6,6 +6,7 @@
  */
 import { execFileSync } from 'child_process';
 import { join } from 'path';
+import { sessionAuthenticatedAtOrBeforeCutoff } from '../session-tracking.helper';
 
 const BACKEND = join(__dirname, '../../..');
 const RUNNER = join(__dirname, 'fr-016-recovery-followups.pglite-runner.cjs');
@@ -49,4 +50,23 @@ describe('FR-016 recovery revocation follow-ups (PGlite)', () => {
     expect(Object.keys(results).sort()).toEqual([...CASES].sort());
   });
   for (const name of CASES) it(`FR-016 ${name}`, proves(name));
+});
+
+// In-process half: the product cutoff rule the R1 cases above exercise through
+// the runner. It runs at the production tolerance (no second number here), so
+// it fails if the boundary moves.
+describe('FR-016 cutoff boundary, in-process (product helper)', () => {
+  const CUTOFF_MS = Date.UTC(2026, 10, 28, 12, 0, 0);
+
+  it('R1 a session stamped exactly at the cutoff is refused', () => {
+    expect(sessionAuthenticatedAtOrBeforeCutoff(CUTOFF_MS, CUTOFF_MS)).toBe(
+      true,
+    );
+  });
+
+  it('R1 a session stamped one second after the cutoff is admitted', () => {
+    expect(
+      sessionAuthenticatedAtOrBeforeCutoff(CUTOFF_MS + 1000, CUTOFF_MS),
+    ).toBe(false);
+  });
 });

@@ -9,6 +9,10 @@
  */
 import { execFileSync } from 'child_process';
 import { join } from 'path';
+import {
+  ALL_SESSIONS_REVOKED_TOKEN,
+  allSessionsRevokedToken,
+} from '../session-tracking.helper';
 
 const BACKEND = join(__dirname, '../../..');
 const RUNNER = join(__dirname, 'fr-016-recovery-revocation.pglite-runner.cjs');
@@ -74,4 +78,21 @@ describe('FR-016 password recovery ends every other session (PGlite)', () => {
       'a session signed in with the old password during the change ends too',
     ),
   );
+});
+
+// In-process half: the product cutoff token the recovery revocation writes. The
+// runner ends sessions by this exact natural key, so a change to its shape
+// fails here as well as in the PGlite run.
+describe('FR-016 revocation cutoff token, in-process (product helper)', () => {
+  const TENANT = '40000000-0000-4000-8000-000000000016';
+
+  it('FR-016 the logout-all cutoff without a tenant is the bare sentinel', () => {
+    expect(allSessionsRevokedToken(null)).toBe(ALL_SESSIONS_REVOKED_TOKEN);
+  });
+
+  it('FR-016 a tenant-scoped cutoff is the sentinel suffixed with the tenant', () => {
+    expect(allSessionsRevokedToken(TENANT)).toBe(
+      `${ALL_SESSIONS_REVOKED_TOKEN}:${TENANT}`,
+    );
+  });
 });

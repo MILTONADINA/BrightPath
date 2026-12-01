@@ -189,7 +189,19 @@ function buildHarness(rows: Row[]) {
       findMany: jest.fn(echoIds),
       findFirst: jest.fn(async () => ({ id: SOURCE_YEAR })),
     },
-    students: { findMany: jest.fn(echoIds), findFirst: jest.fn() },
+    students: {
+      findMany: jest.fn(
+        async ({ where }: { where: { id: { in: string[] } } }) =>
+          where.id.in.map((id) => ({ id, current_status: 'active' })),
+      ),
+      findFirst: jest.fn(),
+    },
+    enrolment_prerequisite_policy_versions: {
+      findFirst: jest.fn(async () => ({
+        id: 'policy-v1-fx',
+        configuration: { prerequisite_kinds: ['admission_decision'] },
+      })),
+    },
     tenants: {
       findUnique: jest.fn(async () => ({ timezone: 'Africa/Nairobi' })),
     },

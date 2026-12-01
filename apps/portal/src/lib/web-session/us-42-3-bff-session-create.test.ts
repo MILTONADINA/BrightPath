@@ -95,6 +95,7 @@ describe("US-42.3 create one surface-appropriate session only after an enabled c
       // The status read names another subject than the answer did.
       (url) => respond(200, isStatusUrl(url) ? body(B) : { subjectReference: subjectRefOf(A), csrfToken: CSRF }),
     ];
+    expect(cases).toHaveLength(5);
     for (const bad of cases) {
       const client = createBffSessionClient({ fetch: async (url: string) => bad(url), purge: async () => undefined });
       await expect(client.login("a@school.test", "pw")).resolves.toEqual({ ok: false, reason: "rejected" });

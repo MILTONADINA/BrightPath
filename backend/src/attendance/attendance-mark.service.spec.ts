@@ -4,7 +4,6 @@ import { AttendanceMarkService } from './attendance-mark.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { NotificationService } from '../notifications/notification.service';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 import * as bulkPolicy from './attendance-bulk-policy.helper';
 import * as guardianNoticePolicy from './attendance-guardian-notice-policy.helper';
@@ -14,7 +13,7 @@ describe('AttendanceMarkService', () => {
   let service: AttendanceMarkService;
   let prisma: any;
   let audit: { log: jest.Mock };
-  let notify: { notifyAbsence: jest.Mock };
+  let alerts: jest.SpyInstance;
 
   beforeEach(async () => {
     prisma = {
@@ -108,7 +107,7 @@ describe('AttendanceMarkService', () => {
       ),
     };
     audit = { log: jest.fn() };
-    notify = { notifyAbsence: jest.fn().mockResolvedValue(undefined) };
+    alerts = jest.spyOn(absenceAlert, 'enqueueAbsenceAlerts');
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -116,7 +115,6 @@ describe('AttendanceMarkService', () => {
         AttendanceBulkService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: audit },
-        { provide: NotificationService, useValue: notify },
       ],
     }).compile();
 
@@ -144,6 +142,7 @@ describe('AttendanceMarkService', () => {
   };
 
   afterEach(() => {
+    alerts.mockRestore();
     bulkPolicySpy.mockRestore();
     noticeSpy?.mockRestore();
     noticeSpy = undefined;
@@ -261,7 +260,7 @@ describe('AttendanceMarkService', () => {
       // Guard runs before authz, before the roster write and before the fan-out.
       expect(prisma.attendance_records.upsert).not.toHaveBeenCalled();
       expect(prisma.attendance_entries.upsert).not.toHaveBeenCalled();
-      expect(notify.notifyAbsence).not.toHaveBeenCalled();
+      expect(alerts).not.toHaveBeenCalled();
       expect(audit.log).not.toHaveBeenCalled();
       // The tenant's own zone is what was consulted — not the server's.
       expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
@@ -514,7 +513,7 @@ describe('AttendanceMarkService', () => {
       );
     });
 
-    it('does not call notifyAbsence when status is not "absent"', async () => {
+    it('does not queue an absence alert when status is not absent', async () => {
       setupHappyPath();
       await service.markBulkAttendance(
         authorization(),
@@ -526,7 +525,7 @@ describe('AttendanceMarkService', () => {
       // The IIFE only runs when status === 'absent'
       // Wait a tick to ensure any stray fire-and-forget would resolve.
       await new Promise((r) => setImmediate(r));
-      expect(notify.notifyAbsence).not.toHaveBeenCalled();
+      expect(alerts).not.toHaveBeenCalled();
     });
 
     it('FR-002: with no approved notice source an absent mark notifies nobody', async () => {
@@ -549,7 +548,7 @@ describe('AttendanceMarkService', () => {
       await new Promise((r) => setImmediate(r));
 
       expect(prisma.student_guardians.findMany).not.toHaveBeenCalled();
-      expect(notify.notifyAbsence).not.toHaveBeenCalled();
+      expect(alerts).not.toHaveBeenCalled();
     });
 
     // attendance-8: the alert is a durable outbox write in the mark's own
@@ -593,7 +592,7 @@ describe('AttendanceMarkService', () => {
         );
         // a transaction client, never the root client (not part of the mark's unit)
         expect(enqueue.mock.calls[0][0]).not.toBe(prisma);
-        expect(notify.notifyAbsence).not.toHaveBeenCalled();
+        expect(prisma.$transaction).toHaveBeenCalledTimes(1);
         expect(prisma.student_guardians.findMany).not.toHaveBeenCalled();
       });
 
@@ -618,7 +617,7 @@ describe('AttendanceMarkService', () => {
         setupHappyPath();
         enqueue.mockRejectedValueOnce(new Error('outbox unavailable'));
         await expect(markAbsent()).rejects.toThrow('outbox unavailable');
-        expect(notify.notifyAbsence).not.toHaveBeenCalled();
+        expect(enqueue).toHaveBeenCalledTimes(1);
       });
     });
 

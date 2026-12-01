@@ -207,11 +207,11 @@ export class FinanceAdjustmentsCorrectionListResponseDto {
   next_cursor!: string | null;
 
   @ApiProperty({
-    enum: ['COMPLETE'],
+    enum: ['COMPLETE', 'INCOMPLETE'],
     description:
-      'COMPLETE: every matching correction in the caller school is reachable through next_cursor; nothing is silently dropped',
+      'COMPLETE only when next_cursor is null; INCOMPLETE means more matching corrections remain in the caller school',
   })
-  completeness!: 'COMPLETE';
+  completeness!: 'COMPLETE' | 'INCOMPLETE';
 }
 
 /**

@@ -1,3 +1,4 @@
+import { ApiTertiaryRefusals } from './tertiary-refusals-api.decorator';
 import {
   Body,
   Controller,
@@ -64,6 +65,7 @@ export class TertiaryAttendanceExceptionsController {
     description:
       'TERTIARY_ATTENDANCE.POLICY.MISSING or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
   })
+  @ApiTertiaryRefusals(400, 404)
   async requestException(
     @Req() req: RoleScopedRequest,
     @Body() dto: TertiaryRequestExceptionDto,
@@ -88,6 +90,7 @@ export class TertiaryAttendanceExceptionsController {
     description:
       'TERTIARY_ATTENDANCE.EXCEPTION.EXPIRED, TERTIARY_ATTENDANCE.BASE.STALE or TERTIARY_ATTENDANCE.STATE.CONFLICT',
   })
+  @ApiTertiaryRefusals(400)
   async decideException(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

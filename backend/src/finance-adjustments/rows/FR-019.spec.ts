@@ -1,3 +1,5 @@
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../../prisma/prisma.service';
 import { FinanceCorrectionsService } from '../finance-corrections.service';
 import { balancedEntries } from '../finance-corrections-headroom.helper';
 import { FinanceCorrectionsReadService } from '../finance-corrections-read.service';
@@ -137,7 +139,7 @@ describe('FR-019 scoped correction reads for a distinct approver (GET /finance/c
     expect(prisma.ledger_settlements.findFirst).not.toHaveBeenCalled();
   });
 
-  it('lists with scope predicates, a pending filter and a bounded keyset page', async () => {
+  it('feature 18 FR-002: lists with scope predicates and declares an overflowing keyset page INCOMPLETE', async () => {
     const prisma = readPrisma();
     const rows = [1, 2, 3].map((n) =>
       correctionRow({ id: `bbbbbbbb-bbbb-4bbb-8bbb-00000000000${n}` }),
@@ -160,8 +162,30 @@ describe('FR-019 scoped correction reads for a distinct approver (GET /finance/c
     expect(args.take).toBe(3);
     expect(res.items).toHaveLength(2);
     expect(res.next_cursor).toBe(rows[1].id);
-    expect(res.completeness).toBe('COMPLETE');
+    expect(res.completeness).toBe('INCOMPLETE');
   });
+
+  it.each([0, 1, 2])(
+    'feature 18 FR-002: declares a terminal page of %i rows COMPLETE',
+    async (count) => {
+      const prisma = readPrisma();
+      prisma.ledger_corrections.findMany.mockResolvedValue(
+        Array.from({ length: count }, () => correctionRow()),
+      );
+      const moduleRef = await Test.createTestingModule({
+        providers: [
+          FinanceCorrectionsReadService,
+          { provide: PrismaService, useValue: prisma },
+        ],
+      }).compile();
+      const res = await moduleRef
+        .get(FinanceCorrectionsReadService)
+        .list(principal(), { limit: 2 });
+      expect(res.items).toHaveLength(count);
+      expect(res.next_cursor).toBeNull();
+      expect(res.completeness).toBe('COMPLETE');
+    },
+  );
 
   it('caps the page at 100 and continues after the cursor', async () => {
     const prisma = readPrisma();

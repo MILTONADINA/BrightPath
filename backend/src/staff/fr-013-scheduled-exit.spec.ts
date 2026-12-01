@@ -301,4 +301,60 @@ describe('FR-013 DELETE /staff/:id schedules a cancellable exit', () => {
       .mockReset()
       .mockResolvedValue({ tenantWide: true, organizationIds: [] });
   });
+
+  // The mock client is structurally a subset of PrismaService; these two
+  // helpers are the only narrowing point for the new school-scope cases.
+  const asPrisma = (value: unknown) =>
+    value as Parameters<typeof fenceStaffExit>[0];
+  const asSupabase = (value: unknown) =>
+    value as Parameters<typeof fenceStaffExit>[1];
+
+  // ADR-006 SCHOOL-SCOPE-AC-003: a school-scoped exit must not cut the grant
+  // a sibling school relies on.
+  it('school-scoped fence deletes only the actor-school grants and leaves a sibling-school grant', async () => {
+    jest
+      .mocked(authorizeStaffExit)
+      .mockResolvedValueOnce({ tenantWide: false, organizationIds: [ORG] });
+    const { prisma, tx } = makePrisma(
+      scheduled(new Date('2026-11-12T09:00:00.000Z')),
+    );
+    tx.user_roles.count.mockResolvedValue(1);
+
+    await fenceStaffExit(
+      asPrisma(prisma),
+      asSupabase(supabase),
+      TENANT,
+      'exit-1',
+      NOW,
+    );
+
+    expect(tx.user_roles.deleteMany).toHaveBeenCalledWith({
+      where: {
+        user_id: 'user-1',
+        tenant_id: TENANT,
+        organization_id: { in: [ORG] },
+      },
+    });
+  });
+
+  it('school-scoped fence with a surviving sibling grant leaves sessions active', async () => {
+    jest
+      .mocked(authorizeStaffExit)
+      .mockResolvedValueOnce({ tenantWide: false, organizationIds: [ORG] });
+    const { prisma, tx } = makePrisma(
+      scheduled(new Date('2026-11-12T09:00:00.000Z')),
+    );
+    tx.user_roles.count.mockResolvedValue(1);
+    jest.mocked(revokeAllUserSessions).mockClear();
+
+    await fenceStaffExit(
+      asPrisma(prisma),
+      asSupabase(supabase),
+      TENANT,
+      'exit-1',
+      NOW,
+    );
+
+    expect(revokeAllUserSessions).not.toHaveBeenCalled();
+  });
 });

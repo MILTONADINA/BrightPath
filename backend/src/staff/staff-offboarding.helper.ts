@@ -379,6 +379,8 @@ export async function fenceStaffExit(
         grants_fenced: grantsFenced,
         sessions,
         fencing_event_ref: fencingEventRef,
+        transition_ref: transition.id,
+        scope: scope.tenantWide ? 'tenant' : 'school',
       },
     });
     return {

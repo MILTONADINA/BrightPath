@@ -43,6 +43,53 @@ NOT_PROVEN:
 - Concurrency and HTTP/controller layer for the existing-roster route are not
   covered by this spec.
 
-## B. G-4 pre-principal response control (login / refresh / logout)
+## B. G-4 pre-principal response control: sign-in, refresh and logout effect cardinality
 
-Pending. See the section below once item B is complete.
+Control: ADR-007 section 7 operations auth.bff.web_session_login / _refresh / _logout
+(backend/src/common/release-pre-principal-ids.ts). Response proof helper:
+backend/src/release-authority/pre-principal-response-evidence.helper.ts. The effects
+of these requests are durable rows written by the bff_* SQL functions in
+supabase/migrations/20260906020000_durable_bff_sessions.sql (bff_sessions and
+bff_session_events; the BFF writes no audit table).
+
+Spec: backend/src/auth/adr007-preprincipal-effect-cardinality.spec.ts (9 tests).
+It drives the REAL BffSessionStore, BffSessionLifecycle and BffSessionAuthenticator
+over an in-process model of the bff_* functions, written by hand from the migration.
+Each model call is synchronous, so one statement is atomic. This is NOT PostgreSQL.
+
+Proven (at the model layer, under the migration's stated semantics):
+- sign-in: one request writes one session row, one CREATED event, consumes one attempt.
+- sign-in replay: a consumed login attempt cannot create a second session.
+- refresh: one rotation writes one REFRESH_CLAIMED and one REFRESHED event; generation +1.
+- refresh replay: the superseded handle is refused; no second event.
+- refresh concurrent: two identical refreshes of one handle yield one rotation; the loser is refused.
+- logout: one request writes one REVOKED event and clears the credential envelope.
+- logout replay: no second REVOKED event.
+- logout concurrent: two identical logouts write one REVOKED event; both calls return.
+
+Current behaviour, not a single-effect guarantee:
+- sign-in concurrent: two identical concurrent sign-ins each create a session
+  (two CREATED events). Sign-in is SkipIdempotency by design
+  (backend/src/auth/bff-web-session.controller.ts). The review's G-4 wording "one
+  request produces exactly one effect; a replayed request produces no second effect"
+  does not hold for sign-in as a new request. Whether sign-in needs a single-effect
+  rule is an owner decision; it is not decided here.
+
+Mutation: backend/src/auth/bff-session.store.ts accepted() changed to return true
+(a refused bff_* acknowledgement treated as success). Expected failure observed:
+1 failed, 8 passed (sign-in replay case). Restored from HEAD; 9 passed.
+
+Refused activation leaves generation and audit unchanged: NOT added here. Already
+proven by backend/src/release-authority/adr007-preprincipal-ac012-receipt.spec.ts
+(refusal assertions at :218 and :234, `expect(w.db).toEqual({ generation: 0n, audit: 0 })`).
+That suite passes in this session (see the report).
+
+NOT_PROVEN:
+- Real PostgreSQL behaviour of the bff_* functions (row locks, unique constraints,
+  clock_timestamp). The model is hand-written from the SQL; the
+  handle-history uniqueness check is approximated as a refusal.
+- Lost-response recovery (an acknowledgement lost after COMMIT) for any of the three
+  operations.
+- Concurrency across real database connections. The model serialises statements.
+- Exact production artifact response/key evidence; concrete D admission; owner
+  allocation for G-4 (review item 6, register row 793).

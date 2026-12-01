@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 482,
+    "fields": 483,
     "decimal": 198,
-    "date": 284,
-    "mappedFields": 30,
-    "mappings": 33,
-    "unmapped": 452,
-    "handlersWithResponseDto": 832
+    "date": 285,
+    "mappedFields": 29,
+    "mappings": 32,
+    "unmapped": 454,
+    "handlersWithResponseDto": 837
   },
   "mapped": [
     {
@@ -108,16 +108,6 @@
       "dtoFile": "backend/src/disciplinary/dto/conduct-case-list.dto.ts",
       "projected": false,
       "handler": "backend/src/disciplinary/conduct/conduct-fair-process-read.controller.ts:44"
-    },
-    {
-      "model": "enrolment_memberships",
-      "field": "effective_from",
-      "kind": "Date",
-      "dto": "EnrolmentMembershipView",
-      "property": "effective_from",
-      "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/enrolment-create/enrolment-create.controller.ts:40"
     },
     {
       "model": "gpa_projections",
@@ -1224,6 +1214,13 @@
       "serializer": "backend/src/staff/employment-appeal.helper.ts:106"
     },
     {
+      "model": "enrolment_memberships",
+      "table": "enrolment_memberships",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/academic-versions/academic-cohort-version.helper.ts:120"
+    },
+    {
       "model": "exam_sessions",
       "table": "exam_sessions",
       "field": "end_date",
@@ -1837,7 +1834,14 @@
       "table": "learner_batch_items",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/enrollments/learner-batch/learner-batch-chunk.helper.ts:38"
+      "serializer": "backend/src/enrollments/enrolment-batch/enrolment-batch-create.helper.ts:149"
+    },
+    {
+      "model": "learner_batches",
+      "table": "learner_batches",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/enrollments/enrolment-batch/enrolment-batch-create.helper.ts:124"
     },
     {
       "model": "learner_memberships",

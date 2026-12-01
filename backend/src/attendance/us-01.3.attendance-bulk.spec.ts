@@ -5,7 +5,7 @@
 // explicit mark per learner, so a "mark all present" cannot be smuggled in.
 import { ErrorCode } from '../common/errors/error-codes';
 import type { AuditService } from '../audit/audit.service';
-import type { NotificationService } from '../notifications/notification.service';
+import * as absenceAlert from './attendance-absence-alert.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
@@ -38,10 +38,9 @@ describe('US-01.3 approved-only bulk attendance', () => {
 
   it('a bulk present request while disabled marks nobody and messages nobody', async () => {
     const writes = { attendance_records: { upsert: jest.fn() } };
-    const notify = { notifyAbsence: jest.fn() };
+    const alerts = jest.spyOn(absenceAlert, 'enqueueAbsenceAlerts');
     const service = new AttendanceMarkService(
       writes as unknown as PrismaService,
-      notify as unknown as NotificationService,
       { log: jest.fn() } as unknown as AuditService,
     );
     await expect(
@@ -61,7 +60,7 @@ describe('US-01.3 approved-only bulk attendance', () => {
       code: ErrorCode.ATTENDANCE_BULK_MARKING_NOT_APPROVED,
     });
     expect(writes.attendance_records.upsert).not.toHaveBeenCalled();
-    expect(notify.notifyAbsence).not.toHaveBeenCalled();
+    expect(alerts).not.toHaveBeenCalled();
   });
 
   it('the canonical commit still needs one explicit mark per learner (no implied mark-all)', async () => {

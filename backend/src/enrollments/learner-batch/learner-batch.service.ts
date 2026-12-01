@@ -19,6 +19,7 @@ import {
   persistValidatedLearnerBatch,
 } from './learner-batch-create.helper';
 import {
+  assertBatchPolicy,
   claimLearnerBatchLease,
   finalizeLearnerBatch,
   releaseLearnerBatchLease,
@@ -119,6 +120,7 @@ export class LearnerBatchService {
       organizationId: batch.organization_id,
       batchId: batch.id,
     };
+    await assertBatchPolicy(this.prisma, key);
     const owner = await claimLearnerBatchLease(this.prisma, key);
     try {
       // "Revoked access mid-flow": authority is re-checked before the chunk.

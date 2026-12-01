@@ -90,6 +90,22 @@ export interface ImportResult {
 const importLogger = new Logger('GradesAssessmentImport');
 
 /**
+ * Import an assessment's grade rows. Each row is lettered by the assessment's
+ * OWN school's scale (ADR-006, CTO-GRADE-SCALE-SCOPE-001), never a sibling's.
+ */
+export async function importAssessmentGrades(
+  gradesCrud: GradesCrudService,
+  rows: ImportRow[],
+  ctx: Omit<ImportContext, 'gradeRanges'>,
+): Promise<ImportResult> {
+  const gradeRanges = await gradesCrud.loadGradeRanges(
+    ctx.tenantId,
+    ctx.assessment.organization_id,
+  );
+  return importAssessmentGradeRows(gradesCrud, rows, { ...ctx, gradeRanges });
+}
+
+/**
  * Import every row without leaking database/provider text through the 201 body.
  * Kept here with the row validator/upsert helper so the service only owns
  * orchestration and stays below its enforced 200-line cap.

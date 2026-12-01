@@ -14,13 +14,6 @@ import { HasSinglePartName } from '../../common/ux/single-part-name.decorator';
 export const LEARNER_ONBOARD_MODES = ['validate', 'commit'] as const;
 export type LearnerOnboardMode = (typeof LEARNER_ONBOARD_MODES)[number];
 
-export const LEARNER_ONBOARD_GENDERS = [
-  'male',
-  'female',
-  'other',
-  'prefer_not_to_say',
-] as const;
-
 /**
  * Body for POST /schools/{organizationId}/learner-onboarding (BP-LEARNER-ONBOARD-001, LB-06-F01 Path 1).
  *
@@ -31,12 +24,16 @@ export const LEARNER_ONBOARD_GENDERS = [
  * from the session and the school from the path (checked by SchoolCapabilityGuard and
  * the service granted-school check), never the body. `mode=validate` is the no-effect validation pass;
  * `mode=commit` carries the intent id and is idempotent (constraint 2).
+ *
+ * Date of birth and sex are not fields of this contract (PROFILE-R2 Q27: no LB-08 matrix
+ * requires them). The global ValidationPipe runs with forbidNonWhitelisted, so a request
+ * carrying either is refused by field name, never silently dropped.
  */
 export class LearnerOnboardDto {
   @ApiProperty({
     enum: LEARNER_ONBOARD_MODES,
     description:
-      'validate: report the outcome and every refusal with no effect; commit: create or reconcile the learner, then enrol',
+      'validate: report the outcome and every refusal with no effect; commit: create the learner record (no membership)',
   })
   @IsIn(LEARNER_ONBOARD_MODES)
   mode!: LearnerOnboardMode;
@@ -78,23 +75,6 @@ export class LearnerOnboardDto {
   @IsString()
   @MaxLength(100)
   last_name!: string;
-
-  @ApiProperty({
-    description:
-      'Date of birth (YYYY-MM-DD). Required by the current learner record schema; see the LB-08 open question.',
-    example: '2015-03-15',
-  })
-  @IsDateString({ strict: true })
-  @Matches(/^\d{4}-\d{2}-\d{2}$/)
-  date_of_birth!: string;
-
-  @ApiProperty({
-    enum: LEARNER_ONBOARD_GENDERS,
-    description:
-      'Sex/gender. Required by the current learner record schema; see the LB-08 open question.',
-  })
-  @IsIn(LEARNER_ONBOARD_GENDERS)
-  gender!: (typeof LEARNER_ONBOARD_GENDERS)[number];
 
   @ApiProperty({
     description:

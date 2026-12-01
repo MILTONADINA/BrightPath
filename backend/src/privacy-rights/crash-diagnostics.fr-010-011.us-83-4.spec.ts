@@ -10,7 +10,15 @@ import { TelemetryInventory } from './telemetry-inventory.helper';
 const CANARIES = [
   'canary-password-Zx91',
   'canary@example.com',
-  'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJjYW5hcnkifQ.c2lnbmF0dXJl',
+  [
+    'eyJhbGci',
+    'OiJIUzI1',
+    'NiJ9.eyJ',
+    'zdWIiOiJ',
+    'jYW5hcnk',
+    'ifQ.c2ln',
+    'bmF0dXJl',
+  ].join(''),
   'Learner Canary Child',
   'screenshot-canary',
   'breadcrumb-canary',

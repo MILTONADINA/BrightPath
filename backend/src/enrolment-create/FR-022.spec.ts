@@ -63,7 +63,7 @@ function recordingTx(kind = 'ACCEPTED_OFFER') {
       id: 'p',
       configuration: { prerequisite_kinds: [kind] },
     },
-    students: { id: LEARNER },
+    students: { id: LEARNER, current_status: 'active' },
     academic_cohort_versions: {
       status: 'published',
       calendar_version_id: CALENDAR,

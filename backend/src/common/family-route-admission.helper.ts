@@ -10,7 +10,7 @@
  * `/tertiary/*` without applying it is not covered by this check.
  *
  * A family is admitted only when BOTH hold:
- *   1. its register state (full-platform-coverage-register.fixture.ts) is
+ *   1. its register state (full-platform-coverage-register.ts) is
  *      EVIDENCED or ENABLED_IN_PROFILE, and
  *   2. the SIGNED active release profile enables that family row
  *      (enabledProfileRowsOf returns no rows for an unsigned profile).
@@ -30,7 +30,7 @@ import {
 } from './active-release-profile';
 import { DomainException } from './errors/domain.exception';
 import { ErrorCode } from './errors/error-codes';
-import { FULL_PLATFORM_REGISTER_FAMILIES } from './full-platform-coverage-register.fixture';
+import { FULL_PLATFORM_REGISTER_FAMILIES } from './full-platform-coverage-register';
 import type { CoverageFamilyRow } from './graph-full-platform-coverage-policy-helper';
 import { LEVEL_NOT_ADMITTED_MESSAGE } from '../institution/institution-level-admission.helper';
 

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesCrudService } from './grades-crud.service';
 import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
+import { learnerOrganizationId } from './grades-scale.helper';
 import { loadStudentStatsInputs } from './grades-student-stats-read.helper';
 import {
   assertStudentGradeAccess,
@@ -103,7 +104,10 @@ export class GradesStudentStatsService {
       await loadStudentStatsInputs(this.prisma, where);
     if (!totalAssessments) return GradesStudentStatsService.empty();
 
-    const ranges = await this.crud.loadGradeRanges(tenantId);
+    const ranges = await this.crud.loadGradeRanges(
+      tenantId,
+      await learnerOrganizationId(this.prisma, tenantId, studentId),
+    );
     const averagePercentage = round2(Number(avgAgg._avg.percentage) || 0);
     const passRate = round2((passedCount / totalAssessments) * 100);
 

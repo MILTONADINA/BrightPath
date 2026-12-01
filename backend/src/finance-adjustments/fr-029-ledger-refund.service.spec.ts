@@ -196,6 +196,27 @@ describe('FR-029 ledger refunds', () => {
     expect(row.approved_by ?? null).toBeNull();
   });
 
+  it('FR-029 / BP-PAYMENT-REFUND-001 separation of duty: refuses to decide a refund whose requester is not recorded (fail closed), with no fact change', async () => {
+    const store = ledgerStore();
+    store.seedSettlement({ amount: '1000.00' });
+    const req = await service(store).request(
+      TENANT,
+      scope,
+      PREPARER,
+      refundDto(),
+    );
+    const [row] = store.tx.ledger_adjustments.rows;
+    row.requested_by = null;
+    const before = store.tx.ledger_adjustments.rows.map((r) => ({ ...r }));
+    await expect(
+      service(store).decide(req.id, TENANT, scope, APPROVER, {
+        intent_id: intent(3),
+        decision: 'apply',
+      }),
+    ).rejects.toMatchObject({ code: 'FINANCE.SEPARATION_OF_DUTIES' });
+    expect(store.tx.ledger_adjustments.rows).toEqual(before);
+  });
+
   it('FR-029 / BP-PAYMENT-REFUND-001 refuses a currency other than the source settlement currency', async () => {
     const store = ledgerStore();
     store.seedSettlement({ amount: '1000.00' });

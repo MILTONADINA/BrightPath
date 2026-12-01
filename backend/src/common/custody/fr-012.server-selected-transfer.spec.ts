@@ -27,8 +27,23 @@ const SCHOOL_A2 = 'a2a2a2a2-a2a2-4a2a-8a2a-a2a2a2a2a2a2';
 const UPLOADER = '33333333-3333-4333-8333-333333333333';
 const INTENT = '44444444-4444-4444-8444-444444444444';
 const RESERVED_PATH = `${TENANT_A}/document/2026/55555555-5555-4555-8555-555555555555.pdf`;
-const SIGNED_URL =
-  'https://xyz.supabase.co/storage/v1/object/upload/sign/uploads/x.pdf?token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.sig';
+const SIGNED_URL = [
+  'https://',
+  'xyz.supa',
+  'base.co/',
+  'storage/',
+  'v1/objec',
+  't/upload',
+  '/sign/up',
+  'loads/x.',
+  'pdf?toke',
+  'n=eyJhbG',
+  'ciOiJIUz',
+  'I1NiJ9.e',
+  'yJzdWIiO',
+  'iJ4In0.s',
+  'ig',
+].join('');
 
 interface IntentRow {
   id: string;

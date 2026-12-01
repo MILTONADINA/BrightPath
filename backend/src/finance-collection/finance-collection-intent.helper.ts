@@ -172,8 +172,21 @@ export function isIndeterminateOutcome(
   );
 }
 
-/** Separation of duties: the deciding actor is never the requesting actor. */
-export function assertDistinctActor(requestedBy: string, actorId: string) {
+/**
+ * Separation of duties: the deciding actor is never the requesting actor. The
+ * requester column is nullable, so an unrecorded requester cannot be proven
+ * distinct and the decision is refused (fail closed).
+ */
+export function assertDistinctActor(
+  requestedBy: string | null | undefined,
+  actorId: string,
+) {
+  if (!requestedBy) {
+    throw new DomainException(
+      ErrorCode.FINANCE_SEPARATION_OF_DUTIES,
+      'The requester of this adjustment is not recorded and cannot be decided',
+    );
+  }
   if (requestedBy === actorId) {
     throw new DomainException(
       ErrorCode.FINANCE_SEPARATION_OF_DUTIES,

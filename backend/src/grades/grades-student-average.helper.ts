@@ -3,6 +3,7 @@ import { calculateWeightedAverage } from './grades-average.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
 import { GradesCrudService } from './grades-crud.service';
 import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
+import { learnerOrganizationId } from './grades-scale.helper';
 import {
   assertStudentGradeAccess,
   type GradeReadCaller,
@@ -63,7 +64,10 @@ export async function calculateStudentGradeAverage(
   const weightMap = new Map(assessments.map((row) => [row.id, row.weight]));
   const names = new Map(assessments.map((row) => [row.id, row.name]));
   const result = calculateWeightedAverage(grades, weightMap, names);
-  const ranges = await gradesCrud.loadGradeRanges(tenantId);
+  const ranges = await gradesCrud.loadGradeRanges(
+    tenantId,
+    await learnerOrganizationId(prisma, tenantId, studentId),
+  );
   return {
     average: result.average,
     totalWeight: result.totalWeight,

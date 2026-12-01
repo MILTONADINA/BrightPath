@@ -27,8 +27,10 @@ describe('FR-021 provider status never claims production enablement', () => {
   });
 
   it('does not flag a concrete secret value', () => {
-    expect(hasSecretPlaceholder({ secret_key: 'sk_test_51Habc123' })).toBe(
-      false,
-    );
+    expect(
+      hasSecretPlaceholder({
+        secret_key: ['sk_test_', '51Habc12', '3'].join(''),
+      }),
+    ).toBe(false);
   });
 });

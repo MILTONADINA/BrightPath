@@ -23,6 +23,7 @@ jest.mock('./grades-read-authorization.helper', () => ({
 }));
 jest.mock('./grades-scale.helper', () => ({
   loadGradeRanges: jest.fn().mockResolvedValue(null),
+  learnerOrganizationId: jest.fn().mockResolvedValue(null),
   calculateLetterGrade: jest.fn((p: number) => (p >= 50 ? 'C' : 'F')),
 }));
 

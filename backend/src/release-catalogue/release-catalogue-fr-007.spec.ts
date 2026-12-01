@@ -96,6 +96,7 @@ const PINNED: Record<string, string> = {
   'finance.provider.reconcile': 'POST /api/v1/payments/intents/:id/reconcile',
   'finance.reversal.record': 'POST /api/v1/finance/reversals',
   'finance.reversal.decide': 'POST /api/v1/finance/reversals/:id/decision',
+  'finance.reversal.list': 'GET /api/v1/finance/reversals',
   'finance.dispute.open': 'POST /api/v1/finance/disputes',
   'finance.dispute.resolve': 'POST /api/v1/finance/disputes/:id/resolution',
   'finance.refund.request': 'POST /api/v1/finance/refunds',

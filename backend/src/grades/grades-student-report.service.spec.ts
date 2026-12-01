@@ -34,6 +34,11 @@ describe('GradesStudentReportService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      students: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'student-1', organization_id: 'org-a' }),
+      },
       grades: {
         // findMany must never be used on the aggregate path — it carried the
         // biased take:1000 cap. Kept only so tests can assert it is not called.

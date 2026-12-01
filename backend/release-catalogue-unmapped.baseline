@@ -634,7 +634,6 @@ GET /api/v1/finance/refunds
 GET /api/v1/finance/refunds/:id
 GET /api/v1/finance/reports/by-term
 GET /api/v1/finance/reports/export
-GET /api/v1/finance/reversals
 GET /api/v1/finance/settings/gateways/:provider
 GET /api/v1/finance/settings/mpesa
 GET /api/v1/finance/settings/stripe

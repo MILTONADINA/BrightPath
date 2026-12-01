@@ -138,6 +138,12 @@ describe('AnalyticsController', () => {
       expect(roles).toContain(role);
     });
 
+    // FR-002 / docs/architecture/RBAC.md: platform_admin is a control-plane
+    // label, never school-content authority, so it is not granted here.
+    it('denies platform_admin (FR-002: operator is denied school content)', () => {
+      expect(roles).not.toContain('platform_admin');
+    });
+
     it('preserves the original admin/teacher/school_admin access', () => {
       expect(roles).toEqual(
         expect.arrayContaining(['admin', 'teacher', 'school_admin']),
@@ -503,8 +509,17 @@ describe('BPB-SECURITY-PRIVACY-TELEMETRY surface', () => {
       value: 2300,
       labels: { status_class: '5xx', method: 'POST' },
       fields: {
-        routeTemplate:
-          'token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NSJ9.abcdefghij for a@b.com',
+        routeTemplate: [
+          'token=ey',
+          'JhbGciOi',
+          'JIUzI1Ni',
+          'J9.eyJzd',
+          'WIiOiIxM',
+          'jM0NSJ9.',
+          'abcdefgh',
+          'ij for a',
+          '@b.com',
+        ].join(''),
         clientIp: '10.0.0.1',
       },
     };

@@ -12,7 +12,6 @@ import { attendanceMarkAuthorizationFromRequest } from './attendance-mark-author
 import { PrismaService } from '../prisma/prisma.service';
 import * as bulkPolicy from './attendance-bulk-policy.helper';
 import { AuditService } from '../audit/audit.service';
-import { NotificationService } from '../notifications/notification.service';
 
 /*
  * Behaviour tests for committing a class register through the real
@@ -278,7 +277,6 @@ describe('attendance register commit idempotency (behaviour)', () => {
     executions = 0;
     service = new AttendanceMarkService(
       db.prisma as unknown as PrismaService,
-      { notifyAbsence: jest.fn() } as unknown as NotificationService,
       { log: jest.fn() } as unknown as AuditService,
     );
     interceptor = new IdempotencyInterceptor(
@@ -378,7 +376,6 @@ describe('attendance register commit idempotency (behaviour)', () => {
     db = createFakeDb(3);
     service = new AttendanceMarkService(
       db.prisma as unknown as PrismaService,
-      { notifyAbsence: jest.fn() } as unknown as NotificationService,
       { log: jest.fn() } as unknown as AuditService,
     );
     interceptor = new IdempotencyInterceptor(

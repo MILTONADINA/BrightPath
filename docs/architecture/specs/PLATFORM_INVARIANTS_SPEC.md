@@ -14829,6 +14829,26 @@ and the actor CHECKs; `backend/src/auth/native-custody-session-end.helper.spec.t
 
 **Enforced by:** `backend/src/security/fr-016-password-change-fenced.spec.ts` (the password-change fence commits before the credential write and rolls back as a unit); `backend/src/auth/web-ceremonies/fr-016-recovery-revokes-every-session-store.spec.ts` (the recovery ceremony wires the bearer cutoff to `revokeAllUserSessions` for the recovering principal); `backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.spec.ts` (whole-chain PGlite proof of the BFF, bearer and custody writes and the surviving recovered session).
 
+### INV-SEC-091 — The published security.txt MUST stay valid, with one Expires field at least 60 days ahead
+
+**Applies to:** `apps/portal/public/.well-known/security.txt` and any other published `security.txt`.
+
+**Normative:** A published `security.txt` MUST carry exactly one `Expires` field holding an RFC 3339 date-time at
+least 60 days after the moment the check runs. A hand-written file MUST be checked mechanically, because no
+generator renews it.
+
+**Falsified by:** a published `security.txt` with no `Expires` field, with two, with a value that is not an RFC 3339
+date-time, or with fewer than 60 days left while the gate passes.
+
+**Why:** RFC 9116 section 2.5.5 makes `Expires` mandatory; a lapsed file tells researchers the disclosure contact is
+stale. The 2026-11-29 operations-gap review found the portal file hand-written with `Expires: 2026-12-31` (31 days
+left) and no check of any kind.
+
+**Enforced by:** gate `[95]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-security-txt-expiry.mjs`
+and `scripts/check-security-txt-expiry.test.mjs` (at least 8 tests, including missing, duplicate, malformed and
+near-expiry values).
+
+
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate
 
 **Applies to:** every `*.test.mjs` and `*.sh` file directly under `deploy/selfhost/tests/`,

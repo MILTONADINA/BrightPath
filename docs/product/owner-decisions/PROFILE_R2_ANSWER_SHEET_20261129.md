@@ -1,10 +1,10 @@
 # PROFILE-R2 answer sheet — 2026-11-29
 DRAFT — NOT SIGNED; recommendations only, not owner decisions.
 Questions: 27: 1–24 preserve the receipt’s numbering; 25–27 were added 2026-11-29 after the row 50 code attempt.
-Recommended answers: 19 (5–13, 16, 18–26); owner answers recorded as provenance: 4 (1–4); platform defaults decided under delegation: 3 (14, 15, 17); owner-only and still open: 1 (27, the restrictive default stands).
+Recommended answers: 19 (5–13, 16, 18–26); owner answers recorded as provenance: 5 (1–4, 27); platform defaults decided under delegation: 3 (14, 15, 17); owner-only and still open: 0.
 The CTO recommends interpretations; the owner alone signs and supplies reserved decisions.
 A later owner signature accepts only the recommended answers written here, at the bound digest.
-The only owner-only question still open is 27; silence never accepts a school policy or commercial fact.
+No owner-only question is still open (27 answered 2026-11-30); silence never accepts a school policy or commercial fact.
 Acceptance confirms design direction and evidence obligations, not that anything works or is ready.
 No activation, no key, no hosting; no purchases, device runs, school-policy values or privacy approval.
 The receipt stays DRAFT — NOT SIGNED until readiness work is complete and the owner signs.
@@ -336,6 +336,8 @@ What accepting it changes: Engineering/review: a forward migration, the same int
 ## 27. May date of birth and sex be collected at learner-only onboarding, and under which consent? [row 50; BP-LEARNER-ONBOARD-001; LB-08]
 
 OWNER-ONLY
+
+OWNER ANSWER (provenance, not a signature): collect them once the supplied LB-08 matrix requires them, under the consent and lawful basis it names (the second candidate below). Until that matrix is supplied they are not collected at learner-only onboarding. Given by the owner in chat, 2026-11-30 03:59 CST, in answer to the CTO's question.
 
 Candidates:
 - Do not collect them until the LB-08 matrix is supplied; cost: no age or sex on the learner record at onboarding, and any duplicate check cannot use them — docs/product/PRODUCT_SPEC.md:1036: “date of birth or sex only if the LB-08 matrix requires them”

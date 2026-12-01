@@ -1397,21 +1397,21 @@
       "table": "grades",
       "field": "marks_obtained",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:99"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
     },
     {
       "model": "grades",
       "table": "grades",
       "field": "max_marks_exact",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:99"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
     },
     {
       "model": "grades",
       "table": "grades",
       "field": "percentage",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:99"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
     },
     {
       "model": "grading_rubrics",
@@ -1817,7 +1817,7 @@
       "table": "learner_batch_items",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/enrollments/learner-batch/learner-batch-chunk.helper.ts:30"
+      "serializer": "backend/src/enrollments/learner-batch/learner-batch-chunk.helper.ts:38"
     },
     {
       "model": "learner_memberships",

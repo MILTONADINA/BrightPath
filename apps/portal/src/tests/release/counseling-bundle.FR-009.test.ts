@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { counselorRoutes } from "@/routes/counselor.routes";
 
 /**
  * Feature 10 FR-009 (LB-06-F15): "Until an accepted release profile enables a
@@ -41,6 +42,10 @@ describe("FR-009 counseling routes and SDK operations are absent from the produc
     expect(chunks.length).toBeGreaterThan(1);
     const hits = new Set(chunks.flatMap((c) => c.hits));
     expect([...hits].sort()).toEqual(MARKERS.map((m) => new RegExp(m, "i").source).sort());
+    // The product module itself, in test mode: its route table mounts the counselor screens.
+    expect(counselorRoutes.map((r) => r.path)).toEqual(
+      expect.arrayContaining(["counselor", "portal/counseling"]),
+    );
   }, 240_000);
 
   it("FR-009: the production bundle has no counseling route, page chunk or API operation", () => {

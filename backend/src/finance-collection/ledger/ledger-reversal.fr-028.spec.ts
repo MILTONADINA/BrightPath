@@ -29,6 +29,7 @@ import {
  */
 const intent = (n: number) =>
   `12121212-1212-4121-8121-${String(n).padStart(12, '0')}`;
+const OTHER_TENANT = '19999999-1111-4111-8111-111111111111';
 
 async function allocated(settlementAmount: string) {
   const store = ledgerStore();
@@ -327,5 +328,35 @@ describe('BP-PAYMENT-REVERSAL-001 FR-028 record one reversal as a new ledger tra
       '900.00',
     );
     expect(store.tx.collection_settlements.rows).toHaveLength(1);
+  });
+
+  it('BP-PAYMENT-REVERSAL-001 FR-028 the approver queue lists only the caller tenant and school, and the requested state once decided', async () => {
+    const { store, reversals } = await allocated('1000.00');
+    const req = await reversals.request(
+      TENANT,
+      scope,
+      PREPARER,
+      reversal(66, '100.00'),
+    );
+    const own = await reversals.list(TENANT, scope, {
+      status: 'requested',
+      limit: 100,
+    });
+    expect(own.data.map((r) => r.id)).toEqual([req.id]);
+    const sibling = await reversals.list(
+      TENANT,
+      { tenantWide: false, organizationIds: [OTHER_SCHOOL] },
+      { status: 'requested' },
+    );
+    expect(sibling.data).toEqual([]);
+    const otherTenant = await reversals.list(OTHER_TENANT, scope, {});
+    expect(otherTenant.data).toEqual([]);
+    await reversals.decide(req.id, TENANT, scope, APPROVER, {
+      intent_id: intent(67),
+      decision: 'reject',
+    });
+    const queue = await reversals.list(TENANT, scope, { status: 'requested' });
+    expect(queue.data).toEqual([]);
+    expect(store.tx.ledger_adjustments.rows).toHaveLength(1);
   });
 });

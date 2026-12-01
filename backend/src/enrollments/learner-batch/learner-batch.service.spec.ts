@@ -198,6 +198,18 @@ describe('LearnerBatchService', () => {
       expect(lease.claimLearnerBatchLease).not.toHaveBeenCalled();
     });
 
+    it('refuses without a published policy before the lease is claimed (batch stays validated)', async () => {
+      load(batchRow());
+      (lease.assertBatchPolicy as jest.Mock).mockRejectedValue(
+        new Error('ENROLMENT_PREREQUISITE_NOT_CONFIGURED'),
+      );
+      await expect(service.commit(actor, BATCH, INTENT)).rejects.toThrow(
+        'ENROLMENT_PREREQUISITE_NOT_CONFIGURED',
+      );
+      expect(lease.claimLearnerBatchLease).not.toHaveBeenCalled();
+      expect(chunk.runLearnerBatchChunk).not.toHaveBeenCalled();
+    });
+
     it.each(['committed', 'completed_with_failures'])(
       'returns the stored state of a %s batch and never re-applies items',
       async (state) => {

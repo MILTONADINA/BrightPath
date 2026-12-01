@@ -9,7 +9,11 @@ import { GradesStudentReportService } from './grades-student-report.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { BulkGradesArrayPipe, MAX_BULK_GRADES } from './dto/create-grade.dto';
+import {
+  BulkGradesArrayPipe,
+  CreateGradeDto,
+  MAX_BULK_GRADES,
+} from './dto/create-grade.dto';
 
 describe('GradesController', () => {
   let controller: GradesController;
@@ -91,9 +95,18 @@ describe('GradesController', () => {
 
   describe('create', () => {
     it('should create a grade entry', async () => {
-      const dto = { student_id: 's-1', score: 85 };
+      const dto: CreateGradeDto = {
+        tenant_id: 'a0000000-0000-4000-8000-000000000001',
+        student_id: 'b0000000-0000-4000-8000-000000000001',
+        subject_id: 'c0000000-0000-4000-8000-000000000001',
+        assessment_id: 'd0000000-0000-4000-8000-000000000001',
+        class_id: 'e0000000-0000-4000-8000-000000000001',
+        term_id: 'f0000000-0000-4000-8000-000000000001',
+        marks_obtained: 85,
+        max_marks: 100,
+      };
       mockGradesService.create.mockReturnValue({ id: 'g-1', ...dto });
-      const result = await controller.create(dto as never, mockReq);
+      const result = await controller.create(dto, mockReq);
       expect(result).toEqual({ id: 'g-1', ...dto });
       expect(mockGradesService.create).toHaveBeenCalledWith(dto, 'user-1', [
         'teacher',
@@ -103,12 +116,30 @@ describe('GradesController', () => {
 
   describe('createBulk', () => {
     it('should create multiple grade entries', async () => {
-      const dtos = [
-        { student_id: 's-1', score: 85 },
-        { student_id: 's-2', score: 90 },
+      const dtos: CreateGradeDto[] = [
+        {
+          tenant_id: 'a0000000-0000-4000-8000-000000000001',
+          student_id: 'b0000000-0000-4000-8000-000000000001',
+          subject_id: 'c0000000-0000-4000-8000-000000000001',
+          assessment_id: 'd0000000-0000-4000-8000-000000000001',
+          class_id: 'e0000000-0000-4000-8000-000000000001',
+          term_id: 'f0000000-0000-4000-8000-000000000001',
+          marks_obtained: 85,
+          max_marks: 100,
+        },
+        {
+          tenant_id: 'a0000000-0000-4000-8000-000000000001',
+          student_id: 'b0000000-0000-4000-8000-000000000002',
+          subject_id: 'c0000000-0000-4000-8000-000000000001',
+          assessment_id: 'd0000000-0000-4000-8000-000000000001',
+          class_id: 'e0000000-0000-4000-8000-000000000001',
+          term_id: 'f0000000-0000-4000-8000-000000000001',
+          marks_obtained: 90,
+          max_marks: 100,
+        },
       ];
       mockGradesService.createBulk.mockReturnValue(dtos);
-      const result = await controller.createBulk(dtos as never, mockReq);
+      const result = await controller.createBulk(dtos, mockReq);
       expect(result).toEqual(dtos);
       expect(mockGradesService.createBulk).toHaveBeenCalledWith(
         dtos,
@@ -120,9 +151,18 @@ describe('GradesController', () => {
 
   describe('upsert', () => {
     it('should create or update a grade entry', async () => {
-      const dto = { student_id: 's-1', score: 90 };
+      const dto: CreateGradeDto = {
+        tenant_id: 'a0000000-0000-4000-8000-000000000001',
+        student_id: 'b0000000-0000-4000-8000-000000000001',
+        subject_id: 'c0000000-0000-4000-8000-000000000001',
+        assessment_id: 'd0000000-0000-4000-8000-000000000001',
+        class_id: 'e0000000-0000-4000-8000-000000000001',
+        term_id: 'f0000000-0000-4000-8000-000000000001',
+        marks_obtained: 90,
+        max_marks: 100,
+      };
       mockGradesService.upsert.mockReturnValue({ id: 'g-1', ...dto });
-      const result = await controller.upsert(dto as never, mockReq);
+      const result = await controller.upsert(dto, mockReq);
       expect(result).toEqual({ id: 'g-1', ...dto });
       expect(mockGradesService.upsert).toHaveBeenCalledWith(dto, 'user-1', [
         'teacher',
@@ -132,9 +172,20 @@ describe('GradesController', () => {
 
   describe('bulkUpsert', () => {
     it('should bulk upsert grade entries', async () => {
-      const dtos = [{ student_id: 's-1', score: 92 }];
+      const dtos: CreateGradeDto[] = [
+        {
+          tenant_id: 'a0000000-0000-4000-8000-000000000001',
+          student_id: 'b0000000-0000-4000-8000-000000000001',
+          subject_id: 'c0000000-0000-4000-8000-000000000001',
+          assessment_id: 'd0000000-0000-4000-8000-000000000001',
+          class_id: 'e0000000-0000-4000-8000-000000000001',
+          term_id: 'f0000000-0000-4000-8000-000000000001',
+          marks_obtained: 92,
+          max_marks: 100,
+        },
+      ];
       mockGradesService.bulkUpsert.mockReturnValue(dtos);
-      const result = await controller.bulkUpsert(dtos as never, mockReq);
+      const result = await controller.bulkUpsert(dtos, mockReq);
       expect(result).toEqual(dtos);
       expect(mockGradesService.bulkUpsert).toHaveBeenCalledWith(
         dtos,

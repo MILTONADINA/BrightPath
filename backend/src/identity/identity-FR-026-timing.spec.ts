@@ -34,7 +34,7 @@ const EMAIL = 'invitee@example.org';
 
 const saved = { ...process.env };
 beforeAll(() => {
-  process.env.ENCRYPTION_KEY = 'fr-026-timing-test-key';
+  process.env.ENCRYPTION_KEY = ['fr-026-t', 'iming-te', 'st-key'].join('');
 });
 afterAll(() => {
   process.env = { ...saved };

@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from './grading-systems-findmany.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
@@ -278,9 +279,9 @@ describe('GradesService', () => {
     classes: {
       findFirst: jest.fn(),
     },
-    grading_systems: {
+    grading_systems: withGradingSystemsFindMany({
       findFirst: jest.fn(),
-    },
+    }),
     terms: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -2391,9 +2392,9 @@ describe('GradesService', () => {
         { marks_obtained: 80, max_marks: 100 },
         { marks_obtained: 60, max_marks: 100 },
       ]);
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
 
       const result = await service.calculateStudentAverage(
         's1',
@@ -2416,9 +2417,9 @@ describe('GradesService', () => {
         { id: 'exam', weight: 3 },
         { id: 'quiz', weight: 1 },
       ]);
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
       const result = await service.calculateStudentAverage(
         's1',
         'sub1',
@@ -2452,9 +2453,9 @@ describe('GradesService', () => {
         { marks_obtained: 80, max_marks: 100 },
         { marks_obtained: 0, max_marks: 0 },
       ]);
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
 
       const result = await service.calculateStudentAverage(
         's1',
@@ -4025,9 +4026,9 @@ describe('GradesService', () => {
         term_id: 'term1',
         max_marks: 100,
       });
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
       // The admin is NOT an assigned teacher anywhere: if roles fail to reach
       // the row-level check, every row throws Forbidden.
       mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
@@ -4067,9 +4068,9 @@ describe('GradesService', () => {
         term_id: 'term1',
         max_marks: 100,
       });
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
       (mockPrismaService as any).$transaction = jest
         .fn()
         .mockRejectedValue(new Error('DB error'));
@@ -4098,9 +4099,9 @@ describe('GradesService', () => {
         term_id: 'term1',
         max_marks: 100,
       });
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
       // Mock upsert via $transaction
       const mockTx = {
         $queryRaw: jest.fn().mockImplementation(liveAssessmentLock()),
@@ -4138,9 +4139,9 @@ describe('GradesService', () => {
         term_id: 'term1',
         max_marks: 100,
       });
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
       (mockPrismaService as any).$transaction = jest
         .fn()
         .mockRejectedValueOnce(new Error('DB error'))
@@ -4179,9 +4180,9 @@ describe('GradesService', () => {
         term_id: 'term1',
         max_marks: 100,
       });
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
       const upsertCreate = jest.fn().mockResolvedValue({ id: 'g1' });
       (mockPrismaService as any).$transaction = jest
         .fn()
@@ -4248,9 +4249,9 @@ describe('GradesService', () => {
           },
         },
       ]);
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
 
       const result = await service.generateReportCard(
         's1',
@@ -4305,9 +4306,9 @@ describe('GradesService', () => {
             { id: 'term1', name: 'Term 1', start_date: new Date('2026-01-01') },
           ]),
       };
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
 
       const result = await service.generateTranscript('s1', 'tenant-1');
 
@@ -4341,9 +4342,9 @@ describe('GradesService', () => {
         findFirst: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
       };
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
 
       const result = await service.generateTranscript('s1', 'tenant-1');
 
@@ -4406,9 +4407,9 @@ describe('GradesService', () => {
           },
         ]),
       };
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
 
       const result = await service.generateTranscript('s1', 'tenant-1');
 
@@ -4469,9 +4470,9 @@ describe('GradesService', () => {
         findFirst: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
       };
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
 
       await service.generateTranscript('s1', 'tenant-1');
 
@@ -4535,9 +4536,9 @@ describe('GradesService', () => {
           },
         },
       ]);
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
 
       const result = await service.generateReportCard(
         's1',
@@ -4556,7 +4557,7 @@ describe('GradesService', () => {
       mockPrismaService.grades.findMany.mockResolvedValue([
         { marks_obtained: 95, max_marks: 100 },
       ]);
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue({
           is_active: true,
           is_default: true,
@@ -4567,7 +4568,7 @@ describe('GradesService', () => {
             { letter: 'F', minScore: 0, maxScore: 49 },
           ],
         }),
-      };
+      });
 
       const result = await service.calculateStudentAverage(
         's1',
@@ -4610,9 +4611,9 @@ describe('GradesService', () => {
             { id: 'term1', name: 'Term 1', start_date: new Date('2026-01-15') },
           ]),
       };
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
 
       const result = await service.generateTranscript('s1', 'tenant-1');
 
@@ -4691,9 +4692,9 @@ describe('GradesService', () => {
         term_id: 'term1',
         max_marks: 100,
       });
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
       // Mock upsert via $transaction
       mockPrismaService.$transaction.mockImplementation(
         async (fn: Function) => {
@@ -4731,9 +4732,9 @@ describe('GradesService', () => {
         term_id: 'term1',
         max_marks: 100,
       });
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
       mockPrismaService.$transaction.mockRejectedValue(new Error('DB error'));
 
       const result = await service.importGrades(
@@ -4899,7 +4900,7 @@ describe('GradesService', () => {
       mockPrismaService.grades.findMany.mockResolvedValue([
         { marks_obtained: 75, max_marks: 100 },
       ]);
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue({
           is_active: true,
           is_default: true,
@@ -4909,7 +4910,7 @@ describe('GradesService', () => {
             { grade: 'Fail', minScore: 0, maxScore: 49 },
           ],
         }),
-      };
+      });
 
       const result = await service.calculateStudentAverage(
         's1',
@@ -4925,7 +4926,7 @@ describe('GradesService', () => {
       mockPrismaService.grades.findMany.mockResolvedValue([
         { marks_obtained: 0, max_marks: 100 },
       ]);
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue({
           is_active: true,
           is_default: true,
@@ -4935,7 +4936,7 @@ describe('GradesService', () => {
             // No range covers 0% — should use lowest
           ],
         }),
-      };
+      });
 
       const result = await service.calculateStudentAverage(
         's1',
@@ -4951,7 +4952,7 @@ describe('GradesService', () => {
 
   describe('loadGradeRanges — fallback to non-default active system', () => {
     it('should use non-default active grading system when no default exists', async () => {
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest
           .fn()
           .mockResolvedValueOnce(null) // no default
@@ -4962,7 +4963,7 @@ describe('GradesService', () => {
               { letter: 'F', minScore: 0 },
             ],
           }),
-      };
+      });
       mockPrismaService.grades.findMany.mockResolvedValue([
         { marks_obtained: 60, max_marks: 100 },
       ]);
@@ -4978,13 +4979,13 @@ describe('GradesService', () => {
     });
 
     it('should handle non-array grade_ranges gracefully', async () => {
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue({
           is_active: true,
           is_default: true,
           grade_ranges: 'not-an-array', // invalid
         }),
-      };
+      });
       mockPrismaService.grades.findMany.mockResolvedValue([
         { marks_obtained: 85, max_marks: 100 },
       ]);
@@ -5001,13 +5002,13 @@ describe('GradesService', () => {
     });
 
     it('should handle null grade_ranges gracefully', async () => {
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue({
           is_active: true,
           is_default: true,
           grade_ranges: null,
         }),
-      };
+      });
       mockPrismaService.grades.findMany.mockResolvedValue([
         { marks_obtained: 95, max_marks: 100 },
       ]);
@@ -5029,9 +5030,9 @@ describe('GradesService', () => {
         { marks_obtained: 50, max_marks: 0 }, // Should be skipped
         { marks_obtained: 80, max_marks: 100 }, // Should be counted
       ]);
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
 
       const result = await service.calculateStudentAverage(
         's1',
@@ -5152,9 +5153,9 @@ describe('GradesService', () => {
         findFirst: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
       };
-      (mockPrismaService as any).grading_systems = {
+      mockPrismaService.grading_systems = withGradingSystemsFindMany({
         findFirst: jest.fn().mockResolvedValue(null),
-      };
+      });
 
       const result = await service.generateTranscript('s1', 'tenant-1');
 

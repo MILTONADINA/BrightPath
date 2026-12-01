@@ -1,3 +1,4 @@
+import { ApiTertiaryRefusals } from './tertiary-refusals-api.decorator';
 import {
   Body,
   Controller,
@@ -80,6 +81,7 @@ export class TertiaryAttendanceDecisionsController {
   @ApiOperation(Docs.RECORD_OPERATION)
   @ApiCreatedResponse(Docs.RECORD_CREATED)
   @ApiConflictResponse(Docs.RECORD_CONFLICT)
+  @ApiTertiaryRefusals(400)
   async record(
     @Req() req: RoleScopedRequest,
     @Body() dto: TertiaryRecordEligibilityDecisionDto,

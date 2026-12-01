@@ -430,7 +430,7 @@ class EnrolmentApi {
     );
   }
 
-  /// Validate or commit one learner onboarding: create or reconcile by school learner number, then enrol (idempotent by intent_id)
+  /// Validate or commit one learner onboarding: create the learner by school learner number (no membership; idempotent by intent_id)
   ///
   ///
   /// Parameters:

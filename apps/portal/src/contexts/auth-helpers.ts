@@ -12,6 +12,7 @@ import { logLoginFailure, logLogout } from "@/lib/auth/securityAuditLogger";
 import { purgeLegacyOfflineQueueData } from "@/lib/offline/offline-purge";
 import { purgeJourneyStores } from "@/lib/offline/pwa-journey-partitions";
 import { purgeCustodyDrafts } from "@/lib/offline/portal-offline-custody";
+import { principalScopeReset } from "@/store/principal-scope";
 import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 import {
   WebSessionError,
@@ -118,6 +119,13 @@ export async function flushClientSessionData(): Promise<void> {
     queryClient.clear();
   } catch (error) {
     prodConsole.error("Error clearing query cache:", error);
+  }
+  // FR-015: in-memory Redux slices (offline queue, notifications) are per principal.
+  try {
+    const { store } = await import("@/store");
+    store.dispatch(principalScopeReset());
+  } catch (error) {
+    prodConsole.error("Error clearing in-memory store state:", error);
   }
   // Impersonation session state (sessionStorage) — must not survive sign-out.
   try {

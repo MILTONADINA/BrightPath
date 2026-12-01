@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from '../grades/grading-systems-findmany.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { AnalyticsChartsService } from './analytics-charts.service';
@@ -14,7 +15,9 @@ describe('AnalyticsChartsService', () => {
     $queryRaw: jest.fn(),
     // The distribution now letters its buckets through the canonical ladder,
     // which reads the TENANT's configured bands.
-    grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
+    grading_systems: withGradingSystemsFindMany({
+      findFirst: jest.fn().mockResolvedValue(null),
+    }),
     tenants: { findUnique: jest.fn() },
   };
   const mockDashboard = { getTenantId: jest.fn() };

@@ -1,41 +1,29 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { LEARNER_ONBOARD_MODES } from './learner-onboard.dto';
 
-export class LearnerOnboardMembershipDto {
-  @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ format: 'uuid' }) organization_id!: string;
-  @ApiProperty({ format: 'uuid' }) learner_id!: string;
-  @ApiProperty({ format: 'uuid' }) cohort_version_id!: string;
-  @ApiProperty({ format: 'uuid' }) calendar_version_id!: string;
-  @ApiProperty({ example: '2027-01-11' }) effective_from!: string;
-  @ApiProperty({ example: 'active' }) status!: string;
-  @ApiProperty({ format: 'uuid' }) prerequisite_record_id!: string;
-  @ApiProperty({ format: 'uuid' }) intent_id!: string;
-  @ApiProperty({ format: 'date-time' }) created_at!: string;
-}
-
-/** Outcome of one onboarding request (BP-LEARNER-ONBOARD-001). */
+/**
+ * Outcome of one onboarding request (BP-LEARNER-ONBOARD-001). Onboarding creates a
+ * learner record only: no membership, file, guardian, payer, login or history is part
+ * of the result (PRODUCT_SPEC S:1036; enrolment is BP-ENROLMENT-CREATE-001).
+ */
 export class LearnerOnboardResultDto {
   @ApiProperty({ enum: LEARNER_ONBOARD_MODES }) mode!: string;
 
   @ApiProperty({
-    enum: ['VALID', 'CREATED', 'RECONCILED', 'REPLAYED'],
+    enum: ['VALID', 'CREATED', 'REPLAYED'],
     description:
-      'VALID: the validation pass found no refusal and wrote nothing. CREATED / RECONCILED: the learner was created or matched by learner number, then enrolled. REPLAYED: the same intent already committed; no second effect.',
+      'VALID: the validation pass found no refusal and wrote nothing. CREATED: the learner record was created. REPLAYED: the same intent already committed; no second effect.',
   })
   outcome!: string;
 
-  @ApiPropertyOptional({ enum: ['CREATE', 'RECONCILE'] })
+  @ApiPropertyOptional({ enum: ['CREATE'] })
   learner_action?: string;
 
   @ApiProperty({
     format: 'uuid',
     nullable: true,
     type: String,
-    description: 'Null on a validation pass that would create a new learner',
+    description: 'Null on a validation pass; the learner id on a commit',
   })
   learner_id!: string | null;
-
-  @ApiPropertyOptional({ type: LearnerOnboardMembershipDto })
-  membership?: LearnerOnboardMembershipDto;
 }

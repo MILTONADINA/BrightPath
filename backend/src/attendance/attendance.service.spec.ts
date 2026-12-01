@@ -10,7 +10,6 @@ import { AttendanceStatsService } from './attendance-stats.service';
 import { AttendanceTrendsService } from './attendance-trends.service';
 import { AttendanceSessionsService } from './attendance-sessions.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { NotificationService } from '../notifications/notification.service';
 import { AuditService } from '../audit/audit.service';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 
@@ -173,10 +172,6 @@ describe('AttendanceService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
-        },
-        {
-          provide: NotificationService,
-          useValue: { notifyAbsence: jest.fn(), sendNotification: jest.fn() },
         },
         {
           provide: AuditService,

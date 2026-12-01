@@ -23,3 +23,24 @@ export function portalFileUploadsInBuild(
 ): boolean {
   return state === "ENABLED" || NON_RELEASE_BUILD_MODES.has(mode);
 }
+
+/** FR-007 (BP-UX-DRAFT-FILE-001): refusal raised by every client byte-transfer path. */
+export class FileUploadNotEnabledError extends Error {
+  readonly code = 'FILE_UPLOAD_NOT_ENABLED';
+
+  constructor() {
+    super('File uploads are not enabled in this release profile.');
+    this.name = 'FileUploadNotEnabledError';
+  }
+}
+
+/**
+ * Refuses before any network request or byte transfer when this build carries
+ * no portal uploads. The sole release switch for uploads is
+ * PORTAL_FILE_UPLOADS_RELEASE_STATE; this function only reads it.
+ */
+export function assertPortalFileUploadsInBuild(): void {
+  if (!portalFileUploadsInBuild()) {
+    throw new FileUploadNotEnabledError();
+  }
+}

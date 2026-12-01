@@ -137,13 +137,23 @@ test('only files the production build excludes leave the scan; a built source fi
   }
 });
 
-test('a build-excluded file that a built file imports ships, so its settings are scanned', () => {
-  // full-platform-coverage.service.ts imports full-platform-coverage-register.fixture.ts:
-  // `**/*fixture.ts` is excluded from tsc's roots, yet the import compiles it into the image.
-  const fixture = 'src/common/full-platform-coverage-register.fixture.ts';
-  assert.equal(excludedFromBuild(fixture), true, `${fixture} is no longer build-excluded`);
+test('no built file imports a build-excluded file; a spec-only fixture stays out of the scan', () => {
+  // Until 2026-11-30 full-platform-coverage.service.ts imported the build-excluded
+  // full-platform-coverage-register.fixture.ts, so the scan had to follow that import. The
+  // register now lives in full-platform-coverage-register.ts (a built file), and
+  // backend/src/common/build-excluded-imports.spec.ts refuses any such import. The scan still
+  // follows imports: if a built file imported an excluded file again, it would appear here.
   const shipped = new Set(shippedSources().map(backendRelative));
-  assert.ok(shipped.has(fixture), `${fixture} is imported by a built file but left the scan`);
+  const excludedButShipped = [...shipped].filter((p) => excludedFromBuild(p));
+  assert.deepEqual(
+    excludedButShipped,
+    [],
+    `a build-excluded file is imported by a built file: ${excludedButShipped.join(', ')}`,
+  );
+  assert.ok(
+    shipped.has('src/common/full-platform-coverage-register.ts'),
+    'the coverage register left the shipped set',
+  );
   for (const testOnly of [
     'src/common/guarded-history-postgres.spec-helper.ts',
     'src/events/event-feed-two-instance.fixture.ts',

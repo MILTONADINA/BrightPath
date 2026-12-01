@@ -43,7 +43,6 @@ export const FINANCE_VIEW_ROLES: string[] = [
   UserRole.ADMIN,
   UserRole.SCHOOL_ADMIN,
   UserRole.PRINCIPAL,
-  UserRole.PLATFORM_ADMIN,
   UserRole.FINANCE,
   UserRole.BURSAR,
   UserRole.REGISTRAR,

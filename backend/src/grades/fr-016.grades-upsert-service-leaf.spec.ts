@@ -38,7 +38,7 @@ jest.mock('./grade-upsert-one.helper', () => ({
   })),
 }));
 jest.mock('./grades-bulk-upsert-row.helper', () => ({
-  loadBatchGradeRanges: jest.fn(async () => new Map()),
+  loadBatchGradeRanges: jest.fn(async () => () => null),
   upsertBulkGradeRow: jest.fn(async () => ({ id: 'g' })),
 }));
 

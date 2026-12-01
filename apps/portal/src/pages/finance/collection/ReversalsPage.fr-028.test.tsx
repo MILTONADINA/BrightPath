@@ -155,4 +155,44 @@ describe('FR-028 BP-PAYMENT-REVERSAL-001 reversal screen', () => {
     expect(screen.getByRole('button', { name: 'Request reversal' })).toBeDisabled();
     expect(http.post).not.toHaveBeenCalled();
   });
+
+  it('BP-PAYMENT-REVERSAL-001 row FR-028 (saved after answer): a request is not shown as saved until the server answers', async () => {
+    http.get.mockResolvedValue(emptyPage);
+    let answer: (value: unknown) => void = () => undefined;
+    http.post.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    wrap(<ReversalsPage />, `/finance/collection/reversals?settlement=${SETTLEMENT}`);
+
+    await userEvent.type(screen.getByLabelText(/Amount to reverse/), '500.00');
+    await userEvent.type(screen.getByLabelText(/Currency/), 'KES');
+    await userEvent.type(screen.getByLabelText(/Reason/), 'Cheque returned unpaid');
+    await userEvent.click(screen.getByRole('button', { name: 'Request reversal' }));
+
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
+    expect(http.post.mock.calls[0][0]).toBe('/finance/reversals');
+    expect(screen.queryByText(/Nothing changes until an approver applies it/)).not.toBeInTheDocument();
+    answer({ data: record('requested') });
+    expect(await screen.findByText(/Nothing changes until an approver applies it/)).toBeInTheDocument();
+  });
+
+  it('BP-PAYMENT-REVERSAL-001 row FR-028 (decided after answer): Apply is shown as recorded only after the decision route answers', async () => {
+    http.get.mockResolvedValue({ data: { data: [record('requested')], next_cursor: null, complete: true } });
+    let answer: (value: unknown) => void = () => undefined;
+    http.post.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    wrap(<ReversalsPage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: `Apply reversal ${REVERSAL}` }));
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
+    expect(http.post.mock.calls[0][0]).toBe(`/finance/reversals/${REVERSAL}/decision`);
+    expect(screen.queryByText('Recorded: applied')).not.toBeInTheDocument();
+    answer({ data: record('applied') });
+    expect(await screen.findByText('Recorded: applied')).toBeInTheDocument();
+  });
 });

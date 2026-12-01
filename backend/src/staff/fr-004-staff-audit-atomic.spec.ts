@@ -1,5 +1,11 @@
 import { createStaffDatabaseRows } from './staff-core-create.helper';
 import { fenceStaffExit } from './staff-offboarding.helper';
+import { authorizeStaffExit } from './staff-offboarding-authorization.helper';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+const asPrisma = (value: unknown) => value as PrismaService;
+const asSupabase = (value: unknown) => value as SupabaseClient;
 
 // Feature 36 FR-002: the staff seat is held/committed through the quota
 // reservation helper inside the staff transaction; this spec fakes the seat
@@ -132,5 +138,86 @@ describe('FR-004 staff audit facts are atomic and opaque', () => {
       school_id: 'org-1',
     });
     expectOpaque(data.changes);
+  });
+});
+
+// ADR-006 decision 5 + CTO-STAFF-EXIT-AUDIT-001: the fence audit names the
+// exit transition by opaque id and the scope kind, and never carries the
+// free-text exit reason stored on hr_exit_transitions.
+const REASON = 'Dismissed after the disciplinary hearing of 2026-10-03';
+
+function reasonedExitTx() {
+  return {
+    hr_exit_transitions: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'exit-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        employment_id: 'emp-1',
+        state: 'scheduled',
+        effective_at: new Date('2026-11-01T00:00:00Z'),
+        actor_id: 'admin-1',
+        reason: REASON,
+      }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    hr_employments: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'emp-1', staff_id: 'staff-1' }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    staff: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'staff-1',
+        user_id: null,
+        organization_id: 'org-1',
+      }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    classes: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+  };
+}
+
+async function fenceAuditChanges(tx: ReturnType<typeof reasonedExitTx>) {
+  const transaction = jest.fn((fn: (t: typeof tx) => unknown) => fn(tx));
+  await fenceStaffExit(
+    asPrisma({ $transaction: transaction }),
+    asSupabase({}),
+    'tenant-1',
+    'exit-1',
+    new Date('2026-11-12T00:00:00Z'),
+  );
+  return tx.audit_logs.create.mock.calls[0][0].data.changes;
+}
+
+describe('FR-004 fence audit names the transition and scope, not the reason', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('fence audit carries the transition reference and tenant scope, never the exit reason', async () => {
+    jest
+      .mocked(authorizeStaffExit)
+      .mockResolvedValueOnce({ tenantWide: true, organizationIds: [] });
+    const changes = await fenceAuditChanges(reasonedExitTx());
+
+    expect(changes).toMatchObject({
+      transition_ref: 'exit-1',
+      scope: 'tenant',
+    });
+    expect(JSON.stringify(changes)).not.toContain(REASON);
+  });
+
+  it('fence audit carries the transition reference and school scope, never the exit reason', async () => {
+    jest
+      .mocked(authorizeStaffExit)
+      .mockResolvedValueOnce({ tenantWide: false, organizationIds: ['org-1'] });
+    const changes = await fenceAuditChanges(reasonedExitTx());
+
+    expect(changes).toMatchObject({
+      transition_ref: 'exit-1',
+      scope: 'school',
+    });
+    expect(JSON.stringify(changes)).not.toContain(REASON);
   });
 });

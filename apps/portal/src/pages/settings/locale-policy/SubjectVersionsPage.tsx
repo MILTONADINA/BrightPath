@@ -29,6 +29,7 @@ import {
   fetchLocalePolicyView,
   fetchSubjects,
   localePolicyErrorKind,
+  localePolicyResponseLost,
   newLocalePolicyIntentId,
   type LocalePolicySubject,
 } from '@/lib/api/locale-policy';
@@ -73,12 +74,19 @@ export default function SubjectVersionsPage() {
       setMessage('Subject archived. Existing grades and assignments still show it.');
       void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
     },
-    onError: (error) =>
+    onError: (error) => {
+      if (localePolicyResponseLost(error)) {
+        setMessage(
+          'We could not confirm whether the subject was archived. Press Archive again to check. Nothing is archived twice.',
+        );
+        return;
+      }
       setMessage(
         localePolicyErrorKind(error) === 'conflict'
           ? 'This subject changed since you opened it. Reload and try again.'
           : 'The subject was not archived. Try again.',
-      ),
+      );
+    },
   });
 
   const view = useQuery({
@@ -90,6 +98,8 @@ export default function SubjectVersionsPage() {
   const available = (view.data?.variants ?? []).filter((v) => v.availability === 'available');
   const [form, setForm] = useState({ code: '', name: '', curriculum: '', variantId: '' });
   const [formError, setFormError] = useState<string | null>(null);
+  // A lost response is indeterminate, not a failure: the same intent is retried.
+  const [createUnconfirmed, setCreateUnconfirmed] = useState(false);
   // One intent per open form: a retry after a lost response reuses it.
   const [createIntent, setCreateIntent] = useState(newLocalePolicyIntentId);
   const create = useMutation({
@@ -100,16 +110,22 @@ export default function SubjectVersionsPage() {
       setMessage(`Subject ${row.code} created as version ${row.version_no}.`);
       void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
     },
-    onError: (error) =>
+    onError: (error) => {
+      if (localePolicyResponseLost(error)) {
+        setCreateUnconfirmed(true);
+        return;
+      }
       setFormError(
         localePolicyErrorKind(error) === 'conflict'
           ? 'A subject with this code or name already exists at this school.'
           : 'The subject was not created. Check the values and try again.',
-      ),
+      );
+    },
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
+    setCreateUnconfirmed(false);
     if (!organizationId || !online) return;
     if (!form.code.trim() || !form.name.trim() || !form.curriculum.trim()) {
       return setFormError('Enter the code, name and curriculum version.');
@@ -217,6 +233,12 @@ export default function SubjectVersionsPage() {
             {formError && (
               <Alert severity="error" role="alert">
                 {formError}
+              </Alert>
+            )}
+            {createUnconfirmed && (
+              <Alert severity="warning" role="status">
+                We could not confirm whether the subject was created. Press Create subject again with the same
+                entries to check. Nothing is created twice.
               </Alert>
             )}
             <Button type="submit" variant="contained" disabled={!online || create.isPending}>

@@ -49,7 +49,10 @@ import { RosterBatchEntryButton } from './RosterBatchRoute';
 
 const BATCH = '11111111-1111-4111-8111-111111111111';
 
-function summary(state: LearnerBatchSummary['state'], counts: Partial<LearnerBatchSummary['counts']>): LearnerBatchSummary {
+function summary(
+  state: LearnerBatchSummary['state'],
+  counts: Partial<LearnerBatchSummary['counts']>
+): LearnerBatchSummary {
   return {
     batch_id: BATCH,
     intent_id: 'intent',
@@ -58,16 +61,38 @@ function summary(state: LearnerBatchSummary['state'], counts: Partial<LearnerBat
     state,
     total_items: 5,
     next_item_index: state === 'validated' ? 0 : 5,
-    counts: { pending: 0, committed: 0, rejected: 0, conflicted: 0, indeterminate: 0, skipped_duplicate: 0, ...counts },
+    counts: {
+      pending: 0,
+      committed: 0,
+      rejected: 0,
+      conflicted: 0,
+      indeterminate: 0,
+      skipped_duplicate: 0,
+      ...counts,
+    },
     contract_version: 1,
   };
 }
 
-function item(i: number, outcome: LearnerBatchItem['outcome'], code: string | null = null): LearnerBatchItem {
+function item(
+  i: number,
+  outcome: LearnerBatchItem['outcome'],
+  code: string | null = null
+): LearnerBatchItem {
   return {
-    item_index: i, item_id: `item-${i}`, learner_number: `LN-${i + 1}`, first_name: 'Amina', last_name: `Learner ${i + 1}`,
-    outcome, error_code: code, validation_code: null, policy_version: null, effect_id: null,
-    student_id: null, enrollment_id: null, superseding_outcome: null,
+    item_index: i,
+    item_id: `item-${i}`,
+    learner_number: `LN-${i + 1}`,
+    first_name: 'Amina',
+    last_name: `Learner ${i + 1}`,
+    outcome,
+    error_code: code,
+    validation_code: null,
+    policy_version: null,
+    effect_id: null,
+    student_id: null,
+    enrollment_id: null,
+    superseding_outcome: null,
   };
 }
 
@@ -75,8 +100,11 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter><RosterBatchEntryButton /><RosterBatchPage /></MemoryRouter>
-    </QueryClientProvider>,
+      <MemoryRouter>
+        <RosterBatchEntryButton />
+        <RosterBatchPage />
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 
@@ -88,26 +116,57 @@ describe('feature96 US-96.1 roster batch screen', () => {
     window.sessionStorage.clear();
     auth.admin = true;
     auth.school = 'org-1';
-    access.projection = { status: 'ready', admitted: new Set(['BP-LEARNER-ONBOARD-BATCH-001']), fetchedAtMs: Date.now() };
+    access.projection = {
+      status: 'ready',
+      admitted: new Set(['BP-LEARNER-ONBOARD-BATCH-001']),
+      fetchedAtMs: Date.now(),
+    };
     grants.fetchGrants.mockResolvedValue({ data: [] });
     net.online = true;
     api.fetchRosterOptions.mockResolvedValue({
       academic_years: [
-        { id: 'year-1', name: '2026', start_date: '2026-01-01', end_date: '2026-12-31', is_current: true },
-        { id: 'year-2', name: '2027', start_date: '2027-01-01', end_date: '2027-12-31', is_current: false },
+        {
+          id: 'year-1',
+          name: '2026',
+          start_date: '2026-01-01',
+          end_date: '2026-12-31',
+          is_current: true,
+        },
+        {
+          id: 'year-2',
+          name: '2027',
+          start_date: '2027-01-01',
+          end_date: '2027-12-31',
+          is_current: false,
+        },
       ],
       class_sections: [
-        { id: 'sec-7a', name: '7A', grade_level_id: 'grade-7', academic_year_id: 'year-1', capacity: 30 },
+        {
+          id: 'sec-7a',
+          name: '7A',
+          grade_level_id: 'grade-7',
+          academic_year_id: 'year-1',
+          capacity: 30,
+        },
       ],
-      academic_years_truncated: false, class_sections_truncated: false,
+      academic_years_truncated: false,
+      class_sections_truncated: false,
     });
   });
 
   it('BP-BLUEPRINT-0472-AC-001 shows a completed-with-failures banner, never success, when one learner is rejected', async () => {
     api.createLearnerBatch.mockResolvedValue(summary('validated', { pending: 5 }));
-    api.commitLearnerBatch.mockResolvedValue(summary('completed_with_failures', { committed: 4, rejected: 1 }));
+    api.commitLearnerBatch.mockResolvedValue(
+      summary('completed_with_failures', { committed: 4, rejected: 1 })
+    );
     api.listLearnerBatchItems.mockResolvedValue({
-      data: [item(0, 'committed'), item(1, 'committed'), item(2, 'rejected', 'ENROLMENT.BATCH.CAPACITY_CHANGED'), item(3, 'committed'), item(4, 'committed')],
+      data: [
+        item(0, 'committed'),
+        item(1, 'committed'),
+        item(2, 'rejected', 'ENROLMENT.BATCH.CAPACITY_CHANGED'),
+        item(3, 'committed'),
+        item(4, 'committed'),
+      ],
       meta: { limit: 25, hasMore: false, nextAfter: null },
     });
     const { container } = renderPage();
@@ -125,7 +184,9 @@ describe('feature96 US-96.1 roster batch screen', () => {
     const sent = api.createLearnerBatch.mock.calls[0][0];
     expect(sent.items).toHaveLength(5);
     expect(sent.items[0]).toEqual({
-      learner_number: 'LN-1', first_name: 'Amina', last_name: 'Learner 1',
+      learner_number: 'LN-1',
+      first_name: 'Amina',
+      last_name: 'Learner 1',
       status: 'enrolled',
     });
     expect(sent.items[0]).not.toHaveProperty('class_section_id');
@@ -139,7 +200,9 @@ describe('feature96 US-96.1 roster batch screen', () => {
     expect(screen.queryByText(/learners were saved\.$/)).toBeNull();
     expect(await screen.findByText('Rejected')).toBeInTheDocument();
     expect(screen.getAllByText('Committed')).toHaveLength(4);
-    expect(screen.getByText('The class became full before this learner was saved.')).toBeInTheDocument();
+    expect(
+      screen.getByText('The class became full before this learner was saved.')
+    ).toBeInTheDocument();
   });
 
   it('INV-AUTHZ-046 denies a role label alone without admission and never requests options', () => {
@@ -159,31 +222,49 @@ describe('feature96 US-96.1 roster batch screen', () => {
     expect(grants.fetchGrants).not.toHaveBeenCalled();
   });
 
-  it.each(['loading', 'stale'] as const)('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 denies %s projection', (state) => {
-    access.projection = state === 'loading' ? { status: 'loading' }
-      : { status: 'ready', admitted: new Set(['BP-LEARNER-ONBOARD-BATCH-001']), fetchedAtMs: 0 };
-    renderPage();
-    expect(screen.getByText('You do not have access to roster batches')).toBeInTheDocument();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(api.fetchRosterOptions).not.toHaveBeenCalled();
-    expect(grants.fetchGrants).not.toHaveBeenCalled();
-  });
+  it.each(['loading', 'stale'] as const)(
+    'OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 denies %s projection',
+    (state) => {
+      access.projection =
+        state === 'loading'
+          ? { status: 'loading' }
+          : {
+              status: 'ready',
+              admitted: new Set(['BP-LEARNER-ONBOARD-BATCH-001']),
+              fetchedAtMs: 0,
+            };
+      renderPage();
+      expect(screen.getByText('You do not have access to roster batches')).toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(api.fetchRosterOptions).not.toHaveBeenCalled();
+      expect(grants.fetchGrants).not.toHaveBeenCalled();
+    }
+  );
 
   it('INV-AUTHZ-046 requests options and renders the period selector for the sole grant school without a profile school', async () => {
     auth.admin = false;
     auth.school = null;
-    grants.fetchGrants.mockResolvedValue({ data: [
-      { school_id: 'grant-school', state: 'ACTIVE' },
-      { school_id: 'revoked-school', state: 'REVOKED' },
-    ] });
+    grants.fetchGrants.mockResolvedValue({
+      data: [
+        { school_id: 'grant-school', state: 'ACTIVE' },
+        { school_id: 'revoked-school', state: 'REVOKED' },
+      ],
+    });
     api.createLearnerBatch.mockResolvedValue(summary('validated', { pending: 5 }));
     renderPage();
     expect(await screen.findByText('No batch yet')).toBeInTheDocument();
-    expect(grants.fetchGrants).toHaveBeenCalledWith({ page: 1, limit: 100, principalId: 'caller-1', status: 'active' });
+    expect(grants.fetchGrants).toHaveBeenCalledWith({
+      page: 1,
+      limit: 100,
+      principalId: 'caller-1',
+      status: 'active',
+    });
     expect(screen.getByRole('combobox', { name: 'Academic period' })).toBeInTheDocument();
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();
     expect(api.fetchRosterOptions).toHaveBeenCalledWith('grant-school', undefined);
-    await waitFor(() => expect(api.fetchRosterOptions).toHaveBeenCalledWith('grant-school', 'year-1'));
+    await waitFor(() =>
+      expect(api.fetchRosterOptions).toHaveBeenCalledWith('grant-school', 'year-1')
+    );
     await waitFor(() => expect(screen.getByLabelText('Paste rows')).toBeEnabled());
     fireEvent.change(screen.getByLabelText('Paste rows'), { target: { value: PASTE } });
     fireEvent.click(screen.getByRole('button', { name: 'Add pasted rows' }));
@@ -192,8 +273,17 @@ describe('feature96 US-96.1 roster batch screen', () => {
     expect(api.createLearnerBatch.mock.calls[0][0].organization_id).toBe('grant-school');
   });
 
-  it.each([{ data: [] }, { data: [{ school_id: 'one', state: 'ACTIVE' }, { school_id: 'two', state: 'ACTIVE' }] }])(
-    'OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 acts in no school for ambiguous or absent grants %j', async ({ data }) => {
+  it.each([
+    { data: [] },
+    {
+      data: [
+        { school_id: 'one', state: 'ACTIVE' },
+        { school_id: 'two', state: 'ACTIVE' },
+      ],
+    },
+  ])(
+    'OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 acts in no school for ambiguous or absent grants %j',
+    async ({ data }) => {
       auth.school = null;
       grants.fetchGrants.mockResolvedValue({ data });
       renderPage();
@@ -207,7 +297,7 @@ describe('feature96 US-96.1 roster batch screen', () => {
       expect(screen.queryByText('No batch yet')).not.toBeInTheDocument();
       expect(api.fetchRosterOptions).not.toHaveBeenCalled();
       expect(api.createLearnerBatch).not.toHaveBeenCalled();
-    },
+    }
   );
 
   it('INV-AUTHZ-046 requests sections for the selected academic year', async () => {
@@ -219,13 +309,16 @@ describe('feature96 US-96.1 roster batch screen', () => {
   });
 
   it.each(['academic_years_truncated', 'class_sections_truncated'] as const)(
-    'INV-AUTHZ-046 warns when %s is true', async (flag) => {
+    'INV-AUTHZ-046 warns when %s is true',
+    async (flag) => {
       const options = await api.fetchRosterOptions.getMockImplementation()?.();
       api.fetchRosterOptions.mockResolvedValue({ ...options, [flag]: true });
       renderPage();
-      const warning = await screen.findByText('Some choices are not shown. Please contact support.');
+      const warning = await screen.findByText(
+        'Some choices are not shown. Please contact support.'
+      );
       expect(warning.closest('[role="alert"]')).toHaveClass('MuiAlert-standardWarning');
-    },
+    }
   );
 
   it('says nothing was saved while offline and sends nothing', async () => {
@@ -242,11 +335,17 @@ describe('feature96 US-96.1 roster batch screen', () => {
   it('offers Resume after a reload for the stored batch and resumes with the same intent', async () => {
     window.sessionStorage.setItem(
       'brightpath.feature96.rosterBatch.resume',
-      JSON.stringify({ batchId: BATCH, intentId: 'stored-intent', organizationId: 'org-1' }),
+      JSON.stringify({ batchId: BATCH, intentId: 'stored-intent', organizationId: 'org-1' })
     );
-    api.getLearnerBatch.mockResolvedValue({ ...summary('processing', { committed: 2, pending: 3 }), next_item_index: 2 });
+    api.getLearnerBatch.mockResolvedValue({
+      ...summary('processing', { committed: 2, pending: 3 }),
+      next_item_index: 2,
+    });
     api.commitLearnerBatch.mockResolvedValue(summary('committed', { committed: 5 }));
-    api.listLearnerBatchItems.mockResolvedValue({ data: [], meta: { limit: 25, hasMore: false, nextAfter: null } });
+    api.listLearnerBatchItems.mockResolvedValue({
+      data: [],
+      meta: { limit: 25, hasMore: false, nextAfter: null },
+    });
     renderPage();
 
     expect(await screen.findByText('You have an unfinished batch')).toBeInTheDocument();

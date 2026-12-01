@@ -19,6 +19,7 @@ import {
   fetchLevelStructures,
   fetchLocalePolicyView,
   localePolicyErrorKind,
+  localePolicyResponseLost,
   newLocalePolicyIntentId,
 } from '@/lib/api/locale-policy';
 import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
@@ -47,6 +48,9 @@ export default function LevelStructuresPage() {
   const [effectiveFrom, setEffectiveFrom] = useState('');
   const [levelsText, setLevelsText] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  // A lost response is indeterminate, not a failure: the same intent is retried.
+  const [saveUnconfirmed, setSaveUnconfirmed] = useState(false);
+  const [savedVersion, setSavedVersion] = useState<number | null>(null);
   // One intent per open form: a retry after a lost response reuses it.
   const [intentId, setIntentId] = useState(newLocalePolicyIntentId);
 
@@ -66,12 +70,17 @@ export default function LevelStructuresPage() {
 
   const create = useMutation({
     mutationFn: createLevelStructure,
-    onSuccess: () => {
+    onSuccess: (row) => {
       setIntentId(newLocalePolicyIntentId());
       setLevelsText('');
+      setSavedVersion(row.version_no);
       void queryClient.invalidateQueries({ queryKey: ['locale-level-structures', organizationId] });
     },
     onError: (error) => {
+      if (localePolicyResponseLost(error)) {
+        setSaveUnconfirmed(true);
+        return;
+      }
       setFormError(
         localePolicyErrorKind(error) === 'conflict'
           ? 'This school already has a level structure, or it changed since you opened it. Reload and try again.'
@@ -83,6 +92,8 @@ export default function LevelStructuresPage() {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
+    setSaveUnconfirmed(false);
+    setSavedVersion(null);
     const levels = parseLevels(levelsText);
     if (!organizationId || !online) return;
     if (!variantId) return setFormError('Choose the variant your school has adopted.');
@@ -106,6 +117,11 @@ export default function LevelStructuresPage() {
         Level structure
       </Typography>
       <OfflineBanner online={online} />
+      {savedVersion !== null && (
+        <Alert severity="success" role="status" sx={{ mb: 2 }}>
+          Level structure saved as version {savedVersion}.
+        </Alert>
+      )}
       {view.data && (
         <Alert severity="info" sx={{ mb: 2 }}>
           Institution type: {view.data.institution_type}. Named curricula are examples only and never
@@ -172,6 +188,12 @@ export default function LevelStructuresPage() {
             {formError && (
               <Alert severity="error" role="alert">
                 {formError}
+              </Alert>
+            )}
+            {saveUnconfirmed && (
+              <Alert severity="warning" role="status">
+                We could not confirm whether the level structure was saved. Press Save again with the same
+                entries to check. Nothing is saved twice.
               </Alert>
             )}
             <Button type="submit" variant="contained" disabled={!online || create.isPending}>

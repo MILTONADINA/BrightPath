@@ -207,6 +207,15 @@ export function localePolicyErrorKind(error: unknown): 'denied' | 'disabled' | '
   return 'error';
 }
 
+/**
+ * True when no HTTP response arrived (dropped connection, timeout). The server
+ * may already have applied the write, so the outcome is indeterminate, never a
+ * failure: retry with the same intent id and the server replays the first outcome.
+ */
+export function localePolicyResponseLost(error: unknown): boolean {
+  return (error as { response?: unknown } | null)?.response === undefined;
+}
+
 export function localePolicyRequestId(error: unknown): string | null {
   const headers = (error as { response?: { headers?: Record<string, string> } })?.response?.headers;
   return headers?.['x-request-id'] ?? null;

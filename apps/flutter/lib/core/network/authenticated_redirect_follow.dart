@@ -75,20 +75,16 @@ Future<Response<dynamic>?> followAuthenticatedRedirect(
 
   final visited = [...chain, step.uri];
   if (step.sameOrigin) {
+    // The interceptor is the only source of the Bearer: a copied one is dropped.
+    final drop = {'authorization', if (step.dropBody) ..._bodyHeaders};
     final next = request.copyWith(
       path: step.uri.toString(),
       queryParameters: const <String, dynamic>{},
       method: step.method,
+      headers: _without(request.headers, drop),
       extra: {...request.extra, authenticatedRedirectChainKey: visited},
     );
-    if (step.dropBody) {
-      next.data = null;
-      next.headers
-          .removeWhere((name, _) => _bodyHeaders.contains(name.toLowerCase()));
-    }
-    // The interceptor is the only source of the Bearer: drop a copied one.
-    next.headers
-        .removeWhere((name, _) => name.toLowerCase() == 'authorization');
+    if (step.dropBody) next.data = null;
     return authenticated.fetch<dynamic>(next);
   }
 
@@ -124,6 +120,15 @@ String? _location(Response<dynamic> response) {
   }
   return null;
 }
+
+/// A filtered copy. Not removeWhere: on SDK 3.47.4 removeWhere on Dio's
+/// case-insensitive header map corrupts it (the next insert throws).
+Map<String, dynamic> _without(
+        Map<String, dynamic> headers, Set<String> names) =>
+    {
+      for (final entry in headers.entries)
+        if (!names.contains(entry.key.toLowerCase())) entry.key: entry.value,
+    };
 
 Map<String, dynamic> _bareHeaders(Map<String, dynamic> headers) => {
       for (final entry in headers.entries)

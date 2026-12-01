@@ -15,6 +15,11 @@ import {
   prerequisiteNotConfigured,
 } from './enrolment-create-helper';
 
+/** The stored membership an intent replays, as the caller already read it in this transaction. */
+export type EnrolmentReplayRow = Awaited<
+  ReturnType<EnrolmentTx['enrolment_memberships']['findFirst']>
+>;
+
 /** Shared atomic membership effect for single and bounded-batch enrolment.
  * The caller owns authorization, locking and transaction rollback. Never creates a learner.
  */
@@ -23,12 +28,15 @@ export async function createEnrolmentInTransaction(
   tenantId: string,
   actorId: string,
   dto: CreateEnrolmentMembershipDto,
+  known?: { replay: EnrolmentReplayRow | null },
 ) {
   const digest = enrolmentRequestDigest(dto);
   const effectiveFrom = new Date(`${dto.effective_from}T00:00:00.000Z`);
-  const replay = await tx.enrolment_memberships.findFirst({
-    where: { tenant_id: tenantId, intent_id: dto.intent_id },
-  });
+  const replay = known
+    ? known.replay
+    : await tx.enrolment_memberships.findFirst({
+        where: { tenant_id: tenantId, intent_id: dto.intent_id },
+      });
   if (replay) {
     if (replay.request_digest !== digest) throw intentReused();
     return membershipView(replay);

@@ -3,9 +3,9 @@
     "fields": 483,
     "decimal": 198,
     "date": 285,
-    "mappedFields": 30,
-    "mappings": 33,
-    "unmapped": 453,
+    "mappedFields": 31,
+    "mappings": 34,
+    "unmapped": 452,
     "handlersWithResponseDto": 837
   },
   "mapped": [
@@ -110,6 +110,16 @@
       "handler": "backend/src/disciplinary/conduct/conduct-fair-process-read.controller.ts:44"
     },
     {
+      "model": "enrolment_memberships",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "EnrolmentMembershipView",
+      "property": "effective_from",
+      "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
+      "projected": false,
+      "handler": "backend/src/enrolment-create/enrolment-create.controller.ts:40"
+    },
+    {
       "model": "gpa_projections",
       "field": "gpa",
       "kind": "Decimal",
@@ -176,8 +186,8 @@
       "dto": "EnrolmentBatchSummaryDto",
       "property": "effective_from",
       "dtoFile": "backend/src/enrollments/enrolment-batch/enrolment-batch-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/enrollments/enrolment-batch/enrolment-batch.controller.ts:52"
+      "projected": true,
+      "handler": "backend/src/enrollments/enrolment-batch/enrolment-batch.controller.ts:51"
     },
     {
       "model": "ledger_settlements",
@@ -1222,13 +1232,6 @@
       "field": "effective_date",
       "kind": "Date",
       "serializer": "backend/src/staff/employment-appeal.helper.ts:106"
-    },
-    {
-      "model": "enrolment_memberships",
-      "table": "enrolment_memberships",
-      "field": "effective_from",
-      "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-cohort-version.helper.ts:120"
     },
     {
       "model": "exam_sessions",

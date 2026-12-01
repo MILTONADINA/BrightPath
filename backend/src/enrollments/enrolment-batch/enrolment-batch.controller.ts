@@ -45,7 +45,6 @@ import { ProjectResponseOnto } from '../../common/validation/response-projection
 @Controller('enrolment-batches')
 @UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 @SchoolCapability('BP-ENROLMENT-BATCH-001')
-@ProjectResponseOnto(EnrolmentBatchSummaryDto)
 export class EnrolmentBatchController {
   constructor(private readonly batches: EnrolmentBatchService) {}
 
@@ -56,6 +55,7 @@ export class EnrolmentBatchController {
       'Validate at most 1,500 existing learners for one cohort; no membership effect',
   })
   @ApiCreatedResponse({ type: EnrolmentBatchSummaryDto })
+  @ProjectResponseOnto(EnrolmentBatchSummaryDto)
   create(@Req() req: Request, @Body() dto: EnrolmentBatchCreateDto) {
     return this.batches.create(learnerBatchActorOf(req), dto);
   }
@@ -68,6 +68,7 @@ export class EnrolmentBatchController {
       'Commit or resume one bounded chunk of existing-learner memberships',
   })
   @ApiOkResponse({ type: EnrolmentBatchSummaryDto })
+  @ProjectResponseOnto(EnrolmentBatchSummaryDto)
   commit(
     @Req() req: Request,
     @Param('batchId', ParseUUIDPipe) batchId: string,
@@ -83,6 +84,7 @@ export class EnrolmentBatchController {
   @Get(':batchId')
   @ApiOperation({ summary: 'Read an independently authorized enrolment batch' })
   @ApiOkResponse({ type: EnrolmentBatchSummaryDto })
+  @ProjectResponseOnto(EnrolmentBatchSummaryDto)
   get(@Req() req: Request, @Param('batchId', ParseUUIDPipe) batchId: string) {
     return this.batches.get(learnerBatchActorOf(req), batchId);
   }
@@ -107,6 +109,7 @@ export class EnrolmentBatchController {
     summary: 'Stop pending enrolments without reversing committed memberships',
   })
   @ApiOkResponse({ type: EnrolmentBatchSummaryDto })
+  @ProjectResponseOnto(EnrolmentBatchSummaryDto)
   cancel(
     @Req() req: Request,
     @Param('batchId', ParseUUIDPipe) batchId: string,

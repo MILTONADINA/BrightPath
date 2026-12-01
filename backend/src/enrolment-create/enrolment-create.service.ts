@@ -37,7 +37,16 @@ export class EnrolmentCreateService {
       this.prisma,
       'enrolment-membership-create',
       [tenantId, dto.intent_id],
-      (tx) => createEnrolmentInTransaction(tx, tenantId, actorId, dto),
+      async (tx) => {
+        // The replay read stays in this class: the membership's wire fields are
+        // traced from the service that returns them (INV-VERIFY-078).
+        const replay = await tx.enrolment_memberships.findFirst({
+          where: { tenant_id: tenantId, intent_id: dto.intent_id },
+        });
+        return createEnrolmentInTransaction(tx, tenantId, actorId, dto, {
+          replay,
+        });
+      },
     );
   }
 }

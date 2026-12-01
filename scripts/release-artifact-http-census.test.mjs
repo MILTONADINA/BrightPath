@@ -63,9 +63,11 @@ assert.ok(
 // from the unmapped baseline to the catalogue: non-catalogued 2804 -> 2803, typed 91 -> 92.
 // BP-GLOBAL-AC-006 (subject effective dates): +2 typed read bindings (GET /academic/level-structures/in-force,
 // GET /academic/subject-versions/in-force; academic.level_structure.in_force, academic.subject.in_force): typed 92 -> 94.
+// BP-ENROLMENT-BATCH-001 (row 55, the separate enrolment batch): +5 typed bindings, new routes that were never
+// in the unmapped baseline (enrolment.existing_batch.validate|commit|read|items|cancel): typed 94 -> 99.
 const NON_CATALOGUED_BINDINGS = 2803;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 94;
+const TYPED_CATALOGUE_BINDINGS = 99;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

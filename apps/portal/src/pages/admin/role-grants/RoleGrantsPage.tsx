@@ -23,7 +23,7 @@ export default function RoleGrantsPage() {
   // An invited administrator's profile names no school: read the caller's own ACTIVE grants (guarded) instead.
   const ownGrants = useQuery({
     queryKey: ['grant-own-school', profile?.tenant_id, profile?.id],
-    queryFn: () => fetchGrants({ limit: 100, principalId: profile?.id ?? '', status: 'active' }),
+    queryFn: () => fetchGrants({ page: 1, limit: 100, principalId: profile?.id ?? '', status: 'active' }),
     enabled: admitted && !profileSchool && !!profile?.id,
     staleTime: 0,
   });

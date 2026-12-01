@@ -47,26 +47,7 @@ export const LIST_CURSOR_QUERY_DESCRIPTION =
 export const LIST_CURSOR_RESPONSE_DESCRIPTION =
   'Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page';
 
-export type ListCursorKeyKind = 'id' | 'sequence' | ListCursorCompoundKind;
-
-/**
- * Compound kinds order by a sort key and break ties by id: `ORDER BY sort
- * DESC, id DESC`. The payload is `{k: id, s: sort}` where `s` is the exact
- * PostgreSQL text of the stored value. Prisma truncates timestamptz to
- * milliseconds, so a timestamp keeps its microseconds in the text form
- * (`to_char(... 'US')`), never as a JavaScript Date.
- */
-export type ListCursorCompoundKind = 'timestamp-id' | 'date-id';
-export interface CompoundListKey {
-  /** Exact stored sort value as PostgreSQL text (see the kind's pattern). */
-  sort: string;
-  /** Tie-breaking row id (uuid). */
-  id: string;
-}
-const COMPOUND_SORT_PATTERN: Record<ListCursorCompoundKind, RegExp> = {
-  'timestamp-id': /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d:[0-5]\d\.\d{6}Z$/,
-  'date-id': /^\d{4}-\d{2}-\d{2}$/,
-};
+export type ListCursorKeyKind = 'id' | 'sequence';
 
 export interface ListCursorBinding {
   /** Closed endpoint id, e.g. `GET /finance/fee-items`. */
@@ -105,31 +86,7 @@ function mac(binding: ListCursorBinding, payload: string): string {
   );
 }
 
-function isCompoundKind(
-  kind: ListCursorKeyKind,
-): kind is ListCursorCompoundKind {
-  return kind === 'timestamp-id' || kind === 'date-id';
-}
-
-function compoundMatches(
-  key: { id: unknown; sort: unknown },
-  kind: ListCursorCompoundKind,
-): boolean {
-  const { id, sort } = key;
-  if (typeof id !== 'string' || !new RegExp(`^${LEGACY_ID}$`).test(id))
-    return false;
-  if (typeof sort !== 'string' || !COMPOUND_SORT_PATTERN[kind].test(sort))
-    return false;
-  // Reject impossible calendar values that PostgreSQL would fail to cast.
-  const day = kind === 'date-id' ? sort : sort.slice(0, 10);
-  const parsed = new Date(`${day}T00:00:00Z`);
-  return (
-    !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day
-  );
-}
-
 function keyMatchesKind(key: unknown, kind: ListCursorKeyKind): boolean {
-  if (isCompoundKind(kind)) return false;
   if (kind === 'sequence')
     return (
       typeof key === 'number' &&
@@ -177,46 +134,9 @@ function decode(
   } catch {
     throw cursorInvalid();
   }
-  const fields = isCompoundKind(binding.keyKind) ? 'k,s' : 'k';
-  if (
-    parsed === null ||
-    typeof parsed !== 'object' ||
-    Array.isArray(parsed) ||
-    Object.keys(parsed).sort().join(',') !== fields
-  )
-    throw cursorInvalid();
-  const { k, s } = parsed as { k: unknown; s?: unknown };
-  if (isCompoundKind(binding.keyKind)) {
-    const compound = { id: k, sort: s };
-    if (!compoundMatches(compound, binding.keyKind)) throw cursorInvalid();
-    return compound;
-  }
-  if (!keyMatchesKind(k, binding.keyKind)) throw cursorInvalid();
-  return k;
-}
-
-/** Mint the next-page cursor for a compound-keyed list (`ORDER BY sort DESC, id DESC`). */
-export function encodeCompoundListCursor(
-  key: CompoundListKey,
-  binding: ListCursorBinding & { keyKind: ListCursorCompoundKind },
-): string {
-  if (
-    !isCompoundKind(binding.keyKind) ||
-    !compoundMatches(key, binding.keyKind)
-  )
-    throw cursorInvalid();
-  const payload = Buffer.from(
-    JSON.stringify({ k: key.id, s: key.sort }),
-  ).toString('base64url');
-  return `${LIST_CURSOR_VERSION}.${payload}.${mac(binding, payload)}`;
-}
-
-/** Last returned (sort, id) of a compound-keyed list, or undefined on a first page. */
-export function decodeCompoundListCursor(
-  cursor: string | undefined,
-  binding: ListCursorBinding & { keyKind: ListCursorCompoundKind },
-): CompoundListKey | undefined {
-  return decode(cursor, binding) as CompoundListKey | undefined;
+  const key = (parsed as { k?: unknown } | null)?.k;
+  if (!keyMatchesKind(key, binding.keyKind)) throw cursorInvalid();
+  return key;
 }
 
 /** Last returned id for an `id`-keyed list, or undefined on a first page. */

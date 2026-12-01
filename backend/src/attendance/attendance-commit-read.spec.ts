@@ -7,8 +7,6 @@ import { readCommittedSession } from './attendance-commit-read.helper';
 import { AttendanceCommitReadController } from './attendance-commit-read.controller';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
-import { LIST_CURSOR_PATTERN } from '../common/bound-list-cursor.helper';
 import { ConfiguredRosterQueryDto } from './dto/attendance-configured-session.dto';
 import { CommittedSessionViewDto } from './dto/attendance-commit-read.dto';
 import {
@@ -37,18 +35,6 @@ const FORGED_COMMIT = '50000000-0000-4000-8000-0000000000ff';
 const L1 = '60000000-0000-4000-8000-000000000001';
 const L2 = '60000000-0000-4000-8000-000000000002';
 const L3 = '60000000-0000-4000-8000-000000000003';
-
-// Cursors are MAC-protected under the LIST_CURSOR purpose key (test-only root, built at run time).
-const savedRoot = process.env.ENCRYPTION_KEY;
-beforeEach(() => {
-  process.env.ENCRYPTION_KEY = 'synthetic-cursor-key-'.padEnd(32, 'x');
-  resetPurposeKeysForTest();
-});
-afterAll(() => {
-  if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
-  else process.env.ENCRYPTION_KEY = savedRoot;
-  resetPurposeKeysForTest();
-});
 
 type Row = Record<string, unknown>;
 
@@ -355,7 +341,7 @@ describe('BP-ATTENDANCE-CORRECT-001 committed register read (commit_id + version
     expect(first.marks.meta).toEqual({
       limit: 2,
       hasMore: true,
-      nextCursor: expect.stringMatching(LIST_CURSOR_PATTERN),
+      nextCursor: L2,
     });
     expect(prisma.attendance_commit_marks.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 3 }),
@@ -366,7 +352,7 @@ describe('BP-ATTENDANCE-CORRECT-001 committed register read (commit_id + version
       TENANT_A,
       { grants: [adminGrant(SCHOOL_A)] },
       SESSION,
-      { limit: 2, after: first.marks.meta.nextCursor ?? undefined },
+      { limit: 2, after: L2 },
     );
     expect(second.marks.data.map((m) => m.learner_id)).toEqual([L3]);
     expect(second.marks.meta.hasMore).toBe(false);

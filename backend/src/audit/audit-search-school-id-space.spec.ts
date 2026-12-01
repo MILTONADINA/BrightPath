@@ -62,7 +62,6 @@ describe('audit-search.service.ts:95 - school administrator search maps organiza
       },
     ];
     const findManyAudit = jest.fn().mockResolvedValue([]);
-    const countAudit = jest.fn().mockResolvedValue(0);
     const findManySchools = jest.fn().mockResolvedValue([{ id: 'school-1' }]);
     const module = await Test.createTestingModule({
       providers: [
@@ -74,9 +73,8 @@ describe('audit-search.service.ts:95 - school administrator search maps organiza
             schools: { findMany: findManySchools },
             audit_logs: {
               findMany: findManyAudit,
-              count: countAudit,
+              count: jest.fn().mockResolvedValue(0),
             },
-            $queryRaw: jest.fn().mockResolvedValue([]),
           },
         },
       ],
@@ -84,8 +82,7 @@ describe('audit-search.service.ts:95 - school administrator search maps organiza
     const service = module.get(AuditSearchService);
 
     await service.search(caller, new AuditSearchQueryDto());
-    // The count runs over the same where as the keyset page SQL.
-    const where = countAudit.mock.calls[0][0]
+    const where = findManyAudit.mock.calls[0][0]
       .where as Prisma.audit_logsWhereInput;
     const visible = rows.filter((row) => matches(row, where)).map((r) => r.id);
 

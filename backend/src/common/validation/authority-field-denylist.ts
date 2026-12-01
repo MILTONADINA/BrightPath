@@ -94,12 +94,6 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'role-grant-candidates-helper.ts listRoleGrantCandidates (tenant-predicated school row + schoolGrantAuthority: live school_administrator grant at exactly this leaf, or a live platform operator)',
     },
-  'auth/role-grants/dto/role-grant-list.dto.ts::RoleGrantListQueryDto.schoolId':
-    {
-      declarationClass: 'SCHOOL_LEAF_SELECTOR',
-      check:
-        'role-grant-list-helper.ts listRoleGrants (g.tenant_id predicate + schoolGrantAuthority over the actor grants; an uncovered leaf yields no rows, never a cross-school read)',
-    },
   'auth/role-grants/dto/role-grants.dto.ts::RoleGrantIssueDto.role': {
     declarationClass: 'ADMIN_GRANT_TARGET',
     check:

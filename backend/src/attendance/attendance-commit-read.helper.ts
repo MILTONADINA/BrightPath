@@ -11,11 +11,6 @@ import {
   type AttendanceReadAuthority,
 } from './attendance-configured-session-read.helper';
 import { pageOf, type CursorPage } from './attendance-page.helper';
-import {
-  decodeListCursorId,
-  encodeListCursor,
-  type ListCursorBinding,
-} from '../common/bound-list-cursor.helper';
 import type { CommittedSessionQueryDto } from './dto/attendance-commit-read.dto';
 
 /** One committed learner mark with the version a correction must name as its base. */
@@ -77,34 +72,19 @@ export async function readCommittedSession(
       'This session has no committed register',
     );
   }
-  const limit = Math.min(Math.max(query.limit ?? 50, 1), 100);
-  const binding: ListCursorBinding & { keyKind: 'id' } = {
-    endpoint: 'GET /attendance/configured-sessions/:id/commit',
-    keyKind: 'id',
-    tenantId,
-    schoolIds: [organizationId],
-    filter: {
-      sessionId,
-      actorId,
-      includeHistory: query.include_history ?? false,
-      order: 'learner_id:asc',
-    },
-  };
-  const cursor = decodeListCursorId(query.after, binding);
+  const limit = query.limit ?? 50;
   const marks = await prisma.attendance_commit_marks.findMany({
     where: {
       tenant_id: tenantId,
       organization_id: organizationId,
       commit_id: commit.id,
-      ...(cursor ? { learner_id: { gt: cursor } } : {}),
+      ...(query.after ? { learner_id: { gt: query.after } } : {}),
     },
     select: { learner_id: true, status: true },
     orderBy: { learner_id: 'asc' },
     take: limit + 1,
   });
-  const page = pageOf(marks, limit, (m) =>
-    encodeListCursor(m.learner_id, binding),
-  );
+  const page = pageOf(marks, limit, (m) => m.learner_id);
   const corrections = await correctionsByLearner(
     prisma,
     tenantId,

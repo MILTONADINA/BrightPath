@@ -73,10 +73,6 @@ export class InvitationsManagementService {
         ...(status ? { status } : {}),
       },
       query,
-      {
-        tenantId: tenant,
-        schoolIds: scope.tenantWide ? null : scope.organizationIds,
-      },
     );
   }
 }

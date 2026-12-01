@@ -31,7 +31,7 @@ class AttendanceApi {
   /// Parameters:
   /// * [id]
   /// * [limit]
-  /// * [after] - Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school
+  /// * [after] - Exclusive cursor: last learner_id of the previous page
   /// * [includeHistory] - When true each mark also lists every version (1 = the commit mark, n = correction n)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request

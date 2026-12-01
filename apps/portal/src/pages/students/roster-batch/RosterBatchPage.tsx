@@ -52,7 +52,7 @@ export default function RosterBatchPage() {
   const profileSchool = getCurrentOrganizationId();
   const ownGrants = useQuery({
     queryKey: ['grant-own-school', profile?.tenant_id, profile?.id],
-    queryFn: () => fetchGrants({ limit: 100, principalId: profile?.id ?? '', status: 'active' }),
+    queryFn: () => fetchGrants({ page: 1, limit: 100, principalId: profile?.id ?? '', status: 'active' }),
     enabled: allowed && !profileSchool && !!profile?.id,
     staleTime: 0,
   });

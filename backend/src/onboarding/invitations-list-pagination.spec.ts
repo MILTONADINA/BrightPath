@@ -3,16 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { InvitationsManagementService } from './invitations-management.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
-import { LIST_CURSOR_PATTERN } from '../common/bound-list-cursor.helper';
-import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
-import { g42Id, g42RawPage } from '../common/g42-list-semantics.spec-helper';
 
 /**
  * Regression for INV-TRUTH-022 / INV-TRUTH-004 (repro:
  * invitations-list-pagination.repro.spec.ts). list() returned a bare take:100
  * array with no completeness signal. It now returns one cursor page
- * { data, meta: { total, limit, hasMore, nextCursor } }, newest first
- * (created_at DESC, id DESC), with an integrity-bound opaque cursor (G4.2).
+ * { data, meta: { total, limit, hasMore, nextCursor } }, newest first.
  */
 
 const TENANT = 'tenant-1';
@@ -20,6 +16,12 @@ const ACTOR = 'admin-1';
 
 type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
+type FindArgs = {
+  where: Where;
+  take?: number;
+  cursor?: { id: string };
+  skip?: number;
+};
 
 /** Evaluates the Prisma `where` keys this query uses against fixture rows. */
 function rowMatches(row: Row, where: Where): boolean {
@@ -38,27 +40,25 @@ function rowMatches(row: Row, where: Where): boolean {
   });
 }
 
+/** Newest first, id as tie-breaker, as the production orderBy specifies. */
+function newestFirst(rows: Row[]): Row[] {
+  return [...rows].sort(
+    (a, b) =>
+      (b.created_at as Date).getTime() - (a.created_at as Date).getTime() ||
+      String(b.id).localeCompare(String(a.id)),
+  );
+}
+
 describe('InvitationsManagementService.list cursor pagination (INV-TRUTH-022)', () => {
   let service: InvitationsManagementService;
-  // Cursors are MAC-protected under the LIST_CURSOR purpose key (test-only root).
-  const saved = process.env.ENCRYPTION_KEY;
-  beforeEach(() => {
-    process.env.ENCRYPTION_KEY = 'g42-enc-'.padEnd(43, 'x');
-    resetPurposeKeysForTest();
-  });
-  afterAll(() => {
-    if (saved === undefined) delete process.env.ENCRYPTION_KEY;
-    else process.env.ENCRYPTION_KEY = saved;
-    resetPurposeKeysForTest();
-  });
 
   const userRoles: Row[] = [
     { user_id: ACTOR, tenant_id: TENANT, role: 'admin', organization_id: null },
   ];
 
-  // 101 pending invitations; inv 100 is the newest (uuid ids, as the table has).
+  // 101 pending invitations; inv-100 is the newest.
   const invitations: Row[] = Array.from({ length: 101 }, (_, i) => ({
-    id: g42Id(i),
+    id: `inv-${i}`,
     tenant_id: TENANT,
     organization_id: null,
     email: `teacher-${i}@example.com`,
@@ -75,29 +75,22 @@ describe('InvitationsManagementService.list cursor pagination (INV-TRUTH-022)', 
       ),
     },
     user_invitations_v2: {
-      // Hydration by id (`id IN`); the page order comes from the keyset SQL.
-      findMany: jest.fn(({ where }: { where: Where }) =>
-        Promise.resolve(invitations.filter((row) => rowMatches(row, where))),
-      ),
+      findMany: jest.fn(({ where, take, cursor, skip }: FindArgs) => {
+        let rows = newestFirst(
+          invitations.filter((row) => rowMatches(row, where)),
+        );
+        if (cursor) {
+          const at = rows.findIndex((row) => row.id === cursor.id);
+          rows = at < 0 ? [] : rows.slice(at + (skip ?? 0));
+        }
+        return Promise.resolve(take === undefined ? rows : rows.slice(0, take));
+      }),
       count: jest.fn(({ where }: { where: Where }) =>
         Promise.resolve(
           invitations.filter((row) => rowMatches(row, where)).length,
         ),
       ),
     },
-    $queryRaw: g42RawPage(
-      'public.user_invitations_v2',
-      'id UUID, tenant_id TEXT, organization_id TEXT, status TEXT, created_at TIMESTAMPTZ, updated_at TIMESTAMPTZ',
-      [
-        'id',
-        'tenant_id',
-        'organization_id',
-        'status',
-        'created_at',
-        'updated_at',
-      ],
-      invitations,
-    ),
   };
 
   beforeEach(async () => {
@@ -121,24 +114,23 @@ describe('InvitationsManagementService.list cursor pagination (INV-TRUTH-022)', 
       total: 101,
       limit: 25,
       hasMore: true,
-      pagination: 'LIVE_KEYSET',
-      nextCursor: expect.stringMatching(LIST_CURSOR_PATTERN),
+      nextCursor: 'inv-76',
     });
     expect(result.data).toHaveLength(25);
-    // Newest first: the page starts with the most recent row (uuid 100).
-    expect(result.data[0].id).toBe(g42Id(100));
+    // Newest first: the page starts with the most recent row.
+    expect(result.data[0].id).toBe('inv-100');
   });
 
   it('pages to exhaustion with the cursor and drops no row at the page boundary', async () => {
     const first = await service.list(TENANT, 'pending', ACTOR, { limit: 100 });
     expect(first.meta.hasMore).toBe(true);
-    expect(first.meta.nextCursor).toMatch(LIST_CURSOR_PATTERN);
+    expect(first.meta.nextCursor).toBe('inv-1');
 
     const second = await service.list(TENANT, 'pending', ACTOR, {
       limit: 100,
       cursor: first.meta.nextCursor ?? undefined,
     });
-    expect(second.data.map((row) => row.id)).toEqual([g42Id(0)]);
+    expect(second.data.map((row) => row.id)).toEqual(['inv-0']);
     expect(second.meta.hasMore).toBe(false);
 
     const seen = [...first.data, ...second.data].map((row) => row.id);

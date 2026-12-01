@@ -1,6 +1,5 @@
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
 import { captureGrantStore } from './attendance-capture-grant.spec-helper';
-import { ErrorCode } from '../common/errors/error-codes';
 
 describe('AttendanceMarkableClassesService', () => {
   const prisma = {
@@ -86,18 +85,14 @@ describe('AttendanceMarkableClassesService', () => {
       'teacher-a',
       'tenant-a',
       ['teacher'],
-      1,
+      2,
       2,
     );
 
     expect(result).toEqual({
       data: [],
-      meta: { page: 1, limit: 2, hasMore: false, nextCursor: null },
+      meta: { page: 2, limit: 2, hasMore: false, nextCursor: null },
     });
-    // Offset pages are refused: a later page is reached only by a continuation cursor.
-    await expect(
-      service.findPage('teacher-a', 'tenant-a', ['teacher'], 2, 2),
-    ).rejects.toMatchObject({ code: ErrorCode.PAGE_CURSOR_INVALID });
   });
 
   it('continues scanning when an earlier raw batch is unauthorized', async () => {

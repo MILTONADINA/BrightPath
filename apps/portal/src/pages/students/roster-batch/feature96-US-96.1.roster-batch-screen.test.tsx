@@ -177,7 +177,7 @@ describe('feature96 US-96.1 roster batch screen', () => {
     api.createLearnerBatch.mockResolvedValue(summary('validated', { pending: 5 }));
     renderPage();
     expect(await screen.findByText('No batch yet')).toBeInTheDocument();
-    expect(grants.fetchGrants).toHaveBeenCalledWith({ limit: 100, principalId: 'caller-1', status: 'active' });
+    expect(grants.fetchGrants).toHaveBeenCalledWith({ page: 1, limit: 100, principalId: 'caller-1', status: 'active' });
     expect(screen.getByRole('combobox', { name: 'Academic period' })).toBeInTheDocument();
     expect(document.querySelector('[aria-busy="true"]')).toBeNull();
     expect(api.fetchRosterOptions).toHaveBeenCalledWith('grant-school', undefined);

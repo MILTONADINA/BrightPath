@@ -10,8 +10,6 @@ import { listRoleGrants } from './role-grant-list-helper';
 import { RoleGrantListQueryDto } from './dto/role-grant-list.dto';
 import { RoleGrantsController } from './role-grants.controller';
 import { RoleGrantsService } from './role-grants.service';
-import { resetPurposeKeysForTest } from '../../common/purpose-keys.helper';
-import { LIST_CURSOR_PATTERN } from '../../common/bound-list-cursor.helper';
 
 const now = new Date('2026-11-19T12:00:00.000Z');
 const old = new Date('2026-11-18T12:00:00.000Z');
@@ -21,18 +19,6 @@ const actor = {
   principalId: uuid('admin'),
   impersonated: false,
 };
-
-// Cursors are MAC-protected under the LIST_CURSOR purpose key (test-only root, built at run time).
-const savedRoot = process.env.ENCRYPTION_KEY;
-beforeEach(() => {
-  process.env.ENCRYPTION_KEY = 'synthetic-cursor-key-'.padEnd(32, 'x');
-  resetPurposeKeysForTest();
-});
-afterAll(() => {
-  if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
-  else process.env.ENCRYPTION_KEY = savedRoot;
-  resetPurposeKeysForTest();
-});
 
 describe('role grant list scoped relational query', () => {
   let db: GrantListPostgresFixture;
@@ -130,8 +116,7 @@ describe('role grant list scoped relational query', () => {
     expect(result.data.map((row) => row.id).sort()).toEqual(
       [uuid('admin-grant'), uuid('visible')].sort(),
     );
-    expect(result.data).toHaveLength(2);
-    expect(result.meta).toMatchObject({ hasMore: false, nextCursor: null });
+    expect(result.meta.total).toBe(2);
     expect(result.data.find((row) => row.id === uuid('visible'))).toMatchObject(
       {
         principal_id: uuid('person'),
@@ -203,19 +188,19 @@ describe('role grant list scoped relational query', () => {
       principalId: uuid('person'),
       status: 'revoked',
     });
-    expect(revoked.data).toHaveLength(1);
+    expect(revoked.meta.total).toBe(1);
     expect(revoked.data[0]).toMatchObject({
       id: uuid('visible'),
       state: 'REVOKED',
       revoked_at: now.toISOString(),
       revocation_reason: 'Duty ended',
     });
-    expect((await list({ status: 'all' })).data).toHaveLength(2);
+    expect((await list({ status: 'all' })).meta.total).toBe(2);
   });
   it('active excludes expired and scheduled rows; all retains their inactive state', async () => {
     grant('expired', 'tenant-a', 'school-a', 'person', 'teacher', old, old);
     grant('scheduled', 'tenant-a', 'school-a', 'person', 'teacher', future);
-    expect((await list()).data).toHaveLength(2);
+    expect((await list()).meta.total).toBe(2);
     const all = await list({ status: 'all' });
     expect(
       all.data
@@ -224,22 +209,19 @@ describe('role grant list scoped relational query', () => {
         .sort(),
     ).toEqual([uuid('expired'), uuid('scheduled')].sort());
   });
-  it('caps service pagination at 100, walks cursor pages and counts only scoped results', async () => {
+  it('caps service pagination at 100, orders pages and counts only scoped results', async () => {
     for (let i = 0; i < 105; i++) grant(`g-${String(i).padStart(3, '0')}`);
     const first = await list({ limit: 1000 });
-    const second = await list({
-      limit: 100,
-      cursor: first.meta.nextCursor ?? undefined,
-    });
+    const second = await list({ limit: 100, page: 2 });
     expect(first.data).toHaveLength(100);
     expect(first.meta).toEqual({
-      pagination: 'LIVE_KEYSET',
-      nextCursor: expect.stringMatching(LIST_CURSOR_PATTERN),
+      total: 107,
+      page: 1,
       limit: 100,
       hasMore: true,
     });
     expect(second.data).toHaveLength(7);
-    expect(second.meta).toMatchObject({ hasMore: false, nextCursor: null });
+    expect(second.meta.hasMore).toBe(false);
     expect(
       new Set([...first.data, ...second.data].map((row) => row.id)).size,
     ).toBe(107);
@@ -260,7 +242,7 @@ describe('role grant list scoped relational query', () => {
       { user: { tenant_id: uuid('tenant-a'), sub: uuid('admin') } } as never,
       { status: 'all' },
     );
-    expect(result.data).toHaveLength(2);
+    expect(result.meta.total).toBe(2);
   });
 });
 
@@ -274,20 +256,17 @@ describe('role grant list query validation', () => {
     { status: 'pending' },
     { limit: '1.5' },
   ])('rejects invalid query %j', (query) => {
-    // The global pipe runs whitelist + forbidNonWhitelisted, so an offset `page` is an unknown field.
     expect(
-      validateSync(plainToInstance(RoleGrantListQueryDto, query), {
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      }).length,
+      validateSync(plainToInstance(RoleGrantListQueryDto, query)).length,
     ).toBeGreaterThan(0);
   });
-  it('transforms limit and defaults status to active', () => {
+  it('transforms page/limit and defaults status to active', () => {
     const query = plainToInstance(RoleGrantListQueryDto, {
+      page: '2',
       limit: '100',
       principalId: '00000000-0000-4000-8000-000000000001',
     });
     expect(validateSync(query)).toEqual([]);
-    expect(query).toMatchObject({ limit: 100, status: 'active' });
+    expect(query).toMatchObject({ page: 2, limit: 100, status: 'active' });
   });
 });

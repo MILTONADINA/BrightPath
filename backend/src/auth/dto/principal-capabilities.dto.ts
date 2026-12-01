@@ -139,13 +139,11 @@ export class PrincipalCapabilitiesGrantListQueryDto {
   principal_id?: string;
 
   @ApiPropertyOptional({
-    maxLength: 220,
-    description:
-      'Opaque integrity-bound cursor from next_cursor for the same endpoint, filters, tenant and school',
+    format: 'uuid',
+    description: 'Keyset cursor: last grant id of the previous page',
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(220)
+  @IsUUID()
   cursor?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })

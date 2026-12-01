@@ -11,11 +11,6 @@ import {
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { ATTENDANCE_CLASS_NOT_FOUND } from './attendance-read-scope.helper';
 import { pageOf, type CursorPage } from './attendance-page.helper';
-import {
-  decodeListCursorId,
-  encodeListCursor,
-  type ListCursorBinding,
-} from '../common/bound-list-cursor.helper';
 import { overlayCorrectedStatuses } from './attendance-roster-overlay.helper';
 import {
   CONFIGURED_SESSION_SELECT,
@@ -169,29 +164,19 @@ export async function listConfiguredSessions(
     grants,
     () => new NotFoundException(ATTENDANCE_CLASS_NOT_FOUND),
   );
-  const limit = Math.min(Math.max(query.limit ?? 20, 1), 100);
-  const binding: ListCursorBinding & { keyKind: 'id' } = {
-    endpoint: 'GET /attendance/configured-sessions',
-    keyKind: 'id',
-    tenantId,
-    schoolIds: [organizationId],
-    filter: { cohortId: query.cohort_id, actorId, order: 'id:asc' },
-  };
-  const cursor = decodeListCursorId(query.after, binding);
+  const limit = query.limit ?? 20;
   const rows = await prisma.attendance_sessions.findMany({
     where: {
       tenant_id: tenantId,
       organization_id: organizationId,
       cohort_id: query.cohort_id,
-      ...(cursor ? { id: { gt: cursor } } : {}),
+      ...(query.after ? { id: { gt: query.after } } : {}),
     },
     select: CONFIGURED_SESSION_SELECT,
     orderBy: { id: 'asc' },
     take: limit + 1,
   });
-  return pageOf(rows.map(toConfiguredSessionView), limit, (v) =>
-    encodeListCursor(v.id, binding),
-  );
+  return pageOf(rows.map(toConfiguredSessionView), limit, (v) => v.id);
 }
 
 /** Roster of one session with each learner's current mark, cursor-paginated. */
@@ -210,21 +195,13 @@ export async function listSessionRoster(
     authority,
     sessionId,
   );
-  const limit = Math.min(Math.max(query.limit ?? 50, 1), 100);
-  const binding: ListCursorBinding & { keyKind: 'id' } = {
-    endpoint: 'GET /attendance/configured-sessions/:id/roster',
-    keyKind: 'id',
-    tenantId,
-    schoolIds: [row.organization_id],
-    filter: { sessionId, actorId, order: 'learner_id:asc' },
-  };
-  const cursor = decodeListCursorId(query.after, binding);
+  const limit = query.limit ?? 50;
   const marks = await prisma.attendance_session_marks.findMany({
     where: {
       tenant_id: tenantId,
       organization_id: row.organization_id,
       session_id: row.id,
-      ...(cursor ? { learner_id: { gt: cursor } } : {}),
+      ...(query.after ? { learner_id: { gt: query.after } } : {}),
     },
     select: { learner_id: true, status: true },
     orderBy: { learner_id: 'asc' },
@@ -233,7 +210,7 @@ export async function listSessionRoster(
   const page = pageOf(
     marks.map((m) => ({ learner_id: m.learner_id, status: m.status })),
     limit,
-    (m) => encodeListCursor(m.learner_id, binding),
+    (m) => m.learner_id,
   );
   // The current status is the latest accepted correction; the committed mark stays history.
   return {

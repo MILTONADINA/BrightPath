@@ -4,14 +4,11 @@ import {
   IsIn,
   IsInt,
   IsOptional,
-  IsString,
-  MaxLength,
   IsUUID,
   Matches,
   Max,
   Min,
 } from 'class-validator';
-import { LIST_CURSOR_ID_DTO_PATTERN } from '../../common/bound-list-cursor.helper';
 
 /** configured_session_id grammar, as enforced by the database CHECK constraint. */
 export const CONFIGURED_SESSION_ID_PATTERN = /^[a-z][a-z0-9_-]{0,63}$/;
@@ -60,14 +57,11 @@ export class ConfiguredSessionsQueryDto {
   limit?: number;
 
   @ApiPropertyOptional({
-    maxLength: 220,
-    description:
-      'Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school',
+    format: 'uuid',
+    description: 'Exclusive cursor: last id of the previous page',
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(220)
-  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
+  @IsUUID()
   after?: string;
 }
 
@@ -81,14 +75,11 @@ export class ConfiguredRosterQueryDto {
   limit?: number;
 
   @ApiPropertyOptional({
-    maxLength: 220,
-    description:
-      'Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school',
+    format: 'uuid',
+    description: 'Exclusive cursor: last learner_id of the previous page',
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(220)
-  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
+  @IsUUID()
   after?: string;
 }
 

@@ -20,7 +20,6 @@ describe('InvitationsManagementService', () => {
     },
     user_roles: { findMany: jest.fn() },
     organizations: { findFirst: jest.fn() },
-    $queryRaw: jest.fn().mockResolvedValue([]),
   };
   const mockEmail = { sendEmail: jest.fn() };
   const mockConfig = { get: jest.fn() };
@@ -55,16 +54,11 @@ describe('InvitationsManagementService', () => {
       mockPrisma.user_invitations_v2.findMany.mockResolvedValue([]);
       mockPrisma.user_invitations_v2.count.mockResolvedValue(0);
       await service.list('tenant-1', 'pending', 'admin-1');
-      // The keyset page SQL: tenant and status bound, newest first, limit + 1.
-      const sql = mockPrisma.$queryRaw.mock.calls[0][0];
-      expect(sql.text).toContain('ORDER BY t.created_at DESC, t.id DESC');
-      expect(sql.values).toEqual(
-        expect.arrayContaining(['tenant-1', 'pending', 26]),
-      );
-      // Hydration by id, with the same omissions as before.
       expect(mockPrisma.user_invitations_v2.findMany).toHaveBeenCalledWith({
-        where: { id: { in: [] } },
+        where: { tenant_id: 'tenant-1', status: 'pending' },
         omit: { school_id: true, invitation_token: true },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 26,
       });
       expect(mockPrisma.user_invitations_v2.count).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1', status: 'pending' },

@@ -49,10 +49,10 @@ beforeEach(() => {
   mocks.fetch.mockImplementation(async (url: string) => new Response(JSON.stringify(
     url.endsWith('/mfa/factors') ? [{ factor_ref: factor }] :
       { purpose: 'ROLE_GRANT', expires_at: '2026-11-19T12:15:00Z' }), { status: 200 }));
-  mocks.get.mockImplementation(async (url: string, config?: { params?: { cursor?: string } }) => ({ data: url === '/access/role-grants/candidates'
+  mocks.get.mockImplementation(async (url: string, config?: { params?: { page?: number } }) => ({ data: url === '/access/role-grants/candidates'
     ? { data: [{ id: grant.principal_id, display_name: 'Maria Teacher' }], meta: { total: 1, page: 1, limit: 25, hasMore: false } }
-    : { data: [{ ...grant, principal_display_name: config?.params?.cursor === 'cursor-2' ? 'Second Person' : 'Maria Teacher' }],
-      meta: { pagination: 'LIVE_KEYSET', nextCursor: config?.params?.cursor === 'cursor-2' ? null : 'cursor-2', limit: 25, hasMore: config?.params?.cursor !== 'cursor-2' } } }));
+    : { data: [{ ...grant, principal_display_name: config?.params?.page === 2 ? 'Second Person' : 'Maria Teacher' }],
+      meta: { total: 26, page: config?.params?.page ?? 1, limit: 25, hasMore: config?.params?.page !== 2 } } }));
   mocks.post.mockResolvedValue({ data: grant });
 });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); setCsrfProof(null); });
@@ -62,15 +62,15 @@ it('renders server rows and paginates the access list', async () => {
   expect(screen.getByText('ACTIVE')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Next access page' }));
   expect(await screen.findByText('Second Person')).toBeInTheDocument();
-  expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: { cursor: 'cursor-2', limit: 25, status: 'active' } });
+  expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: { page: 2, limit: 25, status: 'active' } });
 });
-it('sends status and person filters and drops the cursor', async () => {
+it('sends status and person filters and resets pagination', async () => {
   mount(); await screen.findByText('School Administrator');
   fireEvent.change(screen.getByLabelText('Access status'), { target: { value: 'revoked' } });
-  await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: { limit: 25, status: 'revoked' } }));
+  await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: { page: 1, limit: 25, status: 'revoked' } }));
   fireEvent.change(screen.getByLabelText('Person principal ID'), { target: { value: grant.principal_id } });
   await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: {
-    limit: 25, status: 'revoked', principalId: grant.principal_id } }));
+    page: 1, limit: 25, status: 'revoked', principalId: grant.principal_id } }));
 });
 it('steps up on server refusal, retries the identical intent, and confines the password to the ceremony', async () => {
   mocks.post.mockRejectedValueOnce({ response: { data: { error: { code: 'AUTH.ELEVATION.REQUIRED' } } } });
@@ -213,7 +213,7 @@ it('OWNER-GRANT-001: an invited administrator with no profile school acts in the
       : { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } } }));
   mount();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Grant access' })).toBeTruthy());
-  expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: { limit: 100, principalId: 'actor', status: 'active' } });
+  expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: { page: 1, limit: 100, principalId: 'actor', status: 'active' } });
 });
 it('OWNER-GRANT-001: grants in several schools fail closed instead of picking one', async () => {
   mocks.school = null;

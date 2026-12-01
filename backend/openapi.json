@@ -9027,23 +9027,14 @@
             }
           },
           {
-            "name": "cursor",
+            "name": "page",
             "required": false,
             "in": "query",
-            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
-              "maxLength": 220,
-              "type": "string"
-            }
-          },
-          {
-            "name": "schoolId",
-            "required": false,
-            "in": "query",
-            "description": "Restrict to this authorized school",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
+              "minimum": 1,
+              "maximum": 100000,
+              "type": "integer"
             }
           },
           {
@@ -21656,9 +21647,9 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Opaque integrity-bound cursor from next_cursor for the same endpoint, filters, tenant and school",
+            "description": "Keyset cursor: last grant id of the previous page",
             "schema": {
-              "maxLength": 220,
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -52463,9 +52454,9 @@
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school scope",
+            "description": "Continuation cursor: the meta.nextCursor of the previous page (a session id)",
             "schema": {
-              "maxLength": 220,
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -52518,7 +52509,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List attendance sessions in ascending immutable id order (LIVE_KEYSET), one bounded page at a time",
+        "summary": "List attendance sessions (records) for the directory, newest first, one bounded page at a time",
         "tags": [
           "Attendance"
         ]
@@ -52645,10 +52636,9 @@
             "name": "page",
             "required": false,
             "in": "query",
-            "description": "Use continuation cursors for later pages",
             "schema": {
               "minimum": 1,
-              "maximum": 1,
+              "maximum": 100000,
               "default": 1,
               "allOf": [
                 {
@@ -52676,9 +52666,9 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school scope",
+            "description": "Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.",
             "schema": {
-              "maxLength": 220,
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -53204,9 +53194,9 @@
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school",
+            "description": "Exclusive cursor: last id of the previous page",
             "schema": {
-              "maxLength": 220,
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -53365,9 +53355,9 @@
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school",
+            "description": "Exclusive cursor: last learner_id of the previous page",
             "schema": {
-              "maxLength": 220,
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -53906,9 +53896,9 @@
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school",
+            "description": "Exclusive cursor: last learner_id of the previous page",
             "schema": {
-              "maxLength": 220,
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -167992,9 +167982,9 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school scope",
+            "description": "Opaque cursor: nextCursor from the previous page",
             "schema": {
-              "maxLength": 220,
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -204490,9 +204480,9 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Opaque integrity-bound next_cursor for the same endpoint, assessment, tenant and school",
+            "description": "Last learner id seen",
             "schema": {
-              "maxLength": 220,
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -216285,15 +216275,11 @@
       "RoleGrantListMetaDto": {
         "type": "object",
         "properties": {
-          "pagination": {
-            "type": "string",
-            "enum": [
-              "LIVE_KEYSET"
-            ]
+          "total": {
+            "type": "number"
           },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
+          "page": {
+            "type": "number"
           },
           "limit": {
             "type": "number"
@@ -216303,8 +216289,8 @@
           }
         },
         "required": [
-          "pagination",
-          "nextCursor",
+          "total",
+          "page",
           "limit",
           "hasMore"
         ]
@@ -216327,29 +216313,6 @@
           "meta"
         ]
       },
-      "RoleGrantCandidatesMetaDto": {
-        "type": "object",
-        "properties": {
-          "total": {
-            "type": "number"
-          },
-          "page": {
-            "type": "number"
-          },
-          "limit": {
-            "type": "number"
-          },
-          "hasMore": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "total",
-          "page",
-          "limit",
-          "hasMore"
-        ]
-      },
       "RoleGrantCandidatesResponseDto": {
         "type": "object",
         "properties": {
@@ -216360,7 +216323,7 @@
             }
           },
           "meta": {
-            "$ref": "#/components/schemas/RoleGrantCandidatesMetaDto"
+            "$ref": "#/components/schemas/RoleGrantListMetaDto"
           }
         },
         "required": [
@@ -350692,8 +350655,8 @@
           },
           "next_cursor": {
             "type": "string",
-            "nullable": true,
-            "description": "Opaque integrity-bound continuation cursor"
+            "format": "uuid",
+            "nullable": true
           }
         },
         "required": [

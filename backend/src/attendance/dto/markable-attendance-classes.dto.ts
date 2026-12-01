@@ -1,29 +1,15 @@
 import { Transform } from 'class-transformer';
-import {
-  IsInt,
-  IsOptional,
-  IsString,
-  Matches,
-  MaxLength,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { queryInt } from '../../common/dto/query-int.transform';
-import { LIST_CURSOR_ID_DTO_PATTERN } from '../../common/bound-list-cursor.helper';
 
 /** Bounded scan page for the canonical attendance-authorization feed. */
 export class MarkableAttendanceClassesQueryDto {
-  @ApiPropertyOptional({
-    default: 1,
-    minimum: 1,
-    maximum: 1,
-    description: 'Use continuation cursors for later pages',
-  })
+  @ApiPropertyOptional({ default: 1, minimum: 1, maximum: 100000 })
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(1)
+  @Max(100000)
   @Transform(({ value }) => queryInt(value))
   page = 1;
 
@@ -36,14 +22,12 @@ export class MarkableAttendanceClassesQueryDto {
   limit = 100;
 
   @ApiPropertyOptional({
-    maxLength: 220,
+    format: 'uuid',
     description:
-      'Opaque integrity-bound nextCursor for the same endpoint, filters, tenant and school scope',
+      'Opaque cursor: the `meta.nextCursor` of the previous page. When given, `page` is ignored.',
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(220)
-  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
+  @IsUUID()
   cursor?: string;
 }
 

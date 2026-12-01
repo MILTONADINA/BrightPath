@@ -165,7 +165,12 @@ describe('AuditController', () => {
         ),
       );
       expect(mockAuditSearch.search).toHaveBeenCalledWith(
-        { tenantId: null, operator: true, organizationIds: [] },
+        {
+          tenantId: null,
+          actorId: 'op-1',
+          operator: true,
+          organizationIds: [],
+        },
         query,
       );
     });
@@ -184,7 +189,12 @@ describe('AuditController', () => {
         ),
       );
       expect(mockAuditSearch.search).toHaveBeenCalledWith(
-        { tenantId: 'tenant-1', operator: false, organizationIds: [] },
+        {
+          tenantId: 'tenant-1',
+          actorId: 'op-1',
+          operator: false,
+          organizationIds: [],
+        },
         query,
       );
     });
@@ -206,7 +216,12 @@ describe('AuditController', () => {
         ),
       );
       expect(mockAuditSearch.search).toHaveBeenCalledWith(
-        { tenantId: null, operator: false, organizationIds: ['school-1'] },
+        {
+          tenantId: null,
+          actorId: 'op-1',
+          operator: false,
+          organizationIds: ['school-1'],
+        },
         query,
       );
     });
@@ -236,6 +251,7 @@ describe('AuditController', () => {
       expect(mockAuditSearch.search).toHaveBeenCalledWith(
         {
           tenantId: 'tenant-1',
+          actorId: 'user-1',
           operator: false,
           organizationIds: ['school-1'],
         },

@@ -4619,7 +4619,7 @@
       "artifact": "backend/src/audit/audit-search.service.ts:95 [6f7296350] School-admin audit search compares school_id (schools.id) against organization ids, so it returns nothing for the admin's own school. Fail-closed, no leak; no production writer passes schoolId. | pre-fix reproducing evidence: backend/src/audit/audit-search-school-id-space.repro.spec.ts; received diff: '- Expected - 3 / + Received + 1'. roles.guard.ts:391 adds school.organization_id to organizationIds, but audit_logs.school_id is schools.id (schema.prisma:929) | fixed by merged PR #476",
       "regression_test": {
         "path": "backend/src/audit/audit-search-school-id-space.spec.ts",
-        "body_sha256": "fc429dc435b1a1187f27d0c1b411f7f19db959435372e8eefd0aaf52d76af3ac",
+        "body_sha256": "7958ba385caad9e931dacdd4dd0e28ded75e797dc614f1ab107f7acb049ff240",
         "revert_proof": "PR #476 body revert->fail->restore->pass evidence (audit.service.ts:100: a failed READ (PHI access) audit is swallowed and the data is still released | INV-SEC-010 | `logAwait` rethrows for READ; READ rethrow removed | 4 failed; Money rethrow removed | 2 failed; `'system'` restored | 1 failed; Organization-to-school mapping removed | 3 failed). Pinned spec: audit/audit-search-school-id-space.spec.ts."
       },
       "owner_decision_id": null

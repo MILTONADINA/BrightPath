@@ -45,7 +45,7 @@ import {
  */
 const COMPILED_BINDINGS = 3226;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
-const TYPED_CATALOGUE_BINDINGS = 95;
+const TYPED_CATALOGUE_BINDINGS = 96;
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */
 const DISABLE_EXEMPT_BINDINGS = 5;

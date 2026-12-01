@@ -3,6 +3,7 @@ import { StudentsCoreService } from '../../students/students-core.service';
 import { EnrollmentsQueryService } from '../../enrollments/enrollments-query.service';
 import { GradesReadsService } from '../../grades/grades-reads.service';
 import { AuditSearchService } from '../../audit/audit-search.service';
+import { AuditService } from '../../audit/audit.service';
 import { AuditAccessGrantService } from '../../audit/audit-access-grant.service';
 import { studentReadScopeWhere } from '../guards/school-scoped-resource.guards';
 import { resolveAttendanceClassOrganizationFromSnapshot } from '../../attendance/attendance-class-ownership.helper';
@@ -122,6 +123,13 @@ async function rollingBack<T>(
     }
     throw error;
   }
+}
+
+/** A denial-fact sink for AuditSearchService; the audit row write is not under test here. */
+function auditStub(): AuditService {
+  return Object.assign(Object.create(AuditService.prototype), {
+    logAwait: jest.fn().mockResolvedValue(undefined),
+  });
 }
 
 function fakePrisma(tables: Record<string, Row[]>) {
@@ -874,7 +882,7 @@ describe('G6.3 two tenants and two sibling schools (INV-TENANCY-001/002/013)', (
         audit_logs: logs.map((l) => ({ ...l })),
         schools: schools.map((s) => ({ ...s })),
       });
-      const page = await new AuditSearchService(f.prisma).search(
+      const page = await new AuditSearchService(f.prisma, auditStub()).search(
         caller,
         {} as never,
       );
@@ -889,7 +897,7 @@ describe('G6.3 two tenants and two sibling schools (INV-TENANCY-001/002/013)', (
         audit_logs: logs.map((l) => ({ ...l })),
         schools: schools.map((s) => ({ ...s })),
       });
-      const err = await new AuditSearchService(f.prisma)
+      const err = await new AuditSearchService(f.prisma, auditStub())
         .search(caller, { school_id: A2 } as never)
         .catch((e: Error) => e);
       expect(err).toBeInstanceOf(ForbiddenException);

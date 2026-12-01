@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
+import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from '../audit/audit-search.constants';
 
 describe('PlatformInsightsService', () => {
   let service: PlatformInsightsService;
@@ -200,8 +201,42 @@ describe('PlatformInsightsService', () => {
         metadata: null,
         ip_address: null,
         user_agent: null,
+        payload_redacted: true,
         created_at: '2026-01-01T00:00:00.000Z',
       });
+    });
+
+    it('FR-002: restricts the operator search to CONTROL_PLANE_AUDIT_RESOURCE_TYPES and selects no payload column', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await service.searchAuditLogs({});
+
+      const call = prisma.audit_logs.findMany.mock.calls[0][0];
+      expect(call.where).toEqual({
+        resource_type: { in: [...CONTROL_PLANE_AUDIT_RESOURCE_TYPES] },
+        fact_class: 'AUTHORITATIVE',
+      });
+      expect(call.select).toEqual({
+        id: true,
+        tenant_id: true,
+        user_id: true,
+        action: true,
+        resource_type: true,
+        resource_id: true,
+        created_at: true,
+      });
+      expect(call.select).not.toHaveProperty('changes');
+      expect(call.select).not.toHaveProperty('ip_address');
+      expect(call.select).not.toHaveProperty('user_agent');
+    });
+
+    it('FR-002: an entity_type of school content matches nothing (empty IN list)', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await service.searchAuditLogs({ entity_type: 'Assessment' });
+
+      const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
+      expect(where.resource_type).toEqual({ in: [] });
     });
 
     it('applies only the control-plane allowlist and authoritative predicate with no filters', async () => {

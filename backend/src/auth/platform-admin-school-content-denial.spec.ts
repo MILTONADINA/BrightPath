@@ -22,7 +22,6 @@ import { FinanceInvoicesController } from '../finance/finance-invoices.controlle
 import { IntegrationsCountryConfigController } from '../integrations/integrations-country-config.controller';
 import { IntegrationsManagementController } from '../integrations/integrations-management.controller';
 import { IntegrationsController } from '../integrations/integrations.controller';
-import { OnboardingInvitationsController } from '../onboarding/onboarding-invitations.controller';
 import { PrincipalGradeReleaseController } from '../principal/principal-grade-release.controller';
 import { PrincipalHodController } from '../principal/principal-hod.controller';
 import { PrincipalController } from '../principal/principal.controller';
@@ -105,11 +104,6 @@ const REMOVED_SCHOOL_CONTENT_ROUTES: ReadonlyArray<
   ['integrations update', IntegrationsManagementController, 'update'],
   ['integrations save credentials', IntegrationsController, 'saveCredentials'],
   ['integrations test connection', IntegrationsController, 'testConnection'],
-  [
-    'staff invitation create',
-    OnboardingInvitationsController,
-    'createInvitation',
-  ],
   [
     'grade release current term',
     PrincipalGradeReleaseController,

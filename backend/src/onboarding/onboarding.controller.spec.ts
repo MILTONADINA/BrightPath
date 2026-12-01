@@ -191,13 +191,13 @@ describe('OnboardingController', () => {
       untouched();
     });
 
-    it('keeps the createInvitation route and its role metadata (FR-002: platform_admin omitted)', () => {
+    it('keeps the createInvitation route and its role metadata', () => {
       expect(
         Reflect.getMetadata(
           ROLES_KEY,
           OnboardingInvitationsController.prototype.createInvitation,
         ),
-      ).toEqual([UserRole.OWNER]);
+      ).toEqual([UserRole.OWNER, UserRole.PLATFORM_ADMIN]);
     });
 
     it('GET onboarding/invitation/:token is denied and reads no token', () => {

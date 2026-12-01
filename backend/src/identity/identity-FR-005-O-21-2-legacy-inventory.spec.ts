@@ -38,7 +38,7 @@ const LEGACY_ROUTES: LegacyRoute[] = [
     handler: 'createInvitation',
     method: RequestMethod.POST,
     path: 'invitations',
-    roles: [UserRole.OWNER],
+    roles: [UserRole.OWNER, UserRole.PLATFORM_ADMIN],
     source: '../onboarding/onboarding-invitations.controller.ts',
   },
   {

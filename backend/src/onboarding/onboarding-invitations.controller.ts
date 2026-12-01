@@ -59,7 +59,7 @@ export class OnboardingInvitationsController {
     status: 404,
     description: 'RELEASE.OPERATION.DISABLED: always refused; no success body',
   })
-  @Roles(UserRole.OWNER)
+  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   createInvitation(): never {
     throw operationDisabled();
   }

@@ -22,7 +22,7 @@ export const LEARNER_BATCH_PAGE_DEFAULT = 50;
 export const LEARNER_BATCH_LEASE_MS = 5 * 60 * 1000;
 
 /** Contract version stamped on every batch so a later shape change is detectable. */
-export const LEARNER_BATCH_CONTRACT_VERSION = 1;
+export const LEARNER_BATCH_CONTRACT_VERSION = 2;
 
 export const LEARNER_BATCH_STATES = {
   VALIDATED: 'validated',

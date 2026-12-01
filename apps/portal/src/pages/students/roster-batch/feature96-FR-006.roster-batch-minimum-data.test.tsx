@@ -30,36 +30,77 @@ describe('feature96 FR-006 minimum data', () => {
         'LN-2,Kwame,Mensah,Grade 7 7A,enrolled',
         'LN-3\tAda\tObi\t7A\tenrolled\t2012-01-01\tguardian@example.org',
       ].join('\n'),
-      COHORTS,
+      COHORTS
     );
     expect(rows).toHaveLength(2);
     expect(rows.every((r) => r.cohort_id === 'sec-7a')).toBe(true);
-    expect(findings).toEqual([expect.objectContaining({ row: 3, key: 'findingColumns', blocking: true })]);
+    expect(findings).toEqual([
+      expect.objectContaining({ row: 3, key: 'findingColumns', blocking: true }),
+    ]);
   });
 
   it('builds a request with only the minimum fields', () => {
     const input = toLearnerBatchInput(
-      'intent', 'org', 'y1',
-      [newRosterRow({ learner_number: ' LN-1 ', first_name: 'Amina ', last_name: ' Okafor', cohort_id: 'sec-7a' })],
-      COHORTS,
+      'intent',
+      'org',
+      'y1',
+      [
+        newRosterRow({
+          learner_number: ' LN-1 ',
+          first_name: 'Amina ',
+          last_name: ' Okafor',
+          cohort_id: 'sec-7a',
+        }),
+      ],
+      COHORTS
     );
-    expect(Object.keys(input).sort()).toEqual(['academic_year_id', 'intent_id', 'items', 'organization_id']);
+    expect(Object.keys(input).sort()).toEqual([
+      'academic_year_id',
+      'intent_id',
+      'items',
+      'organization_id',
+    ]);
     expect(input.items[0]).toEqual({
-      learner_number: 'LN-1', first_name: 'Amina', last_name: 'Okafor',
-      class_section_id: 'sec-7a', grade_level_id: 'g7', status: 'enrolled',
+      learner_number: 'LN-1',
+      first_name: 'Amina',
+      last_name: 'Okafor',
+      status: 'enrolled',
     });
+    expect(input.items[0]).not.toHaveProperty('class_section_id');
+    expect(input.items[0]).not.toHaveProperty('grade_level_id');
   });
 
   it('flags missing fields, unknown classes, classes without a grade and non-enrolled statuses', () => {
     const findings = checkRosterRows(
       [
         newRosterRow({ learner_number: '', first_name: 'A', last_name: 'B', cohort_id: 'sec-7a' }),
-        newRosterRow({ learner_number: 'LN 2', first_name: 'A', last_name: 'B', cohort_text: '9Z' }),
-        newRosterRow({ learner_number: 'LN-3', first_name: 'A', last_name: 'B', cohort_id: 'sec-x' }),
-        newRosterRow({ learner_number: 'LN-4', first_name: 'A', last_name: 'B', cohort_id: 'sec-7a', status: 'withdrawn' }),
-        newRosterRow({ learner_number: 'LN-4', first_name: 'C', last_name: 'D', cohort_id: 'sec-7a' }),
+        newRosterRow({
+          learner_number: 'LN 2',
+          first_name: 'A',
+          last_name: 'B',
+          cohort_text: '9Z',
+        }),
+        newRosterRow({
+          learner_number: 'LN-3',
+          first_name: 'A',
+          last_name: 'B',
+          cohort_id: 'sec-x',
+        }),
+        newRosterRow({
+          learner_number: 'LN-4',
+          first_name: 'A',
+          last_name: 'B',
+          cohort_id: 'sec-7a',
+          status: 'withdrawn',
+        }),
+        newRosterRow({
+          learner_number: 'LN-4',
+          first_name: 'C',
+          last_name: 'D',
+          cohort_id: 'sec-7a',
+        }),
       ],
-      COHORTS,
+      COHORTS
     );
     const keys = findings.map((f) => `${f.row}:${f.key}`);
     expect(keys).toEqual(
@@ -70,14 +111,20 @@ describe('feature96 FR-006 minimum data', () => {
         '3:findingCohortGrade',
         '4:findingStatus',
         '5:findingDuplicateLocal',
-      ]),
+      ])
     );
     expect(findings.find((f) => f.key === 'findingDuplicateLocal')?.blocking).toBe(false);
   });
 
   it('renders no file input and no drop zone', () => {
     const { container } = render(
-      <RosterBatchEntryGrid rows={[]} onRowsChange={vi.fn()} cohorts={COHORTS} disabled={false} t={t} />,
+      <RosterBatchEntryGrid
+        rows={[]}
+        onRowsChange={vi.fn()}
+        cohorts={COHORTS}
+        disabled={false}
+        t={t}
+      />
     );
     expect(container.querySelector('input[type="file"]')).toBeNull();
     expect(container.querySelector('[ondrop], [data-dropzone]')).toBeNull();

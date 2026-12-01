@@ -27,14 +27,27 @@ const logger = new Logger('LearnerBatchChunk');
 export async function runLearnerBatchChunk(
   prisma: PrismaService,
   ctx: LearnerBatchItemContext,
+  execution?: {
+    commitItem: (
+      tx: Prisma.TransactionClient,
+      index: number,
+    ) => Promise<string | null>;
+    failure: (error: unknown) => {
+      outcome: string;
+      code: string;
+      policyVersion?: string;
+      capacitySnapshot?: Prisma.InputJsonValue | null;
+    };
+  },
 ): Promise<number> {
   // Same published-policy gate as single enrolment: refuses the whole request
   // before any item is applied (no effect, lease released by the caller).
-  await assertPublishedPrerequisitePolicy(
-    prisma,
-    ctx.tenantId,
-    ctx.organizationId,
-  );
+  if (!execution)
+    await assertPublishedPrerequisitePolicy(
+      prisma,
+      ctx.tenantId,
+      ctx.organizationId,
+    );
   const pending = await prisma.learner_batch_items.findMany({
     where: {
       tenant_id: ctx.tenantId,
@@ -50,7 +63,9 @@ export async function runLearnerBatchChunk(
   for (const { item_index } of pending) {
     try {
       await runEnrollmentSerializableTransaction(prisma, (tx) =>
-        commitLearnerBatchItem(tx, ctx, item_index),
+        execution
+          ? execution.commitItem(tx, item_index)
+          : commitLearnerBatchItem(tx, ctx, item_index),
       );
       processed += 1;
     } catch (error) {
@@ -68,14 +83,21 @@ export async function runLearnerBatchChunk(
       );
       await markLearnerBatchItemFailure(
         prisma,
-        ctx,
+        execution
+          ? { ...ctx, policyVersion: execution.failure(error).policyVersion }
+          : ctx,
         item_index,
-        contention
-          ? LEARNER_BATCH_OUTCOMES.CONFLICTED
-          : LEARNER_BATCH_OUTCOMES.INDETERMINATE,
-        contention
-          ? LEARNER_BATCH_ITEM_CODES.CONTENTION
-          : LEARNER_BATCH_ITEM_CODES.OUTCOME_UNKNOWN,
+        execution
+          ? execution.failure(error).outcome
+          : contention
+            ? LEARNER_BATCH_OUTCOMES.CONFLICTED
+            : LEARNER_BATCH_OUTCOMES.INDETERMINATE,
+        execution
+          ? execution.failure(error).code
+          : contention
+            ? LEARNER_BATCH_ITEM_CODES.CONTENTION
+            : LEARNER_BATCH_ITEM_CODES.OUTCOME_UNKNOWN,
+        execution?.failure(error).capacitySnapshot,
       );
       processed += 1;
     }

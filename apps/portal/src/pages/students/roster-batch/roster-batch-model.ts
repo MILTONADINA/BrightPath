@@ -59,12 +59,17 @@ function norm(value: string): string {
 }
 
 /** Cohorts usable for a period (matches the backend target rule). */
-export function cohortsForPeriod(cohorts: RosterCohortOption[], periodId: string): RosterCohortOption[] {
+export function cohortsForPeriod(
+  cohorts: RosterCohortOption[],
+  periodId: string
+): RosterCohortOption[] {
   return cohorts.filter((c) => c.academic_year_id === null || c.academic_year_id === periodId);
 }
 
 export function cohortLabel(cohort: RosterCohortOption): string {
-  return cohort.class_name && cohort.class_name !== cohort.name ? `${cohort.class_name} ${cohort.name}` : cohort.name;
+  return cohort.class_name && cohort.class_name !== cohort.name
+    ? `${cohort.class_name} ${cohort.name}`
+    : cohort.name;
 }
 
 export function resolveCohort(text: string, cohorts: RosterCohortOption[]): string {
@@ -91,7 +96,12 @@ export function parseRosterPaste(text: string, cohorts: RosterCohortOption[]): P
     if (!line.trim()) return;
     const cells = (line.includes('\t') ? line.split('\t') : line.split(',')).map((c) => c.trim());
     if (cells.length < 4 || cells.length > 5) {
-      findings.push({ row: index + 1, key: 'findingColumns', vars: { row: index + 1, found: cells.length }, blocking: true });
+      findings.push({
+        row: index + 1,
+        key: 'findingColumns',
+        vars: { row: index + 1, found: cells.length },
+        blocking: true,
+      });
       return;
     }
     const [learner_number, first_name, last_name, cohortText, status] = cells;
@@ -103,7 +113,7 @@ export function parseRosterPaste(text: string, cohorts: RosterCohortOption[]): P
         cohort_text: cohortText,
         cohort_id: resolveCohort(cohortText, cohorts),
         status: status ? status : ACCEPTED_STATUS,
-      }),
+      })
     );
   });
   return { rows, findings };
@@ -118,9 +128,19 @@ function checkRequired(row: RosterDraftRow, n: number, findings: RosterFinding[]
   for (const [field, label] of fields) {
     const value = row[field].trim();
     if (!value) {
-      findings.push({ row: n, key: 'findingRequired', vars: { row: n, field: label }, blocking: true });
+      findings.push({
+        row: n,
+        key: 'findingRequired',
+        vars: { row: n, field: label },
+        blocking: true,
+      });
     } else if (value.length > ROSTER_FIELD_MAX) {
-      findings.push({ row: n, key: 'findingTooLong', vars: { row: n, field: label, max: ROSTER_FIELD_MAX }, blocking: true });
+      findings.push({
+        row: n,
+        key: 'findingTooLong',
+        vars: { row: n, field: label, max: ROSTER_FIELD_MAX },
+        blocking: true,
+      });
     }
   }
 }
@@ -130,7 +150,10 @@ function checkRequired(row: RosterDraftRow, n: number, findings: RosterFinding[]
  * keys; the view translates them. Duplicates are advisory: the server keeps
  * the first and marks later ones `skipped_duplicate`.
  */
-export function checkRosterRows(rows: RosterDraftRow[], cohorts: RosterCohortOption[]): RosterFinding[] {
+export function checkRosterRows(
+  rows: RosterDraftRow[],
+  cohorts: RosterCohortOption[]
+): RosterFinding[] {
   const findings: RosterFinding[] = [];
   const firstRowByNumber = new Map<string, number>();
   const byId = new Map(cohorts.map((c) => [c.id, c]));
@@ -145,8 +168,13 @@ export function checkRosterRows(rows: RosterDraftRow[], cohorts: RosterCohortOpt
     if (!cohort) {
       findings.push(
         row.cohort_text.trim()
-          ? { row: n, key: 'findingCohort', vars: { row: n, value: row.cohort_text.trim() }, blocking: true }
-          : { row: n, key: 'findingRequired', vars: { row: n, field: 'colCohort' }, blocking: true },
+          ? {
+              row: n,
+              key: 'findingCohort',
+              vars: { row: n, value: row.cohort_text.trim() },
+              blocking: true,
+            }
+          : { row: n, key: 'findingRequired', vars: { row: n, field: 'colCohort' }, blocking: true }
       );
     } else if (!cohort.grade_level_id) {
       findings.push({ row: n, key: 'findingCohortGrade', vars: { row: n }, blocking: true });
@@ -157,7 +185,12 @@ export function checkRosterRows(rows: RosterDraftRow[], cohorts: RosterCohortOpt
     if (number) {
       const first = firstRowByNumber.get(number);
       if (first !== undefined) {
-        findings.push({ row: n, key: 'findingDuplicateLocal', vars: { row: n, value: number, first }, blocking: false });
+        findings.push({
+          row: n,
+          key: 'findingDuplicateLocal',
+          vars: { row: n, value: number, first },
+          blocking: false,
+        });
       } else {
         firstRowByNumber.set(number, n);
       }
@@ -171,11 +204,20 @@ export function rosterRowsOverLimit(rows: RosterDraftRow[]): number {
 }
 
 /** Stable digest of what would be submitted; edits produce a new intent. */
-export function rosterDraftDigest(organizationId: string, periodId: string, rows: RosterDraftRow[]): string {
+export function rosterDraftDigest(
+  organizationId: string,
+  periodId: string,
+  rows: RosterDraftRow[]
+): string {
   return JSON.stringify([
     organizationId,
     periodId,
-    rows.map((r) => [r.learner_number.trim(), r.first_name.trim(), r.last_name.trim(), r.cohort_id]),
+    rows.map((r) => [
+      r.learner_number.trim(),
+      r.first_name.trim(),
+      r.last_name.trim(),
+      r.cohort_id,
+    ]),
   ]);
 }
 
@@ -184,9 +226,8 @@ export function toLearnerBatchInput(
   organizationId: string,
   periodId: string,
   rows: RosterDraftRow[],
-  cohorts: RosterCohortOption[],
+  _cohorts: RosterCohortOption[]
 ): LearnerBatchCreateInput {
-  const byId = new Map(cohorts.map((c) => [c.id, c]));
   return {
     intent_id: intentId,
     organization_id: organizationId,
@@ -195,8 +236,6 @@ export function toLearnerBatchInput(
       learner_number: row.learner_number.trim(),
       first_name: row.first_name.trim(),
       last_name: row.last_name.trim(),
-      class_section_id: row.cohort_id,
-      grade_level_id: byId.get(row.cohort_id)?.grade_level_id ?? '',
       status: 'enrolled' as const,
     })),
   };

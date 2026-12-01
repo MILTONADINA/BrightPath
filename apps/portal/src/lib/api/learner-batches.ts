@@ -18,19 +18,10 @@ export const LEARNER_BATCH_PAGE_SIZES = [25, 50, 100] as const;
 export type LearnerBatchPageSize = (typeof LEARNER_BATCH_PAGE_SIZES)[number];
 
 export type LearnerBatchState =
-  | 'validated'
-  | 'processing'
-  | 'committed'
-  | 'completed_with_failures'
-  | 'cancelled';
+  'validated' | 'processing' | 'committed' | 'completed_with_failures' | 'cancelled';
 
 export type LearnerBatchOutcome =
-  | 'pending'
-  | 'committed'
-  | 'rejected'
-  | 'conflicted'
-  | 'indeterminate'
-  | 'skipped_duplicate';
+  'pending' | 'committed' | 'rejected' | 'conflicted' | 'indeterminate' | 'skipped_duplicate';
 
 export const LEARNER_BATCH_ITEM_CODES = {
   CAPACITY_CHANGED: 'ENROLMENT.BATCH.CAPACITY_CHANGED',
@@ -64,14 +55,16 @@ export const LEARNER_BATCH_SUPERSEDE_REASON_CLASSES = [
   'policy_exception',
   'appeal_decision',
 ] as const;
-export const LEARNER_BATCH_SUPERSEDING_OUTCOMES = ['withdrawn', 'resubmission_required', 'upheld'] as const;
+export const LEARNER_BATCH_SUPERSEDING_OUTCOMES = [
+  'withdrawn',
+  'resubmission_required',
+  'upheld',
+] as const;
 
 export interface LearnerBatchItemInput {
   learner_number: string;
   first_name: string;
   last_name: string;
-  grade_level_id: string;
-  class_section_id: string;
   status: 'enrolled';
   date_of_birth?: string;
   gender?: string;
@@ -159,7 +152,9 @@ export function newLearnerBatchIntentId(): string {
 }
 
 /** FR-004: the no-effect validation pass. Re-sent with the same intent on retry. */
-export async function createLearnerBatch(input: LearnerBatchCreateInput): Promise<LearnerBatchSummary> {
+export async function createLearnerBatch(
+  input: LearnerBatchCreateInput
+): Promise<LearnerBatchSummary> {
   const { data } = await backendApi.post<LearnerBatchSummary>(BASE, input, {
     headers: { 'Idempotency-Key': input.intent_id },
   });
@@ -172,19 +167,23 @@ export async function createLearnerBatch(input: LearnerBatchCreateInput): Promis
  * server definitively answered "no progress" — so a replayed answer can never
  * stall the loop, while a lost-response retry still deduplicates.
  */
-export function learnerBatchCommitKey(intentId: string, nextItemIndex: number, generation: number): string {
+export function learnerBatchCommitKey(
+  intentId: string,
+  nextItemIndex: number,
+  generation: number
+): string {
   return `${intentId}:commit:${nextItemIndex}:${generation}`;
 }
 
 export async function commitLearnerBatch(
   batchId: string,
   intentId: string,
-  idempotencyKey: string,
+  idempotencyKey: string
 ): Promise<LearnerBatchSummary> {
   const { data } = await backendApi.post<LearnerBatchSummary>(
     `${BASE}/${batchId}/commit`,
     { intent_id: intentId },
-    { headers: { 'Idempotency-Key': idempotencyKey } },
+    { headers: { 'Idempotency-Key': idempotencyKey } }
   );
   return data;
 }
@@ -198,7 +197,7 @@ export async function getLearnerBatch(batchId: string): Promise<LearnerBatchSumm
 export async function listLearnerBatchItems(
   batchId: string,
   page: number,
-  limit: LearnerBatchPageSize,
+  limit: LearnerBatchPageSize
 ): Promise<LearnerBatchItemPage> {
   const { data } = await backendApi.get<LearnerBatchItemPage>(`${BASE}/${batchId}/items`, {
     params: { limit, after: page * limit - 1 },
@@ -206,11 +205,14 @@ export async function listLearnerBatchItems(
   return data;
 }
 
-export async function cancelLearnerBatch(batchId: string, intentId: string): Promise<LearnerBatchSummary> {
+export async function cancelLearnerBatch(
+  batchId: string,
+  intentId: string
+): Promise<LearnerBatchSummary> {
   const { data } = await backendApi.post<LearnerBatchSummary>(
     `${BASE}/${batchId}/cancel`,
     { intent_id: intentId },
-    { headers: { 'Idempotency-Key': `${intentId}:cancel` } },
+    { headers: { 'Idempotency-Key': `${intentId}:cancel` } }
   );
   return data;
 }
@@ -219,20 +221,30 @@ export async function cancelLearnerBatch(batchId: string, intentId: string): Pro
 export async function supersedeLearnerBatchItem(
   batchId: string,
   itemIndex: number,
-  input: LearnerBatchSupersedeInput,
+  input: LearnerBatchSupersedeInput
 ): Promise<LearnerBatchSupersession> {
   const { data } = await backendApi.post<LearnerBatchSupersession>(
     `${BASE}/${batchId}/items/${itemIndex}/supersede`,
     input,
-    { headers: { 'Idempotency-Key': input.intent_id } },
+    { headers: { 'Idempotency-Key': input.intent_id } }
   );
   return data;
 }
 
 export interface RosterOptions {
-  academic_years: { id: string; name: string; start_date: string; end_date: string; is_current: boolean }[];
+  academic_years: {
+    id: string;
+    name: string;
+    start_date: string;
+    end_date: string;
+    is_current: boolean;
+  }[];
   class_sections: {
-    id: string; name: string; grade_level_id: string | null; academic_year_id: string | null; capacity: number | null;
+    id: string;
+    name: string;
+    grade_level_id: string | null;
+    academic_year_id: string | null;
+    capacity: number | null;
   }[];
   academic_years_truncated: boolean;
   class_sections_truncated: boolean;
@@ -241,15 +253,27 @@ export interface RosterOptions {
 /** Pages of sections followed before the page reports that choices were cut short (20 x 100). */
 const ROSTER_SECTION_PAGE_LIMIT = 20;
 
-type RosterOptionsPage = Omit<RosterOptions, 'class_sections_truncated'> & { class_sections_next_cursor: string | null };
+type RosterOptionsPage = Omit<RosterOptions, 'class_sections_truncated'> & {
+  class_sections_next_cursor: string | null;
+};
 
 /** Grant-scoped choices for the resolved school (INV-AUTHZ-046); a section list cut at the page limit is reported. */
-export async function fetchRosterOptions(organizationId: string, academicYearId?: string): Promise<RosterOptions> {
-  const base = { organization_id: organizationId, ...(academicYearId ? { academic_year_id: academicYearId } : {}) };
+export async function fetchRosterOptions(
+  organizationId: string,
+  academicYearId?: string
+): Promise<RosterOptions> {
+  const base = {
+    organization_id: organizationId,
+    ...(academicYearId ? { academic_year_id: academicYearId } : {}),
+  };
   let page = (await backendApi.get<RosterOptionsPage>(`${BASE}/options`, { params: base })).data;
   const first = page;
   const sections = [...page.class_sections];
-  for (let pages = 1; page.class_sections_next_cursor && pages < ROSTER_SECTION_PAGE_LIMIT; pages += 1) {
+  for (
+    let pages = 1;
+    page.class_sections_next_cursor && pages < ROSTER_SECTION_PAGE_LIMIT;
+    pages += 1
+  ) {
     const params = { ...base, sections_after: page.class_sections_next_cursor };
     page = (await backendApi.get<RosterOptionsPage>(`${BASE}/options`, { params })).data;
     sections.push(...page.class_sections);
@@ -281,7 +305,9 @@ export interface LearnerBatchOutcomeSummary {
  * server `committed` state that disagrees with its own counts is downgraded to
  * completed-with-failures rather than shown as success.
  */
-export function learnerBatchOutcomeOf(summary: LearnerBatchSummary | null | undefined): LearnerBatchOutcomeSummary {
+export function learnerBatchOutcomeOf(
+  summary: LearnerBatchSummary | null | undefined
+): LearnerBatchOutcomeSummary {
   if (!summary) {
     return { verdict: 'none', total: 0, saved: 0, attention: 0, pending: 0, fullyCommitted: false };
   }
@@ -294,5 +320,12 @@ export function learnerBatchOutcomeOf(summary: LearnerBatchSummary | null | unde
     c.pending === 0;
   const verdict: LearnerBatchVerdict =
     summary.state === 'committed' && !fullyCommitted ? 'completed_with_failures' : summary.state;
-  return { verdict, total: summary.total_items, saved: c.committed, attention, pending: c.pending, fullyCommitted };
+  return {
+    verdict,
+    total: summary.total_items,
+    saved: c.committed,
+    attention,
+    pending: c.pending,
+    fullyCommitted,
+  };
 }

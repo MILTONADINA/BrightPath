@@ -15,7 +15,6 @@ import {
   TENANT,
   withSchoolAndVariant,
 } from './locale-policy-fixtures.spec-helper';
-import { versionInForceOnSchoolDate } from './locale-policy-level-structure.helper';
 import { LocalePolicyLevelStructureService } from './locale-policy-level-structure.service';
 import { LocalePolicyRefusalException } from './locale-policy-request';
 
@@ -192,19 +191,5 @@ describe('FR-012 versioned school level structure', () => {
     expect(versionInForce(versions, '2027-06-30')?.id).toBe('v1');
     expect(versionInForce(versions, '2028-01-01')?.id).toBe('v2');
     expect(versionInForce(versions, '2026-12-31')).toBeNull();
-  });
-
-  it("[BP-GLOBAL-AC-006 BP-ACADEMIC-LEVEL-001 FR-012] resolves the version in force on the school's local calendar date, not the server UTC date", () => {
-    const versions = [
-      { id: 'v1', effective_from: '2027-01-01' },
-      { id: 'v2', effective_from: '2028-01-01' },
-    ];
-    // 2027-12-31T22:00Z is 2028-01-01 01:00 in Africa/Nairobi (UTC+3).
-    const at = new Date('2027-12-31T22:00:00.000Z');
-    expect(versionInForceOnSchoolDate('Africa/Nairobi', versions, at)?.id).toBe(
-      'v2',
-    );
-    // Control: the zone decides. In UTC the same instant is still 2027-12-31, in v1.
-    expect(versionInForceOnSchoolDate('UTC', versions, at)?.id).toBe('v1');
   });
 });

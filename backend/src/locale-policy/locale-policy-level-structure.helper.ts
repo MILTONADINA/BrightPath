@@ -3,12 +3,10 @@ import {
   admitVariantForInstitution,
   parseEffectiveDate,
   validateLevels,
-  versionInForce,
   type LevelInput,
   type SchemaVariant,
   type VariantKind,
 } from '../common/graph-locale-policy-policy-helper';
-import { tenantCalendarDate } from '../common/tenant-timezone.util';
 import type { LocalePolicyLevelStructureDto } from './dto/locale-policy-level-structure.dto';
 import { toPage } from './dto/locale-policy-common.dto';
 import { localePolicyNotFound, throwIfRefused } from './locale-policy-request';
@@ -174,16 +172,4 @@ export async function getStructure(
   });
   if (!row) throw localePolicyNotFound();
   return toStructureDto(row);
-}
-
-/**
- * BP-GLOBAL-AC-006 (FR-012): the version in force on a date is decided on the
- * SCHOOL's calendar. The caller passes the school's IANA zone
- * (tenants.timezone, via resolveTenantTimezone), never the server's UTC date
- * or the browser's; `at` is the instant to resolve.
- */
-export function versionInForceOnSchoolDate<
-  T extends { effective_from: string },
->(timezone: string, versions: T[], at: Date = new Date()): T | null {
-  return versionInForce(versions, tenantCalendarDate(timezone, at));
 }

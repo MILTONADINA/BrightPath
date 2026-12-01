@@ -166,6 +166,7 @@ describe('BP-GLOBAL-AC-005 rows 16 and 17: lost-response states on the level and
     await user.type(screen.getByLabelText('Subject code'), 'MATH');
     await user.type(screen.getByLabelText('Subject name'), 'Mathematics');
     await user.type(screen.getByLabelText('Curriculum version'), '2026');
+    await user.type(screen.getByLabelText('Effective from (YYYY-MM-DD)'), '2027-01-01');
     await user.click(screen.getByLabelText('Adopted variant'));
     await user.click(await screen.findByRole('option', { name: 'School variant (version 1)' }));
     await user.click(screen.getByRole('button', { name: 'Create subject' }));

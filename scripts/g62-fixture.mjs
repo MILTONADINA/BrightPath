@@ -23,6 +23,13 @@ export function fixture(t, paths = []) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     copyFileSync(join(repo, path), join(root, path));
   }
+  // Floor: a proof may only run against a fixture that really holds every requested file;
+  // a checker pointed at an empty or partial copy would "pass" on nothing (INV-VERIFY-010).
+  const floor = paths.length;
+  const copiedFiles = paths.filter((path) => lstatSync(join(root, path)).isFile());
+  if (copiedFiles.length < floor) {
+    throw new Error(`G6.2 fixture holds ${copiedFiles.length} of ${floor} requested files`);
+  }
   return root;
 }
 export function put(root, path, text) {

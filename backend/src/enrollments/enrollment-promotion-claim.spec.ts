@@ -51,6 +51,8 @@ function harness(rows: Row[]) {
         id,
         grade_level_id: null,
         academic_year_id: null,
+        // Learner status for the PROFILE-R2 3b promotion gate.
+        current_status: 'active',
       })),
     );
   const student_enrollments = {
@@ -117,6 +119,12 @@ function harness(rows: Row[]) {
       findFirst: jest.fn(async () => ({ id: TARGET_YEAR })),
     },
     students: { findMany: jest.fn(echo), findFirst: jest.fn() },
+    enrolment_prerequisite_policy_versions: {
+      findFirst: jest.fn(async () => ({
+        id: 'policy-v1-fx',
+        configuration: { prerequisite_kinds: ['admission_decision'] },
+      })),
+    },
     tenants: {
       findUnique: jest.fn(async () => ({ timezone: 'Africa/Nairobi' })),
     },

@@ -142,7 +142,7 @@ export class FinanceLedgerReversalService {
         if (reversal.status !== 'requested') {
           throw new ConflictException('This reversal has already been decided');
         }
-        assertDistinctActor(reversal.requested_by ?? '', actorId);
+        assertDistinctActor(reversal.requested_by, actorId);
         const status = dto.decision === 'apply' ? 'applied' : 'rejected';
         if (status === 'applied') {
           const settlement = await loadLedgerSettlement(tx, {

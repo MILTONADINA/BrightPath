@@ -8,9 +8,12 @@ describe('isNonPublicAddress: IPv4 ranges beyond the SSRF guard set', () => {
     ['100.64.0.1', 'shared address space (100.64/10)'],
     ['100.127.255.254', 'shared address space upper bound'],
     ['192.0.0.8', '192.0.0.0/24 special-purpose'],
+    ['192.0.1.5', '192.0.0.0/24 outside the guard set'],
     ['198.18.0.1', 'benchmarking (198.18/15)'],
     ['198.19.0.1', 'benchmarking upper half'],
+    ['198.51.1.1', 'TEST-NET-2 neighbour outside the guard set'],
     ['198.51.100.7', 'TEST-NET-2'],
+    ['203.0.1.1', '203.0.0.0/16 outside the guard set'],
     ['203.0.113.9', 'TEST-NET-3'],
     ['240.0.0.1', 'reserved (224/4 and above)'],
   ])('refuses %s (%s)', (address) => {

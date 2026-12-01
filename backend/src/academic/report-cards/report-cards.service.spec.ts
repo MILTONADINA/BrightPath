@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from '../../grades/grading-systems-findmany.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { ReportCardsService } from './report-cards.service';
@@ -72,9 +73,9 @@ describe('ReportCardsService', () => {
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },
-    grading_systems: {
+    grading_systems: withGradingSystemsFindMany({
       findFirst: jest.fn(),
-    },
+    }),
   };
 
   beforeEach(async () => {
@@ -350,13 +351,16 @@ describe('ReportCardsService', () => {
         expect.objectContaining({ score: 85, grade: 'A' }),
       ]);
       expect(data.overallGrade).toBe('A');
-      expect(mockPrismaService.grading_systems.findFirst).toHaveBeenCalledWith({
-        where: {
-          tenant_id: 'tenant-1',
-          is_active: true,
-          is_default: true,
-        },
-      });
+      expect(mockPrismaService.grading_systems.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            organization_id: null,
+            is_active: true,
+            is_default: true,
+          },
+        }),
+      );
       createPdfSpy.mockRestore();
     });
 
@@ -640,6 +644,7 @@ describe('ReportCardsService', () => {
               first_name: true,
               last_name: true,
               admission_number: true,
+              organization_id: true,
             },
           },
           class_sections: { select: { name: true } },

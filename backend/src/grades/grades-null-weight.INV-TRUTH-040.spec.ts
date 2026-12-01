@@ -161,6 +161,11 @@ describe('generateReportCard with null weights', () => {
 describe('calculateStudentGradeAverage with null weights', () => {
   function prisma(weights: Array<string | null>) {
     return {
+      students: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'student-1', organization_id: 'org-a' }),
+      },
       grades: {
         findMany: jest
           .fn()

@@ -172,6 +172,11 @@ describe('current gradebook student visibility', () => {
         ]),
         terms: { findMany: jest.fn().mockResolvedValue([{ id: 'term-1' }]) },
         grades: { groupBy: reportPeerGroupBy },
+        students: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'student-1', organization_id: 'org-1' }),
+        },
       } as any,
       {
         loadGradeRanges: jest.fn().mockResolvedValue([]),

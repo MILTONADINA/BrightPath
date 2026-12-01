@@ -4,6 +4,7 @@
  */
 
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { principalScopeReset } from '../principal-scope';
 
 interface QueuedAction {
     id: string;
@@ -30,6 +31,10 @@ const initialState: OfflineState = {
 const offlineSlice = createSlice({
     name: 'offline',
     initialState,
+    extraReducers: (builder) => {
+        // FR-015: a principal change drops the previous principal's queued payloads.
+        builder.addCase(principalScopeReset, () => ({ ...initialState, isOnline: navigator.onLine }));
+    },
     reducers: {
         setOnlineStatus: (state, action: PayloadAction<boolean>) => {
             state.isOnline = action.payload;

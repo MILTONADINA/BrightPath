@@ -1,5 +1,5 @@
 import { Injectable, Inject, forwardRef } from '@nestjs/common';
-import { resolveCreateLetterGrade } from './grades-create-letter.helper';
+import { resolveCreateRowScope } from './grades-create-letter.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateGradeDto } from './dto/create-grade.dto';
@@ -7,7 +7,6 @@ import { UpdateGradeDto } from './dto/update-grade.dto';
 import { GradesUpsertService } from './grades-upsert.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { scopeAndAuthorizeGradeWrites } from './grades-tenant-guard';
-import { resolveGradeRowOrganization } from './grades-row-organization.helper';
 import { assertGradeMarksWithinAssessmentMax } from './grades-marks-guard.helper';
 import { buildGradeUpdateData } from './grades-update-data.helper';
 import {
@@ -44,8 +43,11 @@ export class GradesCrudService {
     return calculateLetterGrade(percentage, gradeRanges);
   }
 
-  async loadGradeRanges(tenantId: string): Promise<GradeRange[] | null> {
-    return loadGradeRanges(this.prisma, tenantId);
+  async loadGradeRanges(
+    tenantId: string,
+    organizationId: string | null,
+  ): Promise<GradeRange[] | null> {
+    return loadGradeRanges(this.prisma, tenantId, organizationId);
   }
 
   async create(createDto: CreateGradeDto, userId: string, roles?: string[]) {
@@ -66,21 +68,16 @@ export class GradesCrudService {
     const maxMarks = assessmentMax ?? createDto.max_marks ?? 100;
     const percentage =
       maxMarks > 0 ? (createDto.marks_obtained / maxMarks) * 100 : 0;
-    const letterGrade = await resolveCreateLetterGrade(
+    const { organizationId, letterGrade } = await resolveCreateRowScope(
       this,
+      this.prisma,
       createDto,
       percentage,
     );
 
     const { grade, action } = await this.upsertService.createOrRestore({
       tenant_id: createDto.tenant_id,
-      // FR-016 (ADR-006): stamp the row with the school leaf of the class the
-      // request was authorized for. Unresolvable legacy classes stay NULL.
-      organization_id: await resolveGradeRowOrganization(
-        this.prisma,
-        createDto.tenant_id,
-        createDto.class_id,
-      ),
+      organization_id: organizationId,
       student_id: createDto.student_id,
       subject_id: createDto.subject_id,
       assessment_id: createDto.assessment_id,

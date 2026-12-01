@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from '../grades/grading-systems-findmany.spec-helper';
 // INV-VERIFY-024-CLASS: Walks every non-spec academic source and asserts each grading_systems reader carries tenant_id and a concrete organization_id.
 // FR-004 (INV-TENANCY-001, ADR-006): grading_systems carries the school leaf
 // organization_id (migration 20261110081422_assessment_policy_definition_versions)
@@ -5,13 +6,16 @@
 // and deliberately not backfilled, so a NULL organization_id is never a wildcard:
 // - the Prisma schema declares the nullable leaf and its (organization_id, tenant_id)
 //   relation, so a new-scope read can predicate both;
-// - the legacy tenant-level reads stay tenant-level (behind the release gate) and never
-//   match a school through organization_id;
+// - the school-scoped grade-range read (loadGradeRanges, ADR-006 /
+//   CTO-GRADE-SCALE-SCOPE-001) takes the record's school: tenant-wide systems
+//   plus that school's own, never a sibling school's; a null school reads
+//   tenant-wide systems only.
 // - any new-scope read in backend/src/academic that touches grading_systems predicates
 //   tenant_id AND a concrete organization_id.
 import { Prisma } from '@prisma/client';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { prismaStub } from '../grades/prisma-stub.spec-helper';
 import { GradesGradingScaleService } from '../grades/grades-grading-scale.service';
 import { loadGradeRanges } from '../grades/grades-scale.helper';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -120,24 +124,21 @@ describe('FR-004: grading_systems school leaf', () => {
     expect(back?.isList).toBe(true);
   });
 
-  it('FR-004: the legacy grade-range read stays tenant-level and never matches a school through organization_id', async () => {
-    const findFirst = jest.fn().mockResolvedValue(null);
-    const prisma = { grading_systems: { findFirst } } as unknown as Pick<
-      PrismaService,
-      'grading_systems'
-    >;
-    await expect(loadGradeRanges(prisma, TENANT)).resolves.toBeNull();
-    expect(findFirst).toHaveBeenCalledTimes(2);
-    for (const [args] of findFirst.mock.calls) {
+  it('FR-004 / ADR-006: the grade-range read is tenant-scoped, and a null school reads tenant-wide systems only', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const prisma = await prismaStub({ grading_systems: { findMany } });
+    await expect(loadGradeRanges(prisma, TENANT, null)).resolves.toBeNull();
+    expect(findMany).toHaveBeenCalledTimes(2);
+    for (const [args] of findMany.mock.calls) {
       expect(args.where.tenant_id).toBe(TENANT);
-      expect(args.where).not.toHaveProperty('organization_id');
+      expect(args.where.organization_id).toBeNull();
     }
   });
 
   it('FR-004: the legacy letter-scale read stays tenant-level and never matches a school through organization_id', async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
     const service = new GradesGradingScaleService({
-      grading_systems: { findFirst },
+      grading_systems: withGradingSystemsFindMany({ findFirst }),
     } as unknown as PrismaService);
     await expect(service.getScale(TENANT)).resolves.toEqual([]);
     const [args] = findFirst.mock.calls[0];

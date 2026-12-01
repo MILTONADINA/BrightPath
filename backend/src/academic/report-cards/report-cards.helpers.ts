@@ -11,6 +11,8 @@ export type StudentRecord = {
   first_name: string;
   last_name: string;
   admission_number: string;
+  /** The learner's school (ADR-006): selects the grade scale the card uses. */
+  organization_id?: string | null;
   student_enrollments?: { class_sections?: { name?: string } | null }[];
 };
 

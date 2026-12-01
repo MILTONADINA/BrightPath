@@ -43,7 +43,11 @@ export async function computeCorrectionValues(
   const maxMarks = assessmentMax ?? grade.max_marks;
   let letter = dto.letter_grade ?? grade.letter_grade;
   if (dto.letter_grade === undefined && dto.marks_obtained !== undefined) {
-    const ranges = await loadGradeRanges(prisma, tenantId);
+    const ranges = await loadGradeRanges(
+      prisma,
+      tenantId,
+      grade.organizationId,
+    );
     const percentage = maxMarks > 0 ? (marks / maxMarks) * 100 : 0;
     letter = calculateLetterGrade(percentage, ranges);
   }

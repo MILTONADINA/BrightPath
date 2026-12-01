@@ -7,6 +7,8 @@ interface ExistingGrade {
   assessment_id: string;
   marks_obtained: unknown;
   max_marks: unknown;
+  /** The row's school leaf: its own scale is the only one it is lettered by. */
+  organization_id: string | null;
 }
 
 /**
@@ -43,7 +45,11 @@ export async function buildGradeUpdateData(
     updateDto.marks_obtained !== undefined || updateDto.max_marks !== undefined;
   let letterGrade = updateDto.letter_grade;
   if (letterGrade === undefined && marksChanged) {
-    const ranges = await loadGradeRanges(prisma, tenantId);
+    const ranges = await loadGradeRanges(
+      prisma,
+      tenantId,
+      grade.organization_id,
+    );
     const percentage =
       effectiveMax > 0 ? (Number(effectiveMarks) / effectiveMax) * 100 : 0;
     letterGrade = calculateLetterGrade(percentage, ranges);

@@ -1,3 +1,4 @@
+import { withGradingSystemsFindMany } from './grading-systems-findmany.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { GradesEnrollmentsService } from './grades-enrollments.service';
@@ -23,7 +24,7 @@ describe('GradesEnrollmentsService', () => {
       create: jest.Mock;
       update: jest.Mock;
     };
-    students: { findFirst: jest.Mock };
+    students: { findFirst: jest.Mock; findMany: jest.Mock };
     courses: { findFirst: jest.Mock };
     semesters: { findFirst: jest.Mock };
     grading_systems: { findFirst: jest.Mock };
@@ -50,14 +51,17 @@ describe('GradesEnrollmentsService', () => {
         findFirst: jest
           .fn()
           .mockResolvedValue({ id: 'stu-1', organization_id: 'school-a' }),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'stu-1', organization_id: 'school-a' }]),
       },
       courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
       semesters: { findFirst: jest.fn().mockResolvedValue(null) },
-      grading_systems: {
+      grading_systems: withGradingSystemsFindMany({
         findFirst: jest
           .fn()
           .mockResolvedValue({ grade_ranges: TEST_SCALE_FIXTURE }),
-      },
+      }),
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const module: TestingModule = await Test.createTestingModule({

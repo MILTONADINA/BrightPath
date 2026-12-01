@@ -173,6 +173,11 @@ describe('learner grade visibility', () => {
     const prisma = {
       grades: { findMany },
       assessments: { findMany },
+      students: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'student-1', organization_id: 'org-a' }),
+      },
     };
     const grading = new GradesGradingService(
       prisma as any,
@@ -230,6 +235,11 @@ describe('learner grade visibility', () => {
       {
         grades: { findMany: gradeFindMany },
         assessments: { findMany: assessmentFindMany },
+        students: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'student-1', organization_id: 'org-a' }),
+        },
       } as any,
       {
         loadGradeRanges: jest.fn().mockResolvedValue([]),

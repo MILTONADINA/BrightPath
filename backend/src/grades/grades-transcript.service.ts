@@ -172,7 +172,10 @@ export class GradesTranscriptService {
       });
     }
 
-    const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
+    const gradeRanges = await this.gradesCrud.loadGradeRanges(
+      tenantId,
+      student.organization_id,
+    );
     const { history, cumulativeAverage } = aggregateTranscriptHistory(
       transcript,
       (percentage) =>

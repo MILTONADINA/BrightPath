@@ -48,12 +48,17 @@ describe('GradesAcademicStandingService', () => {
   };
 
   beforeEach(async () => {
+    const gradingSystemsFirst = jest
+      .fn()
+      .mockResolvedValue({ grade_ranges: TEST_SCALE_FIXTURE });
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       students: {
         findMany: jest.fn().mockResolvedValue([{ id: 'student-row-1' }]),
         // INV-TENANCY-013: calculateGpa resolves the student in the caller scope.
-        findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'stu-1', organization_id: 'org-a' }),
       },
       student_program_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -65,15 +70,16 @@ describe('GradesAcademicStandingService', () => {
         aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: 0 } }),
       },
       grading_systems: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ grade_ranges: TEST_SCALE_FIXTURE }),
-        // The school pass mark (50% of 0..100): passedSubjects is judged against it.
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            { passing_score: 50, min_score: 0, max_score: 100 },
-          ]),
+        // loadGradeRanges reads the scale (select.grade_ranges) through the
+        // findFirst stub below; resolveSchoolPassMark reads the pass mark.
+        findFirst: gradingSystemsFirst,
+        findMany: jest.fn(async (args: { select?: object }) => {
+          if (args.select && 'grade_ranges' in args.select) {
+            const row = await gradingSystemsFirst(args);
+            return row ? [row] : [];
+          }
+          return [{ passing_score: 50, min_score: 0, max_score: 100 }];
+        }),
       },
       user_roles: {
         findMany: jest

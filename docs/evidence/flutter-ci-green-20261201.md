@@ -1,8 +1,8 @@
 # Flutter CI green — evidence, 2026-12-01
 
-Status: NOT GREEN. Two unit/widget tests fail on the CI-pinned Flutter SDK
-(3.44.2, `apps/flutter/.fvmrc`). No product or test code was changed. Root
-causes are recorded below; the fixes need decisions listed under Open items.
+Status: GREEN on the CI-pinned SDK 3.44.2 and on the default SDK 3.47.4 at
+commit 9b11d6476a (see Resolution below). The reproduction recorded below is the
+state at c454277c1e and is kept unchanged. Open items 1 and 2 are resolved.
 
 Branch: fix/flutter-ci-green-20261201 (clean copy of dev 0bfa145a72).
 
@@ -129,4 +129,151 @@ Pinned-SDK tree, default PATH for gates 14 and 27 (see note):
    pinned-SDK VM snapshot crash. Needs a generator-run investigation outside
    this job.
 4. Obtain the CI job log for run 45959837922 to confirm the CI failure set
-   matches the pinned reproduction above.
+   matches the pinned reproduction above. (Still open.)
+
+## Resolution (fix/flutter-ci-green-20261201)
+
+Commits, in order (no push, no merge):
+
+- 0da832a602 Decision 3: pubspec.lock resolved by the pinned SDK 3.44.2.
+  Changed (7): intl 0.20.3->0.20.2, matcher 0.12.20->0.12.19,
+  meta 1.19.0->1.18.0, test 1.31.1->1.31.0, test_api 0.7.12->0.7.11,
+  test_core 0.6.18->0.6.17, vector_math 2.4.3->2.2.0. pubspec.yaml unchanged.
+- dd77daf65b Decision 1: redirect handling in the authenticated transport.
+- 81103818a6 Decision 1 follow-up (see the defects below).
+- 79c470576a Decision 2: Arabic-Indic digits for the attendance date.
+- 9b11d6476a Analyzer infos (trailing commas) in the Decision 1 files.
+
+### Decision 1 (failure 1): Bearer on a cross-host redirect
+
+Cause: the authenticated Dio let dart:io follow redirects. On SDK 3.44.2 dart:io
+forwards Authorization to a subdomain of the API host; on 3.47.4 it does not.
+
+Fix:
+- lib/core/api/auth_interceptor.dart:47 sets followRedirects=false on every
+  request through the authenticated transport; lib/core/api/api_client.dart:40
+  sets it in the base options.
+- lib/core/api/auth_interceptor.dart:65 (onResponse) and :72 (onError) route a
+  3xx through lib/core/network/authenticated_redirect_follow.dart.
+- lib/core/network/authenticated_redirect_follow.dart:61
+  followAuthenticatedRedirect: a same-origin target is re-issued through the
+  authenticated Dio (the interceptor re-attaches the Bearer; a copied
+  Authorization header is dropped, :79-84); any other origin is re-issued by a
+  bare Dio that shares only the HTTP adapter (:91), sends only content-type and
+  accept, and strips userinfo from the URL.
+- lib/core/network/authenticated_redirect_policy.dart (pure): isSameOrigin
+  :16 (scheme, host, effective port; exact); decideAuthenticatedRedirect :52;
+  hop limit 5 :75; loop stop :78.
+
+Method rules, and one deliberate deviation from the CTO text. The spec says
+301/302 on POST become GET and 307/308 keep the method. The unchanged control
+test (adr012_native_session_wiring_verification_test.dart, "a 302 or 307 on the
+POST is not followed at all") requires a POST 302/307 not to be followed, and
+dart:io (SDK source, _HttpClientResponse.isRedirect) follows only 303 for POST.
+The implementation therefore follows, for GET/HEAD, 301/302/303/307/308 keeping
+the method (303 -> GET); for every other method, only 303 -> GET; everything
+else is returned unchanged. Open question for the CTO (below).
+
+Capability-only transport (lib/core/auth/native_session_binding.dart:31): unchanged.
+It sets followRedirects=false, has no interceptor and no Bearer, and does not
+follow redirects. Existing 302/303/307 revoke tests cover it; no new test added.
+
+Tests:
+- Verification file: the required table is unchanged. The parent-domain
+  ('example.test') and other-port ('8081') cases were already in the table
+  (lines 52-57). New case: an http->https same-host redirect
+  (adr012_native_session_wiring_verification_test.dart:289).
+- test/core/network/authenticated_redirect_policy_test.dart: 15 tests (exact
+  origin, method rules, stop cases, loop, 5-hop limit, 6th hop stops).
+
+Defects found and fixed during the work (both on the branch, both in commits above):
+- removeWhere on Dio's case-insensitive header map corrupts it on SDK 3.47.4:
+  the next insert throws "type 'List<dynamic>' is not a subtype of type
+  'String' of 'key1'". Reproduced in a scratch test on 3.47.4 (throws) and
+  3.44.2 (ok). Headers are now filtered into new maps (follow.dart:84, :126).
+- The same-origin re-issue copied the original Authorization header. The
+  mutation below exposed it. Now dropped (follow.dart:79-84).
+- Re-issue after a body-dropping 303 copied Content-Length; dropped with the body.
+
+Mutation proof (policy treats a subdomain as same-origin; mutation applied only
+to lib/core/network/authenticated_redirect_policy.dart, then restored):
+
+- Before the Authorization-drop fix, expected failing run, 3.44.2:
+  `subdomain of the API host: (authorization: Bearer eyJhbG...sig, cookie: null, host: evil.api.example.test, method: GET, path: /landing)`
+  and `00:00 +31 -1: Some tests failed.` (the Bearer reached the subdomain).
+- The same mutation, before the fix, on 3.47.4: the same subdomain line and
+  `00:00 +31 -1: Some tests failed.`
+- After the fix (current code), mutation applied, 3.44.2: `00:00 +32: All tests passed!`
+  and 3.47.4: `00:00 +32: All tests passed!`. The exact-origin check in
+  AuthInterceptor._isNestTransport (auth_interceptor.dart:181) is an independent
+  second layer that keeps the Bearer off a subdomain even when the policy is wrong.
+- Restored: the same files on both SDKs pass (see run totals).
+
+### Decision 2 (failure 2): Arabic digits
+
+Cause: intl 0.20.2 and 0.20.3 have no ZERODIGIT for plain `ar` (only `ar_EG`),
+so digit substitution falls back to ASCII. On 3.44.2 DateFormat.yMMMd('ar')
+printed "14 أغسطس 2026"; on 3.47.4 it printed the Arabic-Indic form. Checked on
+3.44.2: DateFormat.useNativeDigitsByDefaultFor('ar', true) does not change the
+output (before and after the flag: "14 أغسطس 2026").
+
+Fix (deviation from the CTO text: the intl API does not produce the digits on
+this data, so they are mapped explicitly): lib/features/attendance/screens/
+attendance_models.dart:45 formatAttendanceDate maps ASCII digits to U+0660-U+0669
+when the language is `ar`; helper at :55. The test is unchanged.
+
+### Decision 3 (lockfile): see commit 0da832a602 above.
+
+### Gate 27 (legacy Dart SDK freshness)
+
+Not reproduced. On this tree with the default PATH, gate 27 printed
+`SECTION [27]: PASS` and the lines `PASS: legacy Dart SDK runtime surface has 191
+APIs, 5183 models, and 5385 generated sources for 3189 OpenAPI operations`,
+`PASS: mobile Dart SDK matches backend/openapi.json`, and
+`PASS (13/13, floor 10)`, `PASS (7/7, floor 7)`. The earlier FAIL lines (16 missing
+models, uncovered generated part, VM snapshot crash) did not recur. Cause not
+isolated; I did not change any generator input.
+
+### Run totals (final tree 9b11d6476a)
+
+Commands: `flutter test --no-pub --reporter expanded --concurrency=3` (the
+concurrency cap is the shared-host rule), from apps/flutter.
+- Pinned 3.44.2, run 1: `06:23 +4702: All tests passed!` (0 `[E]` lines)
+- Pinned 3.44.2, run 2: `06:32 +4702: All tests passed!`
+- Pinned 3.44.2, run 3: `04:30 +4702: All tests passed!`
+- Default 3.47.4, run 1: `05:00 +4702: All tests passed!`
+Pre-fix baseline (c454277c1e) had 2 failures on 3.44.2 (`+4684 -2`).
+
+Analyze (`flutter analyze`, current tree):
+- Pinned 3.44.2: `No issues found! (ran in 9.3s)`
+- Default 3.47.4: `No issues found! (ran in 24.7s)`
+Dev (origin/dev 0bfa145a72 from git archive; the ignored generated lib files were
+copied in, 10 files, because the archive lacks them; the archive is not used for
+the working tree):
+- Pinned 3.44.2: `No issues found! (ran in 9.8s)`
+- Default 3.47.4: `No issues found! (ran in 10.2s)`
+
+Gate sections (`run-gate-section-v1.py`, default PATH, from the repo root):
+- `SECTION [4]: PASS`, `SECTION [10]: PASS`, `SECTION [14]: PASS`,
+  `SECTION [22]: PASS`, `SECTION [27]: PASS`
+
+Secret scan: `gitleaks git --redact --log-opts "origin/dev..HEAD"` reports
+`no leaks found`.
+
+### Working-tree note
+
+Running `flutter analyze` (or `flutter pub get`) on the default SDK rewrites
+apps/flutter/pubspec.lock to the 3.47.4 resolution. Each rewrite was reverted
+to the committed pinned lock before commit; the lock in the final tree is the
+pinned resolution. The pinned SDK must run `pub get` before pinned test runs,
+because the default SDK's analyze leaves .dart_tool pointing at the host SDK
+(a pinned run then compiles against /opt/homebrew, and fails at load).
+
+### Open questions
+
+1. CTO: method rule. The spec's 301/302 POST -> GET and 307/308 POST same-method
+   rules conflict with the unchanged control test. Implemented: only 303 is
+   followed for non-GET/HEAD. Confirm or change the test.
+2. Host SDK state: the default-SDK analyze rewrote the lock each time; decide
+   whether CI or the runner needs a pub-get step per SDK.
+3. CI log for run 45959837922 still not retrieved (item 4 above).

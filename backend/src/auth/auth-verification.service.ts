@@ -133,19 +133,14 @@ export class AuthVerificationService {
     const record = await this.prisma.verification_codes.findFirst({
       where: { id: challengeId, identifier },
     });
-    if (!record) {
-      return {
-        success: false,
-        error: 'invalid_code',
-        message: 'Invalid verification code',
-      };
-    }
-    // Every guess spends the address budget first, including a guess against an
-    // already verified challenge: a verified handle must not re-verify for free.
+    // Every guess spends the challenge budget, matched or not, so a wrong code
+    // answers identically whether or not the email owns the challenge
+    // (SEC-ERR-AC-002); a verified handle cannot re-verify for free either.
     const attempt = await spendVerificationAttempt(
       this.rateLimit,
       identifier,
-      record.id,
+      challengeId,
+      record !== null,
     );
     if (!attempt.allowed) {
       return {
@@ -155,16 +150,19 @@ export class AuthVerificationService {
         attempts_remaining: 0,
       };
     }
+    const wrongCode: VerifyCodeResult = {
+      success: false,
+      error: 'invalid_code',
+      message: 'Invalid verification code',
+      attempts_remaining: attempt.remaining,
+    };
+    if (!record) return wrongCode;
     // Idempotent re-verify must STILL require the correct code — a blanket
     // success on any verified record let a caller pass with an arbitrary code.
     if (record.verified) {
       return matchesOnboardingOtpCode(record.code, code)
         ? { success: true, message: 'Email verified' }
-        : {
-            success: false,
-            error: 'invalid_code',
-            message: 'Invalid verification code',
-          };
+        : wrongCode;
     }
     if (record.expires_at < new Date()) {
       return {
@@ -173,14 +171,7 @@ export class AuthVerificationService {
         message: 'This code has expired. Please request a new one.',
       };
     }
-    if (!matchesOnboardingOtpCode(record.code, code)) {
-      return {
-        success: false,
-        error: 'invalid_code',
-        message: 'Invalid verification code',
-        attempts_remaining: attempt.remaining,
-      };
-    }
+    if (!matchesOnboardingOtpCode(record.code, code)) return wrongCode;
 
     await this.prisma.verification_codes.update({
       where: { id: record.id },

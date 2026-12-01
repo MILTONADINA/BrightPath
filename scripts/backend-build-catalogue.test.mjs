@@ -113,6 +113,8 @@ test('G2.2 missing: a built route absent from the catalogue fails the build and 
 test('G2.2 orphan: a catalogued operation with no compiled handler fails the build', async () => {
   const ops = sorted([...BASE_OPS, http('backend:POST /api/v1/health/removed')]);
   const result = await run(catalogueOf(ops));
+  assert.equal(result.ok, false);
+  assert.equal(existsSync(join(result.backendRoot, 'dist/operation-catalogue.build.json')), false);
   assert.deepEqual(result.errors, [
     'orphan: catalogue operation backend:POST /api/v1/health/removed has no handler in the built artifact',
   ]);
@@ -136,6 +138,8 @@ test('G2.2 duplicate: a repeated catalogue id fails the build', async () => {
 test('G2.2 duplicate: two built handlers bound to one method and path fail the build', async () => {
   const Shadow = controller('ShadowHealthController', 'health', [['GET', '', 'shadow']]);
   const result = await run(catalogueOf(sorted(BASE_OPS)), { registered: [Health, Jobs, Shadow] });
+  assert.equal(result.ok, false);
+  assert.equal(existsSync(join(result.backendRoot, 'dist/operation-catalogue.build.json')), false);
   assert.deepEqual(result.errors, [
     'duplicate built binding backend:GET /api/v1/health (HealthController.live, ShadowHealthController.shadow)',
   ]);
@@ -148,6 +152,13 @@ test('G2.2 a catalogue whose digest is not the content address of its operations
   assert.deepEqual(result.errors, [
     `catalogue digest sha256:${'0'.repeat(64)} is not the content address ${digestOperations(ops)}`,
   ]);
+});
+
+test('G2.2 removing a route from the built artifact fails without a receipt', async () => {
+  const removed = await run(catalogueOf(sorted(BASE_OPS)), { registered: [Jobs] });
+  assert.equal(removed.ok, false);
+  assert.deepEqual(removed.errors, ['orphan: catalogue operation backend:GET /api/v1/health has no handler in the built artifact']);
+  assert.equal(existsSync(join(removed.backendRoot, 'dist/operation-catalogue.build.json')), false);
 });
 
 /** A registered controller holding a legacy family door stripped outside the build. */

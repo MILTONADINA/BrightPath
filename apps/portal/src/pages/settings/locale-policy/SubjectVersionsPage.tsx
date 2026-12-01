@@ -28,6 +28,7 @@ import {
   createSubject,
   fetchLocalePolicyView,
   fetchSubjects,
+  fetchSubjectsInForce,
   localePolicyErrorKind,
   localePolicyResponseLost,
   newLocalePolicyIntentId,
@@ -35,6 +36,8 @@ import {
 } from '@/lib/api/locale-policy';
 import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
 import { useOnline } from './LocalePolicyScreenState.helpers';
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const STATUS_LABEL: Record<LocalePolicySubject['status'], string> = {
   active: 'Active',
@@ -58,6 +61,14 @@ export default function SubjectVersionsPage() {
     queryFn: () => fetchSubjects(organizationId as string, includeHistory),
     retry: false,
   });
+  // Subject versions in force on the school's calendar date today (BP-GLOBAL-AC-006).
+  const inForce = useQuery({
+    queryKey: ['locale-subjects-in-force', organizationId],
+    enabled: Boolean(organizationId) && online,
+    queryFn: () => fetchSubjectsInForce(organizationId as string),
+    retry: false,
+  });
+  const inForceIds = new Set((inForce.data?.data ?? []).map((s) => s.id));
 
   const archive = useMutation({
     mutationFn: (subject: LocalePolicySubject) => {
@@ -73,6 +84,7 @@ export default function SubjectVersionsPage() {
       });
       setMessage('Subject archived. Existing grades and assignments still show it.');
       void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
+      void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
     },
     onError: (error) => {
       if (localePolicyResponseLost(error)) {
@@ -96,7 +108,7 @@ export default function SubjectVersionsPage() {
     retry: false,
   });
   const available = (view.data?.variants ?? []).filter((v) => v.availability === 'available');
-  const [form, setForm] = useState({ code: '', name: '', curriculum: '', variantId: '' });
+  const [form, setForm] = useState({ code: '', name: '', curriculum: '', variantId: '', effectiveFrom: '' });
   const [formError, setFormError] = useState<string | null>(null);
   // A lost response is indeterminate, not a failure: the same intent is retried.
   const [createUnconfirmed, setCreateUnconfirmed] = useState(false);
@@ -106,9 +118,10 @@ export default function SubjectVersionsPage() {
     mutationFn: createSubject,
     onSuccess: (row) => {
       setCreateIntent(newLocalePolicyIntentId());
-      setForm((prev) => ({ ...prev, code: '', name: '' }));
+      setForm((prev) => ({ ...prev, code: '', name: '', effectiveFrom: '' }));
       setMessage(`Subject ${row.code} created as version ${row.version_no}.`);
       void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
+      void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
     },
     onError: (error) => {
       if (localePolicyResponseLost(error)) {
@@ -131,6 +144,7 @@ export default function SubjectVersionsPage() {
       return setFormError('Enter the code, name and curriculum version.');
     }
     if (!form.variantId) return setFormError('Choose the variant your school has adopted.');
+    if (!DATE_PATTERN.test(form.effectiveFrom)) return setFormError('Enter the effective date as YYYY-MM-DD.');
     create.mutate({
       intent_id: createIntent,
       organization_id: organizationId,
@@ -138,6 +152,7 @@ export default function SubjectVersionsPage() {
       name: form.name.trim(),
       curriculum_version: form.curriculum.trim(),
       schema_variant_id: form.variantId,
+      effective_from: form.effectiveFrom,
     });
   };
 
@@ -152,6 +167,12 @@ export default function SubjectVersionsPage() {
         control={<Switch checked={includeHistory} onChange={(e) => setIncludeHistory(e.target.checked)} />}
         label="Show history"
       />
+      {inForce.data?.on_date && (
+        <Typography variant="body2" role="status" sx={{ mt: 1 }}>
+          Subjects in force on {inForce.data.on_date} (school date): {inForceIds.size}
+          {inForce.data.meta.complete ? '' : ' (first 100 are marked)'}.
+        </Typography>
+      )}
       {message && (
         <Alert severity="info" role="status" sx={{ my: 2 }} onClose={() => setMessage(null)}>
           {message}
@@ -167,7 +188,9 @@ export default function SubjectVersionsPage() {
               <TableCell scope="col">Code</TableCell>
               <TableCell scope="col">Name</TableCell>
               <TableCell scope="col">Curriculum version</TableCell>
+              <TableCell scope="col">Effective from</TableCell>
               <TableCell scope="col">Status</TableCell>
+              <TableCell scope="col">In force today</TableCell>
               <TableCell scope="col">
                 <Box component="span" sx={visuallyHidden}>
                   Actions
@@ -181,7 +204,9 @@ export default function SubjectVersionsPage() {
                 <TableCell>{s.code}</TableCell>
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>{s.name}</TableCell>
                 <TableCell>{s.curriculum_version}</TableCell>
+                <TableCell>{s.effective_from}</TableCell>
                 <TableCell>{STATUS_LABEL[s.status]}</TableCell>
+                <TableCell>{inForceIds.has(s.id) ? 'Yes' : 'No'}</TableCell>
                 <TableCell>
                   {s.status === 'active' && (
                     <Button
@@ -216,6 +241,12 @@ export default function SubjectVersionsPage() {
               label="Curriculum version"
               value={form.curriculum}
               onChange={(e) => setForm({ ...form, curriculum: e.target.value })}
+            />
+            <TextField
+              label="Effective from (YYYY-MM-DD)"
+              value={form.effectiveFrom}
+              onChange={(e) => setForm({ ...form, effectiveFrom: e.target.value })}
+              inputProps={{ inputMode: 'numeric' }}
             />
             <TextField
               select

@@ -23,7 +23,8 @@ export function responseFixture(
   target: DeploymentTarget = TEST_TARGET,
   leak = false,
 ) {
-  const scripts = resolve(__dirname, '../../../..', 'scripts');
+  // Inside backend/ so the canonical receipt's backend-only mount can read them (INV-VERIFY-097).
+  const scripts = resolve(__dirname, '../../..', 'scripts');
   const code = `import {fixtureArtifact} from ${JSON.stringify(`${scripts}/pre-principal-response-fixture.mjs`)};
 import {produceProof} from ${JSON.stringify(`${scripts}/pre-principal-response-proof.mjs`)};
 const {root,artifact}=fixtureArtifact({leak:${JSON.stringify(leak)}});

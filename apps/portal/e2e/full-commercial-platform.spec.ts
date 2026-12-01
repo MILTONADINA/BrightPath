@@ -49,7 +49,10 @@ publicTest.describe('P7 self-serve sign-up (release 1: off)', () => {
     const invitation = page.getByRole('button', { name: /have an invitation/i });
     await publicExpect(invitation).toBeVisible({ timeout: 15_000 });
     await invitation.click();
-    await publicExpect.poll(() => new URL(page.url()).pathname).toBe('/accept-invitation');
+    // The button opens /accept-invitation, which forwards to the identity acceptance page
+    // (AcceptInvitation.tsx IDENTITY_ACCEPT_PATH; feature 21 US-21.3, FR-019, FR-026). The journey
+    // asserts where the person lands, and that it is the invitation activation page.
+    await publicExpect.poll(() => new URL(page.url()).pathname).toBe('/identity/accept');
   });
 });
 

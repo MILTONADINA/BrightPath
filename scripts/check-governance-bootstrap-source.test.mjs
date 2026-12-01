@@ -1,4 +1,11 @@
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 governance disk fixture rejects filtered enforcement and restores', (t) => {
+  const violating = { ...current,
+    gate: current.gate.replace('  pull_request:\n', '  pull_request:\n    paths: ["scripts/**"]\n') };
+  fixtureRestoreProof(t, 'governance-bootstrap-source', violating, current, sourceProblems);
+});
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';

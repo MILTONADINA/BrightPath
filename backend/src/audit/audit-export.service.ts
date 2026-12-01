@@ -22,6 +22,7 @@ import {
 } from './audit-chain.helper';
 import { captureAuditCohort } from './security-audit.helper';
 import { AuditIntegrityAlertService } from './audit-integrity-alert.service';
+import { revalidateExportPurpose } from './audit-export-purpose.helper';
 import {
   auditCheckpointOrUnavailable,
   exportRequestDigestFor,
@@ -175,6 +176,12 @@ export class AuditExportService {
         'Export not found',
       );
     }
+    await revalidateExportPurpose(
+      this.prisma,
+      actor,
+      snapshot,
+      manifest.purpose,
+    );
     return releaseAuditExportDownload(
       this.prisma,
       this.signer,

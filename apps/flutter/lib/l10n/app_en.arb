@@ -153,7 +153,7 @@
   "syncRepairRecoveryPointNone": "Recovery point: every change from this account has reached the server.", "syncRepairRpoHeading": "What can be recovered",
   "syncRepairAttentionHeading": "Needs attention", "syncRepairNoAttention": "Nothing needs attention.", "syncRepairExport": "Copy details",
   "syncRepairExportDone": "Details copied", "syncRepairExportUnavailable": "Details unavailable", "syncRepairQuarantine": "Quarantine",
-  "syncRepairReset": "Delete failed changes", "syncRepairResetWarningTitle": "Delete unsynced changes?", "syncRepairResetConfirm": "Delete", "syncRepairCancel": "Cancel",
+  "syncRepairReset": "Delete failed changes", "syncRepairResetWarningTitle": "Delete unsynced changes?", "syncRepairResetConfirm": "Delete", "syncRepairCancel": "Cancel", "logoutSyncFirst": "Sync first", "@logoutSyncFirst": {"description": "Logout prompt: send unsynced work now, then sign out (ADR-012 7.1, online only)"},
   "syncRepairAdvisoryFailed": "Nothing was deleted: the server did not acknowledge the reset.", "syncRepairDone": "{count} changes deleted from this device.",
   "@syncRepairDone": {"placeholders": {"count": {"type": "int"}}},
   "syncRepairLocked": "{count} changes belong to another account on this device. They stay locked and are never sent or deleted here.",

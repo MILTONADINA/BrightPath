@@ -130,6 +130,10 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic/subject-versions/:id/supersede',
   'academic.subject.archive':
     'POST /api/v1/academic/subject-versions/:id/archive',
+  // BP-GLOBAL-AC-006 school-date reads (read only, effect NONE).
+  'academic.level_structure.in_force':
+    'GET /api/v1/academic/level-structures/in-force',
+  'academic.subject.in_force': 'GET /api/v1/academic/subject-versions/in-force',
   'academic.cohort.publish': 'POST /api/v1/academic/cohorts',
   'academic.cohort.supersede':
     'POST /api/v1/academic/cohorts/:cohortKey/supersede',

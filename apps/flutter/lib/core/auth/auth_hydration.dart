@@ -122,6 +122,11 @@ abstract class AuthHydration extends Notifier<AuthState> {
       }
       await writeSyncSessionTenantFence(secureStorage, identity.tenantId);
       if (generation != _hydrationGeneration) return;
+      await writeSyncSessionOrganizationFence(
+        secureStorage,
+        identity.organizationId,
+      );
+      if (generation != _hydrationGeneration) return;
       final complianceStatus = switch (identity.complianceRequirement) {
         AuthComplianceRequirement.passwordChange =>
           AuthStatus.passwordChangeRequired,

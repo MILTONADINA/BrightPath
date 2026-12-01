@@ -6,6 +6,8 @@ import type {
 } from './dto/locale-policy-subject.dto';
 import {
   admittedVariant,
+  calendarDayUtc,
+  isoDate,
   schoolInstitutionType,
 } from './locale-policy-level-structure.helper';
 import { LocalePolicyRefusalException } from './locale-policy-request';
@@ -26,7 +28,7 @@ export interface SubjectScope {
   actorId: string;
 }
 
-/** Effect of LOCALE_SUBJECT_CREATE: version 1 of a new subject identity. */
+/** Effect of LOCALE_SUBJECT_CREATE: version 1 of a new subject identity, in force from its school date. */
 export async function createSubjectEffect(
   tx: Tx,
   scope: SubjectScope,
@@ -59,6 +61,7 @@ export async function createSubjectEffect(
       schema_variant_id: dto.schema_variant_id,
       status: 'active',
       version_no: 1,
+      effective_from: calendarDayUtc(dto.effective_from),
       created_by: scope.actorId,
     },
   });
@@ -67,9 +70,9 @@ export async function createSubjectEffect(
 }
 
 /**
- * Effect of LOCALE_SUBJECT_SUPERSEDE: version N is closed by compare-and-set and
- * kept; N+1 carries the same subject key and code, so every reference to N
- * still resolves (BP-ACADEMIC-SUBJECT-AC-001).
+ * Effect of LOCALE_SUBJECT_SUPERSEDE: version N is closed by compare-and-set at
+ * the new version's effective_from and kept; N+1 carries the same subject key
+ * and code, so every reference to N still resolves (BP-ACADEMIC-SUBJECT-AC-001).
  */
 export async function supersedeSubjectEffect(
   tx: Tx,
@@ -80,6 +83,8 @@ export async function supersedeSubjectEffect(
   const prior = await findSubjectVersion(tx, scope, id);
   if (prior.status === 'archived')
     throw new LocalePolicyRefusalException('SUBJECT_ARCHIVED');
+  if (dto.effective_from <= (isoDate(prior.effective_from) as string))
+    throw new LocalePolicyRefusalException('EFFECTIVE_DATE_NOT_AFTER_CURRENT');
   const type = await schoolInstitutionType(
     tx,
     scope.tenantId,
@@ -94,7 +99,10 @@ export async function supersedeSubjectEffect(
     nameNormalized,
     prior.subject_key,
   );
-  await closeActiveVersion(tx, scope, id, dto.base_version_no, 'superseded');
+  await closeActiveVersion(tx, scope, id, dto.base_version_no, {
+    status: 'superseded',
+    effectiveTo: dto.effective_from,
+  });
   const row = await tx.academic_subject_versions.create({
     data: {
       tenant_id: scope.tenantId,
@@ -109,6 +117,7 @@ export async function supersedeSubjectEffect(
       status: 'active',
       version_no: prior.version_no + 1,
       prior_version_id: prior.id,
+      effective_from: calendarDayUtc(dto.effective_from),
       created_by: scope.actorId,
     },
   });
@@ -116,17 +125,26 @@ export async function supersedeSubjectEffect(
   return toSubjectDto(row);
 }
 
-/** Effect of LOCALE_SUBJECT_ARCHIVE: a status change; the row and its references stay. */
+/**
+ * Effect of LOCALE_SUBJECT_ARCHIVE: the active version stops being in force on
+ * `effectiveTo` (status and end date). The row and its references stay.
+ */
 export async function archiveSubjectEffect(
   tx: Tx,
   scope: SubjectScope,
   id: string,
   baseVersionNo: number,
+  effectiveTo: string,
 ): Promise<LocalePolicySubjectDto> {
   const prior = await findSubjectVersion(tx, scope, id);
   if (prior.status === 'archived')
     throw new LocalePolicyRefusalException('SUBJECT_ARCHIVED');
-  await closeActiveVersion(tx, scope, id, baseVersionNo, 'archived');
+  if (effectiveTo <= (isoDate(prior.effective_from) as string))
+    throw new LocalePolicyRefusalException('EFFECTIVE_DATE_NOT_AFTER_CURRENT');
+  await closeActiveVersion(tx, scope, id, baseVersionNo, {
+    status: 'archived',
+    effectiveTo,
+  });
   const row = await findSubjectVersion(tx, scope, id);
   await subjectAudit(tx, scope, 'academic.subject.archived', row);
   return toSubjectDto(row);

@@ -1049,6 +1049,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get syncRepairCancel => 'Cancel';
 
   @override
+  String get logoutSyncFirst => 'Synchroniser d\'abord';
+
+  @override
   String get syncRepairAdvisoryFailed =>
       'Nothing was deleted: the server did not acknowledge the reset.';
 

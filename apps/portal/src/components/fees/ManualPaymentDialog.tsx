@@ -23,6 +23,8 @@ import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantToday } from "@/lib/date/tenant-day";
 import { normalizeExactMoney } from "@/lib/exact-money";
 import { manualPaymentSchema, type ManualPaymentForm } from "./manual-payment-form";
+import { PaymentCommitNotices } from "./record-payment-receipt";
+import { isPaymentOutcomeUnknown, type PaymentCommitPhase } from "./record-payment-outcome";
 interface ManualPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -81,6 +83,7 @@ export function ManualPaymentDialog({
    */
   const recordPaymentMut = useRecordPayment();
   const isRecording = recordPaymentMut.isPending;
+  const [commitPhase, setCommitPhase] = useState<PaymentCommitPhase>("idle");
   const onSubmit = (data: ManualPaymentForm) => {
     if (verificationStatus === 'duplicate') {
       toast.error("This receipt number has already been used");
@@ -94,6 +97,7 @@ export function ManualPaymentDialog({
       return;
     }
 
+    setCommitPhase("sending");
     recordPaymentMut.mutate({
       invoice_id: invoiceId,
       student_id: studentId,
@@ -105,6 +109,7 @@ export function ManualPaymentDialog({
       payment_date: data.transaction_date,
     }, {
       onSuccess: () => {
+        setCommitPhase("idle");
         toast.success("Payment recorded successfully");
         onOpenChange(false);
         form.reset();
@@ -112,6 +117,12 @@ export function ManualPaymentDialog({
         setVerificationStatus(null);
       },
       onError: (error) => {
+        if (isPaymentOutcomeUnknown(error)) {
+          setCommitPhase("unconfirmed");
+          toast.error("Payment not confirmed: it may or may not have been recorded. Record it again to confirm.");
+          return;
+        }
+        setCommitPhase("idle");
         toast.error(error instanceof Error ? error.message : "Failed to record payment");
       },
     });
@@ -273,6 +284,7 @@ export function ManualPaymentDialog({
             </AlertDescription>
           </Alert>
 
+          <PaymentCommitNotices phase={commitPhase} />
           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

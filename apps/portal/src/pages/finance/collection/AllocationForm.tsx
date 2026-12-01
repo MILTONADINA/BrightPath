@@ -17,7 +17,7 @@ import Typography from '@mui/material/Typography';
 import { allocateSettlement } from './collection-api';
 import { isExactDecimal } from './collection-money';
 import type { AllocationResult, Settlement, SettlementSummary } from './collection-types';
-import { CollectionFailureNotice } from './CollectionStates';
+import { CollectionCommitNotices, CollectionFailureNotice } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { ObligationPicker } from './ObligationPicker';
 import { useCollectionAction } from './use-collection-action';
@@ -48,6 +48,16 @@ export function AllocationForm({
     apply();
   };
 
+  /** Runs the allocation; the parent hears about it only from the server's 2xx. Retry uses the same path. */
+  const persist = async () => {
+    const result = await action.execute();
+    if (result) {
+      setObligationId('');
+      setAmount('');
+      onAllocated(result);
+    }
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!obligationId) return setError('Choose the fee this payment applies to.');
@@ -55,12 +65,7 @@ export function AllocationForm({
       return setError('Enter the amount using digits, with an optional decimal part.');
     }
     setError(null);
-    const result = await action.execute();
-    if (result) {
-      setObligationId('');
-      setAmount('');
-      onAllocated(result);
-    }
+    await persist();
   };
 
   if (!summary.is_settled) {
@@ -80,10 +85,11 @@ export function AllocationForm({
       {action.failure && (
         <CollectionFailureNotice
           failure={action.failure}
-          onRetry={action.failure.kind === 'indeterminate' ? () => void action.execute() : undefined}
+          onRetry={action.failure.kind === 'indeterminate' ? () => void persist() : undefined}
           retryLabel="Check again"
         />
       )}
+      <CollectionCommitNotices running={action.phase === 'running'} />
       <ObligationPicker
         studentId={settlement.student_id}
         currency={currency}

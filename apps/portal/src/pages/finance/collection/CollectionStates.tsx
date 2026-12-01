@@ -50,6 +50,27 @@ export function CollectionOfflineBanner({ online }: { online: boolean }) {
   );
 }
 
+/**
+ * PREFLIGHT G5.2: "Saved" requires the server's 2xx. While an effect is in
+ * flight the screen says nothing counts as done yet; otherwise it says typed
+ * input lives only on this page and is lost with the tab or the device.
+ */
+export function CollectionCommitNotices({ running }: { running: boolean }) {
+  if (running) {
+    return (
+      <Alert severity="info" role="status" data-testid="collection-pending" sx={{ mb: 2 }}>
+        Waiting for the server to confirm. Nothing counts as done until it does.
+      </Alert>
+    );
+  }
+  return (
+    <Alert severity="info" variant="outlined" role="note" data-testid="collection-unsaved-notice" sx={{ mb: 2 }}>
+      Not yet confirmed: what you typed here is only on this page. Closing or reloading this tab, or losing this device,
+      loses it.
+    </Alert>
+  );
+}
+
 /** Denied, disabled, conflict, validation, indeterminate and error states. */
 export function CollectionFailureNotice({
   failure,

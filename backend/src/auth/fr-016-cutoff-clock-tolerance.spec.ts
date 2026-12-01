@@ -5,7 +5,7 @@
  * cutoff refuses a session authenticated at or before `cutoff + tolerance`,
  * and the tolerance is the one the provider-token verifier applies, never a
  * second number. The engine-level boundary cases are in
- * web-ceremonies/fr-016-recovery-followups.pglite.spec.ts.
+ * web-ceremonies/fr-016-recovery-followups.pglite.repo-contract.test.ts.
  */
 import { sign } from 'jsonwebtoken';
 import {

@@ -3,6 +3,13 @@
 // operations). Pure verdict fixtures plus one run over the real tree.
 
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 catalogue disk fixture rejects an uncovered Edge operation and restores', (t) => {
+  fixtureRestoreProof(t, 'edge-control-plane-rows',
+    [...OPS, { id: 'edge:new-fn', surface: 'edge-function' }], OPS,
+    (ops) => checkEdgeControlPlaneRows(ops, new Set(), ALLOW).failures);
+});
 import { test } from 'node:test';
 
 import {

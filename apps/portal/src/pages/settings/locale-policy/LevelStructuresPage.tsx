@@ -16,6 +16,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   createLevelStructure,
+  fetchLevelStructureInForce,
   fetchLevelStructures,
   fetchLocalePolicyView,
   localePolicyErrorKind,
@@ -66,6 +67,13 @@ export default function LevelStructuresPage() {
     queryFn: () => fetchLocalePolicyView(organizationId as string),
     retry: false,
   });
+  // The version in force today, decided on the school's calendar date (BP-GLOBAL-AC-006).
+  const inForce = useQuery({
+    queryKey: ['locale-level-in-force', organizationId],
+    enabled: Boolean(organizationId) && online,
+    queryFn: () => fetchLevelStructureInForce(organizationId as string),
+    retry: false,
+  });
   const available = (view.data?.variants ?? []).filter((v) => v.availability === 'available');
 
   const create = useMutation({
@@ -75,6 +83,7 @@ export default function LevelStructuresPage() {
       setLevelsText('');
       setSavedVersion(row.version_no);
       void queryClient.invalidateQueries({ queryKey: ['locale-level-structures', organizationId] });
+      void queryClient.invalidateQueries({ queryKey: ['locale-level-in-force', organizationId] });
     },
     onError: (error) => {
       if (localePolicyResponseLost(error)) {
@@ -127,6 +136,13 @@ export default function LevelStructuresPage() {
           Institution type: {view.data.institution_type}. Named curricula are examples only and never
           configure your school by default.
         </Alert>
+      )}
+      {inForce.data?.on_date && (
+        <Typography variant="body2" role="status" sx={{ mb: 2 }}>
+          {inForce.data.version
+            ? `In force on ${inForce.data.on_date} (school date): version ${inForce.data.version.version_no}.`
+            : `No level structure version is in force on ${inForce.data.on_date} (school date).`}
+        </Typography>
       )}
       {structures.isLoading && <LoadingState label="Loading level structure versions" />}
       {structures.isError && <FailureState error={structures.error} />}

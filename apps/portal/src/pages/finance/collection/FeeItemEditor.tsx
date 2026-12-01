@@ -21,7 +21,7 @@ import {
   type FeeItemForm,
 } from './fee-item-form';
 import type { FeeItem } from './fee-item-types';
-import { CollectionFailureNotice } from './CollectionStates';
+import { CollectionCommitNotices, CollectionFailureNotice } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
 
@@ -72,13 +72,18 @@ export function FeeItemEditor({
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  /** Runs the save; the parent hears about it only from the server's 2xx. Retry uses the same path. */
+  const persist = async () => {
+    const saved = await action.execute();
+    if (saved) onSaved(saved);
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const found = validateFeeItemForm(form, { creating });
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    const saved = await action.execute();
-    if (saved) onSaved(saved);
+    await persist();
   };
 
   return (
@@ -99,9 +104,10 @@ export function FeeItemEditor({
       {action.failure && (
         <CollectionFailureNotice
           failure={action.failure}
-          onRetry={action.failure.kind === 'indeterminate' ? () => void action.execute() : undefined}
+          onRetry={action.failure.kind === 'indeterminate' ? () => void persist() : undefined}
         />
       )}
+      <CollectionCommitNotices running={action.phase === 'running'} />
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
         <TextField
           select

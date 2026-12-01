@@ -67,6 +67,7 @@ const subjectCreateBody = (over: Record<string, unknown> = {}) => ({
   name: 'Mathematics',
   curriculum_version: '2027',
   schema_variant_id: VARIANT,
+  effective_from: '2027-01-01',
   ...over,
 });
 
@@ -76,6 +77,7 @@ const subjectSupersedeBody = (over: Record<string, unknown> = {}) => ({
   curriculum_version: '2028',
   schema_variant_id: VARIANT,
   base_version_no: 1,
+  effective_from: '2028-01-01',
   ...over,
 });
 

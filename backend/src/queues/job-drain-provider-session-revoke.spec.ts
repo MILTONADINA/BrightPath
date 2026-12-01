@@ -1,7 +1,7 @@
 /**
  * Feature 42 FR-015: the drain routes the owed provider-session revoke to the
  * bounded delete. The full retry, bound and dead letter run on the real drain
- * in auth/web-ceremonies/fr-016-recovery-followups.pglite.spec.ts.
+ * in auth/web-ceremonies/fr-016-recovery-followups.pglite.repo-contract.test.ts.
  */
 import { Prisma } from '@prisma/client';
 import { JobDrainService } from './job-drain.service';

@@ -44,7 +44,9 @@ describe('feature 24 FR-008 applicability and projections', () => {
     }
     const controllers = moduleControllers(LocalePolicyModule);
     const paths = featureApiPaths(controllers);
-    expect(paths.length).toBe(12);
+    // 12 until BP-GLOBAL-AC-006 added the two school-date reads (level-structures/in-force,
+    // subject-versions/in-force).
+    expect(paths.length).toBe(14);
     // Every operation of the feature is in the generated TypeScript table with
     // the method, path, tags and x-* vocabulary of backend/openapi.json.
     const operations = featureOperations(controllers);

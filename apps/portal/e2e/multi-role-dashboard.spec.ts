@@ -88,10 +88,13 @@ test.describe('Multi-Role Dashboard Stability', () => {
   }
 
   test.describe('admin dashboard', () => {
+    // The role-holding seeded administrator (user_roles label `admin`), never E2E_ADMIN_*: the runner's
+    // E2E_ADMIN_* is the invited step-up administrator, a grant-only principal whose home is
+    // /admin/role-grants (feature 21 FR-019, OWNER-GRANT-001 Option A). auth-principals.ts `seededAdmin`.
     // skip-ledger: users-S1
-    test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
-    test('renders for a real admin session', async ({ adminPage }) => {
-      await assertDashboard(adminPage, '/admin/dashboard', /admin dashboard/i);
+    test.skip(!authRequirements.seededAdmin.available, authRequirements.seededAdmin.notVerified);
+    test('renders for a real admin session', async ({ seededAdminPage }) => {
+      await assertDashboard(seededAdminPage, '/admin/dashboard', /admin dashboard/i);
     });
   });
 

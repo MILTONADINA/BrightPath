@@ -5,6 +5,7 @@ import '../../../core/auth/auth_compliance_api.dart';
 import '../../../core/auth/auth_service.dart';
 import 'mfa_enrollment_details.dart';
 import '../typed_failure_messages.dart';
+import '../widgets/logout_prompt.dart';
 import 'login_screen_components.dart';
 
 class MfaRequiredScreen extends ConsumerStatefulWidget {
@@ -114,7 +115,9 @@ class _MfaRequiredScreenState extends ConsumerState<MfaRequiredScreen> {
           TextButton(
             onPressed: _loading
                 ? null
-                : () => ref.read(authProvider.notifier).signOut(),
+                : () => ref.read(authProvider.notifier).signOutConfirmed(
+                      logoutPromptFor(context, ref),
+                    ),
             child: const Text('Sign out'),
           ),
         ],

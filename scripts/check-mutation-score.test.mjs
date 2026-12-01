@@ -1,6 +1,13 @@
 // Hostile fixtures for the row A5 mutation-score gate (INV-VERIFY-070, gate [94]).
 // The comparison and integrity logic runs here with no Stryker process.
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 score disk fixture rejects a dropped score and restores', (t) => {
+  const baseline = { 'src/a.ts': counts(8, 2) };
+  fixtureRestoreProof(t, 'mutation-score', { 'src/a.ts': counts(7, 3) }, baseline,
+    (current) => compareScores(current, baseline));
+});
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

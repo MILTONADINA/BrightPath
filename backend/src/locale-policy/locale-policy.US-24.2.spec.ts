@@ -32,6 +32,7 @@ describe('US-24.2 school-scoped, versioned subjects', () => {
         name: 'Maths',
         curriculum_version: '2027',
         schema_variant_id: VARIANT,
+        effective_from: '2027-01-01',
       })
       .catch((e: unknown) => e);
     expect((error as LocalePolicyRefusalException).refusal).toBe(
@@ -76,6 +77,7 @@ describe('US-24.2 school-scoped, versioned subjects', () => {
         name: 'Biology',
         curriculum_version: '2027',
         schema_variant_id: VARIANT,
+        effective_from: '2027-01-01',
       })
       .catch((e: unknown) => e);
     expect((error as LocalePolicyRefusalException).refusal).toBe(

@@ -163,6 +163,7 @@ const MUTATIONS: Array<
         name: 'Mathematics',
         curriculum_version: '2027',
         schema_variant_id: subjectRow().schema_variant_id,
+        effective_from: '2027-01-01',
       } as never);
     },
   ],
@@ -185,6 +186,7 @@ const MUTATIONS: Array<
           name: 'Mathematics II',
           curriculum_version: '2028',
           schema_variant_id: subjectRow().schema_variant_id,
+          effective_from: '2028-01-01',
           base_version_no: 1,
         } as never,
       );

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/auth/auth_compliance_api.dart';
 import '../../../core/auth/auth_service.dart';
 import '../typed_failure_messages.dart';
+import '../widgets/logout_prompt.dart';
 import 'login_screen_components.dart';
 
 String? validateCompliancePassword(String? value) {
@@ -80,7 +81,9 @@ class _PasswordChangeRequiredScreenState
           TextButton(
             onPressed: _saving
                 ? null
-                : () => ref.read(authProvider.notifier).signOut(),
+                : () => ref.read(authProvider.notifier).signOutConfirmed(
+                      logoutPromptFor(context, ref),
+                    ),
             child: const Text('Sign out'),
           ),
         ],

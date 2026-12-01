@@ -15,6 +15,7 @@ const MODEL_PROPERTIES = 'swagger/apiModelProperties';
 interface PropertyMetadata {
   type?: unknown;
   isArray?: boolean;
+  format?: unknown;
 }
 
 type PlainObject = Record<string, unknown>;
@@ -65,9 +66,31 @@ export function projectResponse(dto: Type<unknown>, value: unknown): unknown {
   for (const key of declaredResponseKeys(dto)) {
     if (!(key in value)) continue;
     const nested = nestedDto(dto, key);
-    out[key] = nested ? projectResponse(nested, value[key]) : value[key];
+    out[key] = nested
+      ? projectResponse(nested, value[key])
+      : calendarDate(dto, key, value[key]);
   }
   return out;
+}
+
+/**
+ * INV-VERIFY-078: a property the DTO declares as `format: 'date'` is a calendar
+ * day on the wire. A `@db.Date` column reaches here as a UTC-midnight Date, which
+ * JSON would print as an instant; print the day the DTO published instead. A
+ * string is already the caller's day and passes through unchanged.
+ */
+function calendarDate(
+  dto: Type<unknown>,
+  key: string,
+  value: unknown,
+): unknown {
+  if (!(value instanceof Date) || Number.isNaN(value.getTime())) return value;
+  const meta = Reflect.getMetadata(
+    MODEL_PROPERTIES,
+    dto.prototype as object,
+    key,
+  ) as PropertyMetadata | undefined;
+  return meta?.format === 'date' ? value.toISOString().slice(0, 10) : value;
 }
 
 /** Dotted paths of every key present in `value` that the DTO does not declare. */

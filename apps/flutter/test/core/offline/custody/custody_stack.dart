@@ -132,7 +132,8 @@ FakeSecureStorage storageUnder(String generation) => FakeSecureStorage()
     withSessionGeneration(adapterValue('old-refresh'), generation),
   )
   ..seed(syncUserIdKey, 'teacher-a')
-  ..seed(syncTenantIdKey, 'tenant-1');
+  ..seed(syncTenantIdKey, 'tenant-1')
+  ..seed(syncOrganizationIdKey, 'school-1');
 
 class CustodyStack {
   final FakeSecureStorage storage;
@@ -178,7 +179,8 @@ class CustodyStack {
         (FakeSecureStorage()
           ..seed(nativeSessionPersistKey(), adapterValue('old-refresh'))
           ..seed(syncUserIdKey, 'teacher-a')
-          ..seed(syncTenantIdKey, 'tenant-1'));
+          ..seed(syncTenantIdKey, 'tenant-1')
+          ..seed(syncOrganizationIdKey, 'school-1'));
     final providerHttp = ScriptedAdapter(provider ?? providerOutage);
     final backendHttp = ScriptedAdapter(backend ?? batchReplying('COMMITTED'));
     final authority = NativeSessionAuthority(

@@ -1,7 +1,7 @@
 // Follow-ups of the recovery revocation verification
 // (docs/evidence/recovery-revocation-20261128.md, "Follow-ups"), on a real
 // PostgreSQL engine (PGlite in a child process; jest cannot load it). Driven
-// by fr-016-recovery-followups.pglite.spec.ts. GoTrue is faked only at its
+// by fr-016-recovery-followups.pglite.repo-contract.test.ts. GoTrue is faked only at its
 // HTTP edge, by its own session tables (cascade as introspected in
 // backend/prisma/migrations/0_baseline) and by its clock. Everything else is
 // production code on the real migrations.

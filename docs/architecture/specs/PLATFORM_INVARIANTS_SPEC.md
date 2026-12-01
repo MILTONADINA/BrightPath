@@ -11090,6 +11090,14 @@ Checking only `dist/main.js` certified the same unusable artifact.
 
 **Enforced by:** the missing-output, broken-edge, corpus-floor, and build
 entry-point proofs in `scripts/backend-build-artifact.test.mjs`, and gate `[6]`.
+For PREFLIGHT G2.2, gate `[66]` additionally runs the removed-route,
+duplicate-binding and orphan-row rejection proofs in
+`scripts/backend-build-catalogue.test.mjs` and the exact-byte retained receipt
+proof in `scripts/backend-build-receipt.test.mjs`.
+The tested retention command retains production output under the worktree git
+directory with commit, artifact inventory digest, catalogue digest
+and counts. This engineering receipt confers no release approval and does not
+override INV-AUTHZ-028.
 
 ### INV-VERIFY-038 — Ratchet maintenance MUST only tighten reviewed debt
 
@@ -14827,7 +14835,7 @@ and the actor CHECKs; `backend/src/auth/native-custody-session-end.helper.spec.t
 
 **Why:** Feature 42 FR-016 and feature 05 FR-003. The 2026-11-28 recovery-revocation verification (`docs/evidence/recovery-revocation-20261128.md`) found recovery and password change ending only the BFF sessions, leaving bearer and provider sessions of the same identity usable after the credential had been replaced.
 
-**Enforced by:** `backend/src/security/fr-016-password-change-fenced.spec.ts` (the password-change fence commits before the credential write and rolls back as a unit); `backend/src/auth/web-ceremonies/fr-016-recovery-revokes-every-session-store.spec.ts` (the recovery ceremony wires the bearer cutoff to `revokeAllUserSessions` for the recovering principal); `backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.spec.ts` (whole-chain PGlite proof of the BFF, bearer and custody writes and the surviving recovered session).
+**Enforced by:** `backend/src/security/fr-016-password-change-fenced.spec.ts` (the password-change fence commits before the credential write and rolls back as a unit); `backend/src/auth/web-ceremonies/fr-016-recovery-revokes-every-session-store.spec.ts` (the recovery ceremony wires the bearer cutoff to `revokeAllUserSessions` for the recovering principal); `backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts` (whole-chain PGlite proof of the BFF, bearer and custody writes and the surviving recovered session).
 
 ### INV-SEC-091 — The published security.txt MUST stay valid, with one Expires field at least 60 days ahead
 

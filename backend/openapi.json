@@ -163844,6 +163844,77 @@
         ]
       }
     },
+    "/api/v1/academic/level-structures/in-force": {
+      "get": {
+        "operationId": "LocalePolicyLevelStructureController_inForce",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LocalePolicyLevelStructureInForceDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability missing for this school"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED, or unknown/foreign/sibling-school record (identical body)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The level structure version in force on the school's calendar date today (BP-GLOBAL-AC-006)",
+        "tags": [
+          "Locale Policy"
+        ]
+      }
+    },
     "/api/v1/academic/level-structures/{id}": {
       "get": {
         "operationId": "LocalePolicyLevelStructureController_get",
@@ -163918,6 +163989,99 @@
           }
         ],
         "summary": "Read one level structure version with its levels",
+        "tags": [
+          "Locale Policy"
+        ]
+      }
+    },
+    "/api/v1/academic/subject-versions/in-force": {
+      "get": {
+        "operationId": "LocalePolicySubjectInForceController_inForce",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "Target school (ADR-006 leaf); checked against your scope",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor: the last id of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LocalePolicySubjectInForcePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability missing for this school"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED, or unknown/foreign/sibling-school record (identical body)"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the subject versions in force on the school's calendar date today (keyset, max 100)",
         "tags": [
           "Locale Policy"
         ]
@@ -164358,7 +164522,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -323279,51 +323443,27 @@
           "meta"
         ]
       },
-      "LocalePolicyCreateSubjectDto": {
+      "LocalePolicyLevelStructureInForceDto": {
         "type": "object",
         "properties": {
-          "intent_id": {
+          "on_date": {
             "type": "string",
-            "minLength": 8,
-            "maxLength": 128,
-            "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            "example": "2027-01-02",
+            "description": "The school-calendar date the version was decided on"
           },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255,
-            "description": "Any script; never truncated"
-          },
-          "curriculum_version": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 50,
-            "description": "The school's own curriculum version label"
-          },
-          "schema_variant_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Explicitly selected, admitted curriculum variant"
-          },
-          "organization_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Target school (ADR-006 leaf); checked against your scope"
-          },
-          "code": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 50,
-            "description": "Unique per school after normalisation"
+          "version": {
+            "nullable": true,
+            "description": "Null when no version is in force on that date",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocalePolicyLevelStructureDto"
+              }
+            ]
           }
         },
         "required": [
-          "intent_id",
-          "name",
-          "curriculum_version",
-          "schema_variant_id",
-          "organization_id",
-          "code"
+          "on_date"
         ]
       },
       "LocalePolicySubjectDto": {
@@ -323370,6 +323510,17 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01",
+            "description": "School-calendar date"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           }
         },
         "required": [
@@ -323381,7 +323532,85 @@
           "curriculum_version",
           "schema_variant_id",
           "status",
-          "version_no"
+          "version_no",
+          "effective_from"
+        ]
+      },
+      "LocalePolicySubjectInForcePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalePolicySubjectDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/LocalePolicyPageMetaDto"
+          },
+          "on_date": {
+            "type": "string",
+            "example": "2027-01-02",
+            "description": "The school-calendar date the versions were decided on"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "on_date"
+        ]
+      },
+      "LocalePolicyCreateSubjectDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]{8,128}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Any script; never truncated"
+          },
+          "curriculum_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "description": "The school's own curriculum version label"
+          },
+          "schema_variant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Explicitly selected, admitted curriculum variant"
+          },
+          "effective_from": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "ISO date in the school calendar (BP-GLOBAL-AC-006)"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Target school (ADR-006 leaf); checked against your scope"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "description": "Unique per school after normalisation"
+          }
+        },
+        "required": [
+          "intent_id",
+          "name",
+          "curriculum_version",
+          "schema_variant_id",
+          "effective_from",
+          "organization_id",
+          "code"
         ]
       },
       "LocalePolicySupersedeSubjectDto": {
@@ -323410,6 +323639,11 @@
             "format": "uuid",
             "description": "Explicitly selected, admitted curriculum variant"
           },
+          "effective_from": {
+            "type": "string",
+            "example": "2027-01-01",
+            "description": "ISO date in the school calendar (BP-GLOBAL-AC-006)"
+          },
           "base_version_no": {
             "type": "number",
             "maximum": 2147483647,
@@ -323422,6 +323656,7 @@
           "name",
           "curriculum_version",
           "schema_variant_id",
+          "effective_from",
           "base_version_no"
         ]
       },
@@ -323438,6 +323673,11 @@
             "type": "number",
             "maximum": 2147483647,
             "minimum": 1
+          },
+          "effective_to": {
+            "type": "string",
+            "example": "2027-06-30",
+            "description": "First school-calendar day the version is no longer in force. Defaults to the school date of this request; must be after the version effective_from."
           }
         },
         "required": [

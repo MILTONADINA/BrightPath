@@ -80,6 +80,7 @@ function snapshotRow(over: Record<string, unknown> = {}) {
   const chain = buildTestChain(5);
   const manifest = {
     digest: 'd'.repeat(64),
+    purpose: 'LEGAL_HOLD',
     completeness: 'COMPLETE',
     fact_count: 5,
     first_sequence: 1,

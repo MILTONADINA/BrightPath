@@ -15,6 +15,7 @@ part 'locale_policy_create_subject_dto.g.dart';
 /// * [name] - Any script; never truncated
 /// * [curriculumVersion] - The school's own curriculum version label
 /// * [schemaVariantId] - Explicitly selected, admitted curriculum variant
+/// * [effectiveFrom] - ISO date in the school calendar (BP-GLOBAL-AC-006)
 /// * [organizationId] - Target school (ADR-006 leaf); checked against your scope
 /// * [code] - Unique per school after normalisation
 @BuiltValue()
@@ -38,6 +39,10 @@ abstract class LocalePolicyCreateSubjectDto
   /// Explicitly selected, admitted curriculum variant
   @BuiltValueField(wireName: r'schema_variant_id')
   String get schemaVariantId;
+
+  /// ISO date in the school calendar (BP-GLOBAL-AC-006)
+  @BuiltValueField(wireName: r'effective_from')
+  String get effectiveFrom;
 
   /// Target school (ADR-006 leaf); checked against your scope
   @BuiltValueField(wireName: r'organization_id')
@@ -95,6 +100,11 @@ class _$LocalePolicyCreateSubjectDtoSerializer
     yield r'schema_variant_id';
     yield serializers.serialize(
       object.schemaVariantId,
+      specifiedType: const FullType(String),
+    );
+    yield r'effective_from';
+    yield serializers.serialize(
+      object.effectiveFrom,
       specifiedType: const FullType(String),
     );
     yield r'organization_id';
@@ -161,6 +171,13 @@ class _$LocalePolicyCreateSubjectDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.schemaVariantId = valueDes;
+          break;
+        case r'effective_from':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.effectiveFrom = valueDes;
           break;
         case r'organization_id':
           final valueDes = serializers.deserialize(

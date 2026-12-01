@@ -137,11 +137,23 @@ declareListAJourney('finance collection and adjustments', ['finance', 'financeAp
       await preparer.getByRole('button', { name: new RegExp(DRAFT_NAME) }).click();
       await preparer.getByRole('button', { name: 'Publish version' }).click();
       const dialog = preparer.getByRole('dialog', { name: 'Publish this fee version?' });
+      const answered = preparer.waitForResponse(
+        (response) => response.request().method() === 'POST' &&
+          /\/finance\/fee-policy-drafts\/[^/]+\/publish$/.test(new URL(response.url()).pathname),
+      );
       await dialog.getByRole('button', { name: 'Publish and freeze' }).click();
+      const response = await answered;
+      // Record status and key names only; never log response values or credentials.
+      const body = (await response.json()) as Record<string, unknown>;
+      test.info().annotations.push({
+        type: 'fee-publish-response',
+        description: `status=${response.status()} keys=${Object.keys(body).sort().join(',')}`,
+      });
+      expect(response.status()).toBe(403);
       await expect(dialog.getByRole('alert').filter({ hasText: 'Not permitted' })).toBeVisible({
         timeout: 15_000,
       });
-      await expect(preparer.getByText(/published and frozen/)).toHaveCount(0);
+      await expect(preparer.getByText(/^Version \d+ published and frozen\.$/)).toHaveCount(0);
     });
 
     test('BP-FEE-POLICY-PUBLISH-001: a different finance approver opens the preparer\'s draft and publishes it as frozen version 1 (O-19-1)', async ({

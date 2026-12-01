@@ -1,4 +1,12 @@
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 grant disk fixture rejects tenant-only writes and restores', (t) => {
+  const bad = `CREATE TABLE public.t (tenant_id uuid);${enable}${tenant}GRANT UPDATE ON public.t TO authenticated;`;
+  const clean = bad + 'REVOKE UPDATE ON public.t FROM authenticated;';
+  fixtureRestoreProof(t, 'grant-before-rls', bad, clean,
+    (sql) => findViolations(chain({ '20260101000000_a.sql': sql })));
+});
 import test from 'node:test';
 
 import {

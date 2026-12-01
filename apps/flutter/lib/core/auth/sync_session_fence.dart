@@ -9,6 +9,11 @@ const syncUserIdKey = 'sync_user_id';
 /// can otherwise be accepted into the new tenant and disappear from the old one.
 const syncTenantIdKey = 'sync_tenant_id';
 
+/// Secure-storage key holding the signed-in user's school (organization). The
+/// typed-intent partition is (principal, tenant, school) (ADR-012 F7, FR-010);
+/// a background isolate has no Riverpod auth state, so it reads the school here.
+const syncOrganizationIdKey = 'sync_organization_id';
+
 /// In-isolate mirror for foreground timers that need a synchronous scope
 /// resolver. Storage remains canonical across isolates.
 class SyncSessionFence {
@@ -16,15 +21,18 @@ class SyncSessionFence {
 
   static String? _userId;
   static String? _tenantId;
+  static String? _organizationId;
   static bool _known = false;
 
   static String? get userId => _userId;
   static String? get tenantId => _tenantId;
+  static String? get organizationId => _organizationId;
   static bool get hasKnownSessionScope => _known;
 
   static void _beginUser(String userId) {
     _known = true;
     _tenantId = null;
+    _organizationId = null;
     _userId = userId;
   }
 
@@ -33,10 +41,16 @@ class SyncSessionFence {
     _tenantId = tenantId;
   }
 
+  static void _publishOrganization(String? organizationId) {
+    _known = true;
+    _organizationId = organizationId;
+  }
+
   static void _clear() {
     _known = true;
     _userId = null;
     _tenantId = null;
+    _organizationId = null;
   }
 }
 
@@ -54,7 +68,23 @@ Future<void> writeSyncSessionUserFence(
 ) async {
   SyncSessionFence._beginUser(userId);
   await storage.delete(key: syncTenantIdKey);
+  await storage.delete(key: syncOrganizationIdKey);
   await storage.write(key: syncUserIdKey, value: userId);
+}
+
+/// Publish the school only after the tenant fence. A null school leaves the
+/// typed-intent partition unknown, so typed work is not drained (fail closed).
+Future<void> writeSyncSessionOrganizationFence(
+  FlutterSecureStorage storage,
+  String? organizationId,
+) async {
+  SyncSessionFence._publishOrganization(null);
+  if (organizationId == null || organizationId.isEmpty) {
+    await storage.delete(key: syncOrganizationIdKey);
+  } else {
+    await storage.write(key: syncOrganizationIdKey, value: organizationId);
+    SyncSessionFence._publishOrganization(organizationId);
+  }
 }
 
 /// Publish the tenant only after authenticated identity hydration succeeds.
@@ -78,4 +108,5 @@ Future<void> clearSyncSessionFence(FlutterSecureStorage storage) async {
   SyncSessionFence._clear();
   await storage.delete(key: syncUserIdKey);
   await storage.delete(key: syncTenantIdKey);
+  await storage.delete(key: syncOrganizationIdKey);
 }

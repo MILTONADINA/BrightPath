@@ -2777,8 +2777,10 @@ import 'package:brightpath_api/src/model/locale_policy_jurisdiction_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_input_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_structure_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/locale_policy_level_structure_controller_in_force200_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_structure_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_structure_dto.dart';
+import 'package:brightpath_api/src/model/locale_policy_level_structure_in_force_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_structure_page_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_open_rights_case_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_page_meta_dto.dart';
@@ -2790,6 +2792,8 @@ import 'package:brightpath_api/src/model/locale_policy_settings_controller_view2
 import 'package:brightpath_api/src/model/locale_policy_subject_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_subject_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_subject_dto.dart';
+import 'package:brightpath_api/src/model/locale_policy_subject_in_force_controller_in_force200_response.dart';
+import 'package:brightpath_api/src/model/locale_policy_subject_in_force_page_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_subject_page_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_supersede_level_structure_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_supersede_subject_dto.dart';
@@ -7964,8 +7968,10 @@ part 'serializers.g.dart';
   LocalePolicyLevelDto,
   LocalePolicyLevelInputDto,
   LocalePolicyLevelStructureControllerCreate201Response,
+  LocalePolicyLevelStructureControllerInForce200Response,
   LocalePolicyLevelStructureControllerList200Response,
   LocalePolicyLevelStructureDto,
+  LocalePolicyLevelStructureInForceDto,
   LocalePolicyLevelStructurePageDto,
   LocalePolicyOpenRightsCaseDto,
   LocalePolicyPageMetaDto,
@@ -7977,6 +7983,8 @@ part 'serializers.g.dart';
   LocalePolicySubjectControllerCreate201Response,
   LocalePolicySubjectControllerList200Response,
   LocalePolicySubjectDto,
+  LocalePolicySubjectInForceControllerInForce200Response,
+  LocalePolicySubjectInForcePageDto,
   LocalePolicySubjectPageDto,
   LocalePolicySupersedeLevelStructureDto,
   LocalePolicySupersedeSubjectDto,

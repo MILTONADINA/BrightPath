@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -22,6 +23,8 @@ part 'locale_policy_subject_dto.g.dart';
 /// * [status]
 /// * [versionNo]
 /// * [priorVersionId]
+/// * [effectiveFrom] - School-calendar date
+/// * [effectiveTo]
 @BuiltValue()
 abstract class LocalePolicySubjectDto
     implements Built<LocalePolicySubjectDto, LocalePolicySubjectDtoBuilder> {
@@ -56,6 +59,13 @@ abstract class LocalePolicySubjectDto
 
   @BuiltValueField(wireName: r'prior_version_id')
   String? get priorVersionId;
+
+  /// School-calendar date
+  @BuiltValueField(wireName: r'effective_from')
+  Date get effectiveFrom;
+
+  @BuiltValueField(wireName: r'effective_to')
+  Date? get effectiveTo;
 
   LocalePolicySubjectDto._();
 
@@ -137,6 +147,18 @@ class _$LocalePolicySubjectDtoSerializer
       yield serializers.serialize(
         object.priorVersionId,
         specifiedType: const FullType.nullable(String),
+      );
+    }
+    yield r'effective_from';
+    yield serializers.serialize(
+      object.effectiveFrom,
+      specifiedType: const FullType(Date),
+    );
+    if (object.effectiveTo != null) {
+      yield r'effective_to';
+      yield serializers.serialize(
+        object.effectiveTo,
+        specifiedType: const FullType.nullable(Date),
       );
     }
   }
@@ -236,6 +258,21 @@ class _$LocalePolicySubjectDtoSerializer
           ) as String?;
           if (valueDes == null) continue;
           result.priorVersionId = valueDes;
+          break;
+        case r'effective_from':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Date),
+          ) as Date;
+          result.effectiveFrom = valueDes;
+          break;
+        case r'effective_to':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(Date),
+          ) as Date?;
+          if (valueDes == null) continue;
+          result.effectiveTo = valueDes;
           break;
         default:
           unhandled.add(key);

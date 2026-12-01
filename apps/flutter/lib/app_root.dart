@@ -8,6 +8,10 @@ import 'core/auth/auth_service.dart';
 import 'core/debug/sync_debug_overlay.dart';
 import 'core/notifications/push_notification_service.dart';
 import 'core/notifications/push_event_feed_wake.dart';
+import 'core/offline/intent/intent_providers.dart'
+    show intentDispatcherProvider;
+import 'core/offline/intent/intent_session_dispatcher.dart'
+    show wakeTypedIntentDrain;
 import 'core/offline/sync_status_banner.dart';
 import 'core/performance/performance_monitor.dart';
 import 'core/router/app_router.dart';
@@ -37,9 +41,12 @@ class BrightPathApp extends ConsumerWidget {
       isAuthenticated: () =>
           ref.read(authProvider).status == AuthStatus.authenticated,
     );
-    configurePushEventFeedWake(
-      () => ref.read(durableEventFeedProvider)?.wake(),
-    );
+    configurePushEventFeedWake(() {
+      ref.read(durableEventFeedProvider)?.wake();
+      // ADR-012 F7: push receipt and deep-link taps drain typed intents under
+      // the foreground fences (same generation and partition as the drain).
+      wakeTypedIntentDrain(() => ref.read(intentDispatcherProvider)).ignore();
+    });
 
     // Wrap the app with the performance HUD in debug/profile mode.
     // In release mode PerformanceHud is a transparent passthrough.

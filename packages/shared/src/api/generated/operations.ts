@@ -9170,6 +9170,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/level-structures/{id}',
     tags: ['Locale Policy'],
   },
+  LocalePolicyLevelStructureController_inForce: {
+    method: 'GET',
+    path: '/api/v1/academic/level-structures/in-force',
+    tags: ['Locale Policy'],
+  },
   LocalePolicyLevelStructureController_list: {
     method: 'GET',
     path: '/api/v1/academic/level-structures',
@@ -9228,6 +9233,11 @@ export const API_OPERATIONS = {
   LocalePolicySubjectController_supersede: {
     method: 'POST',
     path: '/api/v1/academic/subject-versions/{id}/supersede',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicySubjectInForceController_inForce: {
+    method: 'GET',
+    path: '/api/v1/academic/subject-versions/in-force',
     tags: ['Locale Policy'],
   },
   LogsController_logDebug: {

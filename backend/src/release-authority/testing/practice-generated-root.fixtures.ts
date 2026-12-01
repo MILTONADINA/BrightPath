@@ -34,7 +34,8 @@ import type { PrePrincipalResponseProof } from '../pre-principal-response-eviden
 import { signEnvelope, type TestSigner } from './release-authority.fixtures';
 
 const BACKEND = resolve(__dirname, '..', '..', '..');
-const SCRIPTS = resolve(BACKEND, '..', 'scripts');
+// The response proof and its fixture live in backend/scripts (inside the canonical mount, INV-VERIFY-097).
+const SCRIPTS = resolve(BACKEND, 'scripts');
 const CORE = resolve(
   BACKEND,
   '..',

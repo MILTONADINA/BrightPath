@@ -1,4 +1,11 @@
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 direct DDL disk fixture rejects and restores', (t) => {
+  fixtureRestoreProof(t, 'migration-only-ddl',
+    "await client.query('ALTER TABLE pupils ADD COLUMN x text')",
+    "await db.rpc('settle_payment', args)", directExecutionFindingsIn);
+});
 import test from 'node:test';
 
 import {

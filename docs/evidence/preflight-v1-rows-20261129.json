@@ -475,15 +475,17 @@
     },
     {
       "id": "G5.2",
-      "verdict": "PARTIAL",
-      "check": "vitest: g52-commit-receipt.test.tsx",
-      "command": "cd apps/portal && npx vitest run --maxWorkers=3 src/tests/pages/attendance/g52-commit-receipt.test.tsx",
+      "verdict": "PROPOSED_PASS",
+      "check": "vitest: G5.2 receipt set (attendance, grades, finance collection, fees)",
+      "command": "cd apps/portal && npx vitest run --maxWorkers=3 src/tests/pages/attendance/g52-commit-receipt.test.tsx src/tests/pages/grades/g52-commit-receipt.test.tsx src/tests/pages/grades/g52-grade-receipt.test.tsx src/tests/pages/grades/g52-review-receipt.test.tsx src/pages/finance/collection/FeeDraftEditor.g52-commit-receipt.test.tsx src/pages/finance/collection/FeeItemEditor.g52-commit-receipt.test.tsx src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx src/pages/finance/collection/FeePublishDialog.g52-commit-receipt.test.tsx src/pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx src/pages/finance/collection/ReversalQueue.g52-commit-receipt.test.tsx src/pages/finance/collection/ObligationIssuePage.g52-commit-receipt.test.tsx src/tests/components/fees/g52-manual-payment-receipt.test.tsx src/tests/components/fees/g52-record-payment-receipt.test.tsx",
       "result_lines": [
-        "Tests  4 passed (4)"
+        "Test Files  13 passed (13)",
+        "Tests  59 passed (59)"
       ],
-      "covers": "Only attendance is covered.",
-      "to_close": "Add the same acknowledgement/lost-response/tab-loss assertions for grades and finance.",
-      "commit": "eedea50da1"
+      "covers": "Grade draft, submit, approve/reject, return (moderation), publish; finance fee-policy draft, fee item, allocation, fee-policy publish, manual payment, reversal request, reversal decision, obligation issue. Legacy fee-profile dialog is not admitted in V1 and is not covered (see docs/evidence/preflight-g5-2-ack-grades-finance-20261130.md).",
+      "to_close": "CTO review of the verdict; confirm the legacy fee-profile dialog is out of V1 scope.",
+      "commit": "eedea50da1",
+      "commits_round_2": ["fa441511ac", "f8a5ac1172"]
     },
     {
       "id": "G5.3",

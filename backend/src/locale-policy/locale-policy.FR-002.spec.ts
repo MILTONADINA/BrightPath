@@ -101,6 +101,7 @@ describe('FR-002 validated DTOs and bounded lists', () => {
       name: 'Mathematics',
       curriculum_version: '2027',
       schema_variant_id: VARIANT,
+      effective_from: '2027-01-01',
     };
     expect(await errors(LocalePolicyCreateSubjectDto, body)).not.toHaveLength(
       0,

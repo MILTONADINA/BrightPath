@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../security/transport_trust_interceptor.dart';
 import 'authenticated_redirect_policy.dart';
 
 /// Extra key carrying the URIs visited by one redirect chain.
@@ -95,7 +96,13 @@ Future<Response<dynamic>?> followAuthenticatedRedirect(
       sendTimeout: authenticated.options.sendTimeout,
       receiveTimeout: authenticated.options.receiveTimeout,
     ),
-  )..httpClientAdapter = authenticated.httpClientAdapter;
+  )
+    ..httpClientAdapter = authenticated.httpClientAdapter
+    // The shared trust monitor still observes the foreign hop (FR-015): a
+    // certificate failure there must show. It adds no header and no credential.
+    ..interceptors.addAll(
+      authenticated.interceptors.whereType<TransportTrustInterceptor>(),
+    );
   final foreign = RequestOptions(
     path: step.uri.replace(userInfo: '').toString(),
     method: step.method,

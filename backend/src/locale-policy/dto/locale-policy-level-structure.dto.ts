@@ -126,3 +126,18 @@ export class LocalePolicyLevelStructurePageDto {
   @ApiProperty({ type: LocalePolicyPageMetaDto })
   meta!: LocalePolicyPageMetaDto;
 }
+
+/** GET /academic/level-structures/in-force: the version in force on the school's date. */
+export class LocalePolicyLevelStructureInForceDto {
+  @ApiProperty({
+    example: '2027-01-02',
+    description: 'The school-calendar date the version was decided on',
+  })
+  on_date!: string;
+  @ApiPropertyOptional({
+    type: LocalePolicyLevelStructureDto,
+    nullable: true,
+    description: 'Null when no version is in force on that date',
+  })
+  version!: LocalePolicyLevelStructureDto | null;
+}

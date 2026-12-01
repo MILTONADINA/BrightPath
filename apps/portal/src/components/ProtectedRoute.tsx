@@ -41,12 +41,17 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
   const [forcedByResponse, setForcedByResponse] = useState(false);
   const [_showSetupError, setShowSetupError] = useState(false);
 
-  // Check if user must change password
+  // Check if user must change password. Keyed by WHO is signed in, not by object identity: a
+  // same-identity session refresh (e.g. the CSRF re-derivation after a generic 403) hands out new
+  // `user` and `profile` objects, and re-running this check would put the blocking spinner back and
+  // unmount the screen, losing an open dialog, its refusal message and anything typed.
+  const userId = user?.id ?? null;
+  const hasProfile = Boolean(profile);
   useEffect(() => {
     let active = true;
 
     async function checkPasswordStatus() {
-      if (!user || !profile) {
+      if (!userId || !hasProfile) {
         if (active) setCheckingPassword(false);
         return;
       }
@@ -68,7 +73,7 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     return () => {
       active = false;
     };
-  }, [user, profile, passwordStatusRetry]);
+  }, [userId, hasProfile, passwordStatusRetry]);
 
   useEffect(() => {
     setForcedByResponse(false);

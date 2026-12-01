@@ -1039,6 +1039,9 @@ class AppLocalizationsSw extends AppLocalizations {
   String get syncRepairCancel => 'Cancel';
 
   @override
+  String get logoutSyncFirst => 'Sawazisha kwanza';
+
+  @override
   String get syncRepairAdvisoryFailed =>
       'Nothing was deleted: the server did not acknowledge the reset.';
 

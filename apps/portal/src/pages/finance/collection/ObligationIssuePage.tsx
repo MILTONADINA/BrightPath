@@ -17,6 +17,7 @@ import { getFeePolicy, getObligationBatch, issueObligationBatch, listObligationI
 import { classifyCollectionError } from './collection-errors';
 import type { FeePolicyVersion } from './collection-types';
 import {
+  CollectionCommitNotices,
   CollectionEmpty,
   CollectionFailureNotice,
   CollectionLoading,
@@ -84,6 +85,7 @@ function VersionPreview({ versionId, onIssued }: { versionId: string; onIssued: 
           retryLabel="Check again"
         />
       )}
+      {issue.phase === 'running' && <CollectionCommitNotices running />}
       <Button
         variant="contained"
         disabled={!online || !published || issue.phase === 'running' || !v.currency}

@@ -45,6 +45,7 @@ function snapshot(over: Record<string, unknown> = {}) {
     window_end: new Date('2026-11-02T00:00:00Z'),
     manifest: {
       digest: 'd'.repeat(64),
+      purpose: 'LEGAL_HOLD',
       checkpoint: { id: 'cp-1' },
       first_sequence: 1,
       last_sequence: 2,

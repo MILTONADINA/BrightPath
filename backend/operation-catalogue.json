@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:cd6b86b846f2f1c374e87a2d22eaf729c3adb692b1174ede0966d9f80c446d60",
-  "count": 3310,
+  "digest": "sha256:4e0b79daa2cb342be0738fa914edc809d3719dadc486a97de0acba20c4298a49",
+  "count": 3312,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1922,6 +1922,17 @@
       "source": "backend/src/locale-policy/locale-policy-level-structure.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/academic/level-structures/in-force",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/level-structures/in-force",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-level-structure.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/academic/materials",
       "surface": "backend-http",
       "method": "GET",
@@ -2084,6 +2095,17 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/locale-policy/locale-policy-subject.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic/subject-versions/in-force",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic/subject-versions/in-force",
+      "owning_module": "locale-policy",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/locale-policy/locale-policy-subject-in-force.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/academic/subjects",

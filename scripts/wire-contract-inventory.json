@@ -1,14 +1,34 @@
 {
   "totals": {
-    "fields": 480,
+    "fields": 482,
     "decimal": 198,
-    "date": 282,
-    "mappedFields": 28,
-    "mappings": 31,
+    "date": 284,
+    "mappedFields": 30,
+    "mappings": 33,
     "unmapped": 452,
-    "handlersWithResponseDto": 830
+    "handlersWithResponseDto": 832
   },
   "mapped": [
+    {
+      "model": "academic_subject_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "dto": "LocalePolicySubjectDto",
+      "property": "effective_from",
+      "dtoFile": "backend/src/locale-policy/dto/locale-policy-subject.dto.ts",
+      "projected": true,
+      "handler": "backend/src/locale-policy/locale-policy-subject.controller.ts:132"
+    },
+    {
+      "model": "academic_subject_versions",
+      "field": "effective_to",
+      "kind": "Date",
+      "dto": "LocalePolicySubjectDto",
+      "property": "effective_to",
+      "dtoFile": "backend/src/locale-policy/dto/locale-policy-subject.dto.ts",
+      "projected": true,
+      "handler": "backend/src/locale-policy/locale-policy-subject.controller.ts:132"
+    },
     {
       "model": "alumni_wire_attempts",
       "field": "amount_minor",
@@ -361,14 +381,14 @@
       "table": "academic_level_structures",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/locale-policy/locale-policy-level-structure-effects.helper.ts:105"
+      "serializer": "backend/src/locale-policy/locale-policy-in-force.helper.ts:46"
     },
     {
       "model": "academic_level_structures",
       "table": "academic_level_structures",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/locale-policy/locale-policy-level-structure-effects.helper.ts:105"
+      "serializer": "backend/src/locale-policy/locale-policy-in-force.helper.ts:46"
     },
     {
       "model": "academic_programs",

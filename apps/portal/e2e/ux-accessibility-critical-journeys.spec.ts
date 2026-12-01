@@ -11,7 +11,7 @@ import {
   type UxSurfaceReport,
 } from '../src/lib/ux/ux-a11y-audit';
 import { UX_APPROVED_WIDTHS } from '../src/lib/ux/ux-layout';
-import { UX_AUDIT_MODULE_PATH } from './ux-harness-served';
+import { UX_AUDIT_MODULE_PATH, UX_HARNESS_NOT_SERVED, uxAuditModuleServed, uxHarnessServed } from './ux-harness-served';
 
 /**
  * Feature 40 FR-001 / FR-002 / US-40.1 (SC-002, SC-003).
@@ -132,6 +132,12 @@ const SEEDED: Record<UxDefectClass, string> = {
 test.describe('BPA-UX-ACCESSIBILITY D3', () => {
   // skip-ledger: audit-S1
   test.skip(process.env.E2E_SERVE_BUILD === 'true', 'NOT VERIFIED here: the UX harness is served only by the Vite dev server.');
+  // A built staging portal answers the harness and audit module paths with the SPA index, so the harness never
+  // sets __uxHarnessReady and the wait runs into the timeout. Probe the served artifact and skip with a reason.
+  test.beforeEach(async ({ request }, testInfo) => {
+    const served = (await uxHarnessServed(request)) && (await uxAuditModuleServed(request));
+    testInfo.skip(!served, UX_HARNESS_NOT_SERVED);
+  });
   test('BP-UX-ACCESSIBILITY-AC-001: automated and manual checks catch focus, chart-only, gesture-only and target-size defects', async ({ page }) => {
     // Nine axe scans (3 widths x 3 variants), a per-row hover sweep and five seeded scenarios do not fit the
     // 30 s default: the staging run timed out here with the harness already loaded.

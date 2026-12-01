@@ -2,7 +2,7 @@
  * Feature 42 FR-015 ("ambiguous provider logout reconciled") / FR-016: unit
  * branches of the owed provider revoke. The engine-level behaviour (the real
  * outbox migrations, the real drain, replay and bounds) is proved in
- * web-ceremonies/fr-016-recovery-followups.pglite.spec.ts.
+ * web-ceremonies/fr-016-recovery-followups.pglite.repo-contract.test.ts.
  */
 import { Prisma } from '@prisma/client';
 import {

@@ -1032,6 +1032,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syncRepairCancel => 'Cancel';
 
   @override
+  String get logoutSyncFirst => 'زامن أولاً';
+
+  @override
   String get syncRepairAdvisoryFailed =>
       'Nothing was deleted: the server did not acknowledge the reset.';
 

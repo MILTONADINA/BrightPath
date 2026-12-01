@@ -50,7 +50,9 @@ Future<void> _startApplication() async {
   // Defer push notifications, background sync, and performance tracking so
   // that the first frame (login / dashboard) paints without waiting for
   // Firebase and WorkManager initialisation — critical on low-end Android.
-  WidgetsBinding.instance.addPostFrameCallback((_) => deferredInit(syncQueue));
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => deferredInit(syncQueue, db),
+  );
 
   runApp(
     ProviderScope(

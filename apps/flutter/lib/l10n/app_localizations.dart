@@ -1909,6 +1909,12 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get syncRepairCancel;
 
+  /// Logout prompt: send unsynced work now, then sign out (ADR-012 7.1, online only)
+  ///
+  /// In en, this message translates to:
+  /// **'Sync first'**
+  String get logoutSyncFirst;
+
   /// No description provided for @syncRepairAdvisoryFailed.
   ///
   /// In en, this message translates to:

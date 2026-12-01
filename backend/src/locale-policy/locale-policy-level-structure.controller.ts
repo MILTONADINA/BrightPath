@@ -22,10 +22,12 @@ import {
 import {
   LocalePolicyCreateLevelStructureDto,
   LocalePolicyLevelStructureDto,
+  LocalePolicyLevelStructureInForceDto,
   LocalePolicyLevelStructurePageDto,
   LocalePolicySupersedeLevelStructureDto,
 } from './dto/locale-policy-level-structure.dto';
 import { LocalePolicyLevelStructureService } from './locale-policy-level-structure.service';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   localePolicyActor,
   requireIntentId,
@@ -104,6 +106,22 @@ export class LocalePolicyLevelStructureController {
     const actor = localePolicyActor(req);
     const { organization_id, limit, after } = query;
     return this.structures.list(actor, organization_id, limit, after);
+  }
+
+  @Get('in-force')
+  @LocalePolicyRead(
+    'LOCALE_LEVEL_STRUCTURE_READ',
+    "The level structure version in force on the school's calendar date today (BP-GLOBAL-AC-006)",
+  )
+  @ProjectedResponse(LocalePolicyLevelStructureInForceDto)
+  inForce(
+    @Request() req: LocalePolicyRequest,
+    @Query() school: LocalePolicySchoolQueryDto,
+  ): Promise<LocalePolicyLevelStructureInForceDto> {
+    return this.structures.inForceToday(
+      localePolicyActor(req),
+      school.organization_id,
+    );
   }
 
   @Get(':id')

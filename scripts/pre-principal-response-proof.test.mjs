@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { copyFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fixtureArtifact } from './pre-principal-response-fixture.mjs';
+import { fixtureArtifact } from '../backend/scripts/pre-principal-response-fixture.mjs';
 import {
   REGISTERED_503_BODY,
   artifactTree,
   canonical,
   digest,
   produceProof,
-} from './pre-principal-response-proof.mjs';
+} from '../backend/scripts/pre-principal-response-proof.mjs';
 
 test('conforming emitted controller produces deterministic exact-artifact evidence', async () => {
   const { root, artifact } = fixtureArtifact();

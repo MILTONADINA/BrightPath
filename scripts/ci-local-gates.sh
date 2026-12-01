@@ -381,7 +381,7 @@ node scripts/check-release-catalogue.mjs --selftest && node scripts/check-releas
 [ $? -ne 0 ] && fail=1
 echo "     INV-VERIFY-090 (row 84c): every Edge Function and control-plane operation enumerated from source has a"
 echo "     typed release-catalogue row or a shrink-only allowlist entry; an empty walk fails closed."
-node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 16
+node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 17
 [ $? -ne 0 ] && fail=1
 node scripts/check-edge-control-plane-rows.mjs
 [ $? -ne 0 ] && fail=1
@@ -1812,7 +1812,7 @@ echo "     INV-SEC-021: API and health endpoints require HTTPS; application"
 echo "     callbacks, custom trust/socket factories, cleartext/debug trust"
 echo "     exceptions, and pre-ADR pin activation remain mechanically absent."
 node_test_floor 'Flutter transport-trust mutation proof' \
-  scripts/check-flutter-transport-trust.test.mjs 24
+  scripts/check-flutter-transport-trust.test.mjs 25
 [ $? -ne 0 ] && fail=1
 node scripts/check-flutter-transport-trust.mjs --selftest \
   && node scripts/check-flutter-transport-trust.mjs
@@ -1846,7 +1846,7 @@ node_test_floor 'release-authority readiness checker follows the refusal to its 
 # registered planned count (49 projection + 1571 runtime): that test fails until
 # it is raised with new tests, and lowering it is a deliberate edit.
 node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contract.test.mjs 1 && \
-  node --test scripts/check-masterpiece-lifecycle.test.mjs && \
+  node_test_floor 'masterpiece lifecycle hostile fixtures' scripts/check-masterpiece-lifecycle.test.mjs 34 && \
   node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
   node scripts/check-masterpiece-lifecycle.mjs && \
   node scripts/check-release-authority-readiness.mjs --selftest && \
@@ -1918,7 +1918,7 @@ hr; echo "[45] Supabase edge writes must inspect the resolved error result."
 echo "     INV-CONC-003: supabase-js resolves failed writes as { error }; it"
 echo "     does not throw. The detector walks every deployable edge source,"
 echo "     fails closed on a shrunken corpus, and is ratcheted at zero."
-node_test_floor 'edge unchecked-write detector proof' scripts/scan-edge-unchecked-writes.test.mjs 14
+node_test_floor 'edge unchecked-write detector proof' scripts/scan-edge-unchecked-writes.test.mjs 24
 [ $? -ne 0 ] && fail=1
 node scripts/scan-edge-unchecked-writes.mjs
 [ $? -ne 0 ] && fail=1
@@ -2057,7 +2057,7 @@ node scripts/check-endpoint-dto-binding.mjs --selftest && node scripts/check-end
 hr; echo "[55] Database schema and privilege changes execute only as migrations."
 echo "     INV-CONTRACT-013: repository utilities cannot transmit arbitrary SQL"
 echo "     or apply direct DDL outside the reviewed, ordered migration ledger."
-node_test_floor 'migration-only DDL guard regression suite' scripts/check-migration-only-ddl.test.mjs 11
+node_test_floor 'migration-only DDL guard regression suite' scripts/check-migration-only-ddl.test.mjs 12
 [ $? -ne 0 ] && fail=1
 node scripts/check-migration-only-ddl.mjs --selftest && node scripts/check-migration-only-ddl.mjs
 [ $? -ne 0 ] && fail=1
@@ -2099,7 +2099,7 @@ echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_
 echo "     column or a reasoned entry in the closed control-plane catalogue."
 node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 68
+node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 70
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[63] The published API stays backward compatible with the released snapshot."
@@ -2108,7 +2108,7 @@ echo "     narrowed enums and changed types are refused unless reviewed."
 node scripts/check-openapi-breaking.mjs --selftest \
   && node scripts/check-openapi-breaking.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'OpenAPI breaking-change mutation proof' scripts/check-openapi-breaking.test.mjs 17
+node_test_floor 'OpenAPI breaking-change mutation proof' scripts/check-openapi-breaking.test.mjs 18
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[64] No merge-conflict markers in tracked or working-tree text files."
@@ -2116,7 +2116,7 @@ echo "     INV-VERIFY-059: a start/separator/end marker triple fails the build."
 node scripts/check-conflict-markers.mjs --selftest \
   && node scripts/check-conflict-markers.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'conflict-marker gate mutation proof' scripts/check-conflict-markers.test.mjs 10
+node_test_floor 'conflict-marker gate mutation proof' scripts/check-conflict-markers.test.mjs 11
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."
@@ -2160,7 +2160,7 @@ node_test_floor 'privileged runner-placement rule zero-job floor and local-runne
   scripts/privileged-runner-rule.test.mjs 42
 [ $? -ne 0 ] && fail=1
 node_test_floor 'governance bootstrap source and required-context hostile cases' \
-  scripts/check-governance-bootstrap-source.test.mjs 29
+  scripts/check-governance-bootstrap-source.test.mjs 30
 [ $? -ne 0 ] && fail=1
 node scripts/check-governance-bootstrap-source.mjs --selftest
 [ $? -ne 0 ] && fail=1
@@ -2184,6 +2184,10 @@ python_test_floor 'ledger-integrity derivation, convergence decision and anchor 
   scripts/masterpiece/test_anchor_invalidation.py
 [ $? -ne 0 ] && fail=1
 python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .
+[ $? -ne 0 ] && fail=1
+node_test_floor 'G2.2 removed duplicate orphan build bindings' scripts/backend-build-catalogue.test.mjs 12
+[ $? -ne 0 ] && fail=1
+node_test_floor 'G2.2 retained build receipt' scripts/backend-build-receipt.test.mjs 1
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[69] Migration versions are unique, names are YYYYMMDDHHMMSS_snake.sql, and new migrations sort after the merge base (INV-DATA-005)."
@@ -2211,7 +2215,7 @@ echo "     statement, grep output, fenced source block or UI string at that line
 echo "     PR #343 carried ten such lines inside its evidence JSON while stating"
 echo "     none existed. Floor: MIN_FILES tracked Markdown files, or the scan fails."
 node_test_floor 'third-party source-text detector mutation proof' \
-  scripts/check-third-party-source-text.test.mjs 11
+  scripts/check-third-party-source-text.test.mjs 15
 [ $? -ne 0 ] && fail=1
 node scripts/check-third-party-source-text.mjs --selftest \
   && node scripts/check-third-party-source-text.mjs
@@ -2491,7 +2495,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 248
+jest_repo_contract_floor 332
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-097: no jest-collected backend spec may resolve a path above
@@ -2614,7 +2618,7 @@ echo "     record and an unrecorded surface are rejected. record refuses a branc
 echo "     than main/dev by design, so it runs in security.yml on main; locally the"
 echo "     rule proofs below run, with a floor, for every supply-chain script."
 node_test_floor 'Feature 80 supply-chain rule proofs (FR-007/010/011/012/013/021/022)' \
-  scripts/feature-80-supply-chain.test.mjs 6
+  scripts/feature-80-supply-chain.test.mjs 7
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[81] Container and IaC scans prove a non-empty tracked population and fail closed (INV-SEC-071)."
@@ -2625,7 +2629,7 @@ echo "     population, a missing/empty report, a scanner error, an uncovered HIG
 echo "     an expired exception fails. A missing or wrong-version scanner FAILS; it is"
 echo "     never read as a pass."
 node_test_floor 'FR-012/US-80.3 container and IaC scan rules' \
-  scripts/feature-80-fr-012-container-iac-scan.test.mjs 15
+  scripts/feature-80-fr-012-container-iac-scan.test.mjs 16
 [ $? -ne 0 ] && fail=1
 echo "     SEC-F7/F17/F23/F10/F11: monitoring and data ports bind 127.0.0.1, no secret has a compose default,"
 echo "     monitoring .env is mode 600, and the DB backup workflow uploads only age ciphertext."
@@ -2711,7 +2715,7 @@ node scripts/check-grant-before-rls.mjs --selftest
 node scripts/check-grant-before-rls.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'grant-before-RLS replay mutation proof' \
-  scripts/check-grant-before-rls.test.mjs 15
+  scripts/check-grant-before-rls.test.mjs 17
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[86] A gate is proven able to fail before it is trusted."
@@ -2804,7 +2808,7 @@ echo "     The repo-contract jest then passes a real Prisma.Decimal / Date throu
 echo "     ResponseInterceptor and JSON.stringify under TZ America/Chicago and Africa/Nairobi and"
 echo "     compares the wire type and format with the declared one; known mismatches are the"
 echo "     shrink-only knownMismatches list, so a new mismatch and an unrecorded fix both fail."
-node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 22
+node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 23
 [ $? -ne 0 ] && fail=1
 node scripts/check-wire-contract-roundtrip.mjs
 [ $? -ne 0 ] && fail=1
@@ -2831,7 +2835,7 @@ echo "     the baseline and may only grow. It fails closed on an empty allowlist
 echo "     missing file, a missing baseline, a missing or empty report, or a mutated"
 echo "     file with no report entry. With no allowlisted file changed it prints so,"
 echo "     after verifying the allowlist hash and the baseline are intact."
-node_test_floor 'mutation-score hostile fixtures' scripts/check-mutation-score.test.mjs 30
+node_test_floor 'mutation-score hostile fixtures' scripts/check-mutation-score.test.mjs 31
 [ $? -ne 0 ] && fail=1
 node scripts/check-mutation-score.mjs
 [ $? -ne 0 ] && fail=1

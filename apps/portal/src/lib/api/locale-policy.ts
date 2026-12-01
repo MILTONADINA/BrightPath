@@ -50,6 +50,20 @@ export interface LocalePolicySubject {
   status: 'active' | 'superseded' | 'archived';
   version_no: number;
   prior_version_id: string | null;
+  /** School-calendar window (BP-GLOBAL-AC-006): in force from, until (exclusive). */
+  effective_from: string;
+  effective_to: string | null;
+}
+
+/** GET /academic/subject-versions/in-force: the page is the school-date view. */
+export interface LocalePolicySubjectInForcePage extends LocalePolicyPage<LocalePolicySubject> {
+  on_date: string;
+}
+
+/** GET /academic/level-structures/in-force: the one version in force today, or null. */
+export interface LocalePolicyLevelStructureInForce {
+  on_date: string;
+  version: LocalePolicyLevelStructure | null;
 }
 
 export interface LocalePolicyVariant {
@@ -101,6 +115,14 @@ export async function fetchLevelStructures(organizationId: string, after?: strin
   return unwrap<LocalePolicyPage<LocalePolicyLevelStructure>>(data);
 }
 
+/** The level structure version in force on the school's calendar date today (BP-GLOBAL-AC-006). */
+export async function fetchLevelStructureInForce(organizationId: string) {
+  const { data } = await backendApi.get('/academic/level-structures/in-force', {
+    params: { organization_id: organizationId },
+  });
+  return unwrap<LocalePolicyLevelStructureInForce>(data);
+}
+
 export async function createLevelStructure(body: {
   intent_id: string;
   organization_id: string;
@@ -124,6 +146,14 @@ export async function fetchSubjects(organizationId: string, includeHistory: bool
   return unwrap<LocalePolicyPage<LocalePolicySubject>>(data);
 }
 
+/** The subject versions in force on the school's calendar date today, first 100 (BP-GLOBAL-AC-006). */
+export async function fetchSubjectsInForce(organizationId: string) {
+  const { data } = await backendApi.get('/academic/subject-versions/in-force', {
+    params: { organization_id: organizationId, limit: 100 },
+  });
+  return unwrap<LocalePolicySubjectInForcePage>(data);
+}
+
 /** POST /academic/subject-versions (LocalePolicyCreateSubjectDto); Idempotency-Key equals intent_id. */
 export async function createSubject(body: {
   intent_id: string;
@@ -132,6 +162,7 @@ export async function createSubject(body: {
   name: string;
   curriculum_version: string;
   schema_variant_id: string;
+  effective_from: string;
 }) {
   const { data } = await backendApi.post('/academic/subject-versions', body, intentHeaders(body.intent_id));
   return unwrap<LocalePolicySubject>(data);

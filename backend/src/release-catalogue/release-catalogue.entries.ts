@@ -841,7 +841,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     resourceScope:
       'one settlement and its evidence inside the caller tenant and leaf school',
     dutySeparation:
-      'the recording preparer cannot approve the correction or reversal of the same settlement',
+      'the preparer of a correction or reversal cannot decide that same correction or reversal',
     projection:
       'the recorded settlement, its evidence reference and its unallocated remainder',
     recovery:
@@ -1148,7 +1148,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     purpose: 'publish one financial-aid policy version for the caller school',
     resourceScope: 'one aid policy version for the caller school',
     dutySeparation:
-      'the publisher cannot approve a decision under the same policy version',
+      'publishing changes no recorded award; a decision is recorded by a reviewer who is not the applicant or a conflicted reviewer',
     projection: 'the published policy version and its state',
     recovery:
       'intent replay returns the same version; a concurrent publish fails the compare-and-set',
@@ -1298,7 +1298,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     resourceScope:
       'the named school and academic period inside the caller tenant, re-checked in scope',
     dutySeparation:
-      'the creator cannot approve a fee version that charges the fee item',
+      'the creator or last editor of a fee-policy draft cannot publish that draft',
     projection: 'the fee item version and its currency',
     recovery:
       'intent replay returns the same fee item version; a lost response is reconciled by id',
@@ -1942,6 +1942,87 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'the revoked grant view only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:access.role_grant.revoke',
+  },
+  // Rows 16 and 17 school-date reads (BP-GLOBAL-AC-006): the version in force on
+  // the school's calendar date. Read only (effect NONE), so they are not part of
+  // the rows 15-22 atomic-effect block below; tenant and school bound, admitted
+  // only with the locale-policy operation LOCALE_*_READ that backs them.
+  {
+    catalogue_operation_id: 'academic.level_structure.in_force',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/level-structures/in-force',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-LEVEL-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-LEVEL-AC-001',
+      'BP-BLUEPRINT-0351-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      "the level structure version in force on the school's calendar date today",
+    resource_scope:
+      'the level structure versions of one leaf school inside the caller tenant; the school date is derived in the tenant timezone',
+    duty_separation:
+      'read-only; supersede and create change what this read returns and this read changes nothing',
+    projection: 'the school date and the one version in force (or null) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.level_structure.in_force',
+  },
+  {
+    catalogue_operation_id: 'academic.subject.in_force',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/subject-versions/in-force',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-SUBJECT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-SUBJECT-AC-001',
+      'BP-BLUEPRINT-0351-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      "the subject versions in force on the school's calendar date today",
+    resource_scope:
+      'the subject versions of one leaf school inside the caller tenant, keyset and at most 100 per page; the school date is derived in the tenant timezone',
+    duty_separation:
+      'read-only; create, supersede and archive change what this read returns and this read changes nothing',
+    projection:
+      'the school date and the subject versions in force only (no history)',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.subject.in_force',
   },
   // ------------- ACADEMIC SETUP AND ENROLMENT (FIRST_SCHOOL_PORTAL_V1 rows 15-22)
   //

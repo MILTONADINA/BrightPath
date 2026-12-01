@@ -12,9 +12,11 @@ import {
   type ListDriver,
   type PageView,
 } from '../common/testing/feature-list-proof.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
 import { LocalePolicyModule } from './locale-policy.module';
 import { variantsForInstitution } from '../settings/locale-policy.helper';
 import { listStructures } from './locale-policy-level-structure.helper';
+import { subjectsInForce } from './locale-policy-in-force.helper';
 import { listSubjects } from './locale-policy-subject.helper';
 
 /**
@@ -99,9 +101,42 @@ const subjects: ListDriver = async (total, limit, cursor) => {
   return pageView(page.data, page, table.takes);
 };
 
+const subjectsInForceDriver: ListDriver = async (total, limit, cursor) => {
+  const table = keysetTable(
+    Array.from({ length: total }, (_, i) => ({
+      id: seededId(i),
+      subject_key: seededId(i),
+      organization_id: SCHOOL,
+      code: `c${i}`,
+      name: `Subject ${i}`,
+      curriculum_version: '2027',
+      schema_variant_id: null,
+      status: 'active',
+      version_no: 1,
+      prior_version_id: null,
+      effective_from: at,
+      effective_to: null,
+    })),
+    'id',
+  );
+  const db: Parameters<typeof subjectsInForce>[0] = Object.assign(
+    Object.create(PrismaService.prototype),
+    { academic_subject_versions: { findMany: table.findMany } },
+  );
+  const page = await subjectsInForce(
+    db,
+    { tenantId: TENANT, organizationId: SCHOOL },
+    '2026-11-10',
+    limit ?? 25,
+    asString(cursor),
+  );
+  return pageView(page.data, page, table.takes);
+};
+
 const DRIVEN: Record<string, ListDriver> = {
   'LocalePolicyLevelStructureController.list': structures,
   'LocalePolicySubjectController.list': subjects,
+  'LocalePolicySubjectInForceController.inForce': subjectsInForceDriver,
 };
 /** The settings view answers one unpaged variant collection with `truncated`. */
 const UNPAGED = ['LocalePolicySettingsController.view'];
@@ -133,9 +168,9 @@ describe('feature 24 BP-GLOBAL-AC-002 FR-002 locale-policy endpoint inputs', () 
       transform: true,
     });
     const controllers = moduleControllers(LocalePolicyModule);
-    expect(controllers.length).toBe(4);
+    expect(controllers.length).toBe(5);
     const { findings, routes, dtos } = await featureDtoFindings(controllers);
-    expect(routes.length).toBe(14);
+    expect(routes.length).toBe(16);
     expect(dtos.size).toBeGreaterThanOrEqual(14);
     expect(findings).toEqual([]);
 

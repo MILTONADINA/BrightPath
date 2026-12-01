@@ -99,7 +99,7 @@
   "syncRepairAttentionHeading": "Needs attention", "syncRepairNoAttention": "Nothing needs attention.", "syncRepairExport": "Copy details",
   "syncRepairExportDone": "Details copied", "syncRepairExportUnavailable": "Details unavailable", "syncRepairQuarantine": "Quarantine",
   "syncRepairReset": "Delete failed changes", "syncRepairResetWarningTitle": "Delete unsynced changes?", "syncRepairResetConfirm": "Delete",
-  "syncRepairCancel": "Cancel", "syncRepairAdvisoryFailed": "Nothing was deleted: the server did not acknowledge the reset.", "syncRepairDone": "{count} changes deleted from this device.",
+  "syncRepairCancel": "Cancel", "logoutSyncFirst": "زامن أولاً", "syncRepairAdvisoryFailed": "Nothing was deleted: the server did not acknowledge the reset.", "syncRepairDone": "{count} changes deleted from this device.",
   "syncRepairLocked": "{count} changes belong to another account on this device. They stay locked and are never sent or deleted here.", "syncNextNone": "Waiting to send", "syncNextRetryWhenOnline": "Will retry when the server is reachable",
   "syncNextRetryLater": "Will retry shortly", "syncNextSignInAgain": "Sign in again to send this change", "syncNextReviewConflict": "Review the conflict",
   "syncNextReconcile": "Checking whether the server received this change", "syncNextCopyThenDiscard": "Copy the details, then decide", "messageCustodyRetained": "{count} messages are saved on this device and not yet sent.",

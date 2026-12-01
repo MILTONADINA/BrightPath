@@ -14,7 +14,7 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { requestReversal, type ReversalRecord } from './collection-reversal-api';
-import { CollectionFailureNotice, MoneyText } from './CollectionStates';
+import { CollectionCommitNotices, CollectionFailureNotice, MoneyText } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import {
   emptyReversalFields,
@@ -43,13 +43,18 @@ export function ReversalRequestForm({
     setFields((prev) => ({ ...prev, [key]: key === 'currency' ? value.toUpperCase() : value }));
   };
 
+  /** Runs the request; the parent hears about it only from the server's 2xx. Retry uses the same path. */
+  const persist = async () => {
+    const record = await action.execute();
+    if (record) onRequested(record);
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const message = reversalFieldError(fields);
     setError(message);
     if (message) return;
-    const record = await action.execute();
-    if (record) onRequested(record);
+    await persist();
   };
 
   const field = (key: keyof Fields, label: string, extra: Record<string, unknown> = {}) => (
@@ -74,10 +79,11 @@ export function ReversalRequestForm({
       {action.failure && (
         <CollectionFailureNotice
           failure={action.failure}
-          onRetry={action.failure.kind === 'indeterminate' ? () => void action.execute() : undefined}
+          onRetry={action.failure.kind === 'indeterminate' ? () => void persist() : undefined}
           retryLabel="Check again"
         />
       )}
+      <CollectionCommitNotices running={action.phase === 'running'} />
       <Box sx={GRID}>
         {field('settlementId', 'Settlement ID', { required: true, inputProps: { maxLength: 36 } })}
         {field('amount', 'Amount to reverse', { required: true, inputProps: { inputMode: 'decimal', maxLength: 16 } })}

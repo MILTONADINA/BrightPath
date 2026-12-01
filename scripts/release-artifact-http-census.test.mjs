@@ -61,9 +61,11 @@ assert.ok(
 // aid sponsorships, sponsor credits) in release-catalogue.entries.ts.
 // BP-PAYMENT-REVERSAL-001: +1 typed binding (GET /finance/reversals, finance.reversal.list) moved
 // from the unmapped baseline to the catalogue: non-catalogued 2804 -> 2803, typed 91 -> 92.
+// BP-GLOBAL-AC-006 (subject effective dates): +2 typed read bindings (GET /academic/level-structures/in-force,
+// GET /academic/subject-versions/in-force; academic.level_structure.in_force, academic.subject.in_force): typed 92 -> 94.
 const NON_CATALOGUED_BINDINGS = 2803;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 92;
+const TYPED_CATALOGUE_BINDINGS = 94;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

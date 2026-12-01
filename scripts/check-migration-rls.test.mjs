@@ -1,4 +1,12 @@
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 RLS disk fixture rejects missing RLS and restores', (t) => {
+  const create = 'CREATE TABLE public.a (tenant_id uuid);';
+  fixtureRestoreProof(t, 'migration-rls', create,
+    `${create}${enable('a')} CREATE POLICY p ON public.a FOR ALL TO authenticated USING (tenant_id = public.get_user_tenant_id());`,
+    problems);
+});
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';

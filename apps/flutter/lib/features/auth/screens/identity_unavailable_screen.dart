@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_service.dart';
 import '../../../l10n/l10n_context.dart';
+import '../widgets/logout_prompt.dart';
 
 /// Retry surface for an authenticated session whose tenant/role identity could
 /// not be loaded. Falling through to an empty-role dashboard fabricates a
@@ -47,7 +48,9 @@ class IdentityUnavailableScreen extends ConsumerWidget {
                 style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 onPressed: retrying
                     ? null
-                    : () => ref.read(authProvider.notifier).signOut(),
+                    : () => ref.read(authProvider.notifier).signOutConfirmed(
+                          logoutPromptFor(context, ref),
+                        ),
                 child: Text(context.l10n.logout),
               ),
             ],

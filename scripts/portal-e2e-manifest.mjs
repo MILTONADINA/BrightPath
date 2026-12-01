@@ -299,7 +299,7 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
   Object.freeze([
     'multi-role-dashboard.spec.ts',
     'Multi-Role Dashboard Stability › admin dashboard › renders for a real admin session',
-    'admin',
+    'seededAdmin',
   ]),
   Object.freeze([
     'multi-role-dashboard.spec.ts',

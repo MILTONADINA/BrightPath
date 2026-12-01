@@ -5,6 +5,14 @@
 // the real CLI instead of printing a concealed success.
 // Run: node --test scripts/feature-80-fr-012-container-iac-scan.test.mjs
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+import { blockingFindings } from './check-container-iac-scan.mjs';
+
+test('G6.2 IaC disk fixture rejects uncovered HIGH findings and restores', (t) => {
+  fixtureRestoreProof(t, 'container-iac-scan',
+    [{ id: 'fixture-rule', severity: 'HIGH' }], [],
+    (findings) => blockingFindings(findings, [], 'HIGH', new Date('2026-11-10T12:00:00Z')));
+});
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

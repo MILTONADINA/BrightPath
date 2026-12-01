@@ -6,6 +6,7 @@ import {
   type UxEvidenceKind,
   type UxEvidenceRecord,
 } from '../src/lib/ux/ux-evidence-gates';
+import { UX_HARNESS_NOT_SERVED, uxHarnessServed } from './ux-harness-served';
 
 /**
  * Feature 40 FR-014 / US-40.4: a production UX claim binds the deployed
@@ -51,6 +52,10 @@ async function renderClaim(page: Page, records: UxEvidenceRecord[], claim: { env
 test.describe('BPA-UX-ACCESSIBILITY D3', () => {
   // skip-ledger: audit-S1
   test.skip(process.env.E2E_SERVE_BUILD === 'true', 'NOT VERIFIED here: the UX harness is served only by the Vite dev server.');
+  // A built staging portal answers the harness path with the SPA index; probe it and skip with a reason.
+  test.beforeEach(async ({ request }, testInfo) => {
+    testInfo.skip(!(await uxHarnessServed(request)), UX_HARNESS_NOT_SERVED);
+  });
   test('BP-UX-OUTCOME-OBSERVATION-AC-001: green component test cannot claim user success; deployed synthetics and observation support only their environment', async ({ browser }) => {
     const show = async (records: UxEvidenceRecord[], claim: { environment: string; deployedArtifactDigest: string }) => {
       const context = await browser.newContext();

@@ -11,6 +11,10 @@ import {
   type LocalePolicyAuditEvent,
 } from './locale-policy-audit.helper';
 import {
+  calendarDayUtc,
+  isoDate,
+} from './locale-policy-level-structure.helper';
+import {
   localePolicyNotFound,
   LocalePolicyRefusalException,
 } from './locale-policy-request';
@@ -32,6 +36,8 @@ export function toSubjectDto(row: SubjectRow): LocalePolicySubjectDto {
     status: row.status,
     version_no: row.version_no,
     prior_version_id: row.prior_version_id,
+    effective_from: isoDate(row.effective_from) as string,
+    effective_to: isoDate(row.effective_to),
   };
 }
 
@@ -85,13 +91,16 @@ export async function findSubjectVersion(
   return row;
 }
 
-/** Compare-and-set close of the active version (superseded or archived). */
+/**
+ * Compare-and-set close of the active version: status and end date together,
+ * so the version stops being in force on `effectiveTo` (BP-GLOBAL-AC-006).
+ */
 export async function closeActiveVersion(
   tx: Pick<Tx, 'academic_subject_versions'>,
   scope: { tenantId: string; organizationId: string },
   id: string,
   baseVersionNo: number,
-  status: 'superseded' | 'archived',
+  close: { status: 'superseded' | 'archived'; effectiveTo: string },
 ): Promise<void> {
   const closed = await tx.academic_subject_versions.updateMany({
     where: {
@@ -101,7 +110,10 @@ export async function closeActiveVersion(
       status: 'active',
       version_no: baseVersionNo,
     },
-    data: { status },
+    data: {
+      status: close.status,
+      effective_to: calendarDayUtc(close.effectiveTo),
+    },
   });
   if (closed.count !== 1)
     throw new LocalePolicyRefusalException('STALE_BASE_VERSION');

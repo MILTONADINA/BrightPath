@@ -38,6 +38,7 @@ const PRINCIPAL_VARIABLES = {
     'E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD, or ' +
     `SYNTH_LEARNER_EMAIL / SYNTH_LEARNER_PASSWORD / SYNTH_LEARNER_TOTP_SECRET in ${SEED_FILE}`,
   finance: `E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD, or SYNTH_PREPARER_EMAIL / SYNTH_PREPARER_PASSWORD in ${SEED_FILE}`,
+  seededAdmin: `SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE} (never E2E_ADMIN_*)`,
 };
 const UX_HARNESS_SKIP = 'NOT VERIFIED here: the UX harness is served only by the Vite dev server.';
 const UX_AUDIT_SKIP = 'NOT VERIFIED here: the audit module is loaded from the Vite dev server.';

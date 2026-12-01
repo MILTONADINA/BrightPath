@@ -1,6 +1,14 @@
 // Hostile fixtures for scripts/check-wire-contract-roundtrip.mjs (INV-VERIFY-078, gate [93]).
 // Passes on good input; fails on each defect class; fails on an empty input.
 import { test } from 'node:test';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 wire disk fixture rejects a stale projection and restores', (t) => {
+  const clean = good();
+  const violating = structuredClone(clean);
+  violating.committed.mapped = [{ ...mapping, property: 'renamed' }];
+  fixtureRestoreProof(t, 'wire-contract-roundtrip', violating, clean, evaluate);
+});
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

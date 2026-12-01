@@ -214,7 +214,10 @@ declareListAJourney('platform operator tenant lifecycle and signals', ['operator
       // The server's own answer: a committed tenant with a pending owner invitation, no principal, no secret.
       const response = await answered;
       expect(response.status()).toBe(201);
-      const body = (await response.json()) as Record<string, unknown>;
+      // Playwright reads the wire envelope; backendApi unwraps it only for the portal.
+      const envelope = (await response.json()) as { success: boolean; data: Record<string, unknown> };
+      expect(envelope.success).toBe(true);
+      const body = envelope.data;
       expect(body).toMatchObject({ state: 'COMMITTED', owner_state: 'INVITED_NOT_ACCEPTED' });
       expect(body.tenant_id).toEqual(expect.stringMatching(/^[0-9a-f-]{36}$/));
       expect(Object.keys(body).sort()).toEqual(

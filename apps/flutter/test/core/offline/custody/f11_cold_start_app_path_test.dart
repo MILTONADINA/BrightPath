@@ -29,6 +29,7 @@ import 'package:brightpath/core/auth/install_marker.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
 import 'package:brightpath/core/auth/native_session_generation.dart';
+import 'package:brightpath/core/auth/offline_identity_lease.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/local_store_key.dart';
@@ -330,5 +331,41 @@ void main() {
     expect(container.read(authProvider).user, isNull);
     expect(container.read(authProvider).tenantId, isNull);
     expect(storage.rawRead(nativeSessionPersistKey()), isNotNull);
+  });
+
+  test(
+      'F11 ADR-012-S8 a locked session entry with a cached offline lease for '
+      'the fenced tenant: the app path resolves the read-only scope, the Drift '
+      'store serves that tenant, and the scope authorizes nothing', () async {
+    final storage = _UnreadableSessionStorage()
+      ..seed(nativeSessionPersistKey(), _refreshOnlyEntry())
+      ..seed(syncUserIdKey, t2UserId)
+      ..seed(syncTenantIdKey, _tenantA)
+      ..seed(
+        'auth_identity_$t2UserId',
+        jsonEncode(
+          newOfflineIdentityLease(
+            roles: const ['teacher'],
+            tenantId: _tenantA,
+            tenantTimezone: 'Africa/Nairobi',
+            organizationId: 'school-1',
+            now: DateTime.now().toUtc(),
+          ),
+        ),
+      );
+    _installAuthority(storage);
+
+    final cold = await coldStart(storage);
+    final state = cold.container.read(authProvider);
+
+    expect(state.user?.id, t2UserId);
+    expect(state.tenantId, _tenantA);
+    // Non-authorizing: not signed in and no roles, so no guard admits anything.
+    expect(state.status, AuthStatus.unauthenticated);
+    expect(state.roles, isEmpty);
+    expect(storage.rawRead(nativeSessionPersistKey()), isNotNull);
+    final rows = await cold.db.studentsDao.getAllForTenant(_tenantA);
+    expect(rows.map((r) => r.id), ['student-a1']);
+    expect(await cold.db.studentsDao.getAllForTenant(_tenantB), hasLength(1));
   });
 }

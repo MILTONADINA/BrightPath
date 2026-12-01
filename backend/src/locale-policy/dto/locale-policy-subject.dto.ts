@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -16,6 +17,8 @@ import {
   LocalePolicyListQueryDto,
   LocalePolicyPageMetaDto,
 } from './locale-policy-common.dto';
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 class LocalePolicySubjectFieldsDto extends LocalePolicyIntentDto {
   @ApiProperty({
@@ -44,6 +47,13 @@ class LocalePolicySubjectFieldsDto extends LocalePolicyIntentDto {
   })
   @IsUUID('4')
   schema_variant_id!: string;
+
+  @ApiProperty({
+    example: '2027-01-01',
+    description: 'ISO date in the school calendar (BP-GLOBAL-AC-006)',
+  })
+  @Matches(ISO_DATE)
+  effective_from!: string;
 }
 
 /** POST /academic/subject-versions (US-24.2, FR-013). */
@@ -86,6 +96,15 @@ export class LocalePolicyArchiveSubjectDto extends LocalePolicyIntentDto {
   @Min(1)
   @Max(2147483647)
   base_version_no!: number;
+
+  @ApiPropertyOptional({
+    example: '2027-06-30',
+    description:
+      'First school-calendar day the version is no longer in force. Defaults to the school date of this request; must be after the version effective_from.',
+  })
+  @IsOptional()
+  @Matches(ISO_DATE)
+  effective_to?: string;
 }
 
 export class LocalePolicySubjectListQueryDto extends LocalePolicyListQueryDto {
@@ -115,6 +134,15 @@ export class LocalePolicySubjectDto {
   @ApiProperty() version_no!: number;
   @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   prior_version_id!: string | null;
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    example: '2027-01-01',
+    description: 'School-calendar date',
+  })
+  effective_from!: string;
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true })
+  effective_to!: string | null;
 }
 
 export class LocalePolicySubjectPageDto {
@@ -122,4 +150,17 @@ export class LocalePolicySubjectPageDto {
   data!: LocalePolicySubjectDto[];
   @ApiProperty({ type: LocalePolicyPageMetaDto })
   meta!: LocalePolicyPageMetaDto;
+}
+
+/** GET /academic/subject-versions/in-force: the page is the school-date view. */
+export class LocalePolicySubjectInForcePageDto {
+  @ApiProperty({ type: [LocalePolicySubjectDto] })
+  data!: LocalePolicySubjectDto[];
+  @ApiProperty({ type: LocalePolicyPageMetaDto })
+  meta!: LocalePolicyPageMetaDto;
+  @ApiProperty({
+    example: '2027-01-02',
+    description: 'The school-calendar date the versions were decided on',
+  })
+  on_date!: string;
 }

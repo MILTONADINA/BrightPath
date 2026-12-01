@@ -13,6 +13,7 @@ part 'locale_policy_archive_subject_dto.g.dart';
 /// Properties:
 /// * [intentId]
 /// * [baseVersionNo]
+/// * [effectiveTo] - First school-calendar day the version is no longer in force. Defaults to the school date of this request; must be after the version effective_from.
 @BuiltValue()
 abstract class LocalePolicyArchiveSubjectDto
     implements
@@ -25,6 +26,10 @@ abstract class LocalePolicyArchiveSubjectDto
 
   @BuiltValueField(wireName: r'base_version_no')
   num get baseVersionNo;
+
+  /// First school-calendar day the version is no longer in force. Defaults to the school date of this request; must be after the version effective_from.
+  @BuiltValueField(wireName: r'effective_to')
+  String? get effectiveTo;
 
   LocalePolicyArchiveSubjectDto._();
 
@@ -66,6 +71,13 @@ class _$LocalePolicyArchiveSubjectDtoSerializer
       object.baseVersionNo,
       specifiedType: const FullType(num),
     );
+    if (object.effectiveTo != null) {
+      yield r'effective_to';
+      yield serializers.serialize(
+        object.effectiveTo,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -106,6 +118,13 @@ class _$LocalePolicyArchiveSubjectDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.baseVersionNo = valueDes;
+          break;
+        case r'effective_to':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.effectiveTo = valueDes;
           break;
         default:
           unhandled.add(key);

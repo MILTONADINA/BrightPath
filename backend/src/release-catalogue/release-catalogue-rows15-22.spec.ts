@@ -287,13 +287,30 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
     (requirement) => {
       expect(
         RELEASE_CATALOGUE_ENTRIES.filter(
-          (e) => e.requirement_id === requirement,
+          (e) => e.requirement_id === requirement && e.effect_class !== 'NONE',
         ).map((e) => e.catalogue_operation_id),
       ).toEqual(
         ENTRIES.filter((e) => e.requirement === requirement).map((e) => e.id),
       );
     },
   );
+
+  it('BP-GLOBAL-AC-006 rows 16 and 17 each have exactly one read-only school-date entry, with no effect', () => {
+    const reads = RELEASE_CATALOGUE_ENTRIES.filter(
+      (e) =>
+        e.effect_class === 'NONE' &&
+        e.requirement_id.startsWith('BP-ACADEMIC-'),
+    );
+    expect(
+      reads
+        .filter((e) => e.catalogue_operation_id.endsWith('.in_force'))
+        .map((e) => [e.catalogue_operation_id, e.requirement_id, e.idempotency])
+        .sort(),
+    ).toEqual([
+      ['academic.level_structure.in_force', 'BP-ACADEMIC-LEVEL-001', 'NONE'],
+      ['academic.subject.in_force', 'BP-ACADEMIC-SUBJECT-001', 'NONE'],
+    ]);
+  });
 
   it.each(ENTRIES)(
     'row $row $id is a TENANT_SCHOOL_RESOURCE business entry bound to $binding',

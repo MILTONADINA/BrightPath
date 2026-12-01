@@ -49,7 +49,7 @@ own output, refused by a backend that is not marked).
    while the target's cohort-free `PUBLICATION` baseline is `ENABLED`, and every
    other route stays refused with the registered 503 (proved against the
    generated practice policy on PostgreSQL by
-   `backend/src/release-authority/practice-production-signin.spec.ts`). Until
+   `backend/src/release-authority/practice-production-signin.repo-contract.test.ts`). Until
    the owner's written receipt moves that baseline to `ENABLED` nothing signs in,
    so seed-phase accounts are made in the development seeding phase.
 3. Generate the root INSIDE the built image, so the verifier and TCB digests are
@@ -58,7 +58,7 @@ own output, refused by a backend that is not marked).
    `practice.env` names the container path in `PRACTICE_RELEASE_ROOT`; give
    compose the host path in a later env file. A target that already recorded an
    installation needs a higher `--version` (D-AC12-5). To also write the
-   baseline and its response proof, mount `scripts/` read-only (`-v <repo>/scripts:/scripts:ro`)
+   baseline and its response proof, mount `backend/scripts/` read-only (`-v <repo>/backend/scripts:/scripts:ro`)
    and add `--artifact-root /app/dist --response-proof-script /scripts/pre-principal-response-proof.mjs`.
 4. Recreate only the backend with base + `docker-compose.practice-release.yml` +
    your local overlay and the env files (`practice.env` last but one). Export

@@ -24,6 +24,10 @@ export type StructureRow = Prisma.academic_level_structuresGetPayload<{
 export const isoDate = (d: Date | null): string | null =>
   d ? d.toISOString().slice(0, 10) : null;
 
+/** A school-calendar date `YYYY-MM-DD` as the UTC midnight a `@db.Date` column stores. */
+export const calendarDayUtc = (value: string): Date =>
+  new Date(`${value}T00:00:00.000Z`);
+
 export function toStructureDto(
   row: StructureRow,
 ): LocalePolicyLevelStructureDto {

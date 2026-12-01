@@ -16,6 +16,15 @@
  *     forbids.
  */
 import { strict as assert } from 'node:assert';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 Edge write disk fixture rejects discarded errors and restores', (t) => {
+  fixtureRestoreProof(t, 'edge-unchecked-writes',
+    "await db.from('payments').insert(row);",
+    "const { error } = await db.from('payments').insert(row); if (error) throw error;",
+    (source) => scanFile('supabase/functions/fixture/index.ts', source)
+      .filter((row) => row.verdict === 'UNCHECKED'));
+});
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 

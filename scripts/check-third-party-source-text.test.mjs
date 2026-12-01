@@ -2,6 +2,14 @@
 // Every fixture here is synthetic: it shares only the SHAPE of a copied source
 // line, never a line from any studied product.
 import assert from 'node:assert/strict';
+import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 source-text disk fixture rejects copied text and restores', (t) => {
+  fixtureRestoreProof(t, 'third-party-source-text',
+    'see app/models/example.rb:73:  EXAMPLE = "x"',
+    'Evidence: `app/models/example.rb:73`.',
+    (source) => scanText(source, { thirdParty: true }));
+});
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

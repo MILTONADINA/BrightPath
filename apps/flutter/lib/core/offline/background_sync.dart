@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:workmanager/workmanager.dart';
 
@@ -17,7 +18,12 @@ import '../auth/refresh_only_session.dart';
 import '../auth/sync_session_fence.dart';
 import '../database/app_database.dart';
 import '../services/file_upload_service.dart';
+import 'background_legacy_fence.dart';
 import 'background_task_outcome.dart';
+import 'intent/intent_dispatcher.dart';
+import 'intent/intent_release_gate.dart';
+import 'intent/intent_sealer.dart';
+import 'intent/intent_session_dispatcher.dart';
 import 'sync_queue.dart';
 import 'sync_queue_drift_store.dart';
 import 'sync_queue_isolate_lock.dart';
@@ -50,9 +56,11 @@ Future<int> runQueueFlush({
   FileUploadReplay? uploadReplay,
   MessageReplay? messageReplay,
   SecurityObservationReplay? observationReplay,
+  IntentDispatcher? intentDispatcher,
 }) async {
   await queue.init();
-  if (queue.pendingCount == 0) return 0;
+  // ADR-012 F7: typed intents drain even when the legacy queue is empty.
+  if (queue.pendingCount == 0 && intentDispatcher == null) return 0;
   final service = SyncService(
     api: api,
     queue: queue,
@@ -68,6 +76,7 @@ Future<int> runQueueFlush({
     messageReplay: messageReplay ?? _backgroundMessageReplay(api),
     observationReplay:
         observationReplay ?? buildObservationReplay(RoundObservationApi(api)),
+    intentDispatcher: intentDispatcher,
   );
   return service.processQueue();
 }
@@ -112,6 +121,10 @@ FileUploadReplay _backgroundUploadReplay(
 Future<bool> runBackgroundSyncTask({
   FlutterSecureStorage storage = appSecureStorage,
   Future<AppDatabase> Function()? databaseFactory,
+  ApiClient? api,
+  Dio? intentDio,
+  IntentReleaseGate gate = const IntentReleaseGate.disabled(),
+  IntentPayloadSealer sealer = const RefusingIntentSealer(),
 }) async {
   AppDatabase? database;
   try {
@@ -122,14 +135,26 @@ Future<bool> runBackgroundSyncTask({
         // in secure storage. Signed out → no key → drain paused.
         final userId = await storage.read(key: syncUserIdKey);
         final tenantId = await storage.read(key: syncTenantIdKey);
-        await _rejectHiddenLegacyFence(storage, userId, tenantId);
+        await rejectHiddenLegacyFence(storage, userId, tenantId);
         if (await purgeUnboundCredentialIn(storage)) return;
+        final client = api ?? ApiClient(storage: storage);
+        // ADR-012 F7: typed intents drain under the stored partition and the
+        // stored generation, the same fences the foreground drain applies.
+        final partition = await storedSessionPartition(storage);
         await runQueueFlush(
-          api: ApiClient(storage: storage),
+          api: client,
           queue: driftSyncQueue(opened, legacyStorage: storage),
           currentUserId: () => userId,
           currentTenantId: () => tenantId,
           currentGeneration: () => persistedSessionGeneration(storage),
+          intentDispatcher: sessionIntentDispatcher(
+            database: opened,
+            dio: intentDio ?? client.dio,
+            partition: () => partition,
+            generation: () => persistedSessionGeneration(storage),
+            gate: gate,
+            sealer: sealer,
+          ),
         );
       },
       onError: (error) => debugPrint('[background-sync] flush failed: $error'),
@@ -141,34 +166,6 @@ Future<bool> runBackgroundSyncTask({
     await SyncQueueIsolateLock.retireOwnedCoordinatorForEngineShutdown();
     await NativeSessionIsolateMutex.retireOwnedCoordinator();
     await database?.close();
-  }
-}
-
-/// An upgrade can first launch in the background while the device is locked.
-/// If native Keychain migration cannot touch the old WhenUnlocked entries yet,
-/// reads under the new policy return null. Probe only the missing fence keys
-/// with the legacy policy: a locked read throws, while an unlocked legacy value
-/// proves migration is still pending. Either case makes this task retry instead
-/// of falsely reporting an empty successful drain.
-Future<void> _rejectHiddenLegacyFence(
-  FlutterSecureStorage storage,
-  String? userId,
-  String? tenantId,
-) async {
-  final legacyUserId = userId == null
-      ? await storage.read(
-          key: syncUserIdKey,
-          iOptions: legacyWhenUnlockedIOSOptions,
-        )
-      : null;
-  final legacyTenantId = tenantId == null
-      ? await storage.read(
-          key: syncTenantIdKey,
-          iOptions: legacyWhenUnlockedIOSOptions,
-        )
-      : null;
-  if (legacyUserId != null || legacyTenantId != null) {
-    throw StateError('Secure-storage accessibility migration is pending');
   }
 }
 

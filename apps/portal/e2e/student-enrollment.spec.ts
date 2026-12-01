@@ -27,24 +27,31 @@ async function assertAdminRoute(page: Page, route: string, heading: RegExp) {
  */
 test.describe('Student Enrollment Flow', () => {
   test.describe('authenticated admin routes', () => {
+    // The admin screens below are admitted by the `admin` role label (roles-admin.ts), not by a grant. The
+    // runner's E2E_ADMIN_* is the grant-only step-up administrator, whose home is /admin/role-grants, so those
+    // screens use the seeded role-holder (auth-principals.ts `seededAdmin`). One gate covers both principals:
+    // the group is NOT VERIFIED unless both are available.
     // skip-ledger: students-S1
-    test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
+    test.skip(
+      !authRequirements.admin.available || !authRequirements.seededAdmin.available,
+      authRequirements.admin.available ? authRequirements.seededAdmin.notVerified : authRequirements.admin.notVerified,
+    );
 
     test('student list renders for a real admin session', async ({ adminPage }) => {
       await assertAdminRoute(adminPage, '/students', /student management|student totals unavailable/i);
     });
 
-    test('enrollment manager renders for a real admin session', async ({ adminPage }) => {
-      await assertAdminRoute(adminPage, '/admin/enrollments', /enrollment manager/i);
+    test('enrollment manager renders for a real admin session', async ({ seededAdminPage }) => {
+      await assertAdminRoute(seededAdminPage, '/admin/enrollments', /enrollment manager/i);
     });
 
-    test('admin enrollment renders for a real admin session', async ({ adminPage }) => {
-      await assertAdminRoute(adminPage, '/admin/enrollment', /^enrollment$/i);
+    test('admin enrollment renders for a real admin session', async ({ seededAdminPage }) => {
+      await assertAdminRoute(seededAdminPage, '/admin/enrollment', /^enrollment$/i);
     });
 
-    test('student bulk import renders for a real admin session', async ({ adminPage }) => {
+    test('student bulk import renders for a real admin session', async ({ seededAdminPage }) => {
       await assertAdminRoute(
-        adminPage,
+        seededAdminPage,
         '/admin/student-import',
         /student bulk import|student totals unavailable/i,
       );

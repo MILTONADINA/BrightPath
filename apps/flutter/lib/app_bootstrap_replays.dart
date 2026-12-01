@@ -1,5 +1,6 @@
 import 'core/api/api_client.dart';
 import 'core/auth/refresh_only_session.dart';
+import 'core/offline/intent/intent_dispatcher.dart' show IntentDispatcher;
 import 'core/offline/sync_queue.dart';
 import 'core/offline/sync_service.dart';
 import 'core/services/file_upload_service.dart';
@@ -75,6 +76,7 @@ SyncService bootstrapStartupSyncService({
   FileUploadReplay? uploadReplay,
   MessageReplay? messageReplay,
   SecurityObservationReplay? observationReplay,
+  IntentDispatcher? intentDispatcher,
 }) =>
     SyncService(
       api: api,
@@ -88,4 +90,6 @@ SyncService bootstrapStartupSyncService({
       uploadReplay: uploadReplay ?? bootstrapUploadReplay(api, queue),
       messageReplay: messageReplay ?? bootstrapMessageReplay(api),
       observationReplay: observationReplay,
+      // ADR-012 F7: typed intents drain on this path under the same fences.
+      intentDispatcher: intentDispatcher,
     );

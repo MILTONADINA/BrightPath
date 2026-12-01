@@ -46,22 +46,28 @@ export function emailVerificationIdentifier(email: string): string {
 }
 
 /**
- * Spend one guess against the email's budget and the opaque challenge's own
- * budget. The identifier budget is the bound across challenges (INV-SEC-014):
- * minting a fresh challenge must not reopen guesses for the same address.
+ * Spend one verify attempt. The per-challenge budget is spent for EVERY guess,
+ * before the caller looks the challenge up, so a wrong code answers the same
+ * whether or not the email owns the challenge (SEC-ERR-AC-002). The per-address
+ * budget is spent only when the pair matched (`matched`): spending it for an
+ * arbitrary address would let anyone lock a victim's address out of verifying.
+ * The address budget stays the bound across challenges (INV-SEC-014): minting
+ * a fresh challenge must not reset the guesses left against one address.
  */
 export async function spendVerificationAttempt(
   rateLimit: RateLimitService,
   identifier: string,
   challengeId: string,
+  matched: boolean,
 ): Promise<{ allowed: boolean; remaining: number }> {
-  const perIdentifier = await rateLimit.check(
-    `email-verify-attempt-identifier:${identifier}`,
+  const perChallenge = await rateLimit.check(
+    `email-verify-attempt:${challengeId}`,
     VERIFY_MAX_ATTEMPTS,
     VERIFY_WINDOW_SEC,
   );
-  const perChallenge = await rateLimit.check(
-    `email-verify-attempt:${challengeId}`,
+  if (!matched) return perChallenge;
+  const perIdentifier = await rateLimit.check(
+    `email-verify-attempt-identifier:${identifier}`,
     VERIFY_MAX_ATTEMPTS,
     VERIFY_WINDOW_SEC,
   );

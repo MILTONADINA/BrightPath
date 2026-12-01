@@ -34,6 +34,7 @@ export type MockModel = ReturnType<typeof model>;
 
 export function mockPrisma() {
   const db = {
+    tenants: model(),
     organizations: model(),
     institution_schema_variants: model(),
     academic_level_structures: model(),

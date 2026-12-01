@@ -19,7 +19,16 @@ interface Explanation {
   severity: 'error' | 'warning' | 'info';
 }
 
-function explainReviewError(code: string): Explanation {
+function explainReviewError(code: string, status: number | null): Explanation {
+  // PREFLIGHT G5.2: no response, or a 5xx, means the server may have recorded the
+  // decision. It is never shown as refused ("nothing was published").
+  if (code === C.NETWORK || (status !== null && status >= 500)) {
+    return {
+      severity: 'warning',
+      title: 'Outcome unknown',
+      body: 'The server did not confirm this decision, so it may or may not have been recorded. Nothing is shown as recorded. Retrying the same decision is safe: it cannot create a second outcome.',
+    };
+  }
   switch (code) {
     case C.STALE_BASE:
     case C.CONCURRENT_CHANGE:
@@ -71,12 +80,6 @@ function explainReviewError(code: string): Explanation {
         title: 'Not permitted',
         body: 'You are not authorised for this operation, or it is not enabled for this school.',
       };
-    case C.NETWORK:
-      return {
-        severity: 'warning',
-        title: 'Outcome unknown',
-        body: 'The server could not be reached. Retrying the same decision is safe: it cannot create a second outcome.',
-      };
     default:
       return {
         severity: 'error',
@@ -94,7 +97,7 @@ interface ReviewErrorViewProps {
 }
 
 export function ReviewErrorView({ error, original, onReload }: ReviewErrorViewProps) {
-  const explanation = explainReviewError(error.code);
+  const explanation = explainReviewError(error.code, error.status);
   return (
     <Alert severity={explanation.severity} role="alert" data-testid="review-error">
       <AlertTitle>{explanation.title}</AlertTitle>

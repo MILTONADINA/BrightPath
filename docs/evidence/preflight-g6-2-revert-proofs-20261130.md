@@ -1,0 +1,119 @@
+# G6.2 fixture proofs for controlling checkers — 2026-11-30
+
+Status: PARTIAL. Fifteen checkers have an in-process clean/violating/restored
+fixture proof. This does not meet the full G6.2 requirement and is not release
+approval.
+
+## Requirement and what this job proves
+
+PREFLIGHT_CHECKLIST.md:153–154 requires each controlling check to have a
+revert-fail/restore-pass mutation proof that tests the authoritative boundary.
+
+This job establishes, for fifteen checkers:
+
+- the real exported checker function accepts a clean input;
+- the same function returns one or more findings for a planted violation;
+- the same function accepts the restored clean input again.
+
+Each proof is a `node --test` case built on `scripts/revert-proof-fixture.mjs`.
+The helper writes the JSON input into a fresh `mkdtemp` directory under TMPDIR
+and removes it after the case.
+
+Not established by these proofs:
+
+- They do not run the checker as a subprocess and do not assert a non-zero exit
+  code or its CLI message. The original task asked for that form; these are
+  function-level proofs. This is an open gap.
+- They do not remove or revert any guard in the real tree and watch it fail. No
+  mutation score is claimed.
+- They do not build a temporary fixture directory of repository files for the
+  checker to scan. Only the JSON input is written to disk.
+- They do not establish exhaustive coverage of the controlling boundary of any
+  checker.
+
+No product or guard source was modified. No floor, threshold, baseline or
+ratchet was lowered. Only the fifteen `node_test_floor` lines in
+`scripts/ci-local-gates.sh` changed, and each new count equals the observed
+suite count.
+
+## Proofs: checker, test file, planted violation, result
+
+Each result line is copied verbatim from
+`node --test --test-concurrency=3 <file>` run in this session; the logs are
+retained privately under `$HOME/.hermes/cache/scratch/g62-m0mO/`. Each suite
+exited 0 with `fail 0`.
+
+| Checker                                                | Test file (new case)                                  | Planted violation                                               | Result line                                                                            |
+| ------------------------------------------------------ | ----------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| check-conflict-markers.mjs                             | scripts/check-conflict-markers.test.mjs               | start/separator/end conflict-marker triple                      | `ℹ G6.2 conflict-markers: clean PASS; planted violation FAIL; restore PASS`            |
+| check-flutter-transport-trust.mjs                      | scripts/check-flutter-transport-trust.test.mjs        | `badCertificateCallback` appended to a client source            | `ℹ G6.2 flutter-transport-trust: clean PASS; planted violation FAIL; restore PASS`     |
+| check-governance-bootstrap-source.mjs                  | scripts/check-governance-bootstrap-source.test.mjs    | `paths:` filter added under the workflow `pull_request` trigger | `ℹ G6.2 governance-bootstrap-source: clean PASS; planted violation FAIL; restore PASS` |
+| check-grant-before-rls.mjs                             | scripts/check-grant-before-rls.test.mjs               | `GRANT UPDATE ... TO authenticated` with no REVOKE              | `ℹ G6.2 grant-before-rls: clean PASS; planted violation FAIL; restore PASS`            |
+| check-masterpiece-lifecycle.mjs                        | scripts/check-masterpiece-lifecycle.test.mjs          | contract `permanent_question` changed                           | `ℹ G6.2 lifecycle: clean PASS; planted violation FAIL; restore PASS`                   |
+| check-migration-only-ddl.mjs                           | scripts/check-migration-only-ddl.test.mjs             | `client.query('ALTER TABLE ...')` in repository code            | `ℹ G6.2 migration-only-ddl: clean PASS; planted violation FAIL; restore PASS`          |
+| check-migration-rls.mjs                                | scripts/check-migration-rls.test.mjs                  | `CREATE TABLE` with no RLS enable or policy                     | `ℹ G6.2 migration-rls: clean PASS; planted violation FAIL; restore PASS`               |
+| check-mutation-score.mjs                               | scripts/check-mutation-score.test.mjs                 | score drops from baseline 8/2 to 7/3                            | `ℹ G6.2 mutation-score: clean PASS; planted violation FAIL; restore PASS`              |
+| check-openapi-breaking.mjs                             | scripts/check-openapi-breaking.test.mjs               | request property `b` removed from schema `In`                   | `ℹ G6.2 openapi-breaking: clean PASS; planted violation FAIL; restore PASS`            |
+| check-third-party-source-text.mjs                      | scripts/check-third-party-source-text.test.mjs        | copied-shape source line with a file:line citation              | `ℹ G6.2 third-party-source-text: clean PASS; planted violation FAIL; restore PASS`     |
+| check-wire-contract-roundtrip.mjs                      | scripts/check-wire-contract-roundtrip.test.mjs        | committed mapping property renamed (stale projection)           | `ℹ G6.2 wire-contract-roundtrip: clean PASS; planted violation FAIL; restore PASS`     |
+| check-edge-control-plane-rows.mjs                      | scripts/edge-control-plane-rows.test.mjs              | uncovered Edge function `edge:new-fn`                           | `ℹ G6.2 edge-control-plane-rows: clean PASS; planted violation FAIL; restore PASS`     |
+| check-container-iac-scan.mjs (`blockingFindings`)      | scripts/feature-80-fr-012-container-iac-scan.test.mjs | uncovered HIGH finding                                          | `ℹ G6.2 container-iac-scan: clean PASS; planted violation FAIL; restore PASS`          |
+| check-supply-chain-exceptions.mjs (`evaluateEvidence`) | scripts/feature-80-supply-chain.test.mjs              | uncovered HIGH advisory                                         | `ℹ G6.2 supply-chain-exceptions: clean PASS; planted violation FAIL; restore PASS`     |
+| scan-edge-unchecked-writes.mjs                         | scripts/scan-edge-unchecked-writes.test.mjs           | `await db.from('payments').insert(row);` with error discarded   | `ℹ G6.2 edge-unchecked-writes: clean PASS; planted violation FAIL; restore PASS`       |
+
+Suite totals, each from the same runs (`ℹ tests N`, `ℹ pass N`, `ℹ fail 0`):
+conflict-markers 11; flutter-transport-trust 25; governance-bootstrap-source 30;
+grant-before-rls 17; lifecycle 34; migration-only-ddl 12; migration-rls 70;
+mutation-score 31; openapi-breaking 18; third-party-source-text 15;
+wire-contract-roundtrip 23; edge-control-plane-rows 17; container-iac-scan 16;
+supply-chain-exceptions 7; edge-unchecked-writes 24.
+
+## Gate wiring and registry
+
+- `bash -n scripts/ci-local-gates.sh`: exit 0.
+- `node --test scripts/script-tests-registered.test.mjs`: `ℹ tests 10`,
+  `ℹ pass 10`, `ℹ fail 0`.
+- `node scripts/check-spec-traceability.mjs | tail -1`: `PASS`.
+
+## Checker invocations still without a proof
+
+Source: `node scripts/check-gate-mutation-proofs.mjs --list-unproven` (exit 0),
+which parses `scripts/ci-local-gates.sh`. Its line:
+`INVENTORY: INV-VERIFY-001 — 25 of 144 checker invocations (23 scripts) have no in-gate mutation proof (--selftest)`.
+
+That tool counts `--selftest` as the proof form, so it still lists the seven
+checkers that now have a fixture proof above (gates 6, 41 lifecycle, 45, 77, 81,
+93, 94). By that count, 18 invocations remain without any proof from this job:
+
+- Gate 5: `scripts/code-quality-subgates.py unbounded-queries`
+- Gate 9: `scripts/portal-typecheck-ratchet.sh`
+- Gate 12: `scripts/validate-mpesa-allowlist.sh '196.201.214.200' >/dev/null 2>`
+- Gate 12: `scripts/validate-mpesa-allowlist.sh '10.0.0.0/8' >/dev/null 2>`
+- Gate 22: `scripts/test-flutter-workflow-guards.sh`
+- Gate 30: `scripts/test-deploy-smoke-workflows.py`
+- Gate 30: `scripts/test-security-workflow-guards.py`
+- Gate 30: `scripts/test-schema-validation-guards.py`
+- Gate 30: `scripts/test-branch-graph-recurrence.py`
+- Gate 30: `scripts/test_brightpath_semgrep_rules.py`
+- Gate 41:
+  `scripts/masterpiece/build_blueprint_task_catalog.py --root . --check`
+- Gate 41:
+  `scripts/masterpiece/blueprint_reconciliation.py --root . --structure`
+- Gate 48: `scripts/masterpiece/reachability.py --check`
+- Gate 48: `scripts/masterpiece/loop.py --self-test`
+- Gate 48: `scripts/masterpiece/loop.py status >/dev/null`
+- Gate 76: `scripts/secret-canary-scan.mjs build --out "$SC_CANARY_DIR"`
+- Gate 79: `scripts/sbom.mjs all "$SC_SBOM_DIR"`
+- Gate 92: `scripts/check-skip-ratchet.mjs`
+
+Pre-existing suite files exist for some of these (for example gates 9, 76, 79
+and 92). Those files were not reviewed here, so they are not counted as proofs.
+
+## Checks run for this document
+
+- `python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root . | tail -1`:
+  `PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules)`.
+- Prettier: the root `.prettierrc.json` loads `prettier-plugin-tailwindcss`,
+  which is not in `package.json` or `pnpm-lock.yaml` and is absent from
+  `node_modules`. The root-config check therefore cannot run. The substitute
+  check used the same options with the plugin removed.

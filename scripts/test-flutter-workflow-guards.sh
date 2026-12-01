@@ -885,7 +885,7 @@ print("PASS: Flutter workflow failure and trigger guards")
 PY
 
 FIXTURE=$(mktemp -d)
-trap 'rm -rf "$FIXTURE"' EXIT
+trap 'rm -r -- "$FIXTURE"' EXIT
 mkdir -p \
   "$FIXTURE/apps/flutter/android/app" \
   "$FIXTURE/fake-bin"

@@ -20,6 +20,29 @@ First six invocation proofs (each clean rc=0, planted rc=1, restored rc=0):
 Execution: `node --test --test-concurrency=3 scripts/g62-unbounded.test.mjs scripts/g62-mpesa.test.mjs scripts/g62-schema-validation.test.mjs scripts/g62-deploy-smoke.test.mjs scripts/g62-security-workflow.test.mjs`
 returned rc=0, `ℹ tests 6`, `ℹ pass 6`, `ℹ fail 0`.
 
+Second six invocation proofs:
+
+| Checker | Test | Planted violation | Observed result line |
+| --- | --- | --- | --- |
+| portal-typecheck-ratchet.sh | scripts/portal-typecheck-baseline.test.mjs | compiler transcript grows from one allowed error to two | `G6.2 portal-typecheck: clean rc=0; planted rc=1; restored rc=0; FAIL: error count rose 1 -> 2. New errors (vs baseline):` |
+| test-flutter-workflow-guards.sh | scripts/g62-flutter-workflow.test.mjs | stable channel replaced with master | `G6.2 flutter-workflow: clean rc=0; planted rc=1; restored rc=0; FAIL: flutter-ci.yml: mutable Flutter master channel is forbidden` |
+| test-branch-graph-recurrence.py | scripts/g62-branch-recurrence.test.mjs | first reconciliation omitted from offline scenario | `G6.2 branch-recurrence: clean rc=0; planted rc=1; restored rc=0; Main advance lacks exactly one reconciliation before the next main advance.` |
+| test_brightpath_semgrep_rules.py | scripts/g62-semgrep.test.mjs | obsolete-Zod detector renamed | `brightpath-no-obsolete-zod-errors missed positive canaries:` (followed by all four exact source locations) |
+| build_blueprint_task_catalog.py --check | scripts/g62-blueprint.test.mjs | catalogue replaced with empty object | `G6.2 blueprint-catalog: clean rc=0; planted rc=1; restored rc=0; Blueprint reconciliation task catalogue is missing or stale; run --write` |
+| blueprint_reconciliation.py --structure | scripts/g62-blueprint.test.mjs | unbound Blueprint bytes appended | `G6.2 blueprint-structure: clean rc=0; planted rc=1; restored rc=0; FAIL: BLUEPRINT.md source identity is stale` |
+
+All four new suites were individually run with `node --test <file>` and rc=0:
+Blueprint `ℹ tests 2`; branch, Semgrep and Flutter each `ℹ tests 1` and
+`ℹ fail 0`. The portal suite ran in the bounded combined command and passed
+all 28 cases, including its new diagnostic proof. Its gate floor is now 28
+(previous floor 18); none was lowered. The Flutter guard's fixture cleanup
+uses non-forced recursive removal; its checking behavior is unchanged.
+
+The branch harness emulates GitHub responses offline; it does not write to
+GitHub. Semgrep uses the exported behavior oracle and real local engine rather
+than replaying every existing mutation. Blueprint fixtures are deliberately
+INCOMPLETE, not new approved product requirements.
+
 Graph scheduling receipt could not be retained within the worker's permitted
 write scope: `engineering_graph.py next --evidence-dir <repository-directory>`
 returned `{"error": "evidence must be outside the repository and filesystem root", "execution": "REFUSED"}`.

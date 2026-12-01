@@ -462,7 +462,7 @@ node_test_floor 'portal diagnostic-identity normalization and swap policy' \
   scripts/portal-typecheck-diagnostics.test.mjs 7
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal typecheck ratchet fail-closed behavior' \
-  scripts/portal-typecheck-baseline.test.mjs 18
+  scripts/portal-typecheck-baseline.test.mjs 28
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal production-build warning policy' \
   scripts/portal-production-build.test.mjs 8
@@ -1271,6 +1271,8 @@ hr; echo "[22] Flutter workflow trigger and failure-propagation guards."
 # the guard from every required check at once.
 bash scripts/test-flutter-workflow-guards.sh
 [ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 Flutter workflow fixture' scripts/g62-flutter-workflow.test.mjs 1
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[23] Shared TypeScript package typechecks and is consumed by the portal."
 # A green orphan-package typecheck does not prove either web surface consumes
@@ -1500,8 +1502,12 @@ node_test_floor 'G6.2 schema validation fixture' scripts/g62-schema-validation.t
 echo "     INV-VERIFY-050: two-cycle branch graph recurrence behaviour."
 python3 scripts/test-branch-graph-recurrence.py
 [ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 branch recurrence fixture' scripts/g62-branch-recurrence.test.mjs 1
+[ $? -ne 0 ] && fail=1
 echo "     INV-CONC-037: no-queryraw-void-function Semgrep rule canary."
 python3 scripts/test_brightpath_semgrep_rules.py
+[ $? -ne 0 ] && fail=1
+node_test_floor 'G6.2 Semgrep behavior fixture' scripts/g62-semgrep.test.mjs 1
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[31] Vendored applied DDL matches supabase/migrations."
@@ -1895,6 +1901,9 @@ node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contr
     scripts/masterpiece/test_control_plane.py && \
   python3 scripts/masterpiece/build_blueprint_task_catalog.py --root . --check && \
   python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure
+[ $? -ne 0 ] && fail=1
+
+node_test_floor 'G6.2 Blueprint fixtures' scripts/g62-blueprint.test.mjs 2
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[42] DTO validation bounds fit the columns they ultimately write."

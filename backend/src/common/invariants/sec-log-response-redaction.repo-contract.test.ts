@@ -4,7 +4,7 @@ import {
   readScanned,
   scannableText,
   walkSourceFiles,
-} from './invariant-source-scan.helper';
+} from './invariant-source-scan.spec-helper';
 
 /**
  * INV-SEC-005 — logs and responses MUST NOT carry secrets or PII.

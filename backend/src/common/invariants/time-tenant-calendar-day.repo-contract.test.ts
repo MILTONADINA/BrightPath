@@ -3,7 +3,7 @@ import {
   readScanned,
   stripComments,
   walkSourceFiles,
-} from './invariant-source-scan.helper';
+} from './invariant-source-scan.spec-helper';
 import { tenantDayStartUtc } from '../tenant-timezone.util';
 
 /**

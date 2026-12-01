@@ -10,7 +10,7 @@ import {
   scannableLines,
   scannableText,
   walkSourceFiles,
-} from './invariant-source-scan.helper';
+} from './invariant-source-scan.spec-helper';
 
 /**
  * INV-MONEY-005 — a statutory rate MUST come from the payer's configuration.

@@ -48,8 +48,11 @@ const SCHOOL = '20000000-0000-4000-8000-0000000000b1';
 const OMIT = 'publication.grade.history.read';
 const out = join(mkdtempSync(join(tmpdir(), 'bp-practice-root-')), 'root');
 
-const SCRIPTS = resolve(BACKEND, '..', 'scripts');
-const PROOF_SCRIPT = join(BACKEND, 'scripts', 'pre-principal-response-proof.mjs');
+const PROOF_SCRIPT = join(
+  BACKEND,
+  'scripts',
+  'pre-principal-response-proof.mjs',
+);
 
 function generate(output: string, extra: string[] = []) {
   return spawnSync(

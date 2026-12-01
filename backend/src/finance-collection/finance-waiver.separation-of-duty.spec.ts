@@ -1,4 +1,6 @@
+import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 import { FinanceWaiverService } from './finance-waiver.service';
 
 /**
@@ -16,7 +18,7 @@ const APPROVER = '66666666-6666-4666-8666-666666666666';
 const WAIVER = 'w1';
 const scope = { tenantWide: false, organizationIds: [SCHOOL] };
 
-function harness() {
+async function harness() {
   const tx = {
     $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
     invoices: {
@@ -51,7 +53,13 @@ function harness() {
     $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     finance_waivers: { findMany: jest.fn().mockResolvedValue([]) },
   };
-  return { service: new FinanceWaiverService(prisma as never), tx };
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      FinanceWaiverService,
+      { provide: PrismaService, useValue: prisma },
+    ],
+  }).compile();
+  return { service: moduleRef.get(FinanceWaiverService), tx };
 }
 
 function requestedWaiver() {
@@ -75,7 +83,7 @@ const decision = {
 
 describe('FR-020 / BP-INVOICE-WAIVER-AC-001 separation of duty (finance.waiver.request / finance.waiver.decide)', () => {
   it('separation of duty: the requester of a waiver cannot decide it; refused with FINANCE.SEPARATION_OF_DUTIES and no state change', async () => {
-    const h = harness();
+    const h = await harness();
 
     await expect(
       h.service.decide(WAIVER, TENANT, scope, REQUESTER, decision),
@@ -92,7 +100,7 @@ describe('FR-020 / BP-INVOICE-WAIVER-AC-001 separation of duty (finance.waiver.r
   });
 
   it('separation of duty: a different authorized approver decides the same requested waiver and it is applied once', async () => {
-    const h = harness();
+    const h = await harness();
 
     const result = await h.service.decide(
       WAIVER,

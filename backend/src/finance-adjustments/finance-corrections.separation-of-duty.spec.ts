@@ -1,3 +1,5 @@
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
 import { FinanceCorrectionsService } from './finance-corrections.service';
 import { APPROVER, INTENT_2, principal } from './rows/row-fixtures';
 import { correctionPrisma, correctionRow } from './rows/correction-fixtures';
@@ -9,11 +11,21 @@ import { correctionPrisma, correctionRow } from './rows/correction-fixtures';
  * finance.correction.prepare (preparer) and finance.correction.approve
  * (a distinct approver). The preparer refusal must leave every row unchanged.
  */
+async function correctionService(prisma: ReturnType<typeof correctionPrisma>) {
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      FinanceCorrectionsService,
+      { provide: PrismaService, useValue: prisma },
+    ],
+  }).compile();
+  return moduleRef.get(FinanceCorrectionsService);
+}
+
 describe('BP-FIN-CORRECTION-001 FR-011 separation of duty (finance.correction.prepare / finance.correction.approve)', () => {
   it('separation of duty: the preparer of a correction cannot approve it; refused with FINANCE.APPROVAL.SAME_ACTOR and no state change', async () => {
     const prisma = correctionPrisma();
     prisma.ledger_corrections.findFirst.mockResolvedValue(correctionRow());
-    const svc = new FinanceCorrectionsService(prisma as never);
+    const svc = await correctionService(prisma);
 
     await expect(
       svc.decide(principal(), correctionRow().id, {
@@ -35,7 +47,7 @@ describe('BP-FIN-CORRECTION-001 FR-011 separation of duty (finance.correction.pr
       id: 'decision-1',
       request_digest: 'digest',
     });
-    const svc = new FinanceCorrectionsService(prisma as never);
+    const svc = await correctionService(prisma);
 
     await svc.decide(principal({ actorId: APPROVER }), correctionRow().id, {
       intent_id: INTENT_2,

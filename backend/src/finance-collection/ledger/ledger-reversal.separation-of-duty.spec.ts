@@ -1,3 +1,5 @@
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../../prisma/prisma.service';
 import { FinanceLedgerAllocationService } from './ledger-allocation.service';
 import { FinanceLedgerReversalService } from './ledger-reversal.service';
 import {
@@ -25,7 +27,14 @@ async function allocatedLedger() {
   store.seedSettlement({ amount: '1000.00' });
   store.seedInvoice({ id: INVOICE_A, total: '3000.00' });
   store.seedInvoice({ id: INVOICE_B, total: '3000.00' });
-  const allocations = new FinanceLedgerAllocationService(store.prisma as never);
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      FinanceLedgerAllocationService,
+      FinanceLedgerReversalService,
+      { provide: PrismaService, useValue: store.prisma },
+    ],
+  }).compile();
+  const allocations = moduleRef.get(FinanceLedgerAllocationService);
   await allocations.allocate(SETTLEMENT, TENANT, scope, PREPARER, {
     intent_id: intent(100),
     currency: 'KES',
@@ -36,7 +45,7 @@ async function allocatedLedger() {
   });
   return {
     store,
-    reversals: new FinanceLedgerReversalService(store.prisma as never),
+    reversals: moduleRef.get(FinanceLedgerReversalService),
   };
 }
 

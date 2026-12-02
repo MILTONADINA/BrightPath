@@ -23,6 +23,51 @@ const browser = {
 describe(CONTROL, () => {
   afterEach(() => jest.restoreAllMocks());
 
+  it.each([1, 1024])(
+    'BP-GLOBAL-AC-001 password length boundary %s reaches the provider unchanged',
+    async (length) => {
+      const providerLog: string[] = [];
+      const app = await buildApp({ ...healthy, providerLog });
+      try {
+        const password = 'x'.repeat(length);
+        const res = await request(app.getHttpServer())
+          .post('/api/v1/auth/web-session/login')
+          .set(browser)
+          .send({ email: EMAIL, password });
+        expect(res.status).toBe(200);
+        expect(providerLog).toHaveLength(1);
+        expect(JSON.parse(providerLog[0])).toMatchObject({ password });
+      } finally {
+        await app.close();
+      }
+    },
+  );
+
+  it.each(['refresh', 'logout'] as const)(
+    'BP-GLOBAL-AC-002 %s refuses malformed cookie before any provider or storage effect',
+    async (route) => {
+      const query = jest.fn(healthy.query);
+      const providerLog: string[] = [];
+      const app = await buildApp({ ...healthy, query, providerLog });
+      try {
+        const res = await request(app.getHttpServer())
+          .post(`/api/v1/auth/web-session/${route}`)
+          .set({
+            ...browser,
+            Cookie: '__Host-bp_session=malformed',
+            'X-BP-CSRF': 'malformed',
+          });
+        expect(res.status).toBe(403);
+        expect(query).not.toHaveBeenCalled();
+        expect(providerLog).toEqual([]);
+        expect(res.headers['set-cookie']).toBeUndefined();
+        expect(res.text).not.toContain(REFRESH_SECRET);
+      } finally {
+        await app.close();
+      }
+    },
+  );
+
   it.each(['login', 'refresh', 'logout'] as const)(
     'BP-GLOBAL-AC-001 %s exposes only the permitted success payload (logout is empty)',
     async (route) => {

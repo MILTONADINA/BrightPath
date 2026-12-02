@@ -37,6 +37,7 @@
     "e2e/list-a-fixtures.ts",
     "e2e/auth.fixture.ts",
     "e2e/session-state.ts",
+    "e2e/session-bookkeeping.ts",
     "e2e/totp.ts"
   ],
   "exclude": ["src/tests/webhooks/stripe-webhook.test.ts", "src/integrations/supabase/client.ts"]

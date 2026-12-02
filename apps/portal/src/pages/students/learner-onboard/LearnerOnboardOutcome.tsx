@@ -17,15 +17,14 @@ interface LearnerOnboardOutcomeProps {
   onRetry: () => void;
 }
 
-const SAVED_MESSAGE = { CREATED: C.created, RECONCILED: C.reconciled, REPLAYED: C.replayed } as const;
+const SAVED_MESSAGE = { CREATED: C.created, REPLAYED: C.replayed } as const;
 
 export function LearnerOnboardOutcome({ state, learnerNumber, onRetry }: LearnerOnboardOutcomeProps) {
   if (state.kind === 'validated') {
-    const isNew = state.result.learner_action !== 'RECONCILE';
     return (
       <Alert severity="info" role="status" data-testid="learner-onboard-outcome">
         <Typography component="p">{C.valid}</Typography>
-        <Typography component="p">{isNew ? C.validNew : C.validExisting}</Typography>
+        <Typography component="p">{C.validNew}</Typography>
       </Alert>
     );
   }
@@ -38,11 +37,7 @@ export function LearnerOnboardOutcome({ state, learnerNumber, onRetry }: Learner
         <Typography component="p">
           {C.learnerNumber}: {learnerNumber}
         </Typography>
-        {state.result.membership ? (
-          <Typography component="p">
-            {C.membershipStatus} {state.result.membership.status}
-          </Typography>
-        ) : null}
+        <Typography component="p">{C.enrolLater}</Typography>
       </Alert>
     );
   }

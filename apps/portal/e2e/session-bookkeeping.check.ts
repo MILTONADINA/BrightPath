@@ -91,6 +91,26 @@ describe('refusal and forgetting', () => {
   });
 });
 
+describe('a restore answered with a second factor', () => {
+  it('is a restore, not a sign-in: the kept session becomes the cookies the answer left (rotated), and no sign-in is counted', () => {
+    const book = createSessionBook<string>();
+    book.replaced(ADMIN, ['before-restore']);
+    // the restored session lands on the two-step step; the code answer may rotate the handle; the restore is kept
+    book.replaced(ADMIN, book.kept(ADMIN) ?? []);
+    book.replaced(ADMIN, ['after-step-up']);
+    assert.deepEqual(book.kept(ADMIN), ['after-step-up']);
+  });
+
+  it('that is refused after the answer keeps nothing, and the next journey signs in once', () => {
+    const book = createSessionBook<string>();
+    book.replaced(ADMIN, ['before-restore']);
+    book.forgotten(ADMIN); // restored session not live after all
+    assert.equal(book.kept(ADMIN), null);
+    book.replaced(ADMIN, ['one-sign-in']);
+    assert.deepEqual(book.kept(ADMIN), ['one-sign-in']);
+  });
+});
+
 describe('spec files do not share a kept session', () => {
   it('a session kept for one spec file is not kept for another', () => {
     const book = createSessionBook<string>();

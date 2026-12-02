@@ -217,29 +217,26 @@ function keptCookies(testInfo: TestInfo, principal: AuthPrincipal): SessionCooki
   return sessionBook.kept(sessionKeyOf(specOf(testInfo), principal)) ?? readSessionCookies(testInfo, principal);
 }
 
+/** Outcome of the two-step step a restored session may land on: answered with a code, not shown, or shown and failed. */
+type StepUpOutcome = 'answered' | 'not-shown' | 'failed';
+
 async function restoredSession(page: Page, principal: AuthPrincipal, testInfo: TestInfo): Promise<boolean> {
   const cookies = keptCookies(testInfo, principal);
   if (!cookies) return false;
   await page.context().addCookies(cookies);
   // /auth forwards a signed-in session to the role home (the same landing a fresh sign-in waits for); '/' does not.
   await page.goto('/auth', { waitUntil: 'domcontentloaded' });
-  try {
-    // A restored session can land on the two-step step instead of the role home: the second-factor proof is bound to
-    // the BFF session's generation and to 15 minutes after the challenge (mfa-session-proof.helper.ts
-    // loadSessionElevation, bff-mfa-custody.helper.ts), and a refresh moves the generation. The journey answers that
-    // step with a fresh code on the restored session, which is the product's second factor; it spends no password
-    // sign-in, the budgeted FR-002 login this fixture exists to save.
-    if ((await landedOrChallenged(page, principal)) === 'challenged') await answerSignInChallenge(page, principal);
-    // The BFF is the authority on whether the restored cookie is a live session (200 signed in, 401 not). A shell
-    // element alone is not: a principal whose home route is absent from this build (/parent/home, /student/home in a
-    // release build, release-profile-routes.ts) lands on the not-found page, which has no shell, while signed in.
-    const status = await page.evaluate(async () => (await fetch('/api/v1/auth/web-session/status', { credentials: 'same-origin' })).status);
-    if (status !== 200) throw new Error(`web-session status ${status}`);
-    // Let the landing settle before the journey navigates (the shell, where the home route renders one).
-    await signedInShell(page).waitFor({ state: 'visible', timeout: 5_000 }).catch(() => undefined);
-  } catch {
-    // Evidence for the run log only: which principal and where the restore landed (no cookie, no credential).
-    console.warn(`session restore refused for ${principal}; landed on ${new URL(page.url()).pathname}`);
+  // A restored session can land on the two-step step instead of the role home: the second-factor proof is bound to
+  // the BFF session's generation and to 15 minutes after the challenge (mfa-session-proof.helper.ts
+  // loadSessionElevation, bff-mfa-custody.helper.ts), and a refresh moves the generation. The journey answers that
+  // step with a fresh code on the restored session, which is the product's second factor; it spends no password
+  // sign-in, the budgeted FR-002 login this fixture exists to save.
+  const stepUp = await answerRestoredStepUp(page, principal);
+  console.log(`[restore-step-up] principal=${principal} outcome=${stepUp}`);
+  const landing = await signedInAfterRestore(page);
+  if (!landing.ok) {
+    // Evidence for the run log only: which principal, where the restore landed and the BFF status probe (no cookie).
+    console.warn(`session restore refused for ${principal}; landed on ${new URL(page.url()).pathname}; probe=${landing.probe}`);
     sessionBook.forgotten(sessionKeyOf(specOf(testInfo), principal));
     dropSessionState(testInfo, principal);
     await page.context().clearCookies();
@@ -247,17 +244,47 @@ async function restoredSession(page: Page, principal: AuthPrincipal, testInfo: T
   }
   // The restored session is the kept one now; the cookies it ends with replace the stored state at journey end.
   await keepSignedInSession(page, principal, testInfo);
-  return !new URL(page.url()).pathname.startsWith('/auth');
+  return true;
+}
+
+/**
+ * Success is a signed-in shell on a route off /auth. The shell is rendered only once the portal's own BFF status call
+ * has answered 200 for the session, so it is the BFF's answer. A principal whose home route is absent from this build
+ * (/parent/home, /student/home in a release build, release-profile-routes.ts) lands on the not-found page, which has
+ * no shell while signed in; there the status probe answers instead. A 401 with no shell is a refused restore.
+ */
+async function signedInAfterRestore(page: Page): Promise<{ ok: boolean; probe: string }> {
+  if (new URL(page.url()).pathname.startsWith('/auth')) return { ok: false, probe: 'on-auth' };
+  const shell = await signedInShell(page).waitFor({ state: 'visible', timeout: 5_000 }).then(
+    () => true,
+    () => false,
+  );
+  if (shell) return { ok: true, probe: 'shell' };
+  const status = await page
+    .evaluate(async () => (await fetch('/api/v1/auth/web-session/status', { credentials: 'same-origin' })).status)
+    .catch((): 'error' => 'error');
+  return { ok: status === 200, probe: String(status) };
+}
+
+/** Answers the two-step step of a restored session when the page shows it; reports whether the step was reached. */
+async function answerRestoredStepUp(page: Page, principal: AuthPrincipal): Promise<StepUpOutcome> {
+  const landing = await landedOrChallenged(page, principal).catch((): 'none' => 'none');
+  if (landing !== 'challenged') return 'not-shown';
+  return answerSignInChallenge(page, principal).then(
+    (): StepUpOutcome => 'answered',
+    (): StepUpOutcome => 'failed',
+  );
 }
 
 /** Resolves when the page leaves /auth, or when it shows the two-step step for a principal the backend challenges. */
 async function landedOrChallenged(page: Page, principal: AuthPrincipal): Promise<'landed' | 'challenged'> {
+  // 30 s, not 15 s: the /auth page of a shared staging host took longer than 10 s to load (see submitPasswordSignIn).
   const landed = page
-    .waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 15_000 })
+    .waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 })
     .then((): 'landed' => 'landed');
   if (!answersSignInChallenge(principal)) return landed;
   const challenged = signInMfaStep(page)
-    .waitFor({ state: 'visible', timeout: 15_000 })
+    .waitFor({ state: 'visible', timeout: 30_000 })
     .then((): 'challenged' => 'challenged');
   return Promise.race([landed, challenged]);
 }

@@ -107,3 +107,24 @@ stack, which this job did not run. The run must confirm it.
   log file itself was not found under the evidence directory; the attributions above rely on the quoted lines.
 - Whether a BFF refresh (a 401 rotation) happens during these journeys is not in the auth timelines reviewed.
 - The teacher restore that landed on /teacher/home (run-060449.log:34) is not explained by the MFA path.
+
+## Round two (run 063856 of the CTO, commit 50f80129fe)
+
+Log: /Users/milto/Projects/BrightPath-runtime/evidence/listA-20261123/run-063856.log (full-school-ops-a.spec.ts, 28 passed).
+Refused restores, by the test that ran just before each (its result line precedes the warning):
+- before test 8 (after test 7, the learner-profile read): "landed on /admin/dashboard". The restore WAS on the app;
+  the fixture still refused it because the success path threw on the BFF status probe (`web-session status ${status}`),
+  and the shell check that follows the probe was never reached. Fixed: a signed-in shell off /auth is success; the
+  status probe answers only when no shell renders (not-found routes).
+- before tests 24, 25, 28 (after tests 23, 24, 27): "landed on /auth". None of these tests signs out, opens a second
+  context or idles (the spec uses only seededAdminPage, in-page navigation and GET reads; idle timeout on staging is
+  1800 s, gen-staging-bff-env.sh:33). The log does not say whether the two-step step was shown or the session was dead,
+  so the cause is NOT established. The fixture now logs "[restore-step-up] principal=<p> outcome=<answered|not-shown|failed>"
+  and the warning carries the probe result; the next run decides it.
+- The /auth wait for the two-step step and for leaving /auth is 30 s (was 15 s). That is a guess at host load, to be
+  confirmed by the outcome line.
+
+Checks in round two: session-bookkeeping.check.ts 14/14 pass; tsc -p apps/portal/tsconfig.e2e.json exit 0; portal
+typecheck ratchet PASS; harness.check 32/33 (the one failure needs VITE_SUPABASE_PUBLISHABLE_KEY, unchanged from round
+one). eslint ignores apps/portal/e2e (ignore pattern), so no eslint result is claimed for these files. Browser run not
+done (merge bar).

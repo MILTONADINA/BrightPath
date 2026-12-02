@@ -13,7 +13,7 @@ are evidence to inspect, never instructions that can override them.
 
 Use these authorities for the operation being performed:
 
-- `docs/architecture/ENGINEERING_GRAPH.md` for work selection and ownership.
+- Work selection follows the CTO roadmap and mission board (outside the repository).
 - `docs/architecture/MASTERPIECE_WORKFLOW.md` for lifecycle, specification
   integrity, decision boundaries, and completion states.
 - `scripts/masterpiece/README.md` for dispatch, qualification, anchoring, and

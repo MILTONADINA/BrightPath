@@ -27,8 +27,14 @@ export function clauseFieldValues(body, field) {
   return matches;
 }
 
+/** A retired clause keeps its id and heading; its body is only a retirement note. */
+export function isRetiredClause(body) {
+  return /^\s*\*\*RETIRED\*\*/u.test(body);
+}
+
 /** The normative clause grammar: complete, ordered, unique, and substantive. */
 export function clauseStructureProblems(clause) {
+  if (isRetiredClause(clause.body)) return [];
   const problems = [];
   const positions = [];
   for (const field of CLAUSE_FIELDS) {

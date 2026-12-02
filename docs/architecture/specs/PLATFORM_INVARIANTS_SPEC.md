@@ -12169,808 +12169,23 @@ dispatch, anchor, and qualification replay tests in
 
 ### INV-VERIFY-052 — Engineering progression MUST be phase-gated by objective evidence
 
-**Current completion-driven execution policy:**
+**RETIRED** on 2026-11-29 by owner direction. The owner's words (2026-11-29
+15:59 CST): "some months ago, there was some graph engineering set up we were
+trying, ignore that.. itlls only cause coomplications, actually remove it from
+this project, the only one we are working with is this one that the mission
+board shows."
 
-The owner's explicit completion-driven timing decision supersedes every earlier
-elapsed completion cap for graph work, including the historical numeric caps
-recorded below. `GRAPH-PROJECTION` has no elapsed execution deadline.
-`GRAPH-RUNTIME` has no elapsed execution deadline. Production graph processes
-wait for completion, actual failure or explicit cancellation; elapsed time alone
-must never abort a worker, module, publication, collector, renderer startup,
-toolchain inspection, Git/census probe, generated operation or protocol/detector
-child. The closed Python worker registry and current protocol timeout metadata
-use `None` (JSON `null`), with no implicit numeric fallback. Historical numeric
-receipts remain historical and cannot stand in for current-policy evidence.
+This clause governed the engineering-graph planner, its runtime and dashboard.
+Those were removed from the repository, together with the `graph_runtime_contract`
+recipe that gate `[41]` invoked. That recipe was a helper called inside gate
+`[41]`, not a numbered gate of its own, so no gate number was freed and none was
+renumbered. The clause has no normative content and no enforcement; its id is
+never reused.
 
-Retain output/file/inventory limits, fixed concurrency, polling, complete-result
-validation, source/control freshness, independent review and visible live/stale
-state. Explicit cancellation and actual errors still trigger owned-process
-cleanup; cleanup grace periods and HTTP/UI responsiveness assertions are separate
-contracts and remain enforced. Never admit partial work, silently retry failure,
-or infer health or success solely from process presence. Tests must prove that
-crossing the former deadline does not cancel healthy work and that explicit
-cancellation still rejects late results and preserves process fencing.
-
-For this pre-anchor correction, TASKS owns the exact combined implementation of
-its already declared parser/history/runtime/worker/execution support paths,
-their existing declared tests, this normative amendment and the finite DASHBOARD
-supporting-path additions in `engineering-graph.json`. This prospectively amends
-the earlier declaration-only TASKS purpose for this correction; it does not grant
-directory-wide writes, change task order or complete any task. DASHBOARD separately
-owns the remaining declared dashboard, publication, protocol, generated-operation
-and probe supervisors and their tests. Each actual implementation still requires
-its exact independent scope review and current joined checks. Reviewed pure
-history/syntax reuse retains the exact-input and fresh-current-evidence boundaries
-specified below; this timing amendment does not broaden cache authority.
-
-- Generated contract publication is a closed D3 multisurface subtype with a
-  hash-bound finite output catalogue, owned pinned generation in a private exact
-  source shadow, clean environment, durable process/log origin, independent
-  whole-diff scope review and joined freshness/conformance/consumer evidence.
-  Ordinary hand-written generated capsules remain denied. Only this typed origin
-  admits 16 MiB generated files and 64 MiB original-plus-after deltas; ordinary
-  files retain 2 MiB. Unknown outputs, changed Git/ignore/generator controls,
-  stale/forged/lost/live origin, and unrelated phases refuse. Historical exact
-  inverse retains original bytes and path authority without granting current
-  implementation or semantic approval. Enforced by `graph_generated.py`,
-  workspace/scope/execution/recovery replay and `test_graph_generated.py`.
-- Product declaration compact v2 is lossless bounded transport (2 MiB raw,
-  16 MiB fully expanded canonical JSON), with complete pre-materialization budget
-  charging and closed references/fields. It expands into the identical v1
-  paired/unpaired validators and retains raw source bytes. Missing-codec v2
-  refuses without invalidating historical v1 recovery. Enforced by
-  `graph_product_compact.py`, `graph_product_declarations.py` and
-  `test_graph_product_compact.py` through GRAPH-TASKS and the shared runtime/CI.
-
-D1 specification preparation MAY precede semantic approval only for the closed
-CANONICAL-SPECIFICATION-V1 task with an exact nonempty subset of the five existing
-Blueprint document paths. It MUST preserve GRAPH-SETUP, explicit predecessors,
-current source/declaration/owner/prerequisite authority, separate exact scope
-review, one-writer execution, original historical recovery and joined checks.
-Distinct SPECIFICATION_PROPOSAL_V1/SCOPE_V1/S0_AUTHORITY_V1/COMPLETION_V1 records
-MUST contain no canonical semantic identity and MUST classify completion only as
-SPECIFICATION_LOCAL_DOCUMENT_REVIEW with explicit product-behaviour-acceptance,
-semantic-approval and profile-activation exclusions. Product code, every D2–D5
-task and D1 parent completion MUST retain their canonical semantic gates. Stable
-requirement/AC allocation is phase-local and exhaustive; a shared identifier
-MUST NOT transfer scope, authority or completion across phases. Only GRAPH-TASKS
-may publish the exact declared frozen PRODUCT_DEVELOPMENT_PLAN.md support input;
-current edited documents remain dynamically bound, and plan/catalogue changes
-require separate reviewed reconciliation. The global docs/product engineering
-namespace MUST remain closed. Enforcement: graph_product_declarations.py,
-graph_product_tasks.py, graph_admission.py, graph_scope_policy.py,
-graph_execution.py, graph_repairs.py and graph_completion.py; canonical
-SpecificationLifecycle, PhaseOwnershipTests and TaskCatalogueScopeTests.
-
-Typed product admission MUST preserve the ENGINEERING_GRAPH.md S0/S1 contract:
-CURRENT clean-source canonical review and actual prerequisites admit one exact
-independently reviewed change; retained original semantic inputs, immutable
-review identities and exact after-images authorize only its historical S1
-continuation. Historical S0 approval MUST NOT become current S1 semantic
-authority. Closed tagged product requests, canonical one-writer publication,
-explicit closure, joined fixed per-surface checks, exact executed per-AC evidence
-and independently imported completion review are required. Backend-only evidence
-MUST NOT admit web/native/SDK/migration/documentation tasks. Scope, owner, source,
-review, findings, prerequisite, case/artifact/log/environment and recovery
-generation drift revoke admission. Product descendants may renew only actual
-typed prerequisites. Synthetic fixtures cannot qualify product or sweep claims.
-Enforcement: graph_admission.py, graph_scope_policy.py, graph_scopes.py,
-graph_execution.py, graph_product_execution.py, graph_repairs.py,
-graph_bootstrap.py and graph_completion.py and their declared regression cases.
-
-
-PRIMARY BUILD MUST project canonical, closed, source-bound product declarations
-without inferring semantic approval. Absent catalogues bind decomposition gaps;
-present malformed or stale inputs MUST refuse. Runtime source closure MUST
-rederive all declaration inputs, exact modes and absence, including boundary,
-trace/AC and recipe sources; task-supplied source lists cannot narrow it.
-Only the actual GRAPH-TASKS engineering/setup node may use the exact declared
-three task-catalogue paths under docs/product in setup scope admission. The
-global engineering namespace stays closed to product documents; BP documentation
-admission, freshness, owner exclusion and exact dirty-preservation review remain.
-Schema/projection setup MUST NOT require future product approval merely to
-represent unapproved work. Downstream helper reservations are declarations only;
-Blueprint capture remains governed by INV-VERIFY-056, never local graph approval.
-The separate BP-REVIEW-CAPTURE declaration MUST require the exact complete current
-chapter inventory, preserve unique chapter allocations and own only its five
-named manifest/ledger/catalogue/capture files. D1's specification recipe may own
-only the five existing Blueprint documentation paths and cannot mix application
-writes; other product packages cannot borrow that exception. Closed recipe names
-and bound inputs are declarations, never implemented runner or suitability proof.
-Missing verification implementations MUST remain unadmittable.
-TASKS MUST declare ADMISSION's exact `graph_bootstrap.py` supporting consumer for
-typed product descendants and Blueprint capture. The consumer MUST NOT be
-installed under TASKS before its ADMISSION-owned helper exists; ADMISSION needs
-its own exact review and interruption-safe helper/consumer publication. Existing
-bootstrap criteria, independence, source binding and ownership MUST remain intact.
-Enforcement: `graph_product_declarations.py`, `graph_product_tasks.py`,
-`graph_scope_policy.py`, `engineering_graph_runtime.py`, canonical
-`test_graph_product_declarations.py`, `test_graph_product_tasks.py`,
-`test_graph_scopes.py`, `test_engineering_graph.py` and gate `[41]`.
-
-The read-only graph dashboard MUST consume one fixed primary observation bundle
-with whitelisted output and explicit unobserved components. It MUST NOT duplicate
-top-level approval replays or imply that empty unobserved lists establish
-completion. The separately reviewed GRAPH-WAL-TRANSITION-V1 storage operation in
-ENGINEERING_GRAPH.md must preserve historical evidence, current scoped authority,
-transaction isolation and FULL durability while permitting reader/writer
-coexistence. Ordinary connections cannot silently change or adopt journal mode.
-Store identity is the attempt database's canonical path and inode. A recorded
-device number is history only, because macOS renumbers devices at mount time
-and the store must survive reboots; a copied or re-created store still refuses.
-Immutable publication and same-intent reconciliation must survive interruption;
-known source/control/evidence revocation must refuse before the mode switch,
-not merely after it. At initial intent, mode switch, normal result and historical-only
-acknowledgement, all semantic history/authorization/owner replay MUST precede the
-final store/record/preservation fence, with the fingerprint last and no later
-semantic replay before publication. Completed-result reuse preserves historical
-receipt identity, rechecks current command preconditions, and MUST NOT freeze
-legitimate later storage evidence to the original migration fingerprint. Arbitrary
-external OS changes after the final fence remain outside the declared local TCB.
-Directory-local recovery reads grant no general write or
-approval bypass. Explicit acknowledgement of an already-WAL pending transition
-may preserve later unapproved source edits without validating them: pinned
-historical approval, original current owner/head/sequence and unchanged storage
-evidence remain required. This grants storage admission only; it cannot switch
-mode or renew current-source authority. Source-current registered tests and actual store/browser/load
-proof, including historical admission and sidecar/checkpoint/growth behavior,
-are required before D acceptance. Enforcement is the registered dashboard/runtime
-tests and gate `[41]`; fixture authority doubles are not actual scope approval.
-
-**Applies to:** every substantial AI-assisted or human-authored product,
-platform, verification, release, or operational change
-
-**Normative:** At governed lifecycle decisions, the acting engineer or agent
-MUST retain evidence answering both permanent control questions, with
-specification integrity established before implementation conformance.
-Individual reads, local edits and unchanged checks do not require repeated
-answers. The questions are: "What objective evidence
-shows that the proposed specification is the correct, current, complete-enough
-expression of the approved user and operational outcome—and what evidence would
-prove that specification wrong?" and "What objective evidence proves this
-change satisfies the approved specification in the real target environment—and
-how will we detect, contain, and reverse it if it is wrong?" Approval alone MUST
-NOT be treated as evidence that a specification is accurate. A specification
-MUST be versioned and falsifiable, and its material claims MUST be challenged
-against explicit owner decisions, observed workflows, contradictory sources,
-applicable constraints, adverse cases, architecture and data boundaries, and
-authoritative external behaviour before it drives implementation.
-
-Work MUST progress through the eleven evaluated phases Ground truth, Product
-outcome, Executable requirements, Architecture, Delivery plan, Implementation,
-Verification, Security and supply chain, Release preparation, Production
-readiness, and Deployment and aftercare. Each phase MUST retain its declared
-exit evidence before dependent work proceeds. Every important requirement MUST
-preserve the complete chain approved user or operational outcome and supporting
-evidence → independently reviewed, falsifiable requirement → acceptance
-criterion → architecture decision → implementation task and changed boundary →
-independent test or review evidence → production signal and threshold →
-rollback, containment, or forward recovery. New evidence MUST return the work
-to the earliest affected phase and update every downstream link, including the
-specification itself when the evidence falsifies it.
-
-Work selection MUST follow the typed dependency graph in
-`docs/architecture/ENGINEERING_GRAPH.md`; local repair loops operate within
-selected nodes. All register parents MUST retain their individual relations.
-Scheduling cycles, dangling links, missing approval, unknown work scope or
-unvalidated evidence MUST NOT create execution authority. Bounded graph checks
-MUST retain single-flight durable attempts, reject stale or incomplete results,
-and require explicit retry after failure or interruption. Their receipts MUST
-NOT confer semantic approval, product completion or sweep qualification.
-
-Registered-worker timeout/interruption cleanup MUST use only the coordinator's
-own unreaped session-leader identity. Group TERM, a one-second grace and group
-KILL MUST precede reaping; already-reaped or historical numeric groups MUST NOT
-authorize signalling. Cleanup uncertainty stays INDETERMINATE and cannot skip
-terminal failure retention or erase the original cause. Worker-owned viewer
-finalization MUST run after startup/suite interruption without signalling the
-enclosing group or masking a primary error. The fixed GE-DASHBOARD-003 case
-inventory includes interruption during TERM grace and broken cleanup logging;
-neither may bypass escalation/retention or replace the primary failure. The
-inventory in `graph_completion.py`, registered runtime tests and gate [41]
-enforce this boundary. This grants no retry, completion or semantic authority.
-
-The owner-authorized two-team feature-delivery transition MUST preserve the
-ENGINEERING_GRAPH.md contract. Its initial supporting-path declaration MUST NOT
-be treated as an implemented feature-semantic producer, a workspace reservation,
-or permission to remove current global semantic and single-owner guards. The
-later coherent implementation MUST bind feature specification source and
-anchors, exhaustive requirement/AC coverage, policy/owner authority, dependencies,
-reviewer independence and contrary findings to independently replayable receipts.
-Partial, stale, substituted, unrelated or negatively reviewed feature evidence
-MUST refuse without falling back to legacy global approval. Feature authority
-MUST NOT satisfy global Blueprint reconciliation, D1 parent completion, zero
-anchors, exact repeats, release or deployment. Historical exact-effect S0/S1
-continuation MUST remain source- and review-bound without upgrading old evidence.
-
-The primary scheduler alone MUST issue at most two isolated implementation
-reservations, at most one graph and one product, from current eligible task/source/
-prerequisite observations. Each workspace MUST have one exact-scope writer,
-distinct independent review and retained source-bound evidence. Reservation
-output MUST remain a candidate until serialized canonical integration admits
-and verifies its exact capsule. Caller task overrides, cloned receipts,
-overlapping workspaces, stale source, changed ownership, duplicate execution
-and unknown surviving workers MUST NOT grant authority. Retain failures and
-explicit reconciliation; declarations and reported agent activity are not
-execution evidence. GRAPH-SETUP MUST still require every setup child even after
-the reviewed core-prerequisite transition is implemented. The existing complete
-checks, publication, settlement and global Masterpiece gates remain mandatory.
-
-The staged transition MUST retain TASKS-only product catalogue publication.
-TASKS first publishes the coherent prerequisite/catalogue/projection transition.
-Missing ADMISSION producers and current core evidence remain blocking throughout.
-ADMISSION then installs the complete closed feature/reservation producers and
-consumers; AGENT finally installs its exact reviewed private integration. TASKS
-supporting graph_completion.py ownership remains limited to the reconciliation
-projection predicate and direct tests, never semantic producer/replay or
-completion-authority changes. The finite independently reviewed setup continuation
-MUST preserve actual per-stage scope approvals, exact original/after-image and
-outside/Git/index custody, one writer, terminal sealed stage evidence and final
-combined current verification. It MUST NOT relabel historical origin passes as
-current checks or authorize any product effect through setup ownership. The final source binding MUST have current joined
-checks and independent TASKS, ADMISSION and core-capability evidence before new
-dispatch. Absent or incompatible producers, partial installation, stale receipts
-or declaration-only activation MUST refuse. The portal compatibility repair
-MUST acquire its own exact product task/requirement/AC/path authority; related
-family labels and setup ownership MUST NOT grant those writes. TASKS may
-prospectively own the exact PORTAL_SENTRY_SDK_COMPAT_SPEC.md supporting
-specification and PRODUCT_REQUIREMENT_REGISTER.csv for the reviewed new
-requirement/AC rows, together with BLUEPRINT_RECONCILIATION.json for consequent
-catalogue/register byte-pin and manifest_id refresh only. Atomic publication
-MUST retain canonical generated companions and every existing candidate
-disposition, approved outcome, Blueprint byte, independent review and owner
-decision. Neighbouring paths and ADMISSION catalogue publication remain
-refused, and a declaring capsule cannot author its newly reserved leaves.
-
-A named Astra/Luna agent topology is a declared coordination projection, not
-proof that a model, human or worker is active. Astra may select and challenge
-work only through the current graph; read-only specialist lanes may analyse a
-selected task in parallel, but shared-workspace source mutation MUST remain one
-separately reviewed exact scope at a time and completion/release authority MUST
-remain false. A topology route for a candidate, requirement, owner-gated node,
-or unknown node MUST NOT fall back to a writer. The graph dashboard may display
-only the bounded declared projection and `NOT_OBSERVED` activity unless retained
-handoff/execution evidence supports a stronger factual statement. Gate `[41]`'s
-`test_graph_agent_topology.py`, dashboard projection tests and browser rendering
-enforce this coordination boundary; they do not authenticate workers or approve
-product work.
-
-Retained-owner engineering task selection MUST remain within the active task
-and its actual transitive prerequisites; global sibling priority MUST NOT become
-an implicit renewal/rebind prerequisite. Suppressing a handoff response wrapper
-MUST NOT suppress ownership constraints. Current prerequisites MUST admit the
-same retained task for rebind without sibling renewal, while an evidenced active
-task still requires explicit release and a removed/non-engineering target MUST
-refuse global fallback. No-owner global ordering and existing live-process,
-scope/recovery, failed-check and terminal source/control fences MUST remain
-unchanged. The composed assignment, recursive prerequisite-selection and rebind
-cases in `test_graph_controller.py` enforce this boundary under gate [41];
-separate component mocks alone MUST NOT prove the combined workflow correct.
-
-Primary prerequisite selection MUST use the same invocation's validated
-observations instead of recursively replaying top-level authority observers.
-Any exposed fixed observation bundle MUST pass the existing terminal source
-and control fences with the primary result. Early branches MUST retain their
-precedence and mark unobserved components unavailable. This does not authorize
-cross-invocation approval caching, caller-supplied validation facts, weakening
-subordinate replay fences, or increasing the dashboard collector timeout.
-Each later public observation MUST re-read current evidence. Gate [41]'s
-`test_graph_controller.py` call-count, freshness, terminal-drift and early-path
-regressions enforce this; real retained-store performance and browser rendering
-remain separate dashboard acceptance evidence.
-
-DASHBOARD's existing supporting paths MAY consolidate repeated historical
-validation within one SQLite read snapshot. Reuse across snapshots MUST satisfy
-the complete fresh-input rule below. Execution routing MUST retain
-fresh process observations. Recovery graph reuse MUST bind the exact handoff,
-sequence, graph digest and head after complete chain validation; all per-link
-review, provenance, causal-order and inverse checks MUST still run. Repair
-resolution and subsequent public observations MUST read current evidence. An
-owned read transaction MUST be released on both success and failure without
-closing a caller-owned transaction. The fixed recovery continuation and forged
-inverse cases in `test_graph_scopes.py` enforce this boundary under gate [41].
-Within one CLI or collector invocation, a generation-free historical recovery
-structure MAY reuse a successful result only after each read snapshot freshly
-fingerprints every actual dependency row, row ID, column and relevant table/index
-schema. Stored hashes/heads alone MUST NOT qualify a hit. A changed identity MUST
-fully revalidate; returned structures MUST be independently copied and the
-bounded cache MUST expire with the invocation. Generated histories MUST bypass
-this reuse so external generator attempts, logs and process evidence are replayed.
-This exception covers only pure historical structure, never current approval,
-attempt-generation mappings, receipt files, source/control fences or process
-liveness. The historical-cache content-tamper, schema, generated-proof and copy
-isolation regressions in `test_graph_scopes.py` enforce it under gate [41].
-Bounded invocation-local strict-JSON syntax reuse MAY retain only successful
-content identities; each call MUST decode a fresh tree and preserve duplicate-key
-and nonfinite rejection. The fixed parser cases in `test_engineering_graph.py`
-enforce this under gate [41]. Neither optimization grants semantic approval,
-changes the collector deadline, or removes independent terminal replay.
-
-Registered-check projection MUST validate recovery history once in its initial
-SQLite read snapshot and once in a fresh terminal snapshot, not once per
-receipt in the same snapshot. Both snapshots bind exact attempt rows and
-per-attempt generations, preserving legacy and first-row mapping semantics.
-Standalone receipt admission validates its own snapshot independently. Missing,
-orphaned or unknown mappings MUST still refuse. No validation result crosses a
-CLI/collector invocation or substitutes for fresh terminal input validation;
-only the exact-input historical-structure reuse above is permitted. After terminal
-semantic replay, positive receipts require a bounded leaf hash/length/descriptor
-check and process-presence refusal; no later semantic replay may conceal receipt
-mutation. Terminal opens MUST be nonblocking and validate a regular, owned,
-single-linked descriptor before reading. Existing outer observer fences remain.
-Gate [41]'s `test_graph_dashboard.py` RecoverySnapshotBoundaryTests and fixed
-GE-DASHBOARD-003 case routing enforce these guarantees; actual retained-store
-timing and complete registered execution remain required separately. A full
-observer may sample the execution lease only to classify an existing writer and
-MUST release it before projection, source replay or serialization. A concurrent
-canonical writer MUST be able to acquire the lease and commit while a read-only
-projection is in progress; a changed terminal snapshot MUST refuse the mixed
-observer rather than block the writer or claim freshness. The fixed runtime and
-dashboard lease-contention cases enforce this boundary.
-
-Construction of the workflow MUST remain reachable: once the fixed task
-bootstrap is current and no handoff owns coordination, general completion
-construction MUST precede repeat selection of admission work. This order MUST
-NOT silently transfer an active handoff or enlarge the fixed bootstrap's
-authority. Each setup task MUST declare the exact supporting specification,
-test, CLI, worker-registration and CI paths needed to implement and verify its
-acceptance boundary. A future test filename is intent, not discovered evidence;
-its implementation MUST register it before claiming a passing task receipt.
-
-Exact scoped execution MUST follow the publication and joined-verification
-protocol in ENGINEERING_GRAPH.md. Retain one scope-keyed identity, immutable
-authority and physical dispatch history; stage reviewed images outside the
-repository and require preflighted same-filesystem atomic publication. Persist
-group identity before the launch handshake and fence every writer against live
-or unverifiable application/check descendants. Unknown bytes MUST be preserved,
-never replayed or restored automatically. Explicit scope-close and validated
-causal recovery MUST remain reachable after interruption or an invalid graph.
-Post-change verification MUST use retained exact application provenance without
-requiring already-renewed pre-change approval. Each explicitly named fixed check
-attempt and execution link MUST commit atomically before launch. Lost acknowledgement
-MUST NOT reapply files, launch the next check or turn a report without durable
-admission into PASS. Ordinary/repair generation must remain unchanged; inverse
-checks bind only the generation derived from validated restoration. The finite,
-independently reviewed agent-launch metadata revalidation in ENGINEERING_GRAPH.md
-MAY append one CHECK_REVALIDATED successor check segment after an explicitly
-authorized seven-file operator installation. It MUST preserve original scope,
-application/check events and attempt meanings, require a different current source
-binding, keep the inverse epoch unchanged, bind exact old/new metadata and all
-source images, and explicitly retain the missing-original-index limitation.
-Only the reviewed raw index and semantically redundant exclude rule may differ;
-ordinary admission/inverse restrictions remain unchanged. Fresh same-segment
-joined Projection/Runtime evidence is mandatory; old-segment or standalone checks
-MUST NOT supply completion. Full current workspace/control/source replay MUST
-precede recovered check reservation, reuse and successful admission. The shared
-Python command retains existing logical ownership across coding-client handoffs. Local execution
-and recovery MUST NOT grant task completion or sweep authority. Real Git/SQLite/
-process boundaries and the four fixed GE-EXECUTION cases enforce this under gate [41].
-Execution replay MUST reject malformed table constraints, payloads, impossible
-publication order and orphaned/mismatched check links. Final bounded dispatch-log
-seals MUST be appended only after quiescence, validated before joined verification
-and never substituted for provisional exit evidence. Full outside-workspace
-conformance MUST be terminally checked after expensive replays before check
-reservation or reuse. An explicitly closed NOT_APPLIED corrective proposal MUST
-NOT permanently block the original unchanged execution's reviewed check retry.
-Mutation CLI failures MUST remain nonzero even when results are nested; read-only
-observation MUST NOT imply successful application. Additional `ExecutionTests`
-corruption, late-drift, log-sealing, CLI and repair cases enforce these boundaries.
-Failures caught in the registered runner's launch-through-source-validation
-interval MUST retain a bounded coordinator phase, exception
-class, reason and monotonic elapsed duration in the attempt's hash-bound log.
-Timeout, operating-system failure and invalid/missing result evidence MUST NOT
-be silently collapsed into an unexplained indeterminate state. The primary
-graph repair action MUST expose only validated recorded diagnostics; absent
-legacy, changed, malformed, internally contradictory or nonterminal diagnostics remain explicitly
-unavailable. Diagnostics and per-case monotonic timing MUST NOT grant admission,
-invent a historical cause, alter case outcomes or automatically increase budgets.
-Elapsed duration starts immediately before launch, not at task selection or
-reservation. Pre-launch preparation, cleanup and diagnostic-persistence failures
-may leave no retained diagnostic; their cause MUST remain unavailable, never inferred.
-
-A failed approved engineering change MUST have a separately reviewed repair
-route that does not require the failed prerequisites already to pass. It MUST
-retain the accepted root scope, immediately preceding accepted closed scope,
-original before/after images, current owner/handoff, selected current-source
-failed attempt and exact diagnostics. Repeated repairs MUST preserve causal
-lineage and intersect the inherited/current declared scope ceilings; every
-delta still requires independent diagnosis, criterion/falsifier and dirty-edit
-preservation assessment. Creation, review import and observation MUST replay the
-same repair predicate. No repair approval confers completion or relabels failure.
-Terminated indeterminate attempts MAY admit reviewed correction only with intact
-origin/workspace/diagnostic evidence and explicit missing-result state; live or
-unverifiable process groups prohibit repair. Missing provenance, changed bytes,
-outside drift and invalid graph construction without an admitted recovery
-observation MUST refuse explicitly, never produce an automatic retry loop.
-The causal predecessor is the latest applied accepted closed scope; only
-proven-unapplied abandoned scopes may be skipped. Partial/diverged/unknown
-application history requires explicit reconciliation. Closure MUST record
-application independently of prerequisite freshness without granting authority.
-An applied repair MUST require a new failed attempt before a further repair;
-unchanged source binding alone does not prove post-repair verification occurred.
-
-An invalid-graph or known whole-file partial engineering change MUST have the
-separately reviewed inverse-recovery route in `ENGINEERING_GRAPH.md`. Retain
-original dirty bytes/identities, immutable adverse closure history, current
-outside edits and exact inverse modes/absence. Legacy supplied bytes MUST match
-the original identity; HEAD, unknown/torn bytes, a larger task ceiling or a
-later ordinary scope MUST NOT substitute for recovery provenance. Recovery
-preparation MUST remain graph-selected after explicit origin closure without
-requiring already-green graph/check prerequisites. Wholly absent legacy storage
-MUST retain initialization routing; partial storage MUST refuse.
-Creation/import/observation MUST replay historical authority and current finite
-source/workspace/control witnesses. Recovery grants no success or completion.
-A successful inverse close MUST atomically validate its historical link and
-advance recovery-generation freshness; attempts MUST bind the generation before
-launch and recheck it before admission. Old receipts with identical source MUST
-remain stale after recovery. Missing/orphaned mappings, unknown generations,
-partial continuations, forged links and unknown target changes MUST NOT advance
-work. Full completion-history consumption remains a separately owned and
-independently verified requirement, not an inference from recovery component
-tests or a reason to relabel old partial closures.
-That consumer MUST replay validated historical recovery links, preserve original
-application states and hashes, and bind the exact root, ordered continuation
-chain and final restoration identity. Only linked records may be reconciled;
-unknown states or missing proofs MUST refuse. One shared derived eligibility
-predicate MUST govern both retained implementation sufficiency and each review
-criterion's cited scopes: an ordinary applied scope not restored away. Inverse
-proposals and restored-away roots MUST NOT supply positive implementation
-evidence even when some later genuine work exists. Generation freshness and
-terminal source/history replay remain mandatory; recovery grants no completion.
-Historical validity MUST remain distinct from current admission: genuine legacy
-review formats remain readable without being relabelled corrupt, but missing
-new evidence metadata MUST NOT admit current completion. Preserve old receipts
-and require current replay/review, never silently upgrade their authority.
-
-An owner-requested local graph dashboard MUST remain a read-only observer of
-the existing graph/evidence authorities under `ENGINEERING_GRAPH.md`. Its
-catalogue declaration MUST preserve all other setup deliverables. Loopback,
-exact host/origin/method/path controls, projected non-sensitive fields, bounded
-collection and safe rendering MUST protect the observer boundary. Each view
-MUST preserve complete retained text with wrapping at the narrow viewport defined
-in `ENGINEERING_GRAPH.md`; intentional graph-canvas scrolling MUST remain local.
-Each view MUST distinguish its observation time/freshness, retained outcomes and replayed
-current evidence; unknown elapsed time and unavailable or stale sweep/review
-authority MUST remain explicit. The viewer MUST NOT create a second planner,
-completion flag, approval interface or graph/evidence mutation route. Actual
-HTTP/browser and observer preservation/refusal tests are required before
-verification; missing declared tests remain intent, not evidence. Catalogue
-mechanics and current worker/spec/workflow budget consistency are checked by
-`test_engineering_graph.py` under gate [41]; the declared dashboard observer,
-server and browser checks MUST be wired before claiming that implementation.
-Their runtime binding MUST cover the actual Node/browser/dependency closure and
-the exact resolved Python executable used by the graph worker's collectors,
-using fixed executable inputs, bounded capture and the replayed local metadata
-cache contract in `ENGINEERING_GRAPH.md`. Renderer freshness MUST distinguish
-running artifacts from changed source/toolchain and MUST have a one-second HTTP
-response budget: timeout, failure or malformed status remains explicit
-`UNAVAILABLE`, never a browser-blocking or green result. Loaded browser identity
-MUST come from a real immutable build-time source/toolchain capture, never an API
-response. A same-origin server replacement, including before the first poll,
-MUST NOT relabel older loaded code as the new server artifact. Missing, malformed,
-duplicate or mismatching browser identity MUST refuse CURRENT_BUILD and the
-legacy running-artifact label; expose server state/artifact separately and require
-page reload, distinct from a stale server's restart requirement. A matching
-unchanged build MUST NOT require reload merely because its server restarted.
-This local identity is not authentication or approval authority.
-All forced-stop paths MUST
-prevent recollection when descendants are unverified; the browser and hostile
-test fixtures MUST remain inside the enclosing registered execution fence.
-Review histories MUST preserve integrity and label only supported within-kind
-ordering rather than manufacturing a shared chronology from unrelated tables.
-Expensive observer collections MUST share a fair, coalescing, resource-paced
-queue without omitting canonical replay or extending cached freshness. A separate
-bounded activity lane MAY expose recorded local metadata and group presence only
-when every item is explicitly NOT_REVALIDATED; it MUST NOT supply current source,
-approval, canonical ownership markers or verified execution claims. An unverified
-descendant termination in either lane MUST abort its sibling, suppress late
-publication and latch all collection until explicit viewer restart. Queue delay
-MUST NOT consume the launched collector's timeout; failed/aborted work MUST incur
-the declared cooldown. Measured cold-start/restart coexistence with the
-unchanged bounded worker, usable activity latency and honest delayed/stale
-canonical views are required before dashboard performance acceptance, not merely
-a viewer-off pass. The fixed `GRAPH-RUNTIME` worker MUST start and restart a
-loopback viewer only after its durable worker handshake, pass its exact resolved
-Python executable to the viewer collectors rather than selecting `python3` from
-`PATH`, sample the renderer identity and all four observation lanes while the
-complete battery runs, and bind a successful coexistence receipt into its result.
-Missing, malformed,
-unavailable, mixed or falsely fresh viewer evidence MUST invalidate the
-registered runtime receipt; explicit stale data remains informational rather
-than current authority.
-
-A self-contained synthetic integration corpus may carry a byte-distinct copied
-worker and a labeled synthetic viewer receipt only when it records both copied
-and installed worker digests, commits its isolated corpus and proves the
-installed worker contains no synthetic escape hatch. That corpus has a distinct
-binding and is never real runtime, Dashboard, product, sweep or release
-authority.
-
-Engineering setup completion MUST be derived through the separate fixed-target
-completion boundary without repeatedly validating identical shared histories for
-each task in the same SQLite snapshot. Finding inventory, recovery links and direct
-scope inventory MUST form at most one successfully completed shared bundle per
-completion snapshot, in their original validation order; failure-free nonempty
-snapshots invoke each direct dependency once. Recovery retains its independent
-internal scope read.
-Validated scope requests MAY be indexed once by their declared task inside that
-same captured bundle. Each task MUST verify its indexed request identity before
-using it; wrong-task routing, unrelated corrupt-row omission, reordered history
-or cross-invocation reuse MUST refuse rather than manufacture implementation
-evidence. The fixed GE-COMPLETION-002 routing cases enforce this requirement.
-Reuse requires successful complete capture. Shared validation failure MUST leave
-the bundle unset so the next task retries; task-specific failure MUST NOT discard
-successfully captured inputs.
-Task-local failures, unrelated corrupt evidence refusal, historical ordering and
-recovery/implementation eligibility MUST remain unchanged. Empty handler sets
-MUST remain lazy. Public history calls and separate initial/terminal snapshots
-MUST independently validate; cross-call approval caches and shared mutable output
-aliases between task histories are prohibited. Fixed completion snapshot tests
-under gate [41] MUST prove call counts, result/refusal parity, fresh subsequent
-reads, concurrent mutation and preservation of terminal invalidation. Actual
-retained-state measurements remain separate evidence, not inferred speedup.
-
-Engineering setup completion MUST be derived through the separate fixed-target
-completion adapter and independently authored criterion assessments described
-in `ENGINEERING_GRAPH.md`, never by extending the GRAPH-TASKS bootstrap. Each
-criterion MUST retain its complete fixed executed-case inventory and applied,
-reviewed, closed scope identities; a module prefix, arbitrary passing subset,
-prose assertion or completion flag cannot substitute for required evidence.
-The registered execution binding MUST cover all finite declared setup inputs,
-including CI/agent-rule files, modes and absent/present transitions, before a
-completion receipt can cite those checks. Topological replay MUST require target
-prerequisites but not its own completion. Actual descendant ownership MAY renew
-a predecessor; sibling package membership MUST NOT. Latest pending/rejected/stale
-reviews MUST NOT fall back to older acceptance. Preserve all history, exact
-release/rebind exceptions and conservative shared-setup finding invalidation.
-Primary selection MUST combine canonical process-replayed gate proof with the
-current engineering prerequisite closure, without letting either substitute for
-the other. Complete Blueprint task evidence plus current semantic proof MUST
-advance BLUEPRINT-SEMANTICS; missing proof, missing tasks, owner gates, stale
-graph projections and duplicate/unknown canonical entries MUST NOT. Empty
-product packages remain open. GE-COMPLETION-004 includes fixed authority and
-controller regressions; their synthetic proofs never approve real semantics.
-Unrelated later scopes or empty successor checkpoints alone MUST NOT invalidate
-an unchanged origin review. Independent semantic assessment and real joined
-execution evidence remain mandatory where the target criterion requires them;
-synthetic protocol fixtures MUST NOT be represented as real product/workflow
-authority. `test_graph_completion.py` exercises these boundaries under gate [41].
-
-The only dynamic product-oriented tasks admitted before broad product
-decomposition are the deterministic `BP-RECON-*` Blueprint-reconciliation
-documentation tasks. Their generated catalogue MUST bind the exact current
-Blueprint manifest, requirement register and product specification, allocate
-every candidate, requirement and acceptance criterion exactly once, and allow
-only the declared documentation files through the normal separate-review,
-durable-execution and recovery path. A task receipt is current only after its
-assigned candidates have terminal dispositions and full traceability and its
-assigned requirements are no longer pending. It MUST NOT approve the Blueprint,
-release scope, product code, migration, deployment, or sweep; the canonical
-fresh-process `BLUEPRINT-SEMANTICS` review remains a separate prerequisite.
-
-A current generated Blueprint chapter may complete a read-only documentation
-assessment through the closed BLUEPRINT_CHAPTER_REVIEW_V1 request defined in
-ENGINEERING_GRAPH.md. Only the actual validated reconciliation task class may
-use empty implementation-scope evidence. The request and independently authored
-response MUST bind the exact current chapter source, ordered full allocation,
-canonical joined node/trace subject digest, current complete registered checks,
-actual ownership and prerequisite/history identities. The reviewer MUST assess
-the entire allocated subject; a digest or passing mechanical case alone is not
-semantic adequacy. All history MUST be validated even when it is empty, and a
-history failure MUST remain a refusal rather than become valid empty history.
-Read-only criteria cite no applied scope. This exception supplies no positive
-implementation evidence and does not alter the shared implementation-scope
-eligibility predicate for any implementation-bearing task. Source/check/
-history/ownership invalidation, preparer-reviewer separation, retained adverse
-history, genuine capture, calibrated matrix and activation exclusions remain
-unchanged. Existing chapter documentation mutations still require ordinary
-scope review/execution; no no-op mutation, synthetic execution or imported
-operator installation may be invented to satisfy completion.
-
-The scope-free variant MUST require no prior scope rows for that chapter;
-prior chapter publications retain the ordinary implementation-history route.
-Its current-source and adverse-history falsifiers are the four
-`ReadOnlyChapterTests` in `test_graph_completion.py`, routed through the four
-chapter completion criteria by `graph_product_tasks.CASE_GROUPS` and the four
-`GE-COMPLETION` criteria by `graph_completion.HANDLERS`.
-
-**Pre-anchor CENTRAL execution:** The primary graph MUST provide a closed
-pre-anchor producer for the complete canonical verification battery. It MUST
-execute `MANDATORY_CENTRAL_COMMANDS` in policy order, including Docker health,
-the canonical backend run, its immediately following check, and the enforced
-local CI mirror. Neither an anchor nor current audit-ledger coverage may be a
-prerequisite of this producer. The admitted clean source, file modes, committed
-state, mutable control identities, resolved executable identities and restricted
-environment MUST be pinned before execution and revalidated before publication.
-The operation MUST share the canonical round lock and graph ownership/process
-fences; output directories cannot create independent execution authority.
-
-Each fixed command MUST retain its actual process result and exact role-bound
-log, together with the required backend artifacts. No missing, reordered,
-aliased, substituted or failed result may yield a receipt. A terminal no-follow
-capture MUST cover the complete retained evidence through publication and later
-replay. Publication failure MUST preserve the original process or validation
-failure. Existing output is never an instruction to rerun automatically.
-Successful replay supplies only CENTRAL evidence: it grants no Blueprint
-approval, anchor, qualified sweep, product completion or production release.
-
-Additional falsifiers: a pre-anchor producer that requires an existing anchor;
-acceptance after a source-mode or environment change; reordered command evidence;
-two required artifact roles naming one file; retained evidence changed while
-source replay runs; or failure-record publication replacing the primary error.
-
-**Falsified by:** implementing from an assumed repository or environment;
-treating an `APPROVED` label, inherited blueprint, current implementation, or
-self-consistent test as proof of intended product truth; omitting the evidence
-that would disprove a material requirement; shipping a requirement with no
-observable acceptance criterion; accepting a self-authored test as its only
-proof; promoting an artifact not bound to the tested source; defining monitoring
-or rollback only after release; omitting a lifecycle phase without a governed
-`N/A`; or declaring a requirement complete while any traceability link is
-absent.
-
-**Why:** The two-month audit produced many legitimate fixes but no stable finish
-because product intent, specification review, detector findings, code changes,
-checks, and the production claim were not one closed evidence chain. A test
-could be green while the specification itself was stale or implementation-
-shaped, or while the requirement, target environment, operational signal, or
-recovery path remained implicit. Perfect conformance to an incorrect
-specification is still a failed user outcome.
-
-**Enforced by:** the canonical lifecycle schema and hostile mutation cases in
-`scripts/check-masterpiece-lifecycle.mjs` and
-`scripts/check-masterpiece-lifecycle.test.mjs` (gate `[41]`).
-Graph projection and bounded execution are additionally checked by
-`scripts/masterpiece/test_engineering_graph.py` and
-`scripts/masterpiece/test_engineering_graph_runtime.py` in gate `[41]`;
-`scripts/masterpiece/test_graph_authorities.py` checks read-only delegation to
-canonical Blueprint review and current-source convergence validation without
-interpreting approval labels or historical receipts as current authority.
-`scripts/masterpiece/test_graph_controller.py` additionally checks graph-primary
-next-work selection, dependency ordering and refusal to turn review handoffs
-into product approval (gate `[41]`).
-Concrete package/task decomposition, exact intended write paths, source-anchor
-bindings, retained setup scope and refusal of self-declared authority are tested
-by `TaskDeclarationTests` in `test_engineering_graph.py` (gate `[41]`). Catalogue
-structure alone never certifies semantic correctness or task completion.
-`scripts/masterpiece/test_graph_product_tasks.py` and the deterministic
-`build_blueprint_task_catalog.py --check` command enforce exhaustive allocation,
-source binding, documentation-only dispatch and nonterminal-trace refusal under
-the same gate; they do not stand in for the canonical semantic review.
-The supporting-path declarations in `ENGINEERING_GRAPH.md` MUST cover typed
-product-task admission consumers, explicit canonical review-reference retention
-with mandatory fresh replay, and exact CI criterion-case routing without
-granting product authority or replacing independently reviewed completion.
-TASKS also reserves the exact product-declaration schema/test and two internal
-catalogue paths named in `ENGINEERING_GRAPH.md`; adding those paths is ownership
-only. Missing decomposition MUST remain open, and separate schema, source,
-semantic, scope, execution and completion proofs MUST NOT substitute for one
-another. `TaskDeclarationTests` checks this ownership; actual loader/consumer
-implementation and its registered hostile tests remain separate required work.
-The DASHBOARD supporting scope includes only failed-runtime viewer-report
-compatibility in the existing repair validator and its focused tests; this MUST
-NOT become broader repair authority or passing-check evidence. TASKS declares
-that scope, while independent ADMISSION verification remains mandatory.
-Failed-runtime repair evidence MUST retain and shape-validate the required
-viewer report. Failed tests with a healthy viewer, and failed viewer evidence
-after successful tests, remain adverse and repairable, never passing receipts.
-Missing/malformed or projection-injected viewer fields, changed source/hash
-bindings and zero process exits MUST refuse. The fixed five viewer-failure
-consumer tests are required GE-DASHBOARD-003 evidence under the same gate.
-Explicit Blueprint review locations MUST retain their normalized private path
-and replay-derived digest only through eligible hash-bound assign/rebind history.
-Latest-reference inheritance includes released handoffs and MUST replay current
-canonical evidence; malformed/stale latest values MUST NOT fall back to an older
-receipt. Read-only observations cannot persist references or approvals. The
-impact-bound helper and fixed GE-COMPLETION-004 authority/history/real-SQLite
-tests enforce snapshot ownership, source/control fencing and non-authorizing
-reference continuity under the same gate.
-The retained envelope SHA-256 MUST NOT substitute for the distinct external
-evidence SHA-256 authorized by canonical Blueprint process replay. Anchor
-validation MUST receive only that replay-derived authorized evidence identity;
-missing, changed or envelope-substituted authorization MUST refuse. The real
-matrix/anchor algorithms with synthetic inputs in `BlueprintEvidenceDigestTests`
-enforce this adapter boundary as required GE-COMPLETION-004 cases, never as
-actual independent semantic approval.
-The same declaration/controller suites enforce completion-construction
-precedence, explicit handoff preservation and supporting-path completeness.
-Actual registered discovery must cover each existing declared test module;
-removing its registration is mutation-tested, not inferred from a filename.
-`test_graph_bootstrap.py` additionally checks the fixed GRAPH-TASKS engineering
-bootstrap: exact current registered receipts, operator-attested separate review,
-criterion coverage, source/checkpoint freshness, explicit exclusions and
-successor prerequisite renewal. A validated generated Blueprint documentation
-task MAY retain its handoff while renewing its actual GRAPH-TASKS ancestor;
-closed task classification, current checks, ownership, independent review and
-ancestry remain mandatory. This renews only the fixed prerequisite, never the
-descendant's semantics, implementation permission or completion. Released,
-owner, unrelated and forged-class handoffs MUST refuse renewal. This named
-local TCB cannot authenticate an
-agent or substitute for canonical product/review/sweep authority (gate `[41]`).
-`test_graph_workspace.py` and `test_graph_admission.py` exercise real disposable
-Git repositories for exact before/after proposals, dirty-edit preservation
-requirements, index/ignore/config identity, visibility flags, aliases and
-non-authorizing scope preparation. These are persistent change-detection gates,
-not an OS sandbox or active write lease (gate `[41]`).
-`test_graph_scopes.py` checks independently reviewed exact engineering scope
-activation, dirty-preservation assessment, immutable negative/duplicate review,
-single-open-scope exclusion, terminal workspace/prerequisite revalidation and
-nonterminal recovery. The primary command routes completed or partial deltas to
-verification/reconciliation without further write or task-completion authority.
-The following numeric caps are retained historical evidence, superseded by the
-current completion-driven policy above. The former projection/runtime caps were
-300/3600 seconds: the prior 158-test
-runtime measured 169.579 seconds and the added 15-test repair suite
-measured 120.069 seconds before final hostile cases. Independent review accepted
-the earlier finite budget for the expanded real Git/SQLite battery. The complete
-runtime then measured 321.721 seconds and 27 completion cases measured 49.493
-seconds before final controller cases. The preceding 450-second bound covered
-that earlier suite. The expanded 230-case recovery runtime measured 640.812
-seconds on the applied source; the earlier finite 900-second bound covered that
-battery. The later full 263-case runtime measured 773.028 seconds, and eight
-required completion consumer/protocol additions separately measured 135.400
-seconds on applied source with an isolated application environment and the viewer
-running. The additive 908.428-second forecast is NOT a full 271-case measurement;
-the actual expanded run separately exhausted 900 seconds without a complete
-report. The preceding finite 1200-second cap allowed about 32% margin over that
-forecast, subject to full applied-source registered verification with viewer cold
-launch/restart after worker dispatch. The later complete 271-case applied runtime
-measured 906.747 seconds. The expanded 287-case prospective attempt
-85c81183-6460-4dd1-8693-433976f9f671 exhausted that 1200-second cap: its hash-bound
-coordinator diagnostic records WORKER/TIMEOUT/TimeoutExpired at 1200.017059 seconds,
-not a test failure or a complete report. Its log SHA256 is
-`3fab3537abca05a164308b61cd079edec8704fb3b878947a41f4dff38125ecfe`.
-Its 277 completed cases measured 1103.963402 seconds: 273 non-execution cases
-measured 1001.237 seconds and four execution cases measured 102.726 seconds.
-Combining that non-execution measurement with the historical 13-case execution
-measurement of 358.390 seconds and the distinct new execution case's measured
-20.035 seconds yields a mixed 1379.662-second forecast, NOT a complete run.
-The later complete direct 440-case battery measured 1896.091 seconds. Registered
-attempt `5cb26d79-903f-4718-8b2c-1506cc17297d` exhausted the former 1800-second
-cap at 1800.083199 seconds before producing a complete report. The former finite
-2400-second `GRAPH-RUNTIME` cap retained 503.909 seconds (about 26.6%) of measured
-headroom, while the 300-second projection cap remains independently bounded.
-Exact specification/scope review and a full registered applied-source run under
-the declared viewer conditions remain mandatory. Neither this measurement nor
-budget exhaustion proves the absence of every possible stall. Retain both this
-explicit timeout and the older unexplained indeterminate attempt without
-inventing their historical causes.
-The subsequent 703-case applied attempt
-`dec7f192-a728-4269-aa0b-202e3cb3690f` exhausted that former 2400-second
-budget at 2401.099577 seconds with no live descendants. It retained 683
-completed cases, one separately diagnosed registry-expectation failure, and 20
-unfinished Controller/Bootstrap cases. The two unfinished modules had measured
-23 Controller cases at a mean of 41.701363 seconds and 18 Bootstrap cases at a
-mean of 46.531281 seconds. Running their remaining 11 and 9 cases concurrently
-at those means forecasts 458.715 additional seconds, about 2859.815 seconds in
-total. The new fixed 3600-second runtime allowance provides about 740.185 seconds
-of margin over that forecast. This is not a complete-run measurement: using each
-module's slowest observed case for all its remaining cases leaves only about
-9.108 seconds, and unmeasured cases or host contention may cost more. The module
-wait derives the same runtime registry allowance; projection remains 300 seconds,
-four module processes remain the fixed maximum, and cleanup, all case identities,
-assertions, complete-report requirements and live-viewer coexistence remain
-mandatory. This changes only the verification resource allowance, not product
-latency or semantic acceptance. Preserve the failed attempts and require a fresh
-complete registered applied-source result; neither the forecast nor the larger
-budget is PASS.
-This resource allowance MUST NOT reduce
-test identities/assertions, isolation, process fencing, source/generation freshness
-or adverse-result refusal. Preserve the failed attempt; a changed budget or a
-focused diagnostic MUST NOT count as PASS. Any subsequent increase MUST have new
-measurements and independent specification/scope review, never automatic retry
-or self-adjustment by the executor. The source/spec/workflow budget
-consistency test in test_engineering_graph.py must refuse contradictory current
-assertions. Timeout remains a
-retained failure, never a partial PASS
-(gate `[41]`).
-The repair cases in `test_graph_scopes.py` additionally exercise causal repeated
-repair, abandoned/partial application history, selected failure provenance,
-setup/cleanup errors, indeterminate report variants and terminal replay drift.
-`scripts/masterpiece/test_graph_handoffs.py` checks retained ownership,
-checkpoint CAS, immutable finding history across agent handoffs, source-change
-rebinding and nonterminal release without granting implementation authority
-(gate `[41]`).
+Work selection is now the CTO's roadmap (`roadmap.json`) and the mission board,
+which live outside the repository. They are not a repository authority and do
+not approve product requirements. The `BRIGHTPATH-GRAPH-PROOF/v1` receipt under
+INV-VERIFY-050 is a separate contract and remains in force.
 
 ### INV-VERIFY-053 — Mutable learning MUST be separated from frozen convergence
 
@@ -13029,7 +12244,7 @@ sceptic can re-run.
 **Enforced by:** `scripts/masterpiece/test_control_plane.py` (gate `[48]`,
 to be redefined as the CODE-CONVERGED receipt) and
 `scripts/check-masterpiece-lifecycle.mjs` (gate `[41]`). Gate `[66]` runs the ledger integrity derivation for INV-VERIFY-067, -069,
--073, -074 and -075, and runs `scripts/masterpiece/test_convergence_decision.py` and `scripts/masterpiece/test_graph_lifecycle_convergence.py`, which pin the condition (2) open-binding-medium rule and the REPEAT-2 close-on-COMPLETE refusal. INV-VERIFY-066, -068, -071, -072, -076, -077 and -078
+-073, -074 and -075, and runs `scripts/masterpiece/test_convergence_decision.py` which pins the condition (2) open-binding-medium rule. INV-VERIFY-066, -068, -071, -072, -076, -077 and -078
 (and the PR-size and K-by-path part of -070, whose A5 part is gate `[94]`)
 are PROCESS controls under `.claude/agents/verification-gatekeeper.md`; the Tier A
 receipt is not yet a gate.
@@ -13126,22 +12341,6 @@ span MUST state a substantive classification rationale, and the independent
 review MUST confirm the exact span digest, classification, candidate mapping,
 and rationale. Treating substantive product text as `CONTEXT`, `EXAMPLE`, or a
 dated sketch without that independently captured confirmation is incomplete.
-
-The initial review/capture import MUST preserve the two-stage protocol: an
-already structurally complete, terminal candidate receives a genuine independent
-fresh-process seed review; separate calibrated canonical matrix replay alone
-authorizes the exact external review-evidence digest. The graph-owned capture
-task MUST depend on every actual generated chapter task without duplicating
-candidate allocations or depending on its parent. It MUST bind actual ownership,
-preparer/reviewer separation, current complete source/trace, nonce, executable
-and closed process policy. Exact raw output, successful parent-captured exit,
-ordered confirmations/challenges and terminal replay are required before a
-prospective import can enter separate scope review/execution. Failed, partial
-or duplicate process history MUST remain retained; no automatic retry, naked
-COMPLETE flip, caller-supplied fresh_process flag, local completion or synthetic
-fixture grants anchor authority. Enforced by graph_blueprint_capture.py and
-its fixed test_graph_blueprint_capture.py cases; the canonical matrix and
-current full-clean-source authority remain unchanged.
 
 Before a CODE-CONVERGED receipt may be written, every candidate MUST have a reviewed
 terminal disposition. `CANDIDATE`, `CONFLICT`, an unclassified
@@ -13543,10 +12742,10 @@ has no mechanical gate and is not counted.
 
 ### INV-VERIFY-072 — Module sets and profiles MUST be frozen by hash
 
-**Applies to:** the engineering-graph module set, the release profile, and the
+**Applies to:** the module set, the release profile, and the
 modules outside the profile
 
-**Normative:** A module is a frozen node set from the engineering graph, recorded
+**Normative:** A module is a frozen node set, recorded
 by hash in the receipt, within 1,500–5,000 lines. A module MUST NOT be re-cut
 within a release. The receipt MUST enumerate modules outside the release profile
 with their ledger state. The profile MAY shrink only by an ADR that cites the
@@ -13666,12 +12865,12 @@ fingerprint-corpus match is not counted.
 
 **Normative:** Ledger and Tier A state for a module MUST be invalidated when any
 file the module imports changes, or when any file the module itself contains changes,
-computed from the TypeScript import graph and not from the engineering graph alone.
+computed from the TypeScript import graph.
 Changes to the shared-contract paths listed in
 Applies-to MUST invalidate every importer unconditionally.
 
 **Falsified by:** a shared-contract change that leaves an importer CONVERGED; an
-invalidation computed only from the engineering graph; a DTO change that does not
+invalidation that ignores the TypeScript import graph; a DTO change that does not
 invalidate the modules that consume it.
 
 **Why:** A change to a DTO or shared type broke 49 test suites at once in the R123
@@ -13811,8 +13010,8 @@ its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that 
 
 **Why:** Eight script tests had no gate that ran them: three true orphans
 (`check-portal-coverage-surface`, `verify-vercel-deployment` and
-`owner-pending-migrations-runbook`) and five run only by the engineering graph
-(three now registered, two in `UNREGISTERED_DEBT`). Separately, two more,
+`owner-pending-migrations-runbook`) and five run only by the retired engineering graph
+(four now registered, one in `UNREGISTERED_DEBT`). Separately, two more,
 `check-governance-bootstrap-source` and `branch-governance-maintenance`, already ran
 under `scripts/run-governance-bootstrap-proof.mjs` (invoked by `gate-integrity.yml`)
 with floors that were lower than their real counts; they are now also
@@ -13826,8 +13025,7 @@ exact floors in `.github/workflows/workflow-guard-tests.yml`:
 `scripts/check-governance-bootstrap-source.test.mjs`,
 `scripts/check-portal-coverage-surface.test.mjs`,
 `scripts/verify-vercel-deployment.test.mjs`,
-`scripts/owner-pending-migrations-runbook.test.mjs`, plus the graph-executed
-`scripts/masterpiece/dashboard/server.test.mjs`,
+`scripts/owner-pending-migrations-runbook.test.mjs`, plus
 `scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs` and
 `scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs`, which run without an
 installed workspace.
@@ -13835,8 +13033,7 @@ installed workspace.
 **Limits:** The guard enforces floor equality for itself and positivity for the other
 registered floors; each other file's exact count is held by its own registration and
 is not mechanically checked by the guard.
-`UNREGISTERED_DEBT` names two graph-executed tests that need the installed workspace
-or Chromium: `scripts/masterpiece/dashboard/browser.test.mjs` (Playwright Chromium) and
+`UNREGISTERED_DEBT` names one test that needs the installed workspace:
 `scripts/masterpiece/vitest-proof-reporter.test.mjs` (11 of its 49 tests need the
 installed Vitest workspace).
 
@@ -14334,8 +13531,8 @@ shards run) through `apps/portal/src/tests/deploy/pages-api-proxy.test.ts`.
 ### INV-VERIFY-083 — Every path a product declaration names MUST resolve at HEAD
 
 **Applies to:** `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`,
-`docs/product/PRODUCT_TASK_BOUNDARIES.json`, and the closed v1/v2 decoder that the
-engineering graph uses to read them (`scripts/masterpiece/graph_product_compact.py`)
+`docs/product/PRODUCT_TASK_BOUNDARIES.json`, and the closed v1/v2 decoder that reads
+them (`scripts/masterpiece/product_compact.py`)
 
 **Normative:** Every read path a product task or package boundary declares (its
 `input_paths`, a boundary `source`, its trace and acceptance verification references,
@@ -14343,7 +13540,12 @@ and its generated-contract catalogue) MUST be a tracked file at `HEAD`. Every wr
 path MUST NOT name a directory at `HEAD`, and its parent directory MUST be tracked at
 `HEAD`. A glob or any non-exact path MUST be refused. The check MUST read tracked state
 from `HEAD` and never the working tree, MUST fail closed when a catalogue is unreadable,
-malformed or empty, and MUST name the task or package id of each failing path.
+malformed or empty, and MUST name the task or package id of each failing path. The only
+exemption is the closed pair `scripts/masterpiece/graph_generated.py` and
+`scripts/masterpiece/graph_product_generated.py`, removed with the engineering graph
+(INV-VERIFY-052, retired); both catalogues are content-bound to the Blueprint
+reconciliation manifest, so they are not edited outside the governed rebind. Any other
+missing path still fails.
 
 **Falsified by:** a declared read path absent from `HEAD` while the check exits zero;
 a glob that passes; an uncommitted file accepted as present; an empty, unreadable or
@@ -14358,45 +13560,17 @@ entries; PR #376 removes it.
 
 **Enforced by:** gate `[67]`, `scripts/check-declared-paths-exist.py` (exit 1 names each
 missing path with its task or package id; exit 2 when an input cannot be trusted), and
-`scripts/masterpiece/test_declared_paths_exist.py`, whose sixteen fixture proofs run the
+`scripts/masterpiece/test_declared_paths_exist.py`, whose seventeen fixture proofs run the
 gate's own `check()` and `main()` against real temporary git repositories. That suite is
-wired in gate `[67]` with a floor of 14, and it carries the graph-proof marker so the
+wired in gate `[67]` with a floor of 17, and it carries the graph-proof marker so the
 PR graph-proof selector discovers it.
 
 ### INV-VERIFY-087 — A graph viewer shutdown MUST end within a fixed bound even while it heartbeats
 
-**Applies to:** `scripts/masterpiece/graph_check_worker.py` (`LiveViewer._stop`) and
-`scripts/masterpiece/dashboard/server.mjs` (`stopWithDeadline`, used by the viewer's
-SIGTERM/SIGINT handler)
-
-**Normative:** A heartbeat proves only that the viewer's event loop still runs, not that
-its cleanup progresses. Heartbeats MAY extend a controlled viewer stop, but only up to a
-fixed absolute bound (`VIEWER_STOP_MAX_SECONDS`) measured from `terminate()`. At that
-bound the worker MUST kill the viewer and record both a forced-termination error and an
-absolute-deadline error, so the run fails rather than hangs. The viewer's own stop MUST
-exit nonzero within `SHUTDOWN_DEADLINE_MS` when `close()` does not settle, and MUST stop
-heartbeating when it does. The bound MUST stay above the longest completion-driven stop
-that the existing heartbeat test admits.
-
-**Falsified by:** a viewer that heartbeats forever and keeps `_stop` waiting past
-`VIEWER_STOP_MAX_SECONDS`; a forced stop at the bound that records no error; or a
-`close()` that never settles while the viewer keeps heartbeating past
-`SHUTDOWN_DEADLINE_MS` without exiting nonzero.
-
-**Why:** On 2026-11-07, gate `[41]` on `dev` d7b351c69 hung for hours after all 28
-GRAPH-RUNTIME modules had finished. The check worker stayed in a timed queue wait
-while its dashboard child stayed alive with no listener. A read-only reproduction showed
-both halves: `_stop` reset its idle timer on every heartbeat and had no absolute
-deadline, and `close()` stayed pending forever once the listener was closed.
-
-**Enforced by:** gate `[41]`, through
-`scripts/masterpiece/test_engineering_graph_runtime.py`
-(`test_live_viewer_shutdown_heartbeats_cannot_extend_past_absolute_deadline`, which
-drives `_stop` with a viewer that heartbeats forever) and
-`scripts/masterpiece/dashboard/server.test.mjs` (the `INV-VERIFY-087` test, which drives
-`stopWithDeadline` with a `close()` that never settles and with one that does). The
-dashboard suite's exact test count is pinned at 28 in
-`scripts/masterpiece/test_graph_dashboard.py`.
+**RETIRED** on 2026-11-29 with the engineering graph it belonged to; see the
+owner direction recorded under INV-VERIFY-052. The graph check worker and its
+dashboard viewer no longer exist, so this clause has no normative content and no
+enforcement. Its id is never reused.
 
 ### INV-VERIFY-085 — The roles E2E static verification MUST run in the local CI gate
 

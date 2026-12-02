@@ -354,23 +354,9 @@ only before the zero anchor; code convergence is the stopping condition in
 docs/architecture/MASTERPIECE_WORKFLOW.md: Tier A deterministic gates plus the
 binding-finding ledger, never an LLM verdict (INV-VERIFY-053).
 
-### Graph-driven work selection
+### Work selection
 
-Use `docs/architecture/ENGINEERING_GRAPH.md` for dependency-driven work
-selection, impact invalidation and bounded local execution. The local repair
-loop operates inside selected nodes; it is not the global work scheduler.
-Run `scripts/masterpiece/engineering_graph.py next --evidence-dir <retained-private-directory>`
-on resume and at each coherent work boundary. The graph drives specification,
-implementation, review, testing, recovery, sweeps and release handoff; helper
-tools and repair loops are subordinate executors, not alternative planners.
-Missing semantic approval or trace links stay open; local graph-check receipts
-cannot approve product requirements or sweeps.
-
-Across Codex, Claude Code and Cursor handoffs, reuse the same absolute,
-symlink-resolved private evidence directory described by the run/resume
-procedure in `docs/architecture/ENGINEERING_GRAPH.md`. Recover its checkpoint
-with the primary `handoff-status` command in a fresh process; a new directory
-cannot resume the retained handoff.
+Work selection follows the CTO roadmap and mission board (outside the repository).
 
 ### Canonical branch topology
 

@@ -1,12 +1,13 @@
 /**
- * BP-LEARNER-ONBOARD-001 entry fields: the minimum data set only (LB-06-F01
- * constraint 3). Native selects and date inputs keep keyboard and screen-reader
- * operation and use the device's own date format (FR-007, BP-GLOBAL-AC-009).
+ * BP-LEARNER-ONBOARD-001 entry fields: the contract's data set only (LB-06-F01
+ * constraint 3; no date of birth or sex). Native selects and date inputs keep
+ * keyboard and screen-reader operation and use the device's own date format
+ * (FR-007, BP-GLOBAL-AC-009).
  */
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import { LEARNER_ONBOARD_GENDERS, type LearnerOnboardGender, type PublishedCohort } from '@/lib/api/learner-onboard';
-import { LEARNER_ONBOARD_COPY as C, LEARNER_ONBOARD_GENDER_LABELS } from './learner-onboard.strings';
+import type { PublishedCohort } from '@/lib/api/learner-onboard';
+import { LEARNER_ONBOARD_COPY as C } from './learner-onboard.strings';
 import type { LearnerOnboardDetails } from './useLearnerOnboard';
 
 interface LearnerOnboardFieldsProps {
@@ -60,31 +61,6 @@ export function LearnerOnboardFields({ value, cohorts, disabled, showErrors, onC
         error={showErrors && noName}
         slotProps={{ htmlInput: { maxLength: 100, autoComplete: 'off' } }}
       />
-      <TextField
-        label={C.dateOfBirth}
-        type="date"
-        value={value.date_of_birth}
-        onChange={(e) => set('date_of_birth', e.target.value)}
-        required
-        disabled={disabled}
-        error={missing(value.date_of_birth)}
-        slotProps={{ inputLabel: { shrink: true } }}
-      />
-      <TextField
-        select
-        label={C.gender}
-        value={value.gender}
-        onChange={(e) => set('gender', e.target.value as LearnerOnboardGender)}
-        required
-        disabled={disabled}
-        slotProps={nativeSelect}
-      >
-        {LEARNER_ONBOARD_GENDERS.map((gender) => (
-          <option key={gender} value={gender}>
-            {LEARNER_ONBOARD_GENDER_LABELS[gender]}
-          </option>
-        ))}
-      </TextField>
       <TextField
         select
         label={C.cohort}

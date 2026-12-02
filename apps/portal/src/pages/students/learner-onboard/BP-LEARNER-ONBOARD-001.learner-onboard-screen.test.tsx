@@ -45,7 +45,6 @@ async function fillLearner() {
   fireEvent.change(await screen.findByLabelText(/Learner number/), { target: { value: ' ADM-1 ' } });
   fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Amina' } });
   fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Otieno' } });
-  fireEvent.change(screen.getByLabelText(/Date of birth/), { target: { value: '2015-03-15' } });
   fireEvent.change(screen.getByLabelText(/^Class/), { target: { value: COHORT.id } });
   fireEvent.change(screen.getByLabelText(/Start date/), { target: { value: '2027-01-11' } });
 }
@@ -86,13 +85,14 @@ describe('BP-LEARNER-ONBOARD-001 single-learner onboarding screen', () => {
     expect(path).toBe('/schools/org-1/learner-onboarding');
     expect(validateBody).toEqual({
       mode: 'validate', learner_number: 'ADM-1', first_name: 'Amina', middle_name: undefined, last_name: 'Otieno',
-      date_of_birth: '2015-03-15', gender: 'prefer_not_to_say', cohort_version_id: COHORT.id, effective_from: '2027-01-11',
+      cohort_version_id: COHORT.id, effective_from: '2027-01-11',
     });
     expect(validateConfig).toEqual({ headers: undefined });
 
     fireEvent.click(screen.getByRole('button', { name: 'Save learner' }));
-    expect(await screen.findByText('The learner was saved and enrolled.')).toBeInTheDocument();
-    expect(screen.getByText('Enrolment status: active')).toBeInTheDocument();
+    expect(await screen.findByText('The learner record was created.')).toBeInTheDocument();
+    expect(screen.getByText(/placing this learner in a class is done through enrolment/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Enrolment status/)).not.toBeInTheDocument();
     const [, commitBody, commitConfig] = http.post.mock.calls[1];
     expect(commitBody).toMatchObject({ mode: 'commit', learner_number: 'ADM-1', cohort_version_id: COHORT.id });
     expect(commitBody.intent_id).toMatch(/^[0-9a-f-]{36}$/);
@@ -122,7 +122,7 @@ describe('BP-LEARNER-ONBOARD-001 single-learner onboarding screen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save learner' }));
     expect(await screen.findByText(/we don't know if this was saved/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('This learner was already saved. Nothing was done twice.')).toBeInTheDocument();
+    expect(await screen.findByText('This learner record was already saved from this request. Nothing was done twice.')).toBeInTheDocument();
     expect(http.post.mock.calls[2][1].intent_id).toBe(http.post.mock.calls[1][1].intent_id);
   });
 
@@ -134,5 +134,18 @@ describe('BP-LEARNER-ONBOARD-001 single-learner onboarding screen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Learner number already used');
     expect(screen.getByRole('button', { name: 'Save learner' })).toBeDisabled();
     expect(http.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('BP-LEARNER-ONBOARD-001 a refusal from the backend shows the refusal alert and keeps what was typed', async () => {
+    http.post.mockRejectedValueOnce(httpError(409, 'LEARNER_ONBOARD_NUMBER_CONFLICT'));
+    renderPage();
+    await fillLearner();
+    fireEvent.click(screen.getByRole('button', { name: 'Check details' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Learner number already used');
+    expect(screen.getByLabelText(/Learner number/)).toHaveValue(' ADM-1 ');
+    expect(screen.getByLabelText('First name')).toHaveValue('Amina');
+    expect(screen.getByLabelText('Last name')).toHaveValue('Otieno');
+    expect(screen.getByLabelText(/^Class/)).toHaveValue(COHORT.id);
+    expect(screen.getByLabelText(/Start date/)).toHaveValue('2027-01-11');
   });
 });

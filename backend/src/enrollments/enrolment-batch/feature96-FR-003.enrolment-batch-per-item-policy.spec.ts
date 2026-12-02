@@ -118,7 +118,7 @@ describe('Feature 96 FR-003 / FR-007 moved membership assertions: row 55 shared 
     },
   );
 
-  it.each(['withdrawn', 'suspended', 'deleted'])(
+  it.each(['withdrawn', 'suspended', 'deleted', 'graduated'])(
     'status %s is refused before membership or prerequisite consumption',
     async (status) => {
       const tx = itemTx();

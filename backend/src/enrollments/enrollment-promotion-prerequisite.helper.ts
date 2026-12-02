@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { assertAcademicYearOpen } from '../enrolment-create/enrolment-period.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EnrolmentTx } from '../enrolment-create/enrolment-create-helper';
 import {
@@ -30,8 +31,10 @@ export async function permittedPromotionStudentIds(
   tenantId: string,
   organizationId: string,
   studentIds: string[],
+  academicYearId: string,
 ): Promise<Set<string>> {
   await assertPublishedPrerequisitePolicy(tx, tenantId, organizationId);
+  await assertAcademicYearOpen(tx, tenantId, organizationId, academicYearId);
   const unique = [...new Set(studentIds)];
   if (unique.length === 0) return new Set();
   const learners = await tx.students.findMany({

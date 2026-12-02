@@ -2,6 +2,7 @@ import { routeResponseMismatches } from '../common/testing/response-shape.spec-h
 import { EnrolmentCreateController } from './enrolment-create.controller';
 import { EnrolmentCreateService } from './enrolment-create.service';
 import { enrolmentShapeTx } from './enrolment-shape.spec-helper';
+import { openPeriodSeed } from './enrolment-period.spec-helper';
 const schoolCapabilityGrants = jest.fn();
 jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
   ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
@@ -22,6 +23,7 @@ describe('INV-CONTRACT-023 enrolment membership response matches its published D
   it('create: the first membership and its replay', async () => {
     schoolCapabilityGrants.mockResolvedValue([{ organizationId: SCHOOL }]);
     const { tx } = enrolmentShapeTx({
+      ...openPeriodSeed(TENANT, SCHOOL, CALENDAR),
       enrolment_prerequisite_policy_versions: [
         {
           id: '99999999-0000-4000-8000-000000000001',

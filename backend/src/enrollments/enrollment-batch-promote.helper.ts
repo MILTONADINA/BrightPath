@@ -94,6 +94,7 @@ export async function batchPromoteEnrollments(
       tenantId,
       source.organizationId,
       validEnrollments.map((e) => e.student_id),
+      academicYearId,
     );
     const refused = validEnrollments.filter(
       (e) => !permitted.has(e.student_id),

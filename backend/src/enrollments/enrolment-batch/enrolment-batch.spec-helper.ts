@@ -64,6 +64,19 @@ export function batchRow() {
 }
 export function itemTx() {
   return {
+    organizations: { findFirst: jest.fn().mockResolvedValue({ id: SCHOOL }) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
+    academic_calendar_versions: {
+      findFirst: jest.fn().mockResolvedValue({ academic_year_id: CALENDAR }),
+    },
+    academic_years: {
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'active',
+        end_date: new Date('2099-12-31'),
+      }),
+    },
     $queryRaw: jest
       .fn()
       .mockResolvedValueOnce([{ cohort_key: COHORT }])

@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
 import { assertLearnerStatusPermitsMembership } from './enrolment-prerequisite-policy.helper';
+import { assertCalendarPeriodOpen } from './enrolment-period.helper';
 import {
   EnrolmentTx,
   assertLearnerAtSchool,
@@ -70,6 +71,12 @@ export async function createEnrolmentInTransaction(
     policy.prerequisiteKinds,
   );
   await assertNoActiveDuplicate(tx, tenantId, dto);
+  await assertCalendarPeriodOpen(
+    tx,
+    tenantId,
+    dto.organization_id,
+    cohort.calendar_version_id,
+  );
   try {
     const row = await tx.enrolment_memberships.create({
       data: {

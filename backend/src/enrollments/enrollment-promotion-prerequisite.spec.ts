@@ -93,6 +93,8 @@ function harness(opts: { policy: boolean; learners: Row[]; rows: Row[] }) {
     findFirst: jest.fn(),
   };
   const prisma = {
+    $executeRaw: jest.fn().mockResolvedValue(0),
+    organizations: { findFirst: jest.fn().mockResolvedValue({ id: SCHOOL }) },
     student_enrollments,
     students,
     enrolment_prerequisite_policy_versions: {
@@ -143,7 +145,11 @@ function harness(opts: { policy: boolean; learners: Row[]; rows: Row[] }) {
             academic_year_id: null,
           })),
       ),
-      findFirst: jest.fn(async () => ({ id: TARGET_YEAR })),
+      findFirst: jest.fn(async () => ({
+        id: TARGET_YEAR,
+        status: 'active',
+        end_date: new Date('2099-12-31'),
+      })),
     },
     tenants: {
       findUnique: jest.fn(async () => ({ timezone: 'Africa/Nairobi' })),
@@ -186,6 +192,32 @@ const batch = (svc: EnrollmentsPromotionsService, ids: string[]) =>
   );
 
 describe('PROFILE-R2 3b: promotion creates a membership only when the policy gate passes', () => {
+  it.each(['ended', 'archived'])(
+    'Q15: %s target year refuses both promotion paths before source completion',
+    async (state) => {
+      const h = await service({
+        policy: true,
+        learners: [learner('student-ok-pp', 'active')],
+        rows: [enrollment({ id: 'src-ok-pp', student_id: 'student-ok-pp' })],
+      });
+      h.prisma.academic_years.findFirst.mockResolvedValue({
+        id: TARGET_YEAR,
+        status: state === 'archived' ? 'archived' : 'active',
+        end_date: new Date(state === 'ended' ? '2000-01-01' : '2099-12-31'),
+      });
+      await expect(batch(h.svc, ['src-ok-pp'])).rejects.toMatchObject({
+        response: { code: 'ENROLMENT_PERIOD_NOT_OPEN' },
+      });
+      await expect(
+        h.svc.promote(TENANT, FROM_SECTION, TO_SECTION, GRADE, TARGET_YEAR),
+      ).rejects.toMatchObject({
+        response: { code: 'ENROLMENT_PERIOD_NOT_OPEN' },
+      });
+      expect(h.student_enrollments.updateManyAndReturn).not.toHaveBeenCalled();
+      expect(h.student_enrollments.createMany).not.toHaveBeenCalled();
+      expect(h.table[0].status).toBe('enrolled');
+    },
+  );
   it.each(['active', 'admitted', 'enrolled'])(
     'a permitted learner (status %s) is promoted by batchPromote',
     async (status) => {

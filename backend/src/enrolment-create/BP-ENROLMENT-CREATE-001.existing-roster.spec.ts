@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EnrolmentCreateService } from './enrolment-create.service';
 import { EnrolmentPrerequisiteService } from './enrolment-prerequisite.service';
 import { enrolmentShapeTx } from './enrolment-shape.spec-helper';
+import { openPeriodSeed } from './enrolment-period.spec-helper';
 import type { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
 import type { CreateEnrolmentPrerequisiteDto } from './dto/create-enrolment-prerequisite.dto';
 
@@ -79,6 +80,7 @@ function seeded(
   overrides: { learners?: Row[]; policy?: Row[]; records?: Row[] } = {},
 ) {
   return enrolmentShapeTx({
+    ...openPeriodSeed(TENANT, SCHOOL, CALENDAR),
     students: overrides.learners ?? [learner(LEARNER, SCHOOL, 'active')],
     enrolment_prerequisite_policy_versions: overrides.policy ?? [
       publishedPolicy(),
@@ -317,8 +319,6 @@ describe('BP-ENROLMENT-CREATE-001 existing-roster route (BP-BLUEPRINT-0470-R04-A
 });
 
 /**
- * NOT_PROVEN at this layer: a closed or ended calendar period is not refused
- * for the existing-roster route. No period-state vocabulary exists; see
- * BP-ENROLMENT-CREATE-001.period-state.NOT_PROVEN.spec.ts, which documents the
- * current behaviour (the period is never read). No refusal test is titled for it.
+ * Ended/archived period refusal and replay are exercised through this same
+ * EXISTING_ROSTER route in BP-ENROLMENT-CREATE-001.period-state.spec.ts.
  */

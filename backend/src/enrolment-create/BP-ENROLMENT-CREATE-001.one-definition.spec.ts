@@ -1,4 +1,5 @@
 import * as createHelper from './enrolment-create-helper';
+import { openPeriodReads } from './enrolment-period.spec-helper';
 import { EnrolmentCreateService } from './enrolment-create.service';
 import type { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -60,6 +61,7 @@ function dto(): CreateEnrolmentMembershipDto {
 /** Transaction double for one single create; `learnerStatus` null means no learner row. */
 function txWithLearner(learnerStatus: string | null) {
   return {
+    ...openPeriodReads(),
     enrolment_memberships: {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({

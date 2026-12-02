@@ -1,4 +1,5 @@
 import { schoolCapabilityGrants } from '../../auth/role-grants/school-capability-grants.helper';
+import { validateEnrolmentBatch } from './enrolment-batch-create.helper';
 import { runEnrollmentSerializableTransaction } from '../enrollment-serializable-transaction';
 import { runLearnerBatchChunk } from '../learner-batch/learner-batch-chunk.helper';
 import {
@@ -13,6 +14,7 @@ import {
   itemTx,
   SCHOOL,
   POLICY,
+  input,
 } from './enrolment-batch.spec-helper';
 
 jest.mock('../../auth/role-grants/school-capability-grants.helper', () => ({
@@ -33,6 +35,72 @@ beforeEach(() => {
 });
 
 describe('Feature 96 FR-003 / FR-007 moved membership assertions: row 55 shared per-item policy', () => {
+  it('BP-ENROLMENT-BATCH-AC-001: period ending after validation refuses only that commit and the next item commits', async () => {
+    const ended = itemTx();
+    const next = itemTx();
+    const findings = await validateEnrolmentBatch(
+      asTx(ended),
+      context.tenantId,
+      input,
+    );
+    expect(findings[0].outcome).toBe('pending');
+    expect(ended.enrolment_memberships.create).not.toHaveBeenCalled();
+    ended.academic_years.findFirst.mockResolvedValue({
+      status: 'active',
+      end_date: new Date('2000-01-01'),
+    });
+    // One batch targets one cohort/year. The next transaction observes the
+    // year reopened (end date corrected); an unchanged ended year must refuse
+    // every new effect, not just the first one.
+    const queue = [ended, next];
+    jest
+      .mocked(runEnrollmentSerializableTransaction)
+      .mockImplementation(async (_prisma, run) => {
+        const tx = queue.shift();
+        if (!tx) throw new Error('Unexpected transaction');
+        return run(asTx(tx));
+      });
+    const failureTx = itemTx();
+    const prisma = {
+      learner_batch_items: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ item_index: 0 }, { item_index: 1 }]),
+      },
+      $transaction: jest.fn(async (run: (tx: object) => Promise<void>) =>
+        run(failureTx),
+      ),
+    };
+    expect(
+      await runLearnerBatchChunk(asPrisma(prisma), context, {
+        commitItem: (tx, index) => commitEnrolmentBatchItem(tx, context, index),
+        failure: enrolmentBatchFailure,
+      }),
+    ).toBe(2);
+    expect(ended.enrolment_memberships.create).not.toHaveBeenCalled();
+    expect(
+      ended.enrolment_prerequisite_records.updateMany,
+    ).not.toHaveBeenCalled();
+    expect(failureTx.learner_batch_items.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ item_index: 0, outcome: 'pending' }),
+        data: expect.objectContaining({
+          outcome: 'conflicted',
+          error_code: 'ENROLMENT_PERIOD_NOT_OPEN',
+          policy_version: `${ENROLMENT_BATCH_POLICY_VERSION}:${POLICY}`,
+        }),
+      }),
+    );
+    expect(next.enrolment_memberships.create).toHaveBeenCalledTimes(1);
+    expect(next.learner_batch_items.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          outcome: 'committed',
+          policy_version: `${ENROLMENT_BATCH_POLICY_VERSION}:${POLICY}`,
+        }),
+      }),
+    );
+  });
   it('retains the full-capacity snapshot and policy reason on only the refused item', async () => {
     const tx = itemTx();
     tx.$queryRaw

@@ -83,6 +83,29 @@ function harness(rows: Array<{ id: string }>) {
 }
 
 describe('BFF password login refusal timing (INV-SEC-082)', () => {
+  it('BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001 BP-GLOBAL-AC-003 unknown, wrong-password and provider-locked accounts share the refusal floor and body', async () => {
+    const outcomes: unknown[] = [];
+    for (const variant of ['unknown', 'wrong-password', 'locked']) {
+      const h = harness(variant === 'unknown' ? [] : [{ id: userId }]);
+      if (variant === 'locked')
+        h.provider.password.mockRejectedValueOnce(
+          new UnauthorizedException('Account locked'),
+        );
+      try {
+        await h.lifecycle.passwordLogin('teacher@example.test', 'incorrect');
+        throw new Error('Expected a refusal');
+      } catch (error) {
+        expect(error).toBeInstanceOf(UnauthorizedException);
+        if (!(error instanceof UnauthorizedException)) throw error;
+        outcomes.push(error.getResponse());
+      }
+      expect(h.elapsed()).toBe(FLOOR_MS);
+      expect(h.provider.password).toHaveBeenCalledTimes(1);
+    }
+    expect(outcomes[1]).toEqual(outcomes[0]);
+    expect(outcomes[2]).toEqual(outcomes[0]);
+  });
+
   it('pads an unknown-address refusal to the same floor as a wrong password', async () => {
     const unknown = harness([]);
     await expect(

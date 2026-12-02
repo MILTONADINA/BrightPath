@@ -67,6 +67,13 @@ export function enrolmentShapeTx(seed: Record<string, Row[]> = {}) {
     enrolment_prerequisite_records: table('enrolment_prerequisite_records'),
     students: table('students'),
     academic_cohort_versions: table('academic_cohort_versions'),
+    academic_calendar_versions: table('academic_calendar_versions'),
+    academic_years: table('academic_years'),
+    organizations: table('organizations'),
+    tenants: {
+      findUnique: ({ where }: { where: Row }) =>
+        table('tenants').findFirst({ where }),
+    },
   };
   return { tables, tx };
 }

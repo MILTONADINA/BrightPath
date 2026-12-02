@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { openPeriodReads } from '../enrolment-create/enrolment-period.spec-helper';
 import {
   NotFoundException,
   ConflictException,
@@ -39,6 +40,8 @@ describe('EnrollmentsService', () => {
   let service: EnrollmentsService;
 
   const mockPrismaService: any = {
+    organizations: openPeriodReads().organizations,
+    $executeRaw: jest.fn().mockResolvedValue(0),
     student_enrollments: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -90,6 +93,7 @@ describe('EnrollmentsService', () => {
   // PROFILE-R2 3b: a promotion transaction also reads the published policy and
   // each learner's status. Test-specific keys in `tx` win over these defaults.
   const withPromotionGate = (tx: any) => ({
+    ...openPeriodReads(),
     enrolment_prerequisite_policy_versions: {
       findFirst: jest.fn().mockResolvedValue(PUBLISHED_PREREQUISITE_POLICY),
     },
@@ -156,6 +160,8 @@ describe('EnrollmentsService', () => {
     mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-t' });
     mockPrismaService.academic_years.findFirst.mockResolvedValue({
       id: 'ay-t',
+      status: 'active',
+      end_date: new Date('2099-12-31'),
     });
     // Restore the canonical pass-through $transaction before every test: some
     // bulk-enroll tests reassign it to a stripped tx inside their own body, and

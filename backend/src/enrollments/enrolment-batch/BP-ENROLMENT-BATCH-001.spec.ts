@@ -338,6 +338,46 @@ describe('BP-ENROLMENT-BATCH-001 service boundary, bounded existing learners and
     expect(tx.learner_batch_items.updateMany).not.toHaveBeenCalled();
   });
 
+  it('an active membership in this cohort refuses the item as ENROLMENT_DUPLICATE_ACTIVE, with no membership or prerequisite effect', async () => {
+    const tx = itemTx();
+    tx.enrolment_memberships.findFirst.mockImplementation(
+      async ({ where }: { where: { status?: string } }) =>
+        where.status === 'active' ? { id: 'membership-old' } : null,
+    );
+    const error = await commitEnrolmentBatchItem(asTx(tx), context, 0).catch(
+      (caught: unknown) => caught,
+    );
+    expect(enrolmentBatchFailure(error)).toMatchObject({
+      outcome: 'conflicted',
+      code: 'ENROLMENT_DUPLICATE_ACTIVE',
+    });
+    expect(tx.enrolment_memberships.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          learner_id: LEARNER,
+          cohort_version_id: COHORT,
+          status: 'active',
+        }),
+      }),
+    );
+    expect(tx.enrolment_memberships.create).not.toHaveBeenCalled();
+    expect(tx.enrolment_prerequisite_records.updateMany).not.toHaveBeenCalled();
+    expect(tx.learner_batch_items.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('a lost lease stops the item before any membership or prerequisite effect', async () => {
+    const tx = itemTx();
+    tx.learner_batches.findFirst.mockResolvedValue(null);
+    await expect(
+      commitEnrolmentBatchItem(asTx(tx), context, 0),
+    ).rejects.toThrow('Batch lease lost');
+    expect(tx.enrolment_memberships.create).not.toHaveBeenCalled();
+    expect(tx.enrolment_prerequisite_records.updateMany).not.toHaveBeenCalled();
+    expect(tx.learner_batch_items.updateMany).not.toHaveBeenCalled();
+  });
+
   it('the shared membership helper writes one membership and consumes one prerequisite, never a placement or learner', async () => {
     const tx = itemTx();
     expect(await commitEnrolmentBatchItem(asTx(tx), context, 0)).toBe(

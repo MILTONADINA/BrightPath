@@ -261,12 +261,59 @@ function stack() {
     authenticator,
     POLICY,
   );
-  return { model, store, lifecycle };
+  return { model, store, lifecycle, db, crypto, strategy, provider };
 }
 
 const future = (ms: number) => new Date(Date.now() + ms);
 
 describe('ADR-007 pre-principal G-4: effect cardinality for sign-in, refresh and logout', () => {
+  it('BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001 BP-GLOBAL-AC-005 lost refresh response survives store reconstruction; old handle stays refused', async () => {
+    const { model, lifecycle, db, crypto } = stack();
+    const login = await lifecycle.passwordLogin(EMAIL, 'pw');
+    const rotated = await lifecycle.refresh(login.handle);
+    const reconstructed = new BffSessionStore(db, crypto);
+    await expect(reconstructed.load(login.handle)).rejects.toThrow();
+    const current = await reconstructed.load(rotated.handle);
+    expect(current.binding.generation).toBe(1);
+    expect(current.credentials).toEqual(TOKENS);
+    expect(model.sessions).toHaveLength(1);
+    expect(model.sessions[0].credential_envelope).not.toContain(
+      TOKENS.accessToken,
+    );
+    expect(model.kinds()).toEqual(['CREATED', 'REFRESH_CLAIMED', 'REFRESHED']);
+  });
+
+  it('BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001 BP-GLOBAL-AC-004 expired login attempt is refused before any session effect', async () => {
+    const { model, store } = stack();
+    const attempt = await store.beginLogin(USER, future(-1));
+    await expect(
+      store.create(
+        attempt,
+        { userId: USER, tenantId: TENANT, scope: 'tenant' },
+        TOKENS,
+        future(POLICY.idleMs),
+        future(POLICY.absoluteMs),
+      ),
+    ).rejects.toThrow();
+    expect(model.sessions).toEqual([]);
+    expect(model.events).toEqual([]);
+  });
+
+  it('BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001 BP-GLOBAL-AC-003 tenant A handle cannot refresh into tenant B', async () => {
+    const { model, lifecycle, strategy } = stack();
+    const login = await lifecycle.passwordLogin(EMAIL, 'pw');
+    strategy.validateProviderAccessToken.mockResolvedValueOnce({
+      userId: USER,
+      tenant_id: 'foreign-tenant',
+    });
+    await expect(lifecycle.refresh(login.handle)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(model.sessions[0].state).not.toBe('ACTIVE');
+    expect(model.sessions[0].generation).toBe(0);
+    expect(model.kinds()).not.toContain('REFRESHED');
+  });
+
   it('BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001 sign-in: one request writes one session and one CREATED event, consuming one attempt', async () => {
     const { model, lifecycle } = stack();
 

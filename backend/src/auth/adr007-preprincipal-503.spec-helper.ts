@@ -175,7 +175,10 @@ export function runtimeOf(world: World): BffWebSessionRuntime {
     load: () => Promise.resolve(material),
     claimRefresh: () => Promise.resolve({ ...material, attemptId: 'attempt' }),
     finishRefresh: () =>
-      Promise.resolve({ handle: 'h2', binding: material.binding }),
+      Promise.resolve({
+        handle: crypto.createHandle().handle,
+        binding: material.binding,
+      }),
     failRefresh: () => Promise.resolve(true),
     revoke: () =>
       world.revokeFails

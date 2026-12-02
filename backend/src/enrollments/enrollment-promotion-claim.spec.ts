@@ -91,6 +91,8 @@ function harness(rows: Row[]) {
     count: jest.fn(async () => 0),
   };
   const prisma = {
+    $executeRaw: jest.fn().mockResolvedValue(0),
+    organizations: { findFirst: jest.fn().mockResolvedValue({ id: SCHOOL }) },
     student_enrollments,
     class_sections: {
       findFirst: jest.fn(async ({ where }: { where: { id: string } }) => ({
@@ -116,7 +118,11 @@ function harness(rows: Row[]) {
     },
     academic_years: {
       findMany: jest.fn(echo),
-      findFirst: jest.fn(async () => ({ id: TARGET_YEAR })),
+      findFirst: jest.fn(async () => ({
+        id: TARGET_YEAR,
+        status: 'active',
+        end_date: new Date('2099-12-31'),
+      })),
     },
     students: { findMany: jest.fn(echo), findFirst: jest.fn() },
     enrolment_prerequisite_policy_versions: {

@@ -1,11 +1,11 @@
 /**
  * /students/onboard — BP-LEARNER-ONBOARD-001 (LB-06-F01 Path 1, list A row 50).
  * The school administrator types one learner, checks the details (no effect),
- * then saves: POST /schools/{organizationId}/learner-onboarding creates or
- * reconciles the learner by school learner number and enrols them in one
- * published class (BP-ENROLMENT-CREATE-001 rules). The class list is
- * GET /academic/cohorts. Presentation authority is the live projection only;
- * the backend re-checks every call. Online only: nothing is queued.
+ * then saves: POST /schools/{organizationId}/learner-onboarding creates the learner
+ * record by school learner number (no membership; placing the learner in a class is
+ * BP-ENROLMENT-CREATE-001). The class list is GET /academic/cohorts. Presentation
+ * authority is the live projection only; the backend re-checks every call. Online
+ * only: nothing is queued.
  */
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';

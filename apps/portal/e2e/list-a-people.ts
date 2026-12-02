@@ -149,8 +149,8 @@ export function declarePeopleJourneys(): void {
         await page.getByLabel('Learner number').fill(learnerNumber);
         await page.getByLabel('First name').fill('E2E');
         await page.getByLabel('Last name').fill(lastName);
-        await page.getByLabel('Date of birth').fill('2015-03-15');
         await page.getByLabel('Class').selectOption({ label: COHORT });
+        await page.getByLabel('Start date').fill('2027-01-11');
 
         const save = page.getByRole('button', { name: 'Save learner' });
         await expect(save).toBeDisabled();
@@ -159,12 +159,12 @@ export function declarePeopleJourneys(): void {
         await expect(outcome).toContainText('The details passed every check. Nothing has been saved yet.', {
           timeout: 30_000,
         });
-        await expect(outcome).toContainText('A new learner record will be created.');
+        await expect(outcome).toContainText('A new learner record will be created when you save.');
 
         await save.click();
-        await expect(outcome).toContainText('The learner was saved and enrolled.', { timeout: 30_000 });
+        await expect(outcome).toContainText('The learner record was created.', { timeout: 30_000 });
         await expect(outcome).toContainText(learnerNumber);
-        await expect(outcome).toContainText('Enrolment status: active');
+        await expect(outcome).toContainText('Placing this learner in a class is done through enrolment, not here.');
 
         // Read back: the onboarded learner is a real record of this school.
         await page.goto('/students', { waitUntil: 'domcontentloaded' });

@@ -30,8 +30,6 @@ export function detailsKey(details: LearnerOnboardDetails): string {
     details.first_name.trim(),
     (details.middle_name ?? '').trim(),
     details.last_name.trim(),
-    details.date_of_birth,
-    details.gender,
     details.cohort_version_id,
     details.effective_from,
   ]);

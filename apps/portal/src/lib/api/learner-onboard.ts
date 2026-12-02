@@ -5,18 +5,17 @@
  * LearnerOnboardResultDto) and the published cohort read of
  * backend/src/academic-versions (AcademicCohortVersionController.list). Every call
  * goes through the authenticated `backendApi` client (same-origin /api BFF); nothing
- * here reaches Supabase. The school is the path parameter; the body carries the
- * minimum data set only (no national id, health, photo, address, guardian, payer,
- * login or notification field).
+ * here reaches Supabase. The school is the path parameter. The body carries exactly
+ * the backend's field set (forbidNonWhitelisted): date of birth and sex are not part
+ * of this contract, so they are never sent.
  *
  * `validate` is the no-effect pass; `commit` carries one intent id per user intent,
  * sent as the body `intent_id` and the `Idempotency-Key` header, so a lost answer is
- * retried under the same intent and never acts twice.
+ * retried under the same intent and never acts twice. Onboarding creates a learner
+ * record only; placing the learner in a class is BP-ENROLMENT-CREATE-001.
  */
 import { backendApi } from './backendApi';
 
-export const LEARNER_ONBOARD_GENDERS = ['male', 'female', 'other', 'prefer_not_to_say'] as const;
-export type LearnerOnboardGender = (typeof LEARNER_ONBOARD_GENDERS)[number];
 export type LearnerOnboardMode = 'validate' | 'commit';
 
 export interface LearnerOnboardInput {
@@ -25,32 +24,16 @@ export interface LearnerOnboardInput {
   first_name: string;
   middle_name?: string;
   last_name: string;
-  date_of_birth: string;
-  gender: LearnerOnboardGender;
   cohort_version_id: string;
   effective_from: string;
   intent_id?: string;
 }
 
-export interface LearnerOnboardMembership {
-  id: string;
-  organization_id: string;
-  learner_id: string;
-  cohort_version_id: string;
-  calendar_version_id: string;
-  effective_from: string;
-  status: string;
-  prerequisite_record_id: string;
-  intent_id: string;
-  created_at: string;
-}
-
 export interface LearnerOnboardResult {
   mode: LearnerOnboardMode;
-  outcome: 'VALID' | 'CREATED' | 'RECONCILED' | 'REPLAYED';
-  learner_action?: 'CREATE' | 'RECONCILE';
+  outcome: 'VALID' | 'CREATED' | 'REPLAYED';
+  learner_action?: 'CREATE';
   learner_id: string | null;
-  membership?: LearnerOnboardMembership;
 }
 
 /** RecordBoundaryCohortViewDto: one published cohort version of this school. */
@@ -78,6 +61,21 @@ export function newLearnerOnboardIntentId(): string {
   return crypto.randomUUID();
 }
 
+/** The body the backend accepts: only its declared fields, and only when set. */
+function contractBody(input: LearnerOnboardInput): LearnerOnboardInput {
+  const body: LearnerOnboardInput = {
+    mode: input.mode,
+    learner_number: input.learner_number,
+    first_name: input.first_name,
+    last_name: input.last_name,
+    cohort_version_id: input.cohort_version_id,
+    effective_from: input.effective_from,
+  };
+  if (input.middle_name !== undefined) body.middle_name = input.middle_name;
+  if (input.intent_id !== undefined) body.intent_id = input.intent_id;
+  return body;
+}
+
 export async function onboardLearner(
   organizationId: string,
   input: LearnerOnboardInput,
@@ -85,7 +83,7 @@ export async function onboardLearner(
   const headers = input.intent_id ? { 'Idempotency-Key': input.intent_id } : undefined;
   const { data } = await backendApi.post<LearnerOnboardResult>(
     `/schools/${encodeURIComponent(organizationId)}/learner-onboarding`,
-    input,
+    contractBody(input),
     { headers },
   );
   return data;

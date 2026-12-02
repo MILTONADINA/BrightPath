@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=181
+readonly MINIMUM_MIGRATION_FILES=182
 readonly MINIMUM_PORTABLE_MIGRATION_TESTS=831
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
@@ -195,6 +195,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/learner_onboard_intents.test.mjs
   supabase/migrations/tests/learner_batch_placement_optional.test.mjs
   supabase/migrations/tests/separate_enrolment_batch.test.mjs
+  supabase/migrations/tests/learner_batch_committed_effect_by_kind.test.mjs
   supabase/migrations/tests/aid_award_sponsorships.test.mjs
   supabase/migrations/tests/finance_plan_referrals.test.mjs
   supabase/migrations/tests/r124_usage_counter_current_value.test.mjs

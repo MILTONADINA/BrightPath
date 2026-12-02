@@ -11,6 +11,7 @@ import {
   type AuthCredentials,
   type AuthPrincipal,
 } from './auth-principals';
+import { createSessionBook, sessionKeyOf } from './session-bookkeeping';
 import { dropSessionState, keepSessionState, readSessionCookies, specOf } from './session-state';
 import { freshTotp } from './totp';
 
@@ -184,19 +185,22 @@ type AuthFixtures = {
  * navigating to /auth. The policy (which principals share, and which journeys opt out) lives in
  * auth-principals.ts (usesSharedSession).
  *
- * The reused state is held twice: in this worker's memory (sessionByPrincipal) and as the principal's Playwright
+ * The reused state is held twice: in this worker's memory (sessionBook, keyed by spec file and principal) and as the principal's Playwright
  * storage state for this spec file under the Playwright output directory (session-state.ts). Playwright replaces
  * the worker after every failed test, so memory alone lost the session at each failure and the next journey signed
  * in again (third staging run: nine full-school-ops-b journeys starved). The new worker of the same file restores
  * the kept state instead. No credential, cookie or state path is ever printed; the output directory is git-ignored
  * and emptied by Playwright at the start of every run. A restored session that the server no longer accepts
- * (revoked, expired) is dropped and falls back to a fresh sign-in.
+ * (revoked, expired) is dropped and falls back to a fresh sign-in. The keep rules are in session-bookkeeping.ts:
+ * the newest sign-in replaces the kept session, and a signed-out journey keeps nothing.
  *
  * Every sign-in this fixture performs prints one `[bff-login]` line per BFF login call (principal and spec file
  * only), so a run log counts the sign-ins per role per file.
  */
 type SessionCookies = Awaited<ReturnType<BrowserContext['cookies']>>;
-const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>();
+type SessionCookie = SessionCookies[number];
+/** The kept session per spec file and principal; session-bookkeeping.ts holds the rules (pure, unit-tested). */
+const sessionBook = createSessionBook<SessionCookie>();
 
 /**
  * Drops the reused session of `principal`. A journey that ends that principal's sessions on the server (sign-out,
@@ -204,12 +208,13 @@ const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>();
  * fresh immediately instead of spending a restore attempt on a session the server has already ended.
  */
 export function forgetSession(principal: AuthPrincipal): void {
-  sessionByPrincipal.delete(principal);
-  dropSessionState(base.info(), principal);
+  const info = base.info();
+  sessionBook.forgotten(sessionKeyOf(specOf(info), principal));
+  dropSessionState(info, principal);
 }
 
 function keptCookies(testInfo: TestInfo, principal: AuthPrincipal): SessionCookies | null {
-  return sessionByPrincipal.get(principal) ?? readSessionCookies(testInfo, principal);
+  return sessionBook.kept(sessionKeyOf(specOf(testInfo), principal)) ?? readSessionCookies(testInfo, principal);
 }
 
 async function restoredSession(page: Page, principal: AuthPrincipal, testInfo: TestInfo): Promise<boolean> {
@@ -219,7 +224,12 @@ async function restoredSession(page: Page, principal: AuthPrincipal, testInfo: T
   // /auth forwards a signed-in session to the role home (the same landing a fresh sign-in waits for); '/' does not.
   await page.goto('/auth', { waitUntil: 'domcontentloaded' });
   try {
-    await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 15_000 });
+    // A restored session can land on the two-step step instead of the role home: the second-factor proof is bound to
+    // the BFF session's generation and to 15 minutes after the challenge (mfa-session-proof.helper.ts
+    // loadSessionElevation, bff-mfa-custody.helper.ts), and a refresh moves the generation. The journey answers that
+    // step with a fresh code on the restored session, which is the product's second factor; it spends no password
+    // sign-in, the budgeted FR-002 login this fixture exists to save.
+    if ((await landedOrChallenged(page, principal)) === 'challenged') await answerSignInChallenge(page, principal);
     // The BFF is the authority on whether the restored cookie is a live session (200 signed in, 401 not). A shell
     // element alone is not: a principal whose home route is absent from this build (/parent/home, /student/home in a
     // release build, release-profile-routes.ts) lands on the not-found page, which has no shell, while signed in.
@@ -230,12 +240,26 @@ async function restoredSession(page: Page, principal: AuthPrincipal, testInfo: T
   } catch {
     // Evidence for the run log only: which principal and where the restore landed (no cookie, no credential).
     console.warn(`session restore refused for ${principal}; landed on ${new URL(page.url()).pathname}`);
-    sessionByPrincipal.delete(principal);
+    sessionBook.forgotten(sessionKeyOf(specOf(testInfo), principal));
     dropSessionState(testInfo, principal);
     await page.context().clearCookies();
     return false;
   }
+  // The restored session is the kept one now; the cookies it ends with replace the stored state at journey end.
+  await keepSignedInSession(page, principal, testInfo);
   return !new URL(page.url()).pathname.startsWith('/auth');
+}
+
+/** Resolves when the page leaves /auth, or when it shows the two-step step for a principal the backend challenges. */
+async function landedOrChallenged(page: Page, principal: AuthPrincipal): Promise<'landed' | 'challenged'> {
+  const landed = page
+    .waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 15_000 })
+    .then((): 'landed' => 'landed');
+  if (!answersSignInChallenge(principal)) return landed;
+  const challenged = signInMfaStep(page)
+    .waitFor({ state: 'visible', timeout: 15_000 })
+    .then((): 'challenged' => 'challenged');
+  return Promise.race([landed, challenged]);
 }
 
 /** Signs in through the form and prints one run-log line per BFF login call the sign-in makes. */
@@ -254,11 +278,28 @@ async function countedSignIn(page: Page, principal: AuthPrincipal, testInfo: Tes
   }
 }
 
-async function keepSession(page: Page, principal: AuthPrincipal, testInfo: TestInfo) {
-  const cookies = await page.context().cookies().catch(() => null);
-  if (!cookies || cookies.length === 0) return;
-  sessionByPrincipal.set(principal, cookies);
-  await keepSessionState(page.context(), testInfo, principal).catch(() => undefined);
+/** A sign-in or a restore in any context: its session becomes the kept one, replacing the older one. */
+async function keepSignedInSession(page: Page, principal: AuthPrincipal, testInfo: TestInfo) {
+  const key = sessionKeyOf(specOf(testInfo), principal);
+  const cookies = await page.context().cookies().catch((): SessionCookies => []);
+  sessionBook.replaced(key, cookies);
+  await storeKeptState(page, principal, testInfo);
+}
+
+/** A journey that reuses the kept session keeps what it ends with; one that signed out keeps nothing. */
+async function keepJourneyEnd(page: Page, principal: AuthPrincipal, testInfo: TestInfo, reuse: boolean) {
+  const key = sessionKeyOf(specOf(testInfo), principal);
+  const cookies = await page.context().cookies().catch((): SessionCookies => []);
+  sessionBook.journeyEnded(key, cookies, reuse);
+  await storeKeptState(page, principal, testInfo);
+}
+
+async function storeKeptState(page: Page, principal: AuthPrincipal, testInfo: TestInfo) {
+  if (sessionBook.kept(sessionKeyOf(specOf(testInfo), principal))) {
+    await keepSessionState(page.context(), testInfo, principal).catch(() => undefined);
+  } else {
+    dropSessionState(testInfo, principal);
+  }
 }
 
 async function authenticatedPage(
@@ -271,12 +312,12 @@ async function authenticatedPage(
   const reuse = usesSharedSession(principal, options.freshSignIn, options.readOnlyJourneys);
   if (!(reuse && (await restoredSession(page, principal, testInfo)))) {
     await countedSignIn(page, principal, testInfo);
-    if (reuse) await keepSession(page, principal, testInfo);
+    await keepSignedInSession(page, principal, testInfo);
   }
   await use(page);
   // The BFF may rotate the session cookie during a journey (refresh); keep the latest one for the next journey.
-  // A journey that ended the session called forgetSession, so nothing is kept for it.
-  if (reuse && keptCookies(testInfo, principal)) await keepSession(page, principal, testInfo);
+  // A journey that signed out clears its cookies and keeps nothing; one that ended the sessions called forgetSession.
+  await keepJourneyEnd(page, principal, testInfo, reuse);
 }
 
 /**
@@ -311,8 +352,9 @@ async function separateContextPage(
 }
 
 /**
- * `freshSignIn` opts one journey (or one describe) out of the shared session: it then signs in for itself and
- * never stores, replaces or ends the session the other journeys reuse. Journeys whose subject is the sign-in
+ * `freshSignIn` opts one journey (or one describe) out of the shared session: it then signs in for itself. Its sign-in
+ * becomes the kept session (the newest replaces the older one, so later journeys never restore a superseded session),
+ * and a sign-out ends it. It never ends a session it did not sign in. Journeys whose subject is the sign-in
  * ceremony declare it, e.g. `test.use({ freshSignIn: true })`.
  *
  * `readOnlyJourneys` opts a describe IN for a principal that otherwise always signs in fresh (auth-principals.ts

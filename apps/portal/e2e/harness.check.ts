@@ -275,7 +275,7 @@ describe('one sign-in per principal per run, and a TOTP window only when it was 
     // spec file and principal, under the run's output directory (git-ignored, emptied at every run start).
     const fixture = code('e2e/auth.fixture.ts');
     assert.doesNotMatch(fixture, /storageState|writeFileSync|appendFileSync/, 'the fixture writes no file itself');
-    assert.match(fixture, /const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>\(\)/);
+    assert.match(fixture, /const sessionBook = createSessionBook<SessionCookie>\(\)/);
     const store = code('e2e/session-state.ts');
     assert.match(store, /join\(testInfo\.project\.outputDir, '\.auth', spec, `\$\{principal\}\.json`\)/);
     assert.match(store, /context\.storageState\(\{ path \}\)/);

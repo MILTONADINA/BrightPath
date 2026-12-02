@@ -166,7 +166,29 @@ function makeDb(source: Row[]) {
     ),
     update: jest.fn(async () => ({})),
   };
-  const prisma: Record<string, unknown> = { student_enrollments: se };
+  // PROFILE-R2 3b: the promotion gate reads the policy, each learner's status
+  // and the target school; these fixtures keep the audit assertions in scope.
+  const prisma: Record<string, unknown> = {
+    student_enrollments: se,
+    students: {
+      findMany: jest.fn(
+        async ({ where }: { where: { id: { in: string[] } } }) =>
+          where.id.in.map((id) => ({ id, current_status: 'active' })),
+      ),
+    },
+    enrolment_prerequisite_policy_versions: {
+      findFirst: jest.fn(async () => ({
+        id: 'policy-v1-audit',
+        configuration: { prerequisite_kinds: ['admission_decision'] },
+      })),
+    },
+    class_sections: {
+      findFirst: jest.fn(async () => ({
+        id: TO_SECTION,
+        classes: { organization_id: 'school-audit' },
+      })),
+    },
+  };
   prisma.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
     work(prisma),
   );

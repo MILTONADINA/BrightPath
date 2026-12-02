@@ -19,6 +19,10 @@ import {
   reportConflicted,
   resolvePromotionSource,
 } from './enrollment-promotion-source.helper';
+import {
+  permittedPromotionStudentIds,
+  prerequisiteRefusedResults,
+} from './enrollment-promotion-prerequisite.helper';
 
 // batchPromote body, extracted from EnrollmentsPromotionsService to keep the
 // service under the 200-line cap. The claim and write sequence is unchanged;
@@ -83,13 +87,29 @@ export async function batchPromoteEnrollments(
       results,
     );
     if (validEnrollments.length === 0) return results;
+    // PROFILE-R2 3b: the prerequisite gate runs BEFORE the claim, so a learner
+    // whose status does not permit a membership keeps the source row enrolled.
+    const permitted = await permittedPromotionStudentIds(
+      tx,
+      tenantId,
+      source.organizationId,
+      validEnrollments.map((e) => e.student_id),
+    );
+    const refused = validEnrollments.filter(
+      (e) => !permitted.has(e.student_id),
+    );
+    results.push(...prerequisiteRefusedResults(refused));
+    const permittedEnrollments = validEnrollments.filter((e) =>
+      permitted.has(e.student_id),
+    );
+    if (permittedEnrollments.length === 0) return results;
     // INV-CONC-017: refuse already-active students BEFORE the claim, so their
     // source row is never completed without a promoted_to link.
     const { free, blocked } = await partitionAlreadyActiveInYear(
       tx,
       tenantId,
       { academicYearId, toClassSectionId },
-      validEnrollments,
+      permittedEnrollments,
     );
     results.push(...alreadyActiveResults(blocked));
     if (free.length === 0) return results;

@@ -92,6 +92,7 @@ function freshBatch(): Row {
     organization_id: SCHOOL,
     academic_year_id: YEAR,
     intent_id: INTENT,
+    contract_version: 2,
     state: 'validated',
     total_items: 1,
     next_item_index: 0,

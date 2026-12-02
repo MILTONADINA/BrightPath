@@ -361,6 +361,52 @@ function academicPublicationRead(
   };
 }
 
+/** Row 55 is independently admitted, never an alias of learner onboarding. */
+function enrolmentBatchEntry(
+  id: string,
+  binding: string,
+  effect: CatalogueEntry['effect_class'],
+  bound?: number,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-BATCH-001',
+    acceptance_ids: ['BP-ENROLMENT-BATCH-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: effect,
+    ...(bound === undefined ? {} : { effect_bound: bound }),
+    idempotency: effect === 'NONE' ? 'NONE' : 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+      ...(effect === 'NONE' ? [] : ['intent-idempotency']),
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'resume the same intent and persisted operation; terminal items are never reapplied; indeterminate items require reconciliation',
+    purpose:
+      'validate, commit or inspect a bounded batch of existing-learner memberships',
+    resource_scope:
+      'one batch at one tenant and granted leaf school, at most 1500 existing learners in one period and cohort',
+    duty_separation:
+      'BP-ENROLMENT-BATCH-001 is independent of BP-LEARNER-ONBOARD-BATCH-001; no learner creation',
+    projection:
+      'batch counters or at most 100 item outcomes, membership ids, policy versions and typed reasons',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // ------------------------------------------------------------ HEALTH (FR-012)
   {
@@ -3137,6 +3183,34 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     'legacy.sync.offline_pack',
     'POST /api/v1/sync/offline-pack',
     'NONE',
+  ),
+  // Row 55 (BP-ENROLMENT-BATCH-001): appended, so the first entry stays the catalogue's original head.
+  enrolmentBatchEntry(
+    'enrolment.existing_batch.validate',
+    'POST /api/v1/enrolment-batches',
+    'BOUNDED_GRAPH',
+    1500,
+  ),
+  enrolmentBatchEntry(
+    'enrolment.existing_batch.commit',
+    'POST /api/v1/enrolment-batches/:batchId/commit',
+    'BOUNDED_GRAPH',
+    100,
+  ),
+  enrolmentBatchEntry(
+    'enrolment.existing_batch.read',
+    'GET /api/v1/enrolment-batches/:batchId',
+    'NONE',
+  ),
+  enrolmentBatchEntry(
+    'enrolment.existing_batch.items',
+    'GET /api/v1/enrolment-batches/:batchId/items',
+    'NONE',
+  ),
+  enrolmentBatchEntry(
+    'enrolment.existing_batch.cancel',
+    'POST /api/v1/enrolment-batches/:batchId/cancel',
+    'ZERO_OR_ONE',
   ),
 ];
 

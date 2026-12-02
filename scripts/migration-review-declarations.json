@@ -2,6 +2,39 @@
   "version": 1,
   "note": "Reviewed gate [73] declarations (INV-TENANCY-030, feature 14 FR-007/FR-014) for migrations that have never been released. scripts/add-migration-review-declarations.mjs writes them into the creating migration as comment lines only; --check proves the files match. restore: one note per creating file, classified from its SQL (additive or non-additive). scope: feature-14 closed class and owner per table, mapped from scripts/migration-rls-control-plane-allowlist.json. undeclared: tables left without a class on purpose, with the reason.",
   "restore": {
+    "20261201170000_learner_batch_committed_effect_by_kind.sql": {
+      "classification": "non-additive",
+      "lines": [
+        "Restore path: forward recovery. This file replaces one CHECK on learner_batch_items.",
+        "Roll application code forward first. Preserve all outcomes and replay receipts.",
+        "Reversal must be a new migration: restore the three-id form only after proving no",
+        "committed learner-only item exists (enrollment_id IS NULL with outcome committed).",
+        "Never invent an enrolment id or delete a committed item to make rollback possible."
+      ],
+      "summary": "learner_batch_items committed-effect check depends on the item kind (learner-only: effect and learner; enrolment: also its membership id); RLS retained"
+    },
+    "20261201160000_separate_enrolment_batch.sql": {
+      "classification": "non-additive",
+      "lines": [
+        "Restore path: forward recovery. Deny both batch capabilities before recovery.",
+        "Retain all batch and item outcomes and membership and prerequisite facts.",
+        "Reversal is a new migration. Export enrolment batches before removing their target columns.",
+        "Restore academic_year_id NOT NULL only if no NULL remains. Never fabricate academic years.",
+        "Keep the expanded schema while enrolment receipts exist. Removing columns loses their values."
+      ],
+      "summary": "learner_batches operation discriminator and cohort target; nullable legacy academic year; item prerequisite; scoped operation index"
+    },
+    "20261201152000_learner_batch_placement_optional.sql": {
+      "classification": "non-additive",
+      "lines": [
+        "Restore path: forward recovery. This file relaxes existing constraints.",
+        "Roll application code forward first. Preserve all outcomes and replay receipts.",
+        "Reversal must be a new migration: restore NOT NULL only after proving there",
+        "are no NULL placement values. Never invent placement or delete learner items",
+        "to make rollback possible. Retain the nullable columns if such rows exist."
+      ],
+      "summary": "learner_batch_items placement columns nullable; school-scoped outcome index; RLS retained"
+    },
     "20261110124003_employment_protected_transitions.sql": {
       "classification": "additive",
       "lines": [
@@ -2215,7 +2248,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables invitation_revocations, learner_batch_item_supersessions, learner_batch_items, learner_batches, then the function bp_feature96_append_only_guard().",
-        "Revert first the later migrations that mention these objects (20261126235000_scoped_access_path_indexes, 20261110124519_96_invitation_reissue).",
+        "Revert first the later migrations that mention these objects (20261201170000_learner_batch_committed_effect_by_kind, 20261201160000_separate_enrolment_batch, 20261201152000_learner_batch_placement_optional, 20261126235000_scoped_access_path_indexes, 20261110124519_96_invitation_reissue).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

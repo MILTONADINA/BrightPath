@@ -15,7 +15,7 @@ part 'feature96_learner_batch_create_dto.g.dart';
 /// Properties:
 /// * [intentId] - Client intent id (OWNER-API-001)
 /// * [organizationId] - Leaf school (organization) the batch targets
-/// * [academicYearId] - Academic period of every membership
+/// * [academicYearId] - Batch reference period; onboarding creates no membership
 /// * [items]
 @BuiltValue()
 abstract class Feature96LearnerBatchCreateDto
@@ -32,7 +32,7 @@ abstract class Feature96LearnerBatchCreateDto
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
-  /// Academic period of every membership
+  /// Batch reference period; onboarding creates no membership
   @BuiltValueField(wireName: r'academic_year_id')
   String get academicYearId;
 

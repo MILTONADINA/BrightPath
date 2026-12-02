@@ -87,6 +87,7 @@ describe('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 learner batch scope (gran
       where: {
         id: BATCH,
         tenant_id: TENANT,
+        operation: 'learner-onboard',
         organization_id: { in: [OTHER_SCHOOL, SCHOOL].sort() },
       },
     });

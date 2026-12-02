@@ -16,6 +16,14 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
+  'enrolment.existing_batch.commit':
+    'POST /api/v1/enrolment-batches/:batchId/commit',
+  'enrolment.existing_batch.read': 'GET /api/v1/enrolment-batches/:batchId',
+  'enrolment.existing_batch.items':
+    'GET /api/v1/enrolment-batches/:batchId/items',
+  'enrolment.existing_batch.cancel':
+    'POST /api/v1/enrolment-batches/:batchId/cancel',
   'meta.health.liveness': 'GET /api/v1/health',
   'meta.health.readiness': 'GET /api/v1/health/detailed',
   'meta.version_policy.check': 'GET /api/v1/app/version-check',

@@ -76,6 +76,7 @@ import 'package:brightpath_api/src/api/disciplinary_api.dart';
 import 'package:brightpath_api/src/api/documents_api.dart';
 import 'package:brightpath_api/src/api/enrollments_api.dart';
 import 'package:brightpath_api/src/api/enrolment_api.dart';
+import 'package:brightpath_api/src/api/enrolment_batches_api.dart';
 import 'package:brightpath_api/src/api/entitlements_api.dart';
 import 'package:brightpath_api/src/api/events_api.dart';
 import 'package:brightpath_api/src/api/exams_api.dart';
@@ -669,6 +670,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   EnrolmentApi getEnrolmentApi() {
     return EnrolmentApi(dio, serializers);
+  }
+
+  /// Get EnrolmentBatchesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  EnrolmentBatchesApi getEnrolmentBatchesApi() {
+    return EnrolmentBatchesApi(dio, serializers);
   }
 
   /// Get EntitlementsApi instance, base route and serializer can be overridden by a given but be careful,

@@ -176079,6 +176079,382 @@
         ]
       }
     },
+    "/api/v1/enrolment-batches": {
+      "post": {
+        "operationId": "EnrolmentBatchController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrolmentBatchCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrolmentBatchSummaryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Requires BP-ENROLMENT-BATCH-001 in this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Validate at most 1,500 existing learners for one cohort; no membership effect",
+        "tags": [
+          "Enrolment batches"
+        ]
+      }
+    },
+    "/api/v1/enrolment-batches/{batchId}/commit": {
+      "post": {
+        "operationId": "EnrolmentBatchController_commit",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Feature96LearnerBatchCommitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrolmentBatchSummaryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Requires BP-ENROLMENT-BATCH-001 in this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Commit or resume one bounded chunk of existing-learner memberships",
+        "tags": [
+          "Enrolment batches"
+        ]
+      }
+    },
+    "/api/v1/enrolment-batches/{batchId}": {
+      "get": {
+        "operationId": "EnrolmentBatchController_get",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrolmentBatchSummaryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Requires BP-ENROLMENT-BATCH-001 in this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read an independently authorized enrolment batch",
+        "tags": [
+          "Enrolment batches"
+        ]
+      }
+    },
+    "/api/v1/enrolment-batches/{batchId}/items": {
+      "get": {
+        "operationId": "EnrolmentBatchController_items",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Return items with item_index greater than this value",
+            "schema": {
+              "minimum": -1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Feature96LearnerBatchItemPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Requires BP-ENROLMENT-BATCH-001 in this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read at most 100 enrolment item outcomes and policy reasons",
+        "tags": [
+          "Enrolment batches"
+        ]
+      }
+    },
+    "/api/v1/enrolment-batches/{batchId}/cancel": {
+      "post": {
+        "operationId": "EnrolmentBatchController_cancel",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Feature96LearnerBatchCancelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrolmentBatchSummaryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Requires BP-ENROLMENT-BATCH-001 in this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Stop pending enrolments without reversing committed memberships",
+        "tags": [
+          "Enrolment batches"
+        ]
+      }
+    },
     "/api/v1/enrollments/batches/{batchId}/items/{itemIndex}/supersede": {
       "post": {
         "operationId": "LearnerBatchSupersedeController_supersede",
@@ -329393,11 +329769,11 @@
           },
           "grade_level_id": {
             "type": "string",
-            "description": "Cohort: grade level id"
+            "description": "Legacy placement metadata; not used for learner-only onboarding"
           },
           "class_section_id": {
             "type": "string",
-            "description": "Cohort: class section id"
+            "description": "Legacy placement metadata; not used for learner-only onboarding"
           },
           "status": {
             "type": "string",
@@ -329420,8 +329796,6 @@
           "learner_number",
           "first_name",
           "last_name",
-          "grade_level_id",
-          "class_section_id",
           "status"
         ]
       },
@@ -329438,7 +329812,7 @@
           },
           "academic_year_id": {
             "type": "string",
-            "description": "Academic period of every membership"
+            "description": "Batch reference period; onboarding creates no membership"
           },
           "items": {
             "minItems": 1,
@@ -329769,6 +330143,140 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "EnrolmentBatchItemDto": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_number": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "prerequisite_record_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "item_id",
+          "learner_id",
+          "learner_number",
+          "prerequisite_record_id"
+        ]
+      },
+      "EnrolmentBatchCreateDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "School (organization) the membership is created in",
+            "format": "uuid"
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "description": "Published cohort version (academic period is derived from it)",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Effective date of the membership (local calendar date, YYYY-MM-DD)",
+            "example": "2026-01-19"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent id. Replaying the same intent returns the same membership; reusing it for different content is refused.",
+            "format": "uuid"
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 1500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrolmentBatchItemDto"
+            }
+          }
+        },
+        "required": [
+          "organization_id",
+          "cohort_version_id",
+          "effective_from",
+          "intent_id",
+          "items"
+        ]
+      },
+      "EnrolmentBatchSummaryDto": {
+        "type": "object",
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "validated",
+              "processing",
+              "committed",
+              "completed_with_failures",
+              "cancelled"
+            ]
+          },
+          "total_items": {
+            "type": "number"
+          },
+          "next_item_index": {
+            "type": "number",
+            "description": "First item index not yet terminal"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/Feature96LearnerBatchCountsDto"
+          },
+          "contract_version": {
+            "type": "number"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "enrolment"
+            ]
+          },
+          "cohort_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "batch_id",
+          "intent_id",
+          "organization_id",
+          "state",
+          "total_items",
+          "next_item_index",
+          "counts",
+          "contract_version",
+          "operation",
+          "cohort_version_id",
+          "effective_from"
         ]
       },
       "Feature96LearnerBatchSupersedeDto": {

@@ -15,6 +15,13 @@ import type { LearnerBatchActor } from './learner-batch-scope.helper';
 const FINGERPRINT_NAMESPACE = 'feature96:learner-batch:create:v1';
 const KEY_NAMESPACE = 'feature96:learner-batch:key:v1';
 
+export function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
+}
+
 /** Request digest over every effect-defining field (order of items matters). */
 export function learnerBatchFingerprint(
   dto: Feature96LearnerBatchCreateDto,

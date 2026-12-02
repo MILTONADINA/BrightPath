@@ -103,6 +103,34 @@ const READS_REPO = [
 const FS_CALL = /\b(readFileSync|readdirSync|existsSync|globSync|statSync)\s*\(/;
 
 /**
+ * Scripts a suite executes in a child process:
+ * `execFileSync(process.execPath, [join(__dirname, 'x-runner.cjs')])`.
+ *
+ * Such a suite imports only node:child_process and node:path, yet the script it
+ * runs loads the product. Following import specifiers alone classified
+ * backend/src/auth/principal-exit-fence.count.pglite.repo-contract.test.ts as
+ * an orphan although its runner requires the shipped helper and executes its
+ * SQL. The runner is followed like any other helper: it certifies the suite
+ * only when it reaches product code itself.
+ */
+const CHILD_PROCESS = [
+  /\bfrom\s+['"](?:node:)?child_process['"]/,
+  /\brequire\s*\(\s*['"](?:node:)?child_process['"]/,
+];
+const CHILD_CALL = /\b(?:execFileSync|execFile|spawnSync|spawn|fork)\s*\(/;
+const DIRNAME_SCRIPT =
+  /\b(?:join|resolve)\s*\(\s*__dirname\s*,\s*['"]([^'"]+\.(?:cjs|mjs|js|ts))['"]\s*\)/g;
+
+function executedScriptsOf(source, filePath) {
+  if (!filePath) return [];
+  if (!CHILD_PROCESS.some((re) => re.test(source)) || !CHILD_CALL.test(source)) return [];
+  const from = dirname(resolve(filePath));
+  return [...source.matchAll(DIRNAME_SCRIPT)]
+    .map((m) => resolve(from, m[1]))
+    .filter((target) => existsSync(target));
+}
+
+/**
  * @param {string} source file contents
  * @param {string} [filePath] path of the file, needed to resolve relative
  *   specifiers. Omitted only by the selftest, which then treats any relative
@@ -310,6 +338,13 @@ export function classify(source, filePath) {
       if (target && feedsRunningProductSuite(target)) return 'repo-artifact';
     }
   }
+  if (
+    executedScriptsOf(source, filePath).some((runner) =>
+      helperReachesProduct(runner, mockedTargets),
+    )
+  ) {
+    return 'first-party';
+  }
   if (READS_REPO.some((re) => re.test(source)) && FS_CALL.test(source)) {
     return 'repo-artifact';
   }
@@ -437,10 +472,16 @@ const SELFTEST_CASES = [
   { want: 'first-party', file: 'tests/fx/k.test.ts', name: 'harness re-exporting a VALUE beside a type still loads product', src: "import { helper } from './harness-mixed-export';\nit('y', () => expect(helper()).toBe(1));" },
   { want: 'orphan', file: 'tests/fx/l.test.ts', name: 'harness reaching a @brightpath package the suite wholly mocks', src: "vi.mock('@brightpath/shared');\nimport { role } from './harness-shared';\nit('y', () => expect(role()).toBeUndefined());" },
   { want: 'first-party', file: 'tests/fx/m.test.ts', name: 'harness reaching an unmocked @brightpath package', src: "import { role } from './harness-shared';\nit('y', () => expect(role()).toBeTruthy());" },
+  { want: 'first-party', file: 'tests/fx/n.test.ts', name: 'suite executing a sibling runner that requires product code', src: "import { execFileSync } from 'node:child_process';\nimport { join } from 'node:path';\nit('y', () => expect(execFileSync(process.execPath, [join(__dirname, 'runner-product.cjs')])).toBeTruthy());\n" },
+  { want: 'orphan', file: 'tests/fx/o.test.ts', name: 'suite executing a sibling runner that loads no product', src: "import { execFileSync } from 'node:child_process';\nimport { join } from 'node:path';\nit('y', () => expect(execFileSync(process.execPath, [join(__dirname, 'runner-literal.cjs')])).toBeTruthy());\n" },
+  { want: 'orphan', file: 'tests/fx/p.test.ts', name: 'suite naming a runner that does not exist', src: "import { execFileSync } from 'node:child_process';\nimport { join } from 'node:path';\nit('y', () => expect(execFileSync(process.execPath, [join(__dirname, 'runner-missing.cjs')])).toBeTruthy());\n" },
+  { want: 'orphan', file: 'tests/fx/q.test.ts', name: 'suite naming a product runner it never executes', src: "import { join } from 'node:path';\nit('y', () => expect(join(__dirname, 'runner-product.cjs')).toBeTruthy());\n" },
 ];
 
 /** Test-only modules the fixture-mediated selftest cases import. */
 const SELFTEST_HELPERS = {
+  'tests/fx/runner-product.cjs': "const { helper } = require('../../lib/helper');\nprocess.stdout.write(String(helper()));\n",
+  'tests/fx/runner-literal.cjs': "process.stdout.write('1');\n",
   'tests/fx/harness-product.tsx': "import { render } from '@testing-library/react';\nimport { helper } from '../../lib/helper';\nexport const mount = () => render(String(helper()));\n",
   'tests/fx/harness-chain.ts': "export { mount } from './harness-product';\n",
   'tests/fx/harness-plumbing.tsx': "import { render } from '@testing-library/react';\nexport const mount = (x) => render(x);\n",

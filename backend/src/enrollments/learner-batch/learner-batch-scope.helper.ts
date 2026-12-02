@@ -33,11 +33,14 @@ export interface LearnerBatchActor {
 export async function learnerBatchGrantScope(
   prisma: SchoolCapabilityClient,
   actor: LearnerBatchActor,
+  capability:
+    | 'BP-LEARNER-ONBOARD-BATCH-001'
+    | 'BP-ENROLMENT-BATCH-001' = LEARNER_BATCH_CAPABILITY,
 ): Promise<ActorOrganizationScope> {
   const grants = await schoolCapabilityGrants(prisma, {
     tenantId: actor.tenantId,
     principalId: actor.actorId,
-    capabilities: [LEARNER_BATCH_CAPABILITY],
+    capabilities: [capability],
   });
   const organizationIds = grantSchools(grants);
   if (organizationIds.length === 0) {
@@ -72,10 +75,17 @@ export async function loadScopedLearnerBatch(
   prisma: BatchReader & SchoolCapabilityClient,
   actor: LearnerBatchActor,
   batchId: string,
+  operation: 'learner-onboard' | 'enrolment' = 'learner-onboard',
 ): Promise<LearnerBatchRow> {
   let scope: ActorOrganizationScope;
   try {
-    scope = await learnerBatchGrantScope(prisma, actor);
+    scope = await learnerBatchGrantScope(
+      prisma,
+      actor,
+      operation === 'enrolment'
+        ? 'BP-ENROLMENT-BATCH-001'
+        : LEARNER_BATCH_CAPABILITY,
+    );
   } catch (error) {
     if (error instanceof ForbiddenException) throw batchNotFound();
     throw error;
@@ -84,6 +94,7 @@ export async function loadScopedLearnerBatch(
     where: {
       id: batchId,
       tenant_id: actor.tenantId,
+      operation,
       ...requiredOrganizationRecordScopeWhere(scope),
     },
   });

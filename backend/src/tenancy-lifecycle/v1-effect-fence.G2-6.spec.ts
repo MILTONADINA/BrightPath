@@ -163,6 +163,10 @@ const V1_EFFECTFUL_ROUTES: ReadonlyArray<readonly [string, string]> = [
     'BP-GRADE-WITHDRAW-001',
     'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
   ],
+  // Row 55, the separate enrolment batch (PRODUCT_SPEC BP-ENROLMENT-BATCH-001).
+  ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches'],
+  ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches/:batchId/commit'],
+  ['BP-ENROLMENT-BATCH-001', 'POST /api/v1/enrolment-batches/:batchId/cancel'],
 ];
 
 /**

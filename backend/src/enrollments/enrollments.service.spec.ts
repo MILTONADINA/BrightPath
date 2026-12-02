@@ -29,6 +29,12 @@ const READ_RELATION = {
   is: { tenant_id: 'tenant-1', deleted_at: null, ...READ_SCOPE },
 };
 
+/** PROFILE-R2 3b: a published policy v1 (enrolment-prerequisite-policy.helper.ts). */
+const PUBLISHED_PREREQUISITE_POLICY = {
+  id: 'policy-v1',
+  configuration: { prerequisite_kinds: ['admission_decision'] },
+};
+
 describe('EnrollmentsService', () => {
   let service: EnrollmentsService;
 
@@ -45,6 +51,7 @@ describe('EnrollmentsService', () => {
       deleteMany: jest.fn(),
       count: jest.fn(),
     },
+    enrolment_prerequisite_policy_versions: { findFirst: jest.fn() },
     class_sections: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -72,8 +79,25 @@ describe('EnrollmentsService', () => {
   // cross-tenant reject path override these with a short/empty array.
   const echoIds = ({ where }: any) =>
     Promise.resolve((where.id.in as string[]).map((id) => ({ id })));
-  const withUnlimitedPromotionCapacity = (tx: any) => ({
+  // Learner rows carry the status the promotion gate reads (PROFILE-R2 3b).
+  const activeStudentsEcho = ({ where }: any) =>
+    Promise.resolve(
+      (where.id.in as string[]).map((id) => ({
+        id,
+        current_status: 'active',
+      })),
+    );
+  // PROFILE-R2 3b: a promotion transaction also reads the published policy and
+  // each learner's status. Test-specific keys in `tx` win over these defaults.
+  const withPromotionGate = (tx: any) => ({
+    enrolment_prerequisite_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue(PUBLISHED_PREREQUISITE_POLICY),
+    },
+    students: { findMany: jest.fn(activeStudentsEcho) },
     ...tx,
+  });
+  const withUnlimitedPromotionCapacity = (tx: any) => ({
+    ...withPromotionGate(tx),
     class_sections: {
       findMany: jest
         .fn()
@@ -118,8 +142,14 @@ describe('EnrollmentsService', () => {
     // validates student/section/grade/year via findMany — default echoes the
     // supplied ids so every FK resolves as in-tenant; cross-tenant reject tests
     // override a specific findMany with a short/empty array.
-    mockPrismaService.students.findMany.mockImplementation(echoIds);
+    mockPrismaService.students.findMany.mockImplementation(activeStudentsEcho);
     mockPrismaService.academic_years.findMany.mockImplementation(echoIds);
+    // PROFILE-R2 3b: promotion reads the published prerequisite policy and each
+    // learner's status before any claim. Default: a published policy and active
+    // learners; the refusal tests override these.
+    mockPrismaService.enrolment_prerequisite_policy_versions.findFirst.mockResolvedValue(
+      PUBLISHED_PREREQUISITE_POLICY,
+    );
     // R9-02: single-create / transfer FK guard defaults — every supplied
     // student/section/grade/year resolves as in-tenant; the cross-tenant reject
     // tests below override a specific findFirst with null.
@@ -1475,7 +1505,9 @@ describe('EnrollmentsService', () => {
             .mockResolvedValue([{ id: 'to-class', capacity: 40 }]),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn(withPromotionGate(mockTx)),
+      );
 
       await expect(
         service.promote(

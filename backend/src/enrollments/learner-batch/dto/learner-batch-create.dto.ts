@@ -23,8 +23,8 @@ const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
 /**
- * FR-006 minimum-data roster row: name, school learner number, period (on the
- * batch), cohort (grade level + section) and status. Date of birth and sex are
+ * Row 51 minimum-data roster row: name, school learner number and status.
+ * Legacy placement metadata is optional and has no effect. Date of birth and sex are
  * optional: the LB-08 legal matrix does not require them, so a new learner is
  * created with both recorded as absent. Any other property (history, national
  * id, health, photo, address, guardian/payer, login, notification) is refused
@@ -58,13 +58,21 @@ export class Feature96LearnerBatchItemDto {
   @MaxLength(100)
   last_name!: string;
 
-  @ApiProperty({ description: 'Cohort: grade level id' })
+  @ApiPropertyOptional({
+    description:
+      'Legacy placement metadata; not used for learner-only onboarding',
+  })
+  @IsOptional()
   @IsUUID('4')
-  grade_level_id!: string;
+  grade_level_id?: string;
 
-  @ApiProperty({ description: 'Cohort: class section id' })
+  @ApiPropertyOptional({
+    description:
+      'Legacy placement metadata; not used for learner-only onboarding',
+  })
+  @IsOptional()
   @IsUUID('4')
-  class_section_id!: string;
+  class_section_id?: string;
 
   @ApiProperty({ enum: LEARNER_BATCH_ITEM_STATUSES })
   @IsIn(LEARNER_BATCH_ITEM_STATUSES)
@@ -98,7 +106,9 @@ export class Feature96LearnerBatchCreateDto {
   @IsUUID('4')
   organization_id!: string;
 
-  @ApiProperty({ description: 'Academic period of every membership' })
+  @ApiProperty({
+    description: 'Batch reference period; onboarding creates no membership',
+  })
   @IsUUID('4')
   academic_year_id!: string;
 

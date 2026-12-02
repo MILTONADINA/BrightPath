@@ -16,7 +16,7 @@ rules:
       - pattern: $CLIENT.students.$METHOD(...)
       - metavariable-regex:
           metavariable: $METHOD
-          regex: "^(create|createMany|createManyAndReturn|upsert|update|updateMany|updateManyAndReturn|delete|deleteMany)$"
+          regex: '^(create|createMany|createManyAndReturn|upsert|update|updateMany|updateManyAndReturn|delete|deleteMany)$'
 
   - id: brightpath-no-obsolete-zod-errors
     languages: [ts]
@@ -106,7 +106,7 @@ rules:
       - pattern-regex: '\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*\s*[!?]?\s*:\s*(number|Float)\b[^\n]*'
       - pattern-not-regex: '\b(?:\w*(?:Count|Records|Students|Items|Days|Months|Rate|Percent|Percentage|Writes|Reads|Calls|Attempts|Events)\w*|\w*_(?:count|records|students|items|days|months|rate|percent|percentage|writes|reads|calls|attempts|events)\w*|(?:count|records|students|items|days|months|rate|percent|percentage|writes|reads|calls|attempts|events)\w*)\s*[!?]?\s*:'
       - pattern-not-regex: '\b(?:(?:total|paid|pending|overdue|invalid|failed|open|draft|cancelled)(?:Invoices|Transactions|Payments|Refunds|Charges)\w*|\w*(?:[Ii]nvoices|[Tt]ransactions|[Pp]ayments|[Rr]efunds|[Cc]harges)|\w*_(?:invoices|transactions|payments|refunds|charges))\s*[!?]?\s*:'
-      - pattern-not-regex: "justified:"
+      - pattern-not-regex: 'justified:'
 
   - id: brightpath-no-parsefloat-on-money
     languages: [ts]
@@ -125,7 +125,7 @@ rules:
       # same counter/size words so `parseFloat(bytesTotal)` stays out.
       - pattern-regex: '(?:\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Tt]otal|[Cc]ost|[Rr]ate|[Ss]alary|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*\s*[:=]\s*parseFloat\(|parseFloat\(\s*(?:String\(\s*)?[\w$.\[\]\x27\x22]*\b(amount|price|fee|balance|total|cost|rate|salary|revenue|invoice|invoiced|collected|outstanding|tax|fine|charge|refund|payout|tuition|wage|payroll|mrr|arr))'
       - pattern-not-regex: '\b\w*(Count|Records|Students|Items|Days|Months|Bytes|Size|Percent|Rate)\b'
-      - pattern-not-regex: "justified:"
+      - pattern-not-regex: 'justified:'
 
   - id: brightpath-no-ieee-money-conversion
     languages: [ts]
@@ -159,7 +159,7 @@ rules:
       # (`Number(totalAmount) / installmentsCount` must remain a finding).
       - pattern-not-regex: '(?:Number|Math\.round)\s*\([^\)\n;]*\b\w*(?:Count|Records|Students|Items|Days|Months|Rate|Percent|Percentage|Writes|Reads|Calls|Attempts|Events)\w*\b[^\)\n;]*\)'
       - pattern-not-regex: '(?:Number|Math\.round)\s*\([^\)\n;]*\b(?:\w*(?:[Ii]nvoices|[Tt]ransactions|[Pp]ayments|[Rr]efunds|[Cc]harges)|\w*_(?:invoices|transactions|payments|refunds|charges))\b[^\)\n;]*\)'
-      - pattern-not-regex: "justified:"
+      - pattern-not-regex: 'justified:'
 
   - id: brightpath-no-parsefloat-in-money-context
     languages: [ts]
@@ -256,7 +256,7 @@ rules:
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     patterns:
       - pattern-regex: 'parseFloat\([^\n]*\)[^\n]*'
-      - pattern-not-regex: "justified:"
+      - pattern-not-regex: 'justified:'
 
   - id: brightpath-no-ieee-conversion-in-money-context
     languages: [ts]
@@ -354,7 +354,7 @@ rules:
       exclude: ["**/*.test.*", "**/*.spec.*", "**/*_test.ts", "**/tests/**"]
     patterns:
       - pattern-regex: '(?:\b(?:Number|Math\.round)\s*\([^\n;]*\)|\.toNumber\s*\(\))[^\n]*'
-      - pattern-not-regex: "justified:"
+      - pattern-not-regex: 'justified:'
 
   - id: brightpath-no-money-arithmetic-after-display-conversion
     languages: [ts]
@@ -398,7 +398,7 @@ rules:
     patterns:
       - pattern-regex: '\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*\s*[:=]\s*exactMoneyDisplayNumber\([^\n;]*'
       - pattern-not-regex: '\b\w*(?:[Cc]hart|[Dd]isplay|[Tt]ooltip|[Pp]resentation)\w*\s*[:=]'
-      - pattern-not-regex: "justified:"
+      - pattern-not-regex: 'justified:'
 
   - id: brightpath-tenant-scope-on-skiproles-lookups
     languages: [ts]
@@ -485,7 +485,7 @@ rules:
       # deliberately looked up before a tenant can be resolved.
       - metavariable-regex:
           metavariable: $MODEL
-          regex: "^(?!tenants$|subscription_plans$|country_presets$|feature_flags$|profiles$|plan_catalog$|verification_codes$).+"
+          regex: '^(?!tenants$|subscription_plans$|country_presets$|feature_flags$|profiles$|plan_catalog$|verification_codes$).+'
 
   - id: brightpath-no-unguarded-console-log
     languages: [ts]
@@ -617,7 +617,7 @@ rules:
                   - pattern: isPast(new Date($X.$FIELD))
               - metavariable-regex:
                   metavariable: $FIELD
-                  regex: "^(exam_date|due_date|payment_date|visit_date|start_date|end_date|borrowed_date|returned_date|issue_date|admission_date)$"
+                  regex: '^(exam_date|due_date|payment_date|visit_date|start_date|end_date|borrowed_date|returned_date|issue_date|admission_date)$'
           - pattern: new Date().toISOString().slice(0, 10)
 
   - id: brightpath-no-device-school-weekday
@@ -639,7 +639,7 @@ rules:
           - pattern: $TODAY.getMinutes()
       - metavariable-regex:
           metavariable: $TODAY
-          regex: "^(today|currentDate)$"
+          regex: '^(today|currentDate)$'
 
   - id: brightpath-no-server-end-of-calendar-today
     languages: [ts]
@@ -657,7 +657,7 @@ rules:
       - pattern: $TODAY.setHours(23, 59, 59, 999)
       - metavariable-regex:
           metavariable: $TODAY
-          regex: "^(today|endOfToday)$"
+          regex: '^(today|endOfToday)$'
 
   - id: brightpath-no-device-calendar-year-range
     languages: [ts]
@@ -837,7 +837,7 @@ rules:
               - pattern: "{ ..., $K: ``, ... }"
           - metavariable-regex:
               metavariable: $K
-              regex: "^([tT]enant_?[iI]d|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d|sub)$"
+              regex: '^([tT]enant_?[iI]d|[a-zA-Z]*[uU]ser_?[iI]d|[aA]ctor[a-zA-Z_]*|sender_?[iI]d|creator_?[iI]d|uploaded_?[bB]y|created_?[bB]y|author_?[iI]d|(initiated|sent|updated|marked|approved|recorded|assigned|issued|reviewed|processed|deleted|performed)_?[bB]y|profile_?[iI]d|owner_?[iI]d|sub)$'
       # Destructuring default: const { tenantId = '' } = user, a renamed
       # { tenantId: t = '' }, and function/arrow parameter destructuring. A
       # regex because the structural `$K: $V = ''` pattern also matches a
@@ -1040,10 +1040,10 @@ rules:
           - pattern: <$COMP ... $PROP="$LIT" ... />
       - metavariable-regex:
           metavariable: $COMP
-          regex: "(?i)(stat|metric|kpi|summarycard|stattile)"
+          regex: '(?i)(stat|metric|kpi|summarycard|stattile)'
       - metavariable-regex:
           metavariable: $PROP
-          regex: "^(value|count|total|amount)$"
+          regex: '^(value|count|total|amount)$'
       - metavariable-regex:
           metavariable: $LIT
           regex: '^\s*\d+(?:\.\d+)?\s*$'
@@ -1080,7 +1080,7 @@ rules:
           - pattern: <$TAG ... $PROP={($A, $B) => { }} ... />
       - metavariable-regex:
           metavariable: $PROP
-          regex: "^on[A-Z]"
+          regex: '^on[A-Z]'
 
   # INV-TRUTH-005 — a placeholder MUST NOT become persisted state.
   # The R120 shape, in the words of the clause: an absent store is answered

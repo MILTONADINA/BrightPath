@@ -159,6 +159,7 @@ export default function RosterBatchPage() {
         {(optionsQuery.data?.academic_years_truncated || optionsQuery.data?.class_sections_truncated) && (
           <Alert severity="warning">{t('optionsTruncated')}</Alert>
         )}
+        <Alert severity="info">{t('learnerOnlyNotice')}</Alert>
         {notice && (
           <Typography role="status" aria-live="polite" variant="body2">
             {notice}

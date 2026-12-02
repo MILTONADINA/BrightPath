@@ -70,7 +70,7 @@ describe('feature96 FR-006 minimum data', () => {
     expect(input.items[0]).not.toHaveProperty('grade_level_id');
   });
 
-  it('flags missing fields, unknown classes, classes without a grade and non-enrolled statuses', () => {
+  it('flags missing fields and non-enrolled statuses, and says a given class is not saved instead of requiring one', () => {
     const findings = checkRosterRows(
       [
         newRosterRow({ learner_number: '', first_name: 'A', last_name: 'B', cohort_id: 'sec-7a' }),
@@ -107,13 +107,29 @@ describe('feature96 FR-006 minimum data', () => {
       expect.arrayContaining([
         '1:findingRequired',
         '2:findingLearnerNumber',
-        '2:findingCohort',
-        '3:findingCohortGrade',
+        '1:findingCohortNotSaved',
+        '2:findingCohortNotSaved',
+        '3:findingCohortNotSaved',
         '4:findingStatus',
         '5:findingDuplicateLocal',
       ])
     );
     expect(findings.find((f) => f.key === 'findingDuplicateLocal')?.blocking).toBe(false);
+    // A class never blocks learner-only onboarding, known, unknown or without a grade.
+    expect(
+      findings.filter((f) => f.key === 'findingCohortNotSaved').every((f) => !f.blocking)
+    ).toBe(true);
+    expect(findings.some((f) => f.key === 'findingCohort' || f.key === 'findingCohortGrade')).toBe(
+      false
+    );
+  });
+
+  it('a school with no classes can validate: a row without a class has no class finding at all', () => {
+    const findings = checkRosterRows(
+      [newRosterRow({ learner_number: 'LN-9', first_name: 'Zawadi', last_name: 'Kamau' })],
+      []
+    );
+    expect(findings).toEqual([]);
   });
 
   it('renders no file input and no drop zone', () => {

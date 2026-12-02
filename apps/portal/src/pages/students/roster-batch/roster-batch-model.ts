@@ -1,9 +1,9 @@
 /**
  * Feature 96 roster batch — draft rows, paste parsing and client-side checks.
  *
- * FR-006 minimum data only: learner number, first name, last name, class
- * (cohort; its grade level comes from the class) and status. The period is
- * chosen once for the batch. No file is read: rows are typed or pasted text.
+ * FR-006 minimum data only: learner number, first name, last name and status.
+ * This step creates learner records only; a class the user gives is not saved
+ * and the row says so. The period is chosen once for the batch. No file is read: rows are typed or pasted text.
  * These checks only help the user; the backend validation pass is
  * authoritative (CLAUDE.md rule 10).
  */
@@ -152,11 +152,10 @@ function checkRequired(row: RosterDraftRow, n: number, findings: RosterFinding[]
  */
 export function checkRosterRows(
   rows: RosterDraftRow[],
-  cohorts: RosterCohortOption[]
+  _cohorts: RosterCohortOption[]
 ): RosterFinding[] {
   const findings: RosterFinding[] = [];
   const firstRowByNumber = new Map<string, number>();
-  const byId = new Map(cohorts.map((c) => [c.id, c]));
   rows.forEach((row, index) => {
     const n = index + 1;
     checkRequired(row, n, findings);
@@ -164,20 +163,11 @@ export function checkRosterRows(
     if (number && !LEARNER_NUMBER_PATTERN.test(number)) {
       findings.push({ row: n, key: 'findingLearnerNumber', vars: { row: n }, blocking: true });
     }
-    const cohort = row.cohort_id ? byId.get(row.cohort_id) : undefined;
-    if (!cohort) {
-      findings.push(
-        row.cohort_text.trim()
-          ? {
-              row: n,
-              key: 'findingCohort',
-              vars: { row: n, value: row.cohort_text.trim() },
-              blocking: true,
-            }
-          : { row: n, key: 'findingRequired', vars: { row: n, field: 'colCohort' }, blocking: true }
-      );
-    } else if (!cohort.grade_level_id) {
-      findings.push({ row: n, key: 'findingCohortGrade', vars: { row: n }, blocking: true });
+    // Row 51 creates the learner record only (BP-LEARNER-ONBOARD-BATCH-001). A class is
+    // never required here, and a class the user gave is not saved: the row says so
+    // instead of dropping it silently. Placement is the separate enrolment step.
+    if (row.cohort_id || row.cohort_text.trim()) {
+      findings.push({ row: n, key: 'findingCohortNotSaved', vars: { row: n }, blocking: false });
     }
     if (norm(row.status) !== ACCEPTED_STATUS) {
       findings.push({ row: n, key: 'findingStatus', vars: { row: n }, blocking: true });

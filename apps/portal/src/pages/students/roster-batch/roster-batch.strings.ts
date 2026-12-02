@@ -12,6 +12,8 @@ export const ROSTER_BATCH_STRINGS = {
   title: 'Enter your existing roster',
   subtitle:
     'Type or paste learners already on your school records. Each learner gets their own outcome; nothing is uploaded.',
+  learnerOnlyNotice:
+    'This step creates learner records only. Learners are placed in a class separately, through enrolment.',
   stepEnter: 'Enter rows',
   stepValidate: 'Validate',
   stepCommit: 'Commit',
@@ -21,7 +23,7 @@ export const ROSTER_BATCH_STRINGS = {
   optionsTruncated: 'Some choices are not shown. Please contact support.',
   pasteLabel: 'Paste rows',
   pasteHelp:
-    'One learner per line: learner number, first name, last name, class (name or code), status. Separate columns with a tab or comma.',
+    'One learner per line: learner number, first name, last name, class (optional, not saved in this step), status. Separate columns with a tab or comma.',
   pasteAction: 'Add pasted rows',
   addRow: 'Add a row',
   removeRow: 'Remove row {row}',
@@ -59,6 +61,8 @@ export const ROSTER_BATCH_STRINGS = {
   findingTooLong: 'Row {row}: {field} is longer than {max} characters.',
   findingCohort: 'Row {row}: the class “{value}” was not found for this period.',
   findingCohortGrade: 'Row {row}: the class has no grade level, so it cannot take enrolments.',
+  findingCohortNotSaved:
+    'Row {row}: the class is not saved in this step. It creates the learner record only; place the learner in a class through enrolment.',
   findingStatus: 'Row {row}: only “Enrolled” can be used as the status.',
   findingColumns: 'Line {row}: expected 4 or 5 columns, found {found}. Extra data is not accepted.',
   findingDuplicateLocal: 'Row {row}: learner number {value} is already in row {first}. Only the first will be processed.',

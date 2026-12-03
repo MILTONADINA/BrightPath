@@ -142696,6 +142696,9 @@
           "200": {
             "description": "Assessments returned successfully"
           },
+          "400": {
+            "description": "Malformed classId/termId/subjectId UUID, limit or cursor"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -213087,12 +213090,6 @@
             "description": "Full name; a single name is valid",
             "maxLength": 200
           },
-          "p_email": {
-            "type": "string"
-          },
-          "p_phone": {
-            "type": "string"
-          },
           "p_date_of_birth": {
             "type": "string",
             "nullable": true
@@ -213137,8 +213134,6 @@
         },
         "required": [
           "p_full_name",
-          "p_email",
-          "p_phone",
           "p_gender",
           "p_admission_number",
           "p_admission_date",

@@ -7,8 +7,9 @@
       "lines": [
         "Restore path: forward recovery. This file alters native_session_custody_events (tenant_id NOT NULL and one CHECK) and replaces one function, and adds native_session_custody_unscoped_events.",
         "Reversal is a new migration. It drops the unscoped table's triggers, function and table, and restores a nullable tenant_id only while no tenant-less row exists in native_session_custody_events.",
-        "Rows already written are never moved or deleted, because the tables are append-only. Export them first if they must be kept.",
-        "This file refuses to apply while native_session_custody_events holds a NULL tenant_id row. An owner must decide how such a row is preserved. Never delete a row to make it apply."
+        "Rows already written are never moved or deleted by a later migration, because the tables are append-only. Export them first if they must be kept.",
+        "This file moves the tenant-less rows once, in its own transaction: each is copied to native_session_custody_unscoped_events with its id and occurred_at, then deleted from native_session_custody_events while that table's append-only guard is disabled for that one statement.",
+        "A row that is neither a platform actor event nor a refused presenter makes this file fail, with the count and the ids, and nothing is moved. An owner must decide how such a row is preserved. Never delete a row to make it apply."
       ],
       "summary": "native custody audit split by tenant scope: tenant-bound rows keep a NOT NULL tenant_id; tenant-less rows move to a closed CONTROL_PLANE table with no tenant_id; RLS and append-only guards on both"
     },
@@ -3228,6 +3229,13 @@
       "owner": "web session BFF authentication routes (feature 42)",
       "allowlistClass": "IDENTITY_CONTROL_PLANE",
       "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is mfa_factor_bindings_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261110124522 and 20261118160000); allowlisted IDENTITY_CONTROL_PLANE"
+    },
+    "native_session_custody_unscoped_events": {
+      "file": "20261202120000_native_session_custody_tenant_scope.sql",
+      "class": "CONTROL_PLANE",
+      "owner": "ADR-012 identity custody",
+      "allowlistClass": "PLATFORM_CONTROL_PLANE",
+      "fact": "tenant-less ADR-012 F18 custody events (a platform actor's event, or a refused capability presenter); no tenant_id, no tenant route; append-only (UPDATE, DELETE and TRUNCATE refused); service_role SELECT/INSERT only, anon and authenticated denied by a constant-false policy and no grant; written by backend/src/auth/native-custody-audit.helper.ts and the identity-delete trigger"
     },
     "operation_evidence_links": {
       "file": "20261110124415_55_api_provider_observability.sql",

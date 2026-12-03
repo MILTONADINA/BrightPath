@@ -180,3 +180,73 @@ test('a tenant-less row that is neither a platform actor event nor a refused pre
     await db.close();
   }
 });
+
+/** Splits a migration into top-level statements, ignoring `--` comment lines, `$$` bodies and quoted text. */
+function statementsOf(sql) {
+  const text = sql
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('--'))
+    .join('\n');
+  const out = [];
+  let current = '';
+  let inDollar = false;
+  let inQuote = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (!inQuote && text.startsWith('$$', i)) {
+      inDollar = !inDollar;
+      current += '$$';
+      i += 1;
+      continue;
+    }
+    if (!inDollar && ch === "'") inQuote = !inQuote;
+    current += ch;
+    if (ch === ';' && !inDollar && !inQuote) {
+      out.push(current.trim());
+      current = '';
+    }
+  }
+  if (current.trim() !== '') out.push(current.trim());
+  return out;
+}
+
+async function heldLocks(db) {
+  const { rows } = await db.query(
+    `SELECT l.mode, l.granted, l.pid = pg_backend_pid() AS mine
+       FROM pg_locks l
+      WHERE l.locktype = 'relation' AND l.relation = '${SCOPED}'::regclass`
+  );
+  return rows;
+}
+
+test('the source table is locked against writers from the start of the transaction until the move is done', async () => {
+  const db = await beforeMove();
+  try {
+    const statements = statementsOf(readFileSync(new URL(FILE, new URL('../', import.meta.url)), 'utf8'));
+    assert.match(statements[0], /^BEGIN;$/, 'the file opens its transaction first');
+    assert.match(
+      statements[1],
+      /^LOCK TABLE public\.native_session_custody_events IN ACCESS EXCLUSIVE MODE;$/,
+      'the lock is the second top-level statement, static, before anything reads the table'
+    );
+    const firstRead = statements.findIndex((s) => /FROM public\.native_session_custody_events/.test(s));
+    const del = statements.findIndex((s) => /^DELETE FROM public\.native_session_custody_events/.test(s));
+    assert.ok(firstRead > 1 && del > firstRead, 'pre-check precedes the delete');
+
+    const holdsLock = async (where) => {
+      const rows = await heldLocks(db);
+      assert.ok(
+        rows.some((r) => r.mode === 'AccessExclusiveLock' && r.granted && r.mine),
+        `ACCESS EXCLUSIVE on ${SCOPED} is granted to this backend ${where}`
+      );
+    };
+    for (let i = 0; i < statements.length; i += 1) {
+      if (i === firstRead) await holdsLock('before the first statement that reads the table');
+      if (i === del) await holdsLock('immediately before the DELETE');
+      await db.exec(statements[i]);
+    }
+    assert.deepEqual(await heldLocks(db), [], 'COMMIT released the lock');
+  } finally {
+    await db.close();
+  }
+});

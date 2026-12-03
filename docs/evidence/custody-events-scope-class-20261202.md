@@ -161,3 +161,17 @@ Rule R5 (`scripts/check-restore-note-dependencies.mjs`): a note whose reversal r
 ### NOT_PROVEN (round 3)
 - Real-PostgreSQL part of the gate (failed under load, above).
 - Prettier: the changed test file was not prettier-clean before this round either (checked on the a77bf3d69a version); not reformatted.
+
+## Round 4 (review P1: lock the source table before copying)
+
+Finding: a tenant-less custody event could commit after the INSERT ... SELECT snapshot and before the trigger-disabling ALTER TABLE took its lock; at READ COMMITTED the DELETE takes a newer snapshot and removes the uncopied row, and both assertions still pass.
+
+Fix: `20261202120000_native_session_custody_tenant_scope.sql` now runs `LOCK TABLE public.native_session_custody_events IN ACCESS EXCLUSIVE MODE;` as the second top-level statement (right after BEGIN, before the pre-check), held until COMMIT. Mode chosen: ACCESS EXCLUSIVE. It blocks INSERT, UPDATE, DELETE (and SELECT); the later ALTER TABLE statements take ACCESS EXCLUSIVE on the same table anyway, so taking it first avoids a lock upgrade and its deadlock risk. It is a static top-level statement, which INV-TENANCY-030 allows (it forbids only dynamic DDL in DO/EXECUTE). Header text updated; the generated restore note is unchanged (it does not describe locking), so the declarations JSON is unchanged.
+
+Test (native_session_custody_tenant_move.test.mjs, new case): replay to the predecessor, split the migration into top-level statements, run them one at a time; assert statement 2 is the static LOCK, assert via pg_locks an AccessExclusiveLock, granted, held by the current backend, before the first statement that reads the table and immediately before the DELETE, and that COMMIT releases it. PGlite has one connection, so this proves the lock, not a race.
+
+Mutation: LOCK line removed -> `AssertionError [ERR_ASSERTION]: the lock is the second top-level statement, static, before anything reads the table`, `ℹ pass 8` / `ℹ fail 1`. Restored: `ℹ pass 9` / `ℹ fail 0`.
+
+Results: scope test 9/0, move test 9/0, actor_classes 6/0, restore_note_dependencies 7/0 (node --test). Sections 73, 62 PASS; 72 FAIL only on the known NEW FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED native_session_custody_unscoped_events (NOT_PROVEN item 2 above). `bash scripts/run-migration-regression-gate.sh`: `PASS: migration regressions (184 files, 995/995 portable/PGlite tests; real PostgreSQL separately floored)`, PostgreSQL part ran and passed (finance-writer 21/21, guarded-history 241/241). MINIMUM_MIGRATION_FILES and the 831 floor unchanged: file count is unchanged and 831 is a floor, not an exact pin.
+
+NOT_PROVEN / open: `jest -c jest.repo-contract.config.js`: `Tests: 26 failed, 320 passed, 346 total`. All 26 are in fr-016-recovery-revocation / fr-016-recovery-followups pglite runners, which do not load this migration (they stub native_session_custody_events themselves); with HEAD's migration restored the same two suites gave `Tests: 26 failed, 5 passed, 31 total`, so not caused by this change; cause not investigated. Prettier flags the move test file (it was not clean before this round); not reformatted. No controller, DTO, openapi.json or SDK changed.

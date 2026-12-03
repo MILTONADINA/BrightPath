@@ -42,6 +42,33 @@ describe('RecoveryController', () => {
     });
   });
 
+  it('G3.5 keys the recovery source on the /64-normalised IPv6 address, not the raw host', async () => {
+    await ctl.request(request('https://app', '2001:db8:1:2::1'), {
+      email: 'a@b.c',
+    } as never);
+    expect(recovery.request).toHaveBeenLastCalledWith('a@b.c', {
+      origin: 'https://app',
+      source: '2001:db8:1:2::/64',
+    });
+    const body = { token: 't' } as never;
+    await ctl.completeRecovery(
+      request('https://app', '2001:db8:1:2:ffff::3'),
+      body,
+    );
+    expect(completion.complete).toHaveBeenLastCalledWith('recovery', body, {
+      origin: 'https://app',
+      source: '2001:db8:1:2::/64',
+    });
+    await ctl.completeSetup(
+      request('https://app', '::ffff:198.51.100.7'),
+      body,
+    );
+    expect(completion.complete).toHaveBeenLastCalledWith('setup', body, {
+      origin: 'https://app',
+      source: '198.51.100.7',
+    });
+  });
+
   it('refuses a request without an Origin before any effect', () => {
     expect(() =>
       ctl.request(request(undefined, '1.1.1.1'), { email: 'a@b.c' } as never),

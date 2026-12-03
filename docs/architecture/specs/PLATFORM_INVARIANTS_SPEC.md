@@ -8130,6 +8130,42 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 **Why:** The 2026-11-26 red-team review found the US-21.4 contact-change proof legs comparing the guessed code first and then counting it through a version compare-and-set whose losers threw the same refusal uncounted, so a session thief with a fresh re-authentication proof could multiply the per-leg guess budget by the request wave width. The auth-ceremony store's `attempt()` already counted with `attempt_count < limit` in the WHERE clause.
 
 **Enforced by:** `backend/src/identity/identity-contact-change-proof.attempts.spec.ts` (a six-request concurrent wave against a limit of three on each leg evaluates exactly three codes, leaves the counter at the limit and cancels the change; the right code still works on the last attempt and is refused uncompared once spent) — mutation-proved: restoring the compare-then-CAS counting in the contact-change `verifyLeg` fails both wave tests.
+### INV-SEC-092 — An anonymous ceremony budget keyed on a client address MUST key on the normalised address, with an IPv6 client counted at its /64
+
+**Applies to:** every anonymous budget charged with a client address: the password sign-in source budget, the login address budget (`LoginBudgetGuard` address key) and the recovery, setup and verification source budgets.
+
+**Normative:** The address used as the budget key MUST be the normalised address produced by the same rule as the stock throttler tracker: an IPv4-mapped IPv6 address MUST key as its IPv4 address, and an IPv6 address MUST key as its /64 prefix. A raw `req.ip` MUST NOT be a budget key. Hosts that differ only in host bits inside one /64 therefore share one budget, and the per-identifier budget continues to bind one identifier across every address.
+
+**Falsified by:** two IPv6 hosts inside one /64 (or an IPv4 address and its IPv4-mapped form) each receiving a fresh source or address budget, so an attacker rotating host bits exceeds a configured per-address limit.
+
+**Why:** G3.5 (PREFLIGHT row, 2026-12-02). The generic throttle tier was already /64-normalised; the anonymous ceremony sources read `req.ip` directly, so the per-address ceilings were evadable by IPv6 host-bit rotation. Address keying on these routes remains a per-address ceiling, so a school NAT still shares it; that trade-off is not changed by this clause and is recorded as open in the G3.5 evidence.
+
+**Enforced by:** `backend/src/auth-ceremonies/G3.5.shared-nat-ceremony-sources.spec.ts` (password sign-in source budget refuses the fourth host of one /64 and the fourth IPv4-mapped form; a different /64 keeps its own budget; the login address key is one key per /64 and per IPv4-mapped form; one identifier from six addresses is refused at the sixth). Mutation-proved: the pre-fix tree fails four of the five tests, and making `clientAddressKey` return the raw address fails the same four. The recovery call site is proved directly by `backend/src/auth-ceremonies/recovery.controller.spec.ts` (test titled `G3.5 keys the recovery source on the /64-normalised IPv6 address`): reverting `RecoveryController` to the raw `req.ip` fails it.
+
+### INV-SEC-093 — Every email verification code issuance MUST spend one durable per-identifier budget unit, shared by generate and resend
+
+**Applies to:** `POST /auth/verification/generate` and `POST /auth/verification/resend` (`backend/src/auth/auth-verification.service.ts`, and `spendVerificationIssue` in `backend/src/auth/auth-verification-challenge.helper.ts`).
+
+**Normative:** Each code issuance for one email identifier, from generate or resend, MUST spend one unit of a durable per-identifier budget (`email-verify-issue-identifier:<identifier>`, 3 issuances per 3600 s, the value of FR-013 "3 issuances per account and purpose per 3600 s") before a code is minted or sent. A refused issuance MUST send nothing and mint no challenge. The budget is keyed on the identifier whether or not an account exists, so the refusal reveals nothing about the address. The per-address route tier (3 per 60 s on generate and resend) remains an outer bound and does not replace it.
+
+**Falsified by:** a fourth code issued for one email inside 3600 s from generate or from resend; a refused issuance that still sends an email or creates a challenge; or an issuance budget that a fresh challenge handle resets.
+
+**Why:** feature-05 route row for `/auth/verification/generate`, `resend` and `verify` requires "budgets per account and purpose". Before G3.5 round 2 the only issuance limit on these routes was the per-address tier, so one school address shared 3 issuances a minute and one email had no per-account bound on issuance. The verify attempt budget was already per identifier.
+
+**Enforced by:** `backend/src/auth/auth-verification.issue-budget.spec.ts` (fourth generate refused and nothing sent; another email keeps its own budget; resend spends the same budget). Mutation-proved: removing the generate spend fails 3 of 3; removing the resend spend fails 1 of 3.
+
+### INV-SEC-094 — Every email verification attempt MUST spend the FR-013 verify budget: 3 verifications per 900 s, per challenge and per identifier
+
+**Applies to:** `POST /auth/verification/verify` (`spendVerificationAttempt`, `VERIFY_MAX_ATTEMPTS` and `VERIFY_WINDOW_SEC` in `backend/src/auth/auth-verification-challenge.helper.ts`).
+
+**Normative:** Each verify attempt MUST spend one unit of `email-verify-attempt:<challengeId>`. A matched identifier and challenge pair MUST also spend one unit of `email-verify-attempt-identifier:<identifier>`, and a refusal on either budget MUST refuse the attempt. Both budgets take 3 attempts per 900 s, the values of FR-013 "3 verifications per 900 s". The owner's stricter value is kept; a looser value is a defect.
+
+**Falsified by:** a fourth matched verification for one identifier inside 900 s, across challenges; a per-challenge or per-identifier verify budget above 3 per 900 s; or an identifier refusal that does not refuse the attempt.
+
+**Why:** the verify budget was 5 per 600 s, looser than FR-013. The owner ruled that the spec's values are the authority.
+
+**Enforced by:** `backend/src/auth/auth-verification.verify-budget.spec.ts` (the FR-013 values; a fourth matched verification across challenges is refused) and `backend/src/auth/auth-verification.service.spec.ts` (the per-challenge call is pinned at 3, 900). Mutation-proved: an identifier budget that no longer refuses fails the verify-budget spec 1 of 2.
+
 ### INV-SEC-081 — A server-side request to a tenant- or caller-chosen destination MUST be vetted at egress, pinned to the vetted address and never follow a redirect
 
 **Applies to:** every backend egress whose URL or host is supplied or stored by a tenant or caller (payment-gateway `collection_url` request-to-pay and status queries in `backend/src/finance/momo-request-to-pay.helper.ts` and `backend/src/finance/payment-provider-query-http.helper.ts` through `backend/src/finance/provider-egress.helper.ts`; provider webhooks; SMTP and other connection tests; any future fetch of a caller URL), and the shared non-public address list in `backend/src/common/ssrf-guard.ts` that all of them consume.

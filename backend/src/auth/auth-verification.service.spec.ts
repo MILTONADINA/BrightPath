@@ -324,8 +324,8 @@ describe('AuthVerificationService', () => {
       });
       expect(rateLimit.check).toHaveBeenCalledWith(
         'email-verify-attempt:victim-challenge',
-        5,
-        600,
+        3,
+        900,
       );
     });
   });

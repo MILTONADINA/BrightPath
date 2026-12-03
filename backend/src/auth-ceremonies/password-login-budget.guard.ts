@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
+import { clientAddressKey } from '../common/guards/client-address-key.helper';
 import { PasswordLoginBudget } from './password-login-budget.helper';
 
 /**
@@ -25,7 +26,7 @@ export class PasswordLoginBudgetGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<Request>();
     const body = (req.body ?? {}) as Record<string, unknown>;
     // Unknown sources share one conservative bucket rather than going unbudgeted.
-    const source = req.ip || req.socket?.remoteAddress || 'unknown';
+    const source = clientAddressKey(req);
     await this.budget.admit(body.email, source);
     return true;
   }

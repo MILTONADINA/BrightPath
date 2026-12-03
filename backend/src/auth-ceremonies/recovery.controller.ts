@@ -19,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
+import { clientAddressKey } from '../common/guards/client-address-key.helper';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import { Public } from '../auth/public.decorator';
@@ -45,7 +46,7 @@ import {
 function context(req: Request): CeremonyRequestContext {
   const origin = req.get('origin');
   if (!origin) throw ceremonyRefused();
-  return { origin, source: req.ip || req.socket.remoteAddress || 'unknown' };
+  return { origin, source: clientAddressKey(req) };
 }
 
 /**

@@ -1,0 +1,59 @@
+// Feature 05 FR-013 (features/feature-05-auth-ceremonies.md): "3 verifications per 900 s".
+// The per-identifier verify budget in spendVerificationAttempt must take exactly those values:
+// a looser budget fails here, a stricter one is kept by the owner's rule (never loosened).
+import { RateLimitService } from '../cache/rate-limit.service';
+import {
+  spendVerificationAttempt,
+  VERIFY_MAX_ATTEMPTS,
+  VERIFY_WINDOW_SEC,
+} from './auth-verification-challenge.helper';
+
+const IDENTIFIER = 'a@b.com';
+
+/** Counting limiter with the real allow/refuse rule: allowed while the count is within max. */
+function harness() {
+  const hits = new Map<string, number>();
+  const calls: Array<{ key: string; max: number; windowSec: number }> = [];
+  const rateLimit = Object.assign(Object.create(RateLimitService.prototype), {
+    check: jest.fn((key: string, max: number, windowSec: number) => {
+      calls.push({ key, max, windowSec });
+      const current = (hits.get(key) ?? 0) + 1;
+      hits.set(key, current);
+      return Promise.resolve({
+        allowed: current <= max,
+        current,
+        remaining: Math.max(0, max - current),
+      });
+    }),
+  });
+  return { rateLimit, calls };
+}
+
+describe('email verification verify budget (feature 05, FR-013)', () => {
+  it('takes the FR-013 values: 3 verifications per 900 s', () => {
+    expect(VERIFY_MAX_ATTEMPTS).toBe(3);
+    expect(VERIFY_WINDOW_SEC).toBe(900);
+  });
+
+  it('refuses the fourth matched verification for one identifier inside the window, across challenges', async () => {
+    const { rateLimit, calls } = harness();
+    const results: boolean[] = [];
+    for (const challengeId of ['c-1', 'c-2', 'c-3', 'c-4']) {
+      const outcome = await spendVerificationAttempt(
+        rateLimit,
+        IDENTIFIER,
+        challengeId,
+        true,
+      );
+      results.push(outcome.allowed);
+    }
+    expect(results).toEqual([true, true, true, false]);
+    const identifierCalls = calls.filter((c) =>
+      c.key.startsWith('email-verify-attempt-identifier:'),
+    );
+    expect(identifierCalls.length).toBe(4);
+    expect(
+      identifierCalls.every((c) => c.max === 3 && c.windowSec === 900),
+    ).toBe(true);
+  });
+});

@@ -7577,6 +7577,7 @@
 "backend/src/enrolment-create/enrolment-create.module.ts",
 "backend/src/enrolment-create/enrolment-create.service.ts",
 "backend/src/enrolment-create/enrolment-grant-scope.helper.ts",
+"backend/src/enrolment-create/enrolment-period.helper.ts",
 "backend/src/enrolment-create/enrolment-policy-helper.ts",
 "backend/src/enrolment-create/enrolment-policy-write.helper.ts",
 "backend/src/enrolment-create/enrolment-policy.controller.ts",

@@ -124,3 +124,35 @@ Not changed: `backend/openapi.json`, SDKs, controllers, DTOs (no controller or D
 6. Other gate sections not in this job's list (for example the portal and Flutter gates) were not run.
 7. `INV-TENANCY-032` is written in the spec with no test or traceability link. `scripts/check-spec-traceability.mjs` was not run.
 8. Playwright, portal and Flutter suites: not run (out of scope; the job forbids them).
+
+## Round 3 (two existing migration tests failed in the batch tree)
+
+Both failures reproduced on this branch. The migration `20261202120000` was NOT changed in its SQL; only its comment header and the restore note changed.
+
+### 1. native_session_custody_actor_classes.test.mjs (commit 00da5b2da5)
+
+Cause: the test inserted `tenant_id NULL` rows into `native_session_custody_events`. Since the split that table is tenant-bound, so the inserts failed (`null value in column "tenant_id" ... violates not-null constraint`) and the UPDATE/DELETE/TRUNCATE probes found no row. Reading the migration showed no guarantee weakened: the unscoped table carries its own `actor_check`, `admin_actor_check`, replay/indeterminate/presenter checks, the append-only triggers, RLS, the deny policy and the same grants. So the test was extended, not the migration.
+
+Changed assertions (none deleted or loosened; each now holds on both tables):
+- "every actor class admitted before is still admitted": NATIVE_SESSION_HOLDER, SESSION_OWNER and IDENTITY_PROVIDER rows are admitted in the tenant table (with a tenant) and in the unscoped table (with a user). CAPABILITY_PRESENTER REJECTED is admitted in the unscoped table, and the tenant table now refuses it (`native_session_custody_events_presenter_check`). Reason: a refused presenter has no tenant, so it moved.
+- "the two new classes record only an accepted device-session revoke": run on both tables; the refusal must name `<table>_admin_actor_check`.
+- "the actor set stays closed": run on both tables; the refusal must name `<table>_actor_check`.
+- new test "the split itself": the tenant table refuses a NULL tenant_id; the unscoped table has no tenant_id column.
+- "append-only, RLS, policy and grants are unchanged": run on both tables (rows asserted present first so the row guard is exercised), including the deny policy, the grants and the two trigger names.
+Mutation: `admin_actor_check` removed from the unscoped table in the migration, then restored with `git show HEAD:<path>`: the test failed `native_session_custody_unscoped_events TENANT_ADMINISTRATOR DEVICE_SESSION_REVOKE REJECTED` (`ℹ pass 5` / `ℹ fail 1`). Restored: `ℹ pass 6` / `ℹ fail 0`.
+
+### 2. restore_note_dependencies.test.mjs (commit ce4fbd2da8)
+
+Rule R5 (`scripts/check-restore-note-dependencies.mjs`): a note whose reversal removes a table must contain a sentence with "export" and "rows" or "tables". The note for `20261202120000` removed the unscoped table but said to export only "them". It now gives the reversal in order: export the rows of `native_session_custody_unscoped_events`; make `tenant_id` nullable again, restore the earlier presenter CHECK and the earlier `bp_native_session_custody_on_delete()`; insert the exported rows back into `native_session_custody_events` with a NULL tenant_id and their own id and occurred_at (the append-only guard refuses only UPDATE, DELETE and TRUNCATE); then remove the two triggers, `bp_native_session_custody_unscoped_guard()` and the table. The migration header paragraph was updated the same way and the generated block regenerated with `node scripts/add-migration-review-declarations.mjs`.
+
+### 3. Full migration regression gate
+- `bash scripts/run-migration-regression-gate.sh` (twice, load from other jobs): the portable part printed no failure; the mandatory real-PostgreSQL part FAILED: `FAIL: production finance-writer call-graph PostgreSQL proof (exit 1, 0/0 passed, floor 21)` with `Transaction API error: A commit cannot be executed on an expired transaction. The timeout for this transaction was 10000 ms` (2 of 21 tests, in `finance-writer-callgraph.postgres.integration.spec.ts`, a finance spec this change does not touch). Probably load; NOT PROVEN (not re-run).
+- Because the script prints its numbers only at the end, the portable part was run from a scratch copy of the script with only the real-PostgreSQL call skipped (`cd` fixed to the repo): `PASS: migration regressions (184 files, 994/994 portable/PGlite tests; real PostgreSQL separately floored)`. MINIMUM_MIGRATION_FILES (184) and MINIMUM_PORTABLE_MIGRATION_TESTS (831) were not changed.
+
+### 4. Other checks
+- `INV-TENANCY-032` had no **Falsified by** / **Enforced by** fields, so `node scripts/check-spec-traceability.mjs` failed. Both added; it now ends `392 clauses, 104 gates, 379 mechanical, 13 PROCESS, 0 UNENFORCED, 392 falsifiable / 0 not, 392 justified`.
+- tsc, the jest pattern set, r122 wiring, mount scope, orphans and gitleaks: see the final report; no controller or DTO changed, no openapi or SDK regenerated.
+
+### NOT_PROVEN (round 3)
+- Real-PostgreSQL part of the gate (failed under load, above).
+- Prettier: the changed test file was not prettier-clean before this round either (checked on the a77bf3d69a version); not reformatted.

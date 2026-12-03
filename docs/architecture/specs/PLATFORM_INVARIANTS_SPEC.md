@@ -2472,6 +2472,18 @@ gate live in a shrink-only baseline: a new violation, a stale entry or a count
 different from the pinned ceiling fails (above it is refused; below it requires
 lowering the ceiling to match).
 
+**G3.4 diagnostic evidence:** `preflight_g3_4_*.test.mjs` replays the whole
+chain for each domain and derives a conservative query census from the typed
+release catalogue's controller/import closures. It checks actual role attributes,
+RLS, policy expressions and grants, executes browser-role CRUD refusals, and
+temporarily grants schema/table access in a rolled-back transaction to exercise
+RLS independently of ACL containment. Two tenants with two schools each are
+seeded. The evidence distinguishes explicit deny-direct, service-only and absent
+policies; default-deny behavior is not proof that the policy-existence requirement
+above holds. This diagnostic does not establish hosted-provider conformance or
+the completeness of dynamic query discovery. See
+`docs/evidence/preflight-g3-4-rls-nonbypass-20261202.md` for review gaps.
+
 **Falsified by:** a migration that creates a `public` table and never enables
 RLS on it; a table with RLS enabled and no policy that is not baselined; a
 tenant-less table absent from the catalogue; a catalogue entry for a table that

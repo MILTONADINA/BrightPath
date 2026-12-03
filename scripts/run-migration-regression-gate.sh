@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=184
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=831
+readonly MINIMUM_MIGRATION_FILES=187
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1048
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=882
+readonly MINIMUM_MIGRATION_TESTS=1083
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -201,6 +201,9 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/aid_award_sponsorships.test.mjs
   supabase/migrations/tests/finance_plan_referrals.test.mjs
   supabase/migrations/tests/r124_usage_counter_current_value.test.mjs
+  supabase/migrations/tests/preflight_g3_4_academic.test.mjs
+  supabase/migrations/tests/preflight_g3_4_finance.test.mjs
+  supabase/migrations/tests/preflight_g3_4_identity_platform.test.mjs
 )
 
 shopt -s nullglob

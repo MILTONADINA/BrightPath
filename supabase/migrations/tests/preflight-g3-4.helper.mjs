@@ -1,0 +1,320 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
+import { replayedCensus } from '../../../scripts/lib/preflight-g3-4-census.mjs';
+
+const quote = (s) => '"' + s.replaceAll('"', '""') + '"';
+const DENIED = '42501';
+const UNIQUE_VIOLATION = '23505';
+const ROLES = ['authenticated', 'anon'];
+
+async function seed(db) {
+  const tenants = [randomUUID(), randomUUID()];
+  const schools = tenants.map(() => [randomUUID(), randomUUID()]);
+  for (const [i, tenant] of tenants.entries()) {
+    await db.query(
+      `INSERT INTO public.tenants (id,name,type,slug,country_code) VALUES ($1,'RLS fixture','school',$1::uuid::text,'KE')`,
+      [tenant]
+    );
+    for (const school of schools[i]) {
+      await db.transaction(async (tx) => {
+        await tx.query(
+          `INSERT INTO public.organizations (id,tenant_id,name,type,is_active) VALUES ($1,$2,'RLS school','school',true)`,
+          [school, tenant]
+        );
+        await tx.query(
+          `INSERT INTO public.schools (tenant_id,organization_id,name,type,level) VALUES ($1,$2,'RLS school','k12','secondary')`,
+          [tenant, school]
+        );
+      });
+    }
+  }
+  assert.equal(
+    (
+      await db.query(
+        'SELECT count(*)::int AS n FROM public.organizations WHERE tenant_id = ANY($1::uuid[])',
+        [tenants]
+      )
+    ).rows[0].n,
+    4
+  );
+  return { tenants, schools, actor: randomUUID() };
+}
+
+// Four fixture scopes: tenant 0 / schools 0 and 1, tenant 1 / schools 0 and 1.
+const fixtureScopes = (f) =>
+  f.tenants.flatMap((tenant, t) => f.schools[t].map((school) => ({ tenant, school })));
+
+// Columns the test must supply: scope columns plus NOT NULL columns with no default.
+async function requiredColumns(db, table) {
+  return (
+    await db.query(
+      `SELECT column_name, data_type, udt_name FROM information_schema.columns
+        WHERE table_schema='public' AND table_name=$1
+          AND (column_name IN ('tenant_id','organization_id','school_id')
+               OR (is_nullable='NO' AND column_default IS NULL
+                   AND is_generated='NEVER' AND is_identity='NO'))
+        ORDER BY ordinal_position`,
+      [table]
+    )
+  ).rows;
+}
+
+async function valueFor(db, table, col, scope, index) {
+  if (col.column_name === 'tenant_id') return scope.tenant;
+  if (col.column_name === 'organization_id' || col.column_name === 'school_id') return scope.school;
+  if (col.data_type === 'USER-DEFINED') {
+    const labels = await db.query(
+      `SELECT e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
+        WHERE t.typname = $1 ORDER BY e.enumsortorder LIMIT 1`,
+      [col.udt_name]
+    );
+    assert.equal(labels.rows.length, 1, `${table}.${col.column_name}: no enum label`);
+    return labels.rows[0].enumlabel;
+  }
+  const type = col.udt_name;
+  if (type === 'uuid') return randomUUID();
+  // Short distinct tokens: text columns may be length-limited (varchar(20)).
+  if (['text', 'varchar', 'bpchar', 'citext', 'name'].includes(type)) return String(index + 1);
+  if (['int2', 'int4', 'int8', 'numeric', 'float4', 'float8'].includes(type))
+    return String(index + 1);
+  if (type === 'bool') return false;
+  if (type === 'timestamptz' || type === 'timestamp') return '2026-01-01T00:00:00Z';
+  if (type === 'date') return '2026-01-01';
+  if (type === 'time') return '00:00:00';
+  if (type === 'jsonb' || type === 'json') return '{}';
+  if (type === 'bytea') return '\\x00';
+  if (type === 'interval') return '0 seconds';
+  if (type === 'inet') return '127.0.0.1';
+  if (type.startsWith('_')) return '{}';
+  throw new Error(`${table}.${col.column_name}: unsupported type ${type}`);
+}
+
+// Builds one INSERT for a scope. The seed runs it as superuser with FK
+// triggers off; the cross-tenant write probe reuses it as the browser role.
+async function rowInsert(db, table, scope, index) {
+  const cols = await requiredColumns(db, table);
+  const names = [];
+  const values = [];
+  for (const col of cols) {
+    names.push(col.column_name);
+    values.push(await valueFor(db, table, col, scope, index));
+  }
+  const placeholders = values.map((_, i) => `$${i + 1}`).join(',');
+  const sql =
+    names.length === 0
+      ? `INSERT INTO public.${quote(table)} DEFAULT VALUES`
+      : `INSERT INTO public.${quote(table)} (${names.map(quote).join(',')}) VALUES (${placeholders})`;
+  return { sql, values };
+}
+
+// Returns the scopes actually inserted. A unique-key collision (23505) means the
+// key is already held by another fixture or by seed(); that scope is skipped.
+// Any other error is a real failure.
+async function seedRows(db, table, f) {
+  const seeded = [];
+  for (const [index, scope] of fixtureScopes(f).entries()) {
+    const { sql, values } = await rowInsert(db, table, scope, index);
+    await db.exec('SAVEPOINT g34_seed');
+    try {
+      await db.query(sql, values);
+      await db.exec('RELEASE SAVEPOINT g34_seed');
+      seeded.push(scope);
+    } catch (error) {
+      await db.exec('ROLLBACK TO SAVEPOINT g34_seed');
+      await db.exec('RELEASE SAVEPOINT g34_seed');
+      if (error.code !== UNIQUE_VIOLATION) throw error;
+    }
+  }
+  return seeded;
+}
+
+// Non-vacuity, checked as superuser before any role switch: the table holds
+// fixture rows; when it carries tenant_id, both tenants have one; when it
+// carries a school column, both schools of both tenants have one.
+async function assertFixtureRows(db, table, f) {
+  const name = `public.${quote(table)}`;
+  const total = (await db.query(`SELECT count(*)::int AS n FROM ${name}`)).rows[0].n;
+  assert.ok(total > 0, `${table}: no fixture rows`);
+  const columns = (await requiredColumns(db, table)).map((c) => c.column_name);
+  if (columns.includes('tenant_id')) {
+    const { rows } = await db.query(
+      `SELECT tenant_id::text AS k FROM ${name} WHERE tenant_id::text = ANY($1::text[]) GROUP BY tenant_id`,
+      [f.tenants]
+    );
+    assert.equal(rows.length, f.tenants.length, `${table}: fixture rows missing for a tenant`);
+  }
+  const schoolColumn = ['organization_id', 'school_id'].find((c) => columns.includes(c));
+  if (schoolColumn) {
+    const schools = f.schools.flat();
+    const col = quote(schoolColumn);
+    const { rows } = await db.query(
+      `SELECT ${col}::text AS k FROM ${name} WHERE ${col}::text = ANY($1::text[]) GROUP BY ${col}`,
+      [schools]
+    );
+    assert.equal(rows.length, schools.length, `${table}: fixture rows missing for a school`);
+  }
+}
+
+// SQLSTATE 42501 is the only accepted refusal; savepoints keep the outer
+// transaction usable after each expected refusal.
+async function denied(db, sql, params, label) {
+  await db.exec('SAVEPOINT g34_denied');
+  try {
+    await assert.rejects(db.query(sql, params), { code: DENIED }, label);
+  } finally {
+    await db.exec('ROLLBACK TO SAVEPOINT g34_denied');
+    await db.exec('RELEASE SAVEPOINT g34_denied');
+  }
+}
+
+async function asRole(db, role, f, action) {
+  const claims = {
+    sub: f.actor,
+    role,
+    tenant_id: f.tenants[0],
+    organization_id: f.schools[0][0],
+    school_id: f.schools[0][0],
+    app_metadata: { tenant_id: f.tenants[0] },
+  };
+  await db.query(
+    `SELECT set_config('request.jwt.claims',$1,false), set_config('request.jwt.claim.sub',$2,false), set_config('request.jwt.claim.role',$3,false)`,
+    [JSON.stringify(claims), f.actor, role]
+  );
+  await db.exec(`SET ROLE ${role}`);
+  try {
+    const { rows } = await db.query(
+      'SELECT current_user AS name, rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user'
+    );
+    assert.deepEqual(rows, [{ name: role, rolsuper: false, rolbypassrls: false }]);
+    await action();
+  } finally {
+    await db.exec('RESET ROLE');
+  }
+}
+
+async function prove(db, row, f) {
+  const table = `public.${quote(row.table)}`;
+  assert.equal(row.rls, true, `${row.table}: RLS disabled`);
+  assert.equal(
+    (await db.query(`SELECT relrowsecurity FROM pg_class WHERE oid=$1::regclass`, [table])).rows[0]
+      .relrowsecurity,
+    true,
+    `${row.table}: live RLS disabled`
+  );
+  // No public/browser ACL is intentional: these are backend-mediated tables,
+  // not tenant-readable browser tables. Missing policies mean default deny.
+  assert.deepEqual(
+    row.grants.filter((g) => g.grantee !== 'service_role'),
+    [],
+    `${row.table}: client grant`
+  );
+  for (const p of row.policies) {
+    if (p.roles === '{service_role}') continue;
+    assert.equal(p.qual, 'false', `${row.table}: permissive read predicate`);
+    assert.equal(p.with_check, 'false', `${row.table}: permissive write predicate`);
+  }
+  const col = row.tenantColumn ? 'tenant_id' : 'id';
+  const columns = (
+    await db.query(
+      `SELECT attname FROM pg_attribute WHERE attrelid=$1::regclass AND attnum>0 AND NOT attisdropped ORDER BY attnum`,
+      [table]
+    )
+  ).rows;
+  const update = columns.find((c) => c.attname === col)?.attname ?? columns[0].attname;
+  // One rolled-back transaction: fixture rows, grants and role switches never
+  // persist past this table's proof.
+  await db.exec('BEGIN');
+  try {
+    // Fixture rows need NOT NULL and uniqueness, not each domain CHECK. Domain
+    // CHECKs are dropped only inside this rolled-back transaction; the RLS and
+    // ACL assertions below do not depend on them.
+    const checks = await db.query(
+      `SELECT conname FROM pg_constraint WHERE conrelid=$1::regclass AND contype='c' ORDER BY conname`,
+      [table]
+    );
+    for (const c of checks.rows)
+      await db.exec(`ALTER TABLE ${table} DROP CONSTRAINT ${quote(c.conname)}`);
+    await db.exec('SET LOCAL session_replication_role = replica');
+    await seedRows(db, row.table, f);
+    await db.exec('SET LOCAL session_replication_role = origin');
+    await assertFixtureRows(db, row.table, f);
+
+    // ACL containment: without grants, browser roles are refused at SQLSTATE 42501.
+    for (const role of ROLES) {
+      await asRole(db, role, f, async () => {
+        for (const sql of [
+          `SELECT * FROM ${table}`,
+          `INSERT INTO ${table} DEFAULT VALUES`,
+          `UPDATE ${table} SET ${quote(update)}=${quote(update)}`,
+          `DELETE FROM ${table}`,
+        ]) {
+          await denied(db, sql, [], `${row.table}: ${role}: ${sql}`);
+        }
+      });
+    }
+
+    // RLS isolation: grant the privileges inside this transaction only, so an
+    // empty result or refused write can only come from RLS. Seeded rows of both
+    // tenants and both schools exist, so an empty result is not vacuous. User
+    // triggers are disabled for this phase only: a BEFORE trigger can refuse a
+    // write before WITH CHECK runs, and that would not test RLS.
+    await db.exec('SET LOCAL session_replication_role = replica');
+    await db.exec('GRANT USAGE ON SCHEMA public TO authenticated, anon');
+    await db.exec(`GRANT SELECT, INSERT, UPDATE, DELETE ON ${table} TO authenticated, anon`);
+    const otherTenantScope = fixtureScopes(f).find((s) => s.tenant !== f.tenants[0]);
+    for (const role of ROLES) {
+      await asRole(db, role, f, async () => {
+        assert.deepEqual(
+          (await db.query(`SELECT * FROM ${table}`)).rows,
+          [],
+          `${row.table}: ${role} read rows`
+        );
+        assert.equal(
+          (await db.query(`UPDATE ${table} SET ${quote(update)}=${quote(update)}`)).affectedRows,
+          0,
+          `${row.table}: ${role} updated rows`
+        );
+        assert.equal(
+          (await db.query(`DELETE FROM ${table}`)).affectedRows,
+          0,
+          `${row.table}: ${role} deleted rows`
+        );
+        // Write probe for the other tenant's scope: WITH CHECK must refuse it.
+        const { sql, values } = await rowInsert(db, row.table, otherTenantScope, 0);
+        await denied(db, sql, values, `${row.table}: ${role}: cross-tenant insert`);
+      });
+    }
+  } finally {
+    await db.exec('ROLLBACK');
+  }
+}
+
+export async function domainProof(t, domain) {
+  const { db, files, failures } = await replayChain(fileURLToPath(new URL('..', import.meta.url)));
+  try {
+    assert.ok(files.length >= 705, `whole-chain migration floor: ${files.length}`);
+    assert.deepEqual(failures, []);
+    const census = await replayedCensus(db);
+    assert.equal(census.operations.length, 110);
+    assert.equal(census.tables.length, 200);
+    const rows = census.tables.filter((r) => r.domain === domain);
+    assert.ok(rows.length > 0);
+    const f = await seed(db);
+
+    for (const row of rows) {
+      await t.test(
+        `G3.4 ${row.table}: authenticated/anon CRUD denied; independent RLS default-deny`,
+        async () => {
+          await prove(db, row, f);
+        }
+      );
+    }
+    console.log(
+      `G3.4 ${domain}: migrations=${files.length} replay_failures=${failures.length} tables=${rows.length}`
+    );
+  } finally {
+    await db.close();
+  }
+}

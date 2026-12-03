@@ -124,7 +124,9 @@ async function main() {
       UNIQUE (user_id, device_fingerprint));
     CREATE TABLE public.native_session_revocations(session_id uuid PRIMARY KEY);
     CREATE TABLE public.native_session_custody_events(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      tenant_id uuid, user_id uuid, session_id uuid, event text, outcome text, actor_class text);`);
+      tenant_id uuid, user_id uuid, session_id uuid, event text, outcome text, actor_class text);
+    CREATE TABLE public.native_session_custody_unscoped_events(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id uuid, session_id uuid, event text, outcome text, actor_class text);`);
   await pg.exec(readFileSync(resolve(root, 'supabase/migrations/20260906020000_durable_bff_sessions.sql'), 'utf8'));
   const links = readFileSync(resolve(root, 'supabase/migrations/20261110124522_42_web_ceremonies.sql'), 'utf8');
   await pg.exec(links.slice(links.indexOf('CREATE TABLE public.bff_ceremony_links'), links.indexOf('CREATE INDEX bff_ceremony_links_issue_window')));

@@ -367,6 +367,15 @@ describe('GradesOwnershipService', () => {
       expect(prisma.class_subjects.findMany).not.toHaveBeenCalled();
     });
 
+    it('never writes an import-decision audit with the subject id as resource id (ledger grades-16)', async () => {
+      await service.assertCanImport('section-sci', 'subj-sci', T, 'sci-hod', [
+        'hod',
+      ]);
+      expect(audit.record).not.toHaveBeenCalledWith(
+        expect.objectContaining({ resourceId: 'subj-sci' }),
+      );
+    });
+
     it('FORBIDS an HOD-only caller importing another department subject', async () => {
       prisma.subjects.findFirst.mockResolvedValue({
         department_id: 'dept-hist',
@@ -377,6 +386,30 @@ describe('GradesOwnershipService', () => {
         ]),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.class_subjects.findMany).not.toHaveBeenCalled();
+    });
+
+    it('R5 (ledger grades-16 follow-up): a denied HOD import writes one denial audit row with no protected identifier or payload', async () => {
+      prisma.subjects.findFirst.mockResolvedValue({
+        department_id: 'dept-hist',
+      });
+      await expect(
+        service.assertCanImport('section-hist', 'subj-hist', T, 'sci-hod', [
+          'hod',
+        ]),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(audit.record).toHaveBeenCalledTimes(1);
+      expect(audit.record).toHaveBeenCalledWith({
+        tenantId: T,
+        userId: 'sci-hod',
+        action: 'grades.import.denied',
+        resourceType: 'grades',
+      });
+      expect(JSON.stringify(audit.record.mock.calls)).not.toContain(
+        'subj-hist',
+      );
+      expect(JSON.stringify(audit.record.mock.calls)).not.toContain(
+        'section-hist',
+      );
     });
 
     it('FORBIDS a plain unassigned teacher', async () => {

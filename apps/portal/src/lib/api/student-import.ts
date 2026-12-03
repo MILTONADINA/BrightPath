@@ -248,10 +248,6 @@ export async function createStudentWithProfileFromImport(
     '/students/create-with-profile',
     {
       p_full_name: input.full_name,
-      p_email:
-        (input.email && input.email.trim()) ||
-        `${input.admission_number}@students.local`,
-      p_phone: input.phone || '',
       p_date_of_birth: input.date_of_birth || null,
       p_gender: input.gender || 'male',
       p_admission_number: input.admission_number,

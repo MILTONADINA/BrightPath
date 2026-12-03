@@ -1658,12 +1658,12 @@ describe('AttendanceService', () => {
       expect(result).toHaveLength(7);
     });
 
-    it('should return 0 attendance rate for days with no records', async () => {
+    it('INV-TENANCY-020 returns a null attendance rate for days with no records, never 0%', async () => {
       mockUserProfile('tenant-1');
 
       const result = await service.getTrends('user-1', 2);
 
-      expect(result[0].attendanceRate).toBe(0);
+      expect(result[0].attendanceRate).toBeNull();
       expect(result[0].present).toBe(0);
       expect(result[0].absent).toBe(0);
     });

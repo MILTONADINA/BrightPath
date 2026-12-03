@@ -93,7 +93,7 @@ export class AttendanceTrendsService {
     const trends: {
       date: string;
       displayDate: string;
-      attendanceRate: number;
+      attendanceRate: number | null;
       present: number;
       absent: number;
     }[] = [];
@@ -108,7 +108,7 @@ export class AttendanceTrendsService {
         absent: 0,
       };
 
-      const rate = total > 0 ? (present / total) * 100 : 0;
+      const rate = total > 0 ? (present / total) * 100 : null;
       trends.push({
         date: dateStr,
         // R71: label by the weekday of the bar's OWN date bucket (dateStr, a UTC
@@ -119,7 +119,8 @@ export class AttendanceTrendsService {
           'en-US',
           { weekday: 'short', timeZone: 'UTC' },
         ),
-        attendanceRate: Math.round(rate * 10) / 10,
+        // INV-TENANCY-020: a day with no marked entries is no data, never 0%.
+        attendanceRate: rate === null ? null : Math.round(rate * 10) / 10,
         present,
         absent,
       });

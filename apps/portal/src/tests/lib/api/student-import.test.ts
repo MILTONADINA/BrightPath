@@ -164,22 +164,26 @@ describe('api/student-import', () => {
       '/students/create-with-profile',
       expect.objectContaining({
         p_full_name: 'Jane Doe',
-        p_email: 'jane@example.com',
         p_admission_number: 'A001',
         p_admission_date: '2031-07-09',
       })
     );
+    // ledger students-22: the learner has no email or phone column, so neither is sent.
+    const sent: unknown = mockPost.mock.calls[0][1];
+    expect(sent).not.toHaveProperty('p_email');
+    expect(sent).not.toHaveProperty('p_phone');
     expect(result).toEqual({ id: 'stu1', profile_id: 'pr1' });
   });
 
-  it('createStudentWithProfileFromImport synthesizes an email when none is given', async () => {
+  it('createStudentWithProfileFromImport sends no learner email or phone (ledger students-22)', async () => {
     mockPost.mockResolvedValue({ data: { id: 'stu2' } });
     await createStudentWithProfileFromImport(
       { full_name: 'No Email', admission_number: 'NE01' },
       '2031-07-09',
     );
-    const body = mockPost.mock.calls[0][1] as { p_email: string };
-    expect(body.p_email).toBe('NE01@students.local');
+    const sent: unknown = mockPost.mock.calls[0][1];
+    expect(sent).not.toHaveProperty('p_email');
+    expect(sent).not.toHaveProperty('p_phone');
   });
 
   it('assignStudentToClass calls PATCH /students/:profileId/class with class_id', async () => {

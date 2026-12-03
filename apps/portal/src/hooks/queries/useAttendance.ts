@@ -134,7 +134,7 @@ export function useSchoolAttendanceStats(date?: string) {
         queryKey: attendanceKeys.schoolStats(date),
         queryFn: async () => {
             const params = date ? { date } : {};
-            const { data } = await backendApi.get<AttendanceStats>(
+            const { data } = await backendApi.get<Omit<AttendanceStats, 'attendanceRate'> & { attendanceRate: number | null }>(
                 `/attendance/stats/school`,
                 { params }
             );

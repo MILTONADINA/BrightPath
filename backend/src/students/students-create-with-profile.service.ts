@@ -59,8 +59,6 @@ export class StudentsCreateWithProfileService {
       // blank cell is refused here rather than stored as an unrecorded date.
       date_of_birth: dto.p_date_of_birth ?? '',
       gender: dto.p_gender,
-      email: dto.p_email || undefined,
-      phone: dto.p_phone || undefined,
       enrollment_date: dto.p_admission_date,
       // INV-SEC-063: CSV medical text goes to the encrypted medical record
       // (as legacy-student-import does), never the plaintext students row.

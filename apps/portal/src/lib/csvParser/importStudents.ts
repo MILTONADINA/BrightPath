@@ -82,10 +82,6 @@ export async function bulkImportStudents(
       try {
         await dataOps.createStudentWithProfile({
           p_full_name: validatedRow.full_name,
-          p_email:
-            (validatedRow.email && validatedRow.email.trim()) ||
-            `${validatedRow.admission_number}@students.local`,
-          p_phone: validatedRow.phone || "",
           p_date_of_birth: validatedRow.date_of_birth || null,
           p_gender: validatedRow.gender || "male",
           p_admission_number: validatedRow.admission_number,

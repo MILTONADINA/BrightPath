@@ -12,7 +12,10 @@ import {
   loadEffectiveTeachingAssignments,
   resolveTeachingTarget,
 } from '../teacher/teacher-effective-assignment.helper';
-import { assertHodGradeSubject } from './grades-ownership-hod.helper';
+import {
+  assertHodGradeImportSubject,
+  assertHodGradeSubject,
+} from './grades-ownership-hod.helper';
 import { assertGradesPublishable } from './grades-publish-review.helper';
 import {
   authorizeGradeDraft,
@@ -113,15 +116,13 @@ export class GradesOwnershipService {
     );
     if (isPrivilegedGradeRole(effective)) return;
     if (isHodDeptBound(effective)) {
-      await assertHodGradeSubject(
+      await assertHodGradeImportSubject(
         this.prisma,
         this.audit,
-        subjectId,
         subjectId,
         tenantId,
         userId,
         effective,
-        'import',
       );
       return;
     }
@@ -142,15 +143,13 @@ export class GradesOwnershipService {
       return;
     }
     if (hasHodDepartmentRole(effective)) {
-      await assertHodGradeSubject(
+      await assertHodGradeImportSubject(
         this.prisma,
         this.audit,
-        subjectId,
         subjectId,
         tenantId,
         userId,
         effective,
-        'import',
       );
       return;
     }

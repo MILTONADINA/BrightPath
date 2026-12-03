@@ -229,8 +229,6 @@ describe('api/data-ops', () => {
     mockPost.mockResolvedValue({ data: { id: 'student1' } });
     const result = await createStudentWithProfile({
       p_full_name: 'John Doe',
-      p_email: 'john@school.ac.ke',
-      p_phone: '+254700000000',
       p_date_of_birth: '2010-01-01',
       p_gender: 'male',
       p_admission_number: 'ADM001',

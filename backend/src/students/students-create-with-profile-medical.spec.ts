@@ -24,8 +24,6 @@ describe('students: CSV create routes medical text to the encrypted record (INV-
     );
     const dto: CreateStudentWithProfileDto = {
       p_full_name: 'Asha Mwangi',
-      p_email: '',
-      p_phone: '',
       p_date_of_birth: '2012-03-04',
       p_gender: 'female',
       p_admission_number: 'ADM-300',

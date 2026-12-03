@@ -1,6 +1,6 @@
 # Native custody unscoped table: authorization contract
 
-Status: DRAFT. Review status: NOT INDEPENDENTLY REVIEWED. No reviewer has signed this contract, so `REVIEWED_CLOSED_CATALOGUE_CONTRACTS` (`backend/src/common/domain-persistence-contract/scope-class.helper.ts`) does not list the table, and gate [72] reports it as CLOSED_CLASS_CONTRACT_UNREVIEWED. Do not record a reviewer without a real independent review.
+Status: REVIEWED (authorization contract only). Reviewed on 2026-12-02 by the CTO, who did not write the table or this document; record: `docs/evidence/native-custody-unscoped-contract-review-20261202.md`. The table is listed in `NATIVE_CUSTODY_UNSCOPED_CONTRACTS` (`backend/src/common/domain-persistence-contract/scope-class.helper.ts`). Not covered by the review and still open: the retention period and whether a retained `user_id` satisfies erasure (LB-08, owner and counsel).
 
 Owner: ADR-012 identity custody (the author of the native session custody audit, F18).
 
@@ -76,9 +76,9 @@ Open for the reviewer: whether a retained, verified `user_id` in an append-only 
 
 Forward recovery only. Rows already written are never deleted by a later migration. The move in `20261202120000` is one-time, in its own transaction, and fails without moving anything when a tenant-less row is neither a platform actor event nor a refused presenter. See the restore note for `20261202120000` in `scripts/migration-review-declarations.json`.
 
-## 9. What remains before this contract can be reviewed
-
-1. An independent reviewer (not the author) reads this contract against the table, its writers and ADR-012 F18, and records a decision.
-2. Only then: an entry in `REVIEWED_CLOSED_CATALOGUE_CONTRACTS`, citing this file and the reviewer and date.
-3. The reviewer decides the open question in section 6 (retained `user_id` and GDPR erasure) and the retention period (LB-08).
-4. Gate [62] has an allowlist entry for this table in `scripts/migration-rls-control-plane-allowlist.json`, class `PLATFORM_CONTROL_PLANE`, added in the fix round for `b8a200657a`, with the `ALLOWLIST_SIZE` and `ALLOWLIST_SHA256` pins in `scripts/check-migration-rls.mjs` updated. The reviewer confirms that entry as part of this review.
+## 9. Review status
+1. Authorization contract (sections 1 to 4, 7 and 8): reviewed on 2026-12-02; see the record named in the status line.
+2. Sections 5 and 6 describe the personal data and the present retention and erasure behaviour truthfully; the
+   decision they leave open (LB-08) is the owner's and counsel's and is the same question the tenant table has had
+   since `20261128171000`. This review does not decide it.
+3. Gate [62] lists the table in `scripts/migration-rls-control-plane-allowlist.json`, class `PLATFORM_CONTROL_PLANE`.

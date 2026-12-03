@@ -53,6 +53,26 @@ export const SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS: readonly ReviewedClosedCatal
     reviewedOn: '2026-11-22',
   }));
 
+/**
+ * ADR-012 F18 tenant-less custody audit (INV-TENANCY-032). The worker job that wrote the
+ * table did not review it: the CTO read the final migration, the two writers and the
+ * grants against the contract and recorded the result in
+ * docs/evidence/native-custody-unscoped-contract-review-20261202.md. The review covers
+ * the authorization contract only; retention and erasure stay open under LB-08.
+ */
+export const NATIVE_CUSTODY_UNSCOPED_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    {
+      table: 'native_session_custody_unscoped_events',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'docs/architecture/proposals/NATIVE-CUSTODY-UNSCOPED-CONTRACT.md',
+      reviewedBy:
+        'CTO — review of the final diff, not the author (docs/evidence/native-custody-unscoped-contract-review-20261202.md)',
+      reviewedOn: '2026-12-02',
+    },
+  ];
+
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
 
@@ -111,6 +131,7 @@ export function reviewModelScope(
     const contract = [
       ...reviewed,
       ...SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS,
+      ...NATIVE_CUSTODY_UNSCOPED_CONTRACTS,
     ].find(
       (entry) =>
         entry.table === model.table && entry.scopeClass === verdict.scopeClass,

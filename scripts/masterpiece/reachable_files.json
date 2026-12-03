@@ -6726,6 +6726,7 @@
 "backend/src/common/graph-workflow-contract-policy-helper.ts",
 "backend/src/common/graph-workflow-files-offline-jobs-policy-helper.ts",
 "backend/src/common/guards/app-throttler.guard.ts",
+"backend/src/common/guards/client-address-key.helper.ts",
 "backend/src/common/guards/credential-channel.decorator.ts",
 "backend/src/common/guards/credential-channel.guard.ts",
 "backend/src/common/guards/cron-operation-admission.guard.ts",

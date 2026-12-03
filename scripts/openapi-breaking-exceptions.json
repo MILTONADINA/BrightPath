@@ -6069,6 +6069,20 @@
       "clause": "INV-CONTRACT-032",
       "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-29)",
       "expires": "2027-05-28"
+    },
+    {
+      "key": "removed-request-field POST /api/v1/students/create-with-profile requestBody application/json/properties/p_email :: field removed",
+      "reason": "36dda77890 (batch 56; ledger finding students-22, CTO ruling 2026-12-02): the route accepted p_email and p_phone and silently dropped them: the learner record has guardian contact columns only, so the values were never stored. Intentional: silently discarding input is wrong; the fields are removed from the request DTO and the global whitelist validation now refuses them with 400 (tests assert both). The portal's CreateStudentParams no longer carries them; guardian contact fields are unchanged.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-03)",
+      "expires": "2027-05-28"
+    },
+    {
+      "key": "removed-request-field POST /api/v1/students/create-with-profile requestBody application/json/properties/p_phone :: field removed",
+      "reason": "36dda77890 (batch 56; ledger finding students-22, CTO ruling 2026-12-02): the route accepted p_email and p_phone and silently dropped them: the learner record has guardian contact columns only, so the values were never stored. Intentional: silently discarding input is wrong; the fields are removed from the request DTO and the global whitelist validation now refuses them with 400 (tests assert both). The portal's CreateStudentParams no longer carries them; guardian contact fields are unchanged.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-03)",
+      "expires": "2027-05-28"
     }
   ]
 }

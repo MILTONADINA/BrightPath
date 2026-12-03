@@ -2472,6 +2472,18 @@ gate live in a shrink-only baseline: a new violation, a stale entry or a count
 different from the pinned ceiling fails (above it is refused; below it requires
 lowering the ceiling to match).
 
+**G3.4 diagnostic evidence:** `preflight_g3_4_*.test.mjs` replays the whole
+chain for each domain and derives a conservative query census from the typed
+release catalogue's controller/import closures. It checks actual role attributes,
+RLS, policy expressions and grants, executes browser-role CRUD refusals, and
+temporarily grants schema/table access in a rolled-back transaction to exercise
+RLS independently of ACL containment. Two tenants with two schools each are
+seeded. The evidence distinguishes explicit deny-direct, service-only and absent
+policies; default-deny behavior is not proof that the policy-existence requirement
+above holds. This diagnostic does not establish hosted-provider conformance or
+the completeness of dynamic query discovery. See
+`docs/evidence/preflight-g3-4-rls-nonbypass-20261202.md` for review gaps.
+
 **Falsified by:** a migration that creates a `public` table and never enables
 RLS on it; a table with RLS enabled and no policy that is not baselined; a
 tenant-less table absent from the catalogue; a catalogue entry for a table that
@@ -2814,11 +2826,11 @@ other user's global grant.
 
 **Normative:** A school-wide attendance figure (a school total, a school trend line, or a per-grade school average) MUST be served only to school-leadership roles: admin, school_admin, principal, deputy_principal and senior_master. A staff-read role that is not school leadership, including teacher and class_teacher, MUST NOT receive it. Such a caller uses the class-scoped or own-dashboard reads instead, each confined by INV-TENANCY-013. A grade-level overview MAY be served to every dashboard role for its counts, but its `avgAttendance` MUST be null for any grade whose school no school-leadership role of the caller covers, and no attendance aggregate may read students of a school outside that leadership scope. A covered grade with no attendance entries in the window MUST also return null, never 0: no data is not 0% attendance.
 
-**Falsified by:** a `@Roles` set on either attendance route that admits `teacher` or `class_teacher`; a school total or trend served to a plain teacher; a grade-level `avgAttendance` number served to a caller with no leadership row for that grade's school (including a teacher or FINANCE caller, or a principal's teacher row at another school); a covered grade with no attendance entries served `avgAttendance: 0`; an advanced overview `attendanceRate` computed from a non-leadership role row (an HOD-only caller reading it, or a principal's teacher/HOD row at another school widening it); a covered advanced-overview caller with no entries served `attendanceRate: 0`.
+**Falsified by:** a `@Roles` set on either attendance route that admits `teacher` or `class_teacher`; a school total or trend served to a plain teacher; a grade-level `avgAttendance` number served to a caller with no leadership row for that grade's school (including a teacher or FINANCE caller, or a principal's teacher row at another school); a covered grade with no attendance entries served `avgAttendance: 0`; an advanced overview `attendanceRate` computed from a non-leadership role row (an HOD-only caller reading it, or a principal's teacher/HOD row at another school widening it); a covered advanced-overview caller with no entries served `attendanceRate: 0`; a school-wide total (`GET /attendance/stats/school`) whose window holds no marked entries served `attendanceRate: 0`; a trend day (`GET /attendance/trends`) with no marked entries served `attendanceRate: 0`.
 
 **Why:** The two school-wide routes reused `ATTENDANCE_STAFF_READ_ROLES`, so any teacher read the school's Present/Absent/Rate and the trend line. INV-TENANCY-003 scoped those figures to the school, not to the caller's role. The authoritative role list is `ATTENDANCE_SCHOOL_WIDE_READ_ROLES` (`backend/src/attendance/attendance-access.ts`).
 
-**Enforced by:** `backend/src/attendance/attendance-school-wide-roles.spec.ts` (backend route roles); `backend/src/analytics/analytics-school-wide-attendance.spec.ts` (analytics route roles and the dashboard attendance rate); `backend/src/analytics/stats-grade-levels-attendance-scope.spec.ts` (grade-level `avgAttendance` per leadership scope); `apps/portal/src/tests/pages/attendance/school-wide-attendance-gate.test.tsx` (portal presentation gate, which issues no school-wide request for other roles); `apps/portal/src/tests/hooks/useAttendanceSummary.test.tsx` (the tenant attendance summary request is not issued by hod, teacher, class_teacher or finance); `apps/portal/src/tests/pages/primary/PrimaryDashboard.test.tsx` (grade-level `avgAttendance` placeholder, never 0%); `backend/src/analytics/advanced-analytics-overview-attendance-scope.spec.ts` (advanced overview `attendanceRate` per leadership-row scope, null never 0%); `apps/portal/src/tests/components/analytics/AnalyticsOverview.test.tsx` (advanced overview attendance placeholder, never 0%)
+**Enforced by:** `backend/src/attendance/attendance-school-wide-roles.spec.ts` (backend route roles); `backend/src/analytics/analytics-school-wide-attendance.spec.ts` (analytics route roles and the dashboard attendance rate); `backend/src/analytics/stats-grade-levels-attendance-scope.spec.ts` (grade-level `avgAttendance` per leadership scope); `backend/src/attendance/attendance-school-wide-null-rate.INV-TENANCY-020.spec.ts` (school total and trend answer `attendanceRate` null with no marked entries, never 0); `apps/portal/src/tests/pages/attendance/school-attendance-no-data.INV-TENANCY-020.test.tsx` (the school attendance dashboard renders "No data" for a null rate); `apps/portal/src/tests/pages/attendance/school-wide-attendance-gate.test.tsx` (portal presentation gate, which issues no school-wide request for other roles); `apps/portal/src/tests/hooks/useAttendanceSummary.test.tsx` (the tenant attendance summary request is not issued by hod, teacher, class_teacher or finance); `apps/portal/src/tests/pages/primary/PrimaryDashboard.test.tsx` (grade-level `avgAttendance` placeholder, never 0%); `backend/src/analytics/advanced-analytics-overview-attendance-scope.spec.ts` (advanced overview `attendanceRate` per leadership-row scope, null never 0%); `apps/portal/src/tests/components/analytics/AnalyticsOverview.test.tsx` (advanced overview attendance placeholder, never 0%)
 
 ### INV-TENANCY-021 — A cross-teacher dashboard read MUST be confined to the caller's schools
 
@@ -6860,6 +6872,35 @@ zero-row compare-and-set writes no publish audit; a changed-row one writes one)
 and `backend/src/grades/grades-grading-publish-audit.spec.ts` (a rolled-back
 publish writes no audit; a committed one writes one).
 
+### INV-CONC-046 — A finance writer transaction MUST NOT spend its interactive-transaction budget on JIT compilation
+
+**Applies to:** backend
+
+**Normative:** The tenant finance writer lock (`lockFinanceTenantWriter`), which
+every finance writer transaction runs before its first row lock, MUST scope
+PostgreSQL JIT off for that transaction (`set_config('jit', 'off', true)`) in the
+same statement as the lock, so the exact-relation guard statements that follow
+are planned without JIT. The timeout of an interactive finance transaction MUST
+NOT be raised to absorb compilation time, and no tenant, school or lock
+predicate may be removed to shrink the statements.
+
+**Falsified by:** a writer lock that omits the JIT scope, so the guard
+statements (about 350 correlated subplans, planner cost above `jit_above_cost`)
+JIT-compile roughly 10,000 functions per statement and the settlement
+transaction exceeds its 10 s budget ("A commit cannot be executed on an expired
+transaction").
+
+**Why:** On a real PostgreSQL 17 database the installment settlement
+transaction took 10.1-18 s, of which one guard statement spent 4.9 s in JIT
+emission to run a query that executes in milliseconds; with the scope the same
+transaction takes under 0.5 s of database time.
+
+**Enforced by:** `backend/src/finance/finance-writer-jit-containment.spec.ts`
+(the lock statement carries the transaction-local JIT scope) and the real
+PostgreSQL proof `backend/src/finance/finance-writer-callgraph.postgres.integration.spec.ts`
+("settles one installment and closes its plan with one exact invoice credit"
+commits inside its 10 s budget).
+
 
 ## INV-STORAGE — externally stored bytes and mutation outcomes
 
@@ -8089,6 +8130,42 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 **Why:** The 2026-11-26 red-team review found the US-21.4 contact-change proof legs comparing the guessed code first and then counting it through a version compare-and-set whose losers threw the same refusal uncounted, so a session thief with a fresh re-authentication proof could multiply the per-leg guess budget by the request wave width. The auth-ceremony store's `attempt()` already counted with `attempt_count < limit` in the WHERE clause.
 
 **Enforced by:** `backend/src/identity/identity-contact-change-proof.attempts.spec.ts` (a six-request concurrent wave against a limit of three on each leg evaluates exactly three codes, leaves the counter at the limit and cancels the change; the right code still works on the last attempt and is refused uncompared once spent) — mutation-proved: restoring the compare-then-CAS counting in the contact-change `verifyLeg` fails both wave tests.
+### INV-SEC-092 — An anonymous ceremony budget keyed on a client address MUST key on the normalised address, with an IPv6 client counted at its /64
+
+**Applies to:** every anonymous budget charged with a client address: the password sign-in source budget, the login address budget (`LoginBudgetGuard` address key) and the recovery, setup and verification source budgets.
+
+**Normative:** The address used as the budget key MUST be the normalised address produced by the same rule as the stock throttler tracker: an IPv4-mapped IPv6 address MUST key as its IPv4 address, and an IPv6 address MUST key as its /64 prefix. A raw `req.ip` MUST NOT be a budget key. Hosts that differ only in host bits inside one /64 therefore share one budget, and the per-identifier budget continues to bind one identifier across every address.
+
+**Falsified by:** two IPv6 hosts inside one /64 (or an IPv4 address and its IPv4-mapped form) each receiving a fresh source or address budget, so an attacker rotating host bits exceeds a configured per-address limit.
+
+**Why:** G3.5 (PREFLIGHT row, 2026-12-02). The generic throttle tier was already /64-normalised; the anonymous ceremony sources read `req.ip` directly, so the per-address ceilings were evadable by IPv6 host-bit rotation. Address keying on these routes remains a per-address ceiling, so a school NAT still shares it; that trade-off is not changed by this clause and is recorded as open in the G3.5 evidence.
+
+**Enforced by:** `backend/src/auth-ceremonies/G3.5.shared-nat-ceremony-sources.spec.ts` (password sign-in source budget refuses the fourth host of one /64 and the fourth IPv4-mapped form; a different /64 keeps its own budget; the login address key is one key per /64 and per IPv4-mapped form; one identifier from six addresses is refused at the sixth). Mutation-proved: the pre-fix tree fails four of the five tests, and making `clientAddressKey` return the raw address fails the same four. The recovery call site is proved directly by `backend/src/auth-ceremonies/recovery.controller.spec.ts` (test titled `G3.5 keys the recovery source on the /64-normalised IPv6 address`): reverting `RecoveryController` to the raw `req.ip` fails it.
+
+### INV-SEC-093 — Every email verification code issuance MUST spend one durable per-identifier budget unit, shared by generate and resend
+
+**Applies to:** `POST /auth/verification/generate` and `POST /auth/verification/resend` (`backend/src/auth/auth-verification.service.ts`, and `spendVerificationIssue` in `backend/src/auth/auth-verification-challenge.helper.ts`).
+
+**Normative:** Each code issuance for one email identifier, from generate or resend, MUST spend one unit of a durable per-identifier budget (`email-verify-issue-identifier:<identifier>`, 3 issuances per 3600 s, the value of FR-013 "3 issuances per account and purpose per 3600 s") before a code is minted or sent. A refused issuance MUST send nothing and mint no challenge. The budget is keyed on the identifier whether or not an account exists, so the refusal reveals nothing about the address. The per-address route tier (3 per 60 s on generate and resend) remains an outer bound and does not replace it.
+
+**Falsified by:** a fourth code issued for one email inside 3600 s from generate or from resend; a refused issuance that still sends an email or creates a challenge; or an issuance budget that a fresh challenge handle resets.
+
+**Why:** feature-05 route row for `/auth/verification/generate`, `resend` and `verify` requires "budgets per account and purpose". Before G3.5 round 2 the only issuance limit on these routes was the per-address tier, so one school address shared 3 issuances a minute and one email had no per-account bound on issuance. The verify attempt budget was already per identifier.
+
+**Enforced by:** `backend/src/auth/auth-verification.issue-budget.spec.ts` (fourth generate refused and nothing sent; another email keeps its own budget; resend spends the same budget). Mutation-proved: removing the generate spend fails 3 of 3; removing the resend spend fails 1 of 3.
+
+### INV-SEC-094 — Every email verification attempt MUST spend the FR-013 verify budget: 3 verifications per 900 s, per challenge and per identifier
+
+**Applies to:** `POST /auth/verification/verify` (`spendVerificationAttempt`, `VERIFY_MAX_ATTEMPTS` and `VERIFY_WINDOW_SEC` in `backend/src/auth/auth-verification-challenge.helper.ts`).
+
+**Normative:** Each verify attempt MUST spend one unit of `email-verify-attempt:<challengeId>`. A matched identifier and challenge pair MUST also spend one unit of `email-verify-attempt-identifier:<identifier>`, and a refusal on either budget MUST refuse the attempt. Both budgets take 3 attempts per 900 s, the values of FR-013 "3 verifications per 900 s". The owner's stricter value is kept; a looser value is a defect.
+
+**Falsified by:** a fourth matched verification for one identifier inside 900 s, across challenges; a per-challenge or per-identifier verify budget above 3 per 900 s; or an identifier refusal that does not refuse the attempt.
+
+**Why:** the verify budget was 5 per 600 s, looser than FR-013. The owner ruled that the spec's values are the authority.
+
+**Enforced by:** `backend/src/auth/auth-verification.verify-budget.spec.ts` (the FR-013 values; a fourth matched verification across challenges is refused) and `backend/src/auth/auth-verification.service.spec.ts` (the per-challenge call is pinned at 3, 900). Mutation-proved: an identifier budget that no longer refuses fails the verify-budget spec 1 of 2.
+
 ### INV-SEC-081 — A server-side request to a tenant- or caller-chosen destination MUST be vetted at egress, pinned to the vetted address and never follow a redirect
 
 **Applies to:** every backend egress whose URL or host is supplied or stored by a tenant or caller (payment-gateway `collection_url` request-to-pay and status queries in `backend/src/finance/momo-request-to-pay.helper.ts` and `backend/src/finance/payment-provider-query-http.helper.ts` through `backend/src/finance/provider-egress.helper.ts`; provider webhooks; SMTP and other connection tests; any future fetch of a caller URL), and the shared non-public address list in `backend/src/common/ssrf-guard.ts` that all of them consume.
@@ -11108,7 +11185,9 @@ duplicate-binding and orphan-row rejection proofs in
 proof in `scripts/backend-build-receipt.test.mjs`.
 The tested retention command retains production output under the worktree git
 directory with commit, artifact inventory digest, catalogue digest
-and counts. This engineering receipt confers no release approval and does not
+and counts, and refuses output whose catalogue digest is not that of the
+`backend/operation-catalogue.json` committed at HEAD (stale build output).
+This engineering receipt confers no release approval and does not
 override INV-AUTHZ-028.
 
 ### INV-VERIFY-038 — Ratchet maintenance MUST only tighten reviewed debt

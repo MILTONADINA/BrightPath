@@ -369,6 +369,10 @@ echo "     PREFLIGHT G5.5: the built serverless artifact, booted release-restric
 echo "     answers 404 RELEASE.OPERATION.DISABLED over HTTP for every non-catalogued binding."
 node_test_floor 'release artifact HTTP census' scripts/release-artifact-http-census.test.mjs 5
 [ $? -ne 0 ] && fail=1
+echo "     PREFLIGHT G5.5: the same artifact booted with the attendance journey revoked from the build allowlist"
+echo "     refuses exactly that scope with 404 RELEASE.OPERATION.DISABLED, for an old client too."
+node_test_floor 'release artifact HTTP revoked scope' scripts/release-artifact-http-revocation.test.mjs 5
+[ $? -ne 0 ] && fail=1
 echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
 echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
@@ -2115,7 +2119,7 @@ python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/s
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G2.2 removed duplicate orphan build bindings' scripts/backend-build-catalogue.test.mjs 12
 [ $? -ne 0 ] && fail=1
-node_test_floor 'G2.2 retained build receipt' scripts/backend-build-receipt.test.mjs 1
+node_test_floor 'G2.2 retained build receipt' scripts/backend-build-receipt.test.mjs 2
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[69] Migration versions are unique, names are YYYYMMDDHHMMSS_snake.sql, and new migrations sort after the merge base (INV-DATA-005)."
@@ -2297,6 +2301,12 @@ node_test_floor 'cross-repo assets--asset-register-cells' \
 [ $? -ne 0 ] && fail=1
 node_test_floor 'cross-repo auth--bff-mfa.pglite' \
   scripts/cross-repo-contracts/auth--bff-mfa.pglite.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth-ceremonies--auth-abuse-budget.ddl' \
+  scripts/cross-repo-contracts/auth-ceremonies--auth-abuse-budget.ddl.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'LB-34 shared-NAT login rush script: host gate, seed key names, refusal classes (INV-SEC-093)' \
+  scripts/lb34-shared-nat-login-rush.test.mjs 27
 [ $? -ne 0 ] && fail=1
 node_test_floor 'cross-repo domain-persistence--FR-016.decimal-string-contract' \
   scripts/cross-repo-contracts/domain-persistence--FR-016.decimal-string-contract.test.mjs 8

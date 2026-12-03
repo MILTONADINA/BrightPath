@@ -7,6 +7,8 @@ import {
   emailVerificationIdentifier,
   latestVerificationChallenge,
   spendVerificationAttempt,
+  spendVerificationIssue,
+  VERIFICATION_ISSUE_BUDGET_EXHAUSTED,
   verificationDeliveryDenied,
   type GenerateCodeResult,
   type ResendCodeResult,
@@ -61,6 +63,13 @@ export class AuthVerificationService {
   async generate(email: string): Promise<GenerateCodeResult> {
     if (await verificationDeliveryDenied(this.factorAdmission, this.email))
       return { ...FACTOR_NOT_ADMITTED };
+    if (
+      !(await spendVerificationIssue(
+        this.rateLimit,
+        emailVerificationIdentifier(email),
+      ))
+    )
+      return { ...VERIFICATION_ISSUE_BUDGET_EXHAUSTED };
     const minted = await issueVerificationCode(
       this.prisma,
       this.email,
@@ -112,6 +121,8 @@ export class AuthVerificationService {
     }
     if (await verificationDeliveryDenied(this.factorAdmission, this.email))
       return { ...FACTOR_NOT_ADMITTED };
+    if (!(await spendVerificationIssue(this.rateLimit, identifier)))
+      return { ...VERIFICATION_ISSUE_BUDGET_EXHAUSTED };
     const issued = await issueVerificationCode(
       this.prisma,
       this.email,

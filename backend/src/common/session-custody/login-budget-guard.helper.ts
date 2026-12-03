@@ -17,6 +17,7 @@
  * Spec: features/feature-34-session-custody.md (FR-006, Abuse limits).
  */
 import { createHash } from 'node:crypto';
+import { clientAddressKey } from '../guards/client-address-key.helper';
 import type { ThrottlerStorage } from '@nestjs/throttler';
 import {
   classifyBudgetRoute,
@@ -98,7 +99,7 @@ export function addressBudgetKey(
   routeClass: Exclude<BudgetRouteClass, 'transition'>,
   req: BudgetRequest,
 ): string {
-  const address = req.ip || req.socket?.remoteAddress || 'unknown';
+  const address = clientAddressKey(req);
   const digest = createHash('sha256').update(address).digest('hex');
   return `budget:${routeClass}:addr:${digest}`;
 }

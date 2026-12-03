@@ -369,6 +369,10 @@ echo "     PREFLIGHT G5.5: the built serverless artifact, booted release-restric
 echo "     answers 404 RELEASE.OPERATION.DISABLED over HTTP for every non-catalogued binding."
 node_test_floor 'release artifact HTTP census' scripts/release-artifact-http-census.test.mjs 5
 [ $? -ne 0 ] && fail=1
+echo "     PREFLIGHT G5.5: the same artifact booted with the attendance journey revoked from the build allowlist"
+echo "     refuses exactly that scope with 404 RELEASE.OPERATION.DISABLED, for an old client too."
+node_test_floor 'release artifact HTTP revoked scope' scripts/release-artifact-http-revocation.test.mjs 5
+[ $? -ne 0 ] && fail=1
 echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
 echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2

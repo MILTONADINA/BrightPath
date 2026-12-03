@@ -2115,7 +2115,7 @@ python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/s
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G2.2 removed duplicate orphan build bindings' scripts/backend-build-catalogue.test.mjs 12
 [ $? -ne 0 ] && fail=1
-node_test_floor 'G2.2 retained build receipt' scripts/backend-build-receipt.test.mjs 1
+node_test_floor 'G2.2 retained build receipt' scripts/backend-build-receipt.test.mjs 2
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[69] Migration versions are unique, names are YYYYMMDDHHMMSS_snake.sql, and new migrations sort after the merge base (INV-DATA-005)."

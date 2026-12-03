@@ -11185,7 +11185,9 @@ duplicate-binding and orphan-row rejection proofs in
 proof in `scripts/backend-build-receipt.test.mjs`.
 The tested retention command retains production output under the worktree git
 directory with commit, artifact inventory digest, catalogue digest
-and counts. This engineering receipt confers no release approval and does not
+and counts, and refuses output whose catalogue digest is not that of the
+`backend/operation-catalogue.json` committed at HEAD (stale build output).
+This engineering receipt confers no release approval and does not
 override INV-AUTHZ-028.
 
 ### INV-VERIFY-038 — Ratchet maintenance MUST only tighten reviewed debt

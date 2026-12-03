@@ -6860,6 +6860,35 @@ zero-row compare-and-set writes no publish audit; a changed-row one writes one)
 and `backend/src/grades/grades-grading-publish-audit.spec.ts` (a rolled-back
 publish writes no audit; a committed one writes one).
 
+### INV-CONC-046 — A finance writer transaction MUST NOT spend its interactive-transaction budget on JIT compilation
+
+**Applies to:** backend
+
+**Normative:** The tenant finance writer lock (`lockFinanceTenantWriter`), which
+every finance writer transaction runs before its first row lock, MUST scope
+PostgreSQL JIT off for that transaction (`set_config('jit', 'off', true)`) in the
+same statement as the lock, so the exact-relation guard statements that follow
+are planned without JIT. The timeout of an interactive finance transaction MUST
+NOT be raised to absorb compilation time, and no tenant, school or lock
+predicate may be removed to shrink the statements.
+
+**Falsified by:** a writer lock that omits the JIT scope, so the guard
+statements (about 350 correlated subplans, planner cost above `jit_above_cost`)
+JIT-compile roughly 10,000 functions per statement and the settlement
+transaction exceeds its 10 s budget ("A commit cannot be executed on an expired
+transaction").
+
+**Why:** On a real PostgreSQL 17 database the installment settlement
+transaction took 10.1-18 s, of which one guard statement spent 4.9 s in JIT
+emission to run a query that executes in milliseconds; with the scope the same
+transaction takes under 0.5 s of database time.
+
+**Enforced by:** `backend/src/finance/finance-writer-jit-containment.spec.ts`
+(the lock statement carries the transaction-local JIT scope) and the real
+PostgreSQL proof `backend/src/finance/finance-writer-callgraph.postgres.integration.spec.ts`
+("settles one installment and closes its plan with one exact invoice credit"
+commits inside its 10 s budget).
+
 
 ## INV-STORAGE — externally stored bytes and mutation outcomes
 

@@ -6051,7 +6051,7 @@
       "artifact": "backend/src/students/students-create-with-profile.service.ts:63 [5e24a24b9] The CSV create path writes p_medical_info into plaintext students.special_needs instead of the encrypted medical record. Detectors said high; general/medium here because the rubric has no PHI-at-rest category and the staff read is by design. | pre-fix reproducing evidence: backend/src/students/students-medical-list.repro.spec.ts:47 -> 'Received: \"severe penicillin allergy\"' (expected special_needs undefined and medical_conditions set, as legacy-student-import.helper.ts:32 routes medical_info to the encrypted record). | fixed by merged PR #480",
       "regression_test": {
         "path": "backend/src/students/students-create-with-profile-medical.spec.ts",
-        "body_sha256": "26189bab879f2de015326a84bc7dfa68a25b4f7dbd5574819863ee3f7b52b035",
+        "body_sha256": "1feb75791b7f81cfa976e3e4aa18a95df9c6bc39bdffde59568d57c4437ae730",
         "revert_proof": "PR #480 body revert->fail->restore->pass evidence (PATCH / status / delete audit removed | 1 / 1 / 1 failed; Future date-of-birth check removed | 2 failed; Local-time getters restored (year / month) | 1 / 1 failed; Medical info to `special_needs` | 1 failed; `is_active` removed | 2 failed). Pinned spec: students/students-create-with-profile-medical.spec.ts."
       },
       "owner_decision_id": null

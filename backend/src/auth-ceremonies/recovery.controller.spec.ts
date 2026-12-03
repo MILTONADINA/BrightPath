@@ -45,12 +45,12 @@ describe('RecoveryController', () => {
   it('G3.5 keys the recovery source on the /64-normalised IPv6 address, not the raw host', async () => {
     await ctl.request(request('https://app', '2001:db8:1:2::1'), {
       email: 'a@b.c',
-    } as never);
+    });
     expect(recovery.request).toHaveBeenLastCalledWith('a@b.c', {
       origin: 'https://app',
       source: '2001:db8:1:2::/64',
     });
-    const body = { token: 't' } as never;
+    const body = { token: 't' };
     await ctl.completeRecovery(
       request('https://app', '2001:db8:1:2:ffff::3'),
       body,

@@ -186,7 +186,10 @@ describe('US-75.5 email code delivery is admitted at its provider effect point',
     };
     const service = new AuthVerificationService(
       fake.prisma,
-      { check: jest.fn() } as unknown as RateLimitService,
+      {
+        // INV-SEC-093: the per-email issuance budget admits these issuances.
+        check: jest.fn(async () => ({ allowed: true })),
+      } as unknown as RateLimitService,
       email as unknown as EmailService,
       new SystemEmailCodeCustody(),
       new AuthFactorAdmissionService(fake.prisma),

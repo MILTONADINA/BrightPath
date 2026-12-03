@@ -4665,7 +4665,7 @@
       "artifact": "backend/src/auth/auth-dev.controller.ts:38 [4d3105880] Dev self-assign was gated on NODE_ENV alone; now gated on exact development/test (INV-SEC-057). | pre-fix reproducing evidence: Fix at backend/src/auth/auth-dev.controller.ts:40 (now line 40): ' if (!isExplicitDevelopmentOrTest(env)) {'. Regression spec backend/src/common/runtime-environment.fail-closed.spec.ts passes on fix: 'Tests: 16 passed, 16 total'. With the predicate reverted it fails: ' Received promise resolved instead of rejected'. | fixed by merged PR #457",
       "regression_test": {
         "path": "backend/src/common/runtime-environment.fail-closed.spec.ts",
-        "body_sha256": "f36dcfb64bcdcf86512b3a8f6d93d00eba658ba912724612e32abd85ffbce8b4",
+        "body_sha256": "e0e2de3a97a9803d9e7232b5cd767fa7188b3abd9e03f256c52030c6d60f5a24",
         "revert_proof": "PR #457; adjudication evidence: Fix at backend/src/auth/auth-dev.controller.ts:40 (now line 40): ' if (!isExplicitDevelopmentOrTest(env)) {'. Regression spec backend/src/common/runtime-environment.fail-closed.spec.ts passes on fix: 'Tests: 16 passed, 16 total'. With the predicate reverted it fails: ' Received promise resolved instead of rejected'. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-00-11.json): mutation backend/src/auth/auth-dev.controller.ts; reverted: Tests:       1 failed, 12 passed, 13 total; restored 3x in fresh processes: Tests:       13 passed, 13 total."
       },
       "owner_decision_id": null
@@ -4783,7 +4783,7 @@
       "artifact": "backend/src/auth/auth-verification.service.ts:58 [4d3105880] Verification code echo was enabled for any NODE_ENV other than production; now explicit development/test only (INV-SEC-057). | pre-fix reproducing evidence: Fix at backend/src/auth/auth-verification.service.ts:59: ' private static readonly ECHO_CODE = isExplicitDevelopmentOrTest();'. Regression spec backend/src/common/runtime-environment.fail-closed.spec.ts passes on fix (16 passed). Revert gives 'Received value: \"424242\"' in 'does not echo the email verification code in the public response'. | fixed by merged PR #457",
       "regression_test": {
         "path": "backend/src/common/runtime-environment.fail-closed.spec.ts",
-        "body_sha256": "f36dcfb64bcdcf86512b3a8f6d93d00eba658ba912724612e32abd85ffbce8b4",
+        "body_sha256": "e0e2de3a97a9803d9e7232b5cd767fa7188b3abd9e03f256c52030c6d60f5a24",
         "revert_proof": "PR #457; adjudication evidence: Fix at backend/src/auth/auth-verification.service.ts:59: ' private static readonly ECHO_CODE = isExplicitDevelopmentOrTest();'. Regression spec backend/src/common/runtime-environment.fail-closed.spec.ts passes on fix (16 passed). Revert gives 'Received value: \"424242\"' in 'does not echo the email verification code in the public response'. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-12-23.json): mutation backend/src/auth/auth-verification-code-delivery.helper.ts; reverted: Tests:       1 failed, 12 passed, 13 total; restored 3x in fresh processes: Tests:       13 passed, 13 total."
       },
       "owner_decision_id": null

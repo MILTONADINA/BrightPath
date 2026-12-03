@@ -4983,7 +4983,7 @@
       "artifact": "backend/src/enrollments/enrollments-promotions.service.ts:147 [08396c757] The claim flips the source row to completed before the writer skips the student already active in the target year, leaving a completed source with no promoted_to link. | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-claim.repro.spec.ts \"REPRO batchPromote\" fails: \"Expected: \\\"enrolled\\\"\" / \"Received: \\\"completed\\\"\" | fixed by merged PR #475 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-promotion-claim.spec.ts",
-        "body_sha256": "2dec9137f20e6a454b00092a99a038f20b358752482e6012452757242a6ed50c",
+        "body_sha256": "519ac3c1c43760b5cb782cef9f8c88ffbda2ddc3f0a625e769c130196e53ed9a",
         "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts. Re-pinned after commit d471f216de (enrollments-8): this spec's batchPromote calls now declare a source year and its Prisma/guard doubles carry the school; no assertion was removed or weakened."
       },
       "owner_decision_id": null
@@ -4997,7 +4997,7 @@
       "artifact": "backend/src/enrollments/enrollment-batch-promote.helper.ts [1ab572c85a] batchPromote read its source rows with tenant only, so a row of any academic year or school could be completed and promoted; the request declared no source year. CTO decision 2026-11-29 10:30: BatchPromoteDto gains optional sourceAcademicYearId; absent, the source is the target year's unique predecessor by start_date (@db.Date) in the tenant, else 400 ENROLLMENT.PROMOTION.SOURCE_YEAR_REQUIRED with nothing written; rows outside tenant+source year+school are reported Conflicted (INV-TRUTH-040, INV-TENANCY-013). | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-source-year.INV-TRUTH-040.spec.ts with the production files at HEAD: Tests:       6 failed, 1 passed, 7 total | fixed by commit d471f216de",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-promotion-source-year.INV-TRUTH-040.spec.ts",
-        "body_sha256": "3e569faf578e1154abfbdec2df8961c350dc8196d40dac94f7f76b9f1cf8f7d3",
+        "body_sha256": "266dbe5664485d590699399d87c9d3c139ba676dc3c1c77126ae39f29d99e761",
         "revert_proof": "Removing the academic_year_id and students school predicates from the source read in enrollment-batch-promote.helper.ts: Tests:       3 failed, 4 passed, 7 total; restored: Tests:       7 passed, 7 total. Pinned spec: backend/src/enrollments/enrollment-promotion-source-year.INV-TRUTH-040.spec.ts."
       },
       "owner_decision_id": null
@@ -5011,7 +5011,7 @@
       "artifact": "backend/src/enrollments/enrollment-promotion-writer.ts:105 [08396c757] The promoted_to back-link update is keyed on id alone; INV-TENANCY-001 names this as a falsifier even though the id is a primary key and the claim is tenant-scoped (rated low by the detector; raised to high by the categorical rule). | pre-fix reproducing evidence: backend/src/enrollments/enrollment-promotion-claim.repro.spec.ts \"REPRO: the promoted_to write does not touch a foreign-tenant row\" fails: \"Received: \\\"new-1-fx\\\"\" | fixed by merged PR #475 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-promotion-claim.spec.ts",
-        "body_sha256": "2dec9137f20e6a454b00092a99a038f20b358752482e6012452757242a6ed50c",
+        "body_sha256": "519ac3c1c43760b5cb782cef9f8c88ffbda2ddc3f0a625e769c130196e53ed9a",
         "revert_proof": "PR #475 body revert->fail->restore->pass evidence (Teacher write admitted without the section check | 1 failed; Partition blocks nobody | 4 failed; Back-link without `tenant_id` | 1 failed; DTO bounds removed | 2 failed). Pinned spec: enrollments/enrollment-promotion-claim.spec.ts. Re-pinned after commit d471f216de (enrollments-8): this spec's batchPromote calls now declare a source year and its Prisma/guard doubles carry the school; no assertion was removed or weakened."
       },
       "owner_decision_id": null
@@ -6391,7 +6391,7 @@
       "artifact": "pre-fix finding: transfer, update, promote and batch-withdraw of an enrolment still write no audit row. Source: PR #474 body 'Transfer, update, promote and batch-withdraw still write no audit row. No repro covers them yet.' (enrollments-5 closed only withdraw/complete/delete, the mutations its repro covered). | fixed by merged PR #516",
       "regression_test": {
         "path": "backend/src/enrollments/enrollment-official-record-audit.spec.ts",
-        "body_sha256": "9ab07fc5498cb7a8d2f1098df93cb0b98cd98bc932ec7969a912ec49c891e975",
+        "body_sha256": "32ccdb202e085b0dfb76e7587a99be1ae1419a40eacf4e9b021c2487dcce1cba",
         "revert_proof": "PR #516 (merged) revert->fail->restore->pass, re-run by the CTO: revert `refund-create.helper.ts` | 2 failed; revert `enrollment-update-transition.helper.ts` | 21 failed; revert `enrollments-mutations-transfer.helper.ts` | 1 failed; revert `enrollment-batch-withdraw.helper.ts` | 1 failed; revert `enrollments-mutations.service.ts` | 14 failed; revert `enrollments-promotions.service.ts` / `enrollments-bulk.service.ts` | 2 / 1 failed. Pinned spec: backend/src/enrollments/enrollment-official-record-audit.spec.ts. Re-pinned after commit d471f216de (enrollments-8): this spec's batchPromote calls now declare a source year and its Prisma/guard doubles carry the school; no assertion was removed or weakened."
       },
       "owner_decision_id": null

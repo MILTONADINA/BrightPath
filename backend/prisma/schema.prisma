@@ -7134,6 +7134,7 @@ model tenants {
   user_roles                             user_roles[]
   user_sessions                          user_sessions[]
   native_session_revocations             native_session_revocations[]
+  native_session_custody_events           native_session_custody_events[]
   bff_sessions                           bff_sessions[]
   users                                  public_users[]
   whatsapp_settings                      whatsapp_settings[]
@@ -8300,6 +8301,34 @@ model native_session_revocations {
   user_sessions       user_sessions @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([tenant_id, user_id], map: "native_session_revocations_tenant_idx")
+  @@schema("public")
+}
+
+model native_session_custody_events {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  user_id     String?  @db.Uuid
+  session_id  String?  @db.Uuid
+  event       String
+  outcome     String
+  actor_class String
+  occurred_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  tenants     tenants  @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tenant_id, session_id, occurred_at], map: "native_session_custody_events_tenant_idx")
+  @@schema("public")
+}
+
+model native_session_custody_unscoped_events {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String?  @db.Uuid
+  session_id  String?  @db.Uuid
+  event       String
+  outcome     String
+  actor_class String
+  occurred_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([session_id, occurred_at], map: "native_session_custody_unscoped_events_session_idx")
   @@schema("public")
 }
 

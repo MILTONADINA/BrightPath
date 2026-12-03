@@ -57,8 +57,12 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 2026-11-22 ADR-007 AC-012 (rebased on the ESE entries above): release_authority_boot_installations -> 119.
 // 2026-11-22 ADR-007 D-CP-7/D-CP-8 (batch with AC-012): +2 PLATFORM_CONTROL_PLANE release_authority_key_revocations,
 // release_authority_cohort_revisions (append-only, server-derived target scope, service_role only) -> 121.
-export const ALLOWLIST_SIZE = 121;
-export const ALLOWLIST_SHA256 = 'd2032763b8dd67889e84c844525587730ecabd5938d6b84443e937a48358a196';
+// 2026-12-02 ADR-012 F18 (fix round, gate 62): +1 PLATFORM_CONTROL_PLANE entry native_session_custody_unscoped_events
+// (20261202120000_native_session_custody_tenant_scope.sql; tenant-less custody events, no tenant_id, service_role only;
+// the CONTROL_PLANE header class maps to PLATFORM_CONTROL_PLANE as for the other CONTROL_PLANE tables; NOT yet independently
+// reviewed, see docs/architecture/proposals/NATIVE-CUSTODY-UNSCOPED-CONTRACT.md) -> 122.
+export const ALLOWLIST_SIZE = 122;
+export const ALLOWLIST_SHA256 = '4def800c9689837568d62598599aaf5abe99920c08163b7872c96162e59da1fa';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

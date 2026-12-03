@@ -2,6 +2,20 @@
   "version": 1,
   "note": "Reviewed gate [73] declarations (INV-TENANCY-030, feature 14 FR-007/FR-014) for migrations that have never been released. scripts/add-migration-review-declarations.mjs writes them into the creating migration as comment lines only; --check proves the files match. restore: one note per creating file, classified from its SQL (additive or non-additive). scope: feature-14 closed class and owner per table, mapped from scripts/migration-rls-control-plane-allowlist.json. undeclared: tables left without a class on purpose, with the reason.",
   "restore": {
+    "20261202120000_native_session_custody_tenant_scope.sql": {
+      "classification": "non-additive",
+      "lines": [
+        "Restore path: forward recovery. This file alters native_session_custody_events (tenant_id NOT NULL and one CHECK), replaces one function, adds native_session_custody_unscoped_events, and moves the tenant-less rows of the first table into the second once, in its own transaction.",
+        "Reversal is a new migration that runs these steps in this order. First it exports the rows of native_session_custody_unscoped_events, with their id and occurred_at, so that none is lost when that table is removed.",
+        "Then it makes tenant_id of native_session_custody_events nullable again and restores the earlier presenter CHECK that allows a refused presenter with no tenant, and restores the earlier body of bp_native_session_custody_on_delete().",
+        "Then it puts the exported rows back by inserting each into native_session_custody_events with a NULL tenant_id and its own id and occurred_at, which the append-only guard allows because it refuses only UPDATE, DELETE and TRUNCATE.",
+        "Then it removes trigger native_session_custody_unscoped_events_append_only and trigger native_session_custody_unscoped_events_no_truncate, then the function bp_native_session_custody_unscoped_guard(), then the table native_session_custody_unscoped_events.",
+        "Rows written to native_session_custody_unscoped_events since apply are in the export as well, so a row written after the move is put back the same way. Skipping the export loses those rows, because the table removal deletes them.",
+        "The earlier presenter CHECK admits a refused presenter only when it names neither a tenant nor a user, so any exported row that breaks it makes the restore fail. Every row this file moved satisfies it.",
+        "A row that is neither a platform actor event nor a refused presenter makes this file fail, with the count and the ids, and nothing is moved. An owner must decide how such a row is preserved. Never delete a row to make it apply."
+      ],
+      "summary": "native custody audit split by tenant scope: tenant-bound rows keep a NOT NULL tenant_id; tenant-less rows move to a closed CONTROL_PLANE table with no tenant_id; RLS and append-only guards on both"
+    },
     "20261201170000_learner_batch_committed_effect_by_kind.sql": {
       "classification": "non-additive",
       "lines": [
@@ -3218,6 +3232,13 @@
       "owner": "web session BFF authentication routes (feature 42)",
       "allowlistClass": "IDENTITY_CONTROL_PLANE",
       "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is mfa_factor_bindings_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261110124522 and 20261118160000); allowlisted IDENTITY_CONTROL_PLANE"
+    },
+    "native_session_custody_unscoped_events": {
+      "file": "20261202120000_native_session_custody_tenant_scope.sql",
+      "class": "CONTROL_PLANE",
+      "owner": "ADR-012 identity custody",
+      "allowlistClass": "PLATFORM_CONTROL_PLANE",
+      "fact": "tenant-less ADR-012 F18 custody events (a platform actor's event, or a refused capability presenter); no tenant_id, no tenant route; append-only (UPDATE, DELETE and TRUNCATE refused); service_role SELECT/INSERT only, anon and authenticated denied by a constant-false policy and no grant; written by backend/src/auth/native-custody-audit.helper.ts and the identity-delete trigger"
     },
     "operation_evidence_links": {
       "file": "20261110124415_55_api_provider_observability.sql",

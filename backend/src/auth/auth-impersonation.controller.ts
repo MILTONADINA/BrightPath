@@ -7,6 +7,7 @@ import {
   Query,
   UseGuards,
   Request,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -115,7 +116,8 @@ export class AuthImpersonationController {
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async endImpersonation(
     @Request() req: RoleScopedRequest,
-    @Param('sessionId') sessionId: string,
+    // auth-13: a malformed id is a 400, not a Postgres uuid error (500).
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @Body() _data: EndImpersonationDto,
   ) {
     return this.impersonation.endImpersonation(
@@ -134,7 +136,7 @@ export class AuthImpersonationController {
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async logImpersonationAction(
     @Request() req: RoleScopedRequest,
-    @Param('sessionId') sessionId: string,
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @Body() data: LogImpersonationActionDto,
   ) {
     return this.impersonation.logImpersonationAction(

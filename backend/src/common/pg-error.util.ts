@@ -14,6 +14,9 @@
  * reaches Sentry).
  */
 
+/** Postgres SQLSTATE 23505 — unique_violation. */
+export const PG_UNIQUE_VIOLATION = '23505';
+
 /** Postgres SQLSTATE 42P01 — undefined_table ("relation ... does not exist"). */
 export const PG_UNDEFINED_TABLE = '42P01';
 

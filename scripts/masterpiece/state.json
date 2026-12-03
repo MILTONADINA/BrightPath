@@ -4013,9 +4013,13 @@
       "module": "academic",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 47e674db8: backend/src/academic/academic-years.service.ts:65 [47e674db8] Academic years list capped at 100 with no completeness signal. | evidence: backend/src/academic/academic-convergence-pagination.repro.spec.ts 'academic-years findAll: 101 rows': Expected length: 101 / Received length: 100",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 47e674db8: backend/src/academic/academic-years.service.ts:65 [47e674db8] Academic years list capped at 100 with no completeness signal. | evidence: backend/src/academic/academic-convergence-pagination.repro.spec.ts 'academic-years findAll: 101 rows': Expected length: 101 / Received length: 100 | CLOSED: academic-12 already fixed at HEAD: AcademicYearsService.findAll is a keyset page (academic-years.service.ts:78-92)",
+      "regression_test": {
+        "path": "backend/src/academic/academic-convergence-pagination.spec.ts",
+        "body_sha256": "b33a84dd105188308abfd23117934473d9ad12b151b253dbf2e3f61f545d747d",
+        "revert_proof": "already fixed at HEAD (keyset page with meta.hasMore/nextCursor). mutation: take: limit + 1 -> take: limit in ONE production file per run; academic-convergence-pagination.spec.ts -> 'Tests:       1 failed, 4 passed, 5 total' (only that entry's test fails) for each of academic-years.service.ts, programs-list-page.helper.ts, subject-option-groups.service.ts, student-course-enrollments-page.helper.ts; each restored from HEAD; unmutated run 'Tests:       5 passed, 5 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -4023,9 +4027,13 @@
       "module": "academic",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 47e674db8: backend/src/academic/programs.service.ts:72 [47e674db8] Programs list capped at 100 with no completeness signal. | evidence: backend/src/academic/academic-convergence-pagination.repro.spec.ts 'programs findAll: 101 rows': Expected length: 101 / Received length: 100",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 47e674db8: backend/src/academic/programs.service.ts:72 [47e674db8] Programs list capped at 100 with no completeness signal. | evidence: backend/src/academic/academic-convergence-pagination.repro.spec.ts 'programs findAll: 101 rows': Expected length: 101 / Received length: 100 | CLOSED: academic-13 already fixed at HEAD: listProgramsPage is a keyset page (programs-list-page.helper.ts)",
+      "regression_test": {
+        "path": "backend/src/academic/academic-convergence-pagination.spec.ts",
+        "body_sha256": "b33a84dd105188308abfd23117934473d9ad12b151b253dbf2e3f61f545d747d",
+        "revert_proof": "already fixed at HEAD (keyset page with meta.hasMore/nextCursor). mutation: take: limit + 1 -> take: limit in ONE production file per run; academic-convergence-pagination.spec.ts -> 'Tests:       1 failed, 4 passed, 5 total' (only that entry's test fails) for each of academic-years.service.ts, programs-list-page.helper.ts, subject-option-groups.service.ts, student-course-enrollments-page.helper.ts; each restored from HEAD; unmutated run 'Tests:       5 passed, 5 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -4033,9 +4041,13 @@
       "module": "academic",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 47e674db8: backend/src/academic/subject-option-groups.service.ts:33 [47e674db8] Option group list capped at 500 with no completeness signal. | evidence: backend/src/academic/academic-convergence-pagination.repro.spec.ts 'subject option groups list: 501 rows': Expected length: 501 / Received length: 500",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 47e674db8: backend/src/academic/subject-option-groups.service.ts:33 [47e674db8] Option group list capped at 500 with no completeness signal. | evidence: backend/src/academic/academic-convergence-pagination.repro.spec.ts 'subject option groups list: 501 rows': Expected length: 501 / Received length: 500 | CLOSED: academic-14 already fixed at HEAD: SubjectOptionGroupsService.list is a keyset page (subject-option-groups.service.ts:43-55)",
+      "regression_test": {
+        "path": "backend/src/academic/academic-convergence-pagination.spec.ts",
+        "body_sha256": "b33a84dd105188308abfd23117934473d9ad12b151b253dbf2e3f61f545d747d",
+        "revert_proof": "already fixed at HEAD (keyset page with meta.hasMore/nextCursor). mutation: take: limit + 1 -> take: limit in ONE production file per run; academic-convergence-pagination.spec.ts -> 'Tests:       1 failed, 4 passed, 5 total' (only that entry's test fails) for each of academic-years.service.ts, programs-list-page.helper.ts, subject-option-groups.service.ts, student-course-enrollments-page.helper.ts; each restored from HEAD; unmutated run 'Tests:       5 passed, 5 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -4043,9 +4055,13 @@
       "module": "academic",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 47e674db8: backend/src/academic/subjects-enrollments.controller.ts:86 [47e674db8] Student course enrollments capped at 500 with no completeness signal. | evidence: backend/src/academic/academic-convergence-pagination.repro.spec.ts 'student course enrollments list: 501 rows': Expected length: 501 / Received length: 500",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 47e674db8: backend/src/academic/subjects-enrollments.controller.ts:86 [47e674db8] Student course enrollments capped at 500 with no completeness signal. | evidence: backend/src/academic/academic-convergence-pagination.repro.spec.ts 'student course enrollments list: 501 rows': Expected length: 501 / Received length: 500 | CLOSED: academic-15 already fixed at HEAD: listStudentCourseEnrollmentsPage is a keyset page (student-course-enrollments-page.helper.ts)",
+      "regression_test": {
+        "path": "backend/src/academic/academic-convergence-pagination.spec.ts",
+        "body_sha256": "b33a84dd105188308abfd23117934473d9ad12b151b253dbf2e3f61f545d747d",
+        "revert_proof": "already fixed at HEAD (keyset page with meta.hasMore/nextCursor). mutation: take: limit + 1 -> take: limit in ONE production file per run; academic-convergence-pagination.spec.ts -> 'Tests:       1 failed, 4 passed, 5 total' (only that entry's test fails) for each of academic-years.service.ts, programs-list-page.helper.ts, subject-option-groups.service.ts, student-course-enrollments-page.helper.ts; each restored from HEAD; unmutated run 'Tests:       5 passed, 5 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -4109,8 +4125,8 @@
       "module": "academic",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 47e674db8: backend/src/academic/subjects-withdraw.controller.ts:91 (P2025 race) [47e674db8] A concurrent delete surfaces as an unmapped P2025 (500) rather than the intended 404. | evidence: backend/src/academic/academic-convergence-contracts.repro.spec.ts 'a row deleted between the tenant-checked read and the update returns 404': Received constructor: PrismaClientKnownRequestError",
+      "status": "REFUTED",
+      "artifact": "REFUTED (cycle academic-G8.1): backend/src/academic/subjects-withdraw.controller.ts:91 [47e674db8] A concurrent delete surfaces as an unmapped P2025 (500). | Refutation evidence: P2025 is mapped to 404 NOT_FOUND by mapPrismaError (backend/src/common/filters/prisma-error.mapper.ts:53), pinned by backend/src/common/filters/prisma-error.mapper.spec.ts 'maps P2025 (record not found) to 404 NOT_FOUND' (run: 'Tests:       14 passed, 14 total'), and that mapper is the APP_FILTER HttpExceptionFilter registered in backend/src/common/common.module.ts:40-42 (line 197-205 of http-exception.filter.ts sets status from it). The controller has no try/catch, so the raw error reaches the filter and the client gets 404. Residual: the controller-level type is still PrismaClientKnownRequestError, not NotFoundException; this is not a 500.",
       "regression_test": null,
       "owner_decision_id": null
     },
@@ -4177,9 +4193,13 @@
       "module": "academic",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 47e674db8: backend/src/academic/report-cards/report-cards.controller.ts:107 [47e674db8] Bulk report enqueue GET has no @Throttle, unlike the single-card route at :64, so repeated calls enqueue duplicate jobs. | evidence: backend/src/academic/academic-convergence-contracts.repro.spec.ts 'the bulk route that enqueues a job carries the same throttle': Expected: 10 / Received: undefined. Positive control on the single route passes.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 47e674db8: backend/src/academic/report-cards/report-cards.controller.ts:107 [47e674db8] Bulk report enqueue GET has no @Throttle, unlike the single-card route at :64, so repeated calls enqueue duplicate jobs. | evidence: backend/src/academic/academic-convergence-contracts.repro.spec.ts 'the bulk route that enqueues a job carries the same throttle': Expected: 10 / Received: undefined. Positive control on the single route passes. | CLOSED: academic-26 already fixed at HEAD: bulk route throttled 10/min, pinned by metadata test",
+      "regression_test": {
+        "path": "backend/src/academic/report-cards/academic-26-bulk-throttle.spec.ts",
+        "body_sha256": "34da349ce80d06fbf38ca2fe0154d0a556fb8cd7d27d6c2c3771cdbe37f075fb",
+        "revert_proof": "already fixed at HEAD: @ReportCardThrottle() on GET class/:classId/bulk (report-cards.controller.ts). mutation: decorator removed -> academic-26-bulk-throttle.spec.ts 'Tests:       1 failed, 1 passed, 2 total'; restored from HEAD -> 'Tests:       2 passed, 2 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -4355,9 +4375,13 @@
       "module": "assessments",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 5f962f359: backend/src/assessments/assessments-read.controller.ts:51 [5f962f359] GET /api/v1/assessments can return 400 (UUID filters, limit, cursor) that the OpenAPI document omits. | evidence: backend/src/assessments/assessments-openapi-responses.repro.spec.ts; failing line: Received array: [\"200\", \"401\", \"403\", \"503\"]. Code: 51| @Query('classId', new ParseUUIDPipe({ optional: true })) classId: string, can return 400 but openapi.json documents no 400.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 5f962f359: backend/src/assessments/assessments-read.controller.ts:51 [5f962f359] GET /api/v1/assessments can return 400 (UUID filters, limit, cursor) that the OpenAPI document omits. | evidence: backend/src/assessments/assessments-openapi-responses.repro.spec.ts; failing line: Received array: [\"200\", \"401\", \"403\", \"503\"]. Code: 51| @Query('classId', new ParseUUIDPipe({ optional: true })) classId: string, can return 400 but openapi.json documents no 400. | CLOSED: assessments-12 fixed: GET /assessments now documents 400 (assessments-read.controller.ts)",
+      "regression_test": {
+        "path": "backend/src/assessments/assessments-openapi-responses.spec.ts",
+        "body_sha256": "4cf9e82c1f6000013bdfb716b7d011a491059ca79b047e856d7781ebc9964f3d",
+        "revert_proof": "revert->fail->restore->pass on feature/pf-g8-1-ledger-binding-20261202: HEAD backend/src/assessments/assessments-read.controller.ts restored -> cd backend && npx jest --runInBand --testPathPatterns assessments-openapi-responses.spec -> 'Tests:       1 failed, 1 passed, 2 total' (Received array: [\"200\", \"401\", \"403\", \"503\"]); fix re-applied -> 'Tests:       2 passed, 2 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -4365,9 +4389,13 @@
       "module": "assessments",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 5f962f359: backend/src/assessments/assessments.controller.ts:43 [5f962f359] POST /api/v1/assessments omits the 404 TENANT_NOT_FOUND response that the create path can produce. | evidence: backend/src/assessments/assessments-openapi-responses.repro.spec.ts; failing line: Received array: [\"201\", \"400\", \"401\", \"403\", \"503\"]. Code: 43| @Post() ; create can throw TENANT_NOT_FOUND 404 (assessment-tenant-guard.ts:80).",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 5f962f359: backend/src/assessments/assessments.controller.ts:43 [5f962f359] POST /api/v1/assessments omits the 404 TENANT_NOT_FOUND response that the create path can produce. | evidence: backend/src/assessments/assessments-openapi-responses.repro.spec.ts; failing line: Received array: [\"201\", \"400\", \"401\", \"403\", \"503\"]. Code: 43| @Post() ; create can throw TENANT_NOT_FOUND 404 (assessment-tenant-guard.ts:80). | CLOSED: assessments-13 already fixed at HEAD: 404 documented on POST /assessments; pinned by OpenAPI test",
+      "regression_test": {
+        "path": "backend/src/assessments/assessments-openapi-responses.spec.ts",
+        "body_sha256": "4cf9e82c1f6000013bdfb716b7d011a491059ca79b047e856d7781ebc9964f3d",
+        "revert_proof": "already fixed on this tree: POST /assessments documents 404 (assessments.controller.ts:51). mutation: the 404 ApiResponse line removed -> 'Tests:       1 failed, 1 passed, 2 total' (Expected value: \"404\"); restored from HEAD -> 'Tests:       2 passed, 2 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -4375,9 +4403,13 @@
       "module": "assessments",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 5f962f359: backend/src/assessments/dto/create-assessment.dto.ts:116 [5f962f359] weight accepts more than two decimal places that the Decimal(5,2) column cannot store exactly. | evidence: backend/src/assessments/dto/create-assessment-weight.repro.spec.ts; failing line: Received array: []. Code: 116| @IsNumber() on weight (no maxDecimalPlaces), while the column is Decimal(5,2); passing_marks in the same DTO has maxDecimalPlaces: 2.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 5f962f359: backend/src/assessments/dto/create-assessment.dto.ts:116 [5f962f359] weight accepts more than two decimal places that the Decimal(5,2) column cannot store exactly. | evidence: backend/src/assessments/dto/create-assessment-weight.repro.spec.ts; failing line: Received array: []. Code: 116| @IsNumber() on weight (no maxDecimalPlaces), while the column is Decimal(5,2); passing_marks in the same DTO has maxDecimalPlaces: 2. | CLOSED: assessments-14 already fixed at HEAD: weight maxDecimalPlaces 2 pinned by DTO test",
+      "regression_test": {
+        "path": "backend/src/assessments/dto/create-assessment-weight.spec.ts",
+        "body_sha256": "7dd44ce49093c98236c940366bd0381be262dc53ce2de0ad87a5fc9aa53cf729",
+        "revert_proof": "already fixed at HEAD: create-assessment.dto.ts weight has @IsNumber({ maxDecimalPlaces: 2 }). mutation: that option removed -> 'Tests:       1 failed, 1 passed, 2 total'; restored from HEAD -> 'Tests:       2 passed, 2 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -4775,9 +4807,13 @@
       "module": "auth",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 4d3105880: backend/src/auth/auth-identity.controller.ts:120 [4d3105880] Username unique violation returns 500 instead of a client conflict. | evidence: backend/src/auth/auth-identity-adjudication.repro.spec.ts 'a unique violation on the tenant username index is a 409, not a 500' fails on current code: 'Expected constructor: ConflictException' / 'Received constructor: InternalServerErrorException'.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 4d3105880: backend/src/auth/auth-identity.controller.ts:120 [4d3105880] Username unique violation returns 500 instead of a client conflict. | evidence: backend/src/auth/auth-identity-adjudication.repro.spec.ts 'a unique violation on the tenant username index is a 409, not a 500' fails on current code: 'Expected constructor: ConflictException' / 'Received constructor: InternalServerErrorException'. | CLOSED: auth-11 fixed: tenant username unique violation (SQLSTATE 23505) maps to 409 in setUsername (auth-identity.controller.ts; PG_UNIQUE_VIOLATION in common/pg-error.util.ts)",
+      "regression_test": {
+        "path": "backend/src/auth/auth-identity-adjudication.spec.ts",
+        "body_sha256": "1658e3172ea38d1683e926e35d047ce4c4fd6f3d301e036141cf83d72e3833f7",
+        "revert_proof": "revert->fail->restore->pass on feature/pf-g8-1-ledger-binding-20261202: HEAD backend/src/auth/auth-identity.controller.ts restored -> cd backend && npx jest --runInBand --testPathPatterns auth-identity-adjudication.spec -> 'Tests:       1 failed, 2 passed, 3 total' (Expected constructor: ConflictException / Received constructor: InternalServerErrorException); fix re-applied -> 'Tests:       3 passed, 3 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -4795,9 +4831,13 @@
       "module": "auth",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 4d3105880: backend/src/auth/auth-impersonation.controller.ts:120 [4d3105880] Malformed impersonation session id surfaces as a 500 instead of a 400 or 404. | evidence: backend/src/auth/impersonation-adjudication.repro.spec.ts 'end maps a non-uuid session id to a client error, not a 500' fails on current code: ' Expected constructor: not InternalServerErrorException' (Postgres raises 'invalid input syntax for type uuid: \"not-a-uuid\"').",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 4d3105880: backend/src/auth/auth-impersonation.controller.ts:120 [4d3105880] Malformed impersonation session id surfaces as a 500 instead of a 400 or 404. | evidence: backend/src/auth/impersonation-adjudication.repro.spec.ts 'end maps a non-uuid session id to a client error, not a 500' fails on current code: ' Expected constructor: not InternalServerErrorException' (Postgres raises 'invalid input syntax for type uuid: \"not-a-uuid\"'). | CLOSED: auth-13 fixed: non-uuid impersonation sessionId refused with 400 on end and log-action (ParseUUIDPipe, auth-impersonation.controller.ts)",
+      "regression_test": {
+        "path": "backend/src/auth/impersonation-adjudication.spec.ts",
+        "body_sha256": "588f9945d3762b15de4ea75a2031ab824ec803a91293a4f773fb33f901358f85",
+        "revert_proof": "revert->fail->restore->pass on feature/pf-g8-1-ledger-binding-20261202: HEAD backend/src/auth/auth-impersonation.controller.ts restored -> cd backend && npx jest --runInBand --testPathPatterns impersonation-adjudication.spec -> 'Tests:       2 failed, 1 passed, 3 total' (end and log-action both reach the service with a non-uuid id); fix re-applied -> 'Tests:       3 passed, 3 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -4805,9 +4845,13 @@
       "module": "auth",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 4d3105880: backend/src/auth/auth-identity.helpers.ts:58 [4d3105880] Own-identity by-username lookup is case-sensitive while username/exists and uniqueness are canonical. | evidence: backend/src/auth/auth-identity-adjudication.repro.spec.ts 'a user who registered \"Amina\" is found by \"amina\"' fails on current code: 'Received: null' against 'Expected: ObjectContaining {\"username\": \"Amina\"}'. Source backend/src/auth/auth-identity.helpers.ts:58 ' WHERE user_id = ${userId} AND username = ${username}'.",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 4d3105880: backend/src/auth/auth-identity.helpers.ts:58 [4d3105880] Own-identity by-username lookup is case-sensitive while username/exists and uniqueness are canonical. | evidence: backend/src/auth/auth-identity-adjudication.repro.spec.ts 'a user who registered \"Amina\" is found by \"amina\"' fails on current code: 'Received: null' against 'Expected: ObjectContaining {\"username\": \"Amina\"}'. Source backend/src/auth/auth-identity.helpers.ts:58 ' WHERE user_id = ${userId} AND username = ${username}'. | CLOSED: auth-14 fixed: own-identity lookup matches canonical_username on the lower-cased name (auth-identity.helpers.ts findIdentityByUsername)",
+      "regression_test": {
+        "path": "backend/src/auth/auth-identity-adjudication.spec.ts",
+        "body_sha256": "1658e3172ea38d1683e926e35d047ce4c4fd6f3d301e036141cf83d72e3833f7",
+        "revert_proof": "revert->fail->restore->pass on feature/pf-g8-1-ledger-binding-20261202: HEAD backend/src/auth/auth-identity.helpers.ts restored -> cd backend && npx jest --runInBand --testPathPatterns auth-identity-adjudication.spec -> 'Tests:       1 failed, 2 passed, 3 total' (Expected substring: \"canonical_username\"); fix re-applied -> 'Tests:       3 passed, 3 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -5445,9 +5489,13 @@
       "module": "grades",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 5901ec827: backend/src/grades/grade-update-locked.helper.ts:37 [5901ec827] The lock-window CAS does not filter deleted_at, so a grade soft-deleted between read and write is updated. Repro calls the CAS directly to model the window. | evidence: backend/src/grades/grades-convergence.repro.spec.ts 'compare-and-set omits deleted_at': 'Received: 70' (expected 40)",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 5901ec827: backend/src/grades/grade-update-locked.helper.ts:37 [5901ec827] The lock-window CAS does not filter deleted_at, so a grade soft-deleted between read and write is updated. Repro calls the CAS directly to model the window. | evidence: backend/src/grades/grades-convergence.repro.spec.ts 'compare-and-set omits deleted_at': 'Received: 70' (expected 40) | CLOSED: grades-13 fixed: deleted_at: null added to the lock-window compare-and-set (backend/src/grades/grade-update-locked.helper.ts)",
+      "regression_test": {
+        "path": "backend/src/grades/grade-update-locked.helper.spec.ts",
+        "body_sha256": "18f9d363eb18fa6e0aa2bbd046fe75f4751cd3132504e893a0fe25111fc4af4c",
+        "revert_proof": "revert->fail->restore->pass on feature/pf-g8-1-ledger-binding-20261202: git show HEAD:backend/src/grades/grade-update-locked.helper.ts restored -> cd backend && npx jest --runInBand --testPathPatterns grade-update-locked.helper.spec -> 'Tests:       1 failed, 1 passed, 2 total'; fix re-applied -> 'Tests:       2 passed, 2 total'"
+      },
       "owner_decision_id": null
     },
     {
@@ -5601,9 +5649,13 @@
       "module": "onboarding",
       "category": "general",
       "severity": "low",
-      "status": "BINDING",
-      "artifact": "BINDING @ 35cef90d6: backend/src/onboarding/onboarding-invitation-audit.helper.ts:50 [35cef90d6] The audit-failure warning logs the raw error text, including tenant_id and user_id (INV-SEC-005). | evidence: backend/src/onboarding/onboarding-invitation-audit.repro.spec.ts fails: Expected substring: not \"tenant-1\"",
-      "regression_test": null,
+      "status": "CLOSED",
+      "artifact": "BINDING @ 35cef90d6: backend/src/onboarding/onboarding-invitation-audit.helper.ts:50 [35cef90d6] The audit-failure warning logs the raw error text, including tenant_id and user_id (INV-SEC-005). | evidence: backend/src/onboarding/onboarding-invitation-audit.repro.spec.ts fails: Expected substring: not \"tenant-1\" | CLOSED: onboarding-3 fixed: acceptance audit warning logs the SQLSTATE or error class, not the raw error text (onboarding-invitation-audit.helper.ts)",
+      "regression_test": {
+        "path": "backend/src/onboarding/onboarding-invitation-audit-redaction.spec.ts",
+        "body_sha256": "9bd7bbd987d12d4fe9cd3abff1e49abbc72e5f5fc44de505fc5e401b4662b241",
+        "revert_proof": "revert->fail->restore->pass on feature/pf-g8-1-ledger-binding-20261202: HEAD backend/src/onboarding/onboarding-invitation-audit.helper.ts restored -> cd backend && npx jest --runInBand --testPathPatterns onboarding-invitation-audit-redaction.spec -> 'Tests:       1 failed, 1 total' (Received string contains tenant-1 user-1); fix re-applied -> 'Tests:       1 passed, 1 total'"
+      },
       "owner_decision_id": null
     },
     {

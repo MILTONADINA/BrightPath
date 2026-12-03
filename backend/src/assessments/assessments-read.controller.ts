@@ -45,6 +45,10 @@ export class AssessmentsReadController {
     status: 200,
     description: 'Assessments returned successfully',
   })
+  @ApiResponse({
+    status: 400,
+    description: 'Malformed classId/termId/subjectId UUID, limit or cursor',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAll(
     // classId/termId/subjectId map to uuid filter columns (class_section_id/

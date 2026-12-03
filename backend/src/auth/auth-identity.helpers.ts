@@ -69,9 +69,11 @@ export async function findIdentityByUsername(
   userId: string,
   username: string,
 ): Promise<IdentityByUsernameRow | null> {
+  // auth-14: match the canonical (lower-case) username, the column the
+  // uniqueness index and username/exists read; a case variant must still find it.
   const rows = await prisma.$queryRaw<IdentityByUsernameRow[]>`
     SELECT id, user_id, username FROM user_identity
-    WHERE user_id = ${userId} AND username = ${username}
+    WHERE user_id = ${userId} AND canonical_username = ${username.toLowerCase()}
       AND tenant_id = ${tenantId}::uuid LIMIT 1
   `;
   return rows?.[0] || null;

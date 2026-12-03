@@ -10,6 +10,7 @@ import {
   Logger,
   InternalServerErrorException,
   ForbiddenException,
+  ConflictException,
   HttpException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
@@ -28,6 +29,7 @@ import {
 } from './auth-identity.helpers';
 import { consumeFreshReauthProof } from './auth-reauth-proof.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
+import { pgSqlState, PG_UNIQUE_VIOLATION } from '../common/pg-error.util';
 import { rethrowLogged } from './auth-response-logging.helper';
 import * as R from './dto/auth-identity-response.dto';
 import * as C from './dto/auth-common-response.dto';
@@ -107,6 +109,11 @@ export class AuthIdentityController {
       await setIdentityUsername(this.prisma, tenantId, userId, data.username);
       return { success: true };
     } catch (error) {
+      // auth-11: the tenant username index rejects a duplicate; that is a
+      // client conflict (409), not a server fault.
+      if (pgSqlState(error) === PG_UNIQUE_VIOLATION) {
+        throw new ConflictException('Username already taken');
+      }
       this.logger.error(
         'setUsername failed',
         (error as Error)?.message || error,

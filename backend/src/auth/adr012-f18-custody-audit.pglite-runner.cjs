@@ -131,14 +131,18 @@ async function main() {
     INSERT INTO public.users (id, tenant_id, email, first_name, last_name)
       VALUES ('${OWNER}', '${TENANT}', 'f18-owner@example.test', 'F', 'Eighteen');`);
   const db = { ...shim(pg), $transaction: (fn) => pg.transaction((tx) => fn(shim(tx))) };
+  // Every custody row, whichever table its tenant scope puts it in (the unscoped table has no tenant column: NULL).
+  const ALL_CUSTODY = `(SELECT * FROM public.native_session_custody_events
+     UNION ALL SELECT id, NULL::uuid AS tenant_id, user_id, session_id, event, outcome, actor_class, occurred_at
+       FROM public.native_session_custody_unscoped_events)`;
   const rows = async (sessionId) =>
     (await pg.query(
-      `SELECT row_to_json(e)::text AS json FROM public.native_session_custody_events e
+      `SELECT row_to_json(e)::text AS json FROM ${ALL_CUSTODY} e
         WHERE session_id IS NOT DISTINCT FROM $1::uuid ORDER BY occurred_at, id`,
       [sessionId],
     )).rows.map((r) => JSON.parse(r.json));
   const count = async () =>
-    Number((await pg.query('SELECT count(*)::int AS n FROM public.native_session_custody_events')).rows[0].n);
+    Number((await pg.query(`SELECT count(*)::int AS n FROM ${ALL_CUSTODY} c`)).rows[0].n);
   const sessionState = async (id) =>
     (await pg.query(
       `SELECT s.is_active, s.ended_at IS NOT NULL AS ended, r.consumed_at IS NOT NULL AS consumed, r.provider_pending
@@ -489,7 +493,7 @@ async function main() {
       let message = null;
       try {
         await pg.exec(`INSERT INTO public.native_session_custody_events (tenant_id, user_id, session_id, event, outcome, actor_class)
-          VALUES (NULL, NULL, NULL, ${values})`);
+          VALUES ('${TENANT}', '${USER}', NULL, ${values})`);
       } catch (error) {
         message = String(error.message);
       }
@@ -572,7 +576,7 @@ async function main() {
   }
 
   // ----------------------------------------------------------------- SCAN
-  out.allRows = (await pg.query('SELECT row_to_json(e)::text AS json FROM public.native_session_custody_events e')).rows.map((r) => r.json);
+  out.allRows = (await pg.query(`SELECT row_to_json(e)::text AS json FROM ${ALL_CUSTODY} e`)).rows.map((r) => r.json);
   out.columns = (await pg.query(
     `SELECT column_name FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = 'native_session_custody_events' ORDER BY ordinal_position`,

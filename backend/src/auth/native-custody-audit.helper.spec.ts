@@ -49,11 +49,16 @@ function writer() {
   };
   const db = {
     $transaction: jest.fn(async <T>(work: (t: never) => Promise<T>) =>
-      work(tx as never),
+      work(tx),
     ),
   };
   const facts = () =>
     sent.map((query) => {
+      // The tenant-less table has no tenant column: its values are user, session, event, outcome, actor.
+      if (query.sql.includes('native_session_custody_unscoped_events')) {
+        const [userId, sessionId, event, outcome, actor] = query.values;
+        return { tenantId: null, userId, sessionId, event, outcome, actor };
+      }
       const [tenantId, userId, sessionId, event, outcome, actor] = query.values;
       return { tenantId, userId, sessionId, event, outcome, actor };
     });
@@ -71,7 +76,7 @@ describe('ADR-012 F18 native custody audit helper', () => {
       userId: USER,
       sessionId: SESSION,
     };
-    await recordNativeCustodyEvent(tx as never, fact);
+    await recordNativeCustodyEvent(tx, fact);
     expect(sent).toHaveLength(1);
     expect(sent[0].text).toContain(
       'INSERT INTO public.native_session_custody_events',
@@ -89,13 +94,49 @@ describe('ADR-012 F18 native custody audit helper', () => {
     ]);
   });
 
+  it('routes a tenant-less fact to the unscoped table and a tenant-bound fact to the tenant table', async () => {
+    const { tx, sent } = writer();
+    await recordNativeCustodyEvent(tx, {
+      event: 'BIND',
+      outcome: 'ACCEPTED',
+      actor: 'NATIVE_SESSION_HOLDER',
+      tenantId: null,
+      userId: USER,
+      sessionId: SESSION,
+    });
+    await recordNativeCustodyEvent(tx, {
+      event: 'BIND',
+      outcome: 'ACCEPTED',
+      actor: 'NATIVE_SESSION_HOLDER',
+      tenantId: TENANT,
+      userId: USER,
+      sessionId: SESSION,
+    });
+    expect(sent).toHaveLength(2);
+    expect(sent[0].sql).toContain(
+      'INSERT INTO public.native_session_custody_unscoped_events',
+    );
+    expect(sent[0].sql).not.toContain('tenant_id');
+    expect(sent[1].sql).toContain(
+      'INSERT INTO public.native_session_custody_events',
+    );
+    expect(sent[1].values).toEqual([
+      TENANT,
+      USER,
+      SESSION,
+      'BIND',
+      'ACCEPTED',
+      'NATIVE_SESSION_HOLDER',
+    ]);
+  });
+
   it('names each event, outcome and actor class', async () => {
     const { tx, db, facts } = writer();
-    await recordBind(tx as never, scope, SESSION);
-    await recordLogout(tx as never, scope, SESSION);
-    await recordProviderRevoked(tx as never, scope, SESSION);
-    await recordPresented(tx as never, scope, SESSION, false);
-    await recordPresented(tx as never, scope, SESSION, true);
+    await recordBind(tx, scope, SESSION);
+    await recordLogout(tx, scope, SESSION);
+    await recordProviderRevoked(tx, scope, SESSION);
+    await recordPresented(tx, scope, SESSION, false);
+    await recordPresented(tx, scope, SESSION, true);
     await recordPresenterRefused(db as never, SESSION);
     expect(facts()).toEqual([
       {

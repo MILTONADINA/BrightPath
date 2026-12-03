@@ -151,7 +151,9 @@ async function main() {
       tenant_id uuid, user_id uuid NOT NULL, revoked_at timestamptz);
     CREATE TABLE public.native_session_revocations(session_id uuid PRIMARY KEY);
     CREATE TABLE public.native_session_custody_events(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      tenant_id uuid, user_id uuid, session_id uuid, event text, outcome text, actor_class text);`);
+      tenant_id uuid, user_id uuid, session_id uuid, event text, outcome text, actor_class text);
+    CREATE TABLE public.native_session_custody_unscoped_events(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id uuid, session_id uuid, event text, outcome text, actor_class text);`);
   const migration = (name) => readFileSync(resolve(root, 'supabase/migrations', name), 'utf8');
   await pg.exec(migration('20260906020000_durable_bff_sessions.sql'));
   const links = migration('20261110124522_42_web_ceremonies.sql');

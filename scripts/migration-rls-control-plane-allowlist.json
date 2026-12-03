@@ -209,6 +209,11 @@
       "reason": "Feature 42 provider MFA factor binding per auth user; enrolment_tenant_id only records the enrolling session context; identity scope, service_role only, deny-direct (20261110124522 header)."
     },
     {
+      "table": "native_session_custody_unscoped_events",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "ADR-012 F18 tenant-less custody events (a platform actor's event, or a refused capability presenter, which names no principal); no tenant_id and no tenant route; append-only with UPDATE, DELETE and TRUNCATE refused; service_role SELECT/INSERT only, constant-deny policy for anon and authenticated, no client grant (20261202120000 header; contract NATIVE-CUSTODY-UNSCOPED-CONTRACT.md, not yet independently reviewed)."
+    },
+    {
       "table": "operation_evidence_links",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 55 operation-to-requirement/evidence trace links for the operation catalogue; release control plane, no tenant data; service_role only."

@@ -16,7 +16,7 @@ describe('recordNativeSessionEnds (ADR-012 F18)', () => {
     end: Parameters<typeof recordNativeSessionEnds>[1],
   ) => {
     const tx = { $executeRaw: jest.fn().mockResolvedValue(1) };
-    await expect(recordNativeSessionEnds(tx as never, end)).resolves.toBe(1);
+    await expect(recordNativeSessionEnds(tx, end)).resolves.toBe(1);
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
     return tx.$executeRaw.mock.calls[0][0] as Prisma.Sql;
   };
@@ -49,24 +49,42 @@ describe('recordNativeSessionEnds (ADR-012 F18)', () => {
     ]);
   });
 
-  it('an identity-wide end has no tenant or id predicate', async () => {
-    const sql = await statement({
-      userId: 'u-1',
-      endedAt: ENDED,
-      actor: 'SERVER_POLICY',
-    });
-    expect(sql.sql).not.toContain('s.tenant_id IS NOT DISTINCT FROM');
-    expect(sql.sql).not.toContain('ANY(');
-    expect(sql.values).toEqual(['SERVER_POLICY', 'u-1', ENDED]);
+  it('an identity-wide end has no tenant or id predicate and runs both scopes', async () => {
+    const tx = { $executeRaw: jest.fn().mockResolvedValue(1) };
+    await expect(
+      recordNativeSessionEnds(tx, {
+        userId: 'u-1',
+        endedAt: ENDED,
+        actor: 'SERVER_POLICY',
+      }),
+    ).resolves.toBe(2);
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(2);
+    const [scoped, tenantless] = tx.$executeRaw.mock.calls.map(
+      ([arg]) => arg as Prisma.Sql,
+    );
+    expect(scoped.sql).toContain(
+      'INSERT INTO public.native_session_custody_events',
+    );
+    expect(tenantless.sql).toContain(
+      'INSERT INTO public.native_session_custody_unscoped_events',
+    );
+    for (const sql of [scoped, tenantless]) {
+      expect(sql.sql).not.toContain('s.tenant_id IS NOT DISTINCT FROM');
+      expect(sql.sql).not.toContain('ANY(');
+      expect(sql.values).toEqual(['SERVER_POLICY', 'u-1', ENDED]);
+    }
   });
 
-  it('a null tenant matches only rows with no tenant', async () => {
+  it('a null tenant matches only rows with no tenant, in the unscoped table', async () => {
     const sql = await statement({
       userId: 'u-1',
       tenantId: null,
       endedAt: ENDED,
       actor: 'SESSION_OWNER',
     });
+    expect(sql.sql).toContain(
+      'INSERT INTO public.native_session_custody_unscoped_events',
+    );
     expect(sql.sql).toContain('s.tenant_id IS NOT DISTINCT FROM ?::uuid');
     expect(sql.values).toEqual(['SESSION_OWNER', 'u-1', null, ENDED]);
   });
@@ -114,18 +132,28 @@ describe('session-ending callers write the custody row in their own transaction'
   };
 
   it.each([
-    [{ userId: 'u-1', currentSessionId: 'keep' }, 'SESSION_OWNER'],
+    [{ userId: 'u-1', currentSessionId: 'keep' }, 'SESSION_OWNER', 2],
     [
       { userId: 'u-1', currentSessionId: 'keep', tenantId: 't-1' },
       'TENANT_ADMINISTRATOR',
+      1,
     ],
-  ])('terminateOtherSessions(%j) records %s', async (args, actor) => {
-    const { db, calls } = client();
-    await expect(terminateOtherSessions(db as never, args)).resolves.toEqual({
-      count: 1,
-    });
-    expect(calls).toEqual(['begin', 'update', `custody:${actor}`, 'commit']);
-  });
+  ])(
+    'terminateOtherSessions(%j) records %s',
+    async (args, actor, custodyRows) => {
+      const { db, calls } = client();
+      await expect(terminateOtherSessions(db as never, args)).resolves.toEqual({
+        count: 1,
+      });
+      // An identity-wide end runs both tenant scopes; a tenant end runs one.
+      expect(calls).toEqual([
+        'begin',
+        'update',
+        ...Array(custodyRows).fill(`custody:${actor}`),
+        'commit',
+      ]);
+    },
+  );
 
   it('administrative deleteSessions records TENANT_ADMINISTRATOR inside its transaction', async () => {
     const { db, calls } = client();

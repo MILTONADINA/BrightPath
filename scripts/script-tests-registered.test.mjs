@@ -105,13 +105,11 @@ export function registrations({ workflows, gatesScript }) {
 }
 
 /**
- * Disclosed debt: files executed only by the engineering graph's own task runner (they need
- * Playwright/Chromium or the installed workspace, which the lightweight guard workflow does not
- * provision), so no gate runs them yet. This list may only shrink: an entry that is registered or
+ * Disclosed debt: files that need the installed workspace, which the lightweight guard
+ * workflow does not provision, so no gate runs them yet. This list may only shrink: an entry that is registered or
  * missing fails below, and its size is pinned.
  */
 export const UNREGISTERED_DEBT = [
-  'scripts/masterpiece/dashboard/browser.test.mjs',
   'scripts/masterpiece/vitest-proof-reporter.test.mjs',
 ];
 
@@ -236,9 +234,8 @@ test('every scripts/**/*.test.mjs is executed by a registered gate and every reg
   for (const p of UNREGISTERED_DEBT) assert.ok(existsSync(join(root, p)), p);
 });
 
-test('unregistered debt may only shrink (pinned to the exact two entries)', () => {
+test('unregistered debt may only shrink (pinned to the exact one entry)', () => {
   assert.deepEqual([...UNREGISTERED_DEBT], [
-    'scripts/masterpiece/dashboard/browser.test.mjs',
     'scripts/masterpiece/vitest-proof-reporter.test.mjs',
   ]);
 });

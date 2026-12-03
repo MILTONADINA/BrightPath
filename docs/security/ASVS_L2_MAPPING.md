@@ -9,7 +9,7 @@ chapter. Nothing below is a claim that a requirement is met.
 ## 1. Why this is a skeleton
 
 Check run for this draft: `grep -rln -i "asvs" docs scripts`. Hits were
-`docs/architecture/MASTERPIECE_WORKFLOW.md`, `docs/architecture/ENGINEERING_GRAPH.md`,
+`docs/architecture/MASTERPIECE_WORKFLOW.md`,
 `docs/ops/LAUNCH_PACKET.md`, `docs/audit/findings/pentest.md`,
 `docs/audit/findings/security.md`, `docs/audit/_round*_findings.json` and
 `docs/evidence/p2-release-authority-remaining-20261127.md`. Each one mentions

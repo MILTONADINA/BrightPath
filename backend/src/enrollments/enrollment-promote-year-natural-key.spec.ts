@@ -187,9 +187,14 @@ function buildHarness(rows: Row[]) {
     grade_levels: { findMany: jest.fn(echoIds), findFirst: jest.fn() },
     academic_years: {
       findMany: jest.fn(echoIds),
-      findFirst: jest.fn(async () => ({ id: SOURCE_YEAR })),
+      findFirst: jest.fn(async () => ({
+        id: SOURCE_YEAR,
+        status: 'active',
+        end_date: new Date('2099-12-31'),
+      })),
     },
     students: {
+      // Q15 period lifecycle is independent of the source roster's status.
       findMany: jest.fn(
         async ({ where }: { where: { id: { in: string[] } } }) =>
           where.id.in.map((id) => ({ id, current_status: 'active' })),
@@ -205,6 +210,8 @@ function buildHarness(rows: Row[]) {
     tenants: {
       findUnique: jest.fn(async () => ({ timezone: 'Africa/Nairobi' })),
     },
+    $executeRaw: jest.fn().mockResolvedValue(0),
+    organizations: { findFirst: jest.fn().mockResolvedValue({ id: SCHOOL }) },
     $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
   };
   return { prisma, table };

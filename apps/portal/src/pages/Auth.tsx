@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import SchoolIcon from "@mui/icons-material/School";
 import Box from "@mui/material/Box";
@@ -43,6 +43,8 @@ function Auth() {
   const [resetEmail, setResetEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const refusalRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (loginError) refusalRef.current?.focus(); }, [loginError]);
   // Feature 42 FR-001: BFF mode sends MFA_REQUIRED to /auth/mfa unless this page's step is open or its login is in flight.
   useMfaCeremonyRedirect(getPortalSessionMode(), mfaStep || isSubmitting);
   // A failed post-challenge reload keeps the redirect hold (never route on empty data).
@@ -178,7 +180,6 @@ function Auth() {
         elevation={3}
         sx={{ width: "100%", maxWidth: 440, p: { xs: 3, sm: 4 }, borderRadius: 3 }}
       >
-        {/* Header */}
         <Box sx={{ textAlign: "center", mb: 3.5 }}>
           <Box
             sx={{
@@ -211,7 +212,6 @@ function Auth() {
           </Typography>
         </Box>
 
-        {/* OAuth and passkey sign-in are off in release 1 (O-05-1). */}
 
         {/* Email/password form */}
         <Box
@@ -220,7 +220,7 @@ function Auth() {
           noValidate
           sx={{ display: "flex", flexDirection: "column", gap: 2 }}
         >
-          {loginError ? <Alert severity="error" role="alert" data-ux-preauth-error>{loginError}</Alert> : null}
+          {loginError ? <Alert ref={refusalRef} tabIndex={-1} severity="error" role="alert" data-ux-preauth-error>{loginError}</Alert> : null}
           <TextField
             id="email-login"
             label="Email"

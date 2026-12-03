@@ -49,20 +49,20 @@ TRACE = {
         "anchor": "This ledger is complete only when every blueprint byte",
     },
     "decision": {
-        "path": "docs/architecture/ENGINEERING_GRAPH.md",
-        "anchor": "Blueprint reconciliation dispatch",
+        "path": LEDGER_PATH,
+        "anchor": "current design decisions",
     },
     "verification": {
-        "path": "docs/architecture/ENGINEERING_GRAPH.md",
-        "anchor": "not byte-for-byte generated",
+        "path": LEDGER_PATH,
+        "anchor": "scoped independent specification review",
     },
     "signal": {
-        "path": "docs/architecture/ENGINEERING_GRAPH.md",
-        "anchor": "terminal disposition and full trace",
+        "path": LEDGER_PATH,
+        "anchor": "production signal",
     },
     "recovery": {
-        "path": "docs/architecture/ENGINEERING_GRAPH.md",
-        "anchor": "retain the rejected scope and return",
+        "path": LEDGER_PATH,
+        "anchor": "production signal → recovery",
     },
 }
 

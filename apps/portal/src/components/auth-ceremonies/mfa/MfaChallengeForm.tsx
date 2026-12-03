@@ -6,7 +6,7 @@
  * The code is sent once to the BFF and cleared from state after every answer;
  * it is never logged, stored or echoed.
  */
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -25,6 +25,8 @@ interface Props {
 
 export function MfaChallengeForm({ busy, disabled = false, error, submitLabel, onSubmit }: Props) {
   const [code, setCode] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (error && !busy) inputRef.current?.focus(); }, [error, busy]);
   const id = useId();
   const inputId = `${id}-code`;
   const helpId = `${id}-help`;
@@ -40,6 +42,7 @@ export function MfaChallengeForm({ busy, disabled = false, error, submitLabel, o
   return (
     <Box component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <TextField
+        inputRef={inputRef}
         id={inputId}
         label={MFA_MESSAGES.codeLabel}
         value={code}

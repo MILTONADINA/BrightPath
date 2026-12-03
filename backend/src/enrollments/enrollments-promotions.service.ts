@@ -74,6 +74,7 @@ export class EnrollmentsPromotionsService {
         tenantId,
         organizationId,
         enrollments.map((e) => e.student_id),
+        academicYearId,
       );
       const eligible = enrollments.filter((e) => permitted.has(e.student_id));
       // INV-CONC-017: already-active students are not claimed (source stays enrolled).

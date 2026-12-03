@@ -1,4 +1,5 @@
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
+import { openPeriodReads } from '../enrolment-create/enrolment-period.spec-helper';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 
@@ -169,6 +170,7 @@ function makeDb(source: Row[]) {
   // PROFILE-R2 3b: the promotion gate reads the policy, each learner's status
   // and the target school; these fixtures keep the audit assertions in scope.
   const prisma: Record<string, unknown> = {
+    ...openPeriodReads(),
     student_enrollments: se,
     students: {
       findMany: jest.fn(

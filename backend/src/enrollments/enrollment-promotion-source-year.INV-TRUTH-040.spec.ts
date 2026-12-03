@@ -29,6 +29,8 @@ const year = (id: string, start: string, tenant = T): Row => ({
   id,
   tenant_id: tenant,
   start_date: new Date(`${start}T00:00:00.000Z`),
+  status: 'active',
+  end_date: new Date('2099-12-31'),
 });
 
 const YEARS: Row[] = [
@@ -115,6 +117,8 @@ function harness(years: Row[], rows: Row[]) {
     count: jest.fn(async () => 0),
   };
   const prisma = {
+    $executeRaw: jest.fn().mockResolvedValue(0),
+    organizations: { findFirst: jest.fn().mockResolvedValue({ id: SCHOOL }) },
     student_enrollments,
     class_sections: {
       findFirst: jest.fn(

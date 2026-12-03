@@ -1,4 +1,6 @@
+import { openPeriodReads } from './enrolment-period.spec-helper';
 const tx = {
+  ...openPeriodReads(),
   enrolment_memberships: {
     findFirst: jest.fn().mockResolvedValue(null),
     create: jest.fn(),

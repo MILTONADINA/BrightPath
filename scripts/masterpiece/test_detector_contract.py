@@ -1,15 +1,9 @@
 #!/usr/bin/env python3
 """Mutation-sensitive tests for the pinned detector execution contract.
 
-A SEPARATE MODULE, deliberately.  These tests were composed inside
-test_control_plane.py in earlier rounds of this change; they are here instead
-because the engineering graph refuses to declare a write path for a test module
-that no registered check discovers
-(test_engineering_graph.TaskDeclarationTests.
- test_existing_declared_test_modules_are_really_discovered_and_removal_fails),
-and registering the whole 114-test control-plane module in graph-runtime-v1 is
-    not an acceptable price. This module is registered in
-    graph_check_worker.CHECKS["graph-runtime-v1"], so the graph collects it.
+A SEPARATE MODULE, deliberately: these tests were composed inside
+test_control_plane.py in earlier rounds and live here so the detector contract
+keeps its own focused suite.
 
 EVERY TEST HERE IS HERMETIC AND NOTHING SKIPS:
   * a fake `security` shim, injected through the probe's explicit
@@ -23,8 +17,7 @@ EVERY TEST HERE IS HERMETIC AND NOTHING SKIPS:
     a machine-local path.
 There is no skipUnless, no skipIf and no environment-gated test: a gate that
 skips is a vacuous gate.  Real-host probing happens through real contract
-creation and strict validation in the graph (G09/G05), not through a
-CI-collected test.
+creation and strict validation, not through a CI-collected test.
 
 Run with: python3 -m unittest scripts.masterpiece.test_detector_contract
 """

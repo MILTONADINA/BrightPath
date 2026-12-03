@@ -217,13 +217,11 @@ owner-gated rather than inventing approval or silently narrowing the goal.
 
 ## The self-improving loop
 
-The primary work scheduler is the dependency graph described in
-[`ENGINEERING_GRAPH.md`](ENGINEERING_GRAPH.md). The cycle below repairs a
-selected node and its affected class; repeating the cycle alone is not a
-delivery plan. Graph selection must preserve phase gates, semantic approval,
+Work selection follows the CTO roadmap and mission board (outside the repository). The cycle below repairs a
+selected unit of work and its affected class; repeating the cycle alone is not a
+delivery plan. Selection must preserve phase gates, semantic approval,
 source-bound evidence, authority, retained failed attempts and downstream
-invalidation. The bounded local executor does not replace canonical product,
-Blueprint-review or sweep qualification. Missing integration remains explicit.
+invalidation. Missing integration remains explicit.
 
 "Self-improving" means durable repository learning, not an unsupported claim
 that a model changed its weights or will remember another session.

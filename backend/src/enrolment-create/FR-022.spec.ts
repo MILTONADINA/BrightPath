@@ -59,6 +59,10 @@ function recordingTx(kind = 'ACCEPTED_OFFER') {
   const writes: Array<[string, string]> = [];
   let stored: Record<string, unknown> | null = null;
   const reads: Record<string, Record<string, unknown>> = {
+    academic_calendar_versions: { academic_year_id: CALENDAR },
+    academic_years: { status: 'active', end_date: new Date('2099-12-31') },
+    organizations: { id: SCHOOL },
+    tenants: { timezone: 'Africa/Nairobi' },
     enrolment_prerequisite_policy_versions: {
       id: 'p',
       configuration: { prerequisite_kinds: [kind] },

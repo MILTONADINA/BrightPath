@@ -45,7 +45,7 @@ export interface NativeSessionEnd {
 type RawWriter = Pick<Prisma.TransactionClient, '$executeRaw'>;
 
 /** Returns the number of custody rows written. */
-export function recordNativeSessionEnds(
+export async function recordNativeSessionEnds(
   tx: RawWriter,
   end: NativeSessionEnd,
 ): Promise<number> {
@@ -56,17 +56,42 @@ export function recordNativeSessionEnds(
   const ids = end.sessionIds
     ? Prisma.sql`AND s.id = ANY(${[...end.sessionIds]}::uuid[])`
     : Prisma.empty;
-  return tx.$executeRaw(Prisma.sql`
+  // Each statement reads only the rows its tenant scope can match: a string
+  // tenant selects tenant-bound rows, null selects tenant-less rows, and an
+  // identity-wide end (no tenant predicate) runs both. A session's tenant never
+  // changes, so the "ends once" test reads the table that holds its rows.
+  let written = 0;
+  if (end.tenantId !== null) {
+    written += await tx.$executeRaw(Prisma.sql`
     INSERT INTO public.native_session_custody_events
       (tenant_id, user_id, session_id, event, outcome, actor_class)
     SELECT s.tenant_id, s.user_id, s.id, 'DEVICE_SESSION_REVOKE', 'ACCEPTED', ${end.actor}
       FROM public.user_sessions s
       JOIN public.native_session_revocations r ON r.session_id = s.id
      WHERE s.user_id = ${end.userId}::uuid ${tenant} ${ids}
+       AND s.tenant_id IS NOT NULL
        AND s.is_active = false
        AND s.ended_at = ${end.endedAt}::timestamptz
        AND NOT EXISTS (
          SELECT 1 FROM public.native_session_custody_events e
           WHERE e.session_id = s.id AND e.outcome = 'ACCEPTED'
             AND e.event IN ('LOGOUT', 'CAPABILITY_REVOKE', 'DEVICE_SESSION_REVOKE'))`);
+  }
+  if (typeof end.tenantId !== 'string') {
+    written += await tx.$executeRaw(Prisma.sql`
+    INSERT INTO public.native_session_custody_unscoped_events
+      (user_id, session_id, event, outcome, actor_class)
+    SELECT s.user_id, s.id, 'DEVICE_SESSION_REVOKE', 'ACCEPTED', ${end.actor}
+      FROM public.user_sessions s
+      JOIN public.native_session_revocations r ON r.session_id = s.id
+     WHERE s.user_id = ${end.userId}::uuid ${tenant} ${ids}
+       AND s.tenant_id IS NULL
+       AND s.is_active = false
+       AND s.ended_at = ${end.endedAt}::timestamptz
+       AND NOT EXISTS (
+         SELECT 1 FROM public.native_session_custody_unscoped_events e
+          WHERE e.session_id = s.id AND e.outcome = 'ACCEPTED'
+            AND e.event IN ('LOGOUT', 'CAPABILITY_REVOKE', 'DEVICE_SESSION_REVOKE'))`);
+  }
+  return written;
 }

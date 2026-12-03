@@ -124,6 +124,8 @@ class FakeSessionStore {
   readonly revocations: RevocationRow[] = [];
   /** ADR-012 F18 custody rows, in write order (event, outcome, actor, ids). */
   readonly custody: unknown[][] = [];
+  /** Tenant-less custody rows (native_session_custody_unscoped_events), in write order. */
+  readonly unscopedCustody: unknown[][] = [];
   readonly statements: Statement[] = [];
 
   private readonly tx = {
@@ -169,6 +171,12 @@ class FakeSessionStore {
     if (sql.includes('pg_advisory_xact_lock')) return 0;
     if (sql.includes('INSERT INTO public.native_session_custody_events')) {
       this.custody.push(values);
+      return 1;
+    }
+    if (
+      sql.includes('INSERT INTO public.native_session_custody_unscoped_events')
+    ) {
+      this.unscopedCustody.push(values);
       return 1;
     }
     if (sql.includes('UPDATE public.user_sessions SET is_active = false')) {

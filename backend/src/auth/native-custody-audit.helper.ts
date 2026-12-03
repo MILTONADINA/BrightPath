@@ -59,11 +59,24 @@ export interface NativeCustodyScope {
   readonly tenantId: string | null;
 }
 
-/** Append one custody row inside the caller's transaction. */
+/**
+ * Append one custody row inside the caller's transaction. A tenant-bound fact
+ * goes to native_session_custody_events (tenant_id NOT NULL); a tenant-less fact
+ * (a platform actor, or a refused presenter) goes to the closed-class
+ * native_session_custody_unscoped_events (20261202120000, FR-014).
+ */
 export async function recordNativeCustodyEvent(
   tx: RawWriter,
   fact: NativeCustodyFact,
 ): Promise<void> {
+  if (fact.tenantId === null) {
+    await tx.$executeRaw(Prisma.sql`
+    INSERT INTO public.native_session_custody_unscoped_events
+      (user_id, session_id, event, outcome, actor_class)
+    VALUES (${fact.userId}::uuid, ${fact.sessionId}::uuid,
+      ${fact.event}, ${fact.outcome}, ${fact.actor})`);
+    return;
+  }
   await tx.$executeRaw(Prisma.sql`
     INSERT INTO public.native_session_custody_events
       (tenant_id, user_id, session_id, event, outcome, actor_class)

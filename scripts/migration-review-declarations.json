@@ -2,6 +2,16 @@
   "version": 1,
   "note": "Reviewed gate [73] declarations (INV-TENANCY-030, feature 14 FR-007/FR-014) for migrations that have never been released. scripts/add-migration-review-declarations.mjs writes them into the creating migration as comment lines only; --check proves the files match. restore: one note per creating file, classified from its SQL (additive or non-additive). scope: feature-14 closed class and owner per table, mapped from scripts/migration-rls-control-plane-allowlist.json. undeclared: tables left without a class on purpose, with the reason.",
   "restore": {
+    "20261202120000_native_session_custody_tenant_scope.sql": {
+      "classification": "non-additive",
+      "lines": [
+        "Restore path: forward recovery. This file alters native_session_custody_events (tenant_id NOT NULL and one CHECK) and replaces one function, and adds native_session_custody_unscoped_events.",
+        "Reversal is a new migration. It drops the unscoped table's triggers, function and table, and restores a nullable tenant_id only while no tenant-less row exists in native_session_custody_events.",
+        "Rows already written are never moved or deleted, because the tables are append-only. Export them first if they must be kept.",
+        "This file refuses to apply while native_session_custody_events holds a NULL tenant_id row. An owner must decide how such a row is preserved. Never delete a row to make it apply."
+      ],
+      "summary": "native custody audit split by tenant scope: tenant-bound rows keep a NOT NULL tenant_id; tenant-less rows move to a closed CONTROL_PLANE table with no tenant_id; RLS and append-only guards on both"
+    },
     "20261201170000_learner_batch_committed_effect_by_kind.sql": {
       "classification": "non-additive",
       "lines": [

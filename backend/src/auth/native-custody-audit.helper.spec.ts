@@ -54,6 +54,11 @@ function writer() {
   };
   const facts = () =>
     sent.map((query) => {
+      // The tenant-less table has no tenant column: its values are user, session, event, outcome, actor.
+      if (query.sql.includes('native_session_custody_unscoped_events')) {
+        const [userId, sessionId, event, outcome, actor] = query.values;
+        return { tenantId: null, userId, sessionId, event, outcome, actor };
+      }
       const [tenantId, userId, sessionId, event, outcome, actor] = query.values;
       return { tenantId, userId, sessionId, event, outcome, actor };
     });
@@ -80,6 +85,42 @@ describe('ADR-012 F18 native custody audit helper', () => {
       '(tenant_id, user_id, session_id, event, outcome, actor_class)',
     );
     expect(sent[0].values).toEqual([
+      TENANT,
+      USER,
+      SESSION,
+      'BIND',
+      'ACCEPTED',
+      'NATIVE_SESSION_HOLDER',
+    ]);
+  });
+
+  it('routes a tenant-less fact to the unscoped table and a tenant-bound fact to the tenant table', async () => {
+    const { tx, sent } = writer();
+    await recordNativeCustodyEvent(tx as never, {
+      event: 'BIND',
+      outcome: 'ACCEPTED',
+      actor: 'NATIVE_SESSION_HOLDER',
+      tenantId: null,
+      userId: USER,
+      sessionId: SESSION,
+    });
+    await recordNativeCustodyEvent(tx as never, {
+      event: 'BIND',
+      outcome: 'ACCEPTED',
+      actor: 'NATIVE_SESSION_HOLDER',
+      tenantId: TENANT,
+      userId: USER,
+      sessionId: SESSION,
+    });
+    expect(sent).toHaveLength(2);
+    expect(sent[0].sql).toContain(
+      'INSERT INTO public.native_session_custody_unscoped_events',
+    );
+    expect(sent[0].sql).not.toContain('tenant_id');
+    expect(sent[1].sql).toContain(
+      'INSERT INTO public.native_session_custody_events',
+    );
+    expect(sent[1].values).toEqual([
       TENANT,
       USER,
       SESSION,

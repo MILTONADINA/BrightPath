@@ -151,7 +151,12 @@ Rule R5 (`scripts/check-restore-note-dependencies.mjs`): a note whose reversal r
 
 ### 4. Other checks
 - `INV-TENANCY-032` had no **Falsified by** / **Enforced by** fields, so `node scripts/check-spec-traceability.mjs` failed. Both added; it now ends `392 clauses, 104 gates, 379 mechanical, 13 PROCESS, 0 UNENFORCED, 392 falsifiable / 0 not, 392 justified`.
-- tsc, the jest pattern set, r122 wiring, mount scope, orphans and gitleaks: see the final report; no controller or DTO changed, no openapi or SDK regenerated.
+- `node scripts/check-spec-traceability.mjs | tail -1` after putting the INV-TENANCY-032 fields in canonical order (Applies, Normative, Falsified by, Why, Enforced by) and naming the migration tests under the gate runner: `PASS`.
+- `cd backend && NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.build.json --noEmit; echo rc=$?`: `rc=0`.
+- `npx jest --runInBand --testPathPatterns 'adr012-f18|native-custody|native-session|gdpr-erasure|staff-offboarding'`: `Tests:       144 passed, 144 total` (`Test Suites: 13 passed, 13 total`).
+- `node --test scripts/r122-verification-wiring.test.mjs`: `ℹ pass 48` / `ℹ fail 0`.
+- `node scripts/check-backend-jest-mount-scope.mjs | tail -1`: `PASS: 6633 backend jest specs read only inside backend/ (INV-VERIFY-097)`. Orphans: `PASS: 6709 backend suites — 0 orphans`. gitleaks: `no leaks found`.
+- No controller, DTO, openapi.json or SDK changed.
 
 ### NOT_PROVEN (round 3)
 - Real-PostgreSQL part of the gate (failed under load, above).

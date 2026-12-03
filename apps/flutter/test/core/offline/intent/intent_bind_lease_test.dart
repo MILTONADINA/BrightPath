@@ -168,8 +168,17 @@ void main() {
     addTearDown(container.dispose);
     final lease = container.read(intentCaptureLeaseProvider);
     expect(await lease.charge(partitionA, 'gen-A'), captureLeaseMissing);
+    // The provider graph charges against the real wall clock (no clock is
+    // injected here), so the lease is issued relative to now. The fixed
+    // _issued date made this test fail from 2026-12-03, seven days after it.
+    final issued = DateTime.now().toUtc().subtract(const Duration(minutes: 1));
     expect(
-      await container.read(intentBindLeaseObserverProvider)(_bindData()),
+      await container.read(intentBindLeaseObserverProvider)(
+        _bindData(
+          issuedAt: issued.toIso8601String(),
+          expiresAt: issued.add(const Duration(days: 7)).toIso8601String(),
+        ),
+      ),
       isNull,
     );
     expect(

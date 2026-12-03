@@ -16,7 +16,7 @@ describe('recordNativeSessionEnds (ADR-012 F18)', () => {
     end: Parameters<typeof recordNativeSessionEnds>[1],
   ) => {
     const tx = { $executeRaw: jest.fn().mockResolvedValue(1) };
-    await expect(recordNativeSessionEnds(tx as never, end)).resolves.toBe(1);
+    await expect(recordNativeSessionEnds(tx, end)).resolves.toBe(1);
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
     return tx.$executeRaw.mock.calls[0][0] as Prisma.Sql;
   };
@@ -52,7 +52,7 @@ describe('recordNativeSessionEnds (ADR-012 F18)', () => {
   it('an identity-wide end has no tenant or id predicate and runs both scopes', async () => {
     const tx = { $executeRaw: jest.fn().mockResolvedValue(1) };
     await expect(
-      recordNativeSessionEnds(tx as never, {
+      recordNativeSessionEnds(tx, {
         userId: 'u-1',
         endedAt: ENDED,
         actor: 'SERVER_POLICY',

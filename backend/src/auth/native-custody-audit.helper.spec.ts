@@ -49,7 +49,7 @@ function writer() {
   };
   const db = {
     $transaction: jest.fn(async <T>(work: (t: never) => Promise<T>) =>
-      work(tx as never),
+      work(tx),
     ),
   };
   const facts = () =>
@@ -76,7 +76,7 @@ describe('ADR-012 F18 native custody audit helper', () => {
       userId: USER,
       sessionId: SESSION,
     };
-    await recordNativeCustodyEvent(tx as never, fact);
+    await recordNativeCustodyEvent(tx, fact);
     expect(sent).toHaveLength(1);
     expect(sent[0].text).toContain(
       'INSERT INTO public.native_session_custody_events',
@@ -96,7 +96,7 @@ describe('ADR-012 F18 native custody audit helper', () => {
 
   it('routes a tenant-less fact to the unscoped table and a tenant-bound fact to the tenant table', async () => {
     const { tx, sent } = writer();
-    await recordNativeCustodyEvent(tx as never, {
+    await recordNativeCustodyEvent(tx, {
       event: 'BIND',
       outcome: 'ACCEPTED',
       actor: 'NATIVE_SESSION_HOLDER',
@@ -104,7 +104,7 @@ describe('ADR-012 F18 native custody audit helper', () => {
       userId: USER,
       sessionId: SESSION,
     });
-    await recordNativeCustodyEvent(tx as never, {
+    await recordNativeCustodyEvent(tx, {
       event: 'BIND',
       outcome: 'ACCEPTED',
       actor: 'NATIVE_SESSION_HOLDER',
@@ -132,11 +132,11 @@ describe('ADR-012 F18 native custody audit helper', () => {
 
   it('names each event, outcome and actor class', async () => {
     const { tx, db, facts } = writer();
-    await recordBind(tx as never, scope, SESSION);
-    await recordLogout(tx as never, scope, SESSION);
-    await recordProviderRevoked(tx as never, scope, SESSION);
-    await recordPresented(tx as never, scope, SESSION, false);
-    await recordPresented(tx as never, scope, SESSION, true);
+    await recordBind(tx, scope, SESSION);
+    await recordLogout(tx, scope, SESSION);
+    await recordProviderRevoked(tx, scope, SESSION);
+    await recordPresented(tx, scope, SESSION, false);
+    await recordPresented(tx, scope, SESSION, true);
     await recordPresenterRefused(db as never, SESSION);
     expect(facts()).toEqual([
       {

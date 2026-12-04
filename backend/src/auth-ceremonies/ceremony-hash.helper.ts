@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
+import { normalizeBudgetIdentifier } from '../common/session-custody/budget-identifier.helper';
 
 /**
  * Keyed hashes for ceremony artifacts and budget keys. Tokens, mailboxes and
@@ -24,5 +25,5 @@ export function newCeremonyToken(): string {
  * evidence that two provider subjects are one person.
  */
 export function normalizeMailbox(email: string): string {
-  return email.normalize('NFKC').trim().toLowerCase();
+  return normalizeBudgetIdentifier(email);
 }

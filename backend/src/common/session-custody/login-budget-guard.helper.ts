@@ -62,6 +62,17 @@ function templateSegments(req: BudgetRequest): string[] {
   return segments;
 }
 
+/** `auth/web-session/(recovery|setup)/*`: the link ceremonies of feature 42. */
+const WEB_CEREMONY_FAMILIES = new Set(['recovery', 'setup']);
+function isWebCeremonyTemplate(segments: readonly string[]): boolean {
+  return (
+    segments.length === 4 &&
+    segments[1] === 'web-session' &&
+    WEB_CEREMONY_FAMILIES.has(segments[2]) &&
+    !segments[3].startsWith(':')
+  );
+}
+
 /** Budget class of an `auth/...` route, else null (not a budgeted route). */
 export function budgetRouteClassOf(
   req: BudgetRequest,
@@ -70,6 +81,9 @@ export function budgetRouteClassOf(
   if (segments.length < 2 || segments[0] !== 'auth') return null;
   const last = segments[segments.length - 1];
   if (last.startsWith(':')) return null;
+  // The recovery and setup routes end in `start` / `complete`, so the last
+  // segment alone leaves them unbudgeted (AUTH-014): classify by template.
+  if (isWebCeremonyTemplate(segments)) return 'ceremony';
   return classifyBudgetRoute(last);
 }
 

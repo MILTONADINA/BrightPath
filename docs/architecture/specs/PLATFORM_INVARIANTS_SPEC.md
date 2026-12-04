@@ -14589,3 +14589,30 @@ The standing goal of the SPECIFY step is to move clauses out of this list: when
 a round finds the same `UNENFORCED` clause violated again, the round's job is
 not only to fix the instance but to ask whether the shape has finally become
 mechanically checkable.
+
+### INV-SEC-106 — Every ceremony route MUST sit behind the durable budget, and every budget identifier key MUST come from one normaliser
+
+**Applies to:** backend
+
+**Normative:** The web recovery and setup routes (`auth/web-session/recovery/*`,
+`auth/web-session/setup/*`) MUST be classified as ceremony routes by their full
+route template, not by their last path segment, so the durable per-identifier
+and per-address budget refuses them before any provider or mail effect with the
+one fixed, identity-opaque refusal. Every budget key builder MUST derive its
+identifier from `normalizeBudgetIdentifier` (Unicode NFKC, trim, lower-case) in
+`backend/src/common/session-custody/budget-identifier.helper.ts` and MUST NOT
+fold case or whitespace on its own, so one mailbox has one budget.
+
+**Falsified by:** more than the configured allowance of `recovery/start` requests
+for one mailbox accepted whatever the source address; two spellings of one
+mailbox (case, surrounding space, full-width, composed or decomposed) that reach
+different budget keys; a refusal that differs between an existing and an
+unknown account.
+
+**Why:** The last-segment classifier left `start` and `complete` unbudgeted, so
+only the generic throttle bounded recovery spraying and link churn (AUTH-014).
+Builders that folded differently gave one account several budgets (AUTH-016).
+
+**Enforced by:** `backend/src/common/session-custody/login-budget-recovery.guard.spec.ts`
+(recovery allowance, address ceiling, identical refusal, spelling variants, and
+one equal value from every builder).

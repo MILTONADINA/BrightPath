@@ -8,6 +8,7 @@
  * runs the single atomic charge statement inside the reservation transaction.
  */
 import { createHmac } from 'node:crypto';
+import { normalizeBudgetIdentifier } from '../../../common/session-custody/budget-identifier.helper';
 
 const KEYED = /^[0-9a-f]{64}$/;
 
@@ -26,7 +27,7 @@ export function systemEmailRecipientKey(
   if (!Buffer.isBuffer(key) || key.length < 32) {
     throw new Error('SYSTEM_EMAIL_INVALID_FINGERPRINT_KEY');
   }
-  const normalized = recipient.trim().toLowerCase();
+  const normalized = normalizeBudgetIdentifier(recipient);
   if (!normalized || normalized.length > 320 || /\s/.test(normalized)) {
     throw new Error('SYSTEM_EMAIL_INVALID_RECIPIENT');
   }

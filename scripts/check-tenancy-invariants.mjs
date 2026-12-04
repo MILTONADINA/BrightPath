@@ -738,7 +738,7 @@ export const TRIAGE_CLASSES = Object.freeze([
 // 2026-12-04: 305 -> 304. TENANCY-001 misc-batch-operations profiles.findUnique removed: SEC-011/012
 // (83dd88cb63) deleted resolveTenant(), so the triaged query no longer exists (shrink only).
 export const TRIAGE_SIZE = 304;
-export const TRIAGE_SHA256 = 'f6f3c035ad3d48275d82118e7abf3d9aa8be56f35dd7115d954d4cc687df01e6';
+export const TRIAGE_SHA256 = '50a1f9ac56a7c281c0e8447642f4e50358d015263441d37950ac5d067650c0c7';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

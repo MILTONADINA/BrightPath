@@ -164,6 +164,7 @@ describe('SecurityMfaBackupCodesService', () => {
 
     it('returns PLAINTEXT codes, never the stored hash', async () => {
       const codes = await service.regenerate('u1', 't1');
+      expect(codes).toHaveLength(10);
       codes.forEach((c) => {
         // plaintext is 16 symbols plus 3 hyphens; the stored form is prefixed
         expect(c.length).toBe(19);

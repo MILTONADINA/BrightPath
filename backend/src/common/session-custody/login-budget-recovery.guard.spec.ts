@@ -111,6 +111,7 @@ describe('F7/F8 recovery budget and one identifier normaliser', () => {
   });
 
   it('refuses recovery/start and recovery/complete past the per-address ceiling', async () => {
+    const refusedPerHandler: number[] = [];
     for (const [n, handler] of (
       ['startRecovery', 'completeRecovery'] as const
     ).entries()) {
@@ -126,8 +127,9 @@ describe('F7/F8 recovery budget and one identifier normaliser', () => {
           ),
         );
       }
-      expect(results.filter((r) => r !== null)).toHaveLength(2);
+      refusedPerHandler.push(results.filter((r) => r !== null).length);
     }
+    expect(refusedPerHandler).toEqual([2, 2]);
   });
 
   it('gives the same refusal for an existing and an unknown account', async () => {
@@ -178,8 +180,10 @@ describe('F7/F8 recovery budget and one identifier normaliser', () => {
       (v) => systemEmailRecipientKey(key, v),
       (v) => passkeyBudgetIdentifier({ email: v }),
     ];
-    for (const build of builders) {
-      expect(new Set(forms.map((f) => build(f))).size).toBe(1);
-    }
+    const distinctPerBuilder = builders.map(
+      (build) => new Set(forms.map((f) => build(f))).size,
+    );
+    expect(distinctPerBuilder).toEqual(builders.map(() => 1));
+    expect(distinctPerBuilder).toHaveLength(7);
   });
 });

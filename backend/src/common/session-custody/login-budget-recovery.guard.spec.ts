@@ -12,6 +12,7 @@ import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { RecoveryCeremonyController } from '../../auth/web-ceremonies/recovery-ceremony.controller';
 import { normalizeMailbox } from '../../auth-ceremonies/ceremony-hash.helper';
+import { passkeyBudgetIdentifier } from '../../auth/passkey-authentication.helper';
 import { signupVerificationMailbox } from '../../communication/email/system-email/resolvers/signup-verification-code.template';
 import { systemEmailRecipientKey } from '../../communication/email/system-email/system-email-budget.helper';
 import { normaliseIdentifier } from '../abuse-budget/abuse-budget-policy.helper';
@@ -175,6 +176,7 @@ describe('F7/F8 recovery budget and one identifier normaliser', () => {
       normaliseIdentifier,
       normalizeBudgetIdentifier,
       (v) => systemEmailRecipientKey(key, v),
+      (v) => passkeyBudgetIdentifier({ email: v }),
     ];
     for (const build of builders) {
       expect(new Set(forms.map((f) => build(f))).size).toBe(1);

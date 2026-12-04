@@ -27,6 +27,7 @@ import {
   sensitiveIdentifierDigest,
   storedCredentialPublicKey,
 } from './passkey-crypto.helper';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import { verifyBoundPasskeyAuthentication } from './passkey-verification.helper';
 import { loadPasskeyCredentialInventory } from './passkey-credential-inventory.helper';
 
@@ -105,10 +106,7 @@ export async function beginPasskeyAuthentication(
     if (input.email) {
       const matches = await dependencies.prisma.profiles.findMany({
         where: {
-          email: {
-            equals: input.email.trim().toLowerCase(),
-            mode: 'insensitive',
-          },
+          email: exactInsensitive(input.email.trim().toLowerCase()),
         },
         select: { id: true, tenant_id: true, status: true },
         take: 2,

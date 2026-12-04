@@ -6,7 +6,10 @@ import {
   ceremoniesFlag,
   webCeremoniesEnvConfig,
 } from './auth/web-ceremonies/ceremony-config.helper';
-import { jwksValidationEnvConfig } from './auth/jwks-validation-flag.helper';
+import {
+  assertJwksValidationPermitted,
+  jwksValidationEnvConfig,
+} from './auth/jwks-validation-flag.helper';
 import { captureValidatedSecrets } from './config/validated-secrets';
 import { assertPreGateCoversLoginAddressBudget } from './common/guards/login-address-ceiling.helper';
 
@@ -58,6 +61,8 @@ export function validateAppEnv(
   assertPreGateCoversLoginAddressBudget(
     env as Record<string, string | undefined>,
   );
+  // F4 / AUTH-006: dual-validation is never permitted in a release-restricted runtime.
+  assertJwksValidationPermitted(env as Record<string, string | undefined>);
   // FR-020: helpers read secrets only through this validated capture.
   captureValidatedSecrets(value);
   return value;

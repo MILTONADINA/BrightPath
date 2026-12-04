@@ -2993,6 +2993,18 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `apps/portal/src/tests/contexts/inv-tenancy-031-profile-school-scope.test.ts` (mutation-proved: with the derivation removed, the two scope cases fail).
 
+### INV-TENANCY-033 — A staff-import route MUST act inside the caller's school, and a staff record MUST be written only for an active staff member of that school
+
+**Applies to:** backend `MiscStaffImportController` (`imports/staff`: `departments`, `classes`, `imported-without-auth`, `check-email`, `check-employee-number`, `staff-record`, `assign-hod`), `backend/src/misc/misc-staff-import-read.service.ts`, `misc-staff-import-write.service.ts`, `misc-staff-assignment-write.helper.ts` and `misc-staff-import-scope.helper.ts`.
+
+**Normative:** Every read, update and write of these routes MUST carry the tenant AND the school scope that RolesGuard derived from the caller's role rows (`req.organizationScope`, ADR-006) in the same database predicate; a caller with no school authority matches nothing and is never widened to the tenant. A record of another school (a department, class, profile or staff row) MUST answer exactly like an unknown one: 404 where the route 404s an unknown id, `null` where it returns `null`, never 403. `assign-hod` MUST resolve the department inside the school of the staff member being appointed, never by name across the tenant. `staff-record` MUST write only for a profile of the caller's school that holds an active staff membership there (an active, non-deleted staff row, or a staff role row); a learner, parent or guardian profile and a staff row that is terminated are refused.
+
+**Falsified by:** a school-A administrator who appoints, replaces or ends the head of a school-B department; who creates or overwrites the HR row of a school-B profile or of a profile with no staff membership; or who reads the department or class names, the pending staff name, e-mail and phone, or the existence of an e-mail or staff number of another school through `imports/staff`; a tenant-2 principal who reaches any tenant-1 row through these routes.
+
+**Why:** SEC-010 (attack confirmation 2026-12-03, AZ-004, AZ-005, AZ-007): the routes resolved only the tenant from the caller's profile and ignored the request's school scope, so any administrator, principal, registrar or director of studies of one school could rewrite another school's department heads and HR rows. The routes were refused only because the first-school release profile binds no `imports/staff` route; the full runtime was open. Backend Prisma bypasses RLS, so the predicate has to be in the query.
+
+**Enforced by:** `backend/src/misc/misc-staff-import-cross-school.spec.ts` (two schools of one tenant and a second tenant against the real controller and services over a Prisma double that evaluates every `where`; mutation-proved by removing the school predicate from the departments read, the `assign-hod` department lookup and the `staff-record` profile lookup, each of which turns named cases red); `backend/src/misc/misc-staff-import-read.service.spec.ts` and `misc-staff-import-write.service.spec.ts` (the exact predicates). No gate is wired to this clause yet.
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability
@@ -4419,6 +4431,47 @@ impersonation, aal2, operator-grant, tenant-live, lifecycle, leaf-school or self
 check, or the fixed ceiling each fail one of them), plus
 `role-grants-tenantless.spec.ts`, `role-grants-elevation.spec.ts`,
 `role-grants-reauth-wiring.spec.ts` and `fr-009-elevation-enforced-on-routes.spec.ts`.
+
+### INV-AUTHZ-054 — Search and batch-operation routes MUST be predicated on tenant AND school, in the query and on the rows returned
+
+**Applies to:** `backend/src/search/search.controller.ts`, `search.service.ts`,
+`search-school-scope.helper.ts`, `search-index-bootstrap.helper.ts`,
+`indexers/student.indexer.ts` and `backend/src/misc/misc-batch-operations.controller.ts`,
+`misc-batch-operations.service.ts` (`GET /search`, `GET /search/students`,
+`GET|POST /enrollments/batch-operations[/:operationId/cancel]`), and any later route
+that reads or writes a school-owned record through the search engine or `batch_operations`.
+
+**Normative:** Both routes derive the caller's school scope from `requestRoleScope(req)`,
+never from the request body or query. Search MUST send `organization_id IN [<the caller's schools>]`
+(plus the tenant clause) in the engine query unless the caller is tenant-wide, MUST re-check
+every returned row (same tenant and, for a school-scoped caller, an `organization_id` the caller holds;
+a row with no school is dropped), and MUST NOT contact the engine for a caller with no school and no
+tenant-wide authority. Each search index MUST list `organization_id` as a filterable attribute and
+each indexed document MUST carry it. Batch-operation list, cancel lookup and cancel write MUST each carry
+`tenant_id` AND the school predicate (`requiredOrganizationRecordScopeWhere`); a run of another school,
+another tenant or with no school (`organization_id IS NULL`, for a school-scoped caller) MUST answer 404 in
+the same shape as an unknown id, and the cancel write MUST repeat the full predicate (never `id` alone).
+`batch_operations.organization_id` is nullable only for rows that predate it; existing rows are
+backfilled from the starter's profile school in the same tenant, else left NULL (tenant-wide callers only).
+
+**Falsified by:** a school-A principal receiving a school-B (or unfiled) student, staff or document hit
+from either search route, whether the engine filter is dropped or the engine ignores it; a school-A
+principal listing, or cancelling (any status change) a school-B or tenant-B batch run, or a 403 or a
+different body for a foreign run than for an unknown id; a no-school caller reaching the engine.
+
+**Why:** the student index held every school of the tenant and no school field, and `batch_operations` had
+no school column, so a teacher or admin of school A could search learners of school B (name, admission
+number, guardian e-mail, withdrawn status) and list and cancel school B's bulk-enrolment runs. Both routes
+are refused in the release-restricted runtime and open in the full runtime; the full runtime must be safe too.
+Backend Prisma bypasses RLS, so only the explicit predicate protects these reads.
+
+**Enforced by:**
+`backend/src/search/search-school-scope.INV-AUTHZ-054.spec.ts` and
+`backend/src/misc/misc-batch-operations.school-scope.INV-AUTHZ-054.spec.ts` and
+supabase/migrations/tests/w013_batch_operations_organization_scope.test.mjs
+(mutation proofs: removing the engine school clause fails the filter-sent test; removing the row re-check
+fails every engine-ignores-the-filter case; removing the batch school predicate fails the list and
+cancel cases). The migration test is a required file whose suite the migration regression gate `[17]` runs.
 
 ## INV-CONTRACT — agreement between two surfaces
 
@@ -8130,6 +8183,18 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 **Why:** The 2026-11-26 red-team review found the US-21.4 contact-change proof legs comparing the guessed code first and then counting it through a version compare-and-set whose losers threw the same refusal uncounted, so a session thief with a fresh re-authentication proof could multiply the per-leg guess budget by the request wave width. The auth-ceremony store's `attempt()` already counted with `attempt_count < limit` in the WHERE clause.
 
 **Enforced by:** `backend/src/identity/identity-contact-change-proof.attempts.spec.ts` (a six-request concurrent wave against a limit of three on each leg evaluates exactly three codes, leaves the counter at the limit and cancels the change; the right code still works on the last attempt and is refused uncompared once spent) — mutation-proved: restoring the compare-then-CAS counting in the contact-change `verifyLeg` fails both wave tests.
+### INV-SEC-101 — An identifier lookup MUST match the submitted value literally and refuse an ambiguous match
+
+**Applies to:** every backend lookup that selects a row by an email address, phone number or other identifier supplied by a caller or read from an identity, and that matches case-insensitively (Prisma `{ equals, mode: 'insensitive' }`).
+
+**Normative:** Prisma compiles `{ equals, mode: 'insensitive' }` to `ILIKE`, so `_` and `%` in the value are wildcards. Such a lookup MUST build its filter with `exactInsensitive()` from `backend/src/common/exact-identifier.helper.ts` (which escapes `\`, `%` and `_`), and a lookup whose result selects one subject (recovery, setup link, identity resolution, guardian import) MUST read `take: 2` and refuse when two rows match (`soleMatch()`), never pick one. Role names, currency codes and other server-owned constants are not caller identifiers and are out of scope.
+
+**Falsified by:** a submitted `al_ce@school.org` or `a%@school.org` selecting the row of `alice@school.org` on any covered lookup; or two rows differing only by case being resolved to one of them.
+
+**Why:** White-box attack plan finding F2 (AUTH-003, 2026-12-03): `RecoveryService.request` matched the address with a case-insensitive LIKE and an unordered `findFirst`, so a mailbox the attacker owns could select a victim's account and receive the victim's recovery token once a real notifier is wired. The login path already avoided this with `lower(email) = lower($1)`; eight other lookups (setup link, create-identity invitation check, guardian import, report-card recipient, rights subject key, import dedup, passkey options, e-mail whitelist) carried the same flaw.
+
+**Enforced by:** `backend/src/common/exact-identifier.attack.spec.ts` (wildcard addresses never select a different stored address on recovery, setup link, create-identity, rights subject key, report-card recipient and guardian import; an exact different-case address still resolves; case-only duplicates are refused) - mutation-proved: removing the escape from `exactInsensitive` fails 10 tests, and restoring the pre-fix `RecoveryService` fails 4. Not yet wired to a gate: the CTO may add a Semgrep rule forbidding `mode: 'insensitive'` beside an `equals` on `email`, `phone` or `email_pattern` outside the helper (sites: `rg "equals: .*mode: 'insensitive'" backend/src`).
+
 ### INV-SEC-092 — An anonymous ceremony budget keyed on a client address MUST key on the normalised address, with an IPv6 client counted at its /64
 
 **Applies to:** every anonymous budget charged with a client address: the password sign-in source budget, the login address budget (`LoginBudgetGuard` address key) and the recovery, setup and verification source budgets.
@@ -8177,6 +8242,18 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 **Why:** red-team review at dev `d61d06ebcc`: the gateway configure DTO rejected only IP literals and pointed at an egress check that did not exist. `raiseMomoRequestToPay` sent `axios.post(collection_url)` with the gateway bearer, default redirect following and its own DNS lookup, and the MTN/Airtel status queries `fetch`ed `collection_url` the same way, so a tenant admin could pivot the backend onto internal or metadata endpoints. The shared guard also accepted `100.100.100.200` (a cloud metadata address), CGNAT overlay hosts, multicast and NAT64/6to4 forms that embed a private IPv4.
 
 **Enforced by:** `backend/src/finance/provider-egress.ssrf.spec.ts` (a name resolving to `10.0.0.1` is refused before any POST or GET; request-to-pay carries `maxRedirects: 0`, `proxy: false` and an agent pinned to the vetted address; a `302` to the metadata address is refused) and `backend/src/common/ssrf-guard.non-public-ranges.spec.ts` (every listed range is refused, adjacent public addresses are allowed). Mutation-proved: removing the egress vet or the added ranges fails these specs.
+
+### INV-SEC-098 — Every outbound call site MUST be inside the egress guard or on a reviewed constant-destination allowlist, and a caller-chosen URL MUST NOT carry userinfo or reach a bare `fetch`
+
+**Applies to:** every outbound network call site in `backend/src` and `supabase/functions` (global `fetch`, axios and the Nest `HttpService`, `node:https`/`tls`/`net` connections, SMTP transports, provider SDK clients, WebSocket clients), and the import worker's fetch of a job-supplied file URL in `backend/src/queues/processors/import.processor.ts`.
+
+**Normative:** A destination that a tenant, a request or a queued job can influence MUST be reached only through the egress guard of INV-SEC-081 (`vetProviderEgress` / `providerEgressGet` in `backend/src/finance/provider-egress.helper.ts`, or the pinned webhook transport in `backend/src/queues/provider-webhook-delivery.helper.ts`): https only, no userinfo, every resolved address public unicast (IPv4, IPv6, IPv4-mapped and decimal, octal and hex host forms included), the connection pinned to the vetted address, and a 3xx answer refused rather than followed. `assertSafeFetchUrl` (validation only) MUST refuse userinfo and MUST NOT be followed by a bare `fetch`, because the resolution it checked is not the one the socket uses and `fetch` follows redirects. Every other outbound call site MUST be a literal provider origin or an operator-configured origin and MUST appear in the census allowlist with a reason, a destination class and a pinned site count. A new call site outside the guard and the allowlist, or an extra site in a listed file, fails the census; the author routes it through the guard or adds a reviewed entry.
+
+**Falsified by:** a new `fetch`, axios, `https.request` or SDK call in a file that is neither the guard nor a reviewed allowlist entry; an import file URL on a name that resolves to `169.254.169.254` that receives a request; a public import host answering `302 Location: http://169.254.169.254/` that is followed; `https://public.example@10.0.0.1/` accepted by `assertSafeFetchUrl`; a connection whose socket address differs from the vetted answer.
+
+**Why:** red-team item 7 of the security adversarial loop (2026-12-03). The inventory (`docs/evidence/security-07-egress-inventory-20261203.md`) found one tenant-influenced destination still outside the INV-SEC-081 guard: the import worker called `assertSafeFetchUrl` and then `fetch(safeUrl)`. That is a time-of-check gap (the socket re-resolves, so a DNS answer that flips to a private address after the check wins) and `fetch` follows redirects by default, so a public file host could bounce the worker to the metadata endpoint. `assertSafeFetchUrl` also accepted userinfo. Nothing stopped a new unguarded call site from appearing.
+
+**Enforced by:** `backend/src/common/egress-guard.refusal-classes.spec.ts` (one case set per refusal class through the real guard: scheme, userinfo, non-public IPv4 and IPv6 literals, decimal/octal/hex host forms, a name resolving to a non-public address, redirect to a refused address, DNS rebinding via the pinned lookup, and the import worker refusing a metadata-resolving name and a redirect with no bare `fetch`) and `scripts/egress-census.test.mjs` (repo level, since it reads backend/src and supabase/functions; every outbound call site is guard or allowlisted with a reason; per-file site counts are pinned; guarded consumers hold zero raw sites). Mutation-proved: deleting the `169.254.0.0/16` refusal in `ssrf-guard.ts` fails nine refusal cases; deleting the redirect refusal in `providerEgressGet` fails five; dropping the pinned lookup from `vetProviderEgress` fails the rebinding case; adding a bare `fetch` to a new file or to the import worker fails the census.
 
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
@@ -13965,6 +14042,71 @@ unset: no development write-back, dev role route 403, no echoed code, email
 non-delivery, release-restricted runtime; exact-match truth table);
 `backend/src/app-env-validation.spec.ts` (no `NODE_ENV` default).
 
+### INV-SEC-102 — A development-only route MUST be absent from the build unless explicitly enabled in a non-release-restricted runtime
+
+**Applies to:** backend (every controller or route that exists only for local
+development or tests: self-assigning roles, purging test data, seeding,
+simulating)
+
+**Normative:** Such a route MUST NOT be registered by default. Its controller is
+listed in the module only when an explicit opt-in flag is exactly `true` AND
+`isExplicitDevelopmentOrTest` holds AND `isReleaseRestrictedRuntime` is false,
+decided at module-definition time. Otherwise the route answers 404 through the
+mounted application, never a 403 from the handler. A handler-level `NODE_ENV`
+check is defence in depth only, not the control. For `POST /auth/dev/assign-role`
+the flag is `AUTH_DEV_ROLE_ROUTE_ENABLED` (`authDevRoleRouteRegistered`); when
+registered it still requires an authenticated caller and refuses platform and
+operator roles.
+
+**Falsified by:** a development or test `NODE_ENV` with the flag unset, `false`
+or `1` answering anything but 404 on `POST /api/v1/auth/dev/assign-role`; a
+production, unset, staging, `VERCEL` or `VERCEL_ENV` runtime with the flag set
+not answering 404; the route, with the flag set in development, accepting an
+unauthenticated caller or assigning `platform_admin`, `super_admin` or `vendor`.
+
+**Why:** The dev controller was listed in `AuthModule` in every build and gated
+only by a runtime `NODE_ENV` check, so any staging or preview box running with a
+development or test mode let every authenticated user self-assign `owner` or
+`admin` (white-box attack plan finding F6, AUTH-010). Absence by construction
+leaves nothing to reach.
+
+**Enforced by:** `backend/src/auth/auth-dev-registration.spec.ts` (real
+`AuthModule` controller list in an isolated registry, mounted application,
+404/401/400/201 matrix; the registration decision in `auth-dev-config.helper.ts`
+is exercised through it). Known open site: `DELETE /admin/test-data/cleanup`
+(`admin.controller.ts`) is still gated by a handler check only.
+
+### INV-SEC-104 — Token validation MUST default to JWKS-only; legacy HS256 is an explicit non-release opt-in
+
+**Applies to:** backend (`AUTH_JWKS_VALIDATION`, `jwksValidationMode`,
+`admittedLegacyHs256Secret`, `assertJwksValidationPermitted`)
+
+**Normative:** An unset or empty `AUTH_JWKS_VALIDATION` MUST mean `enforce`: the
+shared `SUPABASE_JWT_SECRET` is then never a verification key. `dual` is an
+explicit opt-in that MAY admit the legacy HS256 secret only outside a
+release-restricted runtime (`isReleaseRestrictedRuntime`). A release-restricted
+runtime configured with any mode other than `enforce` MUST refuse to boot, and
+MUST admit no HS256 secret even if that check were bypassed. An RS256 or ES256
+public key MUST NEVER verify an HS256 token in any mode.
+
+**Falsified by:** a token signed HS256 with the configured secret verifying with
+the variable unset; a production, unset-`NODE_ENV` or Vercel runtime booting with
+`dual`; an HS256 token signed with a JWKS public key's PEM or DER bytes verifying
+in any mode.
+
+**Why:** The helper's own text retired the shared secret as a signing input on
+2026-11-24, but the code default stayed `dual`, so any deployment that forgot the
+variable accepted a forged HS256 token for any user whenever the secret was
+configured (attack plan F4 / AUTH-006).
+
+**Enforced by:** `backend/src/auth/jwks-enforce-default.f4.spec.ts` (default
+refuses; explicit dual accepts only in a non-restricted runtime; restricted
+runtime plus dual fails boot and per token; algorithm confusion refused in every
+mode); `backend/src/auth/jwks-validation-flag.helper.spec.ts`;
+`backend/src/app-env-validation.spec.ts` (the boot check
+`assertJwksValidationPermitted` in `app-env-validation.ts` refuses dual in a
+release runtime).
+
 ### INV-SEC-061 — A subject-addressed authentication action MUST act on and report only the authenticated subject
 
 **Applies to:** backend (every route that takes a subject identifier in its path
@@ -14120,6 +14262,55 @@ left) and no check of any kind.
 **Enforced by:** gate `[95]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-security-txt-expiry.mjs`
 and `scripts/check-security-txt-expiry.test.mjs` (at least 8 tests, including missing, duplicate, malformed and
 near-expiry values).
+
+
+### INV-SEC-100 — An MFA backup code MUST carry at least 80 bits and be stored only as a keyed digest
+
+**Applies to:** backend (`public.mfa_backup_codes` and the older `public.backup_codes`; AUTH-001 / F1 of the
+2026-12-03 auth-session attack plan).
+
+**Normative:** A backup code MUST be at least 80 bits from a CSPRNG. Only an HMAC-SHA-256 under the dedicated server
+key `MFA_BACKUP_CODE_HMAC_KEY`, bound to the user id, MAY be stored; it MUST be compared in constant time and the code
+MUST be single use. The key is read from configuration by name with no default in code, and with it unset or shorter
+than 32 characters codes MUST NOT be issued or verified. Wrong attempts MUST be budgeted per user, charged before the
+comparison, and past the budget even the right code MUST be refused. A bare or unsalted hash of a code MUST NOT be
+stored, and a row issued under an older scheme MUST NOT verify (the migration marks it used and keeps the row).
+
+**Falsified by:** a stored `code_hash` equal to the SHA-256 of any form of the code; a code under 80 bits; a
+verification that succeeds with the key unset, with a legacy 8-hex code, or a second time for one code; a sixth wrong
+attempt in the window that is still answered as an ordinary mismatch, or a correct code accepted after the budget is
+spent.
+
+**Why:** The earlier 32-bit unsalted SHA-256 let anyone holding a copy of the table hash all 2^32 values once and read
+every code of every user; each cracked code is a full second-factor bypass. Online guessing was never the risk, the
+stored column was.
+
+**Enforced by:** `backend/src/security/mfa-backup-code-hardening.spec.ts` and
+`backend/src/security/security-mfa-backup-codes.service.spec.ts` and
+supabase/migrations/tests/retire_legacy_mfa_backup_codes.test.mjs, a required file whose
+suite the migration regression gate `[17]` runs.
+
+### INV-SEC-108 — A principal holding a verified second factor MUST complete it before the session is admitted
+
+**Applies to:** backend (`decideMfaPolicy`, the request authorization snapshot)
+
+**Normative:** A principal for whom the identity provider holds at least one VERIFIED second factor MUST complete that
+factor (aal2 on the current provider session) before the MFA policy admits the session, in every population and
+tenant setting, including a tenant without `require_mfa` and a principal with no tenant. The owner decision that names
+who MUST enrol (OWNER-IDENTITY-001 Option A) does not let a principal skip a factor already verified. No principal is
+newly forced to enrol: with no factor, or only an unverified one, the principal stays password-only unless another
+rule applies.
+
+**Falsified by:** a password-only session of a principal with a verified factor that the MFA policy admits; a policy
+that reads factor existence from `user_mfa` instead of the provider's verified factors; a verified factor that forces
+a principal with none to enrol.
+
+**Why:** SEC-005 / F5, decision CTO-SEC-F5-ENROLLED-FACTOR-001. `decideMfaPolicy` admitted a teacher who had verified
+a TOTP factor on a password alone, so the factor protected nothing.
+
+**Enforced by:** `backend/src/auth/sec-f5-enrolled-factor-mfa.spec.ts` (attack: password-only teacher with a verified
+factor is denied; admitted with aal2; no-factor and unverified-factor stay password-only; `require_mfa` tenant and
+operator/administrator population unchanged).
 
 
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate

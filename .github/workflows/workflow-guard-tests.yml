@@ -203,6 +203,7 @@ jobs:
           run_proof scripts/adr007-contract.test.mjs 6
           run_proof scripts/adr007-release-build.test.mjs 12
           run_proof scripts/check-migration-review.system-email.test.mjs 5
+          run_proof scripts/egress-census.test.mjs 6
           exit "$status"
 
       - name: Install semgrep for the ratchet regression tests

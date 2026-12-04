@@ -32,8 +32,8 @@ describe('configuredPortalOrigin', () => {
 });
 
 describe('OnboardingInvitationSetupLinkIssuer', () => {
-  const findFirst = jest.fn();
-  const prisma = { public_users: { findFirst } };
+  const findMany = jest.fn();
+  const prisma = { public_users: { findMany } };
   const config = { get: jest.fn() };
   const recovery = { issueSetup: jest.fn() };
   const store = { event: jest.fn() };
@@ -58,7 +58,7 @@ describe('OnboardingInvitationSetupLinkIssuer', () => {
       .mockImplementation(() => undefined);
     admitted.mockReturnValue(true);
     config.get.mockReturnValue('https://portal.example.com/x');
-    findFirst.mockResolvedValue({ id: 'sub1' });
+    findMany.mockResolvedValue([{ id: 'sub1' }]);
     recovery.issueSetup.mockResolvedValue(undefined);
     store.event.mockResolvedValue(undefined);
   });
@@ -70,7 +70,7 @@ describe('OnboardingInvitationSetupLinkIssuer', () => {
     ).resolves.toBe('issued');
     expect(admitted).toHaveBeenCalledWith(SETUP_LINK_CEREMONY_ROW, { A: 'b' });
     expect(config.get).toHaveBeenCalledWith('FRONTEND_URL');
-    expect(findFirst).toHaveBeenCalledWith({
+    expect(findMany).toHaveBeenCalledWith({
       where: {
         email: { equals: 'kim@school.org', mode: 'insensitive' },
         deleted_at: null,
@@ -78,6 +78,7 @@ describe('OnboardingInvitationSetupLinkIssuer', () => {
         OR: [{ tenant_id: 't1' }, { tenant_id: null }],
       },
       select: { id: true },
+      take: 2,
     });
     expect(recovery.issueSetup).toHaveBeenCalledWith('sub1', 'kim@school.org', {
       origin: 'https://portal.example.com',
@@ -105,7 +106,7 @@ describe('OnboardingInvitationSetupLinkIssuer', () => {
     await expect(make(null).issueForInvitation(invitation)).resolves.toBe(
       'withheld_disabled',
     );
-    expect(findFirst).not.toHaveBeenCalled();
+    expect(findMany).not.toHaveBeenCalled();
   });
 
   it('withholds when the portal origin is not configured', async () => {
@@ -113,15 +114,15 @@ describe('OnboardingInvitationSetupLinkIssuer', () => {
     await expect(make().issueForInvitation(invitation)).resolves.toBe(
       'withheld_config',
     );
-    expect(findFirst).not.toHaveBeenCalled();
+    expect(findMany).not.toHaveBeenCalled();
   });
 
   it('withholds when the subject lookup fails or finds nobody', async () => {
-    findFirst.mockRejectedValue(new Error('db down'));
+    findMany.mockRejectedValue(new Error('db down'));
     await expect(make().issueForInvitation(invitation)).resolves.toBe(
       'withheld_unavailable',
     );
-    findFirst.mockResolvedValue(null);
+    findMany.mockResolvedValue([]);
     await expect(make().issueForInvitation(invitation)).resolves.toBe(
       'withheld_no_subject',
     );

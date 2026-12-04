@@ -56,6 +56,8 @@ describe('SupabaseStrategy', () => {
 
   beforeEach(async () => {
     process.env.SUPABASE_JWT_SECRET = 'test-secret';
+    // F4: the legacy HS256 secret is admitted only by this explicit opt-in.
+    process.env.AUTH_JWKS_VALIDATION = 'dual';
     // SEC-5: SUPABASE_URL is now a hard boot requirement (issuer validation).
     process.env.SUPABASE_URL = 'https://test-project.supabase.co';
 

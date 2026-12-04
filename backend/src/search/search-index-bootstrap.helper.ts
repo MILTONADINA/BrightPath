@@ -63,7 +63,12 @@ export async function initializeSearchIndexes(
         'admission_number',
         'email',
       ],
-      filterableAttributes: ['tenant_id', 'current_status', 'grade_level'],
+      filterableAttributes: [
+        'tenant_id',
+        'organization_id',
+        'current_status',
+        'grade_level',
+      ],
     },
     {
       uid: indexes.STAFF,
@@ -74,12 +79,22 @@ export async function initializeSearchIndexes(
         'staff_number',
         'job_title',
       ],
-      filterableAttributes: ['tenant_id', 'employment_status', 'department_id'],
+      filterableAttributes: [
+        'tenant_id',
+        'organization_id',
+        'employment_status',
+        'department_id',
+      ],
     },
     {
       uid: indexes.DOCUMENTS,
       searchableAttributes: ['title', 'description', 'file_name', 'content'],
-      filterableAttributes: ['tenant_id', 'document_type', 'category'],
+      filterableAttributes: [
+        'tenant_id',
+        'organization_id',
+        'document_type',
+        'category',
+      ],
     },
   ];
 

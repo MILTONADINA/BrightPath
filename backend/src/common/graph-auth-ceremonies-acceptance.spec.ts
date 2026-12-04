@@ -182,8 +182,8 @@ async function recoverySequence(): Promise<void> {
   const tokens: string[] = [];
   const { db } = prismaDouble({
     public_users: {
-      findFirst: async (q: { where: { email: { equals: string } } }) =>
-        q.where.email.equals === 'alice@school.example' ? { id: ALICE } : null,
+      findMany: async (q: { where: { email: { equals: string } } }) =>
+        q.where.email.equals === 'alice@school.example' ? [{ id: ALICE }] : [],
     },
   });
   const prisma = db as unknown as PrismaService;

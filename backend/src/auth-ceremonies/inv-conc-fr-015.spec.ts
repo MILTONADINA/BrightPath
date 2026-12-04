@@ -30,7 +30,7 @@ function recovery() {
   const provider = new SandboxProvider();
   const sent: Array<{ token: string }> = [];
   const { db } = prismaDouble({
-    public_users: { findFirst: async () => ({ id: USER }) },
+    public_users: { findMany: async () => [{ id: USER }] },
   });
   const prisma = db as unknown as PrismaService;
   const budgets = new MemoryBudgets() as unknown as AuthAbuseBudgetService;

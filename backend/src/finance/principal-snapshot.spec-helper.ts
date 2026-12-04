@@ -34,6 +34,8 @@ export function livePrincipalSnapshotReads(tenantId: string) {
     tenant_security_settings: {
       findUnique: jest.fn(() => Promise.resolve({ require_mfa: false })),
     },
+    // SEC-005 / F5: the provider factor-existence read; no verified factor.
+    $queryRaw: jest.fn(() => Promise.resolve([{ has_verified_factor: false }])),
     user_mfa: { findFirst: jest.fn(() => Promise.resolve(null)) },
     user_sessions: {
       findMany: jest.fn(() => Promise.resolve([])),

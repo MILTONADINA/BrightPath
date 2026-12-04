@@ -1,3 +1,4 @@
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
 const UUID_RE =
@@ -34,7 +35,7 @@ export async function resolveSubjectKey(
     const profiles = await prisma.profiles.findMany({
       where: {
         tenant_id: tenantId,
-        email: { equals: claim, mode: 'insensitive' },
+        email: exactInsensitive(claim),
       },
       select: { id: true },
       take: 2,

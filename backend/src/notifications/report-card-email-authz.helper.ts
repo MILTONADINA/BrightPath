@@ -5,6 +5,7 @@ import {
   GUARDIAN_PATH_PROJECTION,
   partiesMayProjectLearner,
 } from '../identity/learner-relationship-path-narrowing.helper';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
@@ -32,7 +33,7 @@ export async function assertReportCardRecipient(
       student_id: student.id,
       guardians: {
         tenant_id: tenantId,
-        email: { equals: recipientEmail, mode: 'insensitive' },
+        email: exactInsensitive(recipientEmail),
       },
     },
     select: {

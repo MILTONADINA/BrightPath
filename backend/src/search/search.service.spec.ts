@@ -235,9 +235,10 @@ describe('SearchService', () => {
   // ========== STUDENT SEARCH ==========
 
   describe('searchStudents', () => {
+    const wide = { tenantWide: true, organizationIds: [] as string[] };
     it('should search students scoped by tenantId', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
-      await service.searchStudents('tenant-1', 'Alice');
+      await service.searchStudents('tenant-1', wide, 'Alice');
       expect(mockIndex.search).toHaveBeenCalledWith(
         'Alice',
         expect.objectContaining({
@@ -248,7 +249,9 @@ describe('SearchService', () => {
 
     it('should append status filter when provided (allow-listed)', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
-      await service.searchStudents('tenant-1', 'Alice', { status: 'enrolled' });
+      await service.searchStudents('tenant-1', wide, 'Alice', {
+        status: 'enrolled',
+      });
       expect(mockIndex.search).toHaveBeenCalledWith(
         'Alice',
         expect.objectContaining({
@@ -260,7 +263,7 @@ describe('SearchService', () => {
     it('should reject a status not on the allow-list (filter injection)', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
       await expect(
-        service.searchStudents('tenant-1', 'Alice', {
+        service.searchStudents('tenant-1', wide, 'Alice', {
           status: 'active" OR tenant_id = "other',
         }),
       ).rejects.toThrow(BadRequestException);
@@ -269,7 +272,7 @@ describe('SearchService', () => {
 
     it('should escape quotes/backslashes in the tenantId filter value', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
-      await service.searchStudents('a"b\\c', 'Alice');
+      await service.searchStudents('a"b\\c', wide, 'Alice');
       expect(mockIndex.search).toHaveBeenCalledWith(
         'Alice',
         expect.objectContaining({
@@ -280,7 +283,10 @@ describe('SearchService', () => {
 
     it('should pass limit and offset', async () => {
       mockIndex.search.mockResolvedValue({ hits: [] });
-      await service.searchStudents('tenant-1', 'Bob', { limit: 5, offset: 10 });
+      await service.searchStudents('tenant-1', wide, 'Bob', {
+        limit: 5,
+        offset: 10,
+      });
       expect(mockIndex.search).toHaveBeenCalledWith(
         'Bob',
         expect.objectContaining({
@@ -377,6 +383,7 @@ describe('SearchService', () => {
       ]);
       expect(mockIndex.updateFilterableAttributes).toHaveBeenCalledWith([
         'tenant_id',
+        'organization_id',
         'current_status',
         'grade_level',
       ]);

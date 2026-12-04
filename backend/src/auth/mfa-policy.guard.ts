@@ -34,6 +34,9 @@ import {
  *   that is not @Public/@AllowWithoutMfa, whatever the tenant setting and
  *   with or without a tenant. Without a verified factor it can therefore
  *   only reach the enrolment/challenge/sign-out allowlist;
+ * - SEC-005 / F5: a principal holding a verified provider factor needs that
+ *   elevation too, in every population and tenant setting (never forced to
+ *   enrol: no verified factor stays password-only);
  * - otherwise, a tenant-less principal or a tenant without require_mfa
  *   passes; else the same elevation is required.
  * Snapshot `assurance` is aal2 exactly when that elevation holds.
@@ -58,6 +61,10 @@ export function decideMfaPolicy(
   ) {
     return proven ? 'allow' : 'deny';
   }
+  // SEC-005 / F5 (CTO-SEC-F5-ENROLLED-FACTOR-001): a principal who already
+  // holds a verified factor completes it in every population and tenant
+  // setting. Nobody without one is forced to enrol.
+  if (snapshot.mfa.hasVerifiedFactor === true) return proven ? 'allow' : 'deny';
   if (!snapshot.principalTenantId || !snapshot.mfa.requireMfa) return 'allow';
   return proven ? 'allow' : 'deny';
 }

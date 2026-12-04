@@ -4,14 +4,22 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  StaffImportProfileDto,
+  StaffImportStaffRecordDto,
+} from './dto/misc-staff-import.dto';
 import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
+
+const SCOPE1 = { tenantWide: false, organizationIds: ['org1'] };
 
 describe('MiscStaffImportWriteService', () => {
   let service: MiscStaffImportWriteService;
   let prisma: any;
   let supabase: any;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     prisma = {
       profiles: {
         findUnique: jest.fn(),
@@ -21,6 +29,7 @@ describe('MiscStaffImportWriteService', () => {
       public_users: { upsert: jest.fn() },
       user_roles: {
         findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+        findFirst: jest.fn().mockResolvedValue({ id: 'role1' }),
         create: jest.fn(),
       },
       staff: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
@@ -51,7 +60,14 @@ describe('MiscStaffImportWriteService', () => {
         },
       },
     };
-    service = new MiscStaffImportWriteService(prisma, supabase);
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        MiscStaffImportWriteService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: 'SUPABASE_CLIENT', useValue: supabase },
+      ],
+    }).compile();
+    service = moduleRef.get(MiscStaffImportWriteService);
     prisma.profiles.findUnique.mockResolvedValue({
       tenant_id: 't1',
       school_id: 's1',
@@ -71,12 +87,15 @@ describe('MiscStaffImportWriteService', () => {
         email: 'a@b.c',
       });
       prisma.staff.create.mockResolvedValue({ id: 'staff-real-id-tag' });
-      const result = await service.createProfile('u1', {
-        id: 'attacker-id',
-        tenant_id: 'other-tenant',
-        full_name: 'A',
-        email: 'a@b.c',
-      } as any);
+      const result = await service.createProfile(
+        'u1',
+        Object.assign(new StaffImportProfileDto(), {
+          id: 'attacker-id',
+          tenant_id: 'other-tenant',
+          full_name: 'A',
+          email: 'a@b.c',
+        }),
+      );
       expect(result.id).toBe('real-id');
       expect(result.tenant_id).toBe('t1');
       expect(result.staff_id).toBe('staff-real-id-tag');
@@ -141,11 +160,14 @@ describe('MiscStaffImportWriteService', () => {
       });
       prisma.staff.create.mockResolvedValue({ id: 'cook-staff-tag' });
 
-      const result = await service.createProfile('u1', {
-        full_name: 'Kitchen Operator',
-        email: 'cook@example.test',
-        role: 'cook',
-      } as any);
+      const result = await service.createProfile(
+        'u1',
+        Object.assign(new StaffImportProfileDto(), {
+          full_name: 'Kitchen Operator',
+          email: 'cook@example.test',
+          role: 'cook',
+        }),
+      );
 
       expect(result.requested_role).toBe('cook');
       expect(result.access_granted).toBe(false);
@@ -174,10 +196,13 @@ describe('MiscStaffImportWriteService', () => {
       prisma.staff.create.mockRejectedValue(new Error('staff-write-tag'));
 
       await expect(
-        service.createProfile('u1', {
-          full_name: 'Role Failure',
-          email: 'failure@example.test',
-        } as any),
+        service.createProfile(
+          'u1',
+          Object.assign(new StaffImportProfileDto(), {
+            full_name: 'Role Failure',
+            email: 'failure@example.test',
+          }),
+        ),
       ).rejects.toBeInstanceOf(InternalServerErrorException);
       expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(
         'role-failure-auth-tag',
@@ -189,11 +214,14 @@ describe('MiscStaffImportWriteService', () => {
       prisma.organizations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createProfile('u1', {
-          school_id: 'other-school',
-          full_name: 'A',
-          email: 'a@b.c',
-        } as any),
+        service.createProfile(
+          'u1',
+          Object.assign(new StaffImportProfileDto(), {
+            school_id: 'other-school',
+            full_name: 'A',
+            email: 'a@b.c',
+          }),
+        ),
       ).rejects.toThrow('Tenant has no organization defined');
       expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
         where: { tenant_id: 't1', id: 'other-school' },
@@ -204,7 +232,10 @@ describe('MiscStaffImportWriteService', () => {
 
     it('rejects when email is missing', async () => {
       await expect(
-        service.createProfile('u1', { full_name: 'A' } as any),
+        service.createProfile(
+          'u1',
+          Object.assign(new StaffImportProfileDto(), { full_name: 'A' }),
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -214,10 +245,13 @@ describe('MiscStaffImportWriteService', () => {
         error: { message: 'boom' },
       });
       await expect(
-        service.createProfile('u1', {
-          full_name: 'A',
-          email: 'a@b.c',
-        } as any),
+        service.createProfile(
+          'u1',
+          Object.assign(new StaffImportProfileDto(), {
+            full_name: 'A',
+            email: 'a@b.c',
+          }),
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -228,10 +262,13 @@ describe('MiscStaffImportWriteService', () => {
       });
 
       await expect(
-        service.createProfile('u1', {
-          full_name: 'A',
-          email: 'a@b.c',
-        } as any),
+        service.createProfile(
+          'u1',
+          Object.assign(new StaffImportProfileDto(), {
+            full_name: 'A',
+            email: 'a@b.c',
+          }),
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(prisma.profiles.upsert).not.toHaveBeenCalled();
     });
@@ -242,10 +279,13 @@ describe('MiscStaffImportWriteService', () => {
         error: null,
       });
       prisma.profiles.upsert.mockRejectedValue(new Error('db down'));
-      const result = service.createProfile('u1', {
-        full_name: 'A',
-        email: 'a@b.c',
-      } as any);
+      const result = service.createProfile(
+        'u1',
+        Object.assign(new StaffImportProfileDto(), {
+          full_name: 'A',
+          email: 'a@b.c',
+        }),
+      );
       await expect(result).rejects.toThrow(
         'Failed to create imported staff profile',
       );
@@ -261,10 +301,13 @@ describe('MiscStaffImportWriteService', () => {
       prisma.profiles.upsert.mockRejectedValue(new Error('secret db detail'));
 
       await expect(
-        service.createProfile('u1', {
-          full_name: 'A',
-          email: 'a@b.c',
-        } as any),
+        service.createProfile(
+          'u1',
+          Object.assign(new StaffImportProfileDto(), {
+            full_name: 'A',
+            email: 'a@b.c',
+          }),
+        ),
       ).rejects.not.toThrow('secret db detail');
     });
 
@@ -272,10 +315,13 @@ describe('MiscStaffImportWriteService', () => {
       prisma.organizations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createProfile('u1', {
-          full_name: 'A',
-          email: 'a@b.c',
-        } as any),
+        service.createProfile(
+          'u1',
+          Object.assign(new StaffImportProfileDto(), {
+            full_name: 'A',
+            email: 'a@b.c',
+          }),
+        ),
       ).rejects.toThrow('Tenant has no organization defined');
       expect(supabase.auth.admin.inviteUserByEmail).not.toHaveBeenCalled();
     });
@@ -287,10 +333,13 @@ describe('MiscStaffImportWriteService', () => {
       });
 
       await expect(
-        service.createProfile('u1', {
-          full_name: 'A',
-          email: 'a@b.c',
-        } as any),
+        service.createProfile(
+          'u1',
+          Object.assign(new StaffImportProfileDto(), {
+            full_name: 'A',
+            email: 'a@b.c',
+          }),
+        ),
       ).rejects.toThrow('Organization context is required');
       expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
       expect(supabase.auth.admin.inviteUserByEmail).not.toHaveBeenCalled();
@@ -308,10 +357,13 @@ describe('MiscStaffImportWriteService', () => {
       });
 
       await expect(
-        service.createProfile('u1', {
-          full_name: 'A',
-          email: 'a@b.c',
-        } as any),
+        service.createProfile(
+          'u1',
+          Object.assign(new StaffImportProfileDto(), {
+            full_name: 'A',
+            email: 'a@b.c',
+          }),
+        ),
       ).rejects.toThrow(
         'Failed to create profile and auth rollback could not be confirmed',
       );
@@ -332,9 +384,13 @@ describe('MiscStaffImportWriteService', () => {
         prisma.staff.findFirst.mockResolvedValue(null);
         prisma.staff.create.mockResolvedValue({ id: 'staff1' });
 
-        await service.createStaffRecord('admin-sub', {
-          profileId: 'profile-tag',
-        } as any);
+        await service.createStaffRecord(
+          'admin-sub',
+          SCOPE1,
+          Object.assign(new StaffImportStaffRecordDto(), {
+            profileId: 'profile-tag',
+          }),
+        );
 
         expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
           where: { id: 't1' },
@@ -358,9 +414,13 @@ describe('MiscStaffImportWriteService', () => {
       prisma.staff.findFirst.mockResolvedValue(null);
       prisma.staff.create.mockResolvedValue({ id: 'staff1' });
 
-      await service.createStaffRecord('admin-sub', {
-        profileId: 'profile-tag',
-      } as any);
+      await service.createStaffRecord(
+        'admin-sub',
+        SCOPE1,
+        Object.assign(new StaffImportStaffRecordDto(), {
+          profileId: 'profile-tag',
+        }),
+      );
 
       expect(prisma.staff.create).toHaveBeenCalledTimes(1);
       expect(
@@ -378,10 +438,14 @@ describe('MiscStaffImportWriteService', () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff1' });
       prisma.staff.update.mockResolvedValue({ id: 'staff1' });
 
-      await service.createStaffRecord('admin-sub', {
-        profileId: 'profile-tag',
-        hireDate: '2026-08-21T22:30:00.000Z',
-      } as any);
+      await service.createStaffRecord(
+        'admin-sub',
+        SCOPE1,
+        Object.assign(new StaffImportStaffRecordDto(), {
+          profileId: 'profile-tag',
+          hireDate: '2026-08-21T22:30:00.000Z',
+        }),
+      );
 
       expect(
         prisma.staff.update.mock.calls[0][0].data.hire_date.toISOString(),
@@ -402,17 +466,25 @@ describe('MiscStaffImportWriteService', () => {
         profile_id: 'profile-tag',
       });
 
-      const result = await service.createStaffRecord('admin-sub', {
-        profileId: 'profile-tag',
-        employeeNumber: 'EMP-TAG',
-        specialization: 'Chemistry',
-      } as any);
+      const result = await service.createStaffRecord(
+        'admin-sub',
+        SCOPE1,
+        Object.assign(new StaffImportStaffRecordDto(), {
+          profileId: 'profile-tag',
+          employeeNumber: 'EMP-TAG',
+          specialization: 'Chemistry',
+        }),
+      );
 
       expect(result.id).toBe('precreated-staff-tag');
       expect(prisma.staff.create).not.toHaveBeenCalled();
       expect(prisma.staff.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'precreated-staff-tag' },
+          where: {
+            id: 'precreated-staff-tag',
+            tenant_id: 't1',
+            organization_id: 'org1',
+          },
           data: expect.objectContaining({
             staff_number: 'EMP-TAG',
             designation: 'Chemistry',
@@ -433,21 +505,32 @@ describe('MiscStaffImportWriteService', () => {
         user_id: 'p1',
         profile_id: 'p1',
       });
-      const out = await service.createStaffRecord('admin-sub', {
-        profileId: 'p1',
-        employeeNumber: 'EMP1',
-        department: 'Science',
-        qualification: 'BSc',
-        hireDate: '2025-01-15',
-      } as any);
+      const out = await service.createStaffRecord(
+        'admin-sub',
+        SCOPE1,
+        Object.assign(new StaffImportStaffRecordDto(), {
+          profileId: 'p1',
+          employeeNumber: 'EMP1',
+          department: 'Science',
+          qualification: 'BSc',
+          hireDate: '2025-01-15',
+        }),
+      );
       expect(out).toEqual({ id: 'staff1', user_id: 'p1', profile_id: 'p1' });
       expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
-        where: { id: 'p1', tenant_id: 't1' },
-        select: {
-          tenant_id: true,
-          organization_id: true,
-          school_id: true,
+        where: {
+          id: 'p1',
+          tenant_id: 't1',
+          AND: [
+            {
+              OR: [
+                { organization_id: { in: ['org1'] } },
+                { organization_id: null, school_id: { in: ['org1'] } },
+              ],
+            },
+          ],
         },
+        select: { organization_id: true, school_id: true },
       });
       expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
         where: { tenant_id: 't1', id: 'org1' },
@@ -476,7 +559,13 @@ describe('MiscStaffImportWriteService', () => {
       prisma.organizations.findFirst.mockResolvedValue({ id: 'legacy-school' });
       prisma.staff.create.mockResolvedValue({ id: 'staff1' });
 
-      await service.createStaffRecord('admin-sub', { profileId: 'p1' } as any);
+      await service.createStaffRecord(
+        'admin-sub',
+        SCOPE1,
+        Object.assign(new StaffImportStaffRecordDto(), {
+          profileId: 'p1',
+        }),
+      );
 
       expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
         where: { tenant_id: 't1', id: 'legacy-school' },
@@ -500,9 +589,13 @@ describe('MiscStaffImportWriteService', () => {
         user_id: 'p1',
         profile_id: 'p1',
       });
-      const out = await service.createStaffRecord('admin-sub', {
-        profileId: 'p1',
-      } as any);
+      const out = await service.createStaffRecord(
+        'admin-sub',
+        SCOPE1,
+        Object.assign(new StaffImportStaffRecordDto(), {
+          profileId: 'p1',
+        }),
+      );
       expect(out).toEqual({ id: 'staff2', user_id: 'p1', profile_id: 'p1' });
       expect(prisma.staff.create).toHaveBeenCalledTimes(2);
       const first = prisma.staff.create.mock.calls[0][0].data.staff_number;
@@ -525,10 +618,14 @@ describe('MiscStaffImportWriteService', () => {
       });
       prisma.staff.create.mockRejectedValueOnce(p2002);
       await expect(
-        service.createStaffRecord('admin-sub', {
-          profileId: 'p1',
-          employeeNumber: 'EMP1',
-        } as any),
+        service.createStaffRecord(
+          'admin-sub',
+          SCOPE1,
+          Object.assign(new StaffImportStaffRecordDto(), {
+            profileId: 'p1',
+            employeeNumber: 'EMP1',
+          }),
+        ),
       ).rejects.toBe(p2002);
       expect(prisma.staff.create).toHaveBeenCalledTimes(1);
     });
@@ -536,7 +633,13 @@ describe('MiscStaffImportWriteService', () => {
     it('throws when the profile is not in the caller tenant (IDOR guard)', async () => {
       prisma.profiles.findFirst.mockResolvedValue(null);
       await expect(
-        service.createStaffRecord('admin-sub', { profileId: 'p1' } as any),
+        service.createStaffRecord(
+          'admin-sub',
+          SCOPE1,
+          Object.assign(new StaffImportStaffRecordDto(), {
+            profileId: 'p1',
+          }),
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.staff.create).not.toHaveBeenCalled();
     });
@@ -549,7 +652,13 @@ describe('MiscStaffImportWriteService', () => {
       });
       prisma.organizations.findFirst.mockResolvedValue(null);
       await expect(
-        service.createStaffRecord('admin-sub', { profileId: 'p1' } as any),
+        service.createStaffRecord(
+          'admin-sub',
+          SCOPE1,
+          Object.assign(new StaffImportStaffRecordDto(), {
+            profileId: 'p1',
+          }),
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -561,7 +670,13 @@ describe('MiscStaffImportWriteService', () => {
       });
 
       await expect(
-        service.createStaffRecord('admin-sub', { profileId: 'p1' } as any),
+        service.createStaffRecord(
+          'admin-sub',
+          SCOPE1,
+          Object.assign(new StaffImportStaffRecordDto(), {
+            profileId: 'p1',
+          }),
+        ),
       ).rejects.toThrow('Staff profile has no organization defined');
       expect(prisma.organizations.findFirst).not.toHaveBeenCalled();
       expect(prisma.staff.create).not.toHaveBeenCalled();
@@ -624,13 +739,13 @@ describe('MiscStaffImportWriteService', () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
       prisma.departments.findFirst.mockResolvedValue({ id: 'dep9' });
       prisma.hod_assignments.upsert.mockResolvedValue({ id: 'ha9' });
-      const out = await service.assignHod('u1', {
+      const out = await service.assignHod('u1', SCOPE1, {
         departmentName: 'Math',
         hodId: 'h9',
       });
       expect(out).toEqual({ id: 'ha9' });
       expect(prisma.departments.update).toHaveBeenCalledWith({
-        where: { id: 'dep9' },
+        where: { id: 'dep9', tenant_id: 't1' },
         data: { head_of_department_id: 'staff9' },
         omit: { school_id: true },
       });
@@ -660,7 +775,10 @@ describe('MiscStaffImportWriteService', () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
       prisma.departments.findFirst.mockResolvedValue({ id: 'dep9' });
       prisma.hod_assignments.upsert.mockResolvedValue({ id: 'ha9' });
-      await service.assignHod('u1', { departmentName: 'Math', hodId: 'h9' });
+      await service.assignHod('u1', SCOPE1, {
+        departmentName: 'Math',
+        hodId: 'h9',
+      });
       // Both writes must ride a single atomic $transaction — not two
       // sequential awaits where a failed upsert strands the new
       // head_of_department_id with no hod_assignments row.
@@ -673,7 +791,10 @@ describe('MiscStaffImportWriteService', () => {
       prisma.departments.findFirst.mockResolvedValue({ id: 'dep9' });
       prisma.hod_assignments.upsert.mockRejectedValue(new Error('db down'));
       await expect(
-        service.assignHod('u1', { departmentName: 'Math', hodId: 'h9' }),
+        service.assignHod('u1', SCOPE1, {
+          departmentName: 'Math',
+          hodId: 'h9',
+        }),
       ).rejects.toThrow('db down');
       // The department pointer write was issued INSIDE the failed transaction,
       // so Prisma rolls it back with the upsert — never as a standalone await.
@@ -684,7 +805,10 @@ describe('MiscStaffImportWriteService', () => {
     it('throws when staff not in tenant', async () => {
       prisma.staff.findFirst.mockResolvedValue(null);
       await expect(
-        service.assignHod('u1', { departmentName: 'Math', hodId: 'h9' }),
+        service.assignHod('u1', SCOPE1, {
+          departmentName: 'Math',
+          hodId: 'h9',
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -692,7 +816,7 @@ describe('MiscStaffImportWriteService', () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
       prisma.departments.findFirst.mockResolvedValue(null);
       expect(
-        await service.assignHod('u1', {
+        await service.assignHod('u1', SCOPE1, {
           departmentName: 'X',
           hodId: 'h9',
         }),

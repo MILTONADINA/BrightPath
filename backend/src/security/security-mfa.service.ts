@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
-import { createHash } from 'crypto';
+import { backupCodeDigest } from './mfa-backup-code-digest.helper';
 import {
   loadMfaChallengeFactor,
   markExpectedMfaFactorVerified,
@@ -130,21 +130,24 @@ export class SecurityMfaService {
     return disableFactorsAndEndAssurance(this.prisma, userId);
   }
 
-  private hashBackupCode(code: string): string {
-    return createHash('sha256').update(code).digest('hex');
+  /** INV-SEC-100: keyed digest bound to the user, never a bare SHA-256. */
+  private hashBackupCode(userId: string, code: string): string {
+    return backupCodeDigest(userId, code);
   }
 
   async generateBackupCodes(userId: string, codes: string[]) {
+    // Digest first: with no key configured nothing is invalidated.
+    const hashes = codes.map((code) => this.hashBackupCode(userId, code));
     await this.prisma.backup_codes.updateMany({
       where: { user_id: userId, is_used: false },
       data: { is_used: true },
     });
 
-    const codePromises = codes.map((code) =>
+    const codePromises = hashes.map((hash) =>
       this.prisma.backup_codes.create({
         data: {
           user_id: userId,
-          code_hash: this.hashBackupCode(code),
+          code_hash: hash,
           is_used: false,
         },
       }),
@@ -154,7 +157,7 @@ export class SecurityMfaService {
   }
 
   async verifyBackupCode(userId: string, code: string): Promise<boolean> {
-    const hashedCode = this.hashBackupCode(code);
+    const hashedCode = this.hashBackupCode(userId, code);
     const backupCode = await this.prisma.backup_codes.findFirst({
       where: { user_id: userId, code_hash: hashedCode, is_used: false },
     });

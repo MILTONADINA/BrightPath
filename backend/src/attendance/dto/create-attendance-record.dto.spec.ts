@@ -1,12 +1,25 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { CreateAttendanceRecordDto } from './create-attendance-record.dto';
+import {
+  pinClock,
+  restoreClock,
+} from '../../common/testing/fixed-clock.spec-helper';
+
+// IsReasonableDate reads the real clock: pin it and derive the valid date from it.
+const NOW = new Date('2026-03-21T12:00:00Z');
+const VALID_DATE = new Date(NOW.getTime() - 86_400_000)
+  .toISOString()
+  .slice(0, 10);
 
 describe('CreateAttendanceRecordDto', () => {
+  beforeEach(() => pinClock(NOW));
+  afterEach(restoreClock);
+
   it('should validate a valid DTO', async () => {
     const dto = plainToInstance(CreateAttendanceRecordDto, {
       class_id: '550e8400-e29b-41d4-a716-446655440000',
-      date: '2026-03-20',
+      date: VALID_DATE,
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);

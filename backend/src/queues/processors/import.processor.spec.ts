@@ -6,18 +6,19 @@ import {
   NotImplementedException,
 } from '@nestjs/common';
 import { QueueJob } from './queue-job.interface';
-import * as ssrfGuard from '../../common/ssrf-guard';
+import * as egress from '../../finance/provider-egress.helper';
 
-// The SSRF guard does real DNS resolution; stub it so the HTTP-fetch tests
-// exercise the processor's download path deterministically. SSRF
-// block/allow behaviour itself is covered in ssrf-guard.spec.ts.
-jest.mock('../../common/ssrf-guard', () => ({
-  assertSafeFetchUrl: jest.fn(),
+// The egress guard does real DNS resolution and opens a pinned socket; stub the
+// transport so the download tests are deterministic. The refusal classes,
+// pinning and redirect behaviour are proved in provider-egress.ssrf.spec.ts
+// and import.processor.egress.spec.ts.
+jest.mock('../../finance/provider-egress.helper', () => ({
+  ...jest.requireActual('../../finance/provider-egress.helper'),
+  providerEgressGet: jest.fn(),
 }));
-const mockAssertSafeFetchUrl =
-  ssrfGuard.assertSafeFetchUrl as jest.MockedFunction<
-    typeof ssrfGuard.assertSafeFetchUrl
-  >;
+const mockEgressGet = egress.providerEgressGet as jest.MockedFunction<
+  typeof egress.providerEgressGet
+>;
 
 describe('ImportProcessor', () => {
   let processor: ImportProcessor;
@@ -26,10 +27,6 @@ describe('ImportProcessor', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    // Default: the guard accepts the URL (returns the parsed URL).
-    mockAssertSafeFetchUrl.mockImplementation((u: string) =>
-      Promise.resolve(new URL(u)),
-    );
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -138,7 +135,7 @@ describe('ImportProcessor', () => {
       // processor now reads the body through a size-bounded reader
       // (bounded-download.helper) so an oversized file cannot OOM the shared
       // worker. A mock without them no longer reflects the contract.
-      global.fetch = jest.fn().mockResolvedValue(mockCsvResponse(csvContent));
+      mockEgressGet.mockResolvedValue(mockCsvResponse(csvContent));
 
       const job = createMockJob('process-import', {
         fileUrl: 'https://example.com/staff.csv',
@@ -153,23 +150,20 @@ describe('ImportProcessor', () => {
         NotImplementedException,
       );
 
-      expect(mockAssertSafeFetchUrl).toHaveBeenCalledWith(
+      expect(mockEgressGet).toHaveBeenCalledWith(
         'https://example.com/staff.csv',
-      );
-      expect(global.fetch).toHaveBeenCalledWith(
-        new URL('https://example.com/staff.csv'),
-        // R47: an AbortSignal.timeout now guards the download against a hung host.
-        expect.objectContaining({ signal: expect.anything() }),
+        // R47: a timeout guards the download against a hung host.
+        expect.objectContaining({ timeoutMs: expect.any(Number) }),
       );
     });
 
-    it('should pass a 30s AbortSignal.timeout to fetch so a hung host cannot stall the worker', async () => {
+    it('should pass a 30s timeout to the egress transport so a hung host cannot stall the worker', async () => {
       const csvContent = 'first_name,last_name\nJohn,Doe';
       // A real fetch Response carries headers and a readable body; the
       // processor now reads the body through a size-bounded reader
       // (bounded-download.helper) so an oversized file cannot OOM the shared
       // worker. A mock without them no longer reflects the contract.
-      global.fetch = jest.fn().mockResolvedValue(mockCsvResponse(csvContent));
+      mockEgressGet.mockResolvedValue(mockCsvResponse(csvContent));
 
       const job = createMockJob('process-import', {
         fileUrl: 'https://example.com/staff.csv',
@@ -184,15 +178,16 @@ describe('ImportProcessor', () => {
         NotImplementedException,
       );
 
-      const fetchArgs = (global.fetch as jest.Mock).mock.calls[0];
-      expect(fetchArgs[1]).toBeDefined();
-      expect(fetchArgs[1].signal).toBeInstanceOf(AbortSignal);
+      const getArgs = mockEgressGet.mock.calls[0];
+      expect(getArgs[1]).toBeDefined();
+      expect(getArgs[1].timeoutMs).toBe(30000);
+      // The bare-fetch AbortSignal path is gone by design (the pinned egress
+      // transport owns the timeout, import.processor.ts: timeoutMs: 30000).
+      expect(getArgs[1]).not.toHaveProperty('signal');
     });
 
     it('should fail the job gracefully when the download times out', async () => {
-      const timeoutError = new Error('The operation was aborted');
-      timeoutError.name = 'TimeoutError';
-      global.fetch = jest.fn().mockRejectedValue(timeoutError);
+      mockEgressGet.mockRejectedValue(new Error('Provider request timed out'));
 
       const job = createMockJob('process-import', {
         fileUrl: 'https://slow-host.example/big.csv',
@@ -208,10 +203,10 @@ describe('ImportProcessor', () => {
 
     it('should throw a blocked-URL error when the SSRF guard rejects the URL', async () => {
       // Simulate a URL whose host resolves to the cloud metadata endpoint.
-      mockAssertSafeFetchUrl.mockRejectedValue(
-        new Error('Blocked URL: host resolves to a private address'),
+      const fetchSpy = jest.spyOn(globalThis, 'fetch');
+      mockEgressGet.mockRejectedValue(
+        new egress.ProviderEgressRefusedError('non_public_address'),
       );
-      global.fetch = jest.fn();
 
       const job = createMockJob('process-import', {
         fileUrl: 'https://internal.evil/file.csv',
@@ -222,14 +217,13 @@ describe('ImportProcessor', () => {
 
       await expect(processor.process(job)).rejects.toThrow('Blocked URL');
       // The guard short-circuits before any network call is made.
-      expect(global.fetch).not.toHaveBeenCalled();
+      expect(fetchSpy).not.toHaveBeenCalled();
     });
 
     it('should throw when HTTP fetch fails', async () => {
-      global.fetch = jest.fn().mockResolvedValue({
-        ok: false,
-        statusText: 'Not Found',
-      });
+      mockEgressGet.mockResolvedValue(
+        new Response(null, { status: 404, statusText: 'Not Found' }),
+      );
 
       const job = createMockJob('process-import', {
         fileUrl: 'https://example.com/missing.csv',
@@ -465,23 +459,10 @@ describe('ImportProcessor', () => {
  * Response-shaped stub with headers and a single-chunk readable body, matching
  * what the processor's bounded reader consumes.
  */
-function mockCsvResponse(csvContent: string) {
-  const encoded = new TextEncoder().encode(csvContent);
-  let sent = false;
-  return {
-    ok: true,
-    headers: { get: () => String(encoded.byteLength) },
-    body: {
-      getReader: () => ({
-        read: () =>
-          Promise.resolve(
-            sent
-              ? { done: true, value: undefined }
-              : ((sent = true), { done: false, value: encoded }),
-          ),
-        cancel: () => Promise.resolve(),
-      }),
-    },
-    text: jest.fn().mockResolvedValue(csvContent),
-  };
+function mockCsvResponse(csvContent: string): Response {
+  // A real Response: the egress transport hands the processor exactly this.
+  return new Response(csvContent, {
+    status: 200,
+    headers: { 'content-length': String(Buffer.byteLength(csvContent)) },
+  });
 }

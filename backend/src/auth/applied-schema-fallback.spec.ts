@@ -323,6 +323,8 @@ describe('SupabaseStrategy auto-unlock survives the dropped profiles.school_id',
     access_grants: { findMany: jest.fn().mockResolvedValue([]) },
     access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: { findUnique: jest.fn().mockResolvedValue(null) },
+    // SEC-005 / F5: the provider factor-existence read; no verified factor.
+    $queryRaw: jest.fn().mockResolvedValue([{ has_verified_factor: false }]),
     user_sessions: {
       findMany: jest.fn().mockResolvedValue([]),
       upsert: jest.fn().mockResolvedValue({}),

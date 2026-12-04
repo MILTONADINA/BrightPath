@@ -53,9 +53,9 @@ function build(opts: Options = {}) {
   const lookups: unknown[] = [];
   const { db } = prismaDouble({
     public_users: {
-      findFirst: async (args: unknown) => {
+      findMany: async (args: unknown) => {
         lookups.push(args);
-        return opts.subject === false ? null : { id: SUBJECT };
+        return opts.subject === false ? [] : [{ id: SUBJECT }];
       },
     },
   });

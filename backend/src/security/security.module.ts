@@ -33,6 +33,7 @@ import { Security2faService } from './security-2fa.service';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { ClientClaimsService } from './client-claims.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { mfaVerifyBudgetProvider } from './mfa-verify-budget.helper';
 import { familyControllersInBuild } from '../common/department-family-release.helper';
 
 /**
@@ -87,6 +88,8 @@ export const SECURITY_FAMILY_CONTROLLERS = familyControllersInBuild(
     ClientClaimsService,
     SameTenantUserGuard,
     PrismaService,
+    // SEC-018: per-principal TOTP / backup-code verification budget.
+    mfaVerifyBudgetProvider,
   ],
   exports: [SecurityService],
 })

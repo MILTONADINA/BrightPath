@@ -33,10 +33,10 @@ describe('US-05.3 identity-opaque recovery sequence', () => {
     const tokens: string[] = [];
     const { db } = prismaDouble({
       public_users: {
-        findFirst: async (q: { where: { email: { equals: string } } }) =>
+        findMany: async (q: { where: { email: { equals: string } } }) =>
           q.where.email.equals === 'alice@school.example'
-            ? { id: ALICE }
-            : null,
+            ? [{ id: ALICE }]
+            : [],
       },
     });
     const prisma = db as unknown as PrismaService;

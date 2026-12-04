@@ -2,21 +2,17 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MiscBatchOperationsService } from './misc-batch-operations.service';
 
-const USER = 'user-1';
 const TENANT = 'tenant-1';
 
-function makeService(
-  profile: { tenant_id: string | null } | null = {
-    tenant_id: TENANT,
-  },
-) {
+const SCOPE = { tenantWide: true, organizationIds: [] as string[] };
+
+function makeService() {
   const prisma = {
-    profiles: { findUnique: jest.fn().mockResolvedValue(profile) },
     batch_operations: {
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(),
       create: jest.fn(),
-      update: jest.fn().mockResolvedValue({ id: 'op-1', status: 'cancelled' }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
   return {
@@ -30,7 +26,7 @@ describe('MiscBatchOperationsService — surviving read/cancel paths', () => {
     const { service, prisma } = makeService();
     prisma.batch_operations.findMany.mockResolvedValue([{ id: 'op-1' }]);
 
-    const result = await service.list(USER, {
+    const result = await service.list(TENANT, SCOPE, {
       type: 'promotion',
       status: 'pending',
     });
@@ -49,22 +45,21 @@ describe('MiscBatchOperationsService — surviving read/cancel paths', () => {
 
   it('cancels a still-pending legacy operation', async () => {
     const { service, prisma } = makeService();
-    prisma.batch_operations.findFirst.mockResolvedValue({
-      id: 'op-1',
-      status: 'pending',
-    });
+    prisma.batch_operations.findFirst
+      .mockResolvedValueOnce({ id: 'op-1', status: 'pending' })
+      .mockResolvedValueOnce({ id: 'op-1', status: 'cancelled' });
 
-    await expect(service.cancel(USER, 'op-1')).resolves.toMatchObject({
+    await expect(service.cancel(TENANT, SCOPE, 'op-1')).resolves.toMatchObject({
       status: 'cancelled',
     });
-    expect(prisma.batch_operations.update).toHaveBeenCalledTimes(1);
+    expect(prisma.batch_operations.updateMany).toHaveBeenCalledTimes(1);
   });
 
   it('404s an operation outside the caller tenant', async () => {
     const { service, prisma } = makeService();
     prisma.batch_operations.findFirst.mockResolvedValue(null);
 
-    await expect(service.cancel(USER, 'op-1')).rejects.toBeInstanceOf(
+    await expect(service.cancel(TENANT, SCOPE, 'op-1')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
@@ -76,7 +71,7 @@ describe('MiscBatchOperationsService — surviving read/cancel paths', () => {
       status: 'completed',
     });
 
-    await expect(service.cancel(USER, 'op-1')).rejects.toBeInstanceOf(
+    await expect(service.cancel(TENANT, SCOPE, 'op-1')).rejects.toBeInstanceOf(
       BadRequestException,
     );
   });

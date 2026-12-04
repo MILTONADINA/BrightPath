@@ -35,6 +35,7 @@ import {
   unconfiguredDelivery,
 } from "../_shared/unconfigured-delivery.ts";
 import { buildWhatsAppLogRow } from "./delivery-log.ts";
+import { buildWhatsAppMessagesUrl } from "./graph-url.ts";
 import { deliveryLogWriteConfirmed } from "./delivery-write-result.ts";
 import { persistAcceptedWhatsAppMapping } from "./provider-mapping.ts";
 import { callingCodeFor, formatPhoneNumber } from "./phone-format.ts";
@@ -334,7 +335,7 @@ serve(async (req) => {
             : buildTextPayload(formattedPhone, message);
 
           const response = await fetch(
-            `https://graph.facebook.com/${apiVersion}/${phoneNumberId}/messages`,
+            buildWhatsAppMessagesUrl(apiVersion, phoneNumberId),
             {
               method: "POST",
               headers: {

@@ -1,3 +1,7 @@
+import {
+  pinClock,
+  restoreClock,
+} from '../../common/testing/fixed-clock.spec-helper';
 // INV-VERIFY-024-TOPOLOGY: Verifies the email dispatch modules keep no import wiring to the SMS provider decision gate.
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -26,7 +30,9 @@ import { SmsSenderService } from './sms-sender.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const PAST = new Date('2026-01-01T00:00:00Z');
-const LATER = new Date('2027-11-10T12:00:00Z');
+// The gate reads the real clock by default: pin it and derive LATER from it.
+const NOW = new Date('2026-12-01T00:00:00Z');
+const LATER = new Date(NOW.getTime() + 365 * 86_400_000);
 
 function evidence(kind: string, validTo: Date = LATER) {
   return {
@@ -105,6 +111,9 @@ const sendCtx = createSmsDispatchContext({
 });
 
 describe('FR-017 SMS dispatch is gated on an exact provider decision', () => {
+  beforeAll(() => pinClock(NOW));
+  afterAll(restoreClock);
+
   it('builds the exact request: tenant country, provider, operation, purpose, sandbox/live', () => {
     expect(buildSmsProviderRequest('KE', 'sandbox', sendCtx)).toEqual({
       catalogue_operation_id: SMS_DISPATCH_OPERATION,

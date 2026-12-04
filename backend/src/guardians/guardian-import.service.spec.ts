@@ -392,7 +392,9 @@ describe('GuardianImportService canonical atomic import', () => {
 
   it('attaches a fresh identity to an unowned guardian row', async () => {
     const h = harness({ guardians: [], profiles: [] });
-    h.tx.guardians.findFirst.mockResolvedValueOnce({ id: 'guardian-unowned' });
+    h.tx.guardians.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'guardian-unowned' }]);
     await h.service.importLink(dto, 'admin-1', 'tenant-1');
     expect(h.tx.guardians.update).toHaveBeenCalledWith({
       where: { id: 'guardian-unowned' },

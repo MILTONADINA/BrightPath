@@ -10805,7 +10805,10 @@ model batch_operations {
   completed_at      DateTime? @db.Timestamptz(6)
   created_at        DateTime? @default(now()) @db.Timestamptz(6)
   updated_at        DateTime? @default(now()) @db.Timestamptz(6)
+  // School the run belongs to (INV-AUTHZ-054); NULL = unfiled legacy run, tenant-wide callers only.
+  organization_id   String?   @db.Uuid
 
+  @@index([tenant_id, organization_id], map: "batch_operations_tenant_org_idx")
   @@schema("public")
 }
 

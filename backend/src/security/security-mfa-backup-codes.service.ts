@@ -1,13 +1,21 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { RateLimitService } from '../cache/rate-limit.service';
+import {
+  consumeBackupCode,
+  hasOnlyRetiredBackupCodes,
+} from './mfa-backup-code-consume.helper';
 import { SecurityMfaService } from './security-mfa.service';
 import type { MfaFactorProof } from './security-mfa-factor-version.helper';
 import {
   generatePlaintextBackupCodes,
   replaceMfaBackupCodes,
 } from './mfa-backup-generation.helper';
+import {
+  MFA_VERIFY_BUDGET,
+  type MfaVerifyBudget,
+} from './mfa-verify-budget.helper';
 
 export interface VerifyMfaResult {
   valid: boolean;
@@ -22,14 +30,11 @@ export interface VerifyMfaResult {
  * user who loses their authenticator app can still recover access.
  *
  * Codes are stored in public.mfa_backup_codes (deny-all RLS; written only via
- * the backend's BYPASSRLS Prisma connection). Only the SHA-256 hash is stored —
- * the plaintext is shown to the user exactly once at enable/regenerate time.
- *
- * SHA-256 (not bcrypt/argon2) matches the existing backup-code hashing already
- * used in security-mfa.service.ts and integrations-credentials.service.ts. The
- * codes are high-entropy 8-hex-char (32-bit) random values, so a fast hash is
- * acceptable here — the lockout service throttles guesses, and the codes are
- * single-use.
+ * the backend's BYPASSRLS Prisma connection). INV-SEC-100: each code is 80 bits
+ * from a CSPRNG and only an HMAC-SHA-256 under MFA_BACKUP_CODE_HMAC_KEY bound
+ * to the user is stored; the plaintext is shown exactly once. Rows from the
+ * 32-bit unsalted era carry no `hmac1:` prefix, are marked used by migration
+ * and never verify. Wrong guesses are budgeted per user.
  */
 @Injectable()
 export class SecurityMfaBackupCodesService {
@@ -39,14 +44,29 @@ export class SecurityMfaBackupCodesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mfa: SecurityMfaService,
+    private readonly rateLimit: RateLimitService,
+    @Inject(MFA_VERIFY_BUDGET) private readonly budget: MfaVerifyBudget,
   ) {}
 
   /**
    * Verify an MFA challenge: try the TOTP code first, then fall back to a
    * single-use backup recovery code. The backup-code branch is what rescues a
    * user who has lost their authenticator app.
+   *
+   * SEC-018: every attempt first reserves one slot of the principal's
+   * verification budget, before any factor lookup, so an exhausted principal
+   * gets the same typed 429 whether or not a factor exists, and the correct
+   * code is refused until the window passes. A success frees its slot.
    */
   async verifyMfa(userId: string, code: string): Promise<VerifyMfaResult> {
+    const reservation = await this.budget.reserve(userId);
+    const result = await this.check(userId, code);
+    if (result.valid) await this.budget.release(reservation);
+    else await this.budget.fail(reservation);
+    return result;
+  }
+
+  private async check(userId: string, code: string): Promise<VerifyMfaResult> {
     const status = await this.mfa.getMFAStatus(userId);
     if (!status.enabled) {
       return { valid: false, message: 'MFA not enabled for this user' };
@@ -85,11 +105,14 @@ export class SecurityMfaBackupCodesService {
       };
     }
 
+    if (await hasOnlyRetiredBackupCodes(this.prisma, userId)) {
+      return {
+        valid: false,
+        message:
+          'Your old backup codes were retired for security. Sign in with your authenticator app, then generate new backup codes.',
+      };
+    }
     return { valid: false };
-  }
-
-  private hashCode(code: string): string {
-    return createHash('sha256').update(code.trim().toLowerCase()).digest('hex');
   }
 
   /**
@@ -108,36 +131,12 @@ export class SecurityMfaBackupCodesService {
   }
 
   /**
-   * Atomically consume one matching unused backup code for the user.
-   *
-   * Returns true iff a still-usable code matched the supplied plaintext, in
-   * which case that code is marked used (single-use). The UPDATE ... WHERE used
-   * the partial index and the `used_at IS NULL` guard so a concurrent request
-   * cannot consume the same code twice.
+   * Atomically consume one matching unused backup code for the user; true iff
+   * a still-usable code matched (single use). Throws 429 past the per-user
+   * attempt budget and 503 when the digest key is not configured.
    */
   async consume(userId: string, code: string): Promise<boolean> {
-    const hash = this.hashCode(code);
-    const now = new Date();
-
-    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>(
-      Prisma.sql`
-        UPDATE public.mfa_backup_codes
-        SET used_at = ${now}
-        WHERE id = (
-          SELECT id
-          FROM public.mfa_backup_codes
-          WHERE user_id = ${userId}::uuid
-            AND code_hash = ${hash}
-            AND used_at IS NULL
-          ORDER BY created_at ASC
-          LIMIT 1
-          FOR UPDATE SKIP LOCKED
-        )
-        RETURNING id
-      `,
-    );
-
-    return rows.length > 0;
+    return consumeBackupCode(this.prisma, this.rateLimit, userId, code);
   }
 
   /**

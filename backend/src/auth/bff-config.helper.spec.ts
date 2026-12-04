@@ -229,6 +229,7 @@ describe('BFF activation config (INV-SEC-035, AUTH-WEB-AC-009)', () => {
       async (flag, enabled) => {
         process.env.SUPABASE_URL = 'https://unit.supabase.co';
         process.env.SUPABASE_JWT_SECRET = 'unit-test-legacy-secret';
+        process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
         Object.assign(process.env, enabled ? full() : {});
         process.env.BFF_WEB_SESSION_ENABLED = flag;
         const before = { ...process.env };

@@ -6,6 +6,10 @@ import {
 } from '../common/filters/error-envelope.fixture';
 import * as f25Policy from '../common/graph-native-offline-journeys-policy-helper';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  pinClock,
+  restoreClock,
+} from '../common/testing/fixed-clock.spec-helper';
 import { SyncUpsertService } from './sync-upsert.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -124,7 +128,13 @@ async function issuedRevivalToken(promise: Promise<unknown>): Promise<string> {
   throw new Error('expected grade revival conflict');
 }
 
+// IsReasonableDate (attendance dates) reads the real clock: pin it near the fixtures.
+const NOW = new Date('2026-06-10T00:00:00.000Z');
+
 describe('SyncUpsertService', () => {
+  beforeEach(() => pinClock(NOW));
+  afterEach(restoreClock);
+
   let prisma: any;
   let tx: any;
   let service: SyncUpsertService;

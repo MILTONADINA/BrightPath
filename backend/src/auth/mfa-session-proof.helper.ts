@@ -156,6 +156,55 @@ export interface SessionElevation {
 
 type ElevationDb = Pick<PrismaService, '$queryRaw'>;
 
+type ElevationRow = {
+  factor_id?: string | null;
+  elevated_at?: Date | string | null;
+  principal_epoch?: number | null;
+};
+
+function elevationFromRow(
+  row: ElevationRow | undefined,
+): SessionElevation | null {
+  if (!row || typeof row.factor_id !== 'string' || !row.factor_id) return null;
+  const at =
+    row.elevated_at instanceof Date
+      ? row.elevated_at.getTime()
+      : Date.parse(String(row.elevated_at));
+  if (
+    !Number.isFinite(at) ||
+    typeof row.principal_epoch !== 'number' ||
+    !Number.isSafeInteger(row.principal_epoch)
+  )
+    return null;
+  return {
+    factorId: row.factor_id,
+    elevatedAtMs: at,
+    principalEpoch: row.principal_epoch,
+  };
+}
+
+function elevationSelect(subject: Prisma.Sql, session: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`
+      SELECT e.factor_id, e.elevated_at, e.principal_epoch
+        FROM public.auth_mfa_elevations e
+        JOIN public.bff_session_principals p
+          ON p.user_id = e.subject_user_id AND p.epoch = e.principal_epoch
+       WHERE e.subject_user_id = ${subject}
+         AND e.provider_session_id = ${session}
+         AND e.revoked_at IS NULL
+         AND e.elevated_at > clock_timestamp() - interval '15 minutes'
+         AND e.elevated_at <= clock_timestamp()
+         AND (e.bff_session_id IS NULL OR EXISTS (
+           SELECT 1 FROM public.bff_sessions s
+            WHERE s.id = e.bff_session_id AND s.user_id = e.subject_user_id
+              AND s.generation = e.bff_generation AND s.principal_epoch = e.principal_epoch
+              AND s.state = 'ACTIVE' AND s.terminal_at IS NULL
+              AND s.idle_expires_at > clock_timestamp()
+              AND s.absolute_expires_at > clock_timestamp()))
+       ORDER BY e.elevated_at DESC
+       LIMIT 1`;
+}
+
 /**
  * Reads the live elevation of exactly (subject, provider session). Never reads
  * `user_mfa`, a factor secret or the legacy device_info proof. A row from an
@@ -176,40 +225,72 @@ export async function loadSessionElevation(
   type Row = { factor_id: string; elevated_at: Date; principal_epoch: number };
   let rows: Row[];
   try {
-    rows = await db.$queryRaw<Row[]>(Prisma.sql`
-      SELECT e.factor_id, e.elevated_at, e.principal_epoch
-        FROM public.auth_mfa_elevations e
-        JOIN public.bff_session_principals p
-          ON p.user_id = e.subject_user_id AND p.epoch = e.principal_epoch
-       WHERE e.subject_user_id = ${subjectId}::uuid
-         AND e.provider_session_id = ${sessionId}::text
-         AND e.revoked_at IS NULL
-         AND e.elevated_at > clock_timestamp() - interval '15 minutes'
-         AND e.elevated_at <= clock_timestamp()
-         AND (e.bff_session_id IS NULL OR EXISTS (
-           SELECT 1 FROM public.bff_sessions s
-            WHERE s.id = e.bff_session_id AND s.user_id = e.subject_user_id
-              AND s.generation = e.bff_generation AND s.principal_epoch = e.principal_epoch
-              AND s.state = 'ACTIVE' AND s.terminal_at IS NULL
-              AND s.idle_expires_at > clock_timestamp()
-              AND s.absolute_expires_at > clock_timestamp()))
-       ORDER BY e.elevated_at DESC
-       LIMIT 1`);
+    rows = await db.$queryRaw<Row[]>(
+      elevationSelect(
+        Prisma.sql`${subjectId}::uuid`,
+        Prisma.sql`${sessionId}::text`,
+      ),
+    );
   } catch (error) {
     if (isMissingSchemaError(error)) return null;
     throw error;
   }
+  return elevationFromRow(Array.isArray(rows) ? rows[0] : undefined);
+}
+
+export interface SessionAssurance {
+  elevation: SessionElevation | null;
+  /** The provider holds at least one VERIFIED second factor (auth.mfa_factors). */
+  hasVerifiedFactor: boolean;
+}
+
+/**
+ * SEC-005 / F5: the session's elevation AND whether the provider holds a
+ * verified factor for the subject, in ONE read (INV-SCALE-001 query ceiling).
+ * Same fail direction as loadSessionElevation for a missing schema (no
+ * elevation, no factor); any other read failure throws so the snapshot
+ * fails closed. The factor is read from the provider's own store, never
+ * `user_mfa`; an unverified factor is not a factor.
+ */
+export async function loadSessionAssurance(
+  db: ElevationDb,
+  subjectId: string,
+  sessionId: string | null,
+): Promise<SessionAssurance> {
+  type Row = {
+    factor_id: string | null;
+    elevated_at: Date | null;
+    principal_epoch: number | null;
+    has_verified_factor: boolean;
+  };
+  let rows: Row[];
+  try {
+    rows = await db.$queryRaw<Row[]>(
+      sessionId
+        ? Prisma.sql`
+      SELECT e.factor_id, e.elevated_at, e.principal_epoch,
+             EXISTS (SELECT 1 FROM auth.mfa_factors f
+                      WHERE f.user_id = a.uid
+                        AND f.status = 'verified') AS has_verified_factor
+        FROM (SELECT ${subjectId}::uuid AS uid, ${sessionId}::text AS sid) a
+        LEFT JOIN LATERAL (${elevationSelect(Prisma.raw('a.uid'), Prisma.raw('a.sid'))}) e ON true`
+        : Prisma.sql`
+      SELECT NULL::text AS factor_id, NULL::timestamptz AS elevated_at,
+             NULL::int AS principal_epoch,
+             EXISTS (SELECT 1 FROM auth.mfa_factors f
+                      WHERE f.user_id = ${subjectId}::uuid
+                        AND f.status = 'verified') AS has_verified_factor`,
+    );
+  } catch (error) {
+    if (isMissingSchemaError(error)) {
+      return { elevation: null, hasVerifiedFactor: false };
+    }
+    throw error;
+  }
   const row = Array.isArray(rows) ? rows[0] : undefined;
-  if (!row || typeof row.factor_id !== 'string' || !row.factor_id) return null;
-  const at =
-    row.elevated_at instanceof Date
-      ? row.elevated_at.getTime()
-      : Date.parse(String(row.elevated_at));
-  if (!Number.isFinite(at) || !Number.isSafeInteger(row.principal_epoch))
-    return null;
   return {
-    factorId: row.factor_id,
-    elevatedAtMs: at,
-    principalEpoch: row.principal_epoch,
+    // No provider session id means no elevation, whatever the read returned.
+    elevation: sessionId ? elevationFromRow(row) : null,
+    hasVerifiedFactor: row?.has_verified_factor === true,
   };
 }

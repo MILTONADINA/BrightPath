@@ -65,7 +65,9 @@ assert.ok(
 // GET /academic/subject-versions/in-force; academic.level_structure.in_force, academic.subject.in_force): typed 92 -> 94.
 // BP-ENROLMENT-BATCH-001 (row 55, the separate enrolment batch): +5 typed bindings, new routes that were never
 // in the unmapped baseline (enrolment.existing_batch.validate|commit|read|items|cancel): typed 94 -> 99.
-const NON_CATALOGUED_BINDINGS = 2803;
+// SEC-006 (INV-SEC-102): AuthDevController (POST /api/v1/auth/dev/assign-role, its only route) is no
+// longer compiled into a release-restricted build, so that non-catalogued binding is absent: 2803 -> 2802.
+const NON_CATALOGUED_BINDINGS = 2802;
 const GENERIC_SYNC_BINDINGS = 5;
 const TYPED_CATALOGUE_BINDINGS = 99;
 const PROBE_BINDINGS = 2;

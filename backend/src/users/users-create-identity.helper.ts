@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   normalizeEmailForIdentity,
@@ -33,7 +34,7 @@ export async function resolveCreateIdentityEmail(
   const invitation = await prisma.user_invitations_v2.findFirst({
     where: {
       tenant_id: tenantId,
-      email: { equals: identityEmail, mode: 'insensitive' },
+      email: exactInsensitive(identityEmail),
       status: 'pending',
       accepted_at: null,
       expires_at: { gt: new Date() },

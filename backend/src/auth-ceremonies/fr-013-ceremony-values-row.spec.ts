@@ -77,7 +77,7 @@ function services(env: Record<string, string>) {
   };
   const prisma = Object.assign(
     Object.create(PrismaService.prototype) as PrismaService,
-    { public_users: { findFirst: () => Promise.resolve({ id: USER }) } },
+    { public_users: { findMany: () => Promise.resolve([{ id: USER }]) } },
   );
   const notifier = { send: () => Promise.resolve(true) };
   return {

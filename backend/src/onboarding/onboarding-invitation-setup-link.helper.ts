@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AuthCeremonyStore } from '../auth-ceremonies/auth-ceremony.store';
+import { exactInsensitive, soleMatch } from '../common/exact-identifier.helper';
 import { isCeremonyRowAdmitted } from '../auth-ceremonies/ceremony-catalogue';
 import { RecoveryService } from '../auth-ceremonies/recovery.service';
 
@@ -107,15 +108,18 @@ export class OnboardingInvitationSetupLinkIssuer {
     const mailbox = invitation.email.trim().toLowerCase();
     let subjectId: string | null = null;
     try {
-      const subject = await this.prisma.public_users.findFirst({
-        where: {
-          email: { equals: mailbox, mode: 'insensitive' },
-          deleted_at: null,
-          status: 'active',
-          OR: [{ tenant_id: invitation.tenantId }, { tenant_id: null }],
-        },
-        select: { id: true },
-      });
+      const subject = soleMatch(
+        await this.prisma.public_users.findMany({
+          where: {
+            email: exactInsensitive(mailbox),
+            deleted_at: null,
+            status: 'active',
+            OR: [{ tenant_id: invitation.tenantId }, { tenant_id: null }],
+          },
+          select: { id: true },
+          take: 2,
+        }),
+      );
       subjectId = subject?.id ?? null;
     } catch {
       return this.withhold('withheld_unavailable', null);

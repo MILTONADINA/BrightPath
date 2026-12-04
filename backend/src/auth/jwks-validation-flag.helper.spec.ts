@@ -19,8 +19,9 @@ describe('auth.jwks_validation flag (feature 80)', () => {
     expect(admittedLegacyHs256Secret('', 'dual')).toBeUndefined();
   });
 
-  it('FR-009 unset defaults to dual; an unknown value fails instead of choosing a mode', () => {
-    expect(jwksValidationMode(undefined)).toBe('dual');
+  it('FR-009 unset defaults to enforce (F4); an unknown value fails instead of choosing a mode', () => {
+    expect(jwksValidationMode(undefined)).toBe('enforce');
+    expect(jwksValidationMode('dual')).toBe('dual');
     expect(jwksValidationMode('enforce')).toBe('enforce');
     expect(() => jwksValidationMode('off')).toThrow('AUTH_JWKS_VALIDATION');
     expect(

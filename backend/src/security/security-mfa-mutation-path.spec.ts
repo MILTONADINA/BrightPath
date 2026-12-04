@@ -65,6 +65,7 @@ describe('MFA mutation HTTP guard path', () => {
 
   beforeAll(async () => {
     process.env.SUPABASE_JWT_SECRET = JWT_SECRET;
+    process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
     process.env.SUPABASE_URL = SUPABASE_URL;
     const module = await Test.createTestingModule({
       controllers: [Security2faController],

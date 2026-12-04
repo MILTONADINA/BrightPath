@@ -115,7 +115,9 @@ requires that same exact binding to an RSA public key of at least 2048 bits.
 A declared JWK algorithm, use or key operations MUST agree with verification.
 Supabase documents both asymmetric algorithms in its
 [signing-key contract](https://supabase.com/docs/guides/auth/signing-keys).
-HS256 is accepted only with the separately configured `SUPABASE_JWT_SECRET`;
+HS256 is accepted only with the separately configured `SUPABASE_JWT_SECRET`
+and only under an explicit `AUTH_JWKS_VALIDATION=dual` in a non-release runtime
+(INV-SEC-104; unset means `enforce`);
 a JWKS public key MUST NOT serve as an HMAC secret. Missing/unknown asymmetric
 kids, unsupported algorithms, invalid signatures and unavailable required keys
 MUST fail authentication with 401. Audience `authenticated`, exact project

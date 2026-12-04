@@ -15,6 +15,17 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { atTimestampVersion } from '../common/timestamp-version';
 
 describe('SecurityService', () => {
+  // INV-SEC-100: backup-code digests are keyed; the key comes from configuration.
+  const backupKeySaved = process.env.MFA_BACKUP_CODE_HMAC_KEY;
+  beforeAll(() => {
+    process.env.MFA_BACKUP_CODE_HMAC_KEY = 'k'.repeat(48);
+  });
+  afterAll(() => {
+    if (backupKeySaved === undefined)
+      delete process.env.MFA_BACKUP_CODE_HMAC_KEY;
+    else process.env.MFA_BACKUP_CODE_HMAC_KEY = backupKeySaved;
+  });
+
   let service: SecurityService;
   let prisma: any;
   let encryption: any;
@@ -1041,6 +1052,22 @@ describe('SecurityService', () => {
         expect.objectContaining({ where: { user_id: 'u1', is_used: false } }),
       );
       expect(prisma.backup_codes.create).toHaveBeenCalledTimes(2);
+      for (const [arg] of prisma.backup_codes.create.mock.calls) {
+        // Keyed digest: never the bare SHA-256 of a code.
+        expect(arg.data.code_hash).toMatch(/^hmac1:[0-9a-f]{64}$/);
+      }
+    });
+
+    it('invalidates nothing when the digest key is not configured', async () => {
+      delete process.env.MFA_BACKUP_CODE_HMAC_KEY;
+      try {
+        await expect(
+          service.generateBackupCodes('u1', ['code-1']),
+        ).rejects.toThrow();
+        expect(prisma.backup_codes.updateMany).not.toHaveBeenCalled();
+      } finally {
+        process.env.MFA_BACKUP_CODE_HMAC_KEY = 'k'.repeat(48);
+      }
     });
   });
 

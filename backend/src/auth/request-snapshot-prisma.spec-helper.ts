@@ -24,6 +24,8 @@ export interface SnapshotWorld {
   requireMfa?: boolean;
   /** Rows of `auth_mfa_elevations` returned by the raw elevation read. */
   elevations?: unknown[];
+  /** The provider holds a VERIFIED second factor for the principal (auth.mfa_factors read). */
+  verifiedFactor?: boolean;
   sessions?: Array<{
     session_token: string;
     is_active: boolean;
@@ -102,6 +104,16 @@ export function requestSnapshotReads(world: SnapshotWorld = {}) {
         tenant_id: tenantId,
       }),
     },
-    $queryRaw: jest.fn().mockResolvedValue(world.elevations ?? []),
+    // ONE raw read answers the provider-owned elevation AND (SEC-005 / F5)
+    // whether the provider holds a verified factor (loadSessionAssurance).
+    $queryRaw: jest.fn(() => {
+      const elevation = (world.elevations?.[0] ?? {}) as Record<
+        string,
+        unknown
+      >;
+      return Promise.resolve([
+        { ...elevation, has_verified_factor: world.verifiedFactor === true },
+      ]);
+    }),
   };
 }

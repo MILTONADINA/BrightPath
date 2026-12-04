@@ -124,6 +124,7 @@ function installIntakeHarness(): void {
   beforeEach(async () => {
     jest.resetAllMocks();
     process.env.SUPABASE_JWT_SECRET = secret;
+    process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
     process.env.SUPABASE_URL = provider;
     bearer = sign(
       { sub: userId, role: 'authenticated', session_id: sessionId },

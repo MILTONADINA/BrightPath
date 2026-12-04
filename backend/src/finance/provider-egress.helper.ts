@@ -1,4 +1,9 @@
-import { Agent, request as httpsRequest } from 'node:https';
+import type { EventEmitter } from 'node:events';
+import {
+  Agent,
+  request as httpsRequest,
+  type RequestOptions,
+} from 'node:https';
 import { isRedirectStatus } from '../common/graph-provider-webhook-delivery-policy-helper';
 import {
   pinnedLookup,
@@ -25,6 +30,20 @@ export class ProviderEgressRefusedError extends Error {
 /** Bounded provider status body; a gateway status reply is a small JSON. */
 const MAX_PROVIDER_BODY_BYTES = 1024 * 1024;
 
+/** The slice of a response/request the guard uses; lets a test double implement it without a cast. */
+export interface EgressResponseLike extends EventEmitter {
+  statusCode?: number;
+  resume(): void;
+}
+export interface EgressRequestLike extends EventEmitter {
+  end(): void;
+  destroy(error?: Error): void;
+}
+export type EgressTransport = (
+  options: RequestOptions,
+  onResponse: (res: EgressResponseLike) => void,
+) => EgressRequestLike;
+
 export type VettedProviderEgress = { url: URL; agent: Agent };
 
 /** Resolve and vet a tenant egress URL; returns an agent pinned to it. */
@@ -45,12 +64,19 @@ export async function vetProviderEgress(
 /** One pinned HTTPS GET; a 3xx answer is refused, never followed. */
 export async function providerEgressGet(
   rawUrl: string,
-  init: { headers: Record<string, string>; timeoutMs: number },
+  init: {
+    headers: Record<string, string>;
+    timeoutMs: number;
+    /** Body ceiling; defaults to the small provider-status bound. */
+    maxBytes?: number;
+  },
   resolver: WebhookResolver = systemWebhookResolver,
+  transport: EgressTransport = httpsRequest,
 ): Promise<Response> {
   const { url, agent } = await vetProviderEgress(rawUrl, resolver);
+  const maxBytes = init.maxBytes ?? MAX_PROVIDER_BODY_BYTES;
   return new Promise<Response>((resolve, reject) => {
-    const req = httpsRequest(
+    const req = transport(
       {
         method: 'GET',
         protocol: 'https:',
@@ -77,7 +103,7 @@ export async function providerEgressGet(
         let size = 0;
         res.on('data', (chunk: Buffer) => {
           size += chunk.length;
-          if (size > MAX_PROVIDER_BODY_BYTES) {
+          if (size > maxBytes) {
             req.destroy(new Error('Provider response exceeds the size limit'));
             return;
           }

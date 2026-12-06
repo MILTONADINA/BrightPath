@@ -1852,7 +1852,7 @@ echo "     does not throw. The detector walks every deployable edge source,"
 echo "     fails closed on a shrunken corpus, and is ratcheted at zero."
 node_test_floor 'edge unchecked-write detector proof' scripts/scan-edge-unchecked-writes.test.mjs 24
 [ $? -ne 0 ] && fail=1
-node scripts/scan-edge-unchecked-writes.mjs
+node scripts/scan-edge-unchecked-writes.mjs --selftest && node scripts/scan-edge-unchecked-writes.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[45a] Browser Supabase Auth and Functions failures must be observed."

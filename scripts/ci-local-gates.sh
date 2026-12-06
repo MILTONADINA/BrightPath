@@ -2757,7 +2757,7 @@ echo "     compares the wire type and format with the declared one; known mismat
 echo "     shrink-only knownMismatches list, so a new mismatch and an unrecorded fix both fail."
 node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 23
 [ $? -ne 0 ] && fail=1
-node scripts/check-wire-contract-roundtrip.mjs
+node scripts/check-wire-contract-roundtrip.mjs --selftest && node scripts/check-wire-contract-roundtrip.mjs
 [ $? -ne 0 ] && fail=1
 _wc_out=$(cd backend && npx jest -c jest.repo-contract.config.js --maxWorkers=2 --silent wire-contract-roundtrip 2>&1)
 _wc_status=$?

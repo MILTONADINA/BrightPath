@@ -2475,6 +2475,8 @@ echo "     empty artifact proves nothing and fails."
 node_test_floor 'FR-010 canary generation, encodings and target floors' \
   scripts/feature-80-fr-010-secret-canary.test.mjs 10
 [ $? -ne 0 ] && fail=1
+node scripts/secret-canary-scan.mjs --selftest
+[ $? -ne 0 ] && fail=1
 SC_CANARY_DIR=$(sc_scratch canary-build)
 if [ -z "$SC_CANARY_DIR" ]; then
   echo "FAIL: could not allocate the canary build directory."

@@ -1222,8 +1222,9 @@ fi
 hr; echo "[22] Flutter workflow trigger and failure-propagation guards."
 # This also runs in workflow-guard-tests.yml. Keep an independent invocation in
 # the all-PR code-quality gate so deleting that workflow step cannot disconnect
-# the guard from every required check at once.
-bash scripts/test-flutter-workflow-guards.sh
+# the guard from every required check at once. The selftest first proves each
+# guard rejects its hostile fixture (INV-VERIFY-001) before the live tree runs.
+bash scripts/test-flutter-workflow-guards.sh --selftest && bash scripts/test-flutter-workflow-guards.sh
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 Flutter workflow fixture' scripts/g62-flutter-workflow.test.mjs 1
 [ $? -ne 0 ] && fail=1

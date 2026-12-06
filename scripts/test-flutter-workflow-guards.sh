@@ -3,6 +3,271 @@
 set -uo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+
+# INV-VERIFY-001 mutation proof (gate [22]). `--selftest` copies every input
+# these guards read into an isolated fixture repository, runs THIS script
+# against it, and requires: the intact fixture and benign variants pass, and
+# each hostile fixture (one per guard) fails with that guard's own message.
+# Any misclassification, or a mutation anchor that no longer matches exactly
+# once, exits non-zero. The live tree is never modified.
+if [ "${1:-}" = "--selftest" ]; then
+  python3 - "$SCRIPT_DIR/.." "${BASH_SOURCE[0]}" <<'PY'
+import concurrent.futures
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+repo = Path(sys.argv[1]).resolve()
+guard_script = str(Path(sys.argv[2]).resolve())
+
+CI = ".github/workflows/flutter-ci.yml"
+IOS = ".github/workflows/ios-build.yml"
+ANDROID = ".github/workflows/android-build.yml"
+RELEASE = ".github/workflows/flutter-release.yml"
+FVMRC = "apps/flutter/.fvmrc"
+APP_LOCK = "apps/flutter/pubspec.lock"
+SDK_LOCK = "packages/dart-sdk/mobile/pubspec.lock"
+SDK_GEN = "scripts/mobile-dart-sdk.sh"
+GATES = "scripts/ci-local-gates.sh"
+KEYGEN = "scripts/generate-android-keystore.sh"
+REF = "scripts/check-native-release-ref.sh"
+APPROVAL = "scripts/check-native-release-approval.sh"
+SPEC = "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+INPUTS = [CI, IOS, ANDROID, RELEASE, FVMRC, APP_LOCK, SDK_LOCK, SDK_GEN, GATES,
+          KEYGEN, REF, APPROVAL, SPEC]
+
+library = [
+    path for path in subprocess.run(
+        ["git", "ls-files", "apps/flutter/lib"], cwd=repo, capture_output=True,
+        text=True, check=True,
+    ).stdout.split("\n") if path.endswith(".dart")
+]
+# Floor (INV-VERIFY-002): the exclusion-list guards resolve names against
+# lib/; an empty copy would make them vacuous.
+if len(library) < 50:
+    print(f"FAIL: selftest found only {len(library)} Flutter libraries to copy")
+    raise SystemExit(1)
+
+
+def build_fixture(base: Path) -> Path:
+    root = base / "repo"
+    for path in INPUTS + library:
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(repo / path, target)
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(["git", "add", APP_LOCK, SDK_LOCK], cwd=root, check=True)
+    return root
+
+
+# (path, old, new, replace_all). Without replace_all the anchor must occur
+# exactly once, so a reflowed workflow fails the selftest instead of silently
+# producing a mutation that changes nothing.
+def edit(path, old, new, replace_all=False):
+    return ("edit", path, old, new, replace_all)
+
+
+def untrack(path):
+    return ("untrack", path, None, None, False)
+
+
+def write(path, text):
+    return ("write", path, None, text, False)
+
+
+ANALYZE = "      - name: Analyze\n        run: flutter analyze\n"
+REJECT = [
+    ("flutter-ci Analyze tolerates infos",
+     edit(CI, "        run: flutter analyze\n", "        run: flutter analyze --no-fatal-infos\n"),
+     r"flutter-ci\.yml: strict analysis: infos"),
+    ("local mirror analyzer tolerates warnings",
+     edit(GATES, "flutter analyze 2>&1)", "flutter analyze --no-fatal-warnings 2>&1)"),
+     r"ci-local-gates\.sh: strict analysis: warnings"),
+    ("release keystore decoded outside :app",
+     edit(RELEASE, "> android/app/brightpath-release.jks", "> android/brightpath-release.jks"),
+     r"flutter-release\.yml: decoded keystore must be written to android/app/"),
+    ("key.properties names a non-module-relative keystore",
+     edit(RELEASE, "storeFile=brightpath-release.jks", "storeFile=app/brightpath-release.jks"),
+     r"flutter-release\.yml: key\.properties must name the keystore"),
+    ("ios trigger drops the Dart SDK path",
+     edit(IOS, "      - 'packages/dart-sdk/**'\n", "", True),
+     r"ios-build\.yml: push trigger does not cover packages/dart-sdk/\*\*"),
+    ("ios Analyze tolerates warnings",
+     edit(IOS, ANALYZE, ANALYZE.replace("analyze\n", "analyze --no-fatal-warnings\n")),
+     r"ios-build\.yml: strict analysis: warnings"),
+    ("ios unsigned build continues on error",
+     edit(IOS, "      - name: Build iOS release (unsigned)\n",
+          "      - name: Build iOS release (unsigned)\n        continue-on-error: true\n"),
+     r"ios-build\.yml: unsigned release build must not use continue-on-error"),
+    ("ios native tests run every target",
+     edit(IOS, "            -only-testing:RunnerTests \\\n", ""),
+     r"ios-build\.yml: native gate must execute only the RunnerTests target"),
+    ("ios artifact upload tolerates missing output",
+     edit(IOS, "if-no-files-found: error", "if-no-files-found: warn"),
+     r"ios-build\.yml: missing iOS output must fail artifact upload"),
+    ("ios unit tests swallow the exit status after ';'",
+     edit(IOS, "        run: flutter test --no-pub\n", "        run: flutter test --no-pub; true\n"),
+     r"ios-build\.yml: failing Flutter unit/widget tests return success"),
+    ("android trigger drops the app path",
+     edit(ANDROID, "      - 'apps/flutter/**'\n", "", True),
+     r"android-build\.yml: push trigger does not cover apps/flutter/\*\*"),
+    ("android Analyze masks failure",
+     edit(ANDROID, ANALYZE, ANALYZE.replace("analyze\n", "analyze || true\n")),
+     r"android-build\.yml: Analyze must not mask Flutter's exit status"),
+    ("Flutter version pin is a channel name",
+     write(FVMRC, '{\n  "flutter": "stable"\n}\n'),
+     r"apps/flutter/\.fvmrc: exact Flutter release is missing"),
+    ("flutter-ci selects the master channel",
+     edit(CI, "channel: 'stable'", "channel: 'master'"),
+     r"flutter-ci\.yml: mutable Flutter master channel is forbidden"),
+    ("android toolchain is not bound to .fvmrc",
+     edit(ANDROID, "          flutter-version-file: apps/flutter/.fvmrc\n", ""),
+     r"android-build\.yml: Flutter toolchain is not bound to apps/flutter/\.fvmrc"),
+    ("release code generation drifts from the exact command",
+     edit(RELEASE, "run: dart run build_runner build\n", "run: dart run build_runner build || true\n"),
+     r"flutter-release\.yml: Generate code \(Drift, Freezed, Riverpod\) must run the current build_runner command exactly"),
+    ("mobile SDK generator ignores its lockfile",
+     edit(SDK_GEN, "dart pub get --enforce-lockfile", "dart pub get"),
+     r"mobile-dart-sdk\.sh: generated dependencies are not enforced by pubspec\.lock"),
+    ("mobile SDK lockfile is untracked",
+     untrack(SDK_LOCK),
+     r"mobile Dart SDK: pubspec\.lock is not tracked"),
+    ("flutter-ci paths drop openapitools.json",
+     edit(CI, "      - 'openapitools.json'\n", "", True),
+     r"flutter-ci\.yml: push paths must include openapitools\.json"),
+    ("mobile SDK freshness check masked",
+     edit(CI, "run: bash scripts/mobile-dart-sdk.sh --check\n",
+          "run: bash scripts/mobile-dart-sdk.sh --check || true\n"),
+     r"flutter-ci\.yml: generated mobile OpenAPI freshness check must fail closed"),
+    ("legacy contract check skips regeneration",
+     edit(CI, "          bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check\n", ""),
+     r"flutter-ci\.yml: complete legacy OpenAPI check must run bash packages/dart-sdk/tool/regenerate_contract_apis\.sh --check"),
+    ("coverage tests masked",
+     edit(CI, "run: flutter test --no-pub --coverage\n", "run: flutter test --no-pub --coverage || true\n"),
+     r"flutter-ci\.yml: Flutter coverage tests must fail closed"),
+    ("coverage surface step removed",
+     edit(CI, "- name: Generate the coverage surface (real denominator)\n",
+          "- name: Generate coverage helpers\n"),
+     r"flutter-ci\.yml: nothing loads every lib/ library before the coverage run"),
+    ("coverage floor excludes every *l10n* file",
+     edit(CI, r"$0 ~ /[\/\\]l10n[\/\\]app_localizations[^\/\\]*\.dart$/", r"$0 ~ /l10n/"),
+     r"flutter-ci\.yml: hand-written \*_l10n\.dart code is excluded"),
+    ("coverage floor keeps a stale generated exclusion",
+     edit(CI, r"gen = ($0 ~ /\.g\.dart$/", r"gen = ($0 ~ /\.g\.dart$/ || $0 ~ /\.freezed\.dart$/"),
+     r"flutter-ci\.yml: stale/overbroad generated exclusion remains: \\\.freezed\\\.dart\$"),
+    ("coverage floor exempts a source that does not exist",
+     edit(CI, "|tables|", "|tables|retired_widget|"),
+     r"flutter-ci\.yml: unreachable exclusion retired_widget\.dart resolves to no source"),
+    ("release AAB reuses dev plugin wiring",
+     edit(CI, "run: flutter build appbundle --release\n", "run: flutter build appbundle --release --no-pub\n"),
+     r"flutter-ci\.yml: release AAB must regenerate production plugin wiring"),
+    ("release AAB lacks the non-publishable opt-in",
+     edit(CI, "          BRIGHTPATH_ALLOW_NON_PUBLISHABLE_RELEASE: 'true'\n", ""),
+     r"flutter-ci\.yml: release AAB compile check must explicitly opt into"),
+    ("app lockfile is untracked",
+     untrack(APP_LOCK),
+     r"Flutter app: pubspec\.lock is not tracked"),
+    ("keystore generator writes outside :app",
+     edit(KEYGEN, 'KEYSTORE_DIR="$ANDROID_DIR/app"', 'KEYSTORE_DIR="$ANDROID_DIR"'),
+     r"generated keystore is not in android/app/"),
+    ("release-guard checkout is shallow",
+     edit(RELEASE, "          fetch-depth: 0\n\n      - name: Require release from main history",
+          "          fetch-depth: 1\n\n      - name: Require release from main history"),
+     r"release-guard checkout must be full-history"),
+    ("release-guard step may be skipped",
+     edit(RELEASE, "      - name: Require approved native release profile\n",
+          "      - name: Require approved native release profile\n        continue-on-error: true\n"),
+     r"release-guard steps must be unconditional"),
+    ("publishing job does not need release-guard",
+     edit(RELEASE, "    name: Build Android AAB + APK\n    needs: release-guard\n",
+          "    name: Build Android AAB + APK\n"),
+     r"job build-android does not declare needs: release-guard"),
+    ("approval check accepts a pending record",
+     edit(APPROVAL, 'if data.get("status") != "approved":',
+          'if data.get("status") not in ("approved", "pending"):'),
+     r"check-native-release-approval\.sh: case 'pending status' exit 0"),
+    ("ref check accepts a tag off main history",
+     edit(REF, '    echo "::error::Tag commit ${sha} is not an ancestor of origin/main; '
+               'native releases publish only from reviewed main history."\n    exit 1\n',
+          '    exit 0\n'),
+     r"check-native-release-ref\.sh: GITHUB_REF='refs/tags/v1\.0\.1'"),
+    ("INV-VERIFY-082 clause is gone",
+     edit(SPEC, "### INV-VERIFY-082 — ", "### INV-VERIFY-082-retired — "),
+     r"INV-VERIFY-082 clause is missing"),
+]
+
+# Benign variants: equivalent YAML/pin spellings a guard must not reject.
+ACCEPT = [
+    ("intact fixture", None),
+    ("unquoted stable channel", edit(CI, "channel: 'stable'", "channel: stable")),
+    ("quoted single-line run value",
+     edit(IOS, "        run: flutter test --no-pub\n", "        run: 'flutter test --no-pub'\n")),
+    ("different exact Flutter release", write(FVMRC, '{\n  "flutter": "3.99.0"\n}\n')),
+]
+
+
+def apply(root: Path, mutation) -> str | None:
+    kind, path, old, new, replace_all = mutation
+    target = root / path
+    if kind == "untrack":
+        subprocess.run(["git", "rm", "-q", "--cached", path], cwd=root, check=True)
+        return None
+    if kind == "write":
+        target.write_text(new)
+        return None
+    text = target.read_text()
+    count = text.count(old)
+    if count == 0 or (count != 1 and not replace_all):
+        return f"mutation anchor occurs {count} times in {path}: {old!r}"
+    target.write_text(text.replace(old, new))
+    return None
+
+
+def run_case(label, mutation, expect_pass, pattern=None):
+    with tempfile.TemporaryDirectory(prefix="brightpath-fwg-selftest-") as temp:
+        root = build_fixture(Path(temp))
+        if mutation is not None:
+            problem = apply(root, mutation)
+            if problem:
+                return f"{label}: {problem}"
+        result = subprocess.run(
+            ["bash", guard_script, str(root)], cwd=root, capture_output=True, text=True,
+            env=os.environ | {"PYTHONDONTWRITEBYTECODE": "1"},
+        )
+        output = result.stdout + result.stderr
+        if expect_pass:
+            if result.returncode != 0 or "PASS: Flutter workflow failure and trigger guards" not in output:
+                return f"{label}: clean fixture rejected (exit {result.returncode}):\n{output[-1500:]}"
+            return None
+        if result.returncode == 0:
+            return f"{label}: hostile fixture ACCEPTED (exit 0)"
+        if not re.search(pattern, output):
+            return f"{label}: rejected, but not by its guard /{pattern}/:\n{output[-1500:]}"
+        return None
+
+
+jobs = [(label, mutation, True, None) for label, mutation in ACCEPT]
+jobs += [(label, mutation, False, pattern) for label, mutation, pattern in REJECT]
+with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 2)) as pool:
+    results = list(pool.map(lambda job: (job[0], job[2], run_case(*job)), jobs))
+
+failures = 0
+for label, expect_pass, problem in results:
+    if problem:
+        failures += 1
+        print(f"FAIL: selftest {problem}")
+    else:
+        print(f"ok: {'accept' if expect_pass else 'reject'}: {label}")
+print(f"selftest cases: {len(ACCEPT)} accept, {len(REJECT)} reject, {failures} misclassified")
+raise SystemExit(1 if failures else 0)
+PY
+  exit $?
+fi
+
 REPO_ROOT=${1:-"$(cd -- "$SCRIPT_DIR/.." && pwd)"}
 STATUS=0
 

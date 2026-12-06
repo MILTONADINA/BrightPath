@@ -2601,7 +2601,8 @@ else
       --output "$SC_TRIVY_DIR/trivy-config.json" \
       --skip-dirs '**/node_modules' . 2> "$SC_TRIVY_DIR/trivy.err"
     SC_TRIVY_STATUS=$?
-    if node scripts/check-container-iac-scan.mjs \
+    if node scripts/check-container-iac-scan.mjs --selftest \
+        && node scripts/check-container-iac-scan.mjs \
         --trivy-report "$SC_TRIVY_DIR/trivy-config.json" --trivy-status "$SC_TRIVY_STATUS" --threshold HIGH; then
       rm -rf "$SC_TRIVY_DIR"
     else

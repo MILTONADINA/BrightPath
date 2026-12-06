@@ -20,6 +20,13 @@
  *       [--evidence <evidence.json>]...
  *       [--pnpm-audit <pnpm-audit.json> --audit-status <exit> [--threshold HIGH]]
  *       [--register-only] [--root <dir>]
+ *   node scripts/check-supply-chain-exceptions.mjs --selftest
+ *
+ * `--selftest` (INV-VERIFY-001) writes synthetic registers, manifests and
+ * pnpm-audit reports/statuses into a temp root and runs the real CLI path
+ * (runCheck) over each; it fails unless every hostile fixture is rejected
+ * with the rule it violates and every clean fixture passes. The gate runs it
+ * before the real audit.
  *
  * With no evidence flag the run FAILS unless --register-only is given, so a
  * caller that forgot to pass the scanner report cannot print a PASS.
@@ -30,7 +37,8 @@
  * Register: security/supply-chain-exceptions.json
  *   { "version": 1, "exceptions": [ { "finding_id", "owner", "compensation", "expires_at" } ] }
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -182,7 +190,97 @@ export function runCheck(args, now = new Date()) {
   return { errors, exceptions: exceptions.length, evidence: evidence.length };
 }
 
+/**
+ * Selftest fixtures. `expect` is the rule prefix every case must produce
+ * (null = must pass). Each case gets its own temp root so one fixture cannot
+ * leak into another; `now` is fixed so expiry is deterministic.
+ */
+const SELFTEST_NOW = new Date('2026-06-01T00:00:00Z');
+const LIVE = { finding_id: 'GHSA-live-0001', owner: 'selftest-owner', compensation: 'selftest compensation', expires_at: '2027-01-01' };
+const advisory = (id, severity) => ({ [id]: { id, github_advisory_id: id, severity } });
+const report = (advisories = {}, totalDependencies = 42) => ({ advisories, metadata: { totalDependencies } });
+export const SELFTEST_CASES = [
+  // Hostile: each must be rejected with exactly this rule.
+  { name: 'HIGH advisory with no exception', expect: 'FINDING_ABOVE_THRESHOLD', report: report(advisory('GHSA-high-0001', 'high')), status: '1' },
+  { name: 'CRITICAL advisory with no exception', expect: 'FINDING_ABOVE_THRESHOLD', report: report(advisory('GHSA-crit-0001', 'critical')), status: '1' },
+  { name: 'MODERATE advisory blocks at --threshold MODERATE', expect: 'FINDING_ABOVE_THRESHOLD', report: report(advisory('GHSA-mod-0001', 'moderate')), status: '1', threshold: 'MODERATE' },
+  { name: 'HIGH advisory covered only by an expired exception', expect: 'EXCEPTION_EXPIRED', exceptions: [{ ...LIVE, finding_id: 'GHSA-high-0001', expires_at: '2026-01-01' }], report: report(advisory('GHSA-high-0001', 'high')), status: '1' },
+  { name: 'exception expiring exactly now', expect: 'EXCEPTION_EXPIRED', exceptions: [{ ...LIVE, expires_at: SELFTEST_NOW.toISOString() }], report: report(), status: '0' },
+  { name: 'exception without an owner', expect: 'EXCEPTION_INVALID', exceptions: [{ ...LIVE, owner: '' }], report: report(), status: '0' },
+  { name: 'exception with a whitespace-only owner', expect: 'EXCEPTION_INVALID', exceptions: [{ ...LIVE, owner: '   ' }], report: report(), status: '0' },
+  { name: 'exception without a compensation (reason)', expect: 'EXCEPTION_INVALID', exceptions: [{ finding_id: LIVE.finding_id, owner: LIVE.owner, expires_at: LIVE.expires_at }], report: report(), status: '0' },
+  { name: 'exception without a finding_id', expect: 'EXCEPTION_INVALID', exceptions: [{ ...LIVE, finding_id: '' }], report: report(), status: '0' },
+  { name: 'exception with an unparseable expiry', expect: 'EXCEPTION_INVALID', exceptions: [{ ...LIVE, expires_at: 'never' }], report: report(), status: '0' },
+  { name: 'failed audit status (2) with a clean-looking report', expect: 'SCANNER_ERROR', report: report(), status: '2' },
+  { name: 'missing --audit-status treated as pass', expect: 'SCANNER_ERROR', report: report(), status: null },
+  { name: 'non-numeric --audit-status', expect: 'SCANNER_ERROR', report: report(), status: 'ok' },
+  { name: 'missing audit report file', expect: 'SCANNER_ERROR', report: undefined, status: '0' },
+  { name: 'unparseable audit report', expect: 'SCANNER_ERROR', report: '{not json', status: '0' },
+  { name: 'error-shaped audit report', expect: 'SCANNER_ERROR', report: { error: { code: 'ERR_PNPM_AUDIT_BAD_RESPONSE' } }, status: '1' },
+  { name: 'audit report without advisories/metadata', expect: 'SCANNER_ERROR', report: {}, status: '0' },
+  { name: 'advisory with an unknown severity', expect: 'SCANNER_ERROR', report: report(advisory('GHSA-odd-0001', 'severe')), status: '1' },
+  { name: 'zero dependency population', expect: 'ZERO_POPULATION', report: report({}, 0), status: '0' },
+  { name: 'lockfile target missing', expect: 'TARGET_MISSING', report: report(), status: '0', lockfile: false },
+  { name: 'advisory muted in pnpm.auditConfig without a register entry', expect: 'EXCEPTION_UNREGISTERED', pkg: { pnpm: { auditConfig: { ignoreGhsas: ['GHSA-muted-0001'] } } }, report: report(), status: '0' },
+  { name: 'advisory muted via an expired register entry', expect: 'EXCEPTION_EXPIRED', exceptions: [{ ...LIVE, finding_id: 'GHSA-muted-0001', expires_at: '2026-01-01' }], pkg: { pnpm: { auditConfig: { ignoreCves: ['GHSA-muted-0001'] } } }, report: report(), status: '0' },
+  { name: 'malformed register', expect: 'register', register: { version: 1 }, report: report(), status: '0' },
+  { name: 'no scanner evidence given', expect: 'ZERO_POPULATION', noAudit: true },
+  // Clean: each must pass.
+  { name: 'clean audit (status 0, no advisories)', expect: null, report: report(), status: '0' },
+  { name: 'MODERATE advisory below the HIGH threshold', expect: null, report: report(advisory('GHSA-mod-0001', 'moderate')), status: '1' },
+  { name: 'HIGH advisory covered by a live exception', expect: null, exceptions: [{ ...LIVE, finding_id: 'GHSA-high-0001' }], report: report(advisory('GHSA-high-0001', 'HIGH')), status: '1' },
+  { name: 'muted advisory with a live register entry', expect: null, exceptions: [LIVE], pkg: { pnpm: { auditConfig: { ignoreGhsas: [LIVE.finding_id] } } }, report: report(), status: '0' },
+  { name: 'register-only run with a live exception', expect: null, exceptions: [LIVE], noAudit: true, extraArgs: ['--register-only'] },
+];
+
+function runSelftestCase(c, dir) {
+  mkdirSync(path.join(dir, 'security'), { recursive: true });
+  writeFileSync(path.join(dir, REGISTER), JSON.stringify(c.register ?? { version: 1, exceptions: c.exceptions ?? [] }));
+  writeFileSync(path.join(dir, 'package.json'), JSON.stringify(c.pkg ?? { name: 'selftest' }));
+  if (c.lockfile !== false) writeFileSync(path.join(dir, PNPM_AUDIT_TARGET), "lockfileVersion: '9.0'\n");
+  const args = ['--root', dir, ...(c.extraArgs ?? [])];
+  if (!c.noAudit) {
+    const auditFile = path.join(dir, 'pnpm-audit.json');
+    if (c.report !== undefined) writeFileSync(auditFile, typeof c.report === 'string' ? c.report : JSON.stringify(c.report));
+    args.push('--pnpm-audit', auditFile);
+    if (c.status !== null) args.push('--audit-status', c.status);
+    args.push('--threshold', c.threshold ?? DEFAULT_THRESHOLD);
+  }
+  return runCheck(args, SELFTEST_NOW);
+}
+
+/** Returns the misclassified case names; empty means every fixture was classified correctly. */
+export function selftest() {
+  const failures = [];
+  for (const c of SELFTEST_CASES) {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'sc-exceptions-selftest-'));
+    try {
+      const r = runSelftestCase(c, dir);
+      if (c.expect === null) {
+        if (r.errors.length) failures.push(`${c.name}: clean fixture rejected (${r.errors.join('; ')})`);
+      } else if (!r.errors.some((e) => e.startsWith(c.expect))) {
+        failures.push(`${c.name}: expected ${c.expect}, got ${r.errors.length ? r.errors.join('; ') : 'PASS'}`);
+      }
+    } catch (err) {
+      failures.push(`${c.name}: threw ${err?.message ?? err}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  return failures;
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  if (process.argv.includes('--selftest')) {
+    const failures = selftest();
+    if (failures.length) {
+      for (const f of failures) console.error(`supply-chain-exceptions: SELFTEST FAIL ${f}`);
+      process.exit(1);
+    }
+    const hostile = SELFTEST_CASES.filter((c) => c.expect !== null).length;
+    console.log(`supply-chain-exceptions: SELFTEST PASS ${hostile} hostile and ${SELFTEST_CASES.length - hostile} clean cases classified`);
+    process.exit(0);
+  }
   const r = runCheck(process.argv.slice(2));
   if (r.errors.length) {
     for (const e of r.errors) console.error(`supply-chain-exceptions: FAIL ${e}`);

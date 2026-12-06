@@ -2509,7 +2509,7 @@ if [ -z "$SC_AUDIT_DIR" ]; then
 else
   pnpm audit --prod --json > "$SC_AUDIT_DIR/pnpm-audit.json" 2> "$SC_AUDIT_DIR/pnpm-audit.err"
   SC_AUDIT_STATUS=$?
-  node scripts/check-supply-chain-exceptions.mjs \
+  node scripts/check-supply-chain-exceptions.mjs --selftest && node scripts/check-supply-chain-exceptions.mjs \
     --pnpm-audit "$SC_AUDIT_DIR/pnpm-audit.json" --audit-status "$SC_AUDIT_STATUS" --threshold HIGH
   if [ $? -ne 0 ]; then
     echo "     pnpm audit exit $SC_AUDIT_STATUS; last stderr lines:"

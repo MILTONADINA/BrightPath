@@ -48,6 +48,16 @@ describe('OrganizationTenantRootGuard', () => {
     // FR-014: RolesGuard decides from one live authorization snapshot
     // (profile, tenant state, roles, security settings, session state).
     const prisma = {
+      // SEC-005 / F5 reads the provider even without a session id. This actor
+      // has neither a verified provider factor nor a session elevation.
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          factor_id: null,
+          elevated_at: null,
+          principal_epoch: null,
+          has_verified_factor: false,
+        },
+      ]),
       profiles: {
         findUnique: jest.fn().mockResolvedValue({
           tenant_id: 'tenant-1',
@@ -108,6 +118,13 @@ describe('OrganizationTenantRootGuard', () => {
     await expect(
       new RolesGuard(new Reflector(), prisma).canActivate(routeContext),
     ).resolves.toBe(true);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sql: expect.stringContaining('FROM auth.mfa_factors f'),
+        values: ['org-admin-1'],
+      }),
+    );
     expect(request.organizationScope).toEqual({
       tenantWide: true,
       organizationIds: [],

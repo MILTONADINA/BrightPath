@@ -1805,7 +1805,7 @@ node_test_floor 'release-authority readiness checker follows the refusal to its 
 node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contract.test.mjs 1 && \
   node_test_floor 'masterpiece lifecycle hostile fixtures' scripts/check-masterpiece-lifecycle.test.mjs 34 && \
   node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
-  node scripts/check-masterpiece-lifecycle.mjs && \
+  node scripts/check-masterpiece-lifecycle.mjs --selftest && node scripts/check-masterpiece-lifecycle.mjs && \
   node scripts/check-release-authority-readiness.mjs --selftest && \
   node scripts/check-release-authority-readiness.mjs && \
   python_test_floor 'blueprint reconciliation mutation proofs' 23 \

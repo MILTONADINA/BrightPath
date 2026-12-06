@@ -99,7 +99,11 @@ describe('auth current canonical coverage closure', () => {
 
     it('sanitizes an unexpected impersonation-store failure', async () => {
       const prisma = buildPrisma();
-      prisma.$queryRaw.mockRejectedValue(new Error('database details'));
+      // SEC-005 reads provider assurance first. Let it succeed so the fault
+      // actually exercises the impersonation-store sanitization boundary.
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ has_verified_factor: false }])
+        .mockRejectedValueOnce(new Error('database details'));
       const strategy = new SupabaseStrategy(prisma as never);
 
       await expect(
@@ -114,6 +118,16 @@ describe('auth current canonical coverage closure', () => {
           payload,
         ),
       ).rejects.toThrow('Unable to verify impersonation session');
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(prisma.$queryRaw.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          sql: expect.stringContaining('FROM auth.mfa_factors'),
+          values: [payload.sub],
+        }),
+      );
+      expect(prisma.$queryRaw.mock.calls[1][0].join('?')).toContain(
+        'FROM impersonation_logs',
+      );
     });
   });
 });

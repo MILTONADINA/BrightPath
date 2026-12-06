@@ -627,6 +627,12 @@ if command -v deno >/dev/null 2>&1; then
 
   # INV-SEC-036 offline allowlist validator wrapper: one ACCEPT (exit 0) and one
   # REJECT (exit 1) through the real locked-Deno wrapper, not just its _test.ts.
+  # INV-VERIFY-001: the wrapper's --selftest runs FIRST — its must-reject /
+  # must-accept table proves the refusals fire before the live cases certify.
+  if ! bash scripts/validate-mpesa-allowlist.sh --selftest; then
+    echo "FAIL: validate-mpesa-allowlist.sh --selftest misclassified a case"
+    fail=1
+  fi
   if bash scripts/validate-mpesa-allowlist.sh '196.201.214.200' >/dev/null 2>&1 \
       && ! bash scripts/validate-mpesa-allowlist.sh '10.0.0.0/8' >/dev/null 2>&1; then
     bash scripts/validate-mpesa-allowlist.sh '10.0.0.0/8' >/dev/null 2>&1

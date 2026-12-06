@@ -1450,7 +1450,7 @@ python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 security workflow fixture' scripts/g62-security-workflow.test.mjs 1
 [ $? -ne 0 ] && fail=1
-python3 scripts/test-schema-validation-guards.py
+python3 scripts/test-schema-validation-guards.py --selftest && python3 scripts/test-schema-validation-guards.py
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 schema validation fixture' scripts/g62-schema-validation.test.mjs 1
 [ $? -ne 0 ] && fail=1

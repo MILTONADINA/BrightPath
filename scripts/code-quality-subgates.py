@@ -8,6 +8,7 @@ proofs instead of treating a missing checkout subtree as "zero violations".
 Usage:
     python3 scripts/code-quality-subgates.py god-files
     python3 scripts/code-quality-subgates.py unbounded-queries
+    python3 scripts/code-quality-subgates.py unbounded-queries --selftest
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 from typing import Iterable
 
 
@@ -316,6 +318,95 @@ def check_unbounded_queries(
     return len(files), calls, violations
 
 
+# INV-VERIFY-001: the unbounded-queries detector must be observed failing.
+# Each case is (name, {relative path: source}, expected outcome) written into a
+# throwaway backend tree.  The outcome is "accept", "reject" (one violation
+# line per listed number) or "gate-failure" (the scan refuses to certify).
+UNBOUNDED_SELFTEST_CASES: list[tuple[str, dict[str, str] | None, object]] = [
+    # --- hostile: every rule the checker enforces must reject ---
+    ("empty object, no take", {"a.ts": "db.rows.findMany({});\n"}, [1]),
+    ("no argument at all", {"a.ts": "db.rows.findMany();\n"}, [1]),
+    ("variable argument", {"a.ts": "const args = {};\ndb.rows.findMany(args);\n"}, [2]),
+    ("spread-only argument", {"a.ts": "db.rows.findMany({ ...args });\n"}, [1]),
+    ("take only inside nested include",
+     {"a.ts": "db.rows.findMany({\n  where: { a: 1 },\n  include: { kids: { take: 5 } },\n});\n"}, [1]),
+    ("take only in a comment", {"a.ts": "db.rows.findMany({ where: {} /* take: 10 */ });\n"}, [1]),
+    ("take only in a string", {"a.ts": "db.rows.findMany({ where: { note: 'take: 10' } });\n"}, [1]),
+    ("take-prefixed key is not take", {"a.ts": "db.rows.findMany({ taken: 10 });\n"}, [1]),
+    ("whitespace before paren", {"a.ts": "db.rows.findMany ({ where: {} });\n"}, [1]),
+    ("marker outside the call does not exempt it",
+     {"a.ts": "// prisma-scan-allow-unbounded\ndb.rows.findMany({ where: {} });\n"}, [2]),
+    ("unterminated call", {"a.ts": "db.rows.findMany({ take: 1 }\n"}, [1]),
+    ("one bad call among good ones",
+     {"a.ts": "db.a.findMany({ take: 1 });\ndb.b.findMany({ where: {} });\ndb.c.findMany({ take: 2 });\n"}, [2]),
+    ("unterminated string refuses to certify", {"a.ts": "const s = 'oops;\ndb.rows.findMany({ take: 1 });\n"},
+     "gate-failure"),
+    ("file floor: shrunken tree", {"a.ts": "db.rows.findMany({ take: 1 });\n"}, "gate-failure"),
+    ("call floor: no findMany inspected", {"a.ts": "export const x = 1;\n"}, "gate-failure"),
+    ("missing backend tree", None, "gate-failure"),
+    # --- clean: the checker must accept ---
+    ("top-level take", {"a.ts": "db.rows.findMany({ where: { a: 1 }, take: 10 });\n"}, "accept"),
+    ("shorthand take", {"a.ts": "const take = 5;\ndb.rows.findMany({ where: {}, take });\n"}, "accept"),
+    ("multi-line with nested take too",
+     {"a.ts": "db.rows.findMany({\n  include: { kids: { take: 2 } },\n  take: 50,\n  skip: 0,\n});\n"},
+     "accept"),
+    ("marker inside the call", {"a.ts": "db.rows.findMany({ where: {} /* prisma-scan-allow-unbounded */ });\n"},
+     "accept"),
+    ("regex literal with braces and quotes",
+     {"a.ts": "const re = /[{'\"]/;\ndb.rows.findMany({ take: 3, where: { k: re } });\n"}, "accept"),
+    ("findMany text in comment and string is not a call",
+     {"a.ts": "// db.x.findMany({})\nconst s = 'db.y.findMany({})';\ndb.rows.findMany({ take: 1 });\n"},
+     "accept"),
+    ("spec files are out of scope",
+     {"a.ts": "db.rows.findMany({ take: 1 });\n", "a.spec.ts": "db.rows.findMany({});\n"}, "accept"),
+]
+
+
+# Floors per case: the file-floor case keeps the production file floor; every
+# other case lowers it to the synthetic tree so the rule under test is isolated
+# (the call floor stays at 1, so a tree with zero findMany calls still fails).
+SELFTEST_FLOORS = {"file floor: shrunken tree": (400, 1)}
+
+
+def _selftest_outcome(files: dict[str, str] | None, name: str) -> object:
+    with tempfile.TemporaryDirectory(prefix="g62-unbounded-") as tmp:
+        root = Path(tmp)
+        backend = root / "backend/src"
+        if files is not None:
+            backend.mkdir(parents=True)
+            for relative, source in files.items():
+                (backend / relative).write_text(source, encoding="utf-8")
+        minimum_files, minimum_calls = SELFTEST_FLOORS.get(name, (1, 1))
+        try:
+            _, _, violations = check_unbounded_queries(root, minimum_files, minimum_calls)
+        except GateFailure:
+            return "gate-failure"
+    if not violations:
+        return "accept"
+    return [int(item.rsplit(":", 1)[1]) for item in violations]
+
+
+def unbounded_selftest() -> int:
+    failures: list[str] = []
+    kinds = {"reject": 0, "accept": 0}
+    for name, files, expected in UNBOUNDED_SELFTEST_CASES:
+        kinds["accept" if expected == "accept" else "reject"] += 1
+        actual = _selftest_outcome(files, name)
+        if actual != expected:
+            failures.append(f"{name}: expected {expected}, got {actual}")
+    if kinds["reject"] < 16 or kinds["accept"] < 7:
+        failures.append(f"selftest table shrank: {kinds}")
+    if failures:
+        for failure in failures:
+            print(f"FAIL selftest: {failure}")
+        return 1
+    print(
+        f"PASS: unbounded-queries selftest ({kinds['reject']} hostile rejected, "
+        f"{kinds['accept']} clean accepted)"
+    )
+    return 0
+
+
 def _print_violations(header: str, violations: Iterable[str]) -> int:
     items = list(violations)
     if not items:
@@ -337,6 +428,8 @@ def main(argv: list[str]) -> int:
             return 1
         print(f"PASS: {total} source files scanned with four per-tree floors")
         return 0
+    if argv == ["unbounded-queries", "--selftest"]:
+        return unbounded_selftest()
     if argv == ["unbounded-queries"]:
         try:
             files, calls, violations = check_unbounded_queries()
@@ -347,7 +440,7 @@ def main(argv: list[str]) -> int:
             return 1
         print(f"PASS: {files} backend files, {calls} findMany calls, zero unbounded")
         return 0
-    print("Usage: code-quality-subgates.py {god-files|unbounded-queries}")
+    print("Usage: code-quality-subgates.py {god-files|unbounded-queries [--selftest]}")
     return 2
 
 

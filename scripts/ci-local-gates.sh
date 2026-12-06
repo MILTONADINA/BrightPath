@@ -305,7 +305,10 @@ PY
 [ $? -ne 0 ] && fail=1
 # The shared parser covers every call spelling, including `findMany()` and
 # variable/spread arguments that the legacy inline literal scanner cannot see.
-python3 scripts/code-quality-subgates.py unbounded-queries
+# INV-VERIFY-001: its hostile/clean case table runs first, so the detector is
+# observed failing before its PASS certifies the real backend tree.
+python3 scripts/code-quality-subgates.py unbounded-queries --selftest && \
+  python3 scripts/code-quality-subgates.py unbounded-queries
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 unbounded queries fixture' scripts/g62-unbounded.test.mjs 1
 [ $? -ne 0 ] && fail=1

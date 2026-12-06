@@ -2794,13 +2794,13 @@ echo "     file with no report entry. With no allowlisted file changed it prints
 echo "     after verifying the allowlist hash and the baseline are intact."
 node_test_floor 'mutation-score hostile fixtures' scripts/check-mutation-score.test.mjs 31
 [ $? -ne 0 ] && fail=1
-node scripts/check-mutation-score.mjs
+node scripts/check-mutation-score.mjs --selftest && node scripts/check-mutation-score.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[95] security.txt stays valid: exactly one Expires field, at least 60 days ahead (INV-SEC-091)."
+hr; echo "[95] security.txt stays valid: a Contact, exactly one Expires field, at least 60 days ahead (INV-SEC-091)."
 echo "     The file is hand-written (no generator), so nothing else stops the published"
 echo "     vulnerability-disclosure contact from lapsing silently (RFC 9116 section 2.5.5)."
-node scripts/check-security-txt-expiry.mjs
+node scripts/check-security-txt-expiry.mjs --selftest && node scripts/check-security-txt-expiry.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'security.txt expiry floor of 60 days (INV-SEC-091)' \
   scripts/check-security-txt-expiry.test.mjs 8

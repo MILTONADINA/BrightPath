@@ -35,7 +35,12 @@
  * SURFACES (the Android/iOS surfaces join only when a native profile exists)
  * and writes <out-dir>/sbom-digests.json ({ surface: sha256 }) for the
  * BuildProvenanceRecord. One failing surface fails the run; it never shrinks
- * the set. Wired as gate [79] in scripts/ci-local-gates.sh and in the
+ * the set.
+ *
+ * `--selftest` (INV-VERIFY-001) runs verify against fixture lockfiles and SBOMs
+ * in a temp dir (scripts/sbom-selftest.mjs; no network, no generator) and fails
+ * unless every hostile case is rejected with its rule and the clean cases pass;
+ * the gate runs it first. Wired as gate [79] in scripts/ci-local-gates.sh and in the
  * dependency-audit job of .github/workflows/security.yml.
  */
 import { spawnSync } from 'node:child_process';
@@ -169,9 +174,9 @@ function generate(name, out) {
   return { ok: true, message: `sbom: generated ${name} sha256=${sha256File(out)}` };
 }
 
-export function verifySurface(name, file) {
+/** `lockfile` defaults to the committed one; only --selftest passes a fixture. */
+export function verifySurface(name, file, lockfile = path.join(ROOT, surfaceOf(name).lockfile)) {
   const s = surfaceOf(name);
-  const lockfile = path.join(ROOT, s.lockfile);
   if (!existsSync(lockfile)) return { ok: false, message: `sbom: FAIL SBOM_LOCKFILE_MISSING ${name} ${s.lockfile}` };
   let doc = null;
   try {
@@ -227,7 +232,13 @@ function report(result) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const [cmd, name, file] = process.argv.slice(2);
   try {
-    if (cmd === 'generate' && name && file) report(generate(name, file));
+    if (cmd === '--selftest') {
+      const { selftest } = await import('./sbom-selftest.mjs');
+      const failures = selftest({ verifySurface, generateAll, LOCKFILE_PROPERTY, sha256File });
+      for (const f of failures) console.error(`sbom: SELFTEST FAIL ${f}`);
+      if (failures.length) process.exit(1);
+      console.log('sbom: selftest PASS (every hostile fixture rejected with its rule; clean npm and pnpm fixtures accepted)');
+    } else if (cmd === 'generate' && name && file) report(generate(name, file));
     else if (cmd === 'verify' && name && file) report(verifySurface(name, file));
     else if (cmd === 'all' && name) report(generateAll(path.resolve(name)));
     else {

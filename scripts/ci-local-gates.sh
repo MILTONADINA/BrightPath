@@ -2548,7 +2548,7 @@ if [ -z "$SC_SBOM_DIR" ]; then
   echo "FAIL: could not allocate the SBOM directory."
   fail=1
 else
-  if node scripts/sbom.mjs all "$SC_SBOM_DIR"; then
+  if node scripts/sbom.mjs --selftest && node scripts/sbom.mjs all "$SC_SBOM_DIR"; then
     rm -rf "$SC_SBOM_DIR"
   else
     echo "     SBOM output kept for inspection: $SC_SBOM_DIR"

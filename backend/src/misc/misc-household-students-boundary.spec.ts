@@ -1,4 +1,4 @@
-import { ExecutionContext } from '@nestjs/common';
+import { ExecutionContext, ServiceUnavailableException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { UserRole } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -38,6 +38,8 @@ describe('Household finance capability-paired scope', () => {
       }),
     },
     user_sessions: { findMany: jest.fn().mockResolvedValue([]) },
+    // SEC-005: the snapshot reads provider factor presence even without a session id.
+    $queryRaw: jest.fn(),
     user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     organizations: { findMany: jest.fn(), findFirst: jest.fn() },
     schools: { findMany: jest.fn() },
@@ -67,6 +69,7 @@ describe('Household finance capability-paired scope', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.$queryRaw.mockResolvedValue([{ has_verified_factor: false }]);
     prisma.user_roles.findFirst.mockResolvedValue(null);
     prisma.organizations.findMany.mockResolvedValue([]);
     prisma.schools.findMany.mockResolvedValue([]);
@@ -114,5 +117,19 @@ describe('Household finance capability-paired scope', () => {
       tenantWide: true,
       organizationIds: [],
     });
+  });
+
+  it('fails closed when the provider factor read is unavailable (SEC-005)', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: UserRole.FINANCE, tenant_id: 'tenant-1', organization_id: null },
+    ]);
+    prisma.$queryRaw.mockRejectedValueOnce(new Error('provider read failed'));
+    const { request, execution } = context();
+
+    await expect(guard.canActivate(execution)).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(request).not.toHaveProperty('organizationScope');
   });
 });

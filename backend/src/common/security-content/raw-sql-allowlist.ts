@@ -48,6 +48,11 @@ export const RAW_SQL_ALLOWLIST: readonly RawSqlAllowlistEntry[] = Object.freeze(
         'optional audit_logs alias passes assertSafeIdentifier with a closed allowlist (a, al, audit_logs); fact_class bound as a tagged-template parameter',
     },
     {
+      file: 'auth/mfa-session-proof.helper.ts',
+      reason:
+        'SEC-005 assurance query uses only compile-time constant column references a.uid and a.sid in the lateral elevation query; subjectId and sessionId are bound as tagged-template parameters',
+    },
+    {
       file: 'lms/lms-discussion-thread-view.helper.ts',
       reason:
         'keyset alias (f or p) passes assertSafeIdentifier with a closed allowlist; cursor timestamp and id bound as tagged-template parameters',

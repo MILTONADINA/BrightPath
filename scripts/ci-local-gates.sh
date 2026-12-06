@@ -2739,7 +2739,7 @@ echo "     Every surface has a test-file floor, so a moved tree fails instead of
 echo "     certifying a tree it never read."
 node_test_floor 'skip ratchet hostile fixtures' scripts/check-skip-ratchet.test.mjs 33
 [ $? -ne 0 ] && fail=1
-node scripts/check-skip-ratchet.mjs
+node scripts/check-skip-ratchet.mjs --selftest && node scripts/check-skip-ratchet.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 skip ratchet fixture' scripts/g62-skip-ratchet.test.mjs 1
 [ $? -ne 0 ] && fail=1

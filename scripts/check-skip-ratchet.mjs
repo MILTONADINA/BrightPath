@@ -30,9 +30,18 @@
  * Usage:
  *   node scripts/check-skip-ratchet.mjs            check
  *   node scripts/check-skip-ratchet.mjs --update   lower the baseline
+ *   node scripts/check-skip-ratchet.mjs --selftest prove the detector can fail
+ *
+ * `--selftest` (INV-VERIFY-001, preflight G6.2) builds a throwaway repository
+ * in a temp dir with its own ledger and an in-memory baseline, writes hostile test files the
+ * ratchet MUST reject (a new skip of every counted form, `.only`, a count above
+ * the baseline, a vanished marker, an unparseable file, a shrunken corpus) and
+ * clean files it must accept, and exits non-zero on any misclassification. It
+ * never reads or writes the real baseline or ledger.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -652,6 +661,131 @@ export function updateBaseline(root, result) {
   });
 }
 
+/* --------------------------------------------------------------- selftest */
+
+const ST_LEDGER_ID = 'SELFTEST-LEDGER-1';
+const ST_CLEAN = {
+  'backend/src/a.spec.ts': "it('runs', () => { expect(1).toBe(1); });\n",
+  'apps/flutter/test/a_test.dart': "void main() { test('runs', () { expect(1, 1); }); }\n",
+  'scripts/tests/test_a.py': 'def test_runs():\n    assert True\n',
+  'supabase/functions/x/a.test.ts': "Deno.test('runs', () => {});\n",
+};
+const ST_ONE_SKIP = { 'backend/src/a.spec.ts': { surface: 'backend', skips: 1, unmarked: 0 } };
+const ST_ONE_SKIP_SURF = { backend: { skips: 1, unmarked: 0 } };
+
+/** Each case: files layered over ST_CLEAN, an optional temp baseline, the expected verdict. */
+export const SELFTEST_CASES = [
+  // MUST reject — a new skip of every counted form, in a file with no baseline entry.
+  { name: 'new it.skip', reject: /new skip/, files: { 'backend/src/a.spec.ts': "it.skip('off', () => {});\n" } },
+  { name: 'new describe.skip', reject: /new skip/, files: { 'backend/src/a.spec.ts': "describe.skip('off', () => { it('x', () => {}); });\n" } },
+  { name: 'new xit', reject: /new skip/, files: { 'backend/src/a.spec.ts': "xit('off', () => {});\n" } },
+  { name: 'new xdescribe', reject: /new skip/, files: { 'apps/portal/src/a.test.tsx': "xdescribe('off', () => {});\n" } },
+  { name: 'new test.skipIf', reject: /new skip/, files: { 'apps/portal/src/a.test.ts': "test.skipIf(true)('off', () => {});\n" } },
+  { name: 'new it.todo', reject: /new skip/, files: { 'backend/src/a.spec.ts': "it.todo('later');\n" } },
+  { name: 'skip split across lines', reject: /new skip/, files: { 'backend/src/a.spec.ts': "it\n  .skip('off', () => {});\n" } },
+  { name: 'aliased skip form', reject: /new skip/, files: { 'backend/src/a.spec.ts': "const later = it.skip;\nlater('off', () => {});\n" } },
+  { name: 'JS { skip: true } option', reject: /new skip/, files: { 'scripts/a.test.mjs': "test('off', { skip: true }, () => {});\n" } },
+  { name: 'Deno { ignore: true } option', reject: /new skip/, files: { 'supabase/functions/x/a.test.ts': "Deno.test({ name: 'off', ignore: true, fn() {} });\n" } },
+  { name: 'test.only', reject: /\.only\(\) call/, files: { 'backend/src/a.spec.ts': "test.only('focus', () => {});\n" } },
+  { name: 'describe.only', reject: /\.only\(\) call/, files: { 'apps/portal/src/a.test.ts': "describe.only('focus', () => {});\n" } },
+  { name: 'fit focus call', reject: /\.only\(\) call/, files: { 'backend/src/a.spec.ts': "fit('focus', () => {});\n" } },
+  { name: 'Flutter skip: true', reject: /new skip/, files: { 'apps/flutter/test/a_test.dart': "void main() { test('off', () {}, skip: true); }\n" } },
+  { name: 'Flutter skip: reason string', reject: /new skip/, files: { 'apps/flutter/test/a_test.dart': "void main() { testWidgets('off', (t) async {}, skip: 'flaky'); }\n" } },
+  { name: 'Dart @Skip annotation', reject: /new skip/, files: { 'packages/dart-sdk/test/a_test.dart': "@Skip('off')\nlibrary;\nvoid main() {}\n" } },
+  { name: 'pytest.mark.skip', reject: /new skip/, files: { 'scripts/tests/test_a.py': '@pytest.mark.skip\ndef test_off():\n    pass\n' } },
+  { name: 'unittest.skip', reject: /new skip/, files: { 'scripts/tests/test_a.py': "@unittest.skip('off')\ndef test_off():\n    pass\n" } },
+  // MUST reject — counts against a temp baseline.
+  {
+    name: 'per-file count above baseline', reject: /skips 2 > baseline 1/,
+    files: { 'backend/src/a.spec.ts': `// skip-ledger: ${ST_LEDGER_ID}\nit.skip('a', () => {});\n// skip-ledger: ${ST_LEDGER_ID}\nit.skip('b', () => {});\n` },
+    baseline: { files: ST_ONE_SKIP, surfaces: ST_ONE_SKIP_SURF },
+  },
+  {
+    name: 'surface total above baseline', reject: /backend: 2 skips > baseline 1/,
+    files: { 'backend/src/a.spec.ts': `it.skip('a', () => {}); // skip-ledger: ${ST_LEDGER_ID}\n`, 'backend/src/b.spec.ts': `it.skip('b', () => {}); // skip-ledger: ${ST_LEDGER_ID}\n` },
+    baseline: { files: { ...ST_ONE_SKIP, 'backend/src/b.spec.ts': { surface: 'backend', skips: 1, unmarked: 0 } }, surfaces: ST_ONE_SKIP_SURF },
+  },
+  {
+    name: 'ledger marker removed (unmarked rises)', reject: /unmarked skips 1 > baseline 0/,
+    files: { 'backend/src/a.spec.ts': "it.skip('a', () => {});\n" },
+    baseline: { files: ST_ONE_SKIP, surfaces: ST_ONE_SKIP_SURF },
+  },
+  {
+    name: 'marker naming an id absent from the ledger', reject: /unmarked skips 1 > baseline 0/,
+    files: { 'backend/src/a.spec.ts': "// skip-ledger: NOT-IN-LEDGER\nit.skip('a', () => {});\n" },
+    baseline: { files: ST_ONE_SKIP, surfaces: ST_ONE_SKIP_SURF },
+  },
+  {
+    name: 'baselined skip removed without lowering the baseline', reject: /has none or is gone/,
+    files: {}, baseline: { files: ST_ONE_SKIP, surfaces: ST_ONE_SKIP_SURF },
+  },
+  {
+    name: 'count below baseline (no trading a removed skip)', reject: /below baseline/,
+    files: { 'backend/src/a.spec.ts': `it.skip('a', () => {}); // skip-ledger: ${ST_LEDGER_ID}\n` },
+    baseline: { files: { 'backend/src/a.spec.ts': { surface: 'backend', skips: 2, unmarked: 0 } }, surfaces: { backend: { skips: 2, unmarked: 0 } } },
+  },
+  { name: 'unparseable test file', reject: /unparseable/, files: { 'backend/src/a.spec.ts': "it('broken', () => {\n" } },
+  { name: 'shrunken corpus under the real floors', reject: /floor/, realFloors: true, files: {} },
+  // MUST accept — clean code and words that only look like skips.
+  { name: 'clean corpus, empty baseline', files: {} },
+  { name: 'skip words inside strings and comments', files: { 'backend/src/a.spec.ts': "// it.skip('x') test.only\nit('mentions it.skip and xit(', () => { const s = 'describe.skip'; });\n" } },
+  { name: 'inert JS skip option', files: { 'scripts/a.test.mjs': "test('runs', { skip: false }, () => {});\n" } },
+  { name: 'inert Flutter skip values', files: { 'apps/flutter/test/a_test.dart': "void main() { test('a', () {}, skip: false); test('b', () {}, skip: null); }\n" } },
+  { name: 'Dart skip word in a string', files: { 'apps/flutter/test/a_test.dart': "void main() { test('skip: true @Skip', () {}); }\n" } },
+  { name: 'Python skip word in a comment/string', files: { 'scripts/tests/test_a.py': "# pytest.mark.skip\ndef test_runs():\n    assert 'unittest.skip(' != ''\n" } },
+  { name: 'non-test source file is not scanned', files: { 'backend/src/helper.ts': "it.skip('not a test file', () => {});\n" } },
+  {
+    name: 'baselined marked skip at exactly the baseline',
+    files: { 'backend/src/a.spec.ts': `// skip-ledger: ${ST_LEDGER_ID}\nit.skip('a', () => {});\n` },
+    baseline: { files: ST_ONE_SKIP, surfaces: ST_ONE_SKIP_SURF },
+  },
+];
+
+const ST_FLOORS = Object.freeze({ backend: 1, flutter: 1, scripts: 1, 'supabase-functions': 1 });
+
+/** Runs one case in its own temp repository; returns the failure strings the ratchet reports. */
+function runSelftestCase(testCase) {
+  const root = mkdtempSync(join(tmpdir(), 'skip-selftest-fixture-'));
+  try {
+    const files = { ...ST_CLEAN, ...testCase.files };
+    const write = (path, text) => {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    };
+    for (const [path, text] of Object.entries(files)) write(path, text);
+    write(LEDGER_PATH, JSON.stringify({ ledger: [{ id: ST_LEDGER_ID }] }));
+    // The temp baseline stays in memory: this script's only baseline writer is the shared shrink-only guard.
+    const baseline = { _provenance: 'selftest', ...(testCase.baseline ?? { files: {}, surfaces: {} }) };
+    const result = scan(root, Object.keys(files), readLedgerIds(root));
+    const floors = testCase.realFloors ? floorFailures(result.scanned) : floorFailures(result.scanned, ST_FLOORS, 4);
+    return [...floors, ...compare(result, baseline)];
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+export function selftest(cases = SELFTEST_CASES) {
+  const problems = [];
+  for (const testCase of cases) {
+    let fails;
+    try {
+      fails = runSelftestCase(testCase);
+    } catch (e) {
+      problems.push(`${testCase.name}: threw ${e instanceof Error ? e.message : e}`);
+      continue;
+    }
+    if (testCase.reject) {
+      if (fails.length === 0) problems.push(`${testCase.name}: ACCEPTED but must be rejected`);
+      else if (!fails.some((f) => testCase.reject.test(f))) {
+        problems.push(`${testCase.name}: rejected for the wrong reason (want ${testCase.reject}): ${fails.join(' | ')}`);
+      }
+    } else if (fails.length > 0) {
+      problems.push(`${testCase.name}: REJECTED but must be accepted: ${fails.join(' | ')}`);
+    }
+  }
+  return problems;
+}
+
 function gitFiles(root) {
   const out = execFileSync('git', ['ls-files', '-z'], { cwd: root, maxBuffer: 1 << 28 }).toString();
   return out.split('\0').filter(Boolean);
@@ -671,6 +805,17 @@ function report(result) {
 }
 
 function main(argv) {
+  if (argv.includes('--selftest')) {
+    const problems = selftest();
+    if (problems.length > 0) {
+      console.error('FAIL: skip-ratchet selftest failed —');
+      for (const p of problems) console.error(`  - ${p}`);
+      return 1;
+    }
+    const rejects = SELFTEST_CASES.filter((c) => c.reject).length;
+    console.log(`PASS: skip-ratchet selftest — ${SELFTEST_CASES.length} cases (${rejects} rejected, ${SELFTEST_CASES.length - rejects} accepted) classified correctly`);
+    return 0;
+  }
   const root = REPO_ROOT;
   const mode = argv[0] ?? 'check';
   let ledger;

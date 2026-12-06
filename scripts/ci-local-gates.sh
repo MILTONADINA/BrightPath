@@ -477,7 +477,7 @@ node_test_floor 'portal/Stripe static type-contract mutation proof' \
 node_test_floor 'portal crawl credential and environment boundary' \
   apps/portal/scripts/crawl-config.test.mjs 8
 [ $? -ne 0 ] && fail=1
-bash scripts/portal-typecheck-ratchet.sh
+bash scripts/portal-typecheck-ratchet.sh --selftest && bash scripts/portal-typecheck-ratchet.sh
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[10] No mutation-test stubs left in source. The audit protocol requires"

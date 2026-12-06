@@ -17,9 +17,20 @@
 #
 # Usage: bash scripts/portal-typecheck-ratchet.sh          # gate
 #        bash scripts/portal-typecheck-ratchet.sh --update # tighten baseline
+#        bash scripts/portal-typecheck-ratchet.sh --selftest # prove detector
 set -uo pipefail
 
 REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd) || { echo "FAIL: repo root not found"; exit 1; }
+
+# INV-VERIFY-001 mutation proof: run THIS script, copied into a temp fixture
+# repo, against a stub tsc — hostile transcripts (count above the ratchet, a
+# swapped-in diagnostic identity, a 0-file vacuous run, ...) must be rejected
+# for the expected reason and clean ones accepted. Never touches the real
+# apps/portal baselines.
+if [ "${1:-}" = "--selftest" ]; then
+  exec node "$REPO_ROOT/scripts/portal-typecheck-ratchet-selftest.mjs"
+fi
+
 cd "$REPO_ROOT/apps/portal" || { echo "FAIL: apps/portal not found"; exit 1; }
 BASELINE_FILE=".typecheck-baseline"
 DIAGNOSTIC_BASELINE_FILE=".typecheck-diagnostics-baseline"

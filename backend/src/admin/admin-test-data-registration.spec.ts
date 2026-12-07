@@ -34,8 +34,17 @@ const cleanupSuccessResponse = {
   },
 };
 
+// Warm Jest's cold module/transform work before the bounded HTTP cases. Each
+// case still reloads the real module in a fresh registry after setting its
+// own environment; no controller or registration decision is reused here.
+jest.isolateModules(() => {
+  require('@nestjs/testing');
+  require('./admin.module');
+  require('../openapi-response-envelope');
+});
+
 describe('test-data cleanup route registration (INV-SEC-103)', () => {
-  // The first case cold-loads the whole module graph.
+  // Keep the HTTP fixture bound unchanged, independent of cold transforms.
   jest.setTimeout(60000);
   const saved = process.env;
   let app: INestApplication | undefined;

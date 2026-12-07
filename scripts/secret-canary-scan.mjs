@@ -16,6 +16,11 @@
  *   node scripts/secret-canary-scan.mjs --canaries <file> <dir-or-file>...
  *     Scans existing targets with a caller-supplied canary file (one canary
  *     per line, >= 16 chars, generated per run and never committed).
+ *   node scripts/secret-canary-scan.mjs --selftest
+ *     INV-VERIFY-001 mutation proof: plants synthetic, obviously fake canaries
+ *     (assembled at run time from non-secret parts) in temp fixture build
+ *     outputs in every covered form and asserts each is detected, that clean
+ *     outputs pass, and that missing/empty targets and short canaries fail.
  *
  * Wired as gate [76] in scripts/ci-local-gates.sh and in the dependency-audit
  * job of .github/workflows/security.yml. The Flutter surface is excluded until
@@ -23,7 +28,8 @@
  */
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -256,8 +262,104 @@ function scanFiles(args) {
   console.log(`secret-canary-scan: PASS files=${r.scanned} canaries=${canaries.length}`);
 }
 
+/** Obviously fake canary from non-secret parts; never a real credential. */
+function fakeCanary(tag) {
+  return ['bpcanary', 'selftest', 'fake', tag, 'x/y z'].join('-');
+}
+
+/**
+ * Hostile and clean fixture cases (INV-VERIFY-001). Every encoded form the
+ * scan covers must be caught in a planted fixture artifact or build log; clean
+ * outputs must pass; a missing, empty or underscanned target, an empty
+ * population and an unusable canary must fail. Returns the failed case names.
+ */
+export function selftest() {
+  const failures = [];
+  const expect = (name, ok) => ok || failures.push(name);
+  const canary = fakeCanary('a1');
+  const other = fakeCanary('b2');
+  // Fixture forms are computed here, independently of encodings(), so a
+  // weakened encoder cannot also move the planted value it must find.
+  const raw = canary;
+  const b64 = Buffer.from(canary, 'utf8').toString('base64').replace(/=+$/, '');
+  const hex = Buffer.from(canary, 'utf8').toString('hex');
+  const url = encodeURIComponent(canary);
+  expect('the four planted forms are distinct', new Set([raw, b64, hex, url]).size === 4);
+  expect('the scan covers each planted form', [raw, b64, hex, url].every((f) => encodings(canary).includes(f)));
+  const dir = mkdtempSync(path.join(tmpdir(), 'brightpath-canary-selftest-'));
+  try {
+    const put = (rel, body) => {
+      const file = path.join(dir, rel);
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, body);
+      return file;
+    };
+    const verdict = (target, canaries = [canary, other]) => {
+      const { samples, underscanned } = collectTargets([target]);
+      return { underscanned, ...scanSamples(samples, canaries) };
+    };
+    const leaked = (target, canaries) => {
+      const v = verdict(target, canaries);
+      return !v.pass && v.leaks.length > 0;
+    };
+    const planted = [
+      ['raw', 'raw/assets/index.js', `const k = "${raw}";\n`],
+      ['base64', 'b64/assets/chunk.js', `atob("${b64}")\n`],
+      ['hex', 'hex/static/blob.bin', `0x${hex}\n`],
+      ['URL-encoded', 'url/server/page.html', `<a href="/x?k=${url}">x</a>\n`],
+      ['raw in a build log', 'log/portal.build.log', `vite: env ${raw}\n`],
+      ['raw in a nested .next/cache file', 'next/.next/cache/webpack/p.pack', `${raw}`],
+    ];
+    for (const [form, rel, body] of planted) {
+      put(rel, body);
+      expect(`a ${form} canary is detected`, leaked(path.join(dir, rel.split('/')[0])));
+    }
+    // Each form alone, without the raw value present, must still be caught.
+    expect('base64 fixture holds no raw form', !readFileSync(path.join(dir, 'b64/assets/chunk.js'), 'utf8').includes(raw));
+    expect('the second canary is detected by index', verdict(put('second/a.js', other)).leaks.some((l) => l.canary_index === 1));
+    // Small chunk geometry: the hex form starts just before the first seam.
+    const size = 4 * hex.length;
+    const overlap = 2 * hex.length;
+    const seam = 'p'.repeat(size - 8) + hex + 'q'.repeat(size);
+    const read = (start, length) => seam.slice(start, start + length);
+    const chunks = chunkSamples('big.js', seam.length, read, size, overlap);
+    expect('the seam canary is absent from the first chunk', !chunks[0].content.includes(hex));
+    expect('large files are chunked, not skipped', chunks.length > 1);
+    expect('a canary straddling a chunk seam is detected', !scanSamples(chunks, [canary]).pass);
+    put('clean/assets/index.js', 'export const label = "public";\n');
+    put('clean/portal.build.log', 'vite v5 building for production... done\n');
+    const clean = verdict(path.join(dir, 'clean'));
+    expect('a clean build output passes', clean.pass && clean.underscanned.length === 0 && clean.scanned === 2);
+    expect('a missing target is underscanned', verdict(path.join(dir, 'missing')).underscanned.length === 1);
+    mkdirSync(path.join(dir, 'empty'));
+    expect('an empty target is underscanned', verdict(path.join(dir, 'empty')).underscanned.length === 1);
+    const floor = collectTargets([path.join(dir, 'clean')], 5);
+    expect('a target under its file floor is underscanned', floor.underscanned.length === 1);
+    expect('a zero population never passes', !scanSamples([], [canary]).pass);
+    expect('an empty canary list never passes', !verdict(path.join(dir, 'clean'), []).pass);
+    expect('a short canary never passes', !verdict(path.join(dir, 'clean'), [canary, 'short']).pass);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const names = secretNamesIn('SUPABASE_SERVICE_ROLE_KEY=\nDATABASE_URL=\nVITE_SUPABASE_URL=\nAPP_NAME=\n');
+  expect('server-secret names are recognised', names.has('SUPABASE_SERVICE_ROLE_KEY') && names.has('DATABASE_URL'));
+  expect('public-prefixed and plain names are not canaried', !names.has('VITE_SUPABASE_URL') && !names.has('APP_NAME'));
+  const generated = Object.values(makeCanaries(['A_SECRET', 'B_SECRET']));
+  expect('generated canaries are distinct and long enough', new Set(generated).size === 2 && generated.every((c) => c.length >= MIN_CANARY_LENGTH));
+  return failures;
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const args = process.argv.slice(2);
+  if (args.includes('--selftest')) {
+    const failures = selftest();
+    if (failures.length) {
+      for (const f of failures) console.error(`secret-canary-scan: SELFTEST FAIL ${f}`);
+      process.exit(1);
+    }
+    console.log('secret-canary-scan: SELFTEST PASS fixture canaries detected in every form; clean outputs pass');
+    process.exit(0);
+  }
   try {
     if (args[0] === 'build') buildAndScan(args.slice(1));
     else scanFiles(args);

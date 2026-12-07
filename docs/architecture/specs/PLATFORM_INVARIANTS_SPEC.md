@@ -14249,11 +14249,11 @@ and the actor CHECKs; `backend/src/auth/native-custody-session-end.helper.spec.t
 **Applies to:** `apps/portal/public/.well-known/security.txt` and any other published `security.txt`.
 
 **Normative:** A published `security.txt` MUST carry exactly one `Expires` field holding an RFC 3339 date-time at
-least 60 days after the moment the check runs. A hand-written file MUST be checked mechanically, because no
-generator renews it.
+least 60 days after the moment the check runs, and at least one non-empty `Contact` field (RFC 9116 section 2.5.3).
+A hand-written file MUST be checked mechanically, because no generator renews it.
 
 **Falsified by:** a published `security.txt` with no `Expires` field, with two, with a value that is not an RFC 3339
-date-time, or with fewer than 60 days left while the gate passes.
+date-time, with fewer than 60 days left, or with no non-empty `Contact` field, while the gate passes.
 
 **Why:** RFC 9116 section 2.5.5 makes `Expires` mandatory; a lapsed file tells researchers the disclosure contact is
 stale. The 2026-11-29 operations-gap review found the portal file hand-written with `Expires: 2026-12-31` (31 days
@@ -14261,7 +14261,9 @@ left) and no check of any kind.
 
 **Enforced by:** gate `[95]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-security-txt-expiry.mjs`
 and `scripts/check-security-txt-expiry.test.mjs` (at least 8 tests, including missing, duplicate, malformed and
-near-expiry values).
+near-expiry values). The first invocation runs `--selftest` (INV-VERIFY-001): temp-dir fixtures under an injected
+clock that it must reject (expired, 59 days left, no/commented/duplicate/malformed `Expires`, no or empty
+`Contact`) and clean files it must accept.
 
 
 ### INV-SEC-100 — An MFA backup code MUST carry at least 80 bits and be stored only as a keyed digest

@@ -151,9 +151,8 @@ def run_freshness_fixture(
         )
 
 
-def main() -> int:
-    workflow = read(".github/workflows/schema-validation.yml")
-    validator = read("scripts/validate-schema.ts")
+def check(workflow: str, validator: str) -> list[str]:
+    """Every rule of this gate, applied to one workflow/validator pair."""
     failures: list[str] = []
 
     if "pnpm exec supabase db start" not in workflow:
@@ -266,6 +265,291 @@ def main() -> int:
                 "the cause"
             )
 
+    return failures
+
+
+# --- Mutation proof (INV-VERIFY-001) ----------------------------------------
+# Every rule of check() is exercised against a synthetic workflow/validator
+# pair written to a temp dir: the clean fixtures must be accepted with zero
+# findings, and each hostile fixture (one per rule) must be rejected with the
+# finding that names that rule. Fixtures are self-contained, so the proof does
+# not depend on the current repository files.
+
+_TYPES = "apps/portal/src/integrations/supabase/types.ts"
+_REGEN = f"pnpm exec supabase gen types typescript --local > {_TYPES}"
+_DIFF = f"git diff --ignore-space-at-eol --exit-code --quiet -- {_TYPES}"
+_UNTRACKED_GUARD = (
+    f"          if ! git ls-files --error-unmatch {_TYPES} > /dev/null 2>&1; then\n"
+    f'            echo "::error::{_TYPES} is not tracked by git"\n'
+    "            exit 1\n"
+    "          fi\n"
+)
+_FRESHNESS_RUN = (
+    "        run: |\n"
+    "          set -euo pipefail\n"
+    + _UNTRACKED_GUARD
+    + f"          {_REGEN}\n"
+    f"          if ! {_DIFF}; then\n"
+    '            echo "::error::Supabase types are stale"\n'
+    "            exit 1\n"
+    "          fi\n"
+)
+_FILTERS = (
+    "      - 'supabase/migrations/**'\n"
+    f"      - '{_TYPES}'\n"
+    "      - 'scripts/validate-schema.ts'\n"
+    "      - '.github/workflows/schema-validation.yml'\n"
+)
+_VALIDATE_JOB = (
+    "  validate-schema:\n"
+    "    runs-on: ubuntu-latest\n"
+    "    steps:\n"
+    "      - name: Validate schema consistency\n"
+    "        run: pnpm --filter @brightpath/portal db:validate\n"
+)
+_FRESHNESS_JOB = (
+    "  generated-types-freshness:\n"
+    "    runs-on: ubuntu-latest\n"
+    "    steps:\n"
+    "      - name: Start local database from migrations\n"
+    "        run: pnpm exec supabase db start\n"
+    "      - name: Verify generated types match migrations\n"
+    + _FRESHNESS_RUN
+)
+CLEAN_WORKFLOW = (
+    "name: Schema Validation\n"
+    "on:\n"
+    "  pull_request:\n"
+    "    paths:\n"
+    + _FILTERS
+    + "  push:\n"
+    "    paths:\n"
+    + _FILTERS
+    + "jobs:\n"
+    + _VALIDATE_JOB
+    + _FRESHNESS_JOB
+)
+# Accept variant: job order swapped, and comment lines inside the freshness job
+# that mention `needs:` and db:validate - comments are not YAML keys and must
+# not be mistaken for a dependency or a shared step.
+CLEAN_WORKFLOW_COMMENTED = (
+    CLEAN_WORKFLOW.partition("jobs:\n")[0]
+    + "jobs:\n"
+    + _FRESHNESS_JOB.replace(
+        "    steps:\n",
+        "    # needs: validate-schema was removed on purpose\n"
+        "    # never run db:validate here\n"
+        "    steps:\n",
+        1,
+    )
+    + _VALIDATE_JOB
+)
+CLEAN_VALIDATOR = (
+    "const TYPES_FILE = path.join(__dirname, "
+    f"'../{_TYPES}');\n"
+    "const MIN_API_FILES = 250;\n"
+    "const IGNORED_TABLES = new Set([\n"
+    "  'users',\n"
+    "]);\n"
+    "const apiFiles = walkTypeScriptFiles(API_DIR);\n"
+    "if (result.missingFromTypes.length > 0) {\n"
+    "  hasErrors = true;\n"
+    "}\n"
+)
+
+
+def _swap(text: str, old: str, new: str) -> str:
+    if old not in text:
+        raise AssertionError(f"selftest fixture drift: {old!r} not in fixture")
+    return text.replace(old, new)
+
+
+def _drop_filter(path: str) -> str:
+    # Only the push filter loses the path; the PR filter still lists it.
+    head, sep, tail = CLEAN_WORKFLOW.partition("  push:\n")
+    return head + sep + _swap(tail, f"      - '{path}'\n", "")
+
+
+# (name, workflow, validator, substring the rejecting finding must contain)
+HOSTILE_CASES: list[tuple[str, str, str, str]] = [
+    (
+        "no database built from migrations",
+        _swap(CLEAN_WORKFLOW, "pnpm exec supabase db start", "echo skip-db"),
+        CLEAN_VALIDATOR,
+        "does not build a database from local migrations",
+    ),
+    *[
+        (
+            f"push filter omits {path}",
+            _drop_filter(path),
+            CLEAN_VALIDATOR,
+            f"push/PR filters do not cover {path}",
+        )
+        for path in (_TYPES, "scripts/validate-schema.ts", ".github/workflows/schema-validation.yml")
+    ],
+    (
+        "types are never regenerated",
+        _swap(CLEAN_WORKFLOW, f"          {_REGEN}\n", "          true\n"),
+        CLEAN_VALIDATOR,
+        "does not regenerate the committed Supabase types",
+    ),
+    (
+        "drift diff is not fail-closed",
+        _swap(CLEAN_WORKFLOW, _DIFF, _DIFF.replace("--exit-code ", "")),
+        CLEAN_VALIDATOR,
+        "does not fail when generated types change",
+    ),
+    (
+        "validator resolves types.ts outside apps/portal",
+        CLEAN_WORKFLOW,
+        _swap(CLEAN_VALIDATOR, f"'../{_TYPES}'", "'../src/integrations/supabase/types.ts'"),
+        "resolves types.ts outside apps/portal",
+    ),
+    (
+        "validator scans only top-level API files",
+        CLEAN_WORKFLOW,
+        _swap(CLEAN_VALIDATOR, "walkTypeScriptFiles(API_DIR)", "readdirSync(API_DIR)"),
+        "does not recursively scan nested API modules",
+    ),
+    (
+        "validator has no scanned-file floor",
+        CLEAN_WORKFLOW,
+        _swap(CLEAN_VALIDATOR, "const MIN_API_FILES = 250;\n", ""),
+        "has no scanned-file floor",
+    ),
+    (
+        "validator suppresses user_roles",
+        CLEAN_WORKFLOW,
+        _swap(CLEAN_VALIDATOR, "  'users',\n", "  'users',\n  'user_roles',\n"),
+        "still suppresses user_roles",
+    ),
+    (
+        "missing generated table types only warn",
+        CLEAN_WORKFLOW,
+        _swap(CLEAN_VALIDATOR, "  hasErrors = true;\n", "  console.warn('missing');\n"),
+        "treats missing generated table types as warnings",
+    ),
+    (
+        "freshness step lives outside every job",
+        _swap(
+            CLEAN_WORKFLOW,
+            "      - name: Verify generated types match migrations\n",
+            "      - name: Verify generated types (renamed)\n",
+        ),
+        CLEAN_VALIDATOR,
+        "freshness step is not inside any job",
+    ),
+    (
+        "freshness gate shares the db:validate job",
+        _swap(
+            _swap(CLEAN_WORKFLOW, _VALIDATE_JOB, ""),
+            "        run: pnpm exec supabase db start\n",
+            "        run: pnpm exec supabase db start\n"
+            "      - name: Validate schema consistency\n"
+            "        run: pnpm --filter @brightpath/portal db:validate\n",
+        ),
+        CLEAN_VALIDATOR,
+        "shares job 'generated-types-freshness' with db:validate",
+    ),
+    (
+        "freshness job depends on another job",
+        _swap(
+            CLEAN_WORKFLOW,
+            "  generated-types-freshness:\n",
+            "  generated-types-freshness:\n    needs: validate-schema\n",
+        ),
+        CLEAN_VALIDATOR,
+        "declares needs:",
+    ),
+    (
+        "freshness step exits green before comparing",
+        _swap(CLEAN_WORKFLOW, f"          {_REGEN}\n", f"          exit 0\n          {_REGEN}\n"),
+        CLEAN_VALIDATOR,
+        "reports success after generation changes types.ts",
+    ),
+    (
+        "freshness step is red even on matching types",
+        _swap(
+            CLEAN_WORKFLOW,
+            '            echo "::error::Supabase types are stale"\n            exit 1\n          fi\n',
+            '            echo "::error::Supabase types are stale"\n            exit 1\n          fi\n'
+            "          exit 1\n",
+        ),
+        CLEAN_VALIDATOR,
+        "fails even when generated types match",
+    ),
+    (
+        "freshness step passes vacuously on untracked types.ts",
+        _swap(CLEAN_WORKFLOW, _UNTRACKED_GUARD, ""),
+        CLEAN_VALIDATOR,
+        "passes vacuously when types.ts is untracked",
+    ),
+    (
+        "untracked types.ts rejected without naming the cause",
+        _swap(CLEAN_WORKFLOW, "is not tracked by git", "is missing"),
+        CLEAN_VALIDATOR,
+        "without naming the cause",
+    ),
+]
+
+CLEAN_CASES: list[tuple[str, str, str]] = [
+    ("canonical workflow and validator", CLEAN_WORKFLOW, CLEAN_VALIDATOR),
+    ("reordered jobs with commented needs:/db:validate", CLEAN_WORKFLOW_COMMENTED, CLEAN_VALIDATOR),
+]
+
+
+def _check_fixture(temp: Path, index: int, workflow: str, validator: str) -> list[str]:
+    case_dir = temp / f"case-{index:02d}"
+    (case_dir / ".github/workflows").mkdir(parents=True)
+    (case_dir / "scripts").mkdir()
+    workflow_path = case_dir / ".github/workflows/schema-validation.yml"
+    validator_path = case_dir / "scripts/validate-schema.ts"
+    workflow_path.write_text(workflow, encoding="utf-8")
+    validator_path.write_text(validator, encoding="utf-8")
+    return check(
+        workflow_path.read_text(encoding="utf-8"),
+        validator_path.read_text(encoding="utf-8"),
+    )
+
+
+def selftest() -> int:
+    errors: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="brightpath-schema-selftest-") as temp:
+        root = Path(temp)
+        index = 0
+        for name, workflow, validator in CLEAN_CASES:
+            index += 1
+            findings = _check_fixture(root, index, workflow, validator)
+            if findings:
+                errors.append(f"clean fixture '{name}' was rejected: {findings}")
+        for name, workflow, validator, expected in HOSTILE_CASES:
+            index += 1
+            findings = _check_fixture(root, index, workflow, validator)
+            if not any(expected in finding for finding in findings):
+                errors.append(
+                    f"hostile fixture '{name}' was not rejected for "
+                    f"'{expected}' (findings: {findings})"
+                )
+    if errors:
+        for error in errors:
+            print(f"FAIL selftest: {error}", file=sys.stderr)
+        print(f"{len(errors)} schema-validation guard selftest case(s) misclassified", file=sys.stderr)
+        return 1
+    print(
+        "PASS: schema-validation guard selftest "
+        f"({len(HOSTILE_CASES)} hostile fixtures rejected, "
+        f"{len(CLEAN_CASES)} clean fixtures accepted)"
+    )
+    return 0
+
+
+def main() -> int:
+    if sys.argv[1:] == ["--selftest"]:
+        return selftest()
+    failures = check(
+        read(".github/workflows/schema-validation.yml"),
+        read("scripts/validate-schema.ts"),
+    )
     if failures:
         for failure in failures:
             print(f"FAIL: {failure}", file=sys.stderr)

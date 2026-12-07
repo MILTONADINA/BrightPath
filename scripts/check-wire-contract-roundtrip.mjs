@@ -20,11 +20,15 @@
  *   node scripts/check-wire-contract-roundtrip.mjs                  check
  *   node scripts/check-wire-contract-roundtrip.mjs --write          regenerate inventory
  *   node scripts/check-wire-contract-roundtrip.mjs --update         tighten (shrink-only, shared helper)
+ *   node scripts/check-wire-contract-roundtrip.mjs --selftest       mutation proof (INV-VERIFY-001):
+ *     fixture backends in temp dirs through the real builder + evaluate
+ *     (scripts/lib/wire-contract-selftest.mjs); exits 1 on any misclassification
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildInventory, loadDmmfModels } from './lib/wire-contract-inventory.mjs';
+import { runSelftest } from './lib/wire-contract-selftest.mjs';
 import { compareIdentityDebt, updateShrinkOnlyRatchet } from './shrink-only-ratchet.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -157,6 +161,7 @@ function regenerate() {
 }
 
 function main(argv) {
+  if (argv.includes('--selftest')) return runSelftest(evaluate);
   const fresh = regenerate();
   if (argv.includes('--write')) {
     writeFileSync(resolve(REPO_ROOT, INVENTORY_PATH), `${JSON.stringify(fresh, null, 2)}\n`);

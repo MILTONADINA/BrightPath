@@ -305,7 +305,10 @@ PY
 [ $? -ne 0 ] && fail=1
 # The shared parser covers every call spelling, including `findMany()` and
 # variable/spread arguments that the legacy inline literal scanner cannot see.
-python3 scripts/code-quality-subgates.py unbounded-queries
+# INV-VERIFY-001: its hostile/clean case table runs first, so the detector is
+# observed failing before its PASS certifies the real backend tree.
+python3 scripts/code-quality-subgates.py unbounded-queries --selftest && \
+  python3 scripts/code-quality-subgates.py unbounded-queries
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 unbounded queries fixture' scripts/g62-unbounded.test.mjs 1
 [ $? -ne 0 ] && fail=1
@@ -477,7 +480,7 @@ node_test_floor 'portal/Stripe static type-contract mutation proof' \
 node_test_floor 'portal crawl credential and environment boundary' \
   apps/portal/scripts/crawl-config.test.mjs 8
 [ $? -ne 0 ] && fail=1
-bash scripts/portal-typecheck-ratchet.sh
+bash scripts/portal-typecheck-ratchet.sh --selftest && bash scripts/portal-typecheck-ratchet.sh
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[10] No mutation-test stubs left in source. The audit protocol requires"
@@ -627,6 +630,12 @@ if command -v deno >/dev/null 2>&1; then
 
   # INV-SEC-036 offline allowlist validator wrapper: one ACCEPT (exit 0) and one
   # REJECT (exit 1) through the real locked-Deno wrapper, not just its _test.ts.
+  # INV-VERIFY-001: the wrapper's --selftest runs FIRST — its must-reject /
+  # must-accept table proves the refusals fire before the live cases certify.
+  if ! bash scripts/validate-mpesa-allowlist.sh --selftest; then
+    echo "FAIL: validate-mpesa-allowlist.sh --selftest misclassified a case"
+    fail=1
+  fi
   if bash scripts/validate-mpesa-allowlist.sh '196.201.214.200' >/dev/null 2>&1 \
       && ! bash scripts/validate-mpesa-allowlist.sh '10.0.0.0/8' >/dev/null 2>&1; then
     bash scripts/validate-mpesa-allowlist.sh '10.0.0.0/8' >/dev/null 2>&1
@@ -1216,8 +1225,9 @@ fi
 hr; echo "[22] Flutter workflow trigger and failure-propagation guards."
 # This also runs in workflow-guard-tests.yml. Keep an independent invocation in
 # the all-PR code-quality gate so deleting that workflow step cannot disconnect
-# the guard from every required check at once.
-bash scripts/test-flutter-workflow-guards.sh
+# the guard from every required check at once. The selftest first proves each
+# guard rejects its hostile fixture (INV-VERIFY-001) before the live tree runs.
+bash scripts/test-flutter-workflow-guards.sh --selftest && bash scripts/test-flutter-workflow-guards.sh
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 Flutter workflow fixture' scripts/g62-flutter-workflow.test.mjs 1
 [ $? -ne 0 ] && fail=1
@@ -1443,7 +1453,7 @@ python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 security workflow fixture' scripts/g62-security-workflow.test.mjs 1
 [ $? -ne 0 ] && fail=1
-python3 scripts/test-schema-validation-guards.py
+python3 scripts/test-schema-validation-guards.py --selftest && python3 scripts/test-schema-validation-guards.py
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 schema validation fixture' scripts/g62-schema-validation.test.mjs 1
 [ $? -ne 0 ] && fail=1
@@ -1805,7 +1815,7 @@ node_test_floor 'release-authority readiness checker follows the refusal to its 
 node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contract.test.mjs 1 && \
   node_test_floor 'masterpiece lifecycle hostile fixtures' scripts/check-masterpiece-lifecycle.test.mjs 34 && \
   node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
-  node scripts/check-masterpiece-lifecycle.mjs && \
+  node scripts/check-masterpiece-lifecycle.mjs --selftest && node scripts/check-masterpiece-lifecycle.mjs && \
   node scripts/check-release-authority-readiness.mjs --selftest && \
   node scripts/check-release-authority-readiness.mjs && \
   python_test_floor 'blueprint reconciliation mutation proofs' 23 \
@@ -1852,7 +1862,7 @@ echo "     does not throw. The detector walks every deployable edge source,"
 echo "     fails closed on a shrunken corpus, and is ratcheted at zero."
 node_test_floor 'edge unchecked-write detector proof' scripts/scan-edge-unchecked-writes.test.mjs 24
 [ $? -ne 0 ] && fail=1
-node scripts/scan-edge-unchecked-writes.mjs
+node scripts/scan-edge-unchecked-writes.mjs --selftest && node scripts/scan-edge-unchecked-writes.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[45a] Browser Supabase Auth and Functions failures must be observed."
@@ -2475,6 +2485,8 @@ echo "     empty artifact proves nothing and fails."
 node_test_floor 'FR-010 canary generation, encodings and target floors' \
   scripts/feature-80-fr-010-secret-canary.test.mjs 10
 [ $? -ne 0 ] && fail=1
+node scripts/secret-canary-scan.mjs --selftest
+[ $? -ne 0 ] && fail=1
 SC_CANARY_DIR=$(sc_scratch canary-build)
 if [ -z "$SC_CANARY_DIR" ]; then
   echo "FAIL: could not allocate the canary build directory."
@@ -2507,7 +2519,7 @@ if [ -z "$SC_AUDIT_DIR" ]; then
 else
   pnpm audit --prod --json > "$SC_AUDIT_DIR/pnpm-audit.json" 2> "$SC_AUDIT_DIR/pnpm-audit.err"
   SC_AUDIT_STATUS=$?
-  node scripts/check-supply-chain-exceptions.mjs \
+  node scripts/check-supply-chain-exceptions.mjs --selftest && node scripts/check-supply-chain-exceptions.mjs \
     --pnpm-audit "$SC_AUDIT_DIR/pnpm-audit.json" --audit-status "$SC_AUDIT_STATUS" --threshold HIGH
   if [ $? -ne 0 ]; then
     echo "     pnpm audit exit $SC_AUDIT_STATUS; last stderr lines:"
@@ -2546,7 +2558,7 @@ if [ -z "$SC_SBOM_DIR" ]; then
   echo "FAIL: could not allocate the SBOM directory."
   fail=1
 else
-  if node scripts/sbom.mjs all "$SC_SBOM_DIR"; then
+  if node scripts/sbom.mjs --selftest && node scripts/sbom.mjs all "$SC_SBOM_DIR"; then
     rm -rf "$SC_SBOM_DIR"
   else
     echo "     SBOM output kept for inspection: $SC_SBOM_DIR"
@@ -2599,7 +2611,8 @@ else
       --output "$SC_TRIVY_DIR/trivy-config.json" \
       --skip-dirs '**/node_modules' . 2> "$SC_TRIVY_DIR/trivy.err"
     SC_TRIVY_STATUS=$?
-    if node scripts/check-container-iac-scan.mjs \
+    if node scripts/check-container-iac-scan.mjs --selftest \
+        && node scripts/check-container-iac-scan.mjs \
         --trivy-report "$SC_TRIVY_DIR/trivy-config.json" --trivy-status "$SC_TRIVY_STATUS" --threshold HIGH; then
       rm -rf "$SC_TRIVY_DIR"
     else
@@ -2736,7 +2749,7 @@ echo "     Every surface has a test-file floor, so a moved tree fails instead of
 echo "     certifying a tree it never read."
 node_test_floor 'skip ratchet hostile fixtures' scripts/check-skip-ratchet.test.mjs 33
 [ $? -ne 0 ] && fail=1
-node scripts/check-skip-ratchet.mjs
+node scripts/check-skip-ratchet.mjs --selftest && node scripts/check-skip-ratchet.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 skip ratchet fixture' scripts/g62-skip-ratchet.test.mjs 1
 [ $? -ne 0 ] && fail=1
@@ -2754,7 +2767,7 @@ echo "     compares the wire type and format with the declared one; known mismat
 echo "     shrink-only knownMismatches list, so a new mismatch and an unrecorded fix both fail."
 node_test_floor 'wire-contract checker hostile fixtures' scripts/check-wire-contract-roundtrip.test.mjs 23
 [ $? -ne 0 ] && fail=1
-node scripts/check-wire-contract-roundtrip.mjs
+node scripts/check-wire-contract-roundtrip.mjs --selftest && node scripts/check-wire-contract-roundtrip.mjs
 [ $? -ne 0 ] && fail=1
 _wc_out=$(cd backend && npx jest -c jest.repo-contract.config.js --maxWorkers=2 --silent wire-contract-roundtrip 2>&1)
 _wc_status=$?
@@ -2781,13 +2794,13 @@ echo "     file with no report entry. With no allowlisted file changed it prints
 echo "     after verifying the allowlist hash and the baseline are intact."
 node_test_floor 'mutation-score hostile fixtures' scripts/check-mutation-score.test.mjs 31
 [ $? -ne 0 ] && fail=1
-node scripts/check-mutation-score.mjs
+node scripts/check-mutation-score.mjs --selftest && node scripts/check-mutation-score.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[95] security.txt stays valid: exactly one Expires field, at least 60 days ahead (INV-SEC-091)."
+hr; echo "[95] security.txt stays valid: a Contact, exactly one Expires field, at least 60 days ahead (INV-SEC-091)."
 echo "     The file is hand-written (no generator), so nothing else stops the published"
 echo "     vulnerability-disclosure contact from lapsing silently (RFC 9116 section 2.5.5)."
-node scripts/check-security-txt-expiry.mjs
+node scripts/check-security-txt-expiry.mjs --selftest && node scripts/check-security-txt-expiry.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'security.txt expiry floor of 60 days (INV-SEC-091)' \
   scripts/check-security-txt-expiry.test.mjs 8

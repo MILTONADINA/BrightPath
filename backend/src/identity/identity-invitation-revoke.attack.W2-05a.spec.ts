@@ -70,8 +70,10 @@ function fixture(
     identity_invitations: { findFirst, updateMany },
     audit_logs: { create: audit },
   };
+  const denialAudit = jest.fn().mockResolvedValue({});
   const prisma = {
     $transaction: (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+    audit_logs: { create: denialAudit },
     access_grants: {
       findMany: jest.fn(
         ({ where }: { where: Prisma.access_grantsWhereInput }) => {
@@ -129,6 +131,7 @@ function fixture(
     findFirst,
     updateMany,
     audit,
+    denialAudit,
     ceilingCheck,
     prisma,
     spendIntent: () => {
@@ -158,6 +161,23 @@ describe('W2-05a invitation revocation ceiling and opacity', () => {
     });
     expect(f.updateMany).not.toHaveBeenCalled();
     expect(f.audit).not.toHaveBeenCalled();
+    expect(f.denialAudit).toHaveBeenCalledTimes(1);
+    expect(f.denialAudit).toHaveBeenCalledWith({
+      data: {
+        tenant_id: ctx.tenantId,
+        user_id: ctx.actorUserId,
+        school_id: null,
+        resource_id: null,
+        action: 'identity.invitation.revoke.denied',
+        resource_type: 'identity_invitation',
+        status: 'denied',
+        changes: {
+          catalogue_operation_id: 'identity.invitation.revoke',
+          reason_class: 'request_refused',
+          http_status: 403,
+        },
+      },
+    });
   });
 
   it('W2-05a: staff invitation within the current actor ceiling still revokes', async () => {
@@ -173,6 +193,7 @@ describe('W2-05a invitation revocation ceiling and opacity', () => {
       capabilityCeilingRef: 'ceiling:teacher',
     });
     expect(f.audit).toHaveBeenCalledTimes(1);
+    expect(f.denialAudit).not.toHaveBeenCalled();
   });
 
   it('W2-05a: a live platform grant can revoke an administrator-ceiling invitation', async () => {
@@ -197,6 +218,7 @@ describe('W2-05a invitation revocation ceiling and opacity', () => {
       capabilityCeilingRef: 'ceiling:school_administrator',
     });
     expect(f.audit).toHaveBeenCalledTimes(1);
+    expect(f.denialAudit).not.toHaveBeenCalled();
   });
 
   it('W2-05a: absent or unconfigured policy fails closed with the uniform module refusal', async () => {

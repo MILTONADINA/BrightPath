@@ -39,6 +39,7 @@ function service(found: unknown, count = 1, spent: unknown = null) {
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
   };
   return {
@@ -60,6 +61,7 @@ describe('IdentityInvitationsService.issue and accept', () => {
   it('delegates issue and accept to the unconfigured ports', async () => {
     const prisma = {
       identity_invitations: { findFirst: jest.fn().mockResolvedValue(null) },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
       $transaction: jest.fn(),
     };
     const svc = new IdentityInvitationsService(prisma as never);

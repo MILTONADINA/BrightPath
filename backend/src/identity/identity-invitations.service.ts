@@ -19,6 +19,7 @@ import {
   type InvitationAcceptSession,
 } from './identity-invitation-accept.helper';
 import { revokeIdentityInvitation } from './identity-invitation-revoke.helper';
+import { withInvitationDenialAudit } from './identity-invitation-denial-audit.helper';
 import { RelationshipReleaseGate } from './learner-relationships-release.guard';
 import { guardianInvitationAdmitted } from './identity-guardian-invitation-gate.helper';
 import type {
@@ -48,10 +49,12 @@ export class IdentityInvitationsService {
   }
 
   issue(ctx: InvitationIssueContext, body: IdentityInvitationIssueDto) {
-    return issueIdentityInvitation(
-      { prisma: this.prisma, ports: this.ports },
-      ctx,
-      body,
+    return withInvitationDenialAudit(this.prisma, ctx, 'issue', () =>
+      issueIdentityInvitation(
+        { prisma: this.prisma, ports: this.ports },
+        ctx,
+        body,
+      ),
     );
   }
 
@@ -88,12 +91,14 @@ export class IdentityInvitationsService {
     invitationId: string,
     body: IdentityInvitationRevokeDto,
   ): Promise<IdentityInvitationIssuedDto> {
-    return revokeIdentityInvitation(
-      this.prisma,
-      ctx,
-      invitationId,
-      body,
-      this.ports,
+    return withInvitationDenialAudit(this.prisma, ctx, 'revoke', () =>
+      revokeIdentityInvitation(
+        this.prisma,
+        ctx,
+        invitationId,
+        body,
+        this.ports,
+      ),
     );
   }
 }

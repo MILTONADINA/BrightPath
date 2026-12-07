@@ -118,6 +118,8 @@ function createStore(ids: string[]) {
   });
 
   const prisma = {
+    // Denials persist outside the transaction; `audits` still counts effects.
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: async (
       fn: (t: ReturnType<typeof tx>) => Promise<unknown>,
     ) => {

@@ -2,6 +2,7 @@ import type { Response } from 'express';
 import { ThrottlerException } from '@nestjs/throttler';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RateLimitService } from '../../cache/rate-limit.service';
+import { findIntakeLearnerInActorSchool } from './conduct-intake-scope.helper';
 
 /**
  * Feature 60 API Requirements: conduct routes carry a dedicated, stricter
@@ -41,7 +42,8 @@ const SCHOOL_INTAKE_WINDOW_SECONDS = 24 * 60 * 60;
  * throttler cannot key on a school, so this budget is metered on the same
  * Postgres-native fixed-window counter (RateLimitService, `rate_limit` table,
  * fail-closed 503 on a store fault). The school is derived server-side from
- * the student row (tenant predicated); an unknown or foreign student consumes
+ * the student row (tenant AND the caller's school leaf predicated, AZ-037);
+ * an unknown, foreign-tenant or foreign-school student consumes
  * no budget and is left to the intake service's uniform 404, so the budget is
  * never an existence oracle. Over budget: 429 with Retry-After, no effect.
  */
@@ -50,12 +52,15 @@ export async function assertConductSchoolIntakeBudget(
   rateLimit: RateLimitService,
   res: Pick<Response, 'setHeader'> | undefined,
   tenantId: string,
+  actorId: string,
   studentId: string,
 ): Promise<void> {
-  const student = await prisma.students.findFirst({
-    where: { id: studentId, tenant_id: tenantId, deleted_at: null },
-    select: { organization_id: true },
-  });
+  const student = await findIntakeLearnerInActorSchool(
+    prisma,
+    tenantId,
+    actorId,
+    studentId,
+  );
   if (!student) return;
   const result = await rateLimit.check(
     `conduct-intake:${tenantId}:${student.organization_id}`,

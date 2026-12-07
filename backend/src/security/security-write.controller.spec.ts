@@ -129,9 +129,13 @@ describe('SecurityWriteController', () => {
     );
   });
 
-  it('resolveAuditEvent forwards the event id', async () => {
+  it('resolveAuditEvent forwards the event id and organization scope', async () => {
     await controller.resolveAuditEvent(req, 'e-1');
-    expect(writes.resolveAuditEvent).toHaveBeenCalledWith('u-1', 'e-1');
+    expect(writes.resolveAuditEvent).toHaveBeenCalledWith(
+      'u-1',
+      'e-1',
+      organizationScope,
+    );
   });
 
   it('logSensitiveAction forwards the body', async () => {

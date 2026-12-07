@@ -238,13 +238,18 @@ export class InvitationSetupCeremony {
     }
   }
 
-  /** The provider subject for this exact address, or null when none exists. */
+  /**
+   * The provider subject for this exact address, or null when none exists.
+   * INV-SEC-119: looked up by the same canonical contact the digest matched and
+   * the create uses, never the raw typed variant.
+   */
   private async existingSubject(email: string): Promise<string | null> {
+    const contact = normaliseInvitationContact(email);
     try {
       const rows = await this.deps.db.$queryRaw<
         Array<{ id: string }>
       >(Prisma.sql`
-        SELECT id FROM auth.users WHERE lower(email) = lower(${email}::text)
+        SELECT id FROM auth.users WHERE lower(email) = lower(${contact}::text)
           AND deleted_at IS NULL AND is_anonymous = false AND is_sso_user = false
         LIMIT 2`);
       return rows.length === 1 ? rows[0].id : null;

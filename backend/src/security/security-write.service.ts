@@ -164,11 +164,21 @@ export class SecurityWriteService {
     });
   }
 
-  /** Mark a security audit event resolved, scoped to the caller's tenant. */
-  async resolveAuditEvent(callerId: string, eventId: string) {
+  /** Resolve an audit event inside the caller's tenant AND school scope. */
+  async resolveAuditEvent(
+    callerId: string,
+    eventId: string,
+    scope?: ActorOrganizationScope,
+  ) {
     const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    return resolveSecurityAuditEvent(this.prisma, tenantId, callerId, eventId);
+    return resolveSecurityAuditEvent(
+      this.prisma,
+      tenantId,
+      callerId,
+      eventId,
+      scope,
+    );
   }
 
   /** Persist a sensitive-action audit entry into security_audit_events. */

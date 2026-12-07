@@ -1,5 +1,7 @@
 import { resolveSecurityAuditEvent } from './security-audit-resolution.helper';
 
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+
 describe('resolveSecurityAuditEvent', () => {
   it('preserves the first resolver and timestamp across competing calls', async () => {
     const row = {
@@ -31,12 +33,14 @@ describe('resolveSecurityAuditEvent', () => {
         'tenant-cas',
         'resolver-first-tag',
         row.id,
+        TENANT_WIDE,
       ),
       resolveSecurityAuditEvent(
         prisma as never,
         'tenant-cas',
         'resolver-second-tag',
         row.id,
+        TENANT_WIDE,
       ),
     ]);
 
@@ -83,6 +87,7 @@ describe('resolveSecurityAuditEvent', () => {
       event.tenant_id,
       'admin-preservation',
       event.id,
+      TENANT_WIDE,
     );
     expect(event.id).toBeTruthy();
     expect(result.resolved).toBe(true);

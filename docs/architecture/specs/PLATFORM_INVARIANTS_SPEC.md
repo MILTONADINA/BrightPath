@@ -1716,6 +1716,34 @@ and `backend/src/finance-collection/ledger/ledger-headroom.helper.cov.spec.ts`.
 The ledger refund service and its refusal specs, named in feature-18 FR-029,
 extend the same enforcement when that operation lands.
 
+### INV-MONEY-025 — A caller-supplied id list on a money read MUST be bounded before any query
+
+**Applies to:** every backend finance route argument that parses a
+caller-supplied list of record ids (comma-separated query value, repeated
+query key or body array) and feeds it to a database predicate, including
+`backend/src/finance/finance-route-args.helper.ts`
+
+**Normative:** A finance route MUST refuse with 400, before any database read,
+a caller-supplied id list whose entry count — counted as received, before any
+de-duplication — exceeds the platform page maximum (`PAGE_LIMIT_MAX`, 100). A
+list at or under the cap MUST still be served. No parser, service or helper may
+truncate, silently drop or page past the excess instead of refusing it.
+
+**Falsified by:** a request such as
+`GET /finance/payments/by-invoices?invoiceIds=<101 UUIDs>` (or the same UUID
+repeated 101 times) that reaches the payment read, its `IN (...)` integrity
+probe or its complete-set read instead of answering 400; or a 100-id list that
+is refused.
+
+**Why:** C03 hypothesis IFE-63 (input plan F-06) found `uuidListArg` split the
+comma list with no count cap, so one authenticated request could expand an
+arbitrarily large raw `IN (...)` list and a complete-set read in one
+transaction.
+
+**Enforced by:** `backend/src/finance/finance-payments-attack.spec.ts`
+(IFE-63 cases: 101 ids and 101 duplicates answer 400 with the read never
+called; exactly 100 ids reach the scoped read).
+
 ---
 
 ## INV-TIME — calendar days, instants, timezones
@@ -3004,6 +3032,55 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 **Why:** SEC-010 (attack confirmation 2026-12-03, AZ-004, AZ-005, AZ-007): the routes resolved only the tenant from the caller's profile and ignored the request's school scope, so any administrator, principal, registrar or director of studies of one school could rewrite another school's department heads and HR rows. The routes were refused only because the first-school release profile binds no `imports/staff` route; the full runtime was open. Backend Prisma bypasses RLS, so the predicate has to be in the query.
 
 **Enforced by:** `backend/src/misc/misc-staff-import-cross-school.spec.ts` (two schools of one tenant and a second tenant against the real controller and services over a Prisma double that evaluates every `where`; mutation-proved by removing the school predicate from the departments read, the `assign-hod` department lookup and the `staff-record` profile lookup, each of which turns named cases red); `backend/src/misc/misc-staff-import-read.service.spec.ts` and `misc-staff-import-write.service.spec.ts` (the exact predicates). No gate is wired to this clause yet.
+
+### INV-TENANCY-035 — A write to a tenant-scoped row that has no school column MUST derive the row's school from its authoritative relation and require the route-authorizing scope to cover it
+
+**Applies to:** backend mutation paths whose target row carries `tenant_id` but no `organization_id` and whose school is reached through a related record (for example `security_audit_events` through its subject `user_id` → `profiles.organization_id`), starting with `backend/src/security/security-audit-resolution.helper.ts` behind `POST /security/audit-events/:eventId/resolve`.
+
+**Normative:** Such a write MUST receive the route-authorizing organization scope from the controller and MUST derive the target's school from the authoritative related record inside the same tenant. A school-scoped caller MAY change the row only when its scope covers that school. A row whose school cannot be derived (no subject, subject outside the tenant, subject without a school) MUST be writable only under a tenant-wide authorizing row. An uncovered or underivable target MUST receive the same not-found as an unknown id and MUST NOT be changed. A missing scope MUST fail closed. A `{id, tenant_id}` predicate alone MUST NOT be the authorization of such a write.
+
+**Falsified by:** a school-A administrator resolving (or otherwise mutating) a tenant-A row whose subject belongs to school B, and the row's `resolved`/`resolved_by` (or other written fields) changing, or the response differing from the unknown-id not-found.
+
+**Why:** AZ-010 (authz plan F-5): the resolve route passed only the caller id, so the update matched `{id, tenant_id}` and a school-A admin could mark a school-B security event resolved and stamp `resolved_by`, while its sibling session and login-attempt routes already passed `scope(req)`. Prisma runs as service_role, so RLS cannot repair the missing predicate.
+
+**Enforced by:** `backend/src/security/security-audit-resolve-scope.az-010.spec.ts` (controller → real service → fake Prisma applying the real `where`; mutation-proved on the school predicate and on the controller's scope forwarding).
+
+### INV-TENANCY-039 — A write that resolves a caller-supplied school-owned target id MUST put the school scope in the lookup, so a foreign target answers like a missing one
+
+**Applies to:** backend mutations that take the id of a school-owned record as the target of a link, assignment or membership write (household membership in `backend/src/misc/misc-household-students.service.ts`, and every write of the same shape).
+
+**Normative:** The lookup that resolves the target MUST carry the tenant, the active-row predicate (`deleted_at: null`) and the caller's server-derived school scope (ADR-006 `organizationScope`) in the same database predicate. A target outside the caller's schools, a soft-deleted target and an absent target MUST produce the same refusal (HTTP 404 with the same body), and no row is written. A check that first reads the target tenant-wide and then answers `403` because its school is not covered MUST NOT be the refusal for the target id. A tenant-wide actor still resolves any active target in its own tenant.
+
+**Falsified by:** a school-A finance principal posting a school-B learner id to `POST /finance/households/{h}/students` and receiving a status or body that differs from the answer for a non-existent learner id, or any link row being written for a foreign or withdrawn learner.
+
+**Why:** C12 / AZ-036: the household link refused a school-B learner with `403 Finance authority is required for every household school` and a missing learner with `404 Student not found`, an existence oracle across schools. AZ-050 (withdrawn learner) was already refused by the active-row predicate and is pinned by the same spec; the learner's financial history stays readable by design.
+
+**Enforced by:** `backend/src/misc/misc-household-students-cross-school.spec.ts` (fake Prisma applying the real `where`; mutation-proved: dropping the scope predicate fails the AZ-036 case, dropping `deleted_at: null` fails the AZ-050 case).
+
+### INV-TENANCY-040 — A learner named by id in a sensitive-record write MUST be resolved inside the caller's school leaf
+
+**Applies to:** every backend path that accepts a learner (student) id from the request body, query or path and then reads, creates or meters a sensitive learner record (conduct/discipline, medical, counseling), starting with `backend/src/disciplinary/conduct/conduct-intake.service.ts` and `conduct-throttle.ts` via `conduct-intake-scope.helper.ts`.
+
+**Normative:** The learner row MUST be read with the tenant AND the school leaf of the caller's capability-authorizing role rows predicated in the same `where` (or the learner's school MUST be proved covered by those rows before any further read). A learner of another school of the same tenant MUST produce the same not-found answer as an unknown id, with no record written, no audit row written and no per-school budget consumed. A caller with no role row authorizing the capability MUST be refused 403 before the learner is read. Deriving the record's school from the learner row is NOT a scope check: it says which school the record belongs to, not that the caller may act there.
+
+**Falsified by:** a caller holding the capability only in school A who names a school-B learner (same tenant) and gets a 2xx, a persisted record, an audit row, a school-B rate-limit increment, or an answer that differs from the unknown-id answer.
+
+**Why:** AZ-037 (2026-12-04): `POST /disciplinary/allegations` read the learner by tenant only and stamped the allegation with the learner's school, so a school-A teacher could file a conduct allegation (and consume the intake budget) against any learner of a sibling school. RolesGuard proves only that SOME role row admits the route; Prisma runs as service_role and bypasses RLS.
+
+**Enforced by:** `backend/src/disciplinary/conduct/AZ-037.intake-school-scope.spec.ts` (mutation-proved: with the school-leaf predicate removed from `findIntakeLearnerInActorSchool`, the foreign-school cases fail); regression guards for the already-scoped siblings: `backend/src/medical-records/AZ-037.medical-learner-school-scope.spec.ts`, `backend/src/disciplinary/AZ-037.disciplinary-learner-school-scope.spec.ts`.
+
+### INV-TENANCY-041 — An administrative route that names another person MUST refuse an out-of-scope target with the same 404 as an unknown one, before any effect
+
+**Applies to:** backend controllers whose path carries a target person id (`:userId`) and act on that person's sessions, credentials or security state (`backend/src/security/**`, `backend/src/auth/**`).
+
+**Normative:** Before the handler runs, the target MUST be resolved with the caller's tenant AND the school scope of the rows (or grants) that authorized the route. A target in another tenant, in a school outside that scope, or not existing at all MUST receive one identical `404 User not found`; the route MUST NOT answer a different status or message for a same-tenant sibling-school person than for an unknown id, and MUST NOT perform a read or effect for that target. A service-level scope re-check is permitted as defence in depth but MUST NOT be the first refusal a caller can observe.
+
+**Falsified by:** a school-A administrator calling such a route for a school-B person of the same tenant and receiving 403 (or any answer other than the 404 an unknown or tenant-2 id receives), or any session/credential row of that person being read or changed.
+
+**Why:** AZ-041 / AUTH-056: `POST /security/sessions/:userId/revoke-all` (BP-SESSION-REVOKE-001) answered 403 "Your role is not scoped to that school" for a sibling-school person but 404 for an unknown or tenant-2 id, letting a school-scoped administrator enumerate which ids are people in other schools of the tenant. `SameTenantUserGuard` now runs after `SchoolCapabilityGuard` publishes the granted scope.
+
+**Enforced by:** `backend/src/security/principal-session-revoke.az-041.spec.ts`, `backend/src/security/security-session-admin-scope.az-041.spec.ts`, `backend/src/security/same-tenant-user.guard.spec.ts` (mutation-proved: removing the guard from the controller, or the school predicate from the guard, fails them).
+
 
 ## INV-AUTHZ — who may do what
 
@@ -4472,6 +4549,19 @@ supabase/migrations/tests/w013_batch_operations_organization_scope.test.mjs
 (mutation proofs: removing the engine school clause fails the filter-sent test; removing the row re-check
 fails every engine-ignores-the-filter case; removing the batch school predicate fails the list and
 cancel cases). The migration test is a required file whose suite the migration regression gate `[17]` runs.
+
+### INV-AUTHZ-059 — A support-elevation start MUST refuse an out-of-scope target exactly like a missing one and write nothing
+
+**Applies to:** support-elevation (impersonation) routes keyed by a caller-supplied target user id (`backend/src/auth/impersonation-authority.helper.ts`, `backend/src/auth/impersonation.service.ts`, `POST /auth/impersonation/start`) and any later operation of the same kind.
+
+**Normative:** The authorizing admin/owner (or tenant-less platform) role row MUST itself cover the target's tenant and school (ADR-006); a role in one school never authorizes a target in a sibling school. A target that is missing, in another tenant, in a school no authorizing row covers, or locked/disabled MUST produce one byte-identical refusal, and no target-specific branch (school, status, rank) may be observable before scope is established. A target holding an equal or higher role anywhere in the tenant, or a tenant-less platform role, MUST be refused. No refused start may write an `impersonation_logs` or `audit_logs` row, and an in-scope, lower-authority target MUST still start.
+
+**Falsified by:** a school-A admin's start for a school-B user answering a school-specific message (`not scoped to the target school`) while a missing id answers `Target user is not available for impersonation`; a locked sibling-school user answering differently from an active one; any refused start leaving an `impersonation_logs` row.
+
+**Why:** AZ-024 (cloud wave 2026-12-04, C09): the start path refused a sibling-school target with a distinct 403 message, so it was an existence and status oracle for every user id in the tenant. The scope and rank checks themselves held.
+
+**Enforced by:** `backend/src/auth/impersonation-scope-attack.AZ-024.spec.ts` (fake database answering only through the SQL predicates; mutation proofs: dropping the role-row school coverage, restoring the school-specific refusal, disabling the rank comparison and dropping the log-action `admin_id` predicate each fail it), collected by the backend jest run (gate `[28]`), and `backend/src/auth/impersonation.service.spec.ts`.
+
 
 ## INV-CONTRACT — agreement between two surfaces
 
@@ -9968,6 +10058,64 @@ for loopback binding of the monitoring and data services in
 service on all interfaces). The `app` binding, the loopback rule for
 `deploy/selfhost/` compose files and the `no-new-privileges` rule are not yet
 mechanically checked.
+
+### INV-SEC-117 — Every string interpolated into a system email HTML body MUST be HTML-escaped, whatever its origin today
+
+**Applies to:** backend system email body builders that assemble HTML with
+template literals (`backend/src/onboarding/invitation-email.template.ts` and
+any template of the same shape)
+
+**Normative:** Every string value interpolated into an HTML email body — text
+nodes and attribute values (including `href` URLs) — MUST pass through
+`escapeHtml` (or an auto-escaping renderer) at the point of interpolation. A
+value MUST NOT be left raw because its current source is configuration or a
+server-built URL; only numbers formatted by code and compile-time constants may
+be interpolated unescaped.
+
+**Falsified by:** a template unit test that passes `<a href=//evil.test>x</a>`
+or `"><script>` in any string parameter and finds that markup verbatim in the
+rendered body.
+
+**Why:** IFE-36 (C04 H1): the invitation email escaped displayName, role and
+email but interpolated `schoolName` (three sites) and `invitationUrl` (`href`)
+raw. Today both come from `SCHOOL_NAME`/server code, but switching to
+`tenant.name` would turn the raw value into stored HTML injection in mail sent
+from our domain.
+
+**Enforced by:** `backend/src/onboarding/invitation-email.template.spec.ts`
+(IFE-36 cases, including the every-parameter marker test).
+
+### INV-SEC-119 — A ceremony that checks a typed contact MUST use one canonical contact for every lookup, create and digest check
+
+**Applies to:** backend identity ceremonies that accept a caller-typed contact
+(email or phone) and both match it against a stored contact digest and look up
+or create a provider subject for it (`backend/src/auth/web-ceremonies/`, today
+`invitation-setup.helper.ts`)
+
+**Normative:** Within one ceremony the typed contact MUST be normalised once by
+the same function the stored digest was built with, and that canonical value
+MUST be the only value bound into every provider/identity lookup, provider
+create and profile write. A raw caller-typed variant (case, surrounding
+whitespace, or a Unicode character the normaliser folds to the canonical
+address) MUST NOT reach a lookup, so a variant the digest accepts as the
+invited contact is never treated as a different contact further on. A variant
+the normaliser does not fold to the canonical value (a homoglyph) MUST be
+refused before any lookup.
+
+**Falsified by:** a typed contact that matches the stored digest but whose
+provider lookup misses the existing subject for the canonical address (the
+setup step then answers unavailable or tries a second create), or any lookup
+query bound with the un-normalised typed value.
+
+**Why:** C17 AUTH-011: the setup step matched the invitation digest on the
+trimmed, lower-cased contact but looked up `auth.users` with the raw typed
+string, so a KELVIN SIGN (or padded) variant passed the digest and then missed
+the invitee's existing subject.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/invitation-setup.attack.spec.ts`
+(case/whitespace and Unicode case-fold variants resolve to the existing subject;
+a homoglyph is refused before any lookup).
+
 
 ## INV-VERIFY — the integrity of the checks themselves
 

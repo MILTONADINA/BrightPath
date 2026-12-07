@@ -28,7 +28,14 @@ describe('ConductIntakeController', () => {
       res,
     );
     expect(out).toBe('allegation');
-    expect(budget).toHaveBeenCalledWith(prisma, rateLimit, res, 't1', 's1');
+    expect(budget).toHaveBeenCalledWith(
+      prisma,
+      rateLimit,
+      res,
+      't1',
+      'a1',
+      's1',
+    );
     expect(budget.mock.invocationCallOrder[0]).toBeLessThan(
       intake.recordAllegation.mock.invocationCallOrder[0],
     );

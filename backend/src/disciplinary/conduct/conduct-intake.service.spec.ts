@@ -49,6 +49,7 @@ describe('ConductIntakeService', () => {
   };
   const prisma = {
     students: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     conduct_allegations: {
       findFirst: jest.fn(),
       create: tx.conduct_allegations.create,
@@ -71,6 +72,9 @@ describe('ConductIntakeService', () => {
       id: STUDENT,
       organization_id: SCHOOL,
     });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: SCHOOL },
+    ]);
     prisma.conduct_allegations.findFirst.mockResolvedValue(null);
     prisma.$transaction.mockImplementation(
       (fn: (client: unknown) => Promise<unknown>) => fn(prisma),
@@ -144,12 +148,17 @@ describe('ConductIntakeService', () => {
       expect(result).not.toHaveProperty('narrative');
     });
 
-    it('scopes the student lookup to the tenant and excludes deleted students', async () => {
+    it('scopes the student lookup to the tenant and the caller school leaf (AZ-037) and excludes deleted students', async () => {
       await service.recordAllegation(TENANT, ACTOR, dto());
 
       expect(prisma.students.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: STUDENT, tenant_id: TENANT, deleted_at: null },
+          where: {
+            id: STUDENT,
+            tenant_id: TENANT,
+            deleted_at: null,
+            organization_id: { in: [SCHOOL] },
+          },
         }),
       );
     });

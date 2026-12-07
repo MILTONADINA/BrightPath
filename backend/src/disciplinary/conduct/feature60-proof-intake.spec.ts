@@ -67,6 +67,11 @@ function build(over: { existing?: unknown; triage?: string } = {}) {
         organization_id: SCHOOL,
       })),
     },
+    user_roles: {
+      findMany: jest.fn(async () => [
+        { role: 'teacher', organization_id: SCHOOL },
+      ]),
+    },
     conduct_allegations: {
       findFirst: jest.fn(async () => over.existing ?? null),
     },

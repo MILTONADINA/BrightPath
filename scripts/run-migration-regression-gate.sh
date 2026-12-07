@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=189
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1048
+readonly MINIMUM_MIGRATION_FILES=190
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1053
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=1083
+readonly MINIMUM_MIGRATION_TESTS=1088
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -24,6 +24,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/BP-ATTENDANCE-POLICY-001.test.mjs
   supabase/migrations/tests/BP-ATTENDANCE-SESSION-001.test.mjs
   supabase/migrations/tests/audit_logs_school_id.test.mjs
+  supabase/migrations/tests/bff_session_stale_handle.test.mjs
   supabase/migrations/tests/bpa_transport.postgres.test.mjs
   supabase/migrations/tests/bpa_transport.test.mjs
   supabase/migrations/tests/fee_policy_versions.test.mjs

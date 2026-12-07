@@ -1,9 +1,14 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
+import { ForbiddenException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import type { InvitationIssueContext } from './identity-invitation-issue.helper';
+import {
+  UNCONFIGURED_INVITATION_PORTS,
+  type InvitationPolicyPorts,
+} from './identity-invitation.ports';
 import type {
   IdentityInvitationIssuedDto,
   IdentityInvitationRevokeDto,
@@ -47,21 +52,16 @@ export function revokeIdentityInvitation(
   ctx: InvitationIssueContext,
   invitationId: string,
   body: IdentityInvitationRevokeDto,
+  ports: Pick<
+    InvitationPolicyPorts,
+    'withinInviterCeiling'
+  > = UNCONFIGURED_INVITATION_PORTS,
 ): Promise<IdentityInvitationIssuedDto> {
   return withNaturalKeyLock(
     prisma,
     'identity-invitation-revoke',
     [ctx.tenantId, body.intent_id],
     async (tx) => {
-      const spent = await tx.identity_invitations.findFirst({
-        where: {
-          tenant_id: ctx.tenantId,
-          revoke_intent_id: body.intent_id,
-          NOT: { id: invitationId },
-        },
-        select: { id: true },
-      });
-      if (spent) throw reused();
       const row = await tx.identity_invitations.findFirst({
         where: {
           id: invitationId,
@@ -71,6 +71,7 @@ export function revokeIdentityInvitation(
         select: {
           id: true,
           organization_id: true,
+          capability_ceiling_ref: true,
           state: true,
           expires_at: true,
           version: true,
@@ -83,6 +84,28 @@ export function revokeIdentityInvitation(
           'Invitation not found.',
         );
       }
+      // FR-011: the current actor must be able to issue this exact ceiling
+      // at this school, including on replay. Scope alone is not delegation.
+      if (
+        !(await ports.withinInviterCeiling({
+          tenantId: ctx.tenantId,
+          inviterId: ctx.actorUserId,
+          organizationId: row.organization_id,
+          capabilityCeilingRef: row.capability_ceiling_ref,
+        }))
+      ) {
+        throw new ForbiddenException('This action is not permitted.');
+      }
+      // Resolve and authorize the target before exposing intent reuse.
+      const spent = await tx.identity_invitations.findFirst({
+        where: {
+          tenant_id: ctx.tenantId,
+          revoke_intent_id: body.intent_id,
+          NOT: { id: invitationId },
+        },
+        select: { id: true },
+      });
+      if (spent) throw reused();
       const view = (state: string, version: number) => ({
         id: row.id,
         state,

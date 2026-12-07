@@ -88,6 +88,12 @@ export class IdentityInvitationsService {
     invitationId: string,
     body: IdentityInvitationRevokeDto,
   ): Promise<IdentityInvitationIssuedDto> {
-    return revokeIdentityInvitation(this.prisma, ctx, invitationId, body);
+    return revokeIdentityInvitation(
+      this.prisma,
+      ctx,
+      invitationId,
+      body,
+      this.ports,
+    );
   }
 }

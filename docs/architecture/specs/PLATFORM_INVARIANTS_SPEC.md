@@ -4592,6 +4592,31 @@ cancel cases). The migration test is a required file whose suite the migration r
 
 **Enforced by:** `backend/src/auth/impersonation-scope-attack.AZ-024.spec.ts` (fake database answering only through the SQL predicates; mutation proofs: dropping the role-row school coverage, restoring the school-specific refusal, disabling the rank comparison and dropping the log-action `admin_id` predicate each fail it), collected by the backend jest run (gate `[28]`), and `backend/src/auth/impersonation.service.spec.ts`.
 
+### INV-AUTHZ-070 — Invitation revocation MUST revalidate the actor's current delegation ceiling
+
+**Applies to:** invitation revocation helpers and their service policy adapters.
+
+**Normative:** Before revoking an invitation or replaying a revoke outcome, the
+backend MUST resolve the target under the actor's tenant and school scope and
+prove the current actor may issue its stored capability ceiling at that school.
+Missing policy or an unknown ceiling MUST fail closed. A school administrator
+MUST NOT revoke an administrator/operator-ceiling invitation merely because it
+belongs to their school. Ceiling refusals MUST use the module's identity-neutral
+refusal without exposing the invitation's ceiling. The scoped target lookup and
+ceiling authorization MUST precede any intent-reuse conflict disclosure, and a
+refusal MUST NOT mutate the invitation or write a success audit row.
+
+**Falsified by:** a school administrator revoking a platform-issued administrator
+invitation; replay succeeding after ceiling authority is lost; an unconfigured
+policy revoking a row; or an out-of-scope target returning a spent-intent conflict
+instead of the uniform not-found response.
+
+**Why:** W2-05a found scope and compare-and-set checks without the delegation
+ceiling already required at issue time (feature 96 FR-011). Scope alone does not
+authorize interfering with higher-authority invitations.
+
+**Enforced by:** `backend/src/identity/identity-invitation-revoke.attack.W2-05a.spec.ts`.
+
 
 ## INV-CONTRACT — agreement between two surfaces
 

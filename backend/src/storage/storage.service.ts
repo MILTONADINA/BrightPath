@@ -1,27 +1,26 @@
 import {
-  BadRequestException,
   Injectable,
   Logger,
-  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
-import { CreateSignedUrlDto } from './dto/create-signed-url.dto';
-
-/** Buckets a signed download URL may be minted for (defence-in-depth). */
-const ALLOWED_BUCKETS = new Set<string>(['shared-resources']);
-
-/** Hard cap on signed-URL lifetime (seconds) regardless of the request. */
-const MAX_TTL_SECONDS = 3600;
-const DEFAULT_TTL_SECONDS = 3600;
+import {
+  CreateSignedUrlDto,
+  SIGNED_URL_MAX_TTL_SECONDS,
+} from './dto/create-signed-url.dto';
+import { type StorageCaller } from './storage-object-scope.helper';
+import { resolveStorageReference } from './storage-reference.helper';
 
 /**
- * StorageService — mints short-lived signed download URLs for objects the
- * caller's tenant is entitled to. Every request is (a) bucket-allowlisted and
- * (b) re-verified against the tenant's own non-deleted shared_resources so the
- * client can never sign an arbitrary or cross-tenant object. Tenant is ALWAYS
- * resolved from the JWT (userId), never trusted from the body.
+ * StorageService — mints short-lived, scoped signed URLs (INV-AUTHZ-055).
+ *
+ * The caller names a confirmed reservation or shared resource. Its address
+ * is read from that row on the server, predicated on the caller's tenant
+ * (authenticated principal) AND the schools its route-authorizing role rows
+ * hold. A signed URL therefore addresses exactly one server-selected key for
+ * one purpose and cannot be steered to another object. All signed URLs carry
+ * download disposition, including shared-resource view requests. Foreign scope answers 404.
  */
 @Injectable()
 export class StorageService {
@@ -32,96 +31,33 @@ export class StorageService {
     private readonly supabase: SupabaseService,
   ) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /**
-   * SECURITY (cross-tenant authorization): the object key MUST sit under the
-   * caller's own `${tenantId}/` prefix. pathBelongsToTenant() alone is NOT a
-   * sufficient authz gate — it matches against content.file_paths, a
-   * CLIENT-CONTROLLED field on shared_resources (LibraryResourcesService.create
-   * stores dto.file_paths verbatim with no prefix validation), so a caller could
-   * plant ANOTHER tenant's object key in their own resource row and then sign it
-   * (confused deputy → cross-tenant read of the service-role-signed object).
-   * Every object is stored under `${tenantId}/` (server-issued reservations), so
-   * the prefix check is the authoritative cross-tenant boundary — mirroring the
-   * sibling /download guard. Also reject any `.`/`..`/empty segment so a path can
-   * never normalize out of its tenant prefix.
-   */
-  private assertOwnPrefix(tenantId: string, path: string): void {
-    const segments = path.split('/');
-    if (
-      !path.startsWith(`${tenantId}/`) ||
-      segments.some((s) => s === '..' || s === '.' || s === '')
-    ) {
-      throw new NotFoundException('Resource not found for the requested path');
-    }
-  }
-
-  /**
-   * True when `path` appears in the content.file_paths array of a non-deleted
-   * shared_resource owned by `tenantId`. shared_resources has no dedicated
-   * file_paths column — the paths live inside the content JSON (see
-   * LibraryResourcesService.create), so we match against that. Defence-in-depth
-   * only: assertOwnPrefix (not this) is the cross-tenant authorization gate.
-   */
-  private async pathBelongsToTenant(
-    tenantId: string,
-    path: string,
-  ): Promise<boolean> {
-    const match = await this.prisma.shared_resources.findFirst({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        content: { path: ['file_paths'], array_contains: path },
-      },
-      select: { id: true },
-    });
-    return match != null;
-  }
-
-  /**
-   * Mint a signed download URL for `dto.path` in `dto.bucket`. Throws 400 for a
-   * disallowed bucket, 404 when the caller has no tenant or the path is not one
-   * of the tenant's shared-resource files, and 503 when storage cannot sign.
+   * Throws 403 when the caller holds no school, 404 when the reservation is
+   * not a confirmed object the caller's tenant and school hold, and 503 when
+   * storage cannot sign. The log line carries no key, bucket or URL.
    */
   async createSignedUrl(
-    userId: string,
+    caller: StorageCaller,
     dto: CreateSignedUrlDto,
   ): Promise<{ signedUrl: string }> {
-    if (!ALLOWED_BUCKETS.has(dto.bucket)) {
-      throw new BadRequestException('Unsupported storage bucket');
-    }
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) {
-      throw new NotFoundException('Resource not found');
-    }
-    // Authoritative cross-tenant gate — the object key must live under the
-    // caller's own tenant prefix (see assertOwnPrefix). Checked BEFORE the
-    // client-controlled file_paths lookup so a planted foreign path is refused.
-    this.assertOwnPrefix(tenantId, dto.path);
-    if (!(await this.pathBelongsToTenant(tenantId, dto.path))) {
-      throw new NotFoundException('Resource not found for the requested path');
-    }
-
+    const { bucket, path } = await resolveStorageReference(
+      this.prisma,
+      caller,
+      dto,
+    );
     const ttl = Math.min(
-      Math.max(1, Math.trunc(dto.expiresIn ?? DEFAULT_TTL_SECONDS)),
-      MAX_TTL_SECONDS,
+      Math.max(1, Math.trunc(dto.expiresIn ?? SIGNED_URL_MAX_TTL_SECONDS)),
+      SIGNED_URL_MAX_TTL_SECONDS,
     );
 
-    const { data, error } = await this.supabase
-      .getClient()
-      .storage.from(dto.bucket)
-      .createSignedUrl(dto.path, ttl);
+    const storage = this.supabase.getClient().storage.from(bucket);
+    const { data, error } = await storage.createSignedUrl(path, ttl, {
+      download: true,
+    });
 
     if (error || !data?.signedUrl) {
       this.logger.warn(
-        `Failed to sign URL for "${dto.path}" in "${dto.bucket}": ${
+        `Failed to sign a reservation download URL: ${
           error?.message ?? 'no url returned'
         }`,
       );

@@ -292,9 +292,9 @@ describe('catalogued invitation service denial auditing (onboarding-14)', () => 
   it('audits a revoke ceiling refusal after rollback without target payload or effects', async () => {
     const h = await harness([invitation()]);
     h.ports.withinInviterCeiling.mockResolvedValue(false);
-    await expect(
-      h.svc.revoke(ctx, INVITATION, revokeBody),
-    ).rejects.toThrow('This action is not permitted.');
+    await expect(h.svc.revoke(ctx, INVITATION, revokeBody)).rejects.toThrow(
+      'This action is not permitted.',
+    );
     expectDenial(h, 'revoke', 403);
     expectNoEffects(h);
     expect(h.events).toEqual(['begin', 'rollback', 'denial-audit']);

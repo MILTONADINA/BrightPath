@@ -178,7 +178,7 @@ annotation, counts and exit code for every real rerun. A list-only result,
 credential presence, a skipped test or a positive run against a different build
 cannot close the missing execution.
 
-## Local proof on this tree
+## Initial classification proof (historical)
 
 `e2e/harness.check.ts` invokes four new checks in
 `e2e/harness-five-role-prerequisites.ts`; the helper keeps the existing 292-line
@@ -197,7 +197,8 @@ pnpm --dir apps/portal exec tsc --noEmit -p tsconfig.e2e.json
 pnpm --dir apps/portal exec eslint -c e2e/eslint.roles.config.mjs e2e/harness.check.ts e2e/harness-five-role-prerequisites.ts --max-warnings=0
 ```
 
-Actual results from this session:
+Recorded results from the initial classification session, before the verifier
+fixes below (not fresh claims for the current revision):
 
 | Proof                                                                       | Result                                                                            | Exit        |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- |
@@ -221,8 +222,9 @@ Each staging grep above was also exercised in Playwright **list-only** mode with
 selected counts: D1 3, D2-positive 2, D2-absence 2, D3 4, D4 3; each exited 0.
 These validate the exact rerun selectors only: zero browser executions.
 
-Source binding for the local proof, measured with `shasum -a 256` after both
-mutations were restored (paths relative to the repository root):
+Source binding for that initial proof, committed in `be008f2a79`, measured with
+`shasum -a 256` after both mutations were restored (paths relative to the
+repository root; the helper is strengthened in the revision below):
 
 ```text
 560266771e19b749d4f6aadda059f5b8d839eacb4094ee84a063a4022d16f8c9  apps/portal/e2e/harness.check.ts
@@ -235,6 +237,80 @@ dc2f0d6c12012d8d8c5672b4bd6aadaf0ea2e8e2eb57dd212e672139200245bd  apps/portal/sr
 edf256c491597bc7665f04b94da4c6acb57b4828a5abcc185a23c6aa8ec7e7d6  apps/portal/playwright.config.ts
 38f280746ad78d96a3887adb48ca302891957bcf2abc90a74768db1213ac9bd1  apps/portal/vite.config.ts
 ```
+
+## Independent-verifier fixes (R1)
+
+The verifier's teacher/admin, finance/admin and reversed-ternary probes exposed
+gaps in the initial four checks. The new
+`e2e/harness-five-role-prerequisites.check.ts` injects those exact source
+changes into the real `checkFiveRolePrerequisites` checks in a child Node
+process. The unchanged source must pass all four checks; each hostile source
+must fail D1 or D2 specifically, rather than merely fail to load. No Playwright
+spec or real credential file is imported by this probe. The child excludes
+`NODE_TEST_CONTEXT` so a parent Node test runner cannot select its binary IPC
+reporter in place of the requested TAP output.
+
+Before the fix, the regression command reported `ℹ pass 2`, `ℹ fail 8` and
+`verifier_regressions_before_fix_exit=1`: the old guards accepted the
+teacher/finance fixture and call substitutions and reversed ternary, while the
+lint script omitted the helper. The existing OR-expression guard already
+rejected the both-flags-required mutation and is retained.
+
+The D1 check now binds each staff test's exact title, its page fixture, and its
+first `assertDashboard` call with the matching page and route in one assertion.
+This also pins the existing seeded administrator call, without removing the
+previous administrator-fixture assertion. The regression suite substitutes
+`adminPage` in the teacher/finance fixture only, call only, and both together.
+
+D2 now evaluates the actual `E2E_BUILD_MODE` declaration in a fresh VM context
+with inert `process.env` values. Every pair drawn from unset, empty, `false`,
+and `true` is tested: exactly `true` in either flag must produce `production`,
+and all other pairs must produce `development`. The original flag-expression,
+release-route and absence assertions remain intact.
+
+The standard `e2e:roles:lint` command explicitly selects both the helper and its
+regression file; ESLint import traversal is not assumed. The regression is also
+listed in `e2e:roles:check` and `e2e/tsconfig.roles.json`. Node check
+concurrency is capped at three.
+
+Fresh local commands from the repository root:
+
+```sh
+pnpm --dir apps/portal exec tsx --test --test-concurrency=1 e2e/harness-five-role-prerequisites.check.ts
+pnpm --dir apps/portal e2e:roles:verify
+pnpm --dir apps/portal exec tsc --noEmit -p tsconfig.e2e.json
+```
+
+The standard verify command uses the same explicit inert loopback environment
+and nonexistent credential/fixture paths shown above. It returned `ℹ tests 246`,
+`ℹ pass 246`, `ℹ fail 0`, `ℹ skipped 0`, and `roles_verify_exit=0`; the full E2E
+TypeScript project returned `tsc_e2e_exit=0`. Executing the exact lint script's
+arguments with the JSON reporter and `--max-warnings=0` confirmed:
+
+```text
+roles_lint_helper_selected=true; regression_selected=true; selected_files=51; errors=0; warnings=0; exit=0
+```
+
+Each guard was then mutated in the working tree, with its targeted regression
+run before restoration. The expected failing runs were:
+
+| Temporary mutation                                              | Regression selector (`--test-name-pattern`)               | Evidence                                    |
+| --------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------- |
+| Remove the teacher fixture/call tuple                           | `rejects teacher using adminPage in its fixture and call` | `mutation_teacher_guard_removed_exit=1`     |
+| Remove the finance fixture/call tuple                           | `rejects finance using adminPage in its fixture and call` | `mutation_finance_guard_removed_exit=1`     |
+| Replace the independent build-mode oracle with the actual value | `rejects reversed production/development ternary arms`    | `mutation_build_mode_oracle_removed_exit=1` |
+| Remove the helper from the lint script                          | `the standard roles lint command explicitly selects`      | `mutation_lint_helper_removed_exit=1`       |
+
+Each selector was run with the first command above plus
+`--test-name-pattern='<selector>'`; each reported `ℹ fail 1`. After all four
+restorations, the full regression file reported `ℹ pass 10`, `ℹ fail 0`,
+`ℹ skipped 0`, and `restored_verifier_regressions_exit=0`. These are offline
+guard proofs, not browser executions or a CI-wide convergence receipt.
+
+The four historical execution identities and their source-bound skip annotations
+remain unavailable here; the exact current-source targets in D1-D4 are not a
+reconstruction of that missing historical report. No lifecycle state, ledger
+disposition, release route, or browser spec is changed by R1.
 
 ## State movement and remaining gaps
 
@@ -249,7 +325,7 @@ The checklist and `preflight-v1-rows-20261130.json` are not edited:
   unexecuted here.
 - `G6.1`: remains `NOT_MET`; focused offline checks are not the exact-tree
   canonical battery, security scans and production builds.
-- `G6.2`: remains `PARTIAL`; two local mutations do not establish mutation
+- `G6.2`: remains `PARTIAL`; focused local mutations do not establish mutation
   coverage of every controlling check or a candidate-bound receipt.
 - `G6.4`: remains `NOT_MET`; explicit skip classification does not establish the
   full no-hidden-skips/weak-tests/suppressions requirement.

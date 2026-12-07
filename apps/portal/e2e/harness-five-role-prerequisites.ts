@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import {
   portalRouteInBuild,
   PORTAL_RELEASE_PROFILE_ROUTES,
@@ -47,6 +48,19 @@ export function checkFiveRolePrerequisites(code: (file: string) => string): void
         dashboard,
         /test\('renders for a real admin session', async \(\{ seededAdminPage \}\)/
       );
+      for (const [principal, fixture, route] of [
+        ['admin', 'seededAdminPage', '/admin/dashboard'],
+        ['teacher', 'teacherPage', '/teacher/home'],
+        ['finance', 'financePage', '/finance/dashboard'],
+      ]) {
+        assert.match(
+          dashboard,
+          new RegExp(
+            `test\\('renders for a real ${principal} session', async \\(\\{ ${fixture} \\}\\) => \\{\\s*await assertDashboard\\(${fixture}, '${route}',`
+          ),
+          `${principal} must render its own dashboard with its own principal`
+        );
+      }
       for (const [role, prefix] of [
         ['TEACHER', 'TEACHER'],
         ['FINANCE', 'PREPARER'],
@@ -136,6 +150,22 @@ export function checkFiveRolePrerequisites(code: (file: string) => string): void
         dashboard,
         /process\.env\.E2E_SERVE_BUILD === 'true' \|\| process\.env\.E2E_REQUIRE_SERVICE_WORKER === 'true'/
       );
+      const buildMode = dashboard.match(/const E2E_BUILD_MODE\s*=[\s\S]*?;/)?.[0];
+      assert.ok(buildMode, 'the dashboard declares its inferred build mode');
+      // Evaluate the actual initializer, not a duplicate of its flag expression.
+      for (const serveBuild of [undefined, '', 'false', 'true']) {
+        for (const serviceWorker of [undefined, '', 'false', 'true']) {
+          const env = {
+            E2E_SERVE_BUILD: serveBuild,
+            E2E_REQUIRE_SERVICE_WORKER: serviceWorker,
+          };
+          assert.equal(
+            runInNewContext(`${buildMode}\nE2E_BUILD_MODE`, { process: { env } }, { timeout: 100 }),
+            serveBuild === 'true' || serviceWorker === 'true' ? 'production' : 'development',
+            `inferred mode for ${JSON.stringify(env)}`
+          );
+        }
+      }
       assert.match(
         dashboard,
         /const absentFromBuild = !portalRouteInBuild\(route, E2E_BUILD_MODE\)/

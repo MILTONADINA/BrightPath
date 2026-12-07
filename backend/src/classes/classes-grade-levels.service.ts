@@ -18,6 +18,7 @@ import {
   CLASSES_READ_ROLES,
   CLASSES_WRITE_ROLES,
 } from './classes-policy.roles';
+import { updateScopedClassGradeLevel } from './classes-grade-level-update.helper';
 
 /**
  * ClassesGradeLevelsService — grade level CRUD + student count split from ClassesService.
@@ -93,24 +94,20 @@ export class ClassesGradeLevelsService {
     data: Prisma.grade_levelsUncheckedUpdateInput,
     actorUserId: string,
   ) {
-    const existing = await this.prisma.grade_levels.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing) throw new NotFoundException('Grade level not found');
-    // A re-pointed organization must remain inside the actor's school scope.
-    await assertOrganizationInTenant(
+    const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,
       tenantId,
-      typeof data.organization_id === 'string'
-        ? data.organization_id
-        : existing.organization_id,
       actorUserId,
       CLASSES_WRITE_ROLES,
     );
-    return this.prisma.grade_levels.update({
-      where: { id, tenant_id: tenantId },
+    return updateScopedClassGradeLevel(
+      this.prisma,
+      id,
+      tenantId,
       data,
-    });
+      actorUserId,
+      scope,
+    );
   }
 
   async removeGradeLevel(id: string, tenantId: string, actorUserId: string) {

@@ -2139,6 +2139,10 @@ B's billing.
 probe described at the end of this section), plus organization-scope resolution
 and finance relation predicates covered by
 `backend/src/common/organization-scope.helper.spec.ts`,
+`backend/src/classes/classes-grade-levels.attack.W2-10a.spec.ts` (W2-10a: grade-level
+PATCH authorizes the current school before the destination, requires tenant-wide
+authority for NULL-school mutations, preserves source-school predicates on the
+write, and retains the fee-catalog lock and live-fee reparent denial),
 `backend/src/finance/finance-organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-student-record.guard.spec.ts`,
 `backend/src/finance/net-payment-analytics.helper.spec.ts`, and

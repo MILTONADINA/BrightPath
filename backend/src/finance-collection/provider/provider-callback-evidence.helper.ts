@@ -63,6 +63,36 @@ export function findIntentForEvent(
   });
 }
 
+/**
+ * INV-MONEY-027 / IFE-11: a provider event id re-delivered with different
+ * bytes disputes every intent either delivery names (the one the recorded
+ * evidence attached to and the one the new bytes point at), scoped to the
+ * admitted tenant and school. It never settles anything.
+ */
+export async function markReplayConflict(
+  tx: Tx,
+  admission: ProviderOperationAdmission,
+  priorIntentId: string | null,
+  intent: IntentForEvidence | null,
+): Promise<void> {
+  const ids = [...new Set([priorIntentId, intent?.id ?? null])].filter(
+    (id): id is string => id !== null,
+  );
+  if (ids.length === 0) return;
+  await tx.provider_intents.updateMany({
+    where: {
+      id: { in: ids },
+      tenant_id: admission.tenant_id,
+      organization_id: admission.organization_id,
+    },
+    data: {
+      evidence_conflict: 'contradictory_evidence',
+      version: { increment: 1 },
+      updated_at: new Date(),
+    },
+  });
+}
+
 async function markConflict(
   tx: Tx,
   intent: IntentForEvidence,

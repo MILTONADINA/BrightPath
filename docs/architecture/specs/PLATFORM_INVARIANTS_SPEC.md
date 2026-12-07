@@ -1744,6 +1744,36 @@ transaction.
 (IFE-63 cases: 101 ids and 101 duplicates answer 400 with the read never
 called; exactly 100 ids reach the scoped read).
 
+### INV-MONEY-027 — A contradicting re-delivery of a provider event MUST dispute every intent the event id has named
+
+**Applies to:** provider callback and reconciliation evidence intake
+(`backend/src/finance-collection/provider/**`) and any future writer that
+de-duplicates provider evidence by provider event id
+
+**Normative:** When a provider event id already recorded for an admitted
+account arrives again with a different canonical digest, the writer MUST NOT
+create a second evidence row or settle anything, and MUST mark as disputed
+(`contradictory_evidence`) every intent either delivery names: the intent the
+recorded evidence attached to AND the intent the new bytes reference. The
+dispute marker MUST be scoped to the admitted tenant and school, so a
+re-delivery naming another tenant's reference can never mark or reach that
+tenant's intent. The choice of intent MUST NOT depend only on fields the
+conflicting bytes control.
+
+**Falsified by:** an event id that settled intent A re-delivered, correctly
+signed, with its merchant reference dropped, re-pointed or malformed, leaving
+intent A with no dispute marker.
+
+**Why:** C24 / IFE-11 showed the callback intake looked up the intent only
+from the conflicting bytes, so a contradicting re-delivery that dropped or
+changed the merchant reference silently left the settled intent undisputed.
+
+**Enforced by:** `backend/src/finance-collection/provider/provider-callback.ife-10-13.spec.ts`
+(IFE-11 re-pointed merchant reference and IFE-12 cross-tenant replay cases), and
+`backend/src/finance-collection/provider/provider-reconcile.fr-026.spec.ts`
+(conflicting status event attached to another intent).
+
+
 ---
 
 ## INV-TIME — calendar days, instants, timezones

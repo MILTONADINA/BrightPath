@@ -22,6 +22,7 @@ import { writeProviderAudit } from './provider-audit.helper';
 import {
   applyEvidence,
   classifyEvidence,
+  markReplayConflict,
 } from './provider-callback-evidence.helper';
 import { PROVIDER_CALL_TIMEOUT_MS } from './provider-intent-dispatch.helper';
 import {
@@ -161,7 +162,8 @@ async function quarantine(
  * Record an authenticated status answer as evidence, exactly like a callback
  * (FR-023): the replay guard is (account, provider event id); an identical
  * replay is a no-op, a different answer under the same event id quarantines
- * the intent. The evidence is then applied by the shared evidence helper.
+ * both referenced intents within the admission. The evidence is then applied
+ * by the shared evidence helper.
  */
 export async function recordStatusEvidenceInTx(
   tx: Tx,
@@ -181,7 +183,7 @@ export async function recordStatusEvidenceInTx(
   });
   if (prior) {
     if (prior.canonical_digest !== digest) {
-      await quarantine(tx, row, 'contradictory_evidence');
+      await markReplayConflict(tx, admission, prior.provider_intent_id, row);
     }
     return; // the recorded event already resolved this intent once
   }

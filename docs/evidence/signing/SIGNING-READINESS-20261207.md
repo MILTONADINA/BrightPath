@@ -373,8 +373,15 @@ behind an ad hoc generated recommendation.
 `SIGN` requires interactive stdin/stdout/stderr, completely clean tree/index
 including untracked files, local dev equal to local origin/dev and descended
 from the reviewed baseline, a new feature branch, unchanged source digests,
-recorded owner name/email, SSH commit signing enabled, and a configured PUBLIC
-key that verifies TRUST-R2. It does not scan private keys or the keychain.
+recorded owner name/email, SSH commit signing enabled, an absolute public `.pub`
+key path with no symlink components, and an owner-supplied
+`gpg.ssh.allowedSignersFile` path (absolute, regular, with no symlink components).
+The owner supplies the allowed-signers file mapping the intended public key to
+the `owner` principal; its absence is a refusal, not permission to generate one.
+Python checks only path metadata and passes paths to Git; it never opens either
+file or derives public bytes from private material. Git verifies TRUST-R2 and
+the new commit with that owner-supplied file. Inline `key::` signing keys are
+refused. The scripts do not scan private keys or the keychain.
 The owner must confirm the exact displayed decision. Staged and committed
 receipt bytes and exact one-file scope are rechecked, and the resulting
 signature is verified. On an error, stop and inspect; no reset/restore/force
@@ -416,6 +423,28 @@ SIGN itself was NEVER invoked, even with a synthetic key; interactive/key/
 commit/PR behavior is source-reviewed, not execution-proven in this job.
 No full CI, production build, canonical backend receipt, artifact rehearsal,
 physical-device run, release readiness or signature is claimed.
+
+R1 key-path correction evidence (separate from the historical preview run):
+
+- First ran `python3 -B docs/evidence/signing/test_signing_key_paths.py
+  PendingKeyPathTests.test_public_key_is_never_opened_by_python
+  PendingKeyPathTests.test_symlinked_public_key_is_refused
+  DirectionKeyPathTests.test_public_key_is_never_opened_by_python
+  DirectionKeyPathTests.test_symlinked_public_key_is_refused` against the
+  original scripts: `FAILED (failures=4)`, exit 1. Both configured-key reads
+  reached patched `Path.read_text`; no fixture bytes were read.
+- After correction, `python3 -B docs/evidence/signing/test_signing_key_paths.py`
+  ran 16 tests successfully, exit 0. Tests compile only the key-path validation
+  statements from each script's AST, never call `sign`, patch Python file-read
+  entry points and subprocess execution to fail, and use empty path fixtures.
+  They cover direct/parent symlinks, non-`.pub`/relative/inline keys, missing key
+  files, missing/invalid owner-supplied signers paths and Git path wiring.
+- Mutation: replaced each script's public-key symlink guard condition with
+  `True`, then ran the corresponding `test_symlinked_public_key_is_refused`:
+  each returned `FAILED (failures=1)`, `RuntimeError not raised`, exit 1.
+  Restored both guards and reran all 16 tests successfully, exit 0.
+- This is a mutation proof of the isolated path checks only, not of signing,
+  cryptographic verification, owner confirmation, hooks or commit creation.
 
 ## Appendix A. Exact pending-126 show output
 

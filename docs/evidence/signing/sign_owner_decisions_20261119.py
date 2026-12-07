@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 from typing import Literal, overload
 
 sys.dont_write_bytecode = True
@@ -143,51 +142,50 @@ def sign(old, new, commit_message):
             "custom SSH signing programs are outside this reviewed script")
     key = config("user.signingkey")
     require(bool(key), "configure the owner's user.signingkey first")
-    if key.startswith("key::"):
-        public = key[5:]
-    else:
-        public_path = Path(key).expanduser()
-        require(public_path.is_absolute() and public_path.suffix == ".pub",
-                "user.signingkey must be an absolute public .pub path or key::<public key>; never read a private key")
-        public = public_path.read_text().strip()
-    require("\n" not in public and public.startswith(("ssh-", "ecdsa-", "sk-")),
-            "expected exactly one SSH public key")
+    public_path = Path(key).expanduser()
+    require(public_path.is_absolute() and public_path.suffix == ".pub",
+            "user.signingkey must be an absolute public .pub path; never read a private key")
+    require(not public_path.is_symlink() and public_path.resolve() == public_path,
+            "user.signingkey must not contain symlink components")
+    require(public_path.is_file(), "user.signingkey must name a regular public key file")
+    key = str(public_path)
+    allowed = config("gpg.ssh.allowedSignersFile")
+    require(bool(allowed), "configure an owner-supplied allowed-signers file by path first")
+    allowed_path = Path(allowed).expanduser()
+    require(allowed_path.is_absolute() and not allowed_path.is_symlink()
+            and allowed_path.resolve() == allowed_path and allowed_path.is_file(),
+            "owner-supplied allowed-signers path must be absolute, regular and contain no symlinks")
+    verify_config = ["-c", "gpg.format=ssh", "-c", "gpg.ssh.allowedSignersFile=" + str(allowed_path)]
     require(git("var", "GIT_AUTHOR_IDENT").startswith(OWNER + " <" + EMAIL + "> ")
             and git("var", "GIT_COMMITTER_IDENT").startswith(OWNER + " <" + EMAIL + "> "),
             "environment overrides the owner author/committer identity")
-    # Public-key verification only. The agent must NEVER execute this mode.
-    scratch = os.environ.get("TMPDIR")
-    require(bool(scratch), "set TMPDIR to the owner's approved scratch directory")
-    with tempfile.TemporaryDirectory(prefix="bp-owner-signers-", dir=scratch) as directory:
-        allowed = Path(directory) / "allowed_signers"
-        allowed.write_text("owner " + public + "\n")
-        verify_config = ["-c", "gpg.format=ssh", "-c", "gpg.ssh.allowedSignersFile=" + str(allowed)]
-        result = git(*verify_config, "verify-commit", TRUST_R2, check=False)
-        require(result.returncode == 0 and 'Good "git" signature for owner' in result.stderr,
-                "configured public key does not verify the historical TRUST-R2 receipt; refusing")
-        require(input("Type ACCEPT RECORDED DIRECTION to make only this signed decision commit: ") == "ACCEPT RECORDED DIRECTION",
-                "owner did not confirm the recorded decisions")
-        require(checked_inputs() == old, "input changed during confirmation")
-        require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed during confirmation")
-        require(proposed(old, datetime.datetime.now(datetime.timezone.utc).date().isoformat()) == new,
-                "UTC date changed; rerun show before signing")
-        git("switch", "-c", BRANCH)
-        # No automatic undo: a failed hook/signature leaves the reviewed draft for owner inspection.
-        (ROOT / RECEIPT).write_bytes(new.encode())
-        git("add", "--", RECEIPT)
-        require(git("diff", "--cached", "--name-only") == RECEIPT, "unexpected staged file; stop and inspect")
-        require(git_blob(":" + RECEIPT) == new.encode(), "unexpected staged bytes; stop and inspect")
-        git("-c", "gpg.format=ssh", "-c", "user.signingkey=" + key,
-            "commit", "-S", "--file=-", input=commit_message)
-        result = git(*verify_config, "verify-commit", "HEAD", check=False)
-        require(result.returncode == 0 and 'Good "git" signature for owner' in result.stderr,
-                "new commit verification failed; DO NOT PUSH")
-        require(git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD") == RECEIPT,
-                "commit includes unexpected paths; DO NOT PUSH")
-        require(git_blob("HEAD:" + RECEIPT) == new.encode(), "unexpected committed bytes; DO NOT PUSH")
-        require(hashlib.sha256((ROOT / RECEIPT).read_bytes()).hexdigest() == hashlib.sha256(new.encode()).hexdigest(),
-                "receipt changed after signing; DO NOT PUSH")
-        require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed by hooks; DO NOT PUSH")
+    # Git alone reads key/signers bytes. The agent must NEVER execute this mode.
+    result = git(*verify_config, "verify-commit", TRUST_R2, check=False)
+    require(result.returncode == 0 and 'Good "git" signature for owner' in result.stderr,
+            "owner-supplied allowed-signers file does not verify the historical TRUST-R2 receipt; refusing")
+    require(input("Type ACCEPT RECORDED DIRECTION to make only this signed decision commit: ") == "ACCEPT RECORDED DIRECTION",
+            "owner did not confirm the recorded decisions")
+    require(checked_inputs() == old, "input changed during confirmation")
+    require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed during confirmation")
+    require(proposed(old, datetime.datetime.now(datetime.timezone.utc).date().isoformat()) == new,
+            "UTC date changed; rerun show before signing")
+    git("switch", "-c", BRANCH)
+    # No automatic undo: a failed hook/signature leaves the reviewed draft for owner inspection.
+    (ROOT / RECEIPT).write_bytes(new.encode())
+    git("add", "--", RECEIPT)
+    require(git("diff", "--cached", "--name-only") == RECEIPT, "unexpected staged file; stop and inspect")
+    require(git_blob(":" + RECEIPT) == new.encode(), "unexpected staged bytes; stop and inspect")
+    git("-c", "gpg.format=ssh", "-c", "user.signingkey=" + key,
+        "commit", "-S", "--file=-", input=commit_message)
+    result = git(*verify_config, "verify-commit", "HEAD", check=False)
+    require(result.returncode == 0 and 'Good "git" signature for owner' in result.stderr,
+            "new commit verification failed; DO NOT PUSH")
+    require(git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD") == RECEIPT,
+            "commit includes unexpected paths; DO NOT PUSH")
+    require(git_blob("HEAD:" + RECEIPT) == new.encode(), "unexpected committed bytes; DO NOT PUSH")
+    require(hashlib.sha256((ROOT / RECEIPT).read_bytes()).hexdigest() == hashlib.sha256(new.encode()).hexdigest(),
+            "receipt changed after signing; DO NOT PUSH")
+    require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed by hooks; DO NOT PUSH")
     print("SIGNED LOCAL COMMIT: " + git("rev-parse", "HEAD"))
     print("Not pushed, not merged, no PR opened. GitHub Verified status remains to be checked by the owner/orchestrator.")
 

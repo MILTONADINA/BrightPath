@@ -8348,6 +8348,18 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 
 **Enforced by:** `backend/src/auth/bff-session-lifecycle.timing.spec.ts` (unknown, ambiguous and wrong-password refusals and a redacted outage all finish at the same floor on an injected monotonic clock; no extra wait once the floor has passed; an invalid floor fails construction) — mutation-proved: removing the `padToLoginFloor` call from `BffSessionLifecycle.passwordLogin` fails the equal-latency test. The invitation-accept floor is covered by its own FR-026 specs.
 
+### INV-SEC-110 — Recovery start MUST be indistinguishable by body, status and caller-visible time for a known and an unknown address
+
+**Applies to:** the anonymous password-recovery start (`POST /auth/web-session/recovery/start`, `RecoveryCeremonyController.startRecovery` and `RecoveryCeremony.startRecovery` in `backend/src/auth/web-ceremonies/`), and any later route or helper layered on it.
+
+**Normative:** For a known address and an unknown address the operation MUST answer the same status and the same body, and MUST resume its caller after the same identity-independent work: the one identity lookup that both branches pay. Everything that only an existing account triggers (link issue, issue-budget refusal, provider delivery) MUST be detached from the response, so neither its latency, nor a delivery that never settles, nor an issue or delivery failure reaches the caller; such a failure MUST be recorded as a redacted ceremony signal instead. A route or helper layered on recovery start MUST NOT branch on existence and MUST NOT add a wait that only one branch pays. This is the recovery-start instance of INV-SEC-082, which already holds sign-in and invitation acceptance to equal latency.
+
+**Falsified by:** a known address whose recovery-start call resumes later than an unknown address's (for example because link issue or delivery is awaited), a known-address call that does not resume while its delivery is still pending, a delivery or issue failure that changes the caller's status, body or timing, or a status or body that differs between the two.
+
+**Why:** Security start-now item 26 (2026-12-04). Sign-in (INV-SEC-082) and invitation acceptance (FR-026 floor) were proven equal-latency; recovery start already detached its known-address work with `void this.issueAndDeliver(...)`, but no test held that property, so changing `void` to `await` would have reintroduced a latency oracle that enumerates registered accounts while every body and status check stayed green.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/recovery-ceremony.timing.spec.ts` (on jest's fake clock: a known and an unknown address resume the caller after the same 5 ms lookup with the same result, at the helper and at the HTTP route, whose 202 status is static; the caller resumes while the known address's delivery is still pending; a delivery failure, an issue outage and a spent issue budget each leave the caller's result and timing unchanged and are signalled) — mutation-proved: changing `void this.issueAndDeliver(...)` to `await` in `RecoveryCeremony.startRecovery` fails all five tests (known path resumes at 345 ms, or never while delivery is pending), and removing the delivery `.catch` from `issueAndDeliver` fails the delivery-failure test.
+
 ### INV-SEC-083 — A guess-limited attempt MUST be counted atomically before the guess is evaluated
 
 **Applies to:** every server-side secret-guess budget (one-time codes, proof codes, claim tokens, verification challenges) whose counter lives in a shared row.

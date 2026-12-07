@@ -1,0 +1,352 @@
+{
+  "schema_version": 1,
+  "task": "T1 — roadmap item 16: acknowledgement and orphan-repair remeasurement",
+  "status": "VERIFIED_SCOPED_REMEASUREMENT",
+  "measured_at_utc": "2026-12-07T03:07:50Z",
+  "source_binding": {
+    "repository": "/Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206",
+    "branch": "feature/p16-ack-orphan-remeasure-20261206",
+    "commit": "f6c382cbaa858222b436611c415dac76c41bf364",
+    "tree": "c1c625ec2aec12cd70ac31e659427c4331f259e9",
+    "scope": "Measurements bind to this clean source commit/tree; the subsequent commit adds only the two evidence files. The evidence commit is not substituted for the tested source commit.",
+    "snapshot_command": "git rev-parse HEAD HEAD^{tree}; git diff --exit-code; git status --porcelain=v1 --untracked-files=all; node --version; pnpm --version; python3 --version; date -u +%Y-%m-%dT%H:%M:%SZ",
+    "snapshot_exit_code": 0,
+    "snapshot_output": "warning: unable to find all commit-graph files\nf6c382cbaa858222b436611c415dac76c41bf364\nc1c625ec2aec12cd70ac31e659427c4331f259e9\nwarning: unable to find all commit-graph files\nv26.14.0\n9.15.4\nPython 3.9.6\n2026-12-07T03:07:50Z",
+    "input_hash_command": "shasum -a 256 apps/portal/src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx apps/portal/src/pages/finance/collection/FeeDraftEditor.g52-commit-receipt.test.tsx apps/portal/src/pages/finance/collection/FeeItemEditor.g52-commit-receipt.test.tsx apps/portal/src/pages/finance/collection/FeePublishDialog.g52-commit-receipt.test.tsx apps/portal/src/pages/finance/collection/ObligationIssuePage.g52-commit-receipt.test.tsx apps/portal/src/pages/finance/collection/ReversalQueue.g52-commit-receipt.test.tsx apps/portal/src/pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx apps/portal/src/tests/components/fees/g52-manual-payment-receipt.test.tsx apps/portal/src/tests/components/fees/g52-record-payment-receipt.test.tsx apps/portal/src/tests/pages/attendance/g52-commit-receipt.test.tsx apps/portal/src/tests/pages/finance/g52-settlement-receipt.test.tsx apps/portal/src/tests/pages/grades/g52-commit-receipt.test.tsx apps/portal/src/tests/pages/grades/g52-grade-receipt.test.tsx apps/portal/src/tests/pages/grades/g52-review-receipt.test.tsx scripts/ci-local-gates.sh scripts/check-portal-orphan-tests.mjs scripts/check-portal-self-mocks.mjs scripts/assertion-free-spec-ratchet.sh scripts/count-assertion-free-specs.py scripts/portal-vacuous-test-ratchet.sh backend/.vacuous-test-baseline backend/.assertion-free-spec-baseline apps/portal/vitest.config.ts docs/architecture/PREFLIGHT_CHECKLIST.md docs/evidence/preflight-v1-rows-20261130.json backend/src/auth/adr012-f18-custody-audit.repo-contract.test.ts backend/src/common/department-family-release.http.spec.ts backend/src/release-artifact/FR-003.release-module-graph.repo-contract.test.ts",
+    "input_hash_exit_code": 0,
+    "sha256_inputs": {
+      "apps/portal/src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx": "a98a74f363a6c173ffb2e65eb2468807aea69d73c2eedebe322e47becb969535",
+      "apps/portal/src/pages/finance/collection/FeeDraftEditor.g52-commit-receipt.test.tsx": "160aad8901da0a97209551646fe90f6f8c6b997457a6bce138391b076f594bf9",
+      "apps/portal/src/pages/finance/collection/FeeItemEditor.g52-commit-receipt.test.tsx": "c72f64d1c66e5777987b6876ceaac1516ee9bdbbd5cbf749ab520f9fa18e43aa",
+      "apps/portal/src/pages/finance/collection/FeePublishDialog.g52-commit-receipt.test.tsx": "1e769c9cbd64b5e81ee23b9167aae8aeaa5d253e18e91e872ee60d08d18e23d3",
+      "apps/portal/src/pages/finance/collection/ObligationIssuePage.g52-commit-receipt.test.tsx": "0592e42d3bf797b518204310d62677ae884566ee828be155e3c8231a10d8a63d",
+      "apps/portal/src/pages/finance/collection/ReversalQueue.g52-commit-receipt.test.tsx": "5a10e059441f94658e41cf7c6d6a8476ab6aa4df5cacfcecb839df1e0ba76180",
+      "apps/portal/src/pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx": "df0bdbedc891eb20598864b3388f0dbe0f2d2c74470d0ee3cf32bb0f1718dba5",
+      "apps/portal/src/tests/components/fees/g52-manual-payment-receipt.test.tsx": "01b4b4f4dda936c91c1e887ec94728d9358fdd1e33d79ab41bc23285f4980457",
+      "apps/portal/src/tests/components/fees/g52-record-payment-receipt.test.tsx": "8d98afc9945867fb673252596bda50bdb36440d95c3998199275cc28c1c20eb8",
+      "apps/portal/src/tests/pages/attendance/g52-commit-receipt.test.tsx": "2cbcf4c210ba621b1f9ea92ad680745a55c2f8625e75b83830f69e97ec9c0d18",
+      "apps/portal/src/tests/pages/finance/g52-settlement-receipt.test.tsx": "da6d752cfd78f325cdfdcb99c7f2ca093fcb219a9225cbe2bea47fb32d0f51c1",
+      "apps/portal/src/tests/pages/grades/g52-commit-receipt.test.tsx": "dc9d9d1f86af687f6efb6fe141b9c79344babf1b64b983b058cba291ea0d6961",
+      "apps/portal/src/tests/pages/grades/g52-grade-receipt.test.tsx": "43a72ef6129898bdfea1d292cf1c6a8fea8ac9d3a841292f028d688b43b4bd6e",
+      "apps/portal/src/tests/pages/grades/g52-review-receipt.test.tsx": "d49c4081ef8297152730bc78b74da0c67d8c6d4339e1694a7ddd1f3db66c6501",
+      "scripts/ci-local-gates.sh": "feccf4a61bbf7cde99757e6ba79d534b1068c0306734baaeab52e171e646443b",
+      "scripts/check-portal-orphan-tests.mjs": "4c20b6646a60c87ff3807b6dfd1d49553737817c77295f551370ec9bb7e40c19",
+      "scripts/check-portal-self-mocks.mjs": "32175d82dde8fb68ad3cb1cced019fe5463e2f64083a76f52f487a2d0562ae21",
+      "scripts/assertion-free-spec-ratchet.sh": "4795d25344f89458e23482c8d93faa3b03f2bfcaa496a37bae37ac7b8c62c843",
+      "scripts/count-assertion-free-specs.py": "0af237d6477ec09cecad346428182f5685282209af651011885b0e5171b7b852",
+      "scripts/portal-vacuous-test-ratchet.sh": "b0248079b412466b9afd60d22a19c344149c3603b6d2f57eb3871d119649b349",
+      "backend/.vacuous-test-baseline": "20d2add851bf39edcc6b5e830930f962db7e19dffa2cab8610eed551eda6c302",
+      "backend/.assertion-free-spec-baseline": "90b9fec8cd687d2925e1306731bd3e29f1f0be8b8f1236f00ec3a2fcc5d899f8",
+      "apps/portal/vitest.config.ts": "aed043c1da7a82b2e2ae90cf9bab6582173e870e4e87c0399788352c23a261a4",
+      "docs/architecture/PREFLIGHT_CHECKLIST.md": "1661e8e9acd0cbc1003ce580a7100bf51bd12424a767b466f44e1a82fb072d37",
+      "docs/evidence/preflight-v1-rows-20261130.json": "58d213e64cd706b422cca7876bb46e156969f5e69c478a502a67581f1e69426c",
+      "backend/src/auth/adr012-f18-custody-audit.repo-contract.test.ts": "72365a3f4519279cd746374310d09b91c5de31e7607cf990744392ba3b4350a7",
+      "backend/src/common/department-family-release.http.spec.ts": "8c6d763bb5b3ead3356082a3d562c33aba0acaacc4bce728fe66b744fcc44a45",
+      "backend/src/release-artifact/FR-003.release-module-graph.repo-contract.test.ts": "9a56ad30263279632d47660589e256eae41f6576506bb601ba5e190985f53242"
+    }
+  },
+  "authority": {
+    "checklist": "docs/architecture/PREFLIGHT_CHECKLIST.md:129-130,158-160",
+    "row_record": "docs/evidence/preflight-v1-rows-20261130.json",
+    "historical_source_commit": "62479e1f99",
+    "clauses": [
+      "INV-VERIFY-001",
+      "INV-VERIFY-002",
+      "INV-VERIFY-003",
+      "INV-VERIFY-005"
+    ],
+    "canonical_rows_edited": false,
+    "lifecycle_or_release_state_advanced": false
+  },
+  "premise_review": [
+    "The 2026-11-30 record described attendance-only acknowledgement coverage; the current g52 selection executes 14 files/63 tests including grades and finance.",
+    "The orphan repair already exists on this tree. No product/checker repair was needed; the source-bound remeasurement replaces neither historical row nor canonical lifecycle state.",
+    "The orphan command also scans portal Playwright, marketing, backend and Flutter; its argument does not restrict the proof to portal unit tests.",
+    "Gate [34b] is scripts/ci-local-gates.sh:1668-1671 with MIN_FILES=1300 and MIN_BLOCKS=19000, not an unavailable external gate-section runner."
+  ],
+  "proofs": [
+    {
+      "id": "g52",
+      "command": "pnpm --dir apps/portal exec vitest run --maxWorkers=3 g52",
+      "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "interpretation": "PASS",
+      "output": "RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206/apps/portal\n\n\n Test Files  14 passed (14)\n      Tests  63 passed (63)\n   Start at  21:05:52\n   Duration  21.42s (transform 2.04s, setup 2.84s, import 9.69s, tests 40.42s, environment 7.20s)"
+    },
+    {
+      "id": "g52_verbose",
+      "command": "pnpm --dir apps/portal exec vitest run --maxWorkers=3 g52 --reporter=verbose",
+      "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "interpretation": "PASS",
+      "output": "RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206/apps/portal\n\n ✓ src/pages/finance/collection/FeeDraftEditor.g52-commit-receipt.test.tsx > G5.2 fee-policy draft: saved only with a server receipt > shows no saved state while the save awaits its 2xx, then the server receipt 2325ms\n ✓ src/pages/finance/collection/FeeItemEditor.g52-commit-receipt.test.tsx > G5.2 fee item: saved only with a server receipt > shows no saved state while the save awaits its 2xx, then the server receipt 2429ms\n ✓ src/tests/pages/finance/g52-settlement-receipt.test.tsx > G5.2 manual settlement: recorded only with the server receipt > shows no recorded state while the POST awaits its 2xx, then the server record 2585ms\n ✓ src/pages/finance/collection/FeeDraftEditor.g52-commit-receipt.test.tsx > G5.2 fee-policy draft: saved only with a server receipt > leaves a network drop (no response) not confirmed, never saved, and retries the same intent 1490ms\n ✓ src/pages/finance/collection/FeeItemEditor.g52-commit-receipt.test.tsx > G5.2 fee item: saved only with a server receipt > leaves a network drop (no response) not confirmed, never saved, and retries the same intent 1514ms\n ✓ src/tests/pages/finance/g52-settlement-receipt.test.tsx > G5.2 manual settlement: recorded only with the server receipt > a network drop with no response is \"Result unknown\" (may have been recorded) and the retry reuses the key 1651ms\n ✓ src/pages/finance/collection/FeeDraftEditor.g52-commit-receipt.test.tsx > G5.2 fee-policy draft: saved only with a server receipt > leaves a 5xx answer not confirmed, never saved, and retries the same intent 1322ms\n ✓ src/pages/finance/collection/FeeItemEditor.g52-commit-receipt.test.tsx > G5.2 fee item: saved only with a server receipt > leaves a 5xx answer not confirmed, never saved, and retries the same intent 1381ms\n ✓ src/tests/pages/finance/g52-settlement-receipt.test.tsx > G5.2 manual settlement: recorded only with the server receipt > a 502 from the gateway is \"Result unknown\" (may have been recorded) and the retry reuses the key 1599ms\n ✓ src/pages/finance/collection/FeeDraftEditor.g52-commit-receipt.test.tsx > G5.2 fee-policy draft: saved only with a server receipt > says typed input is only on this page; a remount comes back without it 1565ms\n ✓ src/pages/finance/collection/FeeItemEditor.g52-commit-receipt.test.tsx > G5.2 fee item: saved only with a server receipt > says typed input is only on this page; a remount comes back without it 1618ms\n ✓ src/tests/pages/finance/g52-settlement-receipt.test.tsx > G5.2 manual settlement: recorded only with the server receipt > a tab loss while recording never comes back as recorded 1793ms\n ✓ src/tests/pages/grades/g52-review-receipt.test.tsx > G5.2 grade approve and reject: recorded only with the server receipt > shows no decision while the approval awaits its 2xx, then reloads the queue 713ms\n ✓ src/pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx > G5.2 payment reversal request: requested only with the server receipt > shows no requested state while the request awaits its 2xx, then the receipt and the parent 1042ms\n ✓ src/tests/pages/grades/g52-review-receipt.test.tsx > G5.2 grade approve and reject: recorded only with the server receipt > a network drop with no response is an outcome-unknown state, never a refusal, and the retry reuses the intent 450ms\n ✓ src/tests/pages/grades/g52-review-receipt.test.tsx > G5.2 grade approve and reject: recorded only with the server receipt > a 5xx answer is an outcome-unknown state, never a refusal, and the retry reuses the intent 439ms\n ✓ src/pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx > G5.2 payment reversal request: requested only with the server receipt > a network drop with no response is not confirmed, never requested, and the retry reuses the intent and tells the parent 795ms\n ✓ src/tests/pages/attendance/g52-commit-receipt.test.tsx > G5.2 attendance commit: saved only with a server receipt > shows no saved state while the commit awaits its 2xx, then the server receipt 542ms\n ✓ src/tests/pages/grades/g52-review-receipt.test.tsx > G5.2 grade return for revision (moderation): recorded only with the server receipt > shows no recorded state while pending, then reloads the queue on the 2xx 271ms\n ✓ src/tests/pages/grades/g52-review-receipt.test.tsx > G5.2 grade return for revision (moderation): recorded only with the server receipt > a lost response is outcome-unknown and the retry reuses the same intent 270ms\n ✓ src/tests/pages/attendance/g52-commit-receipt.test.tsx > G5.2 attendance commit: saved only with a server receipt > leaves a network drop (no response) indeterminate, never saved, and retries the same intent 292ms\n ✓ src/tests/pages/grades/g52-review-receipt.test.tsx > G5.2 grade publish: published only with the server receipt > shows no published state while the publication awaits its 2xx, then refreshes 198ms\n ✓ src/tests/pages/grades/g52-review-receipt.test.tsx > G5.2 grade publish: published only with the server receipt > a lost response is outcome-unknown, never published, and the retry tells the parent 136ms\n ✓ src/pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx > G5.2 payment reversal request: requested only with the server receipt > a 5xx answer is not confirmed, never requested, and the retry reuses the intent and tells the parent 796ms\n ✓ src/tests/pages/grades/g52-review-receipt.test.tsx > G5.2 grade publish: published only with the server receipt > a 5xx answer is outcome-unknown, never published, and the retry tells the parent 124ms\n ✓ src/tests/pages/attendance/g52-commit-receipt.test.tsx > G5.2 attendance commit: saved only with a server receipt > leaves a 5xx answer indeterminate, never saved, and retries the same intent 353ms\n ✓ src/tests/pages/grades/g52-review-receipt.test.tsx > G5.2 grade submit retry: the parent learns of the submitted record > after a lost submit and a retry the grade state shows submitted, not a draft 189ms\n ✓ src/tests/pages/attendance/g52-commit-receipt.test.tsx > G5.2 attendance commit: saved only with a server receipt > says uncommitted marks are page-local; a same-tab reload loses them but keeps the intent 625ms\n ✓ src/pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx > G5.2 payment reversal request: requested only with the server receipt > says typed input is page-local, and a same-tab reload comes back without it 845ms\nstderr | src/tests/components/fees/g52-manual-payment-receipt.test.tsx\nWarning: forwardRef render functions accept exactly two parameters: props and ref. Did you forget to use the ref parameter?\n\nstderr | src/tests/components/fees/g52-manual-payment-receipt.test.tsx > G5.2 manual settlement: recorded only with a server receipt > shows no recorded state while the payment awaits its 2xx, then the server receipt\nMUI: You have provided an out-of-range value `bank_transfer` for the select component.\nConsider providing a value that matches one of the available options or ''.\nThe available values are \"\".\n\n ✓ src/tests/pages/grades/g52-grade-receipt.test.tsx > G5.2 grade draft: saved only with the server receipt > shows no saved state while the draft PUT awaits its 2xx, then the server version 325ms\nstderr | src/tests/components/fees/g52-manual-payment-receipt.test.tsx > G5.2 manual settlement: recorded only with a server receipt > leaves a network drop (no response) not confirmed, never recorded, and retries with the same reference\nMUI: You have provided an out-of-range value `bank_transfer` for the select component.\nConsider providing a value that matches one of the available options or ''.\nThe available values are \"\".\n\n ✓ src/tests/pages/grades/g52-grade-receipt.test.tsx > G5.2 grade draft: saved only with the server receipt > a network drop with no response is an unknown outcome that may have saved, and the retry reuses the key 128ms\n ✓ src/tests/components/fees/g52-manual-payment-receipt.test.tsx > G5.2 manual settlement: recorded only with a server receipt > shows no recorded state while the payment awaits its 2xx, then the server receipt 401ms\n ✓ src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx > G5.2 settlement allocation: applied only with a server receipt > shows no applied state while the allocation awaits its 2xx, then the server receipt 421ms\n ✓ src/tests/pages/grades/g52-grade-receipt.test.tsx > G5.2 grade draft: saved only with the server receipt > a 502 from the gateway is an unknown outcome that may have saved, and the retry reuses the key 115ms\nstderr | src/tests/components/fees/g52-manual-payment-receipt.test.tsx > G5.2 manual settlement: recorded only with a server receipt > leaves a 5xx answer not confirmed, never recorded, and retries with the same reference\nMUI: You have provided an out-of-range value `bank_transfer` for the select component.\nConsider providing a value that matches one of the available options or ''.\nThe available values are \"\".\n\n ✓ src/tests/pages/grades/g52-grade-receipt.test.tsx > G5.2 grade draft: saved only with the server receipt > a tab loss while the save is pending never comes back as saved 96ms\n ✓ src/tests/pages/grades/g52-grade-receipt.test.tsx > G5.2 grade submit: submitted only with the server receipt > shows no submitted state while the POST awaits its 2xx 65ms\n ✓ src/tests/components/fees/g52-manual-payment-receipt.test.tsx > G5.2 manual settlement: recorded only with a server receipt > leaves a network drop (no response) not confirmed, never recorded, and retries with the same reference 185ms\n ✓ src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx > G5.2 settlement allocation: applied only with a server receipt > leaves a network drop (no response) not confirmed, never applied, and retries the same intent 190ms\nstderr | src/tests/components/fees/g52-manual-payment-receipt.test.tsx > G5.2 manual settlement: recorded only with a server receipt > says typed input is only on this page; a remount comes back without it\nMUI: You have provided an out-of-range value `bank_transfer` for the select component.\nConsider providing a value that matches one of the available options or ''.\nThe available values are \"\".\n\n ✓ src/tests/pages/grades/g52-grade-receipt.test.tsx > G5.2 grade submit: submitted only with the server receipt > a network drop with no response is an unknown outcome that may have been received, and the retry reuses the key 77ms\n ✓ src/tests/pages/grades/g52-grade-receipt.test.tsx > G5.2 grade submit: submitted only with the server receipt > a 502 from the gateway is an unknown outcome that may have been received, and the retry reuses the key 73ms\n ✓ src/tests/pages/grades/g52-grade-receipt.test.tsx > G5.2 grade submit: submitted only with the server receipt > a tab loss while the submission is pending never comes back as submitted 57ms\nstderr | src/tests/components/fees/g52-manual-payment-receipt.test.tsx > G5.2 manual settlement: recorded only with a server receipt > says typed input is only on this page; a remount comes back without it\nMUI: You have provided an out-of-range value `bank_transfer` for the select component.\nConsider providing a value that matches one of the available options or ''.\nThe available values are \"\".\n\n ✓ src/tests/components/fees/g52-manual-payment-receipt.test.tsx > G5.2 manual settlement: recorded only with a server receipt > leaves a 5xx answer not confirmed, never recorded, and retries with the same reference 156ms\n ✓ src/tests/components/fees/g52-manual-payment-receipt.test.tsx > G5.2 manual settlement: recorded only with a server receipt > says typed input is only on this page; a remount comes back without it 140ms\n ✓ src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx > G5.2 settlement allocation: applied only with a server receipt > leaves a 5xx answer not confirmed, never applied, and retries the same intent 180ms\n ✓ src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx > G5.2 settlement allocation: applied only with a server receipt > says typed input is only on this page; a remount comes back without it 150ms\n ✓ src/tests/pages/grades/g52-commit-receipt.test.tsx > G5.2 grade draft: saved only with a server receipt > shows no saved state while the save awaits its 2xx, then the server receipt 341ms\n ✓ src/pages/finance/collection/ObligationIssuePage.g52-commit-receipt.test.tsx > G5.2 obligation issuance: issued only with the server receipt > shows no issued batch while the issue awaits its 2xx, then the batch the parent opens 238ms\n ✓ src/tests/components/fees/g52-record-payment-receipt.test.tsx > G5.2 finance payment record: recorded only with a server receipt > shows nothing recorded while the request awaits its 2xx, then the server receipt 234ms\n ✓ src/pages/finance/collection/ObligationIssuePage.g52-commit-receipt.test.tsx > G5.2 obligation issuance: issued only with the server receipt > a network drop with no response is not confirmed, never issued, and the retry reuses the intent and opens the batch 86ms\n ✓ src/pages/finance/collection/ObligationIssuePage.g52-commit-receipt.test.tsx > G5.2 obligation issuance: issued only with the server receipt > a 5xx answer is not confirmed, never issued, and the retry reuses the intent and opens the batch 71ms\n ✓ src/tests/pages/grades/g52-commit-receipt.test.tsx > G5.2 grade draft: saved only with a server receipt > leaves a network drop (no response) unknown, never saved, and retries the same intent 155ms\n ✓ src/tests/components/fees/g52-record-payment-receipt.test.tsx > G5.2 finance payment record: recorded only with a server receipt > leaves a network drop (no response) not confirmed, never recorded, and retries the same reference 109ms\n ✓ src/tests/pages/grades/g52-commit-receipt.test.tsx > G5.2 grade draft: saved only with a server receipt > leaves a 5xx answer unknown, never saved, and retries the same intent 137ms\n ✓ src/tests/pages/grades/g52-commit-receipt.test.tsx > G5.2 grade draft: saved only with a server receipt > says unsaved entries are lost with the tab; a same-tab reload comes back without them 106ms\n ✓ src/tests/components/fees/g52-record-payment-receipt.test.tsx > G5.2 finance payment record: recorded only with a server receipt > leaves a 5xx answer not confirmed, never recorded, and retries the same reference 111ms\n ✓ src/tests/components/fees/g52-record-payment-receipt.test.tsx > G5.2 finance payment record: recorded only with a server receipt > says a 4xx refusal recorded nothing, not that it is unconfirmed 80ms\n ✓ src/tests/components/fees/g52-record-payment-receipt.test.tsx > G5.2 finance payment record: recorded only with a server receipt > says typed payment details are page-local; a same-tab reload comes back without them 37ms\n ✓ src/pages/finance/collection/FeePublishDialog.g52-commit-receipt.test.tsx > G5.2 fee-policy publish: published only with a server receipt > shows no published state while the publish awaits its 2xx, then the server receipt 195ms\n ✓ src/pages/finance/collection/FeePublishDialog.g52-commit-receipt.test.tsx > G5.2 fee-policy publish: published only with a server receipt > leaves a network drop (no response) not confirmed, never published, and retries the same intent 88ms\n ✓ src/pages/finance/collection/FeePublishDialog.g52-commit-receipt.test.tsx > G5.2 fee-policy publish: published only with a server receipt > leaves a 5xx answer not confirmed, never published, and retries the same intent 70ms\n ✓ src/pages/finance/collection/ReversalQueue.g52-commit-receipt.test.tsx > G5.2 reversal decision: recorded only with the server receipt > shows no recorded state while the apply awaits its 2xx, then the receipt and the parent 195ms\n ✓ src/pages/finance/collection/ReversalQueue.g52-commit-receipt.test.tsx > G5.2 reversal decision: recorded only with the server receipt > a network drop with no response is not confirmed, never recorded, and the retry of the same decision tells the parent 73ms\n ✓ src/pages/finance/collection/ReversalQueue.g52-commit-receipt.test.tsx > G5.2 reversal decision: recorded only with the server receipt > a 5xx answer is not confirmed, never recorded, and the retry of the same decision tells the parent 61ms\n\n Test Files  14 passed (14)\n      Tests  63 passed (63)\n   Start at  21:06:14\n   Duration  18.24s (transform 2.00s, setup 2.20s, import 8.12s, tests 34.54s, environment 5.72s)"
+    },
+    {
+      "id": "orphan",
+      "command": "node scripts/check-portal-orphan-tests.mjs apps/portal/src",
+      "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "interpretation": "PASS",
+      "output": "PASS: 3262 portal test files — 0 orphans (23 assert against repository artifacts, the rest import product code)\nPASS: 58 portal Playwright suites — 0 orphans\nPASS: 10 marketing suites — 0 orphans\nPASS: 6745 backend suites — 0 orphans\nPASS: 612 Flutter test files — 0 orphans"
+    },
+    {
+      "id": "assertion_free",
+      "command": "sh scripts/assertion-free-spec-ratchet.sh",
+      "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "interpretation": "PASS",
+      "output": "assertion-free spec blocks: 2384 (baseline 2384)\nPASS"
+    },
+    {
+      "id": "backend_vacuity",
+      "command": "SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline MIN_FILES=1300 MIN_BLOCKS=19000 sh scripts/portal-vacuous-test-ratchet.sh",
+      "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "interpretation": "PASS",
+      "output": "backend vacuous tests: 26 (baseline 26) over 54774 tests in 6669 files\nPASS"
+    },
+    {
+      "id": "orphan_selftest_restored",
+      "command": "node scripts/check-portal-orphan-tests.mjs --selftest",
+      "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "interpretation": "PASS",
+      "output": "PASS: classifier selftest — 45 shapes classified correctly"
+    },
+    {
+      "id": "vacuity_selftest",
+      "command": "SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline MIN_FILES=1300 MIN_BLOCKS=19000 sh scripts/portal-vacuous-test-ratchet.sh --selftest",
+      "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "interpretation": "PASS",
+      "output": "selftest cases: 48 flag / 39 clean + 2 imported-helper, failures: 0"
+    },
+    {
+      "id": "assertion_detector_selftest",
+      "command": "python3 scripts/count-assertion-free-specs.py --selftest",
+      "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "interpretation": "PASS",
+      "output": "PASS: assertion-free detector selftest (3 positive, 2 negative shapes)"
+    },
+    {
+      "id": "assertion_corpus",
+      "command": "python3 -B -c \"import runpy; from pathlib import Path; m = runpy.run_path('scripts/count-assertion-free-specs.py'); files, blocks = m['scan'](Path('backend/src')); assert files >= 800 and blocks >= 2300; print(f'PASS: assertion-free corpus {files} files >= 800; {blocks} blocks >= 2300')\"",
+      "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "interpretation": "PASS",
+      "output": "PASS: assertion-free corpus 6669 files >= 800; 2384 blocks >= 2300"
+    },
+    {
+      "id": "orphan_empty_floor",
+      "command": "node scripts/check-portal-orphan-tests.mjs docs/evidence",
+      "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-p16-ack-orphan-remeasure-1206",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "interpretation": "EXPECTED_REJECTION",
+      "output": "FAIL: scanned only 0 portal test files under docs/evidence (floor 2200) — a moved directory must not read as \"no orphans\"."
+    }
+  ],
+  "selection": {
+    "file_count": 14,
+    "tests_passed": 63,
+    "tests_failed": 0,
+    "tests_skipped": 0,
+    "basis": "Per-file counts are parsed from executed verbose PASS lines, reconciled with the g52 filesystem inventory and aggregate summaries.",
+    "files": [
+      {
+        "path": "apps/portal/src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx",
+        "tests_passed": 4
+      },
+      {
+        "path": "apps/portal/src/pages/finance/collection/FeeDraftEditor.g52-commit-receipt.test.tsx",
+        "tests_passed": 4
+      },
+      {
+        "path": "apps/portal/src/pages/finance/collection/FeeItemEditor.g52-commit-receipt.test.tsx",
+        "tests_passed": 4
+      },
+      {
+        "path": "apps/portal/src/pages/finance/collection/FeePublishDialog.g52-commit-receipt.test.tsx",
+        "tests_passed": 3
+      },
+      {
+        "path": "apps/portal/src/pages/finance/collection/ObligationIssuePage.g52-commit-receipt.test.tsx",
+        "tests_passed": 3
+      },
+      {
+        "path": "apps/portal/src/pages/finance/collection/ReversalQueue.g52-commit-receipt.test.tsx",
+        "tests_passed": 3
+      },
+      {
+        "path": "apps/portal/src/pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx",
+        "tests_passed": 4
+      },
+      {
+        "path": "apps/portal/src/tests/components/fees/g52-manual-payment-receipt.test.tsx",
+        "tests_passed": 4
+      },
+      {
+        "path": "apps/portal/src/tests/components/fees/g52-record-payment-receipt.test.tsx",
+        "tests_passed": 5
+      },
+      {
+        "path": "apps/portal/src/tests/pages/attendance/g52-commit-receipt.test.tsx",
+        "tests_passed": 4
+      },
+      {
+        "path": "apps/portal/src/tests/pages/finance/g52-settlement-receipt.test.tsx",
+        "tests_passed": 4
+      },
+      {
+        "path": "apps/portal/src/tests/pages/grades/g52-commit-receipt.test.tsx",
+        "tests_passed": 4
+      },
+      {
+        "path": "apps/portal/src/tests/pages/grades/g52-grade-receipt.test.tsx",
+        "tests_passed": 8
+      },
+      {
+        "path": "apps/portal/src/tests/pages/grades/g52-review-receipt.test.tsx",
+        "tests_passed": 9
+      }
+    ]
+  },
+  "floors_and_ratchets": {
+    "orphan": [
+      {
+        "corpus": "portal unit",
+        "files": 3262,
+        "floor": 2200,
+        "orphans": 0
+      },
+      {
+        "corpus": "portal Playwright",
+        "files": 58,
+        "floor": 18,
+        "orphans": 0
+      },
+      {
+        "corpus": "marketing",
+        "files": 10,
+        "floor": 2,
+        "orphans": 0
+      },
+      {
+        "corpus": "backend",
+        "files": 6745,
+        "floor": 1500,
+        "orphans": 0
+      },
+      {
+        "corpus": "Flutter",
+        "files": 612,
+        "floor": 330,
+        "orphans": 0
+      }
+    ],
+    "assertion_free": {
+      "spec_files": 6669,
+      "minimum_files": 800,
+      "blocks": 2384,
+      "minimum_blocks": 2300,
+      "baseline": 2384,
+      "baseline_changed": false
+    },
+    "backend_vacuity": {
+      "files": 6669,
+      "minimum_files": 1300,
+      "parsed_blocks": 54774,
+      "minimum_blocks": 19000,
+      "vacuous_tests": 26,
+      "baseline": 26,
+      "baseline_changed": false
+    },
+    "count_semantics": "Scanner corpus counts are static inventories/parsed blocks, not executed backend/Playwright/marketing/Flutter test totals. Only the g52 Vitest cases were executed as product tests."
+  },
+  "mutation": {
+    "path": "scripts/check-portal-orphan-tests.mjs:351",
+    "change": "Temporarily replace classify()'s final return 'orphan' with return 'first-party'; preserve every selftest assertion; restore the original line before all retained passing runs.",
+    "command": "node scripts/check-portal-orphan-tests.mjs --selftest",
+    "expected_exit_code": 1,
+    "exit_code": 1,
+    "output_excerpt": [
+      "FAIL: orphan-test classifier selftest failed —",
+      "  expected orphan, got first-party — vitest-only suite asserting on its own literal",
+      "  expected orphan, got first-party — a wholly mocked first-party module is not product evidence"
+    ],
+    "restored_selftest_proof": "orphan_selftest_restored",
+    "restored_live_scan_proof": "orphan",
+    "restoration": "git diff --exit-code returned 0 in the clean source snapshot; no checker change is delivered."
+  },
+  "rows": {
+    "G5.2": {
+      "prior_verdict": "PARTIAL",
+      "recorded_to_close": "Add the same acknowledgement/lost-response/tab-loss assertions for grades and finance.",
+      "recorded_to_close_status": "VERIFIED",
+      "proposed_broad_row_verdict": "PARTIAL",
+      "proof_ids": ["g52", "g52_verbose"],
+      "covers": "Fresh component tests cover acknowledgement, indeterminate network/5xx responses and same-intent retry for attendance, grade draft/submit/review/moderation/publication, manual settlement/payment, fee-policy draft/publication, fee items, allocation, reversal request/decision and obligation issue. Input-bearing grade/finance forms exercise page-local loss by unmount/remount; this is not physical-device proof.",
+      "remaining": [
+        "No universal screen/profile closure: the named g52 selection is not a census of every enabled screen. Reconcile the candidate release profile with its complete screen/state matrix and add any missing cases.",
+        "Physical-device loss, measured RPO and custody/revocation behavior are NOT RUN. On the profile representative low-end Android device and adverse network, execute the admitted journey/device-loss and revocation scenarios; retain source-bound measurements and policy evidence.",
+        "Moderation has a lost-response retry case but no separately selected 5xx case; obligation issue, reversal decision and fee-policy publication have no selected remount-loss case. These selections do not prove those axes universally.",
+        "Component API calls use fixtures/mocks. Browser/native E2E and authoritative durable backend settlement are NOT RUN; execute those in an authorized disposable environment for the candidate rather than treating UI tests as backend proof."
+      ]
+    },
+    "G6.4": {
+      "prior_verdict": "NOT_MET",
+      "recorded_to_close": "Make the three listed backend suites reach product code (import the product module under test) so gate [36] reports zero orphans.",
+      "recorded_to_close_status": "VERIFIED",
+      "proposed_broad_row_verdict": "PARTIAL",
+      "proof_ids": [
+        "orphan",
+        "assertion_free",
+        "backend_vacuity",
+        "orphan_selftest_restored",
+        "vacuity_selftest",
+        "assertion_detector_selftest",
+        "assertion_corpus",
+        "orphan_empty_floor"
+      ],
+      "covers": "The three historical backend orphan candidates now have runtime product imports/assertions. The fresh gate-[36] checker reports zero orphans across all five corpora. Gate-[11] live assertion-free ratchet and the exact gate-[34b] backend vacuity selection exit zero without changing either baseline.",
+      "remaining": [
+        "Ratchet PASS is not zero weak tests: 2384 assertion-free blocks and 26 vacuous tests remain admitted debt. Replace those shapes with meaningful assertions and tighten baselines only after fresh measurement.",
+        "No comprehensive remeasurement of skips, warning suppressions, other baselines, placeholders/debug credentials or implementation-authored assertions was performed. Run the corresponding current source-bound checks and independent review before broad G6.4 closure.",
+        "The assertion-free detector selftest ran; the shell baseline-parser selftest in the full gate-[11] wrapper did not run. The four requested selections are not a complete CI gate-section or canonical backend receipt.",
+        "Full CI, canonical Docker backend battery, production builds, real PostgreSQL, staging, native/device and live checks are NOT RUN. Use the canonical runner on an authorized isolated Docker host and retain its run/check receipt for any G6.1/convergence/release claim; no such claim is made here."
+      ]
+    }
+  },
+  "observed_warnings": [
+    "Warning: forwardRef render functions accept exactly two parameters: props and ref. Did you forget to use the ref parameter?",
+    "MUI: You have provided an out-of-range value `bank_transfer` for the select component.",
+    "The available values are \"\".",
+    "warning: unable to find all commit-graph files"
+  ],
+  "warnings_disposition": "Retained from actual verbose/snapshot output, not suppressed or repaired in this evidence-only task. Exit zero does not establish warning-free execution.",
+  "not_run": [
+    {
+      "scope": "Backend Jest, backend tsc, lint and production builds",
+      "reason": "No implementation file changes; this task remeasures the four named selections only. No backend behavioral/type/build pass is claimed."
+    },
+    {
+      "scope": "Canonical backend Docker run/check and full ci-local-gates.sh",
+      "next_act": "On the authorized isolated runner, run docker info, node scripts/canonical-backend-verification.mjs run, then check, and the full CI mirror with required caps; retain exact candidate receipts."
+    },
+    {
+      "scope": "Real PostgreSQL/migration, staging, representative physical device and owner/release approval",
+      "next_act": "Use the authorized disposable test environment and representative cohort device; measure admitted journey loss/RPO/revocation and retain candidate/profile-bound evidence. Obtain responsible approval before broad closure or release."
+    }
+  ],
+  "recovery": "Revert only the evidence commit if its measurements are rejected; no application, database, provider or release configuration was changed."
+}

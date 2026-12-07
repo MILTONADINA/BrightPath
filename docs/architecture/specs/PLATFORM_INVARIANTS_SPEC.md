@@ -1716,6 +1716,34 @@ and `backend/src/finance-collection/ledger/ledger-headroom.helper.cov.spec.ts`.
 The ledger refund service and its refusal specs, named in feature-18 FR-029,
 extend the same enforcement when that operation lands.
 
+### INV-MONEY-025 — A caller-supplied id list on a money read MUST be bounded before any query
+
+**Applies to:** every backend finance route argument that parses a
+caller-supplied list of record ids (comma-separated query value, repeated
+query key or body array) and feeds it to a database predicate, including
+`backend/src/finance/finance-route-args.helper.ts`
+
+**Normative:** A finance route MUST refuse with 400, before any database read,
+a caller-supplied id list whose entry count — counted as received, before any
+de-duplication — exceeds the platform page maximum (`PAGE_LIMIT_MAX`, 100). A
+list at or under the cap MUST still be served. No parser, service or helper may
+truncate, silently drop or page past the excess instead of refusing it.
+
+**Falsified by:** a request such as
+`GET /finance/payments/by-invoices?invoiceIds=<101 UUIDs>` (or the same UUID
+repeated 101 times) that reaches the payment read, its `IN (...)` integrity
+probe or its complete-set read instead of answering 400; or a 100-id list that
+is refused.
+
+**Why:** C03 hypothesis IFE-63 (input plan F-06) found `uuidListArg` split the
+comma list with no count cap, so one authenticated request could expand an
+arbitrarily large raw `IN (...)` list and a complete-set read in one
+transaction.
+
+**Enforced by:** `backend/src/finance/finance-payments-attack.spec.ts`
+(IFE-63 cases: 101 ids and 101 duplicates answer 400 with the read never
+called; exactly 100 ids reach the scoped read).
+
 ---
 
 ## INV-TIME — calendar days, instants, timezones

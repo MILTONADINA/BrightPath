@@ -10116,6 +10116,18 @@ the invitee's existing subject.
 (case/whitespace and Unicode case-fold variants resolve to the existing subject;
 a homoglyph is refused before any lookup).
 
+### INV-SEC-122 — A principal-population predicate MUST recognise every stored role label the route guard admits as a member role
+
+**Applies to:** `backend/src/auth/mfa-required-principal.helper.ts` and any predicate that decides a security population (MFA-required, step-up, elevation) from live `user_roles` labels while `RolesGuard` admits those labels through `normalizeRole` / `ROLE_ALIASES`.
+
+**Normative:** A population predicate MUST classify a stored label exactly as the route guard would admit it: a label that `normalizeRole` folds into a member role (an alias, any case, surrounding whitespace) MUST be a member. The predicate MAY only be stricter than the route guard, never looser, and MUST NOT use rank.
+
+**Falsified by:** a role label that `RolesGuard` admits to a role-granting or security-settings route (role-grant, deprovision, role-context, tenant security settings, session settings, login-attempt reset, API-key revoke) for which `principalRequiresMfa` returns false, e.g. a `headmaster` row admitted as `principal` to `POST /user-roles` without mandatory MFA.
+
+**Why:** AUTH-067 (cloud wave C20, H3): the MFA population matched exact labels only, while `RolesGuard` admitted `headmaster`, `headmistress` and `head_teacher` as `principal` (a `USER_ADMIN_ROLES` member), so such a row could grant roles or switch `require_mfa` off password-only.
+
+**Enforced by:** `backend/src/auth/auth-067-mfa-population-census.spec.ts` (census over the `@Roles` of every role-granting and security-settings handler, expanded through every alias `normalizeRole` folds into each role).
+
 
 ## INV-VERIFY — the integrity of the checks themselves
 

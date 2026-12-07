@@ -3057,6 +3057,18 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/misc/misc-household-students-cross-school.spec.ts` (fake Prisma applying the real `where`; mutation-proved: dropping the scope predicate fails the AZ-036 case, dropping `deleted_at: null` fails the AZ-050 case).
 
+### INV-TENANCY-040 — A learner named by id in a sensitive-record write MUST be resolved inside the caller's school leaf
+
+**Applies to:** every backend path that accepts a learner (student) id from the request body, query or path and then reads, creates or meters a sensitive learner record (conduct/discipline, medical, counseling), starting with `backend/src/disciplinary/conduct/conduct-intake.service.ts` and `conduct-throttle.ts` via `conduct-intake-scope.helper.ts`.
+
+**Normative:** The learner row MUST be read with the tenant AND the school leaf of the caller's capability-authorizing role rows predicated in the same `where` (or the learner's school MUST be proved covered by those rows before any further read). A learner of another school of the same tenant MUST produce the same not-found answer as an unknown id, with no record written, no audit row written and no per-school budget consumed. A caller with no role row authorizing the capability MUST be refused 403 before the learner is read. Deriving the record's school from the learner row is NOT a scope check: it says which school the record belongs to, not that the caller may act there.
+
+**Falsified by:** a caller holding the capability only in school A who names a school-B learner (same tenant) and gets a 2xx, a persisted record, an audit row, a school-B rate-limit increment, or an answer that differs from the unknown-id answer.
+
+**Why:** AZ-037 (2026-12-04): `POST /disciplinary/allegations` read the learner by tenant only and stamped the allegation with the learner's school, so a school-A teacher could file a conduct allegation (and consume the intake budget) against any learner of a sibling school. RolesGuard proves only that SOME role row admits the route; Prisma runs as service_role and bypasses RLS.
+
+**Enforced by:** `backend/src/disciplinary/conduct/AZ-037.intake-school-scope.spec.ts` (mutation-proved: with the school-leaf predicate removed from `findIntakeLearnerInActorSchool`, the foreign-school cases fail); regression guards for the already-scoped siblings: `backend/src/medical-records/AZ-037.medical-learner-school-scope.spec.ts`, `backend/src/disciplinary/AZ-037.disciplinary-learner-school-scope.spec.ts`.
+
 
 ## INV-AUTHZ — who may do what
 

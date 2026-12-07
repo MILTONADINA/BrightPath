@@ -365,6 +365,11 @@ describe('FR-020 conduct throttle class', () => {
       students: {
         findFirst: jest.fn().mockResolvedValue({ organization_id: SCHOOL_A }),
       },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: SCHOOL_A }]),
+      },
     };
     const rateLimit = {
       check: jest
@@ -378,6 +383,7 @@ describe('FR-020 conduct throttle class', () => {
         rateLimit as unknown as RateLimitService,
         res,
         TENANT,
+        ACTOR,
         STUDENT,
       ),
     ).rejects.toThrow(ThrottlerException);
@@ -395,6 +401,11 @@ describe('FR-020 conduct throttle class', () => {
   it('an unknown student consumes no school budget (no existence oracle)', async () => {
     const prisma = {
       students: { findFirst: jest.fn().mockResolvedValue(null) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: SCHOOL_A }]),
+      },
     };
     const rateLimit = { check: jest.fn() };
     await assertConductSchoolIntakeBudget(
@@ -402,6 +413,7 @@ describe('FR-020 conduct throttle class', () => {
       rateLimit as unknown as RateLimitService,
       undefined,
       TENANT,
+      ACTOR,
       STUDENT,
     );
     expect(rateLimit.check).not.toHaveBeenCalled();

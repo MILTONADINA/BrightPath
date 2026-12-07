@@ -79,6 +79,7 @@ export class ConductIntakeController {
       this.rateLimit,
       res,
       tenantId,
+      actorId,
       dto.student_id,
     );
     return this.intake.recordAllegation(tenantId, actorId, dto);

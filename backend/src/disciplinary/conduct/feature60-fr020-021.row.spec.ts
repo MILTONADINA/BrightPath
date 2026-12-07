@@ -96,6 +96,11 @@ function transactionalStore(failAudit: boolean) {
         organization_id: SCHOOL_A,
       }),
     },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: SCHOOL_A }]),
+    },
     conduct_allegations: {
       findFirst: jest.fn(async () => (allegations[0] as never) ?? null),
     },

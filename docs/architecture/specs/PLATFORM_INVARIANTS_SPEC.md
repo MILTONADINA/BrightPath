@@ -8402,6 +8402,15 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 
 **Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts` tests titled `INV-SEC-080` (15 distinct accounts from one address all reach the credential check with the real module tier list installed via `throttlerTiers`; every configured tier is named in the login skip list; the configured source budget, the per-identifier 5/900 s limit and the global ceiling each still refuse) — mutation-proved: deleting the login `@SkipThrottle` fails the 15-account test (200 for attempts 1-5, 429 for the rest from the `short` tier) and the tier-binding test. `backend/src/auth/inv-sec-080-login-address-ceiling.spec.ts` (the boot assertion reads the real `deploy/selfhost/.env.example` values and the documented pre-gate default, rate-normalised across `RELEASE_PREGATE_TTL_MS`; the feature-55 `auth.login` claim is bound to `ABUSE_BUDGET_CONFIG` and the handler metadata) — mutation-proved: removing the `validateAppEnv` assertion fails the boot test.
 
+`backend/src/cache/postgres-throttler.storage.spec.ts` test titled
+`SEC-008 / INV-SEC-080` exercises the real `LoginBudgetGuard` with
+`PostgresThrottlerStorage` and the SQL-evaluating table double: 60 distinct
+identifiers at 59.900 s plus 60 at 00.100 s are allowed across the calendar
+boundary, as specified in SECURITY_SPEC §1.2; the next attempt is refused with
+`AUTH.RATE_LIMITED` and `Retry-After`. Removing measured-address enforcement
+fails this test. This preserves the specified fixed-window policy rather than
+claiming sliding-window enforcement.
+
 ### INV-SEC-082 — An identity-sensitive refusal MUST NOT be distinguishable by latency
 
 **Applies to:** every unauthenticated or pre-authentication operation whose refusal could otherwise reveal whether an account, identifier or protected resource exists (password sign-in, invitation acceptance, recovery start and similar ceremonies), in every client channel.

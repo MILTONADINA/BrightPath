@@ -195,7 +195,9 @@ describe('AUTH-041 elevation is bound to purpose, tenant, principal, session and
     async (route) => {
       const { purpose } = route;
       const session = sessionFor(purpose);
-      for (const other of ELEVATION_PURPOSES.filter((p) => p !== purpose)) {
+      const otherPurposes = ELEVATION_PURPOSES.filter((p) => p !== purpose);
+      expect(otherPurposes.length).toBeGreaterThan(0);
+      for (const other of otherPurposes) {
         const rt = runtime(
           session,
           grantRecord(other, { tenantId: session.tenantId }),
@@ -218,6 +220,7 @@ describe('AUTH-041 elevation is bound to purpose, tenant, principal, session and
   ] as const)(
     'AUTH-041: a same-purpose grant from %s is 403 AUTH.ELEVATION.REQUIRED',
     async (_label, overrides) => {
+      expect(mappedRoutes.length).toBeGreaterThan(0);
       for (const route of mappedRoutes) {
         const { purpose } = route;
         const session = sessionFor(purpose);
@@ -233,13 +236,19 @@ describe('AUTH-041 elevation is bound to purpose, tenant, principal, session and
   );
 
   it('AUTH-041: a tenant-scoped grant never satisfies a platform route and vice versa', async () => {
+    const platformRoutes = mappedRoutes.filter(
+      ({ purpose }) => purpose === 'PLATFORM_ROLE_GRANT',
+    );
+    const tenantRoutes = mappedRoutes.filter(
+      ({ purpose }) => purpose === 'ROLE_GRANT',
+    );
+    expect(platformRoutes.length).toBeGreaterThan(0);
+    expect(tenantRoutes.length).toBeGreaterThan(0);
     const platformRt = runtime(
       PLATFORM_SESSION,
       grantRecord('ROLE_GRANT', { tenantId: null }),
     );
-    for (const route of mappedRoutes.filter(
-      ({ purpose }) => purpose === 'PLATFORM_ROLE_GRANT',
-    )) {
+    for (const route of platformRoutes) {
       await expect(outcome(platformRt, PLATFORM_SESSION, route)).resolves.toBe(
         ErrorCode.AUTH_ELEVATION_REQUIRED,
       );
@@ -248,9 +257,7 @@ describe('AUTH-041 elevation is bound to purpose, tenant, principal, session and
       TENANT_SESSION,
       grantRecord('PLATFORM_ROLE_GRANT', { tenantId: 'tenant-a' }),
     );
-    for (const route of mappedRoutes.filter(
-      ({ purpose }) => purpose === 'ROLE_GRANT',
-    )) {
+    for (const route of tenantRoutes) {
       await expect(outcome(tenantRt, TENANT_SESSION, route)).resolves.toBe(
         ErrorCode.AUTH_ELEVATION_REQUIRED,
       );

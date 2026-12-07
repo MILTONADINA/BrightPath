@@ -191156,6 +191156,7 @@
             "description": "Index into the server-stored shared resource file list.",
             "schema": {
               "minimum": 0,
+              "maximum": 49,
               "default": 0,
               "type": "number"
             }
@@ -340937,6 +340938,7 @@
           "fileIndex": {
             "type": "number",
             "minimum": 0,
+            "maximum": 49,
             "default": 0,
             "description": "Index into the server-stored shared resource file list."
           },

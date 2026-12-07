@@ -7,9 +7,9 @@
  */
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import * as ts from 'typescript';
+import request from 'supertest';
 import { ErrorCode } from '../common/errors/error-codes';
 import { registryEntryFor } from '../common/errors/error-contract.registry';
 import { filterException } from '../common/filters/error-envelope.fixture';
@@ -18,6 +18,17 @@ import { FinanceGatewaySettingsService } from './finance-gateway-settings.servic
 import { FinanceGatewaysService } from './finance-gateways.service';
 import { resolveStatementStudentScope } from './finance-statement-students-scope.helper';
 import { financeForbidden } from './finance-refusal';
+import {
+  codeOf,
+  throwArguments,
+} from '../common/testing/finance-refusal-source-scan';
+import { FinanceGatewaySettingsController } from './finance-gateway-settings.controller';
+import { FinanceStudentsController } from './finance-students.controller';
+import { FinanceStudentsService } from './finance-students.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 
 const SRC = join(__dirname, '..');
 const MODULES = readdirSync(SRC).filter(
@@ -34,85 +45,6 @@ function sourceFiles(dir: string): string[] {
       ? [path]
       : [];
   });
-}
-
-/** The text of each `new ForbiddenException(...)` argument list. */
-function throwArguments(text: string): string[] {
-  const source = ts.createSourceFile(
-    'finance.ts',
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-  );
-  const names = new Set(['ForbiddenException']);
-  const namespaces = new Set<string>();
-  for (const statement of source.statements) {
-    if (
-      !ts.isImportDeclaration(statement) ||
-      !ts.isStringLiteral(statement.moduleSpecifier) ||
-      statement.moduleSpecifier.text !== '@nestjs/common'
-    )
-      continue;
-    const bindings = statement.importClause?.namedBindings;
-    if (bindings && ts.isNamespaceImport(bindings))
-      namespaces.add(bindings.name.text);
-    if (bindings && ts.isNamedImports(bindings)) {
-      for (const element of bindings.elements) {
-        if (
-          (element.propertyName ?? element.name).text === 'ForbiddenException'
-        ) {
-          names.add(element.name.text);
-        }
-      }
-    }
-  }
-  const found: string[] = [];
-  function visit(node: ts.Node): void {
-    if (ts.isNewExpression(node)) {
-      const ctor = node.expression;
-      if (
-        (ts.isIdentifier(ctor) && names.has(ctor.text)) ||
-        (ts.isPropertyAccessExpression(ctor) &&
-          ts.isIdentifier(ctor.expression) &&
-          namespaces.has(ctor.expression.text) &&
-          ctor.name.text === 'ForbiddenException')
-      ) {
-        found.push(node.arguments?.[0]?.getText(source) ?? '');
-      }
-    }
-    ts.forEachChild(node, visit);
-  }
-  visit(source);
-  return found;
-}
-
-function codeOf(argument: string): string | null {
-  const source = ts.createSourceFile(
-    'code.ts',
-    `const body = ${argument};`,
-    ts.ScriptTarget.Latest,
-    true,
-  );
-  const statement = source.statements[0];
-  if (!statement || !ts.isVariableStatement(statement)) return null;
-  const body = statement.declarationList.declarations[0]?.initializer;
-  if (!body || !ts.isObjectLiteralExpression(body)) return null;
-  const property = body.properties.find(
-    (p) =>
-      ts.isPropertyAssignment(p) &&
-      p.name.getText(source).replace(/['"]/g, '') === 'code',
-  );
-  if (!property || !ts.isPropertyAssignment(property)) return null;
-  const value = property.initializer;
-  if (ts.isStringLiteral(value)) return value.text;
-  if (
-    ts.isPropertyAccessExpression(value) &&
-    ts.isIdentifier(value.expression) &&
-    value.expression.text === 'ErrorCode'
-  ) {
-    return ErrorCode[value.name.text as keyof typeof ErrorCode] ?? null;
-  }
-  return null;
 }
 
 const files = [
@@ -282,6 +214,102 @@ describe('INV-AUTHZ-048 finance refusals carry a registered code', () => {
       expect(filterException(error).body.error).not.toHaveProperty('details');
       expect(prisma.students.findMany).not.toHaveBeenCalled();
       await module.close();
+    },
+  );
+
+  it.each(['missing tenant', 'explicit school', 'ambiguous inferred school'])(
+    'HTTP refusal uses the registered error contract before effects: %s',
+    async (scenario) => {
+      const missingTenant = scenario === 'missing tenant';
+      const inferred = scenario === 'ambiguous inferred school';
+      const prisma = {
+        profiles: {
+          findUnique: jest.fn().mockResolvedValue(
+            missingTenant
+              ? null
+              : {
+                  tenant_id: 'tenant',
+                  organization_id: inferred ? null : 'school-a',
+                },
+          ),
+        },
+        organizations: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'school-b' }),
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: 'school-a' }, { id: 'school-b' }]),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue(
+              inferred
+                ? [{ role: 'admin', organization_id: null }]
+                : [{ role: 'bursar', organization_id: 'school-a' }],
+            ),
+        },
+        students: { findMany: jest.fn(), count: jest.fn() },
+        payment_gateways: { findFirst: jest.fn() },
+      };
+      const settings = { upsertForTenant: jest.fn() };
+      const testing = await Test.createTestingModule({
+        controllers: [
+          FinanceGatewaySettingsController,
+          FinanceStudentsController,
+        ],
+        providers: [
+          FinanceGatewaysService,
+          FinanceStudentsService,
+          { provide: PrismaService, useValue: prisma },
+          { provide: FinanceGatewaySettingsService, useValue: settings },
+          { provide: EntitlementsService, useValue: {} },
+        ],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({
+          canActivate(context: ExecutionContext) {
+            Object.assign(context.switchToHttp().getRequest(), {
+              user: { sub: 'caller' },
+              organizationScope: { tenantWide: true, organizationIds: [] },
+            });
+            return true;
+          },
+        })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      const app = testing.createNestApplication({ logger: false });
+      app.setGlobalPrefix('api/v1');
+      app.useGlobalFilters(new HttpExceptionFilter());
+      try {
+        await app.init();
+        const response = missingTenant
+          ? await request(app.getHttpServer())
+              .post(
+                '/api/v1/finance/payment-gateways/00000000-0000-4000-8000-000000000001/toggle',
+              )
+              .send({ enabled: true })
+          : await request(app.getHttpServer())
+              .get('/api/v1/finance/students/list-for-statements')
+              .query(inferred ? {} : { school_id: 'school-b' });
+        expect(response.status).toBe(403);
+        expect(response.body.error).toMatchObject({
+          code: ErrorCode.OPERATION_NOT_PERMITTED,
+          message_key: registryEntryFor(ErrorCode.OPERATION_NOT_PERMITTED)
+            ?.message_key,
+          retryable: false,
+          client_transition: registryEntryFor(ErrorCode.OPERATION_NOT_PERMITTED)
+            ?.client_transition,
+        });
+        expect(response.body.error).not.toHaveProperty('details');
+        expect(response.body.error.correlation_id).toEqual(expect.any(String));
+        expect(prisma.students.findMany).not.toHaveBeenCalled();
+        expect(prisma.students.count).not.toHaveBeenCalled();
+        expect(prisma.payment_gateways.findFirst).not.toHaveBeenCalled();
+        expect(settings.upsertForTenant).not.toHaveBeenCalled();
+      } finally {
+        await app.close();
+      }
     },
   );
 });

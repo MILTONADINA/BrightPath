@@ -43,7 +43,9 @@ import {
  * Census pins (measured on this tree). A new compiled route, a new catalogue
  * entry or a removed one changes these and must be reviewed here.
  */
-const COMPILED_BINDINGS = 3233;
+// SEC-017 (75ee849c96): DELETE /api/v1/admin/test-data/cleanup is
+// contract-only unless explicitly enabled in dev/test, not a compiled binding.
+const COMPILED_BINDINGS = 3232;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 const TYPED_CATALOGUE_BINDINGS = 103;
 const PROBE_BINDINGS = 2;
@@ -144,6 +146,9 @@ beforeEach(() => {
 describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it is a typed catalogue entry', () => {
   it('G5.5 the census covers the whole compiled route graph and the global guard order', () => {
     expect(routes).toHaveLength(COMPILED_BINDINGS);
+    expect(routes.map((route) => route.binding)).not.toContain(
+      'DELETE /api/v1/admin/test-data/cleanup',
+    );
     const admission = appGuards.indexOf(ReleaseAdmissionGuard);
     expect(admission).toBeGreaterThanOrEqual(0);
     expect(appGuards.indexOf(ReleaseOperationGuard)).toBe(admission + 1);

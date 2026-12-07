@@ -6,6 +6,7 @@ import {
   IsInt,
   IsOptional,
   IsUUID,
+  Max,
   Min,
   ValidateIf,
 } from 'class-validator';
@@ -34,6 +35,7 @@ export class StorageReadDto {
 
   @ApiPropertyOptional({
     minimum: 0,
+    maximum: 49,
     default: 0,
     description: 'Index into the server-stored shared resource file list.',
   })
@@ -41,6 +43,7 @@ export class StorageReadDto {
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(49) // Shared resource file_paths is bounded to 50 entries.
   fileIndex?: number;
 
   @ApiPropertyOptional({ enum: ['download', 'view'], default: 'download' })

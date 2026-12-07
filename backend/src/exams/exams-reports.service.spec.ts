@@ -1,26 +1,39 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
 import { ExamsReportsService } from './exams-reports.service';
 import { ExamsPdfService } from './exams-pdf.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 
 describe('ExamsReportsService (direct)', () => {
   let service: ExamsReportsService;
   let prisma: {
     terms: { findMany: jest.Mock; findFirst: jest.Mock };
-    classes: { findMany: jest.Mock };
-    subjects: { findMany: jest.Mock };
+    classes: { findMany: jest.Mock; findFirst: jest.Mock };
+    subjects: { findMany: jest.Mock; findFirst: jest.Mock };
     class_sections: { findMany: jest.Mock };
     assessments: { findMany: jest.Mock };
     grades: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
+    tenants: { findUnique: jest.Mock };
   };
   let pdf: { createExamPdf: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
-      terms: { findMany: jest.fn(), findFirst: jest.fn() },
-      classes: { findMany: jest.fn() },
-      subjects: { findMany: jest.fn() },
+      terms: {
+        findMany: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ id: 'term-1' }),
+      },
+      classes: {
+        findMany: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ id: 'c-1' }),
+      },
+      subjects: {
+        findMany: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ id: 'co-1' }),
+      },
       class_sections: { findMany: jest.fn() },
       assessments: { findMany: jest.fn() },
       grades: { findMany: jest.fn() },
@@ -58,7 +71,7 @@ describe('ExamsReportsService (direct)', () => {
 
     it('getClasses filters to active classes', async () => {
       prisma.classes.findMany.mockResolvedValue([{ id: 'c-1' }]);
-      const res = await service.getClasses('tenant-1');
+      const res = await service.getClasses('tenant-1', TENANT_WIDE);
       expect(res).toEqual([{ id: 'c-1' }]);
       expect(prisma.classes.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -76,9 +89,9 @@ describe('ExamsReportsService (direct)', () => {
 
     it('getClassSections scopes by tenant', async () => {
       prisma.class_sections.findMany.mockResolvedValue([{ id: 'cs-1' }]);
-      await expect(service.getClassSections('tenant-1')).resolves.toEqual([
-        { id: 'cs-1' },
-      ]);
+      await expect(
+        service.getClassSections('tenant-1', TENANT_WIDE),
+      ).resolves.toEqual([{ id: 'cs-1' }]);
     });
   });
 
@@ -93,7 +106,11 @@ describe('ExamsReportsService (direct)', () => {
           passed: 0,
         },
       ]);
-      const res = await service.getExamReportStats('tenant-1', 'term-1');
+      const res = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
       expect(res).toBeNull();
       // Stats no longer fetch-and-slice rows — aggregation happens in SQL.
       expect(prisma.assessments.findMany).not.toHaveBeenCalled();
@@ -102,7 +119,11 @@ describe('ExamsReportsService (direct)', () => {
 
     it('returns null when the aggregate yields no rows at all', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
-      const res = await service.getExamReportStats('tenant-1', 'term-1');
+      const res = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
       expect(res).toBeNull();
     });
 
@@ -118,6 +139,7 @@ describe('ExamsReportsService (direct)', () => {
       ]);
       await service.getExamReportStats(
         'tenant-1',
+        TENANT_WIDE,
         'term-1',
         'class-1',
         'sub-1',
@@ -141,7 +163,11 @@ describe('ExamsReportsService (direct)', () => {
           passed: 32,
         },
       ]);
-      const res = await service.getExamReportStats('tenant-1', 'term-1');
+      const res = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
       expect(res!.totalStudents).toBe(40);
       expect(res!.passed).toBe(32);
       expect(res!.failed).toBe(8); // 40 - 32 — passed + failed == total (consistent)
@@ -165,7 +191,11 @@ describe('ExamsReportsService (direct)', () => {
         },
       ]);
 
-      const res = await service.getExamReportStats('tenant-1', 'term-1');
+      const res = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(res).toMatchObject({
         averageScore: 25,
@@ -192,7 +222,11 @@ describe('ExamsReportsService (direct)', () => {
           passed: 120,
         },
       ]);
-      const res = await service.getExamReportStats('tenant-1', 'term-1');
+      const res = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
       expect(res).not.toBeNull();
       expect(res!.totalStudents).toBe(160);
       expect(res!.averageScore).toBe(64.3);
@@ -213,7 +247,11 @@ describe('ExamsReportsService (direct)', () => {
           passed: BigInt(1),
         },
       ]);
-      const res = await service.getExamReportStats('tenant-1', 'term-1');
+      const res = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
       expect(res).not.toBeNull();
       expect(res!.totalStudents).toBe(3);
       expect(res!.averageScore).toBe(33.3);
@@ -227,7 +265,11 @@ describe('ExamsReportsService (direct)', () => {
     it('returns a no-data message when there are no assessments', async () => {
       prisma.terms.findFirst.mockResolvedValue({ id: 'term-1', name: 'T1' });
       prisma.assessments.findMany.mockResolvedValue([]);
-      const res = await service.generatePdfReport('tenant-1', 'term-1');
+      const res = await service.generatePdfReport(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
       expect(res).toEqual({
         data: null,
         message: 'No assessments found for the given filters',
@@ -238,10 +280,11 @@ describe('ExamsReportsService (direct)', () => {
     });
 
     it('applies class and course filters and scopes the term lookup by tenant', async () => {
-      prisma.terms.findFirst.mockResolvedValue(null);
+      prisma.terms.findFirst.mockResolvedValue({ id: 'term-1', name: 'Term' });
       prisma.assessments.findMany.mockResolvedValue([]);
       await service.generatePdfReport(
         'tenant-1',
+        TENANT_WIDE,
         'foreign-term',
         'c-1',
         'co-1',
@@ -291,7 +334,11 @@ describe('ExamsReportsService (direct)', () => {
         },
       ]);
       pdf.createExamPdf.mockResolvedValue(Buffer.from('PDFBYTES'));
-      const res = await service.generatePdfReport('tenant-1', 'term-1');
+      const res = await service.generatePdfReport(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
       expect(res.contentType).toBe('application/pdf');
       expect(res.pdf).toBe(Buffer.from('PDFBYTES').toString('base64'));
       expect(res.filename).toContain('exam-report-Term 1');
@@ -309,7 +356,7 @@ describe('ExamsReportsService (direct)', () => {
       expect(pdfArg.stats.passRate).toBe(res.statistics!.passRate);
     });
 
-    it('produces null stats and an "unknown" filename when term is missing and there are no grades', async () => {
+    it('refuses a missing term before generating stats or a PDF', async () => {
       prisma.terms.findFirst.mockResolvedValue(null);
       prisma.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Final', type: 'exam', max_marks: 100 },
@@ -325,11 +372,10 @@ describe('ExamsReportsService (direct)', () => {
       ]);
       prisma.grades.findMany.mockResolvedValue([]);
       pdf.createExamPdf.mockResolvedValue(Buffer.from('x'));
-      const res = await service.generatePdfReport('tenant-1', 'term-1');
-      expect(res.statistics).toBeNull();
-      expect(res.filename).toContain('unknown');
-      // Null stats are forwarded as null to the PDF builder.
-      expect(pdf.createExamPdf.mock.calls[0][0].stats).toBeNull();
+      const res = service.generatePdfReport('tenant-1', TENANT_WIDE, 'term-1');
+      await expect(res).rejects.toThrow(NotFoundException);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+      expect(pdf.createExamPdf).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,8 +1,16 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  examAssessmentScopeWhere,
+  examClassScopeWhere,
+  examPersonScopeWhere,
+} from './exams-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { ExamsPdfService } from './exams-pdf.service';
 import { aggregateExamStats, ExamReportStats } from './exams-report-stats.util';
+import { requireExamFilters } from './exams-filter-scope.helper';
 
 // Bound on grade rows physically printed in the PDF body. Stats are ALWAYS
 // aggregated over the FULL data set in SQL (aggregateExamStats); this cap only
@@ -25,9 +33,13 @@ export class ExamsReportsService {
     });
   }
 
-  async getClasses(tenantId: string) {
+  async getClasses(tenantId: string, scope: ActorOrganizationScope) {
     return this.prisma.classes.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        ...examClassScopeWhere(scope),
+      },
       take: 100,
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
@@ -43,11 +55,15 @@ export class ExamsReportsService {
     });
   }
 
-  async getClassSections(tenantId: string) {
+  async getClassSections(tenantId: string, scope: ActorOrganizationScope) {
     return this.prisma.class_sections.findMany({
       // is_active:true — sections of soft-deleted classes must not appear in the
       // exam-completeness class filter (else phantom "ungraded" students).
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        classes: examClassScopeWhere(scope),
+      },
       take: 100,
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
@@ -56,13 +72,20 @@ export class ExamsReportsService {
 
   async getExamReportStats(
     tenantId: string,
+    scope: ActorOrganizationScope,
     termId: string,
     classId?: string,
     subjectId?: string,
   ): Promise<ExamReportStats | null> {
+    await requireExamFilters(this.prisma, tenantId, scope, {
+      termId,
+      classId,
+      subjectId,
+    });
     return aggregateExamStats(
       this.prisma,
       tenantId,
+      scope,
       termId,
       classId,
       subjectId,
@@ -71,22 +94,27 @@ export class ExamsReportsService {
 
   async generatePdfReport(
     tenantId: string,
+    scope: ActorOrganizationScope,
     termId: string,
     classId?: string,
     courseId?: string,
   ) {
+    await requireExamFilters(this.prisma, tenantId, scope, {
+      termId,
+      classId,
+      subjectId: courseId,
+    });
     // Scope the term lookup by tenant_id so a caller passing a foreign termId
     // cannot leak another tenant's term label into the report header/filename.
     const term = await this.prisma.terms.findFirst({
       where: { id: termId, tenant_id: tenantId },
       select: { id: true, name: true },
     });
-    const whereClause: {
-      term_id: string;
-      tenant_id: string;
-      class_section_id?: string;
-      subject_id?: string;
-    } = { term_id: termId, tenant_id: tenantId };
+    const whereClause: Prisma.assessmentsWhereInput = {
+      term_id: termId,
+      tenant_id: tenantId,
+      ...examAssessmentScopeWhere(scope),
+    };
     if (classId) whereClause.class_section_id = classId;
     // Assessments store the subject in subject_id (there is no course_id column);
     // filtering course_id matched nothing → "No assessments found" whenever a
@@ -109,6 +137,7 @@ export class ExamsReportsService {
     const stats = await aggregateExamStats(
       this.prisma,
       tenantId,
+      scope,
       termId,
       classId,
       courseId,
@@ -119,6 +148,7 @@ export class ExamsReportsService {
         deleted_at: null,
         assessment_id: { in: assessments.map((a) => a.id) },
         tenant_id: tenantId,
+        students: { tenant_id: tenantId, ...examPersonScopeWhere(scope) },
       },
       take: PDF_GRADE_ROW_CAP,
       include: {

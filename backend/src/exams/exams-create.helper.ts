@@ -11,6 +11,8 @@ import {
   CreateExamTimetableEntryDto,
 } from './dto/exams.dto';
 import { EXAM_SESSION_WRITE_ROLES } from './exam-session-policy.roles';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { examSessionScopeWhere } from './exams-scope.helper';
 
 /**
  * Build + persist an exam session from the validated CreateExamSessionDto.
@@ -74,14 +76,25 @@ export async function createExamTimetableEntryForTenant(
   prisma: PrismaService,
   dto: CreateExamTimetableEntryDto,
   tenantId: string,
+  scope: ActorOrganizationScope,
 ) {
-  // R12-02: validate exam_session_id and subject_id against the caller's tenant.
-  await assertTimetableEntryRefsInTenant(prisma, tenantId, {
-    exam_session_id: dto.exam_session_id,
-    subject_id: dto.subject_id,
-  });
+  // R12-02: validate exam_session_id and subject_id against the caller's tenant
+  // and (SEC-009) the session against the caller's school.
+  await assertTimetableEntryRefsInTenant(
+    prisma,
+    tenantId,
+    {
+      exam_session_id: dto.exam_session_id,
+      subject_id: dto.subject_id,
+    },
+    scope,
+  );
   const session = await prisma.exam_sessions.findFirst({
-    where: { id: dto.exam_session_id, tenant_id: tenantId },
+    where: {
+      id: dto.exam_session_id,
+      tenant_id: tenantId,
+      ...examSessionScopeWhere(scope),
+    },
     select: { start_date: true, end_date: true },
   });
   if (!session) {

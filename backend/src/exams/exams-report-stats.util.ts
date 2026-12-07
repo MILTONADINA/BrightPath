@@ -1,5 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  examAssessmentScopeSql,
+  examLearnerScopeSql,
+} from './exams-scope.helper';
 import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-soft-delete.proxy';
 
 interface ExamStatsRow {
@@ -30,6 +35,7 @@ export interface ExamReportStats {
 export async function aggregateExamStats(
   prisma: PrismaService,
   tenantId: string,
+  scope: ActorOrganizationScope,
   termId: string,
   classId?: string,
   subjectId?: string,
@@ -39,6 +45,13 @@ export async function aggregateExamStats(
     Prisma.sql`g.deleted_at IS NULL`,
     Prisma.sql`a.tenant_id = ${tenantId}::uuid`,
     Prisma.sql`a.term_id = ${termId}::uuid`,
+    // SEC-009: an assessment's school is its class's school.
+    examAssessmentScopeSql(scope),
+    examLearnerScopeSql(
+      scope,
+      Prisma.sql`g.student_id`,
+      Prisma.sql`g.tenant_id`,
+    ),
   ];
   if (classId)
     conditions.push(Prisma.sql`a.class_section_id = ${classId}::uuid`);

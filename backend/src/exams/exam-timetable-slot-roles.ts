@@ -20,3 +20,10 @@ export const EXAM_TIMETABLE_SLOT_ROLES = [
   UserRole.EXAM_OFFICER,
   UserRole.PRINCIPAL,
 ] as const;
+
+/** Student-facing prep reads: staff + the students/parents who sit the tests. */
+export const PRACTICE_READ_ROLES = [
+  ...EXAM_TIMETABLE_SLOT_ROLES,
+  UserRole.STUDENT,
+  UserRole.PARENT,
+] as const;

@@ -2,6 +2,11 @@ import { Prisma } from '@prisma/client';
 import { LEARNER_ROLES } from '../auth/role-sets';
 import { PrismaService } from '../prisma/prisma.service';
 import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  examEntryScopeWhere,
+  requireScopedExamSession,
+} from './exams-scope.helper';
 
 // The portal's ExamSession contract is
 // draft|published|ongoing|completed|canceled. Only the explicit publication
@@ -26,6 +31,14 @@ export function isExamLearnerOnly(
   );
 }
 
+/** True when every role the request was authorized with is a learner role. */
+export function learnerOnlyRequest(req: {
+  authorizedRoles?: readonly string[];
+  userRoles?: readonly string[];
+}): boolean {
+  return isExamLearnerOnly(req.authorizedRoles ?? req.userRoles);
+}
+
 export function learnerSessionRelationWhere(
   learnerOnly: boolean,
 ): Prisma.exam_timetable_entriesWhereInput {
@@ -46,14 +59,26 @@ export async function fetchExamTimetable(
   prisma: PrismaService,
   sessionId: string,
   tenantId: string,
+  scope: ActorOrganizationScope,
   learnerOnly: boolean,
 ) {
+  // Unknown session and a sibling school's session are the same 404.
+  const session = await requireScopedExamSession(
+    prisma,
+    sessionId,
+    tenantId,
+    scope,
+  );
   return prisma.exam_timetable_entries
     .findMany({
       where: {
         exam_session_id: sessionId,
         tenant_id: tenantId,
-        ...learnerSessionRelationWhere(learnerOnly),
+        // AND, not a spread: both predicates constrain `exam_sessions`.
+        AND: [
+          examEntryScopeWhere(scope),
+          learnerSessionRelationWhere(learnerOnly),
+        ],
       },
       take: 100,
       orderBy: [{ exam_date: 'asc' }, { start_time: 'asc' }],
@@ -62,8 +87,26 @@ export async function fetchExamTimetable(
         grade_levels: true,
         _count: {
           select: {
-            exam_seating: { where: { students: { deleted_at: null } } },
-            invigilator_assignments: true,
+            exam_seating: {
+              where: {
+                tenant_id: tenantId,
+                students: {
+                  tenant_id: tenantId,
+                  organization_id: session.organization_id,
+                  deleted_at: null,
+                },
+              },
+            },
+            invigilator_assignments: {
+              where: {
+                tenant_id: tenantId,
+                staff: {
+                  tenant_id: tenantId,
+                  organization_id: session.organization_id,
+                  deleted_at: null,
+                },
+              },
+            },
           },
         },
       },

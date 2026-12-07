@@ -11,6 +11,8 @@ import { assertAssessmentsAcceptGradeWrites } from '../grades/grades-assessment-
 import { deleteAssessmentWithoutGrades } from './assessment-delete-guard';
 import { updateAssessmentWithGradeFloor } from './assessment-grade-floor-update.helper';
 
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+
 // These raw reads bypass the assessments delegate proxy. Each must carry its
 // own live-assessment predicate, including the parent locks used before writes.
 describe('raw reads exclude soft-deleted assessments', () => {
@@ -62,10 +64,17 @@ describe('raw reads exclude soft-deleted assessments', () => {
 
   it('filters grade completeness', async () => {
     const queryRaw = jest.fn().mockResolvedValue([]);
-    const prisma = { $queryRaw: queryRaw };
+    const prisma = {
+      $queryRaw: queryRaw,
+      terms: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'term1', tenant_id: 't1' }),
+      },
+    };
     await new ExamsCompletenessService(
       prisma as PrismaService,
-    ).getGradeCompleteness('t1', 'term1');
+    ).getGradeCompleteness('t1', TENANT_WIDE, 'term1');
     expect(queryRaw).toHaveBeenCalledTimes(1);
     expectLiveAssessment(queryRaw);
   });
@@ -75,6 +84,7 @@ describe('raw reads exclude soft-deleted assessments', () => {
     await aggregateExamStats(
       { $queryRaw: queryRaw } as PrismaService,
       't1',
+      TENANT_WIDE,
       'term1',
     );
     expect(queryRaw).toHaveBeenCalledTimes(1);

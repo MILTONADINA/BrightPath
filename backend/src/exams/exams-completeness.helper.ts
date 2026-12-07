@@ -1,5 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  examAssessmentScopeSql,
+  examLearnerScopeSql,
+} from './exams-scope.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { requireAssessmentSoftDeleteSchema } from '../assessments/assessment-soft-delete.proxy';
 
@@ -9,6 +14,7 @@ type CompletenessReader = Pick<PrismaService, '$queryRaw'>;
 export async function getGradeCompleteness(
   prisma: CompletenessReader,
   tenantId: string,
+  scope: ActorOrganizationScope,
   termId: string,
 ) {
   // Drive from every assessment target, not from grades. LEFT JOIN keeps an
@@ -49,6 +55,7 @@ export async function getGradeCompleteness(
      AND se.term_id = a.term_id
      AND se.deleted_at IS NULL
      AND se.status IN (${Prisma.join(ENROLLED_STATUSES)})
+     AND ${examLearnerScopeSql(scope, Prisma.sql`se.student_id`, Prisma.sql`se.tenant_id`)}
     LEFT JOIN grades g
       ON g.assessment_id = a.id
      AND g.tenant_id = a.tenant_id
@@ -59,6 +66,7 @@ export async function getGradeCompleteness(
     WHERE a.tenant_id = ${tenantId}::uuid
       AND a.term_id = ${termId}::uuid
       AND a.deleted_at IS NULL
+      AND ${examAssessmentScopeSql(scope)}
     GROUP BY a.id, a.name, a.type, cs.id, cs.name, a.subject_id, s.name
     ORDER BY a.id, cs.id
   `),

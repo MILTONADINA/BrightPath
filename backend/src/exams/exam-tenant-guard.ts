@@ -1,5 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  examEntryScopeWhere,
+  examPersonScopeWhere,
+  examSessionScopeWhere,
+} from './exams-scope.helper';
 
 /**
  * R12-01/02/03 tenant guard for the session-scoped exam write paths in
@@ -59,10 +65,11 @@ export async function assertTimetableEntryRefsInTenant(
   prisma: PrismaService,
   tenantId: string,
   refs: { exam_session_id?: string | null; subject_id?: string | null },
+  scope: ActorOrganizationScope,
 ): Promise<void> {
   await assertOwned(refs.exam_session_id, 'Exam session not found', (id) =>
     prisma.exam_sessions.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, ...examSessionScopeWhere(scope) },
       select: { id: true },
     }),
   );
@@ -82,19 +89,25 @@ export async function assertInvigilatorRefsInTenant(
   prisma: PrismaService,
   tenantId: string,
   refs: { exam_timetable_entry_id?: string | null; staff_id?: string | null },
+  scope: ActorOrganizationScope,
 ): Promise<void> {
   await assertOwned(
     refs.exam_timetable_entry_id,
     'Exam timetable entry not found',
     (id) =>
       prisma.exam_timetable_entries.findFirst({
-        where: { id, tenant_id: tenantId },
+        where: { id, tenant_id: tenantId, ...examEntryScopeWhere(scope) },
         select: { id: true },
       }),
   );
   await assertOwned(refs.staff_id, 'Staff member not found', (id) =>
     prisma.staff.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...examPersonScopeWhere(scope),
+      },
       select: { id: true },
     }),
   );

@@ -19,6 +19,7 @@ import { ExamsSeatingService } from './exams-seating.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 
 describe('ExamsController', () => {
   let controller: ExamsController;
@@ -74,6 +75,8 @@ describe('ExamsController', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(StudentSchoolScopeGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -146,6 +149,7 @@ describe('ExamsController', () => {
       } as any);
       expect(mockExamsService.findAllSessions).toHaveBeenCalledWith(
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         'ay-1',
       );
     });
@@ -158,6 +162,7 @@ describe('ExamsController', () => {
       expect(mockExamsService.findOneSession).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
       );
     });
   });
@@ -173,6 +178,7 @@ describe('ExamsController', () => {
       expect(mockExamsService.updateSession).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         expect.any(Object),
       );
     });
@@ -185,6 +191,7 @@ describe('ExamsController', () => {
       expect(mockExamsService.getStatistics).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
       );
     });
   });
@@ -196,6 +203,7 @@ describe('ExamsController', () => {
       expect(mockExamsService.createTimetableEntry).toHaveBeenCalledWith(
         expect.any(Object),
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
       );
     });
   });
@@ -207,6 +215,7 @@ describe('ExamsController', () => {
       expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         false,
       );
     });
@@ -224,6 +233,7 @@ describe('ExamsController', () => {
         expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
           'es-1',
           'tenant-1',
+          { tenantWide: false, organizationIds: [] },
           true,
         );
       },
@@ -241,6 +251,7 @@ describe('ExamsController', () => {
       expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         true,
       );
     });
@@ -255,6 +266,7 @@ describe('ExamsController', () => {
       expect(mockExamsService.getTimetable).toHaveBeenCalledWith(
         'es-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         false,
       );
     });
@@ -271,6 +283,7 @@ describe('ExamsController', () => {
       expect(mockSeatingService.generateSeating).toHaveBeenCalledWith(
         { exam_timetable_entry_id: 'tt-1' },
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
       );
       // The unscoped facade path must no longer be used for this route.
       expect(mockExamsService.generateSeating).not.toHaveBeenCalled();
@@ -306,7 +319,10 @@ describe('ExamsController', () => {
     it('should delegate to examsService.getClasses', () => {
       mockExamsService.getClasses.mockResolvedValue([]);
       completenessController.getClasses(mockReq);
-      expect(mockExamsService.getClasses).toHaveBeenCalledWith('tenant-1');
+      expect(mockExamsService.getClasses).toHaveBeenCalledWith('tenant-1', {
+        tenantWide: false,
+        organizationIds: [],
+      });
     });
   });
 
@@ -318,6 +334,7 @@ describe('ExamsController', () => {
       } as any);
       expect(mockExamsService.getGradeCompleteness).toHaveBeenCalledWith(
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         't-1',
       );
     });
@@ -333,6 +350,7 @@ describe('ExamsController', () => {
       } as any);
       expect(mockExamsService.getExamReportStats).toHaveBeenCalledWith(
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         't-1',
         'c-1',
         's-1',
@@ -350,6 +368,7 @@ describe('ExamsController', () => {
       } as any);
       expect(mockExamsService.generatePdfReport).toHaveBeenCalledWith(
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         't-1',
         'c-1',
         'co-1',
@@ -368,6 +387,7 @@ describe('ExamsController', () => {
       expect(mockExamsService.getSeating).toHaveBeenCalledWith(
         'tt-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
       );
     });
   });
@@ -380,6 +400,7 @@ describe('ExamsController', () => {
         'stu-1',
         'es-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         false,
       );
     });
@@ -398,6 +419,7 @@ describe('ExamsController', () => {
           'stu-1',
           'es-1',
           'tenant-1',
+          { tenantWide: false, organizationIds: [] },
           true,
         );
       },
@@ -416,6 +438,7 @@ describe('ExamsController', () => {
         'stu-1',
         'es-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         true,
       );
     });
@@ -431,6 +454,7 @@ describe('ExamsController', () => {
         'stu-1',
         'es-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         false,
       );
     });
@@ -457,6 +481,7 @@ describe('ExamsController', () => {
       );
       expect(mockExamsService.assignInvigilator).toHaveBeenCalledWith(
         expect.objectContaining({ staff_id: 'staff-1', tenant_id: 'tenant-1' }),
+        { tenantWide: false, organizationIds: [] },
       );
     });
   });
@@ -468,6 +493,7 @@ describe('ExamsController', () => {
       expect(mockExamsService.getInvigilatorAssignments).toHaveBeenCalledWith(
         'tt-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
       );
     });
   });
@@ -480,6 +506,7 @@ describe('ExamsController', () => {
         'staff-1',
         'es-1',
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
       );
     });
   });
@@ -498,6 +525,7 @@ describe('ExamsController', () => {
       completenessController.getClassSections(mockReq);
       expect(mockExamsService.getClassSections).toHaveBeenCalledWith(
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
       );
     });
   });
@@ -512,6 +540,7 @@ describe('ExamsController', () => {
       } as any);
       expect(mockExamsService.getMissingGrades).toHaveBeenCalledWith(
         'tenant-1',
+        { tenantWide: false, organizationIds: [] },
         'a-1',
         's-1',
         'cs-1',

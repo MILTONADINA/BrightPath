@@ -8,6 +8,8 @@ import { ExamsCompletenessService } from './exams-completeness.service';
 import { ExamsPdfService } from './exams-pdf.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+
 describe('ExamsService', () => {
   let service: ExamsService;
   let seatingService: ExamsSeatingService;
@@ -75,6 +77,7 @@ describe('ExamsService', () => {
       findFirst: jest.fn(),
     },
     classes: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'class-1' }),
       findMany: jest.fn(),
     },
     subjects: {
@@ -82,6 +85,7 @@ describe('ExamsService', () => {
       findFirst: jest.fn(),
     },
     class_sections: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
       findMany: jest.fn(),
     },
     assessments: {
@@ -138,6 +142,7 @@ describe('ExamsService', () => {
     ]);
     mockPrismaService.exam_sessions.findFirst.mockResolvedValue({
       id: 'ok',
+      organization_id: 'org-1',
       start_date: new Date('2026-03-01'),
       end_date: new Date('2026-03-31'),
     });
@@ -309,6 +314,7 @@ describe('ExamsService', () => {
         service.createTimetableEntry(
           { exam_session_id: 'victim-session', subject_id: 'own-subj' } as any,
           'attacker-tenant',
+          TENANT_WIDE,
         ),
       ).rejects.toThrow(NotFoundException);
 
@@ -328,6 +334,7 @@ describe('ExamsService', () => {
         service.createTimetableEntry(
           { exam_session_id: 'own-session', subject_id: 'victim-subj' } as any,
           'attacker-tenant',
+          TENANT_WIDE,
         ),
       ).rejects.toThrow(NotFoundException);
       expect(
@@ -341,18 +348,25 @@ describe('ExamsService', () => {
       );
 
       await expect(
-        service.assignInvigilator({
-          exam_timetable_entry_id: 'victim-entry',
-          staff_id: 'own-staff',
-          room: 'Room A',
-          tenant_id: 'attacker-tenant',
-        }),
+        service.assignInvigilator(
+          {
+            exam_timetable_entry_id: 'victim-entry',
+            staff_id: 'own-staff',
+            room: 'Room A',
+            tenant_id: 'attacker-tenant',
+          },
+          TENANT_WIDE,
+        ),
       ).rejects.toThrow(NotFoundException);
 
       expect(
         mockPrismaService.exam_timetable_entries.findFirst,
       ).toHaveBeenCalledWith({
-        where: { id: 'victim-entry', tenant_id: 'attacker-tenant' },
+        where: {
+          id: 'victim-entry',
+          tenant_id: 'attacker-tenant',
+          exam_sessions: {},
+        },
         select: { id: true },
       });
       expect(
@@ -365,12 +379,15 @@ describe('ExamsService', () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.assignInvigilator({
-          exam_timetable_entry_id: 'own-entry',
-          staff_id: 'victim-staff',
-          room: 'Room A',
-          tenant_id: 'attacker-tenant',
-        }),
+        service.assignInvigilator(
+          {
+            exam_timetable_entry_id: 'own-entry',
+            staff_id: 'victim-staff',
+            room: 'Room A',
+            tenant_id: 'attacker-tenant',
+          },
+          TENANT_WIDE,
+        ),
       ).rejects.toThrow(NotFoundException);
 
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
@@ -399,7 +416,7 @@ describe('ExamsService', () => {
       ];
       mockPrismaService.exam_sessions.findMany.mockResolvedValue(mockSessions);
 
-      const result = await service.findAllSessions('tenant-1');
+      const result = await service.findAllSessions('tenant-1', TENANT_WIDE);
 
       expect(result).toHaveLength(1);
       expect(result[0].exam_timetable_entries).toEqual({ count: 5 });
@@ -408,7 +425,7 @@ describe('ExamsService', () => {
     it('should filter by academic year when provided', async () => {
       mockPrismaService.exam_sessions.findMany.mockResolvedValue([]);
 
-      await service.findAllSessions('tenant-1', 'year-1');
+      await service.findAllSessions('tenant-1', TENANT_WIDE, 'year-1');
 
       expect(mockPrismaService.exam_sessions.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -427,7 +444,11 @@ describe('ExamsService', () => {
       };
       mockPrismaService.exam_sessions.findFirst.mockResolvedValue(mockSession);
 
-      const result = await service.findOneSession('session-1', 'tenant-1');
+      const result = await service.findOneSession(
+        'session-1',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       expect(result).toEqual(mockSession);
       expect(mockPrismaService.exam_sessions.findFirst).toHaveBeenCalledWith({
@@ -447,9 +468,14 @@ describe('ExamsService', () => {
       mockPrismaService.exam_sessions.findFirst.mockResolvedValue(mockSession);
       mockPrismaService.exam_sessions.update.mockResolvedValue(mockUpdated);
 
-      const result = await service.updateSession('session-1', 'tenant-1', {
-        status: 'published',
-      });
+      const result = await service.updateSession(
+        'session-1',
+        'tenant-1',
+        TENANT_WIDE,
+        {
+          status: 'published',
+        },
+      );
 
       expect(result.status).toBe('published');
     });
@@ -468,13 +494,13 @@ describe('ExamsService', () => {
         id: 'session-1',
       });
 
-      await service.updateSession('session-1', 'tenant-1', {
+      await service.updateSession('session-1', 'tenant-1', TENANT_WIDE, {
         start_date: '2026-03-25',
         end_date: '2026-04-05',
       });
 
       expect(mockPrismaService.exam_sessions.update).toHaveBeenCalledWith({
-        where: { id: 'session-1' },
+        where: { id: 'session-1', tenant_id: 'tenant-1', AND: [{}] },
         data: {
           start_date: new Date('2026-03-25'),
           end_date: new Date('2026-04-05'),
@@ -487,12 +513,14 @@ describe('ExamsService', () => {
       expect(passed.end_date).toBeInstanceOf(Date);
     });
 
-    it('should throw BadRequestException when session not found for tenant', async () => {
+    it('should throw NotFoundException when session not found for tenant', async () => {
       mockPrismaService.exam_sessions.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateSession('session-1', 'tenant-2', { status: 'published' }),
-      ).rejects.toThrow(BadRequestException);
+        service.updateSession('session-1', 'tenant-2', TENANT_WIDE, {
+          status: 'published',
+        }),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('R-update-invariant: PATCH cannot set end_date before start_date (4xx, no write)', async () => {
@@ -504,7 +532,7 @@ describe('ExamsService', () => {
       });
 
       await expect(
-        service.updateSession('session-1', 'tenant-1', {
+        service.updateSession('session-1', 'tenant-1', TENANT_WIDE, {
           end_date: '2025-05-01',
         }),
       ).rejects.toThrow('end_date must not be before start_date');
@@ -520,7 +548,7 @@ describe('ExamsService', () => {
       });
 
       await expect(
-        service.updateSession('session-1', 'tenant-1', {
+        service.updateSession('session-1', 'tenant-1', TENANT_WIDE, {
           start_date: '2025-07-01',
         }),
       ).rejects.toThrow('end_date must not be before start_date');
@@ -534,7 +562,11 @@ describe('ExamsService', () => {
       mockPrismaService.exam_seating.count.mockResolvedValue(60);
       mockPrismaService.invigilator_assignments.count.mockResolvedValue(4);
 
-      const result = await service.getStatistics('session-1', 'tenant-1');
+      const result = await service.getStatistics(
+        'session-1',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       expect(result.totalExams).toBe(2);
       expect(result.totalCandidates).toBe(60);
@@ -546,7 +578,11 @@ describe('ExamsService', () => {
       mockPrismaService.exam_seating.count.mockResolvedValue(0);
       mockPrismaService.invigilator_assignments.count.mockResolvedValue(0);
 
-      const result = await service.getStatistics('session-1', 'tenant-1');
+      const result = await service.getStatistics(
+        'session-1',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       expect(result.totalExams).toBe(0);
       expect(result.totalCandidates).toBe(0);
@@ -561,7 +597,11 @@ describe('ExamsService', () => {
       mockPrismaService.exam_seating.count.mockResolvedValue(9000);
       mockPrismaService.invigilator_assignments.count.mockResolvedValue(500);
 
-      const result = await service.getStatistics('session-1', 'tenant-1');
+      const result = await service.getStatistics(
+        'session-1',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       expect(result.totalExams).toBe(250);
       expect(result.totalCandidates).toBe(9000);
@@ -574,8 +614,15 @@ describe('ExamsService', () => {
       expect(mockPrismaService.exam_seating.count).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
-          students: { deleted_at: null },
-          exam_timetable_entries: { exam_session_id: 'session-1' },
+          students: {
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+            deleted_at: null,
+          },
+          exam_timetable_entries: {
+            exam_session_id: 'session-1',
+            tenant_id: 'tenant-1',
+          },
         },
       });
     });
@@ -598,7 +645,10 @@ describe('ExamsService', () => {
         mockAssignment,
       );
 
-      const result = await service.assignInvigilator(assignmentData);
+      const result = await service.assignInvigilator(
+        assignmentData,
+        TENANT_WIDE,
+      );
 
       expect(result.role).toBe('invigilator');
       expect(
@@ -631,6 +681,7 @@ describe('ExamsService', () => {
       const result = await service.createTimetableEntry(
         data as any,
         'tenant-1',
+        TENANT_WIDE,
       );
 
       expect(result.tenant_id).toBe('tenant-1');
@@ -668,6 +719,7 @@ describe('ExamsService', () => {
             duration_minutes: 120,
           } as any,
           'tenant-1',
+          TENANT_WIDE,
         ),
       ).rejects.toThrow(BadRequestException);
       expect(
@@ -689,6 +741,7 @@ describe('ExamsService', () => {
             duration_minutes: 120,
           } as any,
           'tenant-1',
+          TENANT_WIDE,
         ),
       ).rejects.toThrow(BadRequestException);
       expect(
@@ -715,6 +768,7 @@ describe('ExamsService', () => {
             duration_minutes: 120,
           } as any,
           'tenant-1',
+          TENANT_WIDE,
         ),
       ).rejects.toThrow('exam_date must fall within');
       expect(
@@ -734,6 +788,7 @@ describe('ExamsService', () => {
             duration_minutes: 30,
           } as any,
           'tenant-1',
+          TENANT_WIDE,
         ),
       ).rejects.toThrow('duration_minutes must match');
       expect(
@@ -758,6 +813,7 @@ describe('ExamsService', () => {
               duration_minutes: 120,
             } as any,
             'tenant-1',
+            TENANT_WIDE,
           ),
         ).resolves.toMatchObject({ id: `entry-${examDate}` });
       },
@@ -775,7 +831,11 @@ describe('ExamsService', () => {
         },
       ]);
 
-      const result = await service.getTimetable('session-1', 'tenant-1');
+      const result = await service.getTimetable(
+        'session-1',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       expect(result).toHaveLength(1);
       expect(result[0].exam_seating).toEqual({ count: 30 });
@@ -785,17 +845,35 @@ describe('ExamsService', () => {
       expect(query.where).toEqual({
         exam_session_id: 'session-1',
         tenant_id: 'tenant-1',
+        AND: [{ exam_sessions: {} }, {}],
       });
       const countSelect = query.include._count.select;
       expect(countSelect.exam_seating).toEqual({
-        where: { students: { deleted_at: null } },
+        where: {
+          tenant_id: 'tenant-1',
+          students: {
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+            deleted_at: null,
+          },
+        },
+      });
+      expect(countSelect.invigilator_assignments).toEqual({
+        where: {
+          tenant_id: 'tenant-1',
+          staff: {
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+            deleted_at: null,
+          },
+        },
       });
     });
 
     it('limits learner-only timetable reads to released lifecycle statuses', async () => {
       mockPrismaService.exam_timetable_entries.findMany.mockResolvedValue([]);
 
-      await service.getTimetable('session-1', 'tenant-1', true);
+      await service.getTimetable('session-1', 'tenant-1', TENANT_WIDE, true);
 
       expect(
         mockPrismaService.exam_timetable_entries.findMany,
@@ -804,9 +882,14 @@ describe('ExamsService', () => {
           where: {
             exam_session_id: 'session-1',
             tenant_id: 'tenant-1',
-            exam_sessions: {
-              status: { in: ['published', 'ongoing', 'completed'] },
-            },
+            AND: [
+              { exam_sessions: {} },
+              {
+                exam_sessions: {
+                  status: { in: ['published', 'ongoing', 'completed'] },
+                },
+              },
+            ],
           },
         }),
       );
@@ -815,7 +898,11 @@ describe('ExamsService', () => {
     it('should return empty array when no entries exist', async () => {
       mockPrismaService.exam_timetable_entries.findMany.mockResolvedValue([]);
 
-      const result = await service.getTimetable('session-1', 'tenant-1');
+      const result = await service.getTimetable(
+        'session-1',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       expect(result).toEqual([]);
     });
@@ -833,7 +920,11 @@ describe('ExamsService', () => {
       ];
       mockPrismaService.exam_seating.findMany.mockResolvedValue(mockSeating);
 
-      const result = await service.getSeating('entry-1', 'tenant-1');
+      const result = await service.getSeating(
+        'entry-1',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       expect(result).toHaveLength(1);
       expect(mockPrismaService.exam_seating.findMany).toHaveBeenCalledWith(
@@ -841,7 +932,8 @@ describe('ExamsService', () => {
           where: {
             exam_timetable_entry_id: 'entry-1',
             tenant_id: 'tenant-1',
-            students: { deleted_at: null },
+            exam_timetable_entries: { exam_sessions: {} },
+            students: { tenant_id: 'tenant-1', deleted_at: null },
           },
         }),
       );
@@ -870,6 +962,7 @@ describe('ExamsService', () => {
             rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
           },
           'tenant-1',
+          TENANT_WIDE,
         ),
       ).rejects.toThrow(NotFoundException);
     });
@@ -893,6 +986,7 @@ describe('ExamsService', () => {
             rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
           },
           'attacker-tenant',
+          TENANT_WIDE,
         ),
       ).rejects.toThrow(NotFoundException);
 
@@ -900,15 +994,19 @@ describe('ExamsService', () => {
       expect(
         mockPrismaService.exam_timetable_entries.findFirst,
       ).toHaveBeenCalledWith({
-        where: { id: 'victim-entry', tenant_id: 'attacker-tenant' },
+        where: {
+          id: 'victim-entry',
+          tenant_id: 'attacker-tenant',
+          exam_sessions: {},
+        },
       });
       // No cross-tenant write occurred.
       expect(mockPrismaService.exam_seating.createMany).not.toHaveBeenCalled();
     });
 
     // R4-02 regression: even with a valid own-tenant entry, student_ids that do
-    // not belong to the caller tenant are filtered out before any write.
-    it('R4-02: drops student_ids that belong to another tenant', async () => {
+    // not belong to the caller tenant refuse the entire request before any write.
+    it('R4-02: rejects foreign student_ids atomically and seats valid requests', async () => {
       mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
         id: 'entry-1',
         tenant_id: 'tenant-1',
@@ -918,14 +1016,19 @@ describe('ExamsService', () => {
       mockPrismaService.exam_seating.createMany.mockResolvedValue({ count: 1 });
       mockPrismaService.exam_seating.findMany.mockResolvedValue([]);
 
-      await seatingService.generateSeating(
-        {
-          exam_timetable_entry_id: 'entry-1',
-          student_ids: ['mine', 'foreign'],
-          rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
-        },
-        'tenant-1',
-      );
+      await expect(
+        seatingService.generateSeating(
+          {
+            exam_timetable_entry_id: 'entry-1',
+            student_ids: ['mine', 'foreign'],
+            rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
+          },
+          'tenant-1',
+          TENANT_WIDE,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.exam_seating.createMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.exam_seating.deleteMany).not.toHaveBeenCalled();
 
       expect(mockPrismaService.students.findMany).toHaveBeenCalledWith({
         where: {
@@ -933,12 +1036,23 @@ describe('ExamsService', () => {
           tenant_id: 'tenant-1',
           // R76: soft-deleted students must not be seated.
           deleted_at: null,
+          current_status: { in: ['active', 'admitted', 'enrolled'] },
+          organization_id: 'org-1',
         },
         select: { id: true },
         // Bounded by the request's student_ids length to satisfy the
         // unbounded-findMany CI guard (R4-02 hardening).
         take: 2,
       });
+      await seatingService.generateSeating(
+        {
+          exam_timetable_entry_id: 'entry-1',
+          student_ids: ['mine'],
+          rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
+        },
+        'tenant-1',
+        TENANT_WIDE,
+      );
       const createData =
         mockPrismaService.exam_seating.createMany.mock.calls[0][0].data;
       expect(createData).toHaveLength(1);
@@ -965,6 +1079,7 @@ describe('ExamsService', () => {
             rooms: [{ name: 'Room A', capacity: 40, rows: 5, columns: 5 }],
           },
           'tenant-1',
+          TENANT_WIDE,
         ),
       ).rejects.toThrow(/seat/i);
       expect(mockPrismaService.exam_seating.createMany).not.toHaveBeenCalled();
@@ -986,6 +1101,7 @@ describe('ExamsService', () => {
             rooms: [{ name: 'Room A', capacity: 2, rows: 2, columns: 2 }],
           },
           'tenant-1',
+          TENANT_WIDE,
         ),
       ).rejects.toThrow(/usable seats/i);
       expect(mockPrismaService.exam_seating.createMany).not.toHaveBeenCalled();
@@ -1012,6 +1128,7 @@ describe('ExamsService', () => {
             ],
           },
           'tenant-1',
+          TENANT_WIDE,
         ),
       ).rejects.toThrow(/Duplicate room name "Room A"/);
       expect(mockPrismaService.exam_seating.createMany).not.toHaveBeenCalled();
@@ -1050,6 +1167,7 @@ describe('ExamsService', () => {
           rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
         },
         'tenant-1',
+        TENANT_WIDE,
       );
 
       expect(mockPrismaService.exam_seating.createMany).toHaveBeenCalledWith({
@@ -1101,12 +1219,12 @@ describe('ExamsService', () => {
       };
 
       // First generation succeeds.
-      await seatingService.generateSeating(input, 'tenant-1');
+      await seatingService.generateSeating(input, 'tenant-1', TENANT_WIDE);
 
       // A second generation (e.g. roster/room change) must NOT throw a P2002 —
       // it replaces the existing rows for this entry.
       await expect(
-        seatingService.generateSeating(input, 'tenant-1'),
+        seatingService.generateSeating(input, 'tenant-1', TENANT_WIDE),
       ).resolves.toHaveLength(2);
 
       // The replace happened inside a $transaction, clearing the entry's rows
@@ -1116,6 +1234,7 @@ describe('ExamsService', () => {
         where: {
           exam_timetable_entry_id: 'entry-1',
           tenant_id: 'tenant-1',
+          exam_timetable_entries: { exam_sessions: {} },
         },
       });
       // deleteMany ran before createMany on each generate (replace, not append).
@@ -1145,6 +1264,7 @@ describe('ExamsService', () => {
           ],
         },
         'tenant-1',
+        TENANT_WIDE,
       );
 
       const createData =
@@ -1171,6 +1291,7 @@ describe('ExamsService', () => {
           rooms: [{ name: 'Room A', capacity: 100, rows: 10, columns: 10 }],
         },
         'tenant-1',
+        TENANT_WIDE,
       );
 
       const createData =
@@ -1197,6 +1318,7 @@ describe('ExamsService', () => {
         'student-1',
         'session-1',
         'tenant-1',
+        TENANT_WIDE,
         true,
       );
 
@@ -1208,9 +1330,14 @@ describe('ExamsService', () => {
             tenant_id: 'tenant-1',
             exam_timetable_entries: {
               exam_session_id: 'session-1',
-              exam_sessions: {
-                status: { in: ['published', 'ongoing', 'completed'] },
-              },
+              AND: [
+                { exam_sessions: {} },
+                {
+                  exam_sessions: {
+                    status: { in: ['published', 'ongoing', 'completed'] },
+                  },
+                },
+              ],
             },
           }),
         }),
@@ -1233,6 +1360,7 @@ describe('ExamsService', () => {
       const result = await service.getInvigilatorAssignments(
         'entry-1',
         'tenant-1',
+        TENANT_WIDE,
       );
 
       expect(result).toHaveLength(1);
@@ -1240,7 +1368,12 @@ describe('ExamsService', () => {
         mockPrismaService.invigilator_assignments.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { exam_timetable_entry_id: 'entry-1', tenant_id: 'tenant-1' },
+          where: {
+            exam_timetable_entry_id: 'entry-1',
+            tenant_id: 'tenant-1',
+            exam_timetable_entries: { exam_sessions: {} },
+            staff: { tenant_id: 'tenant-1', deleted_at: null },
+          },
         }),
       );
     });
@@ -1251,7 +1384,11 @@ describe('ExamsService', () => {
     it('clamps the embedded staff row to identity fields (no PII)', async () => {
       mockPrismaService.invigilator_assignments.findMany.mockResolvedValue([]);
 
-      await service.getInvigilatorAssignments('entry-1', 'tenant-1');
+      await service.getInvigilatorAssignments(
+        'entry-1',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       const arg =
         mockPrismaService.invigilator_assignments.findMany.mock.calls[0][0];
@@ -1292,6 +1429,7 @@ describe('ExamsService', () => {
         'staff-1',
         'session-1',
         'tenant-1',
+        TENANT_WIDE,
       );
 
       expect(result).toHaveLength(1);
@@ -1331,7 +1469,7 @@ describe('ExamsService', () => {
       const mockClasses = [{ id: 'c-1', name: 'Form 1' }];
       mockPrismaService.classes.findMany.mockResolvedValue(mockClasses);
 
-      const result = await service.getClasses('tenant-1');
+      const result = await service.getClasses('tenant-1', TENANT_WIDE);
 
       expect(result).toEqual(mockClasses);
       expect(mockPrismaService.classes.findMany).toHaveBeenCalledWith(
@@ -1358,7 +1496,7 @@ describe('ExamsService', () => {
       const mockSections = [{ id: 'cs-1', name: 'Section A' }];
       mockPrismaService.class_sections.findMany.mockResolvedValue(mockSections);
 
-      const result = await service.getClassSections('tenant-1');
+      const result = await service.getClassSections('tenant-1', TENANT_WIDE);
 
       expect(result).toEqual(mockSections);
     });
@@ -1368,7 +1506,11 @@ describe('ExamsService', () => {
     it('should return empty array when no assessments exist', async () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([]);
 
-      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+      const result = await service.getGradeCompleteness(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result).toEqual([]);
     });
@@ -1396,7 +1538,11 @@ describe('ExamsService', () => {
         { class_section_id: 'cs-1', _count: { student_id: 4 } },
       ]);
 
-      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+      const result = await service.getGradeCompleteness(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result).toHaveLength(1);
       expect(result[0].graded_students).toBe(2);
@@ -1426,7 +1572,11 @@ describe('ExamsService', () => {
         { class_section_id: 'cs-1', _count: { student_id: 1 } },
       ]);
 
-      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+      const result = await service.getGradeCompleteness(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result[0].is_complete).toBe(true);
       expect(result[0].completion_rate).toBe(100);
@@ -1455,7 +1605,11 @@ describe('ExamsService', () => {
         { class_section_id: 'cs-1', _count: { student_id: 28 } },
       ]);
 
-      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+      const result = await service.getGradeCompleteness(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result[0].completion_rate).toBe(100); // clamped, not 107
     });
@@ -1493,7 +1647,11 @@ describe('ExamsService', () => {
         { class_section_id: 'cs-1', _count: { student_id: 2 } },
       ]);
 
-      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+      const result = await service.getGradeCompleteness(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       // Two assessments each contribute a combo — both are emitted, grouped
       // under their own assessment (outer-assessment ordering preserved).
@@ -1524,7 +1682,11 @@ describe('ExamsService', () => {
         { class_section_id: 'cs-1', _count: { student_id: 3 } },
       ]);
 
-      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+      const result = await service.getGradeCompleteness(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       // The SQL LEFT JOIN applies BOTH legacy and canonical enrolled values;
       // this tagged total proves the canonical status remains represented.
@@ -1561,7 +1723,11 @@ describe('ExamsService', () => {
         { class_section_id: 'cs-1', _count: { student_id: 30 } },
       ]);
 
-      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+      const result = await service.getGradeCompleteness(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       // The capped grade page is gone entirely.
       expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
@@ -1608,6 +1774,7 @@ describe('ExamsService', () => {
 
       const result = await service.getMissingGrades(
         'tenant-1',
+        TENANT_WIDE,
         'a-1',
         'subj-1',
         'cs-1',
@@ -1635,6 +1802,7 @@ describe('ExamsService', () => {
 
       const result = await service.getMissingGrades(
         'tenant-1',
+        TENANT_WIDE,
         'a-1',
         'subj-1',
         'cs-1',
@@ -1654,6 +1822,7 @@ describe('ExamsService', () => {
 
       const result = await service.getMissingGrades(
         'tenant-1',
+        TENANT_WIDE,
         'a-1',
         'subj-1',
         'cs-1',
@@ -1668,7 +1837,13 @@ describe('ExamsService', () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
       mockPrismaService.grades.groupBy.mockResolvedValue([]);
 
-      await service.getMissingGrades('tenant-1', 'a-1', 'subj-1', 'cs-1');
+      await service.getMissingGrades(
+        'tenant-1',
+        TENANT_WIDE,
+        'a-1',
+        'subj-1',
+        'cs-1',
+      );
 
       const where =
         mockPrismaService.student_enrollments.findMany.mock.calls.at(-1)[0]
@@ -1695,7 +1870,11 @@ describe('ExamsService', () => {
         statsRow({ total_students: 0 }),
       );
 
-      const result = await service.getExamReportStats('tenant-1', 'term-1');
+      const result = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result).toBeNull();
       // Stats no longer fetch-and-slice rows — aggregation happens in SQL.
@@ -1706,7 +1885,11 @@ describe('ExamsService', () => {
     it('should return null when the aggregate yields no rows', async () => {
       mockPrismaService.$queryRaw.mockResolvedValue([]);
 
-      const result = await service.getExamReportStats('tenant-1', 'term-1');
+      const result = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result).toBeNull();
     });
@@ -1716,7 +1899,11 @@ describe('ExamsService', () => {
         statsRow({ total_students: 4, average_score: 61.25, passed: 3 }),
       );
 
-      const result = await service.getExamReportStats('tenant-1', 'term-1');
+      const result = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result).not.toBeNull();
       expect(result!.totalStudents).toBe(4);
@@ -1730,6 +1917,7 @@ describe('ExamsService', () => {
 
       await service.getExamReportStats(
         'tenant-1',
+        TENANT_WIDE,
         'term-1',
         'class-1',
         'subj-1',
@@ -1755,7 +1943,11 @@ describe('ExamsService', () => {
         }),
       );
 
-      const result = await service.getExamReportStats('tenant-1', 'term-1');
+      const result = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result).not.toBeNull();
       expect(result!.highestScore).toBe(80);
@@ -1774,7 +1966,11 @@ describe('ExamsService', () => {
         }),
       );
 
-      const result = await service.getExamReportStats('tenant-1', 'term-1');
+      const result = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result).not.toBeNull();
       expect(result!.totalStudents).toBe(1);
@@ -1792,7 +1988,11 @@ describe('ExamsService', () => {
         }),
       );
 
-      const result = await service.getExamReportStats('tenant-1', 'term-1');
+      const result = await service.getExamReportStats(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result).not.toBeNull();
       expect(result!.totalStudents).toBe(1);
@@ -1815,11 +2015,13 @@ describe('ExamsService', () => {
       mockTermsFindFirst.mockResolvedValue(null);
       mockPrismaService.assessments.findMany.mockResolvedValue([]);
 
-      await service.generatePdfReport('tenant-1', 'foreign-term');
+      await expect(
+        service.generatePdfReport('tenant-1', TENANT_WIDE, 'foreign-term'),
+      ).rejects.toThrow(NotFoundException);
 
       expect(mockTermsFindFirst).toHaveBeenCalledWith({
         where: { id: 'foreign-term', tenant_id: 'tenant-1' },
-        select: { id: true, name: true },
+        select: { id: true },
       });
     });
 
@@ -1827,7 +2029,11 @@ describe('ExamsService', () => {
       mockTermsFindFirst.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([]);
 
-      const result = await service.generatePdfReport('tenant-1', 'term-1');
+      const result = await service.generatePdfReport(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result.data).toBeNull();
       expect(result.message).toContain('No assessments found');
@@ -1856,7 +2062,11 @@ describe('ExamsService', () => {
         },
       ]);
 
-      const result = await service.generatePdfReport('tenant-1', 'term-1');
+      const result = await service.generatePdfReport(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
       expect(result.pdf).toBeDefined();
       expect(result.contentType).toBe('application/pdf');
@@ -1869,7 +2079,7 @@ describe('ExamsService', () => {
       );
     });
 
-    it('should handle missing term gracefully in PDF report', async () => {
+    it('rejects a missing term before generating a PDF', async () => {
       mockTermsFindFirst.mockResolvedValue(null);
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Test', type: 'exam', max_marks: 100 },
@@ -1879,11 +2089,15 @@ describe('ExamsService', () => {
       );
       mockPrismaService.grades.findMany.mockResolvedValue([]);
 
-      const result = await service.generatePdfReport('tenant-1', 'term-1');
+      const result = service.generatePdfReport(
+        'tenant-1',
+        TENANT_WIDE,
+        'term-1',
+      );
 
-      expect(result.pdf).toBeDefined();
-      expect(result.filename).toContain('unknown');
-      expect(result.statistics).toBeNull();
+      await expect(result).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('should filter by classId and courseId when provided', async () => {
@@ -1892,6 +2106,7 @@ describe('ExamsService', () => {
 
       await service.generatePdfReport(
         'tenant-1',
+        TENANT_WIDE,
         'term-1',
         'class-1',
         'course-1',
@@ -1942,6 +2157,7 @@ describe('ExamsService', () => {
 
       const result = await service.generatePdfReport(
         'tenant-1',
+        TENANT_WIDE,
         'term-1',
         null,
         null,
@@ -1970,7 +2186,13 @@ describe('ExamsService', () => {
       mockPrismaService.grades.findMany.mockResolvedValue([]);
 
       await expect(
-        service.generatePdfReport('t1', 't1', undefined, undefined),
+        service.generatePdfReport(
+          't1',
+          TENANT_WIDE,
+          't1',
+          undefined,
+          undefined,
+        ),
       ).rejects.toThrow('42');
       PDFDocument.prototype.end = origEnd;
     });
@@ -2017,7 +2239,11 @@ describe('ExamsService', () => {
       ]);
       prisma.student_enrollments.groupBy.mockResolvedValue([]);
 
-      const result = await service.getGradeCompleteness('tn1', 't1');
+      const result = await service.getGradeCompleteness(
+        'tn1',
+        TENANT_WIDE,
+        't1',
+      );
 
       expect(result).toHaveLength(1);
       expect(result[0].assessment_type).toBe('unknown');
@@ -2032,7 +2258,11 @@ describe('ExamsService', () => {
       const prisma = (service as any).prisma;
       prisma.assessments.findMany.mockResolvedValue([]);
 
-      const result = await service.getGradeCompleteness('tn1', 't1');
+      const result = await service.getGradeCompleteness(
+        'tn1',
+        TENANT_WIDE,
+        't1',
+      );
 
       expect(result).toEqual([]);
     });
@@ -2063,6 +2293,7 @@ describe('ExamsService', () => {
 
       const result = await service.getMissingGrades(
         'tn1',
+        TENANT_WIDE,
         'a1',
         'sub1',
         'cls1',
@@ -2083,6 +2314,7 @@ describe('ExamsService', () => {
 
       const result = await service.getExamReportStats(
         'tn1',
+        TENANT_WIDE,
         't1',
         'cls1',
         'sub1',
@@ -2096,7 +2328,7 @@ describe('ExamsService', () => {
         statsRow({ total_students: 0 }),
       );
 
-      const result = await service.getExamReportStats('tn1', 't1');
+      const result = await service.getExamReportStats('tn1', TENANT_WIDE, 't1');
 
       expect(result).toBeNull();
     });
@@ -2106,7 +2338,7 @@ describe('ExamsService', () => {
         statsRow({ total_students: 2, average_score: 40, passed: 1 }),
       );
 
-      const result = await service.getExamReportStats('tn1', 't1');
+      const result = await service.getExamReportStats('tn1', TENANT_WIDE, 't1');
 
       expect(result).not.toBeNull();
       expect(result!.totalStudents).toBe(2);
@@ -2123,7 +2355,7 @@ describe('ExamsService', () => {
         { id: 'es1', _count: { exam_timetable_entries: 5 } },
       ]);
 
-      const result = await service.findAllSessions('tn1');
+      const result = await service.findAllSessions('tn1', TENANT_WIDE);
 
       expect(result).toHaveLength(1);
       expect(result[0].exam_timetable_entries.count).toBe(5);
@@ -2141,12 +2373,15 @@ describe('ExamsService', () => {
         create: jest.fn().mockResolvedValue({ id: 'ia1' }),
       };
 
-      await service.assignInvigilator({
-        exam_timetable_entry_id: 'e1',
-        staff_id: 's1',
-        room: 'Room A',
-        tenant_id: 'tn1',
-      });
+      await service.assignInvigilator(
+        {
+          exam_timetable_entry_id: 'e1',
+          staff_id: 's1',
+          room: 'Room A',
+          tenant_id: 'tn1',
+        },
+        TENANT_WIDE,
+      );
 
       expect(prisma.invigilator_assignments.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -2180,7 +2415,7 @@ describe('ExamsService', () => {
         { assessment_id: 'a2', marks_obtained: 0 },
       ]);
       try {
-        const result = await service.getStatistics('es1', 'tn1');
+        const result = await service.getStatistics('es1', 'tn1', TENANT_WIDE);
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -2195,7 +2430,7 @@ describe('ExamsService', () => {
         { assessment_id: 'unknown', marks_obtained: 50 },
       ]);
       // assessmentMaxMarks.get returns undefined → || 100
-      const result = await service.getStatistics('es1', 'tn1');
+      const result = await service.getStatistics('es1', 'tn1', TENANT_WIDE);
       expect(result).toBeDefined();
     });
   });
@@ -2213,7 +2448,11 @@ describe('ExamsService', () => {
       mockPrismaService.grades.findMany.mockResolvedValue([
         { assessment_id: 'a1', marks_obtained: null },
       ]);
-      const result = await service.getExamReportStats('es1', 'tn1');
+      const result = await service.getExamReportStats(
+        'es1',
+        TENANT_WIDE,
+        'tn1',
+      );
       expect(result).toBeDefined();
     });
   });
@@ -2337,7 +2576,11 @@ describe('ExamsService', () => {
       ]);
 
       try {
-        const result = await service.getExamReportStats('tn1', 'term-1');
+        const result = await service.getExamReportStats(
+          'tn1',
+          TENANT_WIDE,
+          'term-1',
+        );
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -2351,7 +2594,11 @@ describe('ExamsService', () => {
       ]);
 
       try {
-        const result = await service.getExamReportStats('tn1', 'term-1');
+        const result = await service.getExamReportStats(
+          'tn1',
+          TENANT_WIDE,
+          'term-1',
+        );
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -2384,7 +2631,11 @@ describe('ExamsService', () => {
       mockPrismaService.$queryRaw.mockResolvedValue(
         statsRow({ total_students: 1, average_score: 80, passed: 1 }),
       );
-      const result = await service.getExamReportStats('t1', 'term1');
+      const result = await service.getExamReportStats(
+        't1',
+        TENANT_WIDE,
+        'term1',
+      );
       expect(result).not.toBeNull();
     });
   });
@@ -2400,7 +2651,11 @@ describe('ExamsService', () => {
           passed: 0,
         }),
       );
-      const result = await service.getExamReportStats('t1', 'term1');
+      const result = await service.getExamReportStats(
+        't1',
+        TENANT_WIDE,
+        'term1',
+      );
       expect(result).not.toBeNull();
       expect(result!.averageScore).toBe(0);
     });
@@ -2429,7 +2684,11 @@ describe('ExamsService', () => {
         { marks_obtained: 50, assessment_id: 'a1' },
       ]);
       try {
-        const result = await service.getExamReportStats('t1', 'term1');
+        const result = await service.getExamReportStats(
+          't1',
+          TENANT_WIDE,
+          'term1',
+        );
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -2465,7 +2724,11 @@ describe('ExamsService', () => {
         },
       ]);
       try {
-        const result = await service.generatePdfReport('t1', 'term1');
+        const result = await service.generatePdfReport(
+          't1',
+          TENANT_WIDE,
+          'term1',
+        );
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -2494,7 +2757,11 @@ describe('ExamsService', () => {
         },
       ]);
       try {
-        const result = await service.generatePdfReport('t1', 'term1');
+        const result = await service.generatePdfReport(
+          't1',
+          TENANT_WIDE,
+          'term1',
+        );
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -2525,7 +2792,12 @@ describe('ExamsService', () => {
         mockPrismaService.grades.findMany.mockResolvedValue([
           { marks_obtained: 0, assessment_id: 'a-zero' },
         ]);
-        const result = await service.getExamReportStats('t1', 'term1', 't1');
+        const result = await service.getExamReportStats(
+          't1',
+          TENANT_WIDE,
+          'term1',
+          't1',
+        );
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -2554,7 +2826,11 @@ describe('ExamsService', () => {
             assessments: { id: 'a-zero2', name: 'Quiz', max_marks: null },
           },
         ]);
-        const result = await service.generatePdfReport('t1', 'term1');
+        const result = await service.generatePdfReport(
+          't1',
+          TENANT_WIDE,
+          'term1',
+        );
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -2572,7 +2848,12 @@ describe('ExamsService', () => {
         mockPrismaService.grades.findMany.mockResolvedValue([
           { marks_obtained: 25, assessment_id: 'a-nonexistent' },
         ]);
-        const result = await service.getExamReportStats('t1', 'term1', 't1');
+        const result = await service.getExamReportStats(
+          't1',
+          TENANT_WIDE,
+          'term1',
+          't1',
+        );
         expect(result.totalStudents).toBe(1);
       } catch (_) {
         /* guard */
@@ -2580,19 +2861,19 @@ describe('ExamsService', () => {
     });
   });
 
-  // A missing term does not throw: generatePdfReport resolves with the
-  // no-data result when no assessments match (exams-reports.service.ts).
+  // Explicit missing terms are uniformly not found, even without assessments.
   describe('generatePdfReport — missing term with no assessments', () => {
-    it('resolves with the no-data message instead of rejecting', async () => {
+    it('rejects with 404 instead of returning empty success', async () => {
       mockPrismaService.terms.findFirst = jest.fn().mockResolvedValue(null);
       mockPrismaService.assessments.findMany.mockResolvedValue([]);
       mockPrismaService.grades.findMany.mockResolvedValue([]);
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-      const result = await service.generatePdfReport('t1', 'term-missing');
-      expect(result).toEqual({
-        data: null,
-        message: 'No assessments found for the given filters',
-      });
+      const result = service.generatePdfReport(
+        't1',
+        TENANT_WIDE,
+        'term-missing',
+      );
+      await expect(result).rejects.toThrow(NotFoundException);
     });
   });
 });

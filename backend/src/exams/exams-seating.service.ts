@@ -5,8 +5,14 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildExamSeatingPlan } from './exams-seating-plan.helper';
-import { learnerSessionRelationWhere } from './exams-learner-visibility.helper';
-import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { fetchStudentSeating } from './exams-student-seating.helper';
+import { requireEntrySchoolStudents } from './exams-seating-students.helper';
+import {
+  examEntryScopeWhere,
+  examPersonScopeWhere,
+  requireScopedExamEntry,
+} from './exams-scope.helper';
 
 // R79: a seating plan is generated for up to GenerateSeatingDto's
 // @ArrayMaxSize(2000) student_ids, but both read paths capped at 100 rows and
@@ -21,12 +27,23 @@ const MAX_SEATING_ROWS = 2000;
 export class ExamsSeatingService {
   constructor(private prisma: PrismaService) {}
 
-  async getSeating(entryId: string, tenantId: string) {
+  async getSeating(
+    entryId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+  ) {
+    // The entry must be in the caller's school before any seat is read.
+    await requireScopedExamEntry(this.prisma, entryId, tenantId, scope);
     return this.prisma.exam_seating.findMany({
       where: {
         exam_timetable_entry_id: entryId,
         tenant_id: tenantId,
-        students: { deleted_at: null },
+        exam_timetable_entries: examEntryScopeWhere(scope),
+        students: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          ...examPersonScopeWhere(scope),
+        },
       },
       take: MAX_SEATING_ROWS,
       include: {
@@ -54,7 +71,8 @@ export class ExamsSeatingService {
         columns: number;
       }>;
     },
-    tenantId?: string,
+    tenantId: string | undefined,
+    scope: ActorOrganizationScope,
   ) {
     // Fail closed: the caller tenant must be supplied. Without it we cannot
     // scope the entry/student lookups, so refuse rather than fall back to the
@@ -64,31 +82,21 @@ export class ExamsSeatingService {
     // Scope the timetable entry to the caller's tenant. Using findFirst with a
     // tenant_id filter prevents deriving tenant from a foreign entry id; a miss
     // 404s without leaking whether the id exists in another tenant.
+    // The entry's session must also be in the caller's school (404 otherwise).
     const entry = await this.prisma.exam_timetable_entries.findFirst({
-      where: { id: input.exam_timetable_entry_id, tenant_id: tenantId },
+      where: {
+        id: input.exam_timetable_entry_id,
+        tenant_id: tenantId,
+        ...examEntryScopeWhere(scope),
+      },
     });
     if (!entry) throw new NotFoundException('Entry not found');
-
-    // Only seat students that belong to the caller's tenant — never write rows
-    // referencing another tenant's students supplied in the request body.
-    const ownStudents = await this.prisma.students.findMany({
-      where: {
-        id: { in: input.student_ids },
-        tenant_id: tenantId,
-        deleted_at: null,
-      },
-      select: { id: true },
-      // Bounded by construction: the `in` set is the request's student_ids, so
-      // the result can never exceed it. Explicit take satisfies the
-      // unbounded-findMany CI guard.
-      take: input.student_ids.length,
-    });
-    const allowedStudentIds = new Set(ownStudents.map((s) => s.id));
-    // Dedupe first (preserve first-seen order): a repeated student_id would
-    // otherwise create two seatingPlan rows sharing (exam_timetable_entry_id,
-    // student_id) and violate the @@unique constraint → unhandled P2002 → 500.
-    const studentIds = [...new Set(input.student_ids)].filter((id) =>
-      allowedStudentIds.has(id),
+    const studentIds = await requireEntrySchoolStudents(
+      this.prisma,
+      entry.exam_session_id,
+      tenantId,
+      scope,
+      input.student_ids,
     );
 
     // R78: seat numbers restart at 1 per room entry, so two rooms sharing a name
@@ -140,44 +148,32 @@ export class ExamsSeatingService {
         where: {
           exam_timetable_entry_id: input.exam_timetable_entry_id,
           tenant_id: entry.tenant_id,
+          exam_timetable_entries: examEntryScopeWhere(scope),
         },
       });
       await tx.exam_seating.createMany({ data: seatingPlan });
     });
-    return this.getSeating(input.exam_timetable_entry_id, entry.tenant_id);
+    return this.getSeating(
+      input.exam_timetable_entry_id,
+      entry.tenant_id,
+      scope,
+    );
   }
 
-  async getStudentSeating(
+  getStudentSeating(
     studentId: string,
     examSessionId: string | undefined,
     tenantId: string,
+    scope: ActorOrganizationScope,
     learnerOnly = false,
   ) {
-    return this.prisma.exam_seating.findMany({
-      where: {
-        student_id: studentId,
-        tenant_id: tenantId,
-        students: { deleted_at: null },
-        exam_timetable_entries: {
-          exam_session_id: examSessionId,
-          ...learnerSessionRelationWhere(learnerOnly),
-        },
-      },
-      // R79: when examSessionId is omitted Prisma drops the relation filter, so
-      // this spans every session the student has ever sat — a multi-year cohort
-      // can exceed 100 rows. Bound it at the same plan cap and order newest
-      // first (idx_exam_seating_created_at) so any truncation drops the oldest
-      // sittings rather than an arbitrary page of the current one.
-      take: MAX_SEATING_ROWS,
-      orderBy: { created_at: 'desc' },
-      include: {
-        exam_timetable_entries: {
-          include: {
-            subjects: { select: SUBJECT_APPLIED_SELECT },
-            exam_sessions: true,
-          },
-        },
-      },
-    });
+    return fetchStudentSeating(
+      this.prisma,
+      studentId,
+      examSessionId,
+      tenantId,
+      scope,
+      learnerOnly,
+    );
   }
 }

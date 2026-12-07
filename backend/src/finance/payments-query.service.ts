@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
@@ -20,6 +20,7 @@ import {
   findRecentPayments,
   findScopedPayment,
 } from './payments-scoped-read.helper';
+import { financeForbidden } from './finance-refusal';
 
 @Injectable()
 export class PaymentsQueryService {
@@ -90,7 +91,7 @@ export class PaymentsQueryService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id)
-      throw new ForbiddenException('User does not have a tenant assigned');
+      throw financeForbidden('User does not have a tenant assigned');
     const tenantId = user.tenant_id;
     await normalizePaymentDateFieldForWrite(this.prisma, tenantId, data);
     // R6-20: re-credit linked invoice on amount/status/invoice_id change.

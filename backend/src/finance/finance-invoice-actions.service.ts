@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
@@ -19,6 +15,7 @@ import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import { voidInvoiceWithAudit } from './invoice-void.helper';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 import { ApiReplayEffectBoundaryService } from '../common/api-replay/api-replay-effect-boundary.service';
+import { financeForbidden } from './finance-refusal';
 
 /**
  * Per-invoice / per-receipt lifecycle actions that the portal hits as discrete
@@ -49,7 +46,7 @@ export class FinanceInvoiceActionsService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     // Guard: only a cancellable, unpaid invoice may be cancelled (409 else).
     await this.prisma.$transaction((tx) =>
       applyInvoiceCancel(
@@ -74,7 +71,7 @@ export class FinanceInvoiceActionsService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     return voidInvoiceWithAudit(
       this.prisma,
       t,
@@ -107,7 +104,7 @@ export class FinanceInvoiceActionsService {
   ) {
     assertFeeReminderDispatchPermitted('legacy:invoice.send-reminder');
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     return sendResolvedInvoiceReminder(
       this.prisma,
       this.supabase.getClient(),
@@ -134,7 +131,7 @@ export class FinanceInvoiceActionsService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     return this.prisma.$transaction(async (tx) => {
       const notesPatch = dto.notes !== undefined ? { notes: dto.notes } : {};
       const ax = { tx, t, userId, receiptId };

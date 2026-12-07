@@ -1,9 +1,10 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import { financeForbidden } from './finance-refusal';
 
 export async function loadUserScopedReconciliationPayment(
   prisma: PrismaService,
@@ -16,7 +17,7 @@ export async function loadUserScopedReconciliationPayment(
     select: { tenant_id: true },
   });
   const tenantId = profile?.tenant_id;
-  if (!tenantId) throw new ForbiddenException('Tenant context required');
+  if (!tenantId) throw financeForbidden('Tenant context required');
   const payment = await readFinanceCohortSnapshot(
     prisma,
     {

@@ -2,7 +2,6 @@ import {
   applyDecorators,
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
   Injectable,
   SetMetadata,
   UseGuards,
@@ -20,6 +19,7 @@ import {
   admitLegacyPrompt,
   resolveInvoicePromptContext,
 } from './legacy-prompt-admission.helper';
+import { financeForbidden } from './finance-refusal';
 
 export const LEGACY_PROMPT_ADMISSION_KEY = 'legacy_prompt_admission';
 
@@ -85,11 +85,10 @@ export class LegacyPromptAdmissionGuard implements CanActivate {
     );
     // Only decorated handlers reach this guard; an undecorated one is a wiring
     // defect and must not silently pass.
-    if (!route)
-      throw new ForbiddenException('Prompt admission is not configured');
+    if (!route) throw financeForbidden('Prompt admission is not configured');
     const request = context.switchToHttp().getRequest<PromptAdmittedRequest>();
     const tenantId = request.tenantId ?? request.user?.tenant_id;
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    if (!tenantId) throw financeForbidden('Tenant context required');
 
     const body = (request.body ?? {}) as Record<string, unknown>;
     const promptContext =

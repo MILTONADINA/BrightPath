@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -16,6 +16,7 @@ import {
   listFeeStructurePage,
 } from './fee-structure-list.helper';
 import { assertFeeStructureGradePair } from './fee-structure-grade-pair.helper';
+import { financeForbidden } from './finance-refusal';
 
 @Injectable()
 export class FeeStructuresService {
@@ -38,7 +39,7 @@ export class FeeStructuresService {
   ) {
     const tenantId = await this.tenant(userId, authorizedTenantId);
     if (!tenantId) {
-      throw new ForbiddenException('User does not have a tenant assigned');
+      throw financeForbidden('User does not have a tenant assigned');
     }
 
     return createFinanceFeeStructureSerialized(
@@ -119,7 +120,7 @@ export class FeeStructuresService {
   ) {
     const tenantId = await this.tenant(userId, authorizedTenantId);
     if (!tenantId) {
-      throw new ForbiddenException('User does not have a tenant assigned');
+      throw financeForbidden('User does not have a tenant assigned');
     }
 
     return updateFinanceFeeStructureSerialized(
@@ -140,7 +141,7 @@ export class FeeStructuresService {
   ) {
     const tenantId = await this.tenant(userId, authorizedTenantId);
     if (!tenantId) {
-      throw new ForbiddenException('User does not have a tenant assigned');
+      throw financeForbidden('User does not have a tenant assigned');
     }
 
     return this.prisma.fee_structures.update({

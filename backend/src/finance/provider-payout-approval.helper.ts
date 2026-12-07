@@ -1,4 +1,3 @@
-import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -18,6 +17,7 @@ import {
   findEffect,
   findScopedIntent,
 } from './provider-operation-store.helper';
+import { financeForbidden } from './finance-refusal';
 
 /**
  * ProviderMoneyMessagesIdentityService.approvePayout, moved verbatim. The
@@ -48,7 +48,7 @@ export async function approveProviderPayout(
     intent.organization_id,
   );
   if (intent.requested_by === actor.userId) {
-    throw new ForbiddenException('The preparer of a payout cannot approve it');
+    throw financeForbidden('The preparer of a payout cannot approve it');
   }
   const effect = await findEffect(prisma, intent);
   if (!effect) {

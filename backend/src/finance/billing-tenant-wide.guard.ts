@@ -1,5 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { financeForbidden } from './finance-refusal';
 
 /** Tenant-global counters require authority from a tenant-wide role row. */
 export function requireTenantWideBillingAuthority(
@@ -7,7 +7,7 @@ export function requireTenantWideBillingAuthority(
 ): string {
   const tenantId = req.user.tenant_id;
   if (!tenantId || req.organizationScope?.tenantWide !== true) {
-    throw new ForbiddenException(
+    throw financeForbidden(
       'Tenant-wide billing authority is required for usage counters',
     );
   }

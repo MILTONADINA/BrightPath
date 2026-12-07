@@ -13,6 +13,7 @@ import {
   decideRelationshipRead,
   payerDelegatedInvoiceIds,
 } from '../common/guards/relationship-read-decision.helper';
+import { financeForbidden } from './finance-refusal';
 
 export const FINANCE_STUDENT_RECORD_ROLES = [
   APP_ROLES.ADMIN,
@@ -128,6 +129,6 @@ export class FinanceStudentRecordGuard implements CanActivate {
   }
 
   private denied(): ForbiddenException {
-    return new ForbiddenException('You cannot access this student record');
+    return financeForbidden('You cannot access this student record');
   }
 }

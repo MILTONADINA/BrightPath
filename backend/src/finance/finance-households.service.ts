@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateHouseholdDto, UpdateHouseholdDto } from './dto/household.dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
@@ -17,6 +13,7 @@ import {
   listHouseholdsForScope,
   type HouseholdRow,
 } from './finance-household-scope.helper';
+import { financeForbidden } from './finance-refusal';
 
 /**
  * Fee households CRUD. The portal's Household shape differs from the DB columns
@@ -65,7 +62,7 @@ export class FinanceHouseholdsService {
     organizationScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
     const { rows, total } = await listHouseholdsForScope(
       this.prisma,
@@ -87,7 +84,7 @@ export class FinanceHouseholdsService {
     organizationScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     assertCanCreateHousehold(organizationScope);
     const row = await this.prisma.households.create({
       data: { tenant_id: t, ...this.toRow(dto) },
@@ -102,7 +99,7 @@ export class FinanceHouseholdsService {
     organizationScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const row = await this.prisma.$transaction(async (tx) => {
       await assertHouseholdCovered(tx, t, id, organizationScope);
       const { count } = await tx.households.updateMany({

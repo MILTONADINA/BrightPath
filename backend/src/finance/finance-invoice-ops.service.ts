@@ -1,6 +1,5 @@
 import {
   Injectable,
-  ForbiddenException,
   Logger,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -21,6 +20,7 @@ import {
   assertFinanceCohortRelationIntegrity,
   readFinanceCohortSnapshot,
 } from './finance-relation-integrity-preflight.helper';
+import { financeForbidden } from './finance-refusal';
 
 /**
  * Invoice operations: PDF data assembly, CSV export rows, and bulk generation
@@ -155,7 +155,7 @@ export class FinanceInvoiceOpsService {
     authorizedRoleRows?: readonly ActorRoleRow[],
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     return bulkGenerateInvoices({
       prisma: this.prisma,
       invoices: this.invoices,

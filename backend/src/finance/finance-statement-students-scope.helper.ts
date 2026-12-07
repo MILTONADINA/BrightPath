@@ -10,6 +10,7 @@ import {
   assertOrganizationAccessibleToActor,
   resolveActorCapabilityOrganizationId,
 } from '../common/organization-tenant-guard';
+import { financeForbidden } from './finance-refusal';
 
 /**
  * INV-TENANCY-003 — the statement-student picker is labelled per-school and
@@ -54,7 +55,13 @@ export async function resolveStatementStudentScope(
       'admin',
       'finance',
       'bursar',
-    ]));
+    ]).catch((error: unknown) => {
+      // Preserve inference's 404/operational failures; only its 403 gains a code.
+      if (error instanceof ForbiddenException) {
+        throw financeForbidden(error.message);
+      }
+      throw error;
+    }));
   try {
     await assertOrganizationAccessibleToActor(
       prisma,
@@ -65,8 +72,10 @@ export async function resolveStatementStudentScope(
     );
   } catch (error) {
     // Do not reveal whether a guessed school exists in the tenant.
-    if (error instanceof ForbiddenException) throw error;
-    throw new ForbiddenException('That school is not available to this caller');
+    if (error instanceof ForbiddenException) {
+      throw financeForbidden(error.message);
+    }
+    throw financeForbidden('That school is not available to this caller');
   }
   return { tenantId, organizationId };
 }

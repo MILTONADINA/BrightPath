@@ -1,6 +1,5 @@
 import {
   Injectable,
-  ForbiddenException,
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
@@ -14,6 +13,7 @@ import {
   clearPrimaryBankElection,
   lockPrimaryBankElection,
 } from './bank-primary-election.helper';
+import { financeForbidden } from './finance-refusal';
 
 const MAX_BANK_ACCOUNTS_PER_TENANT = 500;
 
@@ -94,7 +94,7 @@ export class FinanceBankAccountsService {
 
   async create(userId: string, dto: CreateBankAccountDto) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const row = await this.prisma.$transaction(async (tx) => {
       // One cross-process lock makes count + create atomic. The same lock also
       // serializes the primary election, so 500 is a genuine tenant maximum

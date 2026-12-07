@@ -273,6 +273,9 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST:
       ErrorCode.IDEMPOTENCY_KEY_REUSED,
     INTERNAL_SERVER_ERROR: ErrorCode.INTERNAL_ERROR,
+    // Already sent on the wire (403) by the feature-entitlement guards; bound
+    // to the registered 403 refusal without renaming the emitted code.
+    FEATURE_NOT_ENTITLED: ErrorCode.OPERATION_NOT_PERMITTED,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
   });
 

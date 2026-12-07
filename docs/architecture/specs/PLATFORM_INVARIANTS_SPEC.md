@@ -4012,6 +4012,26 @@ assertions, run by the full backend jest suite) and
 portal classifier that branched on the former literal maps the registered code
 to the same denied state).
 
+**Finance extension (feature 25 FR-002/FR-004, BP-ERROR-CONTRACT-001;
+BP-BLUEPRINT-0389-AC-001):** Locally constructed `ForbiddenException` responses
+in `finance`, `finance-*`, `financial` and the root finance controller MUST
+carry a code registered for HTTP 403, never the unregistered `FORBIDDEN`
+fallback. Generic refusals use `OPERATION.NOT_PERMITTED`; the existing
+`FEATURE_NOT_ENTITLED` wire code remains a registered compatibility alias.
+Adding the code MUST preserve status, message and allow/deny decisions and
+MUST NOT add record details. The statement-student scope helper MUST also
+wrap shared-helper 403s from both school inference and access checks with the
+registered finance refusal instead of rethrowing an uncoded exception, while
+preserving inference's non-403 failures. This does not claim that every exception
+originating in an untouched shared module is registered.
+
+**Finance enforcement:**
+`backend/src/finance/finance-forbidden-code.contract.spec.ts` scans the real
+non-test module sources and checks registry status, the helper response and
+the serialized filter envelope. Runtime gateway and statement-scope cases
+prove denial before effects. These are local diagnostic proofs, not the
+canonical feature-25 cross-client acceptance receipt.
+
 ### INV-AUTHZ-045 — A staging boot policy MUST be environment-bound and refused by every release-restricted runtime
 
 **Applies to:** local development/test staging identity admission, boot policies,

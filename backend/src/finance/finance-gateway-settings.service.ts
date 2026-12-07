@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
@@ -15,6 +15,7 @@ import {
 } from './canonical-gateway-settings.helper';
 import { resolveFinanceTenant } from './finance-tenant-context.helper';
 import { gatewayOperationAdmissionStatus as admissionStatus } from './gateway-operation-admission-status.helper';
+import { financeForbidden } from './finance-refusal';
 
 type Result = { success: boolean; message?: string };
 
@@ -122,7 +123,7 @@ export class FinanceGatewaySettingsService {
     trustedTenantId?: string,
   ): Promise<Result> {
     const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     await this.upsertForTenant(t, gateway, dto);
     return { success: true };
   }
@@ -189,7 +190,7 @@ export class FinanceGatewaySettingsService {
     trustedTenantId?: string,
   ): Promise<Result> {
     const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const provider = await resolveGatewayProvider(this.prisma, t, gatewayId);
     await this.upsertForTenant(t, provider, config);
     return { success: true };

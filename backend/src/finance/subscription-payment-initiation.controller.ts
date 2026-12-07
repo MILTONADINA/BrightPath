@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   HttpCode,
   HttpStatus,
   Post,
@@ -28,6 +27,7 @@ import {
 import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.service';
 import { SubscriptionStripePaymentService } from './subscription-stripe-payment.service';
 import { AdmitLegacyPrompt } from './legacy-prompt-admission.guard';
+import { financeForbidden } from './finance-refusal';
 
 const SUBSCRIPTION_COLLECTION_ROLES = [
   UserRole.OWNER,
@@ -52,7 +52,7 @@ export class SubscriptionPaymentInitiationController {
       'A tenant-wide finance role is required to pay the platform subscription',
     );
     const tenantId = req.user?.tenant_id;
-    if (!tenantId) throw new ForbiddenException('Tenant context is required');
+    if (!tenantId) throw financeForbidden('Tenant context is required');
     return tenantId;
   }
 

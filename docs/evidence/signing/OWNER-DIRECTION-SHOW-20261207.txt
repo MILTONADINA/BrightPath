@@ -1,0 +1,43 @@
+Object: OWNER_DECISIONS_2026-11-19 (three recorded policy decisions only)
+Current branch: docs/p11-sign-readiness-20261207
+SIGN start: clean dev at local origin/dev, descended from 744c0648c6eae4f773729a9765290713aed15eec
+SIGN creates local branch: feature/owner-direction-record-20261207
+Intended pull request: MILTONADINA/BrightPath feature/owner-direction-record-20261207 -> dev
+Pull request title: docs(owner): confirm managed/full-scope direction and workflow boundaries
+No push or pull request is performed by this script; the owner/orchestrator opens that PR after verification.
+Exact changed-file list (one file):
+  docs/product/owner-decisions/OWNER_DECISIONS_2026-11-19.md
+Reviewed input file list and sha256:
+  56230c8ad5b977897eaf1ceafaa02a9a3269545372954df80e2d6666ab45e901  docs/product/owner-decisions/OWNER_DECISIONS_2026-11-19.md
+  4b7d7a2da89d4f3ba87ac7f664fafd3c01e3f7f7e46ebc80a2bd4c9e80a57d53  docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07.md
+  22e096b1e6a647f953689866de7e62edd0ef5d238dfed8d8683391d1db0db8a0  docs/product/owner-decisions/LB-28-HOSTING.md
+  92ed6c3b9f8cfbaaea884f7f07611a4a3aa56078126b21e7e60610ac1b50a349  docs/architecture/MASTERPIECE_WORKFLOW.md
+  980d76ca22e7614e1e09042cccddcfa0c4179da76f13611176f0ed6b95773bc6  docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md
+Resulting receipt sha256: b9185c383b223b8f87f2d280e6b46bfe31ea34143418339310d74a24a4593b04
+Exact commit message:
+docs(owner): confirm managed/full-scope direction and workflow boundaries
+
+The owner confirms OWNER-2026-11-19-A (managed services, all features), OWNER-2026-11-27-A (no hosted production provisioning before ship-ready), and OWNER-2026-11-29-A (delegated platform defaults only within MASTERPIECE_WORKFLOW). No plan, price, spend cap, ship-ready date, missing signature, legal approval, secret, preflight pass or release activation is supplied. No ADR or earlier signed receipt is changed.
+
+Record before sha256: 56230c8ad5b977897eaf1ceafaa02a9a3269545372954df80e2d6666ab45e901
+Record after sha256: b9185c383b223b8f87f2d280e6b46bfe31ea34143418339310d74a24a4593b04
+Reviewed bindings (sha256):
+56230c8ad5b977897eaf1ceafaa02a9a3269545372954df80e2d6666ab45e901  docs/product/owner-decisions/OWNER_DECISIONS_2026-11-19.md
+4b7d7a2da89d4f3ba87ac7f664fafd3c01e3f7f7e46ebc80a2bd4c9e80a57d53  docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07.md
+22e096b1e6a647f953689866de7e62edd0ef5d238dfed8d8683391d1db0db8a0  docs/product/owner-decisions/LB-28-HOSTING.md
+92ed6c3b9f8cfbaaea884f7f07611a4a3aa56078126b21e7e60610ac1b50a349  docs/architecture/MASTERPIECE_WORKFLOW.md
+980d76ca22e7614e1e09042cccddcfa0c4179da76f13611176f0ed6b95773bc6  docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md
+Exact receipt diff (all other bytes stay unchanged):
+--- a/docs/product/owner-decisions/OWNER_DECISIONS_2026-11-19.md
++++ b/docs/product/owner-decisions/OWNER_DECISIONS_2026-11-19.md
+@@ -3 +3,4 @@
+-DRAFT — NOT SIGNED
++SIGNED — owner decision record; no release approval
++Signer: Milton Adina
++Signature: the owner's signed commit changing this status
++Signature date: 2026-12-07 (UTC)
+@@ -17 +20 @@
+-This is provenance, not a signature. It does not sign anything. It changes no
++The quotations remain provenance; the owner's signed commit is the acceptance. It changes no
+Owner signing configuration: NOT INSPECTED in show; verified only by owner-run SIGN.
+SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network

@@ -1,0 +1,59 @@
+Object: PENDING-CELLS-126-FIRST_SCHOOL_PORTAL_V1 (applicability obligations only)
+Current branch: docs/p11-sign-readiness-20261207
+SIGN start: clean dev at local origin/dev, descended from 744c0648c6eae4f773729a9765290713aed15eec
+SIGN creates local branch: feature/owner-pending-cells-126-20261207
+Intended pull request: MILTONADINA/BrightPath feature/owner-pending-cells-126-20261207 -> dev
+Pull request title: docs(owner): accept 126 applicability obligations; no activation
+No push or pull request is performed by this script; the owner/orchestrator opens that PR after verification.
+Exact changed-file list (one file):
+  docs/product/receipts/PENDING-CELLS-126-FIRST_SCHOOL_PORTAL_V1-DRAFT.md
+Reviewed input file list and sha256:
+  802d597bb927d951628099f663a16999d18131f432b5c1c1faeb32e06d919c5d  docs/product/receipts/PENDING-CELLS-126-FIRST_SCHOOL_PORTAL_V1-DRAFT.md
+  601b4c75dc46ecb9868d4ea2856e5835f942b91e0b6951c4d6935319311c939f  docs/product/owner-decisions/PENDING_CELLS_DISPOSITION_SHEET_20261129.md
+  402fbe3140b1dbdd6a4fa6337f000adf2cb5a89a0ebf5e17f05162d2e47bb2ea  docs/evidence/fixq-pending-cells-126-20261129.md
+  6aa2f801ee942a5af21392896eb05106340aeeaccaddc5e006b05eb5f8dbfd1f  docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json
+  1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9  docs/product/PRODUCT_REQUIREMENT_REGISTER.csv
+  1fcd65e4d1b8a04827a30799403a3200fddef40e0a05233a8ff6bb41041fe9fb  docs/product/PRODUCT_SPEC.md
+  004d69fb2fc01521e5abf1f35a575a68c4402debf1e877e936eea6e57f2f3d77  docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md
+  b3e267cff9157040de03a1a37540a2166543b178b467fb1d52217979a2b949a0  docs/evidence/signing/check_signing_inputs.py
+Resulting receipt sha256: a9821b1f6e85b8ee57cd063a4fab06043a4d38bca3093f3d372d2e0d1e905247
+Exact commit message:
+docs(owner): accept 126 applicability obligations; no activation
+
+The owner accepts exactly the 126 APPLIES dispositions in the receipt, including G06 and G13 as obligations, not N/A exclusions. The signature supplies no missing evidence, settles no canonical cell, approves no release profile, grants no key and activates nothing.
+
+Receipt before sha256: 802d597bb927d951628099f663a16999d18131f432b5c1c1faeb32e06d919c5d
+Receipt after sha256: a9821b1f6e85b8ee57cd063a4fab06043a4d38bca3093f3d372d2e0d1e905247
+Reviewed bindings (sha256):
+802d597bb927d951628099f663a16999d18131f432b5c1c1faeb32e06d919c5d  docs/product/receipts/PENDING-CELLS-126-FIRST_SCHOOL_PORTAL_V1-DRAFT.md
+601b4c75dc46ecb9868d4ea2856e5835f942b91e0b6951c4d6935319311c939f  docs/product/owner-decisions/PENDING_CELLS_DISPOSITION_SHEET_20261129.md
+402fbe3140b1dbdd6a4fa6337f000adf2cb5a89a0ebf5e17f05162d2e47bb2ea  docs/evidence/fixq-pending-cells-126-20261129.md
+6aa2f801ee942a5af21392896eb05106340aeeaccaddc5e006b05eb5f8dbfd1f  docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json
+1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9  docs/product/PRODUCT_REQUIREMENT_REGISTER.csv
+1fcd65e4d1b8a04827a30799403a3200fddef40e0a05233a8ff6bb41041fe9fb  docs/product/PRODUCT_SPEC.md
+004d69fb2fc01521e5abf1f35a575a68c4402debf1e877e936eea6e57f2f3d77  docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md
+b3e267cff9157040de03a1a37540a2166543b178b467fb1d52217979a2b949a0  docs/evidence/signing/check_signing_inputs.py
+Exact receipt diff (all other bytes stay unchanged):
+--- a/docs/product/receipts/PENDING-CELLS-126-FIRST_SCHOOL_PORTAL_V1-DRAFT.md
++++ b/docs/product/receipts/PENDING-CELLS-126-FIRST_SCHOOL_PORTAL_V1-DRAFT.md
+@@ -1 +1 @@
+-# PENDING cells receipt (126): FIRST_SCHOOL_PORTAL_V1 (DRAFT)
++# PENDING cells receipt (126): FIRST_SCHOOL_PORTAL_V1 (signed applicability decision only)
+@@ -3 +3 @@
+-Status: DRAFT — NOT SIGNED
++Status: SIGNED — 126 APPLIES obligations accepted; no satisfaction or activation
+@@ -5 +5 @@
+-Signature: none. This draft was prepared by a worker session. Under ADR-007 an agent drafts a receipt and never signs it; the owner makes the signed commit that changes the status line with the owner's registered signing key.
++Signature: the owner's signed commit changing this status. Prepared as a draft by a worker session. Under ADR-007 an agent drafts a receipt and never signs it; the owner makes the signed commit that changes the status line with the owner's registered signing key.
+@@ -154 +154 @@
+-## Owner block (blank; to be completed only by the owner's signed commit)
++## Owner block
+@@ -157,3 +157,3 @@
+-- Decision: ____________ (accept all 126 as APPLIES / other)
+-- Date: ____________
+-- Signed commit: ____________
++- Decision: accept all 126 as APPLIES; evidence obligations only
++- Date: 2026-12-07 (UTC)
++- Signed commit: this owner-authored signed commit
+Owner signing configuration: NOT INSPECTED in show; verified only by owner-run SIGN.
+SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network

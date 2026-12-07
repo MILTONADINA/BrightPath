@@ -10010,6 +10010,32 @@ service on all interfaces). The `app` binding, the loopback rule for
 `deploy/selfhost/` compose files and the `no-new-privileges` rule are not yet
 mechanically checked.
 
+### INV-SEC-117 — Every string interpolated into a system email HTML body MUST be HTML-escaped, whatever its origin today
+
+**Applies to:** backend system email body builders that assemble HTML with
+template literals (`backend/src/onboarding/invitation-email.template.ts` and
+any template of the same shape)
+
+**Normative:** Every string value interpolated into an HTML email body — text
+nodes and attribute values (including `href` URLs) — MUST pass through
+`escapeHtml` (or an auto-escaping renderer) at the point of interpolation. A
+value MUST NOT be left raw because its current source is configuration or a
+server-built URL; only numbers formatted by code and compile-time constants may
+be interpolated unescaped.
+
+**Falsified by:** a template unit test that passes `<a href=//evil.test>x</a>`
+or `"><script>` in any string parameter and finds that markup verbatim in the
+rendered body.
+
+**Why:** IFE-36 (C04 H1): the invitation email escaped displayName, role and
+email but interpolated `schoolName` (three sites) and `invitationUrl` (`href`)
+raw. Today both come from `SCHOOL_NAME`/server code, but switching to
+`tenant.name` would turn the raw value into stored HTML injection in mail sent
+from our domain.
+
+**Enforced by:** `backend/src/onboarding/invitation-email.template.spec.ts`
+(IFE-36 cases, including the every-parameter marker test).
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

@@ -153,7 +153,12 @@ describe('ImportProcessor', () => {
       expect(mockEgressGet).toHaveBeenCalledWith(
         'https://example.com/staff.csv',
         // R47: a timeout guards the download against a hung host.
-        expect.objectContaining({ timeoutMs: expect.any(Number) }),
+        expect.objectContaining({
+          timeoutMs: expect.any(Number),
+          deadlineMs: 30000,
+        }),
+        expect.any(Function),
+        expect.any(Function),
       );
     });
 

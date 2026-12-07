@@ -9,7 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import {
   providerEgressGet,
   ProviderEgressRefusedError,
-} from '../../finance/provider-egress.helper';
+} from '../../common/provider-egress-deadline.helper';
 import {
   MAX_IMPORT_FILE_BYTES,
   readBoundedText,
@@ -85,6 +85,7 @@ export class ImportProcessor {
         response = await providerEgressGet(data.fileUrl, {
           headers: {},
           timeoutMs: 30000,
+          deadlineMs: 30000,
           maxBytes: MAX_IMPORT_FILE_BYTES,
         });
       } catch (err) {

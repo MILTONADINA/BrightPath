@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import type { RequestOptions } from 'node:https';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service';
-import * as egress from '../../finance/provider-egress.helper';
+import * as egress from '../../common/provider-egress-deadline.helper';
 import { ImportProcessor } from './import.processor';
 import type { QueueJob } from './queue-job.interface';
 
@@ -18,11 +18,13 @@ const wire: {
   status: number;
   location?: string;
   calls: RequestOptions[];
-} = { answer: [], status: 200, calls: [] };
+  trickle: boolean;
+  destroyed: Error[];
+} = { answer: [], status: 200, calls: [], trickle: false, destroyed: [] };
 
-jest.mock('../../finance/provider-egress.helper', () => {
+jest.mock('../../common/provider-egress-deadline.helper', () => {
   const actual = jest.requireActual<typeof egress>(
-    '../../finance/provider-egress.helper',
+    '../../common/provider-egress-deadline.helper',
   );
   return {
     ...actual,
@@ -37,7 +39,10 @@ jest.mock('../../finance/provider-egress.helper', () => {
         (options, onResponse) => {
           wire.calls.push(options);
           const req = Object.assign(new EventEmitter(), {
-            destroy: () => undefined,
+            destroy: (error?: Error) => {
+              if (error) wire.destroyed.push(error);
+              if (error) req.emit('error', error);
+            },
             end: () => {
               const res = Object.assign(new EventEmitter(), {
                 statusCode: wire.status,
@@ -45,6 +50,13 @@ jest.mock('../../finance/provider-egress.helper', () => {
                 resume: () => undefined,
               });
               onResponse(res);
+              if (wire.trickle) {
+                const interval = setInterval(() => {
+                  res.emit('data', Buffer.from('a'));
+                }, 1000);
+                req.once('error', () => clearInterval(interval));
+                return;
+              }
               res.emit('data', Buffer.from('first_name,last_name\nA,B'));
               res.emit('end');
             },
@@ -78,6 +90,8 @@ describe('INV-SEC-098 import worker uses the guarded egress, not bare fetch', ()
     wire.status = 200;
     wire.location = undefined;
     wire.calls = [];
+    wire.trickle = false;
+    wire.destroyed = [];
     fetchSpy = jest.spyOn(globalThis, 'fetch');
     const moduleRef = await Test.createTestingModule({
       providers: [ImportProcessor, { provide: PrismaService, useValue: {} }],
@@ -87,6 +101,28 @@ describe('INV-SEC-098 import worker uses the guarded egress, not bare fetch', ()
 
   afterEach(() => {
     fetchSpy.mockRestore();
+    jest.useRealTimers();
+  });
+
+  it('destroys a never-ending trickle at the absolute deadline before importing', async () => {
+    jest.useFakeTimers();
+    wire.trickle = true;
+    const job = jobFor('https://files.example/roster.csv');
+    let failure: unknown;
+    const pending = processor.process(job).catch((error: unknown) => {
+      failure = error;
+    });
+    await jest.advanceTimersByTimeAsync(29999);
+    expect(wire.destroyed).toHaveLength(0);
+    expect(wire.calls[0].timeout).toBe(30000);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(wire.destroyed).toHaveLength(1);
+    expect(wire.destroyed[0].name).toBe('ProviderEgressTimeoutError');
+    await pending;
+    expect(failure).toEqual(new Error('File download timed out after 30s'));
+    expect(job.updateProgress).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   it('a file URL on a name resolving to the metadata address is refused and nothing is sent', async () => {

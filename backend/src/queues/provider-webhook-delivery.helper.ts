@@ -24,6 +24,9 @@ export type WebhookResolver = (
 export const systemWebhookResolver: WebhookResolver = async (hostname) =>
   dns.lookup(hostname, { all: true, verbatim: true });
 
+/** Shared raw transport seam; callers must supply guard-vetted pinned options. */
+export const providerEgressTransport = httpsRequest;
+
 /** Destination timeout per attempt (NFR: 5 s). */
 export const WEBHOOK_ATTEMPT_TIMEOUT_MS = 5000;
 

@@ -7,7 +7,17 @@ import {
   dispatchExternalDeliveryOnce,
   isExternalDelivery,
 } from './job-external-effect.helper';
-import { JobLeaseLostError, type LeasedJob } from './job-lease.helper';
+import {
+  fencedJobUpdate,
+  JobLeaseLostError,
+  RELEASED_LEASE,
+  type LeasedJob,
+} from './job-lease.helper';
+import {
+  admitJobPayload,
+  type AdmittedJob,
+  type JobPayloadRefusal,
+} from './job-payload.helper';
 import { recheckGateOrBlock } from './job-gate.helper';
 import { handleJobFailure } from './job-drain-failure.helper';
 import { admitTenantJob } from '../domain-persistence/tenant-archive-admission.helper';
@@ -21,16 +31,46 @@ export interface DrainJobDeps {
   logger: Logger;
   sentry: SentryService;
   intentAuthority: QueuedIntentAuthorityGate;
-  dispatch: (job: LeasedJob) => Promise<unknown>;
+  dispatch: (job: LeasedJob, admitted: AdmittedJob) => Promise<unknown>;
 }
 
-/** One leased job: refusal, tenant admission, gate, intent authority, dispatch. */
+/**
+ * INV-SEC-113: a payload that does not parse for its kind, or names another
+ * scope than its row, is failed permanently (a malformed payload never
+ * becomes valid, so no retry) with a fixed reason code. The log line and the
+ * permanent-failure report carry the job id, queue, name and reason only.
+ */
+async function refuseJobPayload(
+  deps: DrainJobDeps,
+  job: LeasedJob,
+  reason: JobPayloadRefusal,
+): Promise<DrainOutcome> {
+  const attempts = job.attempts + 1;
+  await fencedJobUpdate(deps.prisma, job, {
+    status: 'failed',
+    attempts,
+    last_error: reason,
+    ...RELEASED_LEASE,
+  });
+  deps.logger.warn(
+    `metric=job_payload_refused_total job_id=${job.id} queue=${job.queue} name=${job.name} reason=${reason}`,
+  );
+  const safe = { ...job, payload: null, attempts };
+  reportPermanentFailure(deps.logger, deps.sentry, safe, reason);
+  return 'failed';
+}
+
+/** One leased job: refusal, payload admission, tenant admission, gate, intent authority, dispatch. */
 export async function runDrainJob(
   deps: DrainJobDeps,
   job: LeasedJob,
 ): Promise<DrainOutcome> {
   await refuseUnmodelledExecution(runDrainJob, job);
   try {
+    const admission = admitJobPayload(job); // INV-SEC-113: before any effect
+    if (!admission.ok)
+      return await refuseJobPayload(deps, job, admission.reason);
+    const { admitted } = admission;
     await admitTenantJob(deps.prisma, job); // FR-011: archived tenant => no new job effect
     const gate = await recheckGateOrBlock(deps.prisma, job);
     if (!gate.open) return 'blocked';
@@ -39,7 +79,7 @@ export async function runDrainJob(
       return await dispatchExternalDeliveryOnce(
         deps.prisma,
         job,
-        () => deps.dispatch(job),
+        () => deps.dispatch(job, admitted),
         (stage) => {
           const message = `External ${job.queue} job ${job.id} has an uncertain ${stage} outcome; reconcile by effect id`;
           deps.logger.error(message);
@@ -47,7 +87,7 @@ export async function runDrainJob(
         },
       );
     }
-    const result = await deps.dispatch(job);
+    const result = await deps.dispatch(job, admitted);
     await persistJobCompletion(deps.prisma, job, result);
     return 'done';
   } catch (error) {

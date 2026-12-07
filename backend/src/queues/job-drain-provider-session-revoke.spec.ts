@@ -6,6 +6,8 @@
 import { Prisma } from '@prisma/client';
 import { JobDrainService } from './job-drain.service';
 import { operationPolicyFor } from './job-operation-policy';
+import { admitJobPayload } from './job-payload.helper';
+import type { LeasedJob } from './job-lease.helper';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 
@@ -31,24 +33,33 @@ describe('FR-015 drain dispatch of an owed provider revoke', () => {
       {} as never,
       {} as never,
     );
-    const dispatch = (job: object) => svc['dispatch'](job as never);
-    await expect(
-      dispatch({
+    // INV-SEC-113: the drain dispatches only an admitted payload.
+    const run = (payload: unknown) => {
+      const job: LeasedJob = {
         id: 'job-1',
         name: 'provider-session-revoke',
         queue: 'provider-session-revoke',
-        payload: { authUserId: USER, cutoffMs: 1_800_000_000_000 },
-      }),
+        payload,
+        attempts: 0,
+        max_attempts: 3,
+        tenant_id: null,
+        organization_id: null,
+        actor_user_id: null,
+        effect_id: 'effect-1',
+        schedule_run_id: null,
+        lease_token: 'lease-1',
+        lease_expires_at: new Date(),
+      };
+      const admission = admitJobPayload(job);
+      if (!admission.ok) return admission.reason;
+      return svc['dispatch'](job, admission.admitted);
+    };
+    await expect(
+      run({ authUserId: USER, cutoffMs: 1_800_000_000_000 }),
     ).resolves.toBe(1);
     const sql = prisma.$executeRaw.mock.calls[0][0] as Prisma.Sql;
     expect(sql.sql).toContain('DELETE FROM auth.sessions');
-    await expect(
-      dispatch({
-        id: 'job-2',
-        name: 'provider-session-revoke',
-        queue: 'provider-session-revoke',
-        payload: { authUserId: 'nope' },
-      }),
-    ).rejects.toThrow('PROVIDER_SESSION_REVOKE_FAILED');
+    expect(run({ authUserId: 'nope' })).toBe('JOB.PAYLOAD.INVALID');
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
   });
 });

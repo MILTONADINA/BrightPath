@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { QUEUE_NAMES } from './queue.constants';
 import { QueueJob } from './processors/queue-job.interface';
 import { EmailProcessor } from './processors/email.processor';
 import { SmsProcessor } from './processors/sms.processor';
@@ -14,7 +13,8 @@ import { JOB_OPERATION_POLICIES } from './job-operation-policy';
 import { loadDrainPolicy, reportStarvation } from './job-drain-fairness.helper';
 import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
 import { type DrainOutcome, runDrainJob } from './job-drain-run.helper';
-import * as owedRevoke from '../auth/provider-session-revoke-owed.helper';
+import { runOwedProviderRevoke } from '../auth/provider-session-revoke-owed.helper';
+import type { AdmittedJob } from './job-payload.helper';
 export interface DrainResult {
   processed: number;
   failed: number;
@@ -116,31 +116,25 @@ export class JobDrainService {
 
   private runJob(job: LeasedJob): Promise<Outcome> {
     const { prisma, logger, sentry, intentAuthority } = this;
-    const dispatch = (j: LeasedJob) => this.dispatch(j);
+    const dispatch = (j: LeasedJob, a: AdmittedJob) => this.dispatch(j, a);
     return runDrainJob(
       { prisma, logger, sentry, intentAuthority, dispatch },
       job,
     );
   }
 
-  private async dispatch(job: LeasedJob): Promise<unknown> {
-    const shim: QueueJob = { id: job.id, name: job.name, data: job.payload };
-    switch (job.queue) {
-      case QUEUE_NAMES.EMAIL:
-        return this.emailProcessor.process(shim);
-      case QUEUE_NAMES.SMS:
-        return this.smsProcessor.process(shim);
-      case QUEUE_NAMES.REPORT:
-        return this.reportProcessor.process(shim);
-      case QUEUE_NAMES.IMPORT:
-        return this.importProcessor.process(shim);
-      case QUEUE_NAMES.PROVIDER_SESSION_REVOKE: // F42 FR-015: owed revoke
-        return owedRevoke.runOwedProviderRevoke(
-          this.prisma,
-          owedRevoke.parseOwedProviderRevoke(job.payload),
-        );
-      default:
-        throw new Error(`Unknown queue: ${job.queue}`);
-    }
+  /** Only an INV-SEC-113-admitted payload reaches a processor (scope from the row). */
+  private dispatch(job: LeasedJob, admitted: AdmittedJob): Promise<unknown> {
+    if (admitted.kind === 'system')
+      // F42 FR-015: owed revoke
+      return runOwedProviderRevoke(this.prisma, admitted.revoke);
+    const processor = {
+      email: this.emailProcessor,
+      sms: this.smsProcessor,
+      report: this.reportProcessor,
+      import: this.importProcessor,
+    }[admitted.queue];
+    const shim: QueueJob = { id: job.id, name: job.name, data: admitted.data };
+    return processor.process(shim);
   }
 }

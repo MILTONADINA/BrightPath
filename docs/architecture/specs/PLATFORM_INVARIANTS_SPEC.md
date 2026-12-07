@@ -14452,6 +14452,49 @@ mode); `backend/src/auth/jwks-validation-flag.helper.spec.ts`;
 `assertJwksValidationPermitted` in `app-env-validation.ts` refuses dual in a
 release runtime).
 
+### INV-SEC-103 — A destructive development-only route MUST be absent from the build unless explicitly enabled in a non-release-restricted runtime
+
+**Applies to:** backend (`DELETE /admin/test-data/cleanup`, and any controller or
+route that exists only for local development or tests and deletes or rewrites
+tenant data)
+
+**Normative:** Such a route MUST NOT be registered by default. Its controller is
+listed in its module only when an explicit opt-in flag is exactly `true` AND
+`isExplicitDevelopmentOrTest` holds AND `isReleaseRestrictedRuntime` is false,
+decided at module-definition time. Otherwise the route answers 404 through the
+mounted application, never a 403 from the handler. The OpenAPI contract retains
+the released operation as deprecated, documenting the default 404 without
+registering a controller or enabling the route. A handler-level `NODE_ENV`
+check is defence in depth only. For
+`DELETE /admin/test-data/cleanup` the flag is `ADMIN_TEST_DATA_CLEANUP_ENABLED`
+(`adminTestDataRouteRegistered`). When registered it still requires an
+authenticated caller holding `admin`, and every delete is predicated on the
+caller's own `tenant_id`; the request carries no tenant input.
+
+**Falsified by:** a development or test `NODE_ENV` with the flag unset, `false`
+or `1` answering anything but 404 on `DELETE /api/v1/admin/test-data/cleanup`; a
+production, unset, staging, `VERCEL` or `VERCEL_ENV` runtime with the flag set
+not answering 404; the route, with the flag set in development, accepting an
+unauthenticated or tenantless caller, or a tenant A caller removing any tenant B
+grade, attendance or invoice row.
+
+**Why:** The controller method was listed in `AdminModule` in every build and
+gated only by a runtime `NODE_ENV` check, so a staging or preview deployment run
+in a development or test mode (including on Vercel) exposed a hard delete of
+grades, attendance and invoices to any `admin` (white-box attack plan finding
+SEC-017, the sibling of F6/AUTH-010). Absence by construction leaves nothing to
+reach.
+
+**Enforced by:** `backend/src/admin/admin-test-data-registration.spec.ts` (real
+`AdminModule` controller list in an isolated registry, mounted application,
+404/401/403/200 matrix with a two-tenant row double, deprecated contract retained
+without registering the route).
+
+**Implementation:** `backend/src/admin/admin-test-data-config.helper.ts` makes
+the registration decision; `backend/src/admin/admin.module.ts` conditionally
+lists the controller. These implementation files are not enforcement evidence.
+
+
 ### INV-SEC-061 — A subject-addressed authentication action MUST act on and report only the authenticated subject
 
 **Applies to:** backend (every route that takes a subject identifier in its path

@@ -10,6 +10,7 @@ import {
   ROUTE_ARGS_METADATA,
 } from '@nestjs/common/constants';
 import { AdminController } from './admin.controller';
+import { AdminTestDataController } from './admin-test-data.controller';
 import { DataImportLogController } from './data-import-log.controller';
 
 /**
@@ -26,13 +27,8 @@ type ArgMeta = {
 };
 
 const CASES: Array<[Ctor, Array<[string, Need]>]> = [
-  [
-    AdminController,
-    [
-      ['cleanupTestData', 'tenant'],
-      ['getImportHistory', 'tenant'],
-    ],
-  ],
+  [AdminController, [['getImportHistory', 'tenant']]],
+  [AdminTestDataController, [['cleanupTestData', 'tenant']]],
   [DataImportLogController, [['logImport', 'both']]],
 ];
 

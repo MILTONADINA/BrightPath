@@ -97,7 +97,7 @@ export const PLATFORM_OPERATOR_ROUTE_DECISIONS: readonly OperatorRouteDecision[]
       'school data-import history',
     ),
     content(
-      'AdminController',
+      'AdminTestDataController',
       'cleanupTestData',
       'DELETE /admin/test-data/cleanup',
       'deletes school records in a tenant',

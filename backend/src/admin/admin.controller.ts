@@ -1,13 +1,4 @@
-import {
-  Controller,
-  Get,
-  Delete,
-  Query,
-  UseGuards,
-  Logger,
-  ForbiddenException,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, Logger } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -22,12 +13,9 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { ImportHistoryQueryDto } from './dto/import-history-query.dto';
 import { ImportHistoryItemDto } from './dto/import-history-item.dto';
 import { loadImportHistoryPage } from './import-history.helper';
-import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 
 /**
  * Admin Controller
@@ -81,67 +69,6 @@ export class AdminController {
       // rethrow so the global exception filter emits an error response instead
       // of laundering the outage into a legitimate-looking HTTP 200 `[]`.
       throw error;
-    }
-  }
-
-  /**
-   * [DEV ONLY] Clean up test data for the current tenant.
-   * Only available in non-production environments.
-   */
-  @Delete('test-data/cleanup')
-  @ApiOperation({ summary: 'Clean up test data (non-production only)' })
-  @ApiResponse({ status: 200, description: 'Test data cleaned up' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  @Roles(UserRole.ADMIN)
-  async cleanupTestData(
-    @CurrentUser() user: { userId?: string; tenant_id?: string },
-  ) {
-    if (!isExplicitDevelopmentOrTest()) {
-      // SG-29/BDB-12: env-gate refusal must be a 403, not 200+success:false.
-      throw new ForbiddenException(
-        'Test data cleanup is only available in development and test environments',
-      );
-    }
-
-    // req.user carries the tenant as snake_case `tenant_id` (see
-    // SupabaseStrategy.validate). Refuse an empty tenant so a misconfigured
-    // token can't issue a destructive delete scoped to `tenant_id: ''`.
-    const tenantId = requireTenantId(user.tenant_id);
-    // grade_revisions is an append-only ledger (20261107120000): its rows cannot be
-    // deleted, and grades are RESTRICT-referenced by it. A tenant with revisions
-    // therefore cannot be purged by this dev/test path. Refuse explicitly with a
-    // domain error instead of letting the FK surface as a 500 (no tenant id logged).
-    const revisionCount = await this.prisma.grade_revisions.count({
-      where: { tenant_id: tenantId },
-    });
-    if (revisionCount > 0) {
-      throw new DomainException(
-        ErrorCode.GRADE_LOCKED,
-        'Test data cleanup refused: this tenant has append-only grade revisions, which cannot be erased',
-      );
-    }
-    try {
-      // Delete test data in reverse dependency order.
-      // Intentional HARD delete (not BDB-3 soft delete): this is the
-      // env-gated dev/test-only data purge — tombstones must not survive.
-      await this.prisma.$transaction([
-        this.prisma.grades.deleteMany({ where: { tenant_id: tenantId } }),
-        this.prisma.attendance_entries.deleteMany({
-          where: { tenant_id: tenantId },
-        }),
-        this.prisma.invoices.deleteMany({ where: { tenant_id: tenantId } }),
-      ]);
-
-      return { success: true, message: 'Test data cleaned up' };
-    } catch (error) {
-      // SG-29/BDB-12: surface as 500 via the global filter; log the detail
-      // server-side instead of leaking String(error) to the client.
-      this.logger.error(
-        'cleanupTestData failed',
-        error instanceof Error ? error.message : error,
-      );
-      throw new InternalServerErrorException('Test data cleanup failed');
     }
   }
 }

@@ -11,6 +11,7 @@ import { applyVocabularySchemas } from './openapi-vocabulary-schemas';
 import { applyCourseMaterialJsonBody } from './academic/course-material-openapi-body';
 import { applyOfflineRecoverySchemas } from './offline/offline-recovery-openapi-schemas';
 import { applyTranscriptSchemas } from './grades/transcript-openapi-schemas';
+import { retainDeprecatedTestDataContract } from './admin/admin-test-data-openapi.helper';
 
 type SwaggerConfig = Omit<OpenAPIObject, 'paths'>;
 type OpenApiSchema = SchemaObject | ReferenceObject;
@@ -49,7 +50,9 @@ export function createBrightPathOpenApiDocument(
           applyAuthFailureResponses(
             applyGlobalServiceUnavailable(
               applyGlobalResponseEnvelope(
-                SwaggerModule.createDocument(app, config),
+                retainDeprecatedTestDataContract(
+                  SwaggerModule.createDocument(app, config),
+                ),
               ),
             ),
           ),

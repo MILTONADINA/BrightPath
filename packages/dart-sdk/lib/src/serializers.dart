@@ -141,6 +141,7 @@ import 'package:brightpath_api/src/model/add_event_attendees_dto.dart';
 import 'package:brightpath_api/src/model/add_participants_dto.dart';
 import 'package:brightpath_api/src/model/add_recipients_dto.dart';
 import 'package:brightpath_api/src/model/add_session_note_dto.dart';
+import 'package:brightpath_api/src/model/admin_controller_cleanup_test_data200_response.dart';
 import 'package:brightpath_api/src/model/admin_controller_get_import_history200_response.dart';
 import 'package:brightpath_api/src/model/admin_cost_breakdown_dto.dart';
 import 'package:brightpath_api/src/model/admin_cost_metrics_controller_cost_metrics200_response.dart';
@@ -5336,6 +5337,7 @@ part 'serializers.g.dart';
   AddParticipantsDto,
   AddRecipientsDto,
   AddSessionNoteDto,
+  AdminControllerCleanupTestData200Response,
   AdminControllerGetImportHistory200Response,
   AdminCostBreakdownDto,
   AdminCostMetricsControllerCostMetrics200Response,

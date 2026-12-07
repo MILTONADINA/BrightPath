@@ -131,7 +131,7 @@ export class SecurityWriteController {
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Mark a security audit event resolved' })
   resolveAuditEvent(@Req() req: Request, @Uuid('eventId') eventId: string) {
-    return this.writes.resolveAuditEvent(sub(req), eventId);
+    return this.writes.resolveAuditEvent(sub(req), eventId, scope(req));
   }
 
   @Post('sensitive-action-log')

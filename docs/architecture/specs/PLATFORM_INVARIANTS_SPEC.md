@@ -3005,6 +3005,19 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/misc/misc-staff-import-cross-school.spec.ts` (two schools of one tenant and a second tenant against the real controller and services over a Prisma double that evaluates every `where`; mutation-proved by removing the school predicate from the departments read, the `assign-hod` department lookup and the `staff-record` profile lookup, each of which turns named cases red); `backend/src/misc/misc-staff-import-read.service.spec.ts` and `misc-staff-import-write.service.spec.ts` (the exact predicates). No gate is wired to this clause yet.
 
+### INV-TENANCY-035 — A write to a tenant-scoped row that has no school column MUST derive the row's school from its authoritative relation and require the route-authorizing scope to cover it
+
+**Applies to:** backend mutation paths whose target row carries `tenant_id` but no `organization_id` and whose school is reached through a related record (for example `security_audit_events` through its subject `user_id` → `profiles.organization_id`), starting with `backend/src/security/security-audit-resolution.helper.ts` behind `POST /security/audit-events/:eventId/resolve`.
+
+**Normative:** Such a write MUST receive the route-authorizing organization scope from the controller and MUST derive the target's school from the authoritative related record inside the same tenant. A school-scoped caller MAY change the row only when its scope covers that school. A row whose school cannot be derived (no subject, subject outside the tenant, subject without a school) MUST be writable only under a tenant-wide authorizing row. An uncovered or underivable target MUST receive the same not-found as an unknown id and MUST NOT be changed. A missing scope MUST fail closed. A `{id, tenant_id}` predicate alone MUST NOT be the authorization of such a write.
+
+**Falsified by:** a school-A administrator resolving (or otherwise mutating) a tenant-A row whose subject belongs to school B, and the row's `resolved`/`resolved_by` (or other written fields) changing, or the response differing from the unknown-id not-found.
+
+**Why:** AZ-010 (authz plan F-5): the resolve route passed only the caller id, so the update matched `{id, tenant_id}` and a school-A admin could mark a school-B security event resolved and stamp `resolved_by`, while its sibling session and login-attempt routes already passed `scope(req)`. Prisma runs as service_role, so RLS cannot repair the missing predicate.
+
+**Enforced by:** `backend/src/security/security-audit-resolve-scope.az-010.spec.ts` (controller → real service → fake Prisma applying the real `where`; mutation-proved on the school predicate and on the controller's scope forwarding).
+
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability

@@ -1,6 +1,14 @@
 import { ForbiddenException } from '@nestjs/common';
 import { MiscStaffImportReadService } from './misc-staff-import-read.service';
 
+const scope = { tenantWide: false, organizationIds: ['s1'] };
+const schoolWhere = {
+  OR: [
+    { organization_id: { in: ['s1'] } },
+    { organization_id: null, school_id: { in: ['s1'] } },
+  ],
+};
+
 describe('MiscStaffImportReadService', () => {
   let service: MiscStaffImportReadService;
   let prisma: any;
@@ -39,10 +47,12 @@ describe('MiscStaffImportReadService', () => {
 
   it('getDepartments scopes by the resolved tenant', async () => {
     prisma.departments.findMany.mockResolvedValue([{ name: 'Math' }]);
-    expect(await service.getDepartments('u1')).toEqual([{ name: 'Math' }]);
+    expect(await service.getDepartments('u1', scope)).toEqual([
+      { name: 'Math' },
+    ]);
     expect(prisma.departments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 't1', is_active: true },
+        where: { tenant_id: 't1', is_active: true, AND: [schoolWhere] },
       }),
     );
   });
@@ -52,7 +62,7 @@ describe('MiscStaffImportReadService', () => {
       { name: '1A', programs: { program_name: 'STEM' } },
       { name: '1B', programs: null },
     ]);
-    expect(await service.getClasses('u1')).toEqual([
+    expect(await service.getClasses('u1', scope)).toEqual([
       { name: '1A', program: { name: 'STEM' } },
       { name: '1B', program: null },
     ]);
@@ -60,32 +70,39 @@ describe('MiscStaffImportReadService', () => {
 
   it('checkEmail returns the matching profile id in tenant', async () => {
     prisma.profiles.findFirst.mockResolvedValue({ id: 'p9' });
-    expect(await service.checkEmail('u1', 'x@y.z')).toEqual({ id: 'p9' });
+    expect(await service.checkEmail('u1', scope, 'x@y.z')).toEqual({
+      id: 'p9',
+    });
     expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
-      where: { tenant_id: 't1', email: 'x@y.z' },
+      where: { tenant_id: 't1', email: 'x@y.z', AND: [schoolWhere] },
       select: { id: true },
     });
   });
 
   it('checkEmail returns null when no profile', async () => {
     prisma.profiles.findFirst.mockResolvedValue(null);
-    expect(await service.checkEmail('u1', 'x@y.z')).toBeNull();
+    expect(await service.checkEmail('u1', scope, 'x@y.z')).toBeNull();
   });
 
   it('checkEmployeeNumber scopes to tenant + non-deleted staff', async () => {
     prisma.staff.findFirst.mockResolvedValue({ id: 's9' });
-    expect(await service.checkEmployeeNumber('u1', 'EMP1')).toEqual({
+    expect(await service.checkEmployeeNumber('u1', scope, 'EMP1')).toEqual({
       id: 's9',
     });
     expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-      where: { tenant_id: 't1', staff_number: 'EMP1', deleted_at: null },
+      where: {
+        tenant_id: 't1',
+        staff_number: 'EMP1',
+        deleted_at: null,
+        AND: [{ organization_id: { in: ['s1'] } }],
+      },
       select: { id: true },
     });
   });
 
   it('checkEmployeeNumber returns null when none', async () => {
     prisma.staff.findFirst.mockResolvedValue(null);
-    expect(await service.checkEmployeeNumber('u1', 'EMP1')).toBeNull();
+    expect(await service.checkEmployeeNumber('u1', scope, 'EMP1')).toBeNull();
   });
 
   it('getImportedStaffWithoutAuth scopes by tenant and unactivated auth users', async () => {
@@ -98,7 +115,7 @@ describe('MiscStaffImportReadService', () => {
         created_at: new Date('2026-01-01T00:00:00.000Z'),
       },
     ]);
-    const result = await service.getImportedStaffWithoutAuth('u1');
+    const result = await service.getImportedStaffWithoutAuth('u1', scope);
     expect(result).toEqual([
       {
         id: 'p1',
@@ -114,7 +131,14 @@ describe('MiscStaffImportReadService', () => {
         where: {
           tenant_id: 't1',
           email: { not: null },
-          staff: { some: { tenant_id: 't1', deleted_at: null } },
+          AND: [schoolWhere],
+          staff: {
+            some: {
+              tenant_id: 't1',
+              deleted_at: null,
+              AND: [{ organization_id: { in: ['s1'] } }],
+            },
+          },
           users: { confirmed_at: null, last_sign_in_at: null },
         },
       }),
@@ -131,7 +155,7 @@ describe('MiscStaffImportReadService', () => {
         created_at: null,
       },
     ]);
-    const result = await service.getImportedStaffWithoutAuth('u1');
+    const result = await service.getImportedStaffWithoutAuth('u1', scope);
     expect(result[0].full_name).toBe('');
     expect(typeof result[0].created_at).toBe('string');
   });

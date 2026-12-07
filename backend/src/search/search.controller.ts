@@ -18,12 +18,15 @@ import { SearchService } from './search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requestRoleScope } from '../common/request-identity';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { AbuseBudget } from '../common/abuse-budget/abuse-budget.decorator';
 import { SEARCH_QUERY_BUDGET } from '../common/abuse-budget/abuse-budget-routes.helper';
 
-interface AuthenticatedRequest extends Request {
+export interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
+  organizationScope?: ActorOrganizationScope;
 }
 
 /**
@@ -65,36 +68,12 @@ export class SearchController {
       throw new BadRequestException('Invalid tenant context');
     }
 
-    // Search across multiple indexes
-    const results = await this.searchService.multiSearch([
-      {
-        indexName: this.searchService.INDEXES.STUDENTS,
-        query,
-        filter: `tenant_id = ${tenantId}`,
-        limit: limit || 10,
-      },
-      {
-        indexName: this.searchService.INDEXES.STAFF,
-        query,
-        filter: `tenant_id = ${tenantId}`,
-        limit: limit || 10,
-      },
-      {
-        indexName: this.searchService.INDEXES.DOCUMENTS,
-        query,
-        filter: `tenant_id = ${tenantId}`,
-        limit: limit || 10,
-      },
-    ]);
-
-    return {
+    return this.searchService.globalSearch(
+      tenantId,
+      requestRoleScope(req),
       query,
-      results: {
-        students: results[0],
-        staff: results[1],
-        documents: results[2],
-      },
-    };
+      limit || 10,
+    );
   }
 
   /**
@@ -120,11 +99,16 @@ export class SearchController {
     if (!tenantId || !/^[0-9a-fA-F-]{36}$/.test(tenantId)) {
       throw new BadRequestException('Invalid tenant context');
     }
-    return this.searchService.searchStudents(tenantId, query, {
-      status,
-      limit: limit ? parseInt(limit.toString()) : undefined,
-      offset: offset ? parseInt(offset.toString()) : undefined,
-    });
+    return this.searchService.searchStudents(
+      tenantId,
+      requestRoleScope(req),
+      query,
+      {
+        status,
+        limit: limit ? parseInt(limit.toString()) : undefined,
+        offset: offset ? parseInt(offset.toString()) : undefined,
+      },
+    );
   }
 
   /**

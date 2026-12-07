@@ -1,4 +1,3 @@
-import type { PrismaService } from '../../prisma/prisma.service';
 import type { BudgetPurpose } from './ceremony-catalogue';
 import {
   ceremonyUnavailable,
@@ -6,7 +5,40 @@ import {
 } from './ceremony-errors.helper';
 import type { WebCeremonyLimits } from './ceremony-limits.config';
 
-type Db = Pick<PrismaService, 'bff_ceremony_failures'>;
+type FailureRow = {
+  user_id: string;
+  purpose: BudgetPurpose;
+  status: 'RESERVED';
+  occurred_at: Date;
+};
+
+/**
+ * The four `bff_ceremony_failures` calls the store makes. Prisma's delegate
+ * satisfies it structurally; a test can supply an in-memory table without a
+ * cast (SEC-018 drives the legacy TOTP verifier through this store).
+ */
+export interface CeremonyFailureRows {
+  create(args: {
+    data: FailureRow;
+    select: { id: true };
+  }): Promise<{ id: string }>;
+  count(args: {
+    where: {
+      user_id: string;
+      purpose: BudgetPurpose;
+      occurred_at: { gt: Date };
+    };
+  }): Promise<number>;
+  deleteMany(args: {
+    where: { id: string; status: 'RESERVED' };
+  }): Promise<unknown>;
+  updateMany(args: {
+    where: { id: string };
+    data: { status: 'FAILED' };
+  }): Promise<unknown>;
+}
+
+type Db = { bff_ceremony_failures: CeremonyFailureRows };
 
 /**
  * Feature 42 verification budget (AUTH-CEREMONY-LIFETIMES): at most the

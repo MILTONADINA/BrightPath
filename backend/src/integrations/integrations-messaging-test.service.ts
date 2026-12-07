@@ -2,11 +2,12 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import * as nodemailer from 'nodemailer';
 import { firstValueFrom } from 'rxjs';
-import { promises as dns } from 'node:dns';
-import { isIP } from 'node:net';
-import { isBlockedAddress } from '../common/ssrf-guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderDecisionsService } from './provider-decisions.service';
+import {
+  parseAllowedSmtpPort,
+  resolveSafeSmtpAddress,
+} from './integrations-smtp-port.helper';
 import { admitSmsConnectionTest } from './integrations-provider-gate.helper';
 
 type TestResult = {
@@ -110,9 +111,18 @@ export class IntegrationsMessagingTestService {
     if (!smtpHost || !smtpPort || !smtpUsername) {
       return { success: false, error: 'Missing SMTP configuration fields' };
     }
+    // Refused before DNS or any socket: only the standard submission ports.
+    const port = parseAllowedSmtpPort(smtpPort);
+    if (port === null) {
+      this.logger.warn('SMTP port rejected: not an allowed submission port');
+      return {
+        success: false,
+        error: 'Connection failed: SMTP port not allowed',
+      };
+    }
     let safeAddress: string;
     try {
-      safeAddress = await this.resolveSafeSmtpAddress(smtpHost);
+      safeAddress = await resolveSafeSmtpAddress(smtpHost);
     } catch {
       this.logger.warn('SMTP host rejected by SSRF guard');
       return { success: false, error: 'Connection failed: invalid SMTP host' };
@@ -123,8 +133,8 @@ export class IntegrationsMessagingTestService {
       // the original host for SNI + certificate validation.
       const transporter = nodemailer.createTransport({
         host: safeAddress,
-        port: Number(smtpPort),
-        secure: Number(smtpPort) === 465,
+        port,
+        secure: port === 465,
         name: smtpHost,
         tls: { servername: smtpHost },
         auth: { user: smtpUsername, pass: smtpPassword },
@@ -142,28 +152,6 @@ export class IntegrationsMessagingTestService {
     }
   }
 
-  /** SSRF guard: resolves the host once and returns a vetted IP literal to connect to (blocking loopback/RFC1918/link-local/metadata). Throws when all resolved addresses are unsafe. */
-  private async resolveSafeSmtpAddress(host: string): Promise<string> {
-    if (isIP(host)) {
-      if (isBlockedAddress(host)) {
-        throw new Error(`blocked IP literal: ${host}`);
-      }
-      return host;
-    }
-    let addresses: { address: string }[];
-    try {
-      addresses = await dns.lookup(host, { all: true });
-    } catch {
-      return host; // Unresolvable — transport surfaces a generic failure.
-    }
-    for (const { address } of addresses) {
-      if (isBlockedAddress(address)) {
-        throw new Error(`host ${host} resolves to blocked address ${address}`);
-      }
-    }
-    return addresses[0]?.address ?? host; // Pin connection to a vetted address.
-  }
-
   async testWhatsapp(creds: Record<string, unknown>): Promise<TestResult> {
     const { accessToken, phoneNumberId } = creds as {
       accessToken: string;
@@ -173,7 +161,7 @@ export class IntegrationsMessagingTestService {
       return { success: false, error: 'Missing accessToken or phoneNumberId' };
     }
     try {
-      const url = `https://graph.facebook.com/v17.0/${phoneNumberId}`;
+      const url = `https://graph.facebook.com/v17.0/${encodeURIComponent(phoneNumberId)}`;
       const response = await firstValueFrom(
         this.httpService.get(url, {
           headers: { Authorization: `Bearer ${accessToken}` },

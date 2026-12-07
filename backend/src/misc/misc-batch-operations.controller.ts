@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -18,9 +19,15 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CurrentUser } from '../auth/current-user.decorator';
+import { requestRoleScope, requestTenantId } from '../common/request-identity';
 import { MiscBatchOperationsService } from './misc-batch-operations.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { BatchOperationsQueryDto } from './dto/misc-enrollment.dto';
+
+export interface BatchOperationsRequest {
+  user?: { sub?: string; tenant_id?: string };
+  organizationScope?: ActorOrganizationScope;
+}
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
@@ -34,9 +41,13 @@ export class MiscBatchOperationsController {
   @ApiOperation({ summary: 'List bulk-enrollment batch operations' })
   list(
     @Query() query: BatchOperationsQueryDto,
-    @CurrentUser() user: { sub: string },
+    @Req() req: BatchOperationsRequest,
   ) {
-    return this.service.list(user.sub, query);
+    return this.service.list(
+      requestTenantId(req),
+      requestRoleScope(req),
+      query,
+    );
   }
 
   @Post(':operationId/cancel')
@@ -46,8 +57,12 @@ export class MiscBatchOperationsController {
   @ApiParam({ name: 'operationId', format: 'uuid' })
   cancel(
     @Param('operationId', ParseUUIDPipe) operationId: string,
-    @CurrentUser() user: { sub: string },
+    @Req() req: BatchOperationsRequest,
   ) {
-    return this.service.cancel(user.sub, operationId);
+    return this.service.cancel(
+      requestTenantId(req),
+      requestRoleScope(req),
+      operationId,
+    );
   }
 }

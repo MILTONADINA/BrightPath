@@ -39,6 +39,10 @@ describe('SearchController', () => {
 
     const mockSvc = {
       multiSearch: jest.fn().mockResolvedValue([[], [], []]),
+      globalSearch: jest.fn().mockImplementation(async (_t, _s, query) => ({
+        query,
+        results: { students: [], staff: [], documents: [] },
+      })),
       searchStudents: jest.fn().mockResolvedValue([]),
       getStats: jest.fn().mockResolvedValue({ totalSearches: 100 }),
       healthCheck: jest.fn().mockResolvedValue(true),
@@ -76,6 +80,7 @@ describe('SearchController', () => {
       await ctrl.searchStudents(req, 'john', 'active', 10, 0);
       expect(mockSvc.searchStudents).toHaveBeenCalledWith(
         '11111111-2222-4333-8444-555555555555',
+        { tenantWide: false, organizationIds: [] },
         'john',
         expect.any(Object),
       );

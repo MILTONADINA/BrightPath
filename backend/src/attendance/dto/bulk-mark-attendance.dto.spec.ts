@@ -2,17 +2,27 @@ import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { BulkMarkAttendanceDto } from './bulk-mark-attendance.dto';
+import {
+  pinClock,
+  restoreClock,
+} from '../../common/testing/fixed-clock.spec-helper';
 
 const uuid = (n: number) =>
   `00000000-0000-4000-8000-${n.toString().padStart(12, '0')}`;
 
+// IsReasonableDate reads the real clock: pin it and derive the valid date from it.
+const NOW = new Date('2026-03-21T12:00:00Z');
+
 const base = {
   classId: uuid(1),
-  date: '2026-03-20',
+  date: new Date(NOW.getTime() - 86_400_000).toISOString().slice(0, 10),
   status: 'present',
 };
 
 describe('BulkMarkAttendanceDto', () => {
+  beforeEach(() => pinClock(NOW));
+  afterEach(restoreClock);
+
   it('accepts a small studentIds array', async () => {
     const dto = plainToInstance(BulkMarkAttendanceDto, {
       ...base,

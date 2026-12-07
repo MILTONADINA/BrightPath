@@ -1,13 +1,13 @@
-import {
-  Injectable,
-  OnModuleInit,
-  Logger,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MeiliSearch, Index } from 'meilisearch';
 import { initializeSearchIndexes } from './search-index-bootstrap.helper';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  scopedGlobalSearch,
+  scopedStudentSearch,
+} from './search-school-scope.helper';
 
 export interface SearchResult {
   hits: Record<string, unknown>[];
@@ -33,16 +33,6 @@ export class SearchService implements OnModuleInit {
     DOCUMENTS: 'documents',
     CLASSES: 'classes',
   } as const;
-
-  /** Allow-listed student statuses accepted as a Meilisearch filter clause. */
-  private static readonly STUDENT_STATUSES = new Set([
-    'active',
-    'enrolled',
-    'suspended',
-    'graduated',
-    'withdrawn',
-    'transferred',
-  ]);
 
   /** Maximum hits Meilisearch is ever asked to return in one request. */
   private static readonly MAX_LIMIT = 100;
@@ -125,27 +115,23 @@ export class SearchService implements OnModuleInit {
     return results.results as SearchResult[];
   }
 
-  async searchStudents(
+  searchStudents(
     tenantId: string,
+    scope: ActorOrganizationScope,
     query: string,
     options?: { status?: string; limit?: number; offset?: number },
   ): Promise<SearchResult> {
-    // Structured filter clauses: each value is quoted/escaped so it cannot
-    // break out of its literal, and the status clause is only appended after
-    // allow-list validation — preventing filter injection via the status param.
-    const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-    const clauses = [`tenant_id = "${esc(tenantId)}"`];
-    if (options?.status) {
-      if (!SearchService.STUDENT_STATUSES.has(options.status)) {
-        throw new BadRequestException(`Invalid status: ${options.status}`);
-      }
-      clauses.push(`current_status = "${esc(options.status)}"`);
-    }
-    return this.search(this.INDEXES.STUDENTS, query, {
-      filter: clauses.join(' AND '),
-      limit: options?.limit,
-      offset: options?.offset,
-    });
+    return scopedStudentSearch(this, tenantId, scope, query, options);
+  }
+
+  /** Students, staff and documents of the caller's tenant and schools only (INV-AUTHZ-054). */
+  globalSearch(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    query: string,
+    limit: number,
+  ) {
+    return scopedGlobalSearch(this, tenantId, scope, query, limit);
   }
 
   async healthCheck(): Promise<boolean> {

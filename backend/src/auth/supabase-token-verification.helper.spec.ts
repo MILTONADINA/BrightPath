@@ -52,6 +52,8 @@ describe('shared Supabase verification', () => {
     jest.useFakeTimers({ now: new Date('2026-10-18T12:00:00Z') });
     process.env.SUPABASE_URL = url;
     process.env.SUPABASE_JWT_SECRET = secret;
+    // F4: the legacy HS256 secret is admitted only by this explicit opt-in.
+    process.env.AUTH_JWKS_VALIDATION = 'dual';
     fetchMock
       .mockReset()
       .mockImplementation(() => Promise.resolve(response([jwk])));

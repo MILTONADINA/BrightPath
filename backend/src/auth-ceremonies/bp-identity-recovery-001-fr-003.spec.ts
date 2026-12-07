@@ -35,7 +35,7 @@ function setup(opts: { user?: boolean; notifier?: CeremonyNotifier } = {}) {
   };
   const { db, queries } = prismaDouble({
     public_users: {
-      findFirst: async () => (opts.user === false ? null : { id: USER }),
+      findMany: async () => (opts.user === false ? [] : [{ id: USER }]),
     },
   });
   const prisma = db as unknown as PrismaService;

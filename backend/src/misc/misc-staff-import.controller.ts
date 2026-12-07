@@ -6,12 +6,15 @@ import {
   HttpStatus,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requestRoleScope } from '../common/request-identity';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { MiscStaffImportReadService } from './misc-staff-import-read.service';
 import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
@@ -24,6 +27,8 @@ import {
 } from './dto/misc-staff-import.dto';
 
 type AuthUser = { sub: string; email?: string };
+// RolesGuard stamps the school scope its role rows authorize (SEC-010).
+type ScopedRequest = { organizationScope?: ActorOrganizationScope };
 
 const IMPORT_ROLES = [
   UserRole.ADMIN,
@@ -51,22 +56,28 @@ export class MiscStaffImportController {
 
   @Get('departments')
   @ApiOperation({ summary: 'Departments for the import reference download' })
-  getDepartments(@CurrentUser() user: AuthUser) {
-    return this.read.getDepartments(user.sub);
+  getDepartments(@CurrentUser() user: AuthUser, @Req() req: ScopedRequest) {
+    return this.read.getDepartments(user.sub, requestRoleScope(req));
   }
 
   @Get('classes')
   @ApiOperation({ summary: 'Classes for the import reference download' })
-  getClasses(@CurrentUser() user: AuthUser) {
-    return this.read.getClasses(user.sub);
+  getClasses(@CurrentUser() user: AuthUser, @Req() req: ScopedRequest) {
+    return this.read.getClasses(user.sub, requestRoleScope(req));
   }
 
   @Get('imported-without-auth')
   @ApiOperation({
     summary: 'Imported staff who have not yet activated their auth account',
   })
-  getImportedStaffWithoutAuth(@CurrentUser() user: AuthUser) {
-    return this.read.getImportedStaffWithoutAuth(user.sub);
+  getImportedStaffWithoutAuth(
+    @CurrentUser() user: AuthUser,
+    @Req() req: ScopedRequest,
+  ) {
+    return this.read.getImportedStaffWithoutAuth(
+      user.sub,
+      requestRoleScope(req),
+    );
   }
 
   @Get('check-email')
@@ -74,8 +85,9 @@ export class MiscStaffImportController {
   checkEmail(
     @Query() query: StaffImportCheckEmailDto,
     @CurrentUser() user: AuthUser,
+    @Req() req: ScopedRequest,
   ) {
-    return this.read.checkEmail(user.sub, query.email);
+    return this.read.checkEmail(user.sub, requestRoleScope(req), query.email);
   }
 
   @Get('check-employee-number')
@@ -83,8 +95,13 @@ export class MiscStaffImportController {
   checkEmployeeNumber(
     @Query() query: StaffImportCheckEmployeeNumberDto,
     @CurrentUser() user: AuthUser,
+    @Req() req: ScopedRequest,
   ) {
-    return this.read.checkEmployeeNumber(user.sub, query.employeeNumber);
+    return this.read.checkEmployeeNumber(
+      user.sub,
+      requestRoleScope(req),
+      query.employeeNumber,
+    );
   }
 
   @Post('profile')
@@ -103,8 +120,9 @@ export class MiscStaffImportController {
   createStaffRecord(
     @Body() dto: StaffImportStaffRecordDto,
     @CurrentUser() user: AuthUser,
+    @Req() req: ScopedRequest,
   ) {
-    return this.write.createStaffRecord(user.sub, dto);
+    return this.write.createStaffRecord(user.sub, requestRoleScope(req), dto);
   }
 
   @Post('assign-hod')
@@ -113,7 +131,8 @@ export class MiscStaffImportController {
   assignHod(
     @Body() dto: StaffImportAssignHodDto,
     @CurrentUser() user: AuthUser,
+    @Req() req: ScopedRequest,
   ) {
-    return this.write.assignHod(user.sub, dto);
+    return this.write.assignHod(user.sub, requestRoleScope(req), dto);
   }
 }

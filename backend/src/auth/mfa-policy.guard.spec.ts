@@ -132,6 +132,7 @@ describe('MfaPolicyGuard', () => {
     const oldSecret = process.env.SUPABASE_JWT_SECRET;
     const oldUrl = process.env.SUPABASE_URL;
     process.env.SUPABASE_JWT_SECRET = 'mfa-policy-test-secret';
+    process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
     process.env.SUPABASE_URL = 'https://brightpath-test.supabase.co';
     const token = jwt.sign(
       {
@@ -436,6 +437,7 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
     const oldSecret = process.env.SUPABASE_JWT_SECRET;
     const oldUrl = process.env.SUPABASE_URL;
     process.env.SUPABASE_JWT_SECRET = 'feature-82-mfa-secret';
+    process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
     process.env.SUPABASE_URL = 'https://brightpath-test.supabase.co';
     const token = jwt.sign(
       {

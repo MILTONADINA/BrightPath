@@ -27,8 +27,10 @@ import {
   sensitiveIdentifierDigest,
   storedCredentialPublicKey,
 } from './passkey-crypto.helper';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import { verifyBoundPasskeyAuthentication } from './passkey-verification.helper';
 import { loadPasskeyCredentialInventory } from './passkey-credential-inventory.helper';
+import { normalizeBudgetIdentifier } from '../common/session-custody/budget-identifier.helper';
 
 const CEREMONY_TTL_MS = 5 * 60_000;
 const EXCHANGE_RECEIPT_TTL_MS = 10 * 60_000;
@@ -45,11 +47,14 @@ type Dependencies = {
   rp: PasskeyRelyingPartyConfig;
 };
 
-function normalizedIdentifier(input: PasskeyAuthenticationOptionsDto): string {
+/** The passkey identifier budget key; email folds through the INV-SEC-106 normaliser. */
+export function passkeyBudgetIdentifier(
+  input: PasskeyAuthenticationOptionsDto,
+): string {
   if (input.email && input.userId) {
     throw new BadRequestException('Provide one passkey identifier');
   }
-  if (input.email) return `email:${input.email.trim().toLowerCase()}`;
+  if (input.email) return `email:${normalizeBudgetIdentifier(input.email)}`;
   if (input.userId) return `user:${input.userId.toLowerCase()}`;
   throw new BadRequestException('A passkey identifier is required');
 }
@@ -94,7 +99,7 @@ export async function beginPasskeyAuthentication(
   input: PasskeyAuthenticationOptionsDto,
   network: string,
 ) {
-  const identifier = normalizedIdentifier(input);
+  const identifier = passkeyBudgetIdentifier(input);
   const hashes = await reserveAttemptBudget(dependencies, identifier, network);
   let profile: {
     id: string;
@@ -105,10 +110,7 @@ export async function beginPasskeyAuthentication(
     if (input.email) {
       const matches = await dependencies.prisma.profiles.findMany({
         where: {
-          email: {
-            equals: input.email.trim().toLowerCase(),
-            mode: 'insensitive',
-          },
+          email: exactInsensitive(input.email.trim().toLowerCase()),
         },
         select: { id: true, tenant_id: true, status: true },
         take: 2,

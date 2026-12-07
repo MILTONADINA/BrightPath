@@ -19,7 +19,7 @@ import { verifyRequestBearer } from './supabase-token-verification.helper';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 import * as sessionTracking from './session-tracking.helper';
 import {
-  loadSessionElevation,
+  loadSessionAssurance,
   type SessionElevation,
 } from './mfa-session-proof.helper';
 import { isTenantRowInactive } from './tenant-active.guard';
@@ -107,6 +107,8 @@ export interface RequestAuthorizationSnapshot extends AuthorizationSnapshot {
     readonly factor: SnapshotMfaFactor | null;
     /** The CURRENT provider session holds a live provider-owned elevation (aal2). */
     readonly sessionProven: boolean;
+    /** SEC-005 / F5: the provider holds at least one VERIFIED factor for the principal. */
+    readonly hasVerifiedFactor: boolean;
     /** OWNER-IDENTITY-001: a current platform-operator or school-administrator role grant. */
     readonly grantRequiresMfa?: boolean;
   };
@@ -221,7 +223,7 @@ export async function buildRequestAuthorizationSnapshot(
       tenantRow,
       roles,
       settings,
-      elevation,
+      assuranceRead,
       sessionRevoked,
       grantRequiresMfa,
     ] = await Promise.all([
@@ -249,7 +251,7 @@ export async function buildRequestAuthorizationSnapshot(
             select: { require_mfa: true },
           })
         : Promise.resolve(null),
-      loadSessionElevation(prisma, subjectId, principal.sessionId),
+      loadSessionAssurance(prisma, subjectId, principal.sessionId),
       sessionTracking.isSessionRevoked(
         prisma as PrismaService,
         subjectId,
@@ -264,7 +266,10 @@ export async function buildRequestAuthorizationSnapshot(
       organization_id: r.organization_id ?? null,
     }));
     // A revoked session never carries assurance, whatever its elevation row says.
+    const { elevation, hasVerifiedFactor: providerHoldsFactor } = assuranceRead;
     const sessionProven = elevation !== null && !sessionRevoked;
+    // SEC-005 / F5: proof implies a verified factor, whatever the read says.
+    const hasVerifiedFactor = sessionProven || providerHoldsFactor;
     const { leafSchoolId, schoolGrants } = await leaf.resolveLeafSchool(
       prisma,
       tenantId,
@@ -334,6 +339,7 @@ export async function buildRequestAuthorizationSnapshot(
         requireMfa: settings?.require_mfa === true,
         factor: sessionProven ? elevationFactor(elevation) : null,
         sessionProven,
+        hasVerifiedFactor,
         grantRequiresMfa,
       },
       sessionRevoked,

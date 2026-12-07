@@ -4,6 +4,7 @@ import { DedupGuardianDto } from './dto/import-dedup.dto';
 import { DedupStaffDto } from './dto/import-dedup.dto';
 import { DedupStudentDto } from './dto/import-dedup.dto';
 import { loadAllNameDobCandidates } from './import-dedup-complete-read.helper';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   importGuardianScopeWhere,
@@ -51,7 +52,7 @@ export class ImportDedupService {
       where: {
         tenant_id: tenantId,
         ...importOrganizationRecordWhere(scope),
-        email: { equals: dto.email, mode: 'insensitive' },
+        email: exactInsensitive(dto.email),
       },
       select: { id: true },
     });
@@ -156,7 +157,7 @@ export class ImportDedupService {
         where: {
           tenant_id: tenantId,
           ...importGuardianScopeWhere(tenantId, scope),
-          email: { equals: dto.email, mode: 'insensitive' },
+          email: exactInsensitive(dto.email),
         },
         select: { id: true },
       });

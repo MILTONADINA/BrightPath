@@ -939,11 +939,11 @@ test_nightly_crontab_example() {
   local f="$SELFHOST_DIR/backup/crontab.nightly.example" line
   line="$(grep -E '^[0-9*].*nightly-backup\.sh' "$f")"
   [ "$(printf '%s\n' "$line" | grep -c .)" = 1 ]
-  printf '%s\n' "$line" | grep -q 'flock -n'
-  printf '%s\n' "$line" | grep -qF -- ". \"\$BP_ENV\""
-  printf '%s\n' "$line" | grep -qF -- ">>\"\$BP_LOG/nightly-backup.log\" 2>&1"
+  grep -q 'flock -n' <<<"$line"
+  grep -qF -- ". \"\$BP_ENV\"" <<<"$line"
+  grep -qF -- ">>\"\$BP_LOG/nightly-backup.log\" 2>&1" <<<"$line"
   # The key path and any secret come from the env file, never from a line in the crontab.
-  if grep -v '^#' "$f" | grep -q 'BP_BACKUP_KEY_FILE='; then
+  if grep -q 'BP_BACKUP_KEY_FILE=' < <(grep -v '^#' "$f"); then
     echo "crontab sets BP_BACKUP_KEY_FILE inline" >&2
     return 1
   fi
@@ -1107,7 +1107,7 @@ CADDY
   PORTAL_CID="$(docker run -d --network "$PORTAL_NET" --platform linux/arm64 \
     -v "$SELFHOST_DIR/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$dist:/srv/portal:ro" "$CADDY_IMAGE")" || return 1
   for _ in $(seq 1 30); do
-    if docker exec "$PORTAL_CID" wget -qO- -T 2 http://127.0.0.1:8080/api/v1/health 2>/dev/null | grep -q 'API-STUB'; then
+    if grep -q 'API-STUB' < <(docker exec "$PORTAL_CID" wget -qO- -T 2 http://127.0.0.1:8080/api/v1/health 2>/dev/null); then
       return 0
     fi
     sleep 1

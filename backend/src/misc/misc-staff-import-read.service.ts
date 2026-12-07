@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  requiredOrganizationRecordScopeWhere,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
+import { classSectionOrganizationWhere } from '../timetable/timetable-organization-scope.helper';
+import { organizationOrLegacySchoolWhere } from './misc-staff-import-scope.helper';
 import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
 
 export interface StaffImportContext {
@@ -26,10 +32,17 @@ export class MiscStaffImportReadService {
     };
   }
 
-  async getDepartments(userId: string): Promise<{ name: string }[]> {
+  async getDepartments(
+    userId: string,
+    scope: ActorOrganizationScope,
+  ): Promise<{ name: string }[]> {
     const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
     return this.prisma.departments.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        AND: [organizationOrLegacySchoolWhere(scope)],
+      },
       select: { name: true },
       orderBy: { name: 'asc' },
       take: 500,
@@ -38,10 +51,15 @@ export class MiscStaffImportReadService {
 
   async getClasses(
     userId: string,
+    scope: ActorOrganizationScope,
   ): Promise<{ name: string; program: { name: string } | null }[]> {
     const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
     const rows = await this.prisma.class_sections.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        ...classSectionOrganizationWhere(scope),
+      },
       select: { name: true, programs: { select: { program_name: true } } },
       orderBy: { name: 'asc' },
       take: 500,
@@ -54,11 +72,16 @@ export class MiscStaffImportReadService {
 
   async checkEmail(
     userId: string,
+    scope: ActorOrganizationScope,
     email: string,
   ): Promise<{ id: string } | null> {
     const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
     const row = await this.prisma.profiles.findFirst({
-      where: { tenant_id: tenantId, email },
+      where: {
+        tenant_id: tenantId,
+        email,
+        AND: [organizationOrLegacySchoolWhere(scope)],
+      },
       select: { id: true },
     });
     return row ? { id: row.id } : null;
@@ -66,6 +89,7 @@ export class MiscStaffImportReadService {
 
   async checkEmployeeNumber(
     userId: string,
+    scope: ActorOrganizationScope,
     employeeNumber: string,
   ): Promise<{ id: string } | null> {
     const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
@@ -74,6 +98,7 @@ export class MiscStaffImportReadService {
         tenant_id: tenantId,
         staff_number: employeeNumber,
         deleted_at: null,
+        AND: [requiredOrganizationRecordScopeWhere(scope)],
       },
       select: { id: true },
     });
@@ -87,7 +112,10 @@ export class MiscStaffImportReadService {
    * is resolved from the caller's JWT — no tenant id is ever read from the
    * client.
    */
-  async getImportedStaffWithoutAuth(userId: string): Promise<
+  async getImportedStaffWithoutAuth(
+    userId: string,
+    scope: ActorOrganizationScope,
+  ): Promise<
     {
       id: string;
       full_name: string;
@@ -102,7 +130,14 @@ export class MiscStaffImportReadService {
       where: {
         tenant_id: tenantId,
         email: { not: null },
-        staff: { some: { tenant_id: tenantId, deleted_at: null } },
+        AND: [organizationOrLegacySchoolWhere(scope)],
+        staff: {
+          some: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            AND: [requiredOrganizationRecordScopeWhere(scope)],
+          },
+        },
         users: { confirmed_at: null, last_sign_in_at: null },
       },
       select: {

@@ -1,3 +1,7 @@
+import {
+  pinClock,
+  restoreClock,
+} from '../common/testing/fixed-clock.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { IntegrationsCountryConfigController } from './integrations-country-config.controller';
 import { IntegrationsCountryConfigService } from './integrations-country-config.service';
@@ -69,9 +73,14 @@ describe('IntegrationsCountryConfigController', () => {
 // ===========================================================================
 describe('IntegrationsCountryConfigController', () => {
   const TENANT_PARAM = '33333333-3333-3333-3333-333333333333';
-  const FUTURE = '2027-11-12T00:00:00.000Z';
+  // The service reads the real clock: pin it and derive FUTURE from it.
+  const NOW = new Date('2026-12-01T00:00:00.000Z');
+  const FUTURE = new Date(NOW.getTime() + 365 * 86_400_000).toISOString();
   const PAST = '2026-02-01T00:00:00.000Z';
   const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+  beforeAll(() => pinClock(NOW));
+  afterAll(restoreClock);
 
   let controller: IntegrationsCountryConfigController;
   let service: IntegrationsCountryConfigService;

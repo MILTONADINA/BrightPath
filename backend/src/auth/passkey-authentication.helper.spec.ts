@@ -192,6 +192,32 @@ describe('passkey authentication ceremony [PENDING MIGRATION — NOT DEPLOYED: w
     expect(value.prisma.webauthn_ceremonies.create).not.toHaveBeenCalled();
   });
 
+  it('spends one identifier budget for every spelling of one mailbox (INV-SEC-106)', async () => {
+    const value = harness();
+    value.rateLimit.check.mockResolvedValue({ allowed: true });
+    value.prisma.profiles.findMany.mockResolvedValue([]);
+    value.prisma.webauthn_ceremonies.create.mockResolvedValue({
+      id: CEREMONY_ID,
+    });
+    const identifierKeys: string[] = [];
+    for (const email of [
+      'kel@school.test',
+      ' ＫＥＬ@School.test ',
+      'KeL@SCHOOL.TEST',
+    ]) {
+      value.rateLimit.check.mockClear();
+      await beginPasskeyAuthentication(
+        value.dependencies,
+        { email },
+        '203.0.113.12',
+      );
+      identifierKeys.push(value.rateLimit.check.mock.calls[0][0]);
+    }
+    expect(identifierKeys[0]).toMatch(/^passkey-auth-identifier:/);
+    expect(identifierKeys[1]).toBe(identifierKeys[0]);
+    expect(identifierKeys[2]).toBe(identifierKeys[0]);
+  });
+
   it('reports an absent canonical ceremony table as a migration-aware 503', async () => {
     const value = harness();
     value.rateLimit.check.mockResolvedValue({ allowed: true });

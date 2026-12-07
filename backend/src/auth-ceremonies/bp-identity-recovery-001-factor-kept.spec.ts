@@ -32,7 +32,7 @@ async function recovered() {
   ]);
   const sent: string[] = [];
   const { db, queries } = prismaDouble({
-    public_users: { findFirst: async () => ({ id: USER }) },
+    public_users: { findMany: async () => [{ id: USER }] },
   });
   const prisma = db as unknown as PrismaService;
   const recovery = new RecoveryService(

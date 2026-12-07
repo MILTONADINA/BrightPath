@@ -17,6 +17,7 @@
  * Spec: features/feature-34-session-custody.md (FR-006, Abuse limits).
  */
 import { createHash } from 'node:crypto';
+import { normalizeBudgetIdentifier } from './budget-identifier.helper';
 
 export type BudgetRouteClass = 'login' | 'ceremony' | 'transition';
 
@@ -102,13 +103,13 @@ export function readBudgetConfig(env: Env): BudgetConfig {
   };
 }
 
-/** Normalised identifier digest: trimmed, lower-cased, SHA-256 hex. */
+/** Normalised identifier digest: NFKC, trimmed, lower-cased, SHA-256 hex. */
 export function identifierBudgetKey(
   routeClass: Exclude<BudgetRouteClass, 'transition'>,
   submittedIdentifier: string,
 ): string {
   const digest = createHash('sha256')
-    .update(submittedIdentifier.trim().toLowerCase())
+    .update(normalizeBudgetIdentifier(submittedIdentifier))
     .digest('hex');
   return `budget:${routeClass}:id:${digest}`;
 }

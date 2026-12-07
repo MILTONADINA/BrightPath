@@ -1,4 +1,8 @@
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
+import {
+  pinClock,
+  restoreClock,
+} from '../common/testing/fixed-clock.spec-helper';
 import { AdmissionsOfferController } from './admissions-offer.controller';
 import { AdmissionsOfferService } from './admissions-offer.service';
 import {
@@ -13,17 +17,24 @@ const ACTOR = '50000000-0000-4000-8000-0000000000e1';
 const DECISION = '60000000-0000-4000-8000-0000000000e1';
 const APPLICATION = '30000000-0000-4000-8000-0000000000e1';
 
+// The service compares the offer expiry with the clock: pin it, derive the expiry.
+const NOW = new Date('2026-12-01T00:00:00.000Z');
+const EXPIRES_AT = new Date(NOW.getTime() + 61 * 86_400_000);
+
 const offerBody = (intent: string, base: number) => ({
   organization_id: SCHOOL,
   terms_version: 'terms-2026',
   base_offer_version: base,
-  expires_at: '2027-01-31T23:59:00.000Z',
-  local_deadline: '2027-01-31',
+  expires_at: EXPIRES_AT.toISOString(),
+  local_deadline: EXPIRES_AT.toISOString().slice(0, 10),
   intent_id: intent,
 });
 
 /** INV-CONTRACT-023: the offer route publishes what the offer `toView` returns. */
 describe('INV-CONTRACT-023 admissions offer response matches its published DTO', () => {
+  beforeAll(() => pinClock(NOW));
+  afterAll(restoreClock);
+
   it('issue: the first version, its replay and a superseding version', async () => {
     const prisma = admissionsShapePrisma({
       admission_decisions: [

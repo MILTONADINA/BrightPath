@@ -242,6 +242,53 @@ describe('IntegrationsMessagingTestService', () => {
       expect(result.error).toBe('Connection failed: invalid SMTP host');
     });
 
+    describe('SMTP port allow-list (CTO ruling: 25, 465, 587, 2525)', () => {
+      const PUBLIC_IP = '93.184.216.34';
+      const creds = (smtpPort: string | number) => ({
+        smtpHost: PUBLIC_IP,
+        smtpPort,
+        smtpUsername: 'user@test.com',
+        smtpPassword: 'pw',
+      });
+
+      it.each([25, 465, 587, 2525])('dials allowed port %i', async (port) => {
+        createTransportMock.mockReturnValue({
+          verify: jest.fn().mockResolvedValue(true),
+        });
+        const result = await service.testEmail(creds(port));
+        expect(result.success).toBe(true);
+        expect(createTransportMock.mock.calls[0][0]).toMatchObject({
+          host: PUBLIC_IP,
+          port,
+          secure: port === 465,
+        });
+      });
+
+      it.each([
+        [6379, 'Redis'],
+        [22, 'SSH'],
+        [5432, 'Postgres'],
+        [1, 'one'],
+        [65536, 'out of range'],
+        ['587abc', 'trailing junk'],
+        ['0x24b', 'hex spelling of 587'],
+        ['587.5', 'fractional'],
+        ['-25', 'negative'],
+      ])(
+        'refuses port %s (%s) before any DNS lookup or socket',
+        async (port, _label) => {
+          const lookupSpy = jest.spyOn(dns, 'lookup');
+          const result = await service.testEmail(creds(port));
+          expect(result).toEqual({
+            success: false,
+            error: 'Connection failed: SMTP port not allowed',
+          });
+          expect(createTransportMock).not.toHaveBeenCalled();
+          expect(lookupSpy).not.toHaveBeenCalled();
+        },
+      );
+    });
+
     it('allows a public host and surfaces a generic failure when verify rejects', async () => {
       jest
         .spyOn(dns, 'lookup')
@@ -423,6 +470,18 @@ describe('IntegrationsMessagingTestService', () => {
       });
       expect(result.success).toBe(true);
       expect(result.message).toBe('WhatsApp Connection Verified');
+    });
+
+    it('encodes a hostile phoneNumberId so the host and path cannot change', async () => {
+      mockHttpService.get.mockReturnValue(of({ data: { id: 'x' } }));
+      const hostile = '1/../../v1.0/me?access_token=x#@evil.example/..';
+      await service.testWhatsapp({ accessToken: 't', phoneNumberId: hostile });
+      const sent = new URL(mockHttpService.get.mock.calls[0][0]);
+      expect(sent.origin).toBe('https://graph.facebook.com');
+      expect(sent.search).toBe('');
+      expect(sent.hash).toBe('');
+      expect(sent.pathname.split('/')).toHaveLength(3);
+      expect(sent.pathname.startsWith('/v17.0/')).toBe(true);
     });
 
     it('returns validation failure when id mismatches', async () => {

@@ -10,6 +10,8 @@ import {
 } from './employment-relationships-shape.spec-helper';
 import { ACTOR, ORG, TENANT, rowId } from './staff-memory-prisma.spec-helper';
 
+// Pinned instant handed to every exit call; the effective date is derived from it.
+const NOW = new Date('2026-12-01T00:00:00.000Z');
 const VERIFIER = '99999999-9999-4999-8999-999999999999';
 
 /** INV-CONTRACT-023: exits and linkages return stored rows; a partition read its rows. */
@@ -21,16 +23,24 @@ describe('INV-CONTRACT-023 employment boundary responses match their published D
     const id = employment.id as string;
     const schedule = {
       intent_id: rowId(),
-      effective_at: '2027-01-31T00:00:00.000Z',
+      effective_at: new Date(NOW.getTime() + 61 * 86_400_000).toISOString(),
       reason: 'Resigned',
     };
-    const scheduled = await exits.schedule(TENANT, SCOPE, id, schedule, ACTOR);
+    const scheduled = await exits.schedule(
+      TENANT,
+      SCOPE,
+      id,
+      schedule,
+      ACTOR,
+      NOW,
+    );
     const scheduleReplay = await exits.schedule(
       TENANT,
       SCOPE,
       id,
       schedule,
       ACTOR,
+      NOW,
     );
     for (const body of [scheduled, scheduleReplay]) {
       expect(
@@ -42,8 +52,15 @@ describe('INV-CONTRACT-023 employment boundary responses match their published D
       ).toEqual([]);
     }
     const cancel = { intent_id: rowId(), reason: 'Withdrawn' };
-    const cancelled = await exits.cancel(TENANT, SCOPE, id, cancel, ACTOR);
-    const cancelReplay = await exits.cancel(TENANT, SCOPE, id, cancel, ACTOR);
+    const cancelled = await exits.cancel(TENANT, SCOPE, id, cancel, ACTOR, NOW);
+    const cancelReplay = await exits.cancel(
+      TENANT,
+      SCOPE,
+      id,
+      cancel,
+      ACTOR,
+      NOW,
+    );
     expect(cancelReplay.cancel_intent_id).toBe(cancel.intent_id);
     for (const body of [cancelled, cancelReplay]) {
       expect(

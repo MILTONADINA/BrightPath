@@ -388,6 +388,8 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     jest.resetAllMocks();
     effect.mockReset();
     process.env.SUPABASE_JWT_SECRET = secret;
+    // F4: the legacy HS256 secret is admitted only by this explicit opt-in.
+    process.env.AUTH_JWKS_VALIDATION = 'dual';
     process.env.SUPABASE_URL = provider;
     store = new FakeStore(crypto);
     prisma = prismaDouble();

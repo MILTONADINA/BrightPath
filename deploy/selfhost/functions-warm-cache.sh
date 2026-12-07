@@ -33,8 +33,8 @@ trap cleanup EXIT
 
 # The runtime listens on :9000 once the main worker has booted.
 for _ in $(seq 1 30); do
-  if docker run --rm --network "container:$cid" "$probe_image" \
-      wget -q -T 2 -O /dev/null http://127.0.0.1:9000/ 2>&1 | grep -q '404'; then
+  if grep -q '404' < <(docker run --rm --network "container:$cid" "$probe_image" \
+      wget -q -T 2 -O /dev/null http://127.0.0.1:9000/ 2>&1); then
     break
   fi
   sleep 1

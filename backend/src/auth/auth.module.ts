@@ -13,6 +13,7 @@ import { RolesContextsController } from './roles-contexts.controller';
 import { AuthController } from './auth.controller';
 import { AuthSessionController } from './auth-session.controller';
 import { AuthDevController } from './auth-dev.controller';
+import { authDevRoleRouteRegistered } from './auth-dev-config.helper';
 import { AuthIdentityController } from './auth-identity.controller';
 import { AuthUsernameController } from './auth-username.controller';
 import { AuthVerificationController } from './auth-verification.controller';
@@ -90,6 +91,17 @@ const webNativeCredentialRoutes =
     ? [WebNativeCredentialsController]
     : [];
 
+// INV-SEC-102: the dev self-assign-role route exists only with an explicit
+// AUTH_DEV_ROLE_ROUTE_ENABLED=true in a non-release-restricted development/test
+// runtime. Decided here, at module construction; otherwise the route is a 404.
+// The offline OpenAPI export (non-serving entry, no listener) registers it for
+// documentation only, as for the BFF routes above.
+const authDevRoutes =
+  authDevRoleRouteRegistered(process.env) ||
+  process.env.SWAGGER_EXPORT === 'true'
+    ? [AuthDevController]
+    : [];
+
 @Global()
 @Module({
   imports: [PassportModule, EmailModule],
@@ -103,7 +115,7 @@ const webNativeCredentialRoutes =
     RolesPermissionsController,
     RolesContextsController,
     AuthController,
-    AuthDevController,
+    ...authDevRoutes,
     AuthIdentityController,
     AuthUsernameController,
     // O-05-2 (feature 05): /auth/impersonation/* is absent from the release-1

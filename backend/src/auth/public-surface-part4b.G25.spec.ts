@@ -263,12 +263,12 @@ describe('G2.5 part 4b public surface boundary proofs', () => {
       if (text.includes('auth_abuse_budgets')) return [{ count: 1 }];
       if (text.includes('INSERT INTO public.auth_ceremonies'))
         return [{ expires_at: new Date(Date.now() + 900_000) }];
-      if (model === 'public_users' && operation === 'findFirst') return null;
+      if (model === 'public_users' && operation === 'findMany') return [];
       return [];
     };
     const knownSubject: Answer = (model, operation, args) =>
-      model === 'public_users' && operation === 'findFirst'
-        ? { id: 'subject-known' }
+      model === 'public_users' && operation === 'findMany'
+        ? [{ id: 'subject-known' }]
         : unknownSubject(model, operation, args);
 
     beforeEach(() => {

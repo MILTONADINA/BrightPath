@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=187
+readonly MINIMUM_MIGRATION_FILES=189
 readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1048
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
@@ -204,6 +204,8 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/preflight_g3_4_academic.test.mjs
   supabase/migrations/tests/preflight_g3_4_finance.test.mjs
   supabase/migrations/tests/preflight_g3_4_identity_platform.test.mjs
+  supabase/migrations/tests/retire_legacy_mfa_backup_codes.test.mjs
+  supabase/migrations/tests/w013_batch_operations_organization_scope.test.mjs
 )
 
 shopt -s nullglob

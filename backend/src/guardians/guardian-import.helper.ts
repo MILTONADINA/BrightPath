@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { exactInsensitive } from '../common/exact-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ImportGuardianLinkDto } from './dto/import-guardian-link.dto';
 
@@ -40,7 +41,7 @@ async function resolveIdentity(
   const guardians = await tx.guardians.findMany({
     where: {
       tenant_id: tenantId,
-      email: { equals: email, mode: 'insensitive' },
+      email: exactInsensitive(email),
     },
     select: { id: true, user_id: true },
     take: 2,
@@ -48,7 +49,7 @@ async function resolveIdentity(
   const profiles = await tx.profiles.findMany({
     where: {
       tenant_id: tenantId,
-      email: { equals: email, mode: 'insensitive' },
+      email: exactInsensitive(email),
       archived_at: null,
     },
     select: { id: true },
@@ -69,7 +70,7 @@ async function resolveIdentity(
       id: userId,
       tenant_id: tenantId,
       deleted_at: null,
-      email: { equals: email, mode: 'insensitive' },
+      email: exactInsensitive(email),
     },
     select: { id: true },
   });
@@ -125,14 +126,19 @@ async function resolveGuardian(
   identity: Identity,
 ): Promise<string> {
   if (identity.guardianId) return identity.guardianId;
-  const unattached = await tx.guardians.findFirst({
+  const candidates = await tx.guardians.findMany({
     where: {
       tenant_id: tenantId,
       user_id: null,
-      email: { equals: email, mode: 'insensitive' },
+      email: exactInsensitive(email),
     },
     select: { id: true },
+    take: 2,
   });
+  if (candidates.length > 1) {
+    throw new ConflictException('Guardian identity is ambiguous');
+  }
+  const unattached = candidates[0];
   if (unattached) {
     await tx.guardians.update({
       where: { id: unattached.id },

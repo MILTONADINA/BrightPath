@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { exactInsensitive, soleMatch } from '../common/exact-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AuthAbuseBudgetService,
@@ -59,14 +60,19 @@ export class RecoveryService {
     const config = requireCeremonyConfig(this.configResult);
     const mailbox = normalizeMailbox(email);
     await this.chargeIssuance(config, 'recovery', mailbox, ctx.source);
-    const subject = await this.prisma.public_users.findFirst({
-      where: {
-        email: { equals: mailbox, mode: 'insensitive' },
-        deleted_at: null,
-        status: 'active',
-      },
-      select: { id: true },
-    });
+    // Literal match, at most one: a wildcard address or two rows differing
+    // only by case must never select an account (AUTH-003).
+    const subject = soleMatch(
+      await this.prisma.public_users.findMany({
+        where: {
+          email: exactInsensitive(mailbox),
+          deleted_at: null,
+          status: 'active',
+        },
+        select: { id: true },
+        take: 2,
+      }),
+    );
     if (subject) {
       await this.issueAndSend(config, 'recovery', subject.id, mailbox, ctx);
     }

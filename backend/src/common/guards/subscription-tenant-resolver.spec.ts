@@ -41,6 +41,7 @@ describe('subscription-tenant-resolver', () => {
       viteUrl: process.env.VITE_SUPABASE_URL,
     };
     process.env.SUPABASE_JWT_SECRET = 'test-secret';
+    process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
     jest.mocked(jwt.decode).mockReturnValue({
       header: { alg: 'HS256' },
       payload: {},

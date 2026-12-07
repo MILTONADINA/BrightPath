@@ -138,9 +138,11 @@ const WRITE = new RegExp(
  */
 const QUARANTINED_WRITERS = [
   'security/factor-removal-revocation.helper.ts',
+  // Backup-code consumption, extracted from security-mfa-backup-codes.service.ts
+  // (batch 58, god-file cap); imported only by that legacy service.
+  'security/mfa-backup-code-consume.helper.ts',
   'security/mfa-backup-generation.helper.ts',
   'security/security-mfa-applied-schema-write.helper.ts',
-  'security/security-mfa-backup-codes.service.ts',
   'security/security-mfa-factor-version.helper.ts',
   'security/security-mfa.service.ts',
 ];

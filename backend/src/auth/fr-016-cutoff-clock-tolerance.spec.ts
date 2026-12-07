@@ -96,6 +96,7 @@ describe('FR-016 R1: the verifier applies the same tolerance', () => {
     jest.useFakeTimers({ now: nowSeconds * 1000 });
     process.env.SUPABASE_URL = url;
     process.env.SUPABASE_JWT_SECRET = secret;
+    process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
   });
   afterEach(() => {
     process.env = { ...previous };

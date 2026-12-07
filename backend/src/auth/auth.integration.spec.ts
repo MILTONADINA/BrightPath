@@ -113,6 +113,7 @@ async function buildApp(
   },
 ): Promise<INestApplication> {
   process.env.SUPABASE_JWT_SECRET = JWT_SECRET;
+  process.env.AUTH_JWKS_VALIDATION = 'dual'; // F4: explicit legacy HS256 opt-in
   // Pin the project URL before the strategy is constructed so its issuer check
   // matches the iss claim baked into signTestToken().
   process.env.SUPABASE_URL = TEST_SUPABASE_URL;

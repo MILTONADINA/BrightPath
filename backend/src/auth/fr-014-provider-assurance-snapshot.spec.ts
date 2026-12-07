@@ -31,8 +31,22 @@ interface Opts {
   elevationError?: unknown;
 }
 
+function rawQuery(x: unknown): { sql: string; values: unknown[] } {
+  if (
+    typeof x !== 'object' ||
+    x === null ||
+    !('sql' in x) ||
+    typeof x.sql !== 'string' ||
+    !('values' in x) ||
+    !Array.isArray(x.values)
+  ) {
+    throw new Error('the raw read was not a tagged query');
+  }
+  return { sql: x.sql, values: x.values };
+}
+
 function prismaDouble(opts: Opts = {}) {
-  const raw = jest.fn(async () => {
+  const raw = jest.fn(async (..._args: unknown[]) => {
     if (opts.elevationError) throw opts.elevationError;
     return opts.elevated
       ? [
@@ -129,16 +143,18 @@ describe('FR-014 assurance comes from the provider-owned elevation only', () => 
   it('does not query elevation at all without a provider session id', async () => {
     const { db, raw } = prismaDouble({ elevated: true });
     const s = await buildRequestAuthorizationSnapshot(db, principal(null));
-    expect(raw).not.toHaveBeenCalled();
+    // Only the provider factor-existence read (SEC-005 / F5) may run; the
+    // elevation table is never queried without a provider session id.
+    for (const call of raw.mock.calls) {
+      expect(rawQuery(call[0]).sql).not.toMatch(/auth_mfa_elevations/);
+    }
     expect(s.assurance).toBe('aal1');
   });
 
   it('binds the read to exactly this subject and this provider session', async () => {
     const { db, raw } = prismaDouble({ elevated: true });
     await buildRequestAuthorizationSnapshot(db, principal());
-    const sql = (
-      raw.mock.calls[0] as unknown as [{ values: unknown[]; sql: string }]
-    )[0];
+    const sql = rawQuery(raw.mock.calls[0]?.[0]);
     expect(sql.values).toEqual([SUBJECT, SESSION]);
     expect(sql.sql).toMatch(/revoked_at IS NULL/);
     expect(sql.sql).toMatch(/p\.epoch = e\.principal_epoch/);

@@ -735,8 +735,10 @@ export const TRIAGE_CLASSES = Object.freeze([
 // create), reviewed independently before merge; see the triage file preamble.
 // 2026-11-27: still 306 rows. 20 BASELINE citations re-pointed (line number
 // only) to where their query now is; triageCitationProblems keeps them there.
-export const TRIAGE_SIZE = 305;
-export const TRIAGE_SHA256 = '21c48cea6fa279d7512a1c4449ffe353ad8ba7f36dcfd2adb2c3fba6d1a4613f';
+// 2026-12-04: 305 -> 304. TENANCY-001 misc-batch-operations profiles.findUnique removed: SEC-011/012
+// (83dd88cb63) deleted resolveTenant(), so the triaged query no longer exists (shrink only).
+export const TRIAGE_SIZE = 304;
+export const TRIAGE_SHA256 = '50a1f9ac56a7c281c0e8447642f4e50358d015263441d37950ac5d067650c0c7';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

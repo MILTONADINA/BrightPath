@@ -74,6 +74,8 @@ describe('BFF intake through the canonical token/live-account validator', () => 
   beforeEach(() => {
     jest.resetAllMocks();
     process.env.SUPABASE_JWT_SECRET = secret;
+    // F4: the legacy HS256 secret is admitted only by this explicit opt-in.
+    process.env.AUTH_JWKS_VALIDATION = 'dual';
     process.env.SUPABASE_URL = 'https://bff-identity.example.test';
     prisma.profiles.findUnique.mockResolvedValue(profile);
     prisma.tenants.findUnique.mockResolvedValue({

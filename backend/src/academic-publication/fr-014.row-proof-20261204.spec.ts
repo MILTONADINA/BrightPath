@@ -2,6 +2,7 @@ import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-hos
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
@@ -10,6 +11,7 @@ import { GradesAcademicReportsController } from '../grades/grades-academic-repor
 import { GradesAcademicStandingController } from '../grades/grades-academic-standing.controller';
 import { GradesAssessmentReadsController } from '../grades/grades-assessment-reads.controller';
 import { GradesReadController } from '../grades/grades-read.controller';
+import { decideGradeRevision } from '../grades/grades-revision-decision.helper';
 import { GradesStatsController } from '../grades/grades-stats.controller';
 import { GradesStudentReportController } from '../grades/grades-student-report.controller';
 import { GradesController } from '../grades/grades.controller';
@@ -438,7 +440,139 @@ describe('feature 01 FR-014 row proof (2026-12-04)', () => {
     ]);
   });
 
-  it.todo(
-    'NOT_PROVEN BP-GRADE-CORRECT-001 BP-GRADE-WITHDRAW-001 FR-014: the legacy revision decision (POST /grades/:id/revisions/:revisionId/decision, backend/src/grades/grades-revision-decision.helper.ts:114-127 and revisionEffect at :146-160) applies an APPROVED correction by UPDATING the verified grades row in place (marks_obtained, max_marks, letter_grade, remarks overwritten) and a withdrawal by soft-deleting it, so on that path a published grade is not corrected or withdrawn "only by appending a reasoned version"; the prior value survives only as the grade_revisions prior_* snapshot',
+  it.each(['CORRECT', 'WITHDRAW'] as const)(
+    'BP-GRADE-CORRECT-001 BP-GRADE-WITHDRAW-001 FR-014 NOT_PROVEN (legacy revision approval updates the verified grades row in place or soft-deletes it instead of appending a reasoned version): %s retains the prior_* snapshot only',
+    async (action) => {
+      const grade = {
+        id: uuid(),
+        assessment_id: ASSESSMENT,
+        marks_obtained: 70,
+        max_marks: 100,
+        letter_grade: 'B',
+        remarks: 'original remark',
+        verified_at: new Date('2026-10-01T10:00:00Z'),
+        deleted_at: null,
+        entered_by: TEACHER,
+        class_sections: {
+          classes: { organization_id: SCHOOL },
+          programs: null,
+        },
+      };
+      const prior = {
+        prior_marks_obtained: grade.marks_obtained,
+        prior_max_marks: grade.max_marks,
+        prior_letter_grade: grade.letter_grade,
+        prior_remarks: grade.remarks,
+      };
+      const revision = {
+        id: uuid(),
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        grade_id: grade.id,
+        action,
+        status: 'PENDING',
+        requested_by: TEACHER,
+        reason: 'transcription error',
+        ...prior,
+        new_marks_obtained: action === 'CORRECT' ? 80 : null,
+        new_max_marks: action === 'CORRECT' ? 100 : null,
+        new_letter_grade: action === 'CORRECT' ? 'A' : null,
+        new_remarks: action === 'CORRECT' ? 'corrected remark' : null,
+      };
+      const updateGrade = jest.fn().mockResolvedValue({ count: 1 });
+      const updateRevision = jest.fn().mockResolvedValue({ count: 1 });
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([
+          {
+            id: ASSESSMENT,
+            status: 'draft',
+            max_marks: 100,
+            max_marks_exact: '100',
+          },
+        ]),
+        grades: { updateMany: updateGrade },
+        grade_revisions: { updateMany: updateRevision },
+      };
+      const prisma = await prismaStub({
+        grades: { findFirst: jest.fn().mockResolvedValue(grade) },
+        grade_revisions: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce(revision)
+            .mockResolvedValue({
+              ...revision,
+              status: 'APPROVED',
+              decided_by: REVIEWER,
+            }),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { role: 'principal', organization_id: SCHOOL },
+            ]),
+        },
+        $transaction: jest.fn(
+          async (write: (client: object) => Promise<void>) => write(tx),
+        ),
+      });
+      const audit = new AuditService(prisma);
+      jest.spyOn(audit, 'log').mockImplementation(() => undefined);
+
+      const approved = await decideGradeRevision(prisma, audit, {
+        tenantId: TENANT,
+        userId: REVIEWER,
+        gradeId: grade.id,
+        revisionId: revision.id,
+        decision: 'APPROVE',
+      });
+      expect(approved).toMatchObject({
+        status: 'APPROVED',
+        decided_by: REVIEWER,
+        reason: 'transcription error',
+        ...prior,
+      });
+      expect(updateRevision).toHaveBeenCalledWith({
+        where: {
+          id: revision.id,
+          tenant_id: TENANT,
+          grade_id: grade.id,
+          status: 'PENDING',
+        },
+        data: {
+          status: 'APPROVED',
+          decided_by: REVIEWER,
+          decided_at: expect.any(Date),
+        },
+      });
+      // Only updateMany delegates exist on tx: an appended version would fail.
+      expect(updateGrade).toHaveBeenCalledTimes(1);
+      expect(updateGrade).toHaveBeenCalledWith({
+        where: {
+          id: grade.id,
+          tenant_id: TENANT,
+          deleted_at: null,
+          verified_at: { not: null },
+          marks_obtained: prior.prior_marks_obtained,
+          max_marks: prior.prior_max_marks,
+          letter_grade: prior.prior_letter_grade,
+          remarks: prior.prior_remarks,
+        },
+        data:
+          action === 'CORRECT'
+            ? {
+                marks_obtained: 80,
+                max_marks: 100,
+                letter_grade: 'A',
+                remarks: 'corrected remark',
+                updated_at: expect.any(Date),
+              }
+            : {
+                deleted_at: expect.any(Date),
+                withdrawn_at: expect.any(Date),
+                updated_at: expect.any(Date),
+              },
+      });
+    },
   );
 });

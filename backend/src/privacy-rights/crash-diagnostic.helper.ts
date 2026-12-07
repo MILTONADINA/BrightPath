@@ -14,6 +14,7 @@ import {
   telemetryAdmitted,
 } from './telemetry-inventory.helper';
 import { deniedClassesIn } from './analytics-event-policy.helper';
+import { catalogueRouteTemplate } from './crash-route-template.helper';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHA = /^[0-9a-f]{7,40}$/i;
@@ -34,20 +35,19 @@ export interface CrashDiagnostic {
   readonly opaqueIds: Readonly<Record<string, string>>;
 }
 
-/** Replaces id-shaped and numeric path segments with a template marker. */
+/**
+ * The route template of a raw request path or SDK transaction name
+ * (`METHOD /path`): derived from the KNOWN route shapes in the operation
+ * catalogue, not from how a segment looks. Only literal segments of the
+ * matching known route survive; route parameters become `:id`; a path that
+ * matches no known route collapses to `/:unknown-route` (fail closed), so a
+ * learner name, email, IP, phone number or token never leaves the process
+ * (BP-CRASH-EVENT-001 seeded-canary test). See crash-route-template.helper.ts.
+ */
 export function toRouteTemplate(
   path: string | null | undefined,
 ): string | null {
-  if (!path) return null;
-  const noQuery = path.split('?')[0].split('#')[0];
-  return noQuery
-    .split('/')
-    .map((seg) =>
-      UUID.test(seg) || /^\d+$/.test(seg) || /^[A-Za-z0-9_-]{20,}$/.test(seg)
-        ? ':id'
-        : seg,
-    )
-    .join('/');
+  return catalogueRouteTemplate(path);
 }
 
 function safeClass(name: unknown): string {

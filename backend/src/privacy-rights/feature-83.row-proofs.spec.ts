@@ -427,7 +427,7 @@ describe('BP-CRASH-EVENT-001 FR-010 / FR-011', () => {
     err.stack = `TypeError: bad ${canaries.join(' ')}\n    at S.save (/app/dist/s.js:1:2)`;
     const d = redactDiagnostic({
       error: err,
-      path: '/api/v1/students/123/grades?e=canary@example.com',
+      path: '/api/v1/assessments/123/grades?e=canary@example.com',
       releaseSha: 'a'.repeat(40),
     });
     for (const c of canaries) expect(JSON.stringify(d)).not.toContain(c);
@@ -438,7 +438,7 @@ describe('BP-CRASH-EVENT-001 FR-010 / FR-011', () => {
       'releaseSha',
       'routeTemplate',
     ]);
-    expect(d.routeTemplate).toBe('/api/v1/students/:id/grades');
+    expect(d.routeTemplate).toBe('/api/v1/assessments/:id/grades');
     const ev = minimiseSentryEvent({
       message: 'canary-pw-Zx91',
       request: { data: 'x' },

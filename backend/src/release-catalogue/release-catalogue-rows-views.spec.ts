@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { AuditSearchAuthorityGuard } from '../audit/audit-search-authority.guard';
 import { AuditSearchSnapshotController } from '../audit/audit-search-snapshot.controller';
 import { MfaCeremonyController } from '../auth-ceremonies/mfa-ceremony.controller';
@@ -15,6 +16,7 @@ import { ElevationCeremonyController } from '../auth/web-ceremonies/elevation-ce
 import { WebSessionMfaCeremonyController } from '../auth/web-ceremonies/mfa-ceremony.controller';
 import { grantedTenantIsolationCapabilities } from '../common/capabilities/tenant-isolation.capabilities';
 import { scopeFromRoleRows } from '../common/organization-scope.helper';
+import { SentryService } from '../common/monitoring/sentry.service';
 import { LearnerBatchController } from '../enrollments/learner-batch/learner-batch.controller';
 import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
 import { FinanceStudentsController } from '../finance/finance-students.controller';
@@ -347,5 +349,18 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
   it('row 54: the only error-report route is public (pre-principal) and no role holds the crash row', () => {
     expect(Reflect.getMetadata(IS_PUBLIC_KEY, logs.logError)).toBe(true);
     expect(heldByAnyRole('BP-CRASH-EVENT-001')).toBe(false);
+  });
+
+  it('row 54: the crash report is an in-process emission with no route (SentryService is no controller)', () => {
+    expect(Reflect.getMetadata(PATH_METADATA, SentryService)).toBeUndefined();
+    for (const name of Object.getOwnPropertyNames(SentryService.prototype)) {
+      const member = Object.getOwnPropertyDescriptor(
+        SentryService.prototype,
+        name,
+      )?.value as unknown;
+      if (typeof member !== 'function') continue;
+      expect(Reflect.getMetadata(PATH_METADATA, member)).toBeUndefined();
+      expect(Reflect.getMetadata(METHOD_METADATA, member)).toBeUndefined();
+    }
   });
 });

@@ -236,7 +236,8 @@ describe('C11 AZ-034: GET /grades/student/:studentId/detailed', () => {
   });
 
   it('AZ-034: the school admin of the learner school reads them', async () => {
-    await read(LEARNER_A, 'admin-a@example.test').expect(200);
+    const res = await read(LEARNER_A, 'admin-a@example.test').expect(200);
+    expect(res.body.data).toEqual(grades);
   });
 
   it('AZ-034: a same-school teacher with no teaching relationship is refused 403 and no grade is read', async () => {

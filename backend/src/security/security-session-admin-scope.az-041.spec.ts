@@ -255,6 +255,9 @@ describe('AZ-041 / AUTH-056 administrator session routes are school-scoped', () 
   it('AZ-041: a tenant-wide owner may act on any school in the own tenant only', async () => {
     await list(OWNER_T1, USER_B).expect(200);
     await list(OWNER_T1, USER_T2).expect(404);
+    expect(security.executeFetchUserSessions.mock.calls).toEqual([
+      [USER_B, TENANT_1, {}],
+    ]);
   });
 
   it('AUTH-056: a teacher is refused with 403 before any target lookup', async () => {

@@ -3045,6 +3045,18 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/security/security-audit-resolve-scope.az-010.spec.ts` (controller → real service → fake Prisma applying the real `where`; mutation-proved on the school predicate and on the controller's scope forwarding).
 
+### INV-TENANCY-039 — A write that resolves a caller-supplied school-owned target id MUST put the school scope in the lookup, so a foreign target answers like a missing one
+
+**Applies to:** backend mutations that take the id of a school-owned record as the target of a link, assignment or membership write (household membership in `backend/src/misc/misc-household-students.service.ts`, and every write of the same shape).
+
+**Normative:** The lookup that resolves the target MUST carry the tenant, the active-row predicate (`deleted_at: null`) and the caller's server-derived school scope (ADR-006 `organizationScope`) in the same database predicate. A target outside the caller's schools, a soft-deleted target and an absent target MUST produce the same refusal (HTTP 404 with the same body), and no row is written. A check that first reads the target tenant-wide and then answers `403` because its school is not covered MUST NOT be the refusal for the target id. A tenant-wide actor still resolves any active target in its own tenant.
+
+**Falsified by:** a school-A finance principal posting a school-B learner id to `POST /finance/households/{h}/students` and receiving a status or body that differs from the answer for a non-existent learner id, or any link row being written for a foreign or withdrawn learner.
+
+**Why:** C12 / AZ-036: the household link refused a school-B learner with `403 Finance authority is required for every household school` and a missing learner with `404 Student not found`, an existence oracle across schools. AZ-050 (withdrawn learner) was already refused by the active-row predicate and is pinned by the same spec; the learner's financial history stays readable by design.
+
+**Enforced by:** `backend/src/misc/misc-household-students-cross-school.spec.ts` (fake Prisma applying the real `where`; mutation-proved: dropping the scope predicate fails the AZ-036 case, dropping `deleted_at: null` fails the AZ-050 case).
+
 
 ## INV-AUTHZ — who may do what
 

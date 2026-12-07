@@ -273,7 +273,7 @@ describe('ImpersonationService', () => {
           targetUserId: 'target-1',
           reason: 'support',
         }),
-      ).rejects.toThrow('not scoped to the target school');
+      ).rejects.toThrow('Target user is not available for impersonation');
       expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(2);
     });
 

@@ -107,13 +107,10 @@ export async function resolveImpersonationAuthority(
       row.organization_id == null || row.organization_id === targetOrganization;
     return qualifies && coversTarget;
   });
-  if (impersonatorRoles.length === 0) {
-    throw new ForbiddenException(
-      tenantId
-        ? 'Your admin or owner role is not scoped to the target school'
-        : 'A tenant-global platform administrator role is required',
-    );
-  }
+  // INV-AUTHZ-059 (AZ-024): a target outside every school the caller's
+  // admin/owner rows cover is refused exactly like a missing id, so the start
+  // route is never an oracle for another school's users or their status.
+  if (impersonatorRoles.length === 0) denyUnavailableTarget();
 
   return {
     impersonatorRoles,

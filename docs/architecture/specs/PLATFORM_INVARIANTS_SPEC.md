@@ -4514,6 +4514,19 @@ supabase/migrations/tests/w013_batch_operations_organization_scope.test.mjs
 fails every engine-ignores-the-filter case; removing the batch school predicate fails the list and
 cancel cases). The migration test is a required file whose suite the migration regression gate `[17]` runs.
 
+### INV-AUTHZ-059 — A support-elevation start MUST refuse an out-of-scope target exactly like a missing one and write nothing
+
+**Applies to:** support-elevation (impersonation) routes keyed by a caller-supplied target user id (`backend/src/auth/impersonation-authority.helper.ts`, `backend/src/auth/impersonation.service.ts`, `POST /auth/impersonation/start`) and any later operation of the same kind.
+
+**Normative:** The authorizing admin/owner (or tenant-less platform) role row MUST itself cover the target's tenant and school (ADR-006); a role in one school never authorizes a target in a sibling school. A target that is missing, in another tenant, in a school no authorizing row covers, or locked/disabled MUST produce one byte-identical refusal, and no target-specific branch (school, status, rank) may be observable before scope is established. A target holding an equal or higher role anywhere in the tenant, or a tenant-less platform role, MUST be refused. No refused start may write an `impersonation_logs` or `audit_logs` row, and an in-scope, lower-authority target MUST still start.
+
+**Falsified by:** a school-A admin's start for a school-B user answering a school-specific message (`not scoped to the target school`) while a missing id answers `Target user is not available for impersonation`; a locked sibling-school user answering differently from an active one; any refused start leaving an `impersonation_logs` row.
+
+**Why:** AZ-024 (cloud wave 2026-12-04, C09): the start path refused a sibling-school target with a distinct 403 message, so it was an existence and status oracle for every user id in the tenant. The scope and rank checks themselves held.
+
+**Enforced by:** `backend/src/auth/impersonation-scope-attack.AZ-024.spec.ts` (fake database answering only through the SQL predicates; mutation proofs: dropping the role-row school coverage, restoring the school-specific refusal, disabling the rank comparison and dropping the log-action `admin_id` predicate each fail it), collected by the backend jest run (gate `[28]`), and `backend/src/auth/impersonation.service.spec.ts`.
+
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

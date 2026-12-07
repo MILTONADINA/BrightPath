@@ -1773,6 +1773,33 @@ changed the merchant reference silently left the settled intent undisputed.
 `backend/src/finance-collection/provider/provider-reconcile.fr-026.spec.ts`
 (conflicting status event attached to another intent).
 
+### INV-MONEY-041 — Staff receipt verification MUST NOT impersonate provider settlement
+
+**Applies to:** backend staff receipt-verification writers and provider-method
+payment status transitions
+
+**Normative:** A staff receipt-verification request MUST NOT complete, fail,
+reject or otherwise overwrite the status of a provider-method payment. The
+persisted payment method MUST be checked under the payment's transaction lock
+before any status write, invoice credit or credit reversal, including an
+already-completed replay. Such a request MUST return 409 without changing the
+payment or its invoice. Provider settlement and reversal remain owned by their
+authenticated provider reconciliation workflows; manual cash and cheque receipt
+verification MUST remain available to authorized staff.
+
+**Falsified by:** a finance or bursar receipt-verification request completing a
+pending provider payment before its callback, or rejecting a captured provider
+payment and reversing its invoice credit while the provider still holds the
+capture.
+
+**Why:** W2-07a found that staff receipt verification checked the local status
+but not the payment method, allowing both invented provider success and local
+reversal without provider evidence (feature-19 FR-010, FR-011 and FR-023).
+
+**Enforced by:** HTTP attack and manual-receipt preservation coverage in
+`backend/src/finance/receipt-completion.attack.W2-07a.spec.ts`, with mutation
+proofs for both completion and non-money-status guards.
+
 
 ---
 

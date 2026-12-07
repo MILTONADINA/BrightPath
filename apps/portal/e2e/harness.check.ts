@@ -5,6 +5,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { FRESH_SIGN_IN_PRINCIPALS, usesSharedSession } from './auth-principals.ts';
+import { checkFiveRolePrerequisites } from './harness-five-role-prerequisites.ts';
 import { runRoles, type RunDeps } from './run-roles.ts';
 import type { LocalEnv } from './seed/local-env.ts';
 import { portalServerEnv } from './seed/web-env.ts';
@@ -21,6 +22,8 @@ const read = (p: string): string => readFileSync(path.join(portalDir, p), 'utf8'
 /** Source without comments: a commented-out `testIgnore` must not satisfy a check. */
 const code = (p: string): string => read(p).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
+
+checkFiveRolePrerequisites(code);
 
 function checkFiles(dir: string): string[] {
   return readdirSync(path.join(e2eDir, dir), { withFileTypes: true }).flatMap((entry) => {

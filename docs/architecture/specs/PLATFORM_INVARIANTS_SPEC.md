@@ -3069,6 +3069,18 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/disciplinary/conduct/AZ-037.intake-school-scope.spec.ts` (mutation-proved: with the school-leaf predicate removed from `findIntakeLearnerInActorSchool`, the foreign-school cases fail); regression guards for the already-scoped siblings: `backend/src/medical-records/AZ-037.medical-learner-school-scope.spec.ts`, `backend/src/disciplinary/AZ-037.disciplinary-learner-school-scope.spec.ts`.
 
+### INV-TENANCY-041 — An administrative route that names another person MUST refuse an out-of-scope target with the same 404 as an unknown one, before any effect
+
+**Applies to:** backend controllers whose path carries a target person id (`:userId`) and act on that person's sessions, credentials or security state (`backend/src/security/**`, `backend/src/auth/**`).
+
+**Normative:** Before the handler runs, the target MUST be resolved with the caller's tenant AND the school scope of the rows (or grants) that authorized the route. A target in another tenant, in a school outside that scope, or not existing at all MUST receive one identical `404 User not found`; the route MUST NOT answer a different status or message for a same-tenant sibling-school person than for an unknown id, and MUST NOT perform a read or effect for that target. A service-level scope re-check is permitted as defence in depth but MUST NOT be the first refusal a caller can observe.
+
+**Falsified by:** a school-A administrator calling such a route for a school-B person of the same tenant and receiving 403 (or any answer other than the 404 an unknown or tenant-2 id receives), or any session/credential row of that person being read or changed.
+
+**Why:** AZ-041 / AUTH-056: `POST /security/sessions/:userId/revoke-all` (BP-SESSION-REVOKE-001) answered 403 "Your role is not scoped to that school" for a sibling-school person but 404 for an unknown or tenant-2 id, letting a school-scoped administrator enumerate which ids are people in other schools of the tenant. `SameTenantUserGuard` now runs after `SchoolCapabilityGuard` publishes the granted scope.
+
+**Enforced by:** `backend/src/security/principal-session-revoke.az-041.spec.ts`, `backend/src/security/security-session-admin-scope.az-041.spec.ts`, `backend/src/security/same-tenant-user.guard.spec.ts` (mutation-proved: removing the guard from the controller, or the school predicate from the guard, fails them).
+
 
 ## INV-AUTHZ — who may do what
 

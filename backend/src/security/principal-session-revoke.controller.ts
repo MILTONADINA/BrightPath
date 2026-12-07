@@ -23,6 +23,7 @@ import {
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
 import { requireActorId } from '../common/require-actor-id';
+import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { SecurityWriteService } from './security-write.service';
 import { PrincipalSessionRevokeResponseDto } from './dto/security-write.dto';
 
@@ -34,15 +35,18 @@ export const SESSION_REVOKE_CAPABILITY = 'BP-SESSION-REVOKE-001' as const;
  * a CURRENT grant for. Authority is the role-grant store, never a user_roles
  * label: SchoolCapabilityGuard admits only a live grant whose catalogue role
  * carries the capability and narrows the request scope to the granted schools;
- * the service then refuses a target outside those schools (sibling school,
- * other tenant) and answers 404 for an unknown person.
+ * SameTenantUserGuard then answers ONE 404 "User not found" for a target
+ * outside those schools, in another tenant or unknown (AZ-041,
+ * INV-TENANCY-041), so the route is no oracle for which ids are people in a
+ * sibling school; the service re-checks the same scope before any effect.
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
-@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+// INV-TENANCY-041: the target guard runs after the scope is published.
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard, SameTenantUserGuard)
 @SchoolCapability(SESSION_REVOKE_CAPABILITY)
 export class PrincipalSessionRevokeController {
   constructor(private readonly writes: SecurityWriteService) {}

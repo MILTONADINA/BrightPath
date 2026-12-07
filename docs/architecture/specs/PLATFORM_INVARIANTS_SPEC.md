@@ -10085,6 +10085,38 @@ from our domain.
 **Enforced by:** `backend/src/onboarding/invitation-email.template.spec.ts`
 (IFE-36 cases, including the every-parameter marker test).
 
+### INV-SEC-119 — A ceremony that checks a typed contact MUST use one canonical contact for every lookup, create and digest check
+
+**Applies to:** backend identity ceremonies that accept a caller-typed contact
+(email or phone) and both match it against a stored contact digest and look up
+or create a provider subject for it (`backend/src/auth/web-ceremonies/`, today
+`invitation-setup.helper.ts`)
+
+**Normative:** Within one ceremony the typed contact MUST be normalised once by
+the same function the stored digest was built with, and that canonical value
+MUST be the only value bound into every provider/identity lookup, provider
+create and profile write. A raw caller-typed variant (case, surrounding
+whitespace, or a Unicode character the normaliser folds to the canonical
+address) MUST NOT reach a lookup, so a variant the digest accepts as the
+invited contact is never treated as a different contact further on. A variant
+the normaliser does not fold to the canonical value (a homoglyph) MUST be
+refused before any lookup.
+
+**Falsified by:** a typed contact that matches the stored digest but whose
+provider lookup misses the existing subject for the canonical address (the
+setup step then answers unavailable or tries a second create), or any lookup
+query bound with the un-normalised typed value.
+
+**Why:** C17 AUTH-011: the setup step matched the invitation digest on the
+trimmed, lower-cased contact but looked up `auth.users` with the raw typed
+string, so a KELVIN SIGN (or padded) variant passed the digest and then missed
+the invitee's existing subject.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/invitation-setup.attack.spec.ts`
+(case/whitespace and Unicode case-fold variants resolve to the existing subject;
+a homoglyph is refused before any lookup).
+
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

@@ -481,6 +481,9 @@ sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-inva
 node scripts/check-direct-db-calls.mjs --selftest \
   && node scripts/check-direct-db-calls.mjs
 [ $? -ne 0 ] && fail=1
+node --test scripts/check-portal-csv-encoding.test.mjs \
+  && node scripts/check-portal-csv-encoding.mjs
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[9] Portal compilation and production module-linkage gates."
 echo "    INV-STRUCT-004: the package typecheck delegates to the real app-project"

@@ -34,11 +34,12 @@ export function buildReactivationRequest(
   baseVersion: number,
   timeZone: string,
 ): { request?: ReactivationRequest; errors: ReactivationFormErrors } {
-  const errors: ReactivationFormErrors = {};
+  let errors: ReactivationFormErrors = {};
   const required: (keyof ReactivationFormValues)[] = ['new_terms_ref', 'plan_version_id', 'price_version_id'];
   for (const field of required) {
-    if (!values[field].trim()) errors[field] = 'Required.';
-    else if (values[field].length > 128) errors[field] = 'Use 128 characters or fewer.';
+    if (!values[field].trim()) errors = { ...errors, [field]: 'Required.' };
+    else if (values[field].length > 128)
+      errors = { ...errors, [field]: 'Use 128 characters or fewer.' };
   }
   const startsAt = wallTimeToIsoWithOffset(values.starts_at, timeZone);
   const endsAt = wallTimeToIsoWithOffset(values.ends_at, timeZone);

@@ -15,6 +15,7 @@ import {
 } from './payroll-run-hydrate.helper';
 import type { StoredPayrollRun } from './payroll-run-context';
 import { writeLedgerAndVersions } from './payroll-ledger-persist.helper';
+import { resolvePayrollPayee } from './payroll-payee-scope.helper';
 
 type Row = Record<string, any>;
 
@@ -41,7 +42,7 @@ export async function writeRunState(
   let revision: number;
   if (!prev || !prevRows) {
     if (next.revision !== undefined) throw payrollConcurrentUpdate();
-    await createRunRoot(db, next, vault);
+    await createRunRoot(db, next);
     revision = 0;
     audit.push({
       action: 'payroll.run.frozen',
@@ -134,12 +135,17 @@ async function ensureRuleSet(
 async function createRunRoot(
   db: PayrollDb,
   run: StoredPayrollRun,
-  vault: PayrollPayeeVault,
 ): Promise<void> {
   const scope = {
     tenant_id: run.tenantId,
     organization_id: run.organizationId,
   };
+  // Validate the entire cohort before any effect; the caller owns the transaction.
+  for (const member of run.members) {
+    const payee = await resolvePayrollPayee(db, run, member);
+    // Hashing must already have used the stored UUID, never client spelling.
+    if (member.payeeAccountId !== payee.id) throw payrollStoreIntegrity();
+  }
   const ruleSetId = await ensureRuleSet(db, run);
   const s = run.snapshot;
   await db.payroll_runs.create({
@@ -181,15 +187,7 @@ async function createRunRoot(
   );
   if (grants.length) await db.payroll_run_grants.createMany({ data: grants });
   for (const [index, m] of run.members.entries()) {
-    // FR-027: the bank account is sealed before it reaches the database.
-    const payee = await db.payroll_payee_accounts.create({
-      data: {
-        ...scope,
-        employee_id: m.employeeId,
-        encrypted_account: vault.seal(m.payeeAccountId),
-        effective_from: dateOnly(s.periodStart),
-      },
-    });
+    // FR-005: bind the existing scoped account; freezing is not a payee writer.
     await db.payroll_cohort_members.create({
       data: {
         ...scope,
@@ -198,7 +196,7 @@ async function createRunRoot(
         input_ordinal: index,
         employment_version_id: m.employmentVersionId,
         compensation_version_id: m.compensationVersionId,
-        payee_account_id: payee.id,
+        payee_account_id: m.payeeAccountId,
         inputs_digest: m.inputsDigest,
         user_id: m.userId ?? null,
       },

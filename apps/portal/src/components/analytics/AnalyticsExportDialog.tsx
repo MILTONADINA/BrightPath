@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { downloadSpreadsheet } from '@/lib/exports/portal-export';
 import Box from "@mui/material/Box";
 import { downloadDayLabel } from "@/lib/utils/download";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -86,7 +87,7 @@ export function AnalyticsExportDialog({
     const dataToExport = selected.reduce((acc, section) => {
       const data = analyticsData[section as keyof typeof analyticsData];
       if (data && data.length > 0) {
-        acc[section] = data;
+        return { ...acc, [section]: data };
       }
       return acc;
     }, {} as Record<string, Record<string, unknown>[]>);
@@ -145,15 +146,7 @@ export function AnalyticsExportDialog({
         });
 
         const buffer = await workbook.xlsx.writeBuffer();
-        const blob = new Blob([buffer], {
-          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${filename}.xlsx`;
-        a.click();
-        URL.revokeObjectURL(url);
+        downloadSpreadsheet(buffer, `${filename}.xlsx`);
         toast.success("Excel report exported successfully");
       } else if (format === "csv") {
         const firstSection = Object.values(dataToExport)[0];

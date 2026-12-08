@@ -58,7 +58,7 @@ export function useImportWizard(
 
   const cleanData = (data: unknown[]): Record<string, unknown>[] => {
     return data.map((row) => {
-      const cleaned: Record<string, unknown> = {};
+      let cleaned: Record<string, unknown> = {};
       Object.entries(row as Record<string, unknown>).forEach(([key, value]) => {
         let cleanedValue = value;
         if (typeof value === "string") {
@@ -67,7 +67,7 @@ export function useImportWizard(
         if (dataCleaners[key]) {
           cleanedValue = dataCleaners[key](cleanedValue);
         }
-        cleaned[key] = cleanedValue;
+        cleaned = { ...cleaned, [key]: cleanedValue };
       });
       return cleaned;
     });
@@ -83,8 +83,7 @@ export function useImportWizard(
         ? templateData
         : [
             allFields.reduce((acc, field) => {
-              acc[field] = `Sample ${field.replace(/_/g, " ")}`;
-              return acc;
+              return { ...acc, [field]: `Sample ${field.replace(/_/g, ' ')}` };
             }, {} as Record<string, string>),
           ];
 
@@ -174,11 +173,10 @@ export function useImportWizard(
   };
 
   const updateRowValue = (rowIndex: number, field: string, value: unknown) => {
-    const updated = [...editedRows];
     const headerName = mapping[field];
-    if (headerName) {
-      updated[rowIndex][headerName] = value;
-    }
+    const updated = editedRows.map((row, index) =>
+      index === rowIndex && headerName ? { ...row, [headerName]: value } : row
+    );
     setEditedRows(updated);
   };
 

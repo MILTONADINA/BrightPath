@@ -16,7 +16,7 @@ export function detectImportMapping(
   fieldAliases: Record<string, string[]>,
 ): Record<string, string> {
   const knownFields = new Set([...requiredFields, ...optionalFields]);
-  const mapping: Record<string, string> = {};
+  let mapping: Record<string, string> = {};
 
   for (const header of headers) {
     const normalized = normalizeImportHeader(header);
@@ -29,7 +29,7 @@ export function detectImportMapping(
       )?.[0];
     }
     if (match && !mapping[match] && !Object.values(mapping).includes(header)) {
-      mapping[match] = header;
+      mapping = { ...mapping, [match]: header };
     }
   }
   return mapping;
@@ -54,10 +54,12 @@ export function mapValidImportRows(
   return rows.flatMap((row, index) => {
     const sourceRow = index + 2;
     if (invalidSourceRows.has(sourceRow)) return [];
-    const mapped: Record<string, unknown> = { _rowNumber: sourceRow };
-    Object.entries(mapping).forEach(([field, headerName]) => {
-      mapped[field] = row[headerName];
-    });
+    const mapped: Record<string, unknown> = {
+      _rowNumber: sourceRow,
+      ...Object.fromEntries(
+        Object.entries(mapping).map(([field, headerName]) => [field, row[headerName]])
+      ),
+    };
     return [mapped];
   });
 }

@@ -3,8 +3,9 @@
  * Prevents duplicate imports using natural keys
  */
 
-import { backendApi } from "@/lib/api/backendApi";
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { backendApi } from '@/lib/api/backendApi';
+import { downloadCsv } from '@/lib/exports/portal-export';
+import { buildCsv, parseCsvRows } from '@/lib/csv/serializeCsv';
 
 export interface ImportResult {
   created: number;
@@ -76,40 +77,18 @@ export function generateErrorsCsv(
     };
   });
 
-  const csvHeaders = [...headers, "Error Reason"].join(",");
-  const csvRows = errorRows
-    .map((row) => {
-      return [...headers, "__error"]
-        .map((key) => {
-          const value = neutralizeSpreadsheetValue(String(row[key] || ""));
-          // Escape quotes and wrap in quotes if contains comma
-          return value.toString().includes(",")
-            ? `"${value.toString().replace(/"/g, '""')}"`
-            : value;
-        })
-        .join(",");
-    })
-    .join("\n");
-
-  return `${csvHeaders}\n${csvRows}`;
+  return buildCsv(
+    [
+      [...headers, 'Error Reason'],
+      ...errorRows.map((row) => [...headers, '__error'].map((key) => row[key])),
+    ],
+    { lineEnding: '\n' }
+  );
 }
 
 /**
  * Download errors-only CSV
  */
-export function downloadErrorsCsv(
-  csv: string,
-  filename: string = "import-errors.csv"
-) {
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const link = document.createElement("a");
-  const url = URL.createObjectURL(blob);
-
-  link.setAttribute("href", url);
-  link.setAttribute("download", filename);
-  link.style.visibility = "hidden";
-
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+export function downloadErrorsCsv(csv: string, filename: string = 'import-errors.csv') {
+  downloadCsv(parseCsvRows(csv), filename, { lineEnding: '\n' }, true);
 }

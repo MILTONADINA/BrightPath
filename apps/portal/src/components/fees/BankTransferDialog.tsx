@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { copyText } from '@/lib/exports/portal-export';
 import BusinessIcon from "@mui/icons-material/Business";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
@@ -121,13 +122,15 @@ export function BankTransferDialog({
 
     const accountDetails = `Bank: ${primaryAccount.bank_name}\nAccount Name: ${primaryAccount.account_name}\nAccount Number: ${primaryAccount.account_number}\nCurrency: ${primaryAccount.currency}\nAmount: ${formattedAmount}\nReference: ${invoiceNumber}`;
 
-    navigator.clipboard.writeText(accountDetails).then(() => {
-      setCopied(true);
-      toast.success("Bank account details copied to clipboard");
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {
-      toast.error("Could not copy bank account details");
-    });
+    copyText(accountDetails)
+      .then(() => {
+        setCopied(true);
+        toast.success('Bank account details copied to clipboard');
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {
+        toast.error('Could not copy bank account details');
+      });
   };
 
   if (isLoadingAccounts) {

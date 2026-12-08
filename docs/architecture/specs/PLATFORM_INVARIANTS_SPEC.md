@@ -8191,6 +8191,12 @@ declaration names the real code that binds the value to the principal;
 claim that differs from the JWT or the frozen snapshot is refused, so the
 effective tenant is never derived from a client value.
 
+Payroll payee-reference enforcement is also exercised by
+`backend/src/staff/payroll/payroll-payee-injection.spec.ts`: unknown, malformed,
+foreign-tenant, sibling-school and other-staff account references receive the
+same 404 before a freeze or linked source version can commit. Hydration and
+bank-file rendering recheck the relationship (SEC-013, feature 29 FR-003/005/006).
+
 ### INV-SEC-005 — Logs and responses MUST NOT carry secrets or PII
 
 **Applies to:** backend, edge
@@ -15523,3 +15529,73 @@ Builders that folded differently gave one account several budgets (AUTH-016).
 **Enforced by:** `backend/src/common/session-custody/login-budget-recovery.guard.spec.ts`
 (recovery allowance, address ceiling, identical refusal, spelling variants, and
 one equal value from every builder).
+
+### INV-SEC-126 — Spreadsheet text MUST remain a literal cell, never executable syntax or another record
+
+**Applies to:** backend bank files and CSV/XLSX exports, plus all portal CSV
+writers and their shared spreadsheet neutraliser (including headers, fixed
+templates, reference data and legacy/flag-off paths)
+
+**Normative:** Every untrusted or stored text field projected into a spreadsheet
+MUST be neutralised before serialization when its leading content can trigger
+a formula (`=`, `+`, `-`, `@`, including after whitespace, or a leading TAB, CR
+or LF). CSV serialization MUST quote delimiters, CR/LF and quotes and double
+embedded quotes so one input value remains one cell in one logical record.
+Portal CSV text MUST be produced by the shared `buildCsv` row builder (including
+its `serializeCsvRows` and fixed-template entry points) over `encodeCsvCell`.
+One portal export module (`apps/portal/src/lib/exports/portal-export.ts`) MUST
+own file-producing and clipboard-writing capabilities. Outside it, references
+to Blob, constructed File, createObjectURL, clipboard, data-URL literals or
+templates and anchor download assignments are forbidden irrespective of MIME,
+filename, aliases or bracket spelling. Unknown computed capability access is
+refused, not classified by content flow. The module's CSV sinks MUST consume a
+direct shared-producer call or a preceding same-function `const` initialized by
+one. Wrapper returns, aliases, ternaries, shadow bindings and local encoder joins
+do not establish producer provenance. Other formats use separate named entry
+points. There is no ignore list or debt baseline. The CTO's >40-site migration
+rule permits a visibly scoped directory gate this round: all CSV/spreadsheet and
+finance/payroll/HR exports migrate now; the remaining capability references are
+inventoried by file with a migration plan in `docs/audit/SEC-013_EXPORT_BOUNDARY_R7.md`.
+Global raw-CSV join checks remain enforced during this migration.
+Fixed templates are parsed and re-encoded through the same policy.
+Local exports MUST carry typed cells through the export boundary, not serialize
+and reparse them as server artifacts. Negative numbers remain unquoted and
+unprefixed in ordinary CSV output; numeric-looking strings such as `"-3"`
+remain strings and are neutralised. Dates retain their textual representation;
+null, undefined and empty strings remain empty cells.
+Content-addressed backend artifacts must retain their exact bytes after shared
+encoding or fail closed; downloading silently rewritten artifacts is forbidden.
+Exact validated money remains numeric text; encoding MUST NOT alter the
+authoritative stored identifiers or the frozen source snapshot.
+
+**Falsified by:** a hostile text field producing an additional logical row or
+column, an unneutralised formula-trigger cell, or a formula-typed XLSX cell;
+quoting a CSV formula without neutralising it is insufficient.
+A typed local negative number failing to download or being quoted/prefixed as
+text, or a numeric-looking string escaping neutralisation, also falsifies this
+clause. Local type preservation never permits rewriting server artifact bytes.
+
+**Why:** SEC-013 directly interpolated payroll payee references and masked
+accounts into CSV, allowing record injection and spreadsheet formula execution.
+The scope sweep and mutation receipts are in
+`docs/audit/SEC-013_PAYROLL_PAYEE.md`; the portal corrective sweep is recorded in
+`docs/audit/SEC-013_PORTAL_CSV_SWEEP.md`.
+
+**Enforced by:** `backend/src/staff/payroll/payroll-payee-injection.spec.ts`
+(hostile payee fields parsed through the real CSV parser and XLSX reader,
+fixed dimensions, literal values, digest and deterministic replay),
+`backend/src/export/spreadsheet-injection.util.spec.ts` and
+`backend/src/export/export.service.spec.ts`,
+`apps/portal/src/tests/lib/spreadsheet-safe.test.ts` and
+`apps/portal/src/tests/security/finance-csv-serialization.test.tsx` (billing,
+payment analytics and both legacy CSV paths, including dynamic headers),
+`apps/portal/src/tests/security/portal-csv-sweep.test.ts` (remaining serializers,
+fixed templates and typed local handler downloads parsed as real CSV), and
+`apps/portal/src/tests/security/portal-csv-guard.test.ts` invoking
+`scripts/check-portal-csv-encoding.test.mjs` (global raw-join/binding checks and
+explicitly scoped export ownership, verifier escapes and hostile producer cases,
+no ignores or debt baseline), `apps/portal/src/tests/security/portal-export-boundary.test.ts`
+(native file/clipboard boundary, exact artifacts, format separation and fatal
+UTF-8 decoding), and `backend/src/staff/payroll/payroll-fr-027.spec.ts`
+(HTTP uppercase payee UUIDs through real in-process PostgreSQL conversion before
+initial/linked snapshot hashing and the next integrity check).

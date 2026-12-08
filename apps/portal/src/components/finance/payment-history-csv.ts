@@ -11,7 +11,7 @@ const HEADERS = [
   'Description',
 ] as const;
 
-export function buildPaymentHistoryCsv(history: PaymentHistoryRow[]): string {
+export function paymentHistoryRows(history: PaymentHistoryRow[]) {
   const rows = history.map((payment) => [
     new Date(payment.created_at).toLocaleString(),
     payment.payment_type,
@@ -21,5 +21,9 @@ export function buildPaymentHistoryCsv(history: PaymentHistoryRow[]): string {
     payment.transaction_id || payment.transaction_ref || '-',
     payment.description || '-',
   ]);
-  return serializeCsvRows([HEADERS, ...rows]);
+  return [HEADERS, ...rows];
+}
+
+export function buildPaymentHistoryCsv(history: PaymentHistoryRow[]): string {
+  return serializeCsvRows(paymentHistoryRows(history));
 }

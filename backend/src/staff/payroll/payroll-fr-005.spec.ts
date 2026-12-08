@@ -10,6 +10,8 @@ import {
   PayrollFixture,
   PREPARER,
   TENANT,
+  payrollTestPayeeId,
+  seedPayrollPayees,
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal status and code carried in an HTTP exception. */
@@ -125,12 +127,13 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
       employeeId: 'emp-3',
       employmentVersionId: 'emp-ver-emp-3',
       compensationVersionId: 'comp-ver-emp-3',
-      payeeAccountId: 'payee-acct-emp-3-7777',
+      payeeAccountId: payrollTestPayeeId('emp-3'),
       inputsDigest: 'sha256:inputs-emp-3',
       userId: 'user-emp-3',
       base: { amount: '900.00', currency: 'ZAR' },
       adjustments: [],
     };
+    await seedPayrollPayees(f.db, [lateHire]);
     const changed = await f.controller.sourceChange(
       f.req(PREPARER),
       run.runId,

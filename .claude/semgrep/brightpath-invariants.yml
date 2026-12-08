@@ -22,6 +22,54 @@ rules:
     # destructured Extract, Open.buffer(...).extract(), and subpaths stay out.
     pattern-regex: >-
       ['"]unzipper(?:/[^'"]*)?['"]
+  - id: brightpath-portal-export-owner
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-SEC-126: native export capabilities belong to lib/exports/portal-export.ts.
+      This is the CTO-authorized migrated-directory scope; the AST gate owns aliases,
+      computed access, data literals and producer binding checks.
+    paths:
+      include:
+        - 'apps/portal/src/components/analytics/**'
+        - 'apps/portal/src/components/finance/**'
+        - 'apps/portal/src/components/fees/**'
+        - 'apps/portal/src/components/csv/**'
+        - 'apps/portal/src/components/import/**'
+        - 'apps/portal/src/components/onboarding/steps/imports/**'
+        - 'apps/portal/src/components/shared/**'
+        - 'apps/portal/src/components/settings/**'
+        - 'apps/portal/src/hooks/useFinanceExport/**'
+        - 'apps/portal/src/lib/exportUtils/**'
+        - 'apps/portal/src/lib/csv/**'
+        - 'apps/portal/src/lib/templates/**'
+        - 'apps/portal/src/lib/timetable-export/**'
+        - 'apps/portal/src/lib/cohort-exports/**'
+        - 'apps/portal/src/lib/import/**'
+        - 'apps/portal/src/lib/tenant-isolation/**'
+        - 'apps/portal/src/lib/utils/**'
+        - 'apps/portal/src/pages/staff/**'
+        - 'apps/portal/src/pages/finance/**'
+        - 'apps/portal/src/pages/support/bursar/**'
+        - 'apps/portal/src/pages/platform/**'
+        - 'apps/portal/src/components/onboarding/steps/DataImportStep.tsx'
+        - 'apps/portal/src/components/attendance/AttendanceReports.tsx'
+        - 'apps/portal/src/hooks/useExport.ts'
+        - 'apps/portal/src/hooks/useBillingExport.ts'
+        - 'apps/portal/src/hooks/useInvoicePdfDownload.ts'
+        - 'apps/portal/src/hooks/usePDFGeneration.ts'
+        - 'apps/portal/src/hooks/usePDFInvoiceGeneration.ts'
+        - 'apps/portal/src/lib/api/reports.ts'
+        - 'apps/portal/src/lib/excel-utils.ts'
+        - 'apps/portal/src/lib/timetable-csv.ts'
+        - 'apps/portal/src/lib/analytics/exportReports.ts'
+        - 'apps/portal/src/pages/support/stores/storesReports.ts'
+    pattern-either:
+      - pattern: new Blob(...)
+      - pattern: new File(...)
+      - pattern: $OBJ.createObjectURL(...)
+      - pattern: $OBJ.clipboard
+      - pattern: $ANCHOR.download = $VALUE
 
   - id: brightpath-enrolment-batch-no-learner-mutation
     languages: [ts]

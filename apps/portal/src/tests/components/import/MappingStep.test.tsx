@@ -1,3 +1,4 @@
+import { buildCsv, parseCsvRows } from '@/lib/csv/serializeCsv';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
@@ -6,7 +7,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return {
+    ...actual,
+    useNavigate: () => vi.fn(),
+    useParams: () => ({}),
+    useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }),
+  };
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -37,7 +43,9 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
 );
 
 const DEFAULT_PROPS = {
-  file: new File([''], 'students.csv', { type: 'text/csv' }),
+  file: new File([buildCsv(parseCsvRows(''), { lineEnding: '\n' })], 'students.csv', {
+    type: 'text/csv',
+  }),
   rowCount: 50,
   headers: ['Name', 'Student ID', 'Email'],
   requiredFields: ['full_name', 'admission_number'],

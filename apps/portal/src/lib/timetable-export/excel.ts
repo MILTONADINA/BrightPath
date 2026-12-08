@@ -1,4 +1,5 @@
 import { DAYS, DAY_MAP, type TimetableSlot } from "./types";
+import { downloadSpreadsheet } from '@/lib/exports/portal-export';
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { downloadDayLabel } from "@/lib/utils/download";
 
@@ -10,7 +11,7 @@ export async function exportTimetableToExcel(
   const slotsByDay = timetable.reduce((acc, slot) => {
     const dayName = DAY_MAP[slot.day_of_week];
     if (!acc[dayName]) {
-      acc[dayName] = [];
+      return { ...acc, [dayName]: [slot] };
     }
     acc[dayName].push(slot);
     return acc;
@@ -76,15 +77,5 @@ export async function exportTimetableToExcel(
 
   // Save file (browser download)
   const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  downloadSpreadsheet(buffer, filename);
 }

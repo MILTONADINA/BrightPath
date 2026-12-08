@@ -19,7 +19,7 @@ export function generatePrintableHTML(
   const slotsByDay = timetable.reduce((acc, slot) => {
     const dayName = DAY_MAP[slot.day_of_week];
     if (!acc[dayName]) {
-      acc[dayName] = [];
+      return { ...acc, [dayName]: [slot] };
     }
     acc[dayName].push(slot);
     return acc;

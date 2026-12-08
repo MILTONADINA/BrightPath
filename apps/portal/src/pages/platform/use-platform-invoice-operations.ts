@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { downloadFile } from '@/lib/exports/portal-export';
 import {
   downloadPlatformSubscriptionInvoicePdf,
   resendPlatformSubscriptionInvoice,
@@ -39,12 +40,7 @@ export function usePlatformInvoiceOperations() {
   const downloadInvoice = async (invoice: Invoice) => {
     try {
       const url = await downloadPlatformSubscriptionInvoicePdf(invoice.id);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${invoice.invoice_number}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      await downloadFile(url, `${invoice.invoice_number}.pdf`);
     } catch {
       toast({
         title: `Failed to download invoice ${invoice.invoice_number}`,

@@ -142,6 +142,7 @@ export async function createPayrollFixture(
     else process.env[k] = v;
   }
   const db = sharedDb;
+  await seedPayrollPayees(db);
   const module: TestingModule = await Test.createTestingModule({
     controllers: [
       PayrollController,
@@ -264,7 +265,7 @@ export function createRunDto(
     employeeId,
     employmentVersionId: `emp-ver-${employeeId}`,
     compensationVersionId: `comp-ver-${employeeId}`,
-    payeeAccountId: `payee-acct-${employeeId}-7777`,
+    payeeAccountId: payrollTestPayeeId(employeeId),
     inputsDigest: `sha256:inputs-${employeeId}`,
     userId,
     base: { amount, currency: 'ZAR' },
@@ -293,4 +294,39 @@ export function createRunDto(
       { principalId: RECOVERY, capabilities: ['payroll.recovery'] },
     ],
   };
+}
+
+export function payrollTestPayeeId(
+  employeeId: string,
+  suffix = '7777',
+): string {
+  const digit =
+    employeeId === 'emp-1' ? 'a' : employeeId === 'emp-2' ? 'b' : 'c';
+  return `${digit.repeat(8)}-${digit.repeat(4)}-4${digit.repeat(3)}-8${digit.repeat(3)}-${digit.repeat(8)}${suffix}`;
+}
+
+/** Fixture setup only: legitimate pre-existing payees, not an application writer. */
+export function seedPayrollPayees(
+  db: ReturnType<typeof memoryPayrollPrisma>,
+  members = createRunDto().members,
+) {
+  const vault = new PayrollPayeeVault(testEncryption());
+  for (const member of members) {
+    const exists = db.__tables.payroll_payee_accounts.some(
+      (p) => p.id === member.payeeAccountId,
+    );
+    if (!exists)
+      db.__tables.payroll_payee_accounts.push({
+        id: member.payeeAccountId,
+        tenant_id: TENANT,
+        organization_id: ORG,
+        employee_id: member.employeeId,
+        encrypted_account: vault.seal(
+          `payee-acct-${member.employeeId}-${member.payeeAccountId.slice(-4)}`,
+        ),
+        verified_at: null,
+        effective_from: new Date('2026-01-01'),
+      });
+  }
+  return Promise.resolve();
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createCsvBlob } from '@/lib/exports/portal-export';
 import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -52,7 +53,7 @@ export function AuditLogViewer() {
   const exportLogs = () => {
     if (!filteredLogs) return;
     const csv = buildAuditLogCsv(filteredLogs, (createdAt) => format(new Date(createdAt), "PPpp"));
-    const blob = new Blob([csv], { type: "text/csv" });
+    const blob = createCsvBlob(csv);
     downloadBlob(blob, `audit-logs-${downloadDayLabel()}.csv`);
   };
 

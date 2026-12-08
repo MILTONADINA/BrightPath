@@ -5,6 +5,8 @@ import {
   createRunDto,
   PayrollFixture,
   PREPARER,
+  payrollTestPayeeId,
+  seedPayrollPayees,
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal code carried in an HTTP exception body. */
@@ -62,12 +64,13 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
       employeeId: 'emp-3',
       employmentVersionId: 'emp-ver-emp-3',
       compensationVersionId: 'comp-ver-emp-3',
-      payeeAccountId: 'payee-acct-emp-3-7777',
+      payeeAccountId: payrollTestPayeeId('emp-3'),
       inputsDigest: 'sha256:inputs-emp-3',
       userId: 'user-emp-3',
       base: { amount: '900.00', currency: 'ZAR' },
       adjustments: [],
     };
+    await seedPayrollPayees(f.db, [lateHire]);
     const changed = await f.controller.sourceChange(
       f.req(PREPARER),
       run.runId,
@@ -131,6 +134,12 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
   it('FR-006: a removed employee leaves the linked version and the payee scope change is detected', async () => {
     const dto = createRunDto();
     const run = await f.controller.createRun(f.req(PREPARER), dto);
+    await seedPayrollPayees(f.db, [
+      {
+        ...dto.members[0],
+        payeeAccountId: payrollTestPayeeId('emp-1', '0001'),
+      },
+    ]);
     const changed = await f.controller.sourceChange(
       f.req(PREPARER),
       run.runId,
@@ -139,7 +148,7 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
           .filter((m) => m.employeeId !== 'emp-2')
           .map((m) =>
             m.employeeId === 'emp-1'
-              ? { ...m, payeeAccountId: 'payee-acct-emp-1-0001' }
+              ? { ...m, payeeAccountId: payrollTestPayeeId('emp-1', '0001') }
               : m,
           ),
       },
@@ -169,12 +178,13 @@ describe('frozen cohort: stale source requires a linked version (FR-006)', () =>
       employeeId: 'emp-3',
       employmentVersionId: 'emp-ver-emp-3',
       compensationVersionId: 'comp-ver-emp-3',
-      payeeAccountId: 'payee-acct-emp-3-7777',
+      payeeAccountId: payrollTestPayeeId('emp-3'),
       inputsDigest: 'sha256:inputs-emp-3',
       userId: 'user-emp-3',
       base: { amount: '900.00', currency: 'ZAR' },
       adjustments: [],
     };
+    await seedPayrollPayees(f.db, [lateHire]);
     const changed = await f.controller.sourceChange(
       f.req(PREPARER),
       run.runId,

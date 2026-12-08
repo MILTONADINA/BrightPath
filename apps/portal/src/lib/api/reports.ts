@@ -6,7 +6,8 @@
  */
 
 import { backendApi } from './backendApi';
-import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
+import { downloadCsv } from '@/lib/exports/portal-export';
+
 import { normalizeExactMoney } from '@/lib/exact-money';
 import { cohortExportsBuildEnabled } from '@/lib/cohort-exports/flag';
 import {
@@ -117,11 +118,11 @@ export async function generateFinancialReport(
  * Export data to CSV
  *
  * FR-008 choke point: with the cohort-export flag ON the browser never builds this
- * file (server request or refusal). Flag OFF: synchronous and unchanged.
+ * file (server request or refusal). Flag OFF: synchronous, with literal CSV cells.
  */
 export function exportToCSV(
   data: Record<string, unknown>[],
-  filename: string,
+  filename: string
 ): void | Promise<void> {
   if (cohortExportsBuildEnabled()) {
     return routeClientExportToServerJob(clientExportSourceFor(filename)).then((routed) => {
@@ -135,38 +136,18 @@ function buildCsvFile(data: Record<string, unknown>[], filename: string): void {
   if (data.length === 0) return;
 
   const headers = Object.keys(data[0]);
-  const csvContent = [
-    headers.join(','),
-    ...data.map((row) =>
-      headers
-        .map((header) => {
-          const value = neutralizeSpreadsheetValue(row[header]);
-          return typeof value === 'string' && value.includes(',')
-            ? `"${value}"`
-            : String(value ?? '');
-        })
-        .join(',')
-    ),
-  ].join('\n');
-
-  const blob = new Blob([csvContent], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadCsv([headers, ...data.map((row) => headers.map((header) => row[header]))], filename, {
+    lineEnding: '\n',
+  });
 }
 
 // ============================================
 // Report Templates
 // ============================================
 
-export async function fetchReportTemplates(
-  _tenantId?: string
-): Promise<ReportTemplate[]> {
+export async function fetchReportTemplates(_tenantId?: string): Promise<ReportTemplate[]> {
   const { data } = await backendApi.get<ReportTemplate[] | { data?: ReportTemplate[] }>(
-    '/reports/templates',
+    '/reports/templates'
   );
   if (Array.isArray(data)) return data;
   const inner = (data as { data?: ReportTemplate[] })?.data;
@@ -232,7 +213,7 @@ export async function generateSubscriptionInvoicePDF(
  */
 export async function generateAndEmailInvoicePDF(
   invoiceId: string,
-  sendOperationId: string,
+  sendOperationId: string
 ): Promise<InvoiceEmailResult> {
   const { data } = await backendApi.post<InvoiceEmailResult>(
     `/finance/subscription-invoices/${invoiceId}/resend`,
@@ -241,7 +222,7 @@ export async function generateAndEmailInvoicePDF(
       headers: {
         'idempotency-key': `subscription-invoice:${invoiceId}:${sendOperationId}`,
       },
-    },
+    }
   );
   return data;
 }
@@ -250,9 +231,7 @@ export async function generateAndEmailInvoicePDF(
 // Additional Reports
 // ============================================
 
-export async function generateEnrollmentReport(
-  academicYearId?: string
-): Promise<{
+export async function generateEnrollmentReport(academicYearId?: string): Promise<{
   total: number;
   byGrade: Record<string, number>;
   byClass: Record<string, number>;

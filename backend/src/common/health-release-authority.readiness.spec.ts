@@ -21,6 +21,7 @@ import { extname, join, resolve } from 'node:path';
 import type { Response } from 'express';
 import { response as expressResponse } from 'express';
 import { HealthController } from './health.controller';
+import { cronAuthenticationHealth } from './cron-authentication-health.helper';
 import {
   measureReleaseAuthorityInstallation,
   RELEASE_AUTHORITY_NOT_ENFORCED,
@@ -235,6 +236,7 @@ describe('RELEASE-AUTH-AC-005 readiness reports the installed release authority'
       {
         isAvailable: () => true,
       } as never,
+      cronAuthenticationHealth,
     );
     const res = makeRes();
     try {
@@ -255,6 +257,7 @@ describe('RELEASE-AUTH-AC-005 readiness reports the installed release authority'
       {
         isAvailable: () => true,
       } as never,
+      cronAuthenticationHealth,
     );
     const res = makeRes();
     try {

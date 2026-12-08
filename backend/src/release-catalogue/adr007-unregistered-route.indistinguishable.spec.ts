@@ -20,7 +20,11 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { configureApp } from '../app-setup';
-import { HealthController } from '../common/health.controller';
+import {
+  CRON_AUTHENTICATION_HEALTH,
+  HealthController,
+} from '../common/health.controller';
+import { cronAuthenticationHealth } from '../common/cron-authentication-health.helper';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
@@ -57,6 +61,10 @@ async function build(skipCors: boolean): Promise<INestApplication> {
   const ref = await Test.createTestingModule({
     controllers: [HealthController, UncataloguedController],
     providers: [
+      {
+        provide: CRON_AUTHENTICATION_HEALTH,
+        useValue: cronAuthenticationHealth,
+      },
       { provide: APP_GUARD, useClass: ReleaseOperationGuard },
       { provide: APP_FILTER, useClass: HttpExceptionFilter },
       {

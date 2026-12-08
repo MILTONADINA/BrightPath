@@ -14,6 +14,7 @@ import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { response, type Response } from 'express';
 import { HealthController } from '../common/health.controller';
+import { cronAuthenticationHealth } from '../common/cron-authentication-health.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 
@@ -188,6 +189,7 @@ describe('production boot candidate inspection (not owner approval)', () => {
       const health = await new HealthController(
         prisma,
         cache,
+        cronAuthenticationHealth,
       ).getDetailedHealth(res);
       expect(health.checks.releaseAuthority.status).toBe('down');
       expect(status).toHaveBeenCalledWith(503);

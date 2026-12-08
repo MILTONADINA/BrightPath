@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { PlatformSystemService } from './platform-system.service';
 import { CUSTODY_NOT_EVALUATED } from '../common/session-custody/session-custody-readiness.service';
 import { HealthController } from '../common/health.controller';
+import { cronAuthenticationHealth } from '../common/cron-authentication-health.helper';
 import { HealthAdminController } from '../common/health-admin.controller';
 
 const HEALTH = {
@@ -84,7 +85,11 @@ describe('BPA-SESSION-CUSTODY operator readiness: custody block on /platform/sys
       $queryRawUnsafe: jest.fn().mockResolvedValue([]),
     };
     const cache = { isAvailable: jest.fn().mockReturnValue(true) };
-    const health = new HealthController(prisma as never, cache as never);
+    const health = new HealthController(
+      prisma as never,
+      cache as never,
+      cronAuthenticationHealth,
+    );
     const liveness = health.getHealth();
     expect(Object.keys(liveness).sort()).toEqual(['status', 'timestamp']);
     const detailed = await health.getDetailedHealth({

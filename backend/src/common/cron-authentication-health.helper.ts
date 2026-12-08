@@ -15,3 +15,5 @@ export function cronAuthenticationHealth(): {
     ? { status: 'down', finding: 'CRON_SECRET_NOT_CONFIGURED' }
     : { status: 'up' };
 }
+
+export type CronAuthenticationHealthCheck = typeof cronAuthenticationHealth;

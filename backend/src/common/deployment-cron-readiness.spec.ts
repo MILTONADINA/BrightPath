@@ -1,7 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { HealthController } from './health.controller';
+import {
+  CRON_AUTHENTICATION_HEALTH,
+  HealthController,
+} from './health.controller';
+import { cronAuthenticationHealth } from './cron-authentication-health.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -16,6 +20,10 @@ describe('INV-SEC-144 production cron readiness over HTTP', () => {
     const module = await Test.createTestingModule({
       controllers: [HealthController],
       providers: [
+        {
+          provide: CRON_AUTHENTICATION_HEALTH,
+          useValue: cronAuthenticationHealth,
+        },
         { provide: PrismaService, useValue: { $queryRaw: async () => [1] } },
         { provide: CacheService, useValue: { isAvailable: () => true } },
       ],

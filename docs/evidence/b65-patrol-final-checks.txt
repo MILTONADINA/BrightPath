@@ -1,0 +1,5 @@
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend
+command: pnpm exec eslint src/boarding/b65-review-mess-bill-collection.spec.ts src/record-boundaries/finance/b65-review-writeoff-aid-headroom.spec.ts src/finance/b65-review-provider-reservation-aid-headroom.spec.ts --max-warnings=0 && printf "B65_ESLINT_PASS: three review specs, zero warnings\n" && pnpm exec tsc -p ../docs/evidence/b65-patrol.tsconfig.json && printf "B65_TYPECHECK_PASS: three review specs and imported production paths\n"
+exit_code: 0
+B65_ESLINT_PASS: three review specs, zero warnings
+B65_TYPECHECK_PASS: three review specs and imported production paths

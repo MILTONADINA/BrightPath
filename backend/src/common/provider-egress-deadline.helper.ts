@@ -1,53 +1,23 @@
-import {
-  providerEgressGet as guardedGet,
-  type EgressRequestLike,
-  type EgressTransport,
-} from '../finance/provider-egress.helper';
+// Compatibility entry for the import worker. The shared guard now enforces
+// INV-SEC-120 for every caller, without stacking a second deadline timer.
+import { providerEgressGet as guardedGet } from '../finance/provider-egress.helper';
 import {
   providerEgressTransport,
   systemWebhookResolver,
   type WebhookResolver,
 } from '../queues/provider-webhook-delivery.helper';
+import type { EgressTransport } from '../finance/provider-egress.helper';
 
-export { ProviderEgressRefusedError } from '../finance/provider-egress.helper';
+export {
+  ProviderEgressRefusedError,
+  ProviderEgressTimeoutError,
+} from '../finance/provider-egress.helper';
 
-export class ProviderEgressTimeoutError extends Error {
-  constructor() {
-    super('Provider request timed out');
-    this.name = 'ProviderEgressTimeoutError';
-  }
-}
-
-/** Adds a wall-clock bound without changing the guard or its pinned socket. */
-export async function providerEgressGet(
+export function providerEgressGet(
   rawUrl: string,
   init: Parameters<typeof guardedGet>[1] & { deadlineMs: number },
   resolver: WebhookResolver = systemWebhookResolver,
   transport: EgressTransport = providerEgressTransport,
 ): Promise<Response> {
-  let request: EgressRequestLike | undefined;
-  let expired = false;
-  let timer: NodeJS.Timeout | undefined;
-  const deadline = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      expired = true;
-      const error = new ProviderEgressTimeoutError();
-      reject(error);
-      request?.destroy(error);
-    }, init.deadlineMs);
-    timer.unref();
-  });
-  try {
-    return await Promise.race([
-      guardedGet(rawUrl, init, resolver, (options, onResponse) => {
-        // DNS may finish after the deadline; never open a late socket.
-        if (expired) throw new ProviderEgressTimeoutError();
-        request = transport(options, onResponse);
-        return request;
-      }),
-      deadline,
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
+  return guardedGet(rawUrl, init, resolver, transport);
 }

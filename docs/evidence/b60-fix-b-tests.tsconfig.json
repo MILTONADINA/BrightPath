@@ -1,0 +1,18 @@
+{
+  "extends": "../../backend/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "declaration": false,
+    "typeRoots": ["../../backend/node_modules/@types"],
+    "types": ["node", "jest"]
+  },
+  "include": [
+    "../../backend/src/types/express.d.ts",
+    "../../backend/src/finance/provider-egress-budget.spec.ts",
+    "../../backend/src/finance/b60-review-provider-query-deadline.spec.ts",
+    "../../backend/src/common/provider-egress-deadline.helper.spec.ts",
+    "../../backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts"
+  ],
+  "exclude": []
+}

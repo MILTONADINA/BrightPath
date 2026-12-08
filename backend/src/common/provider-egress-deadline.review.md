@@ -1,5 +1,12 @@
 Import download deadline review (SEC-015 follow-up)
 
+Historical review below. B60-R3 follow-up: the absolute deadline now lives in
+the shared finance GET entry, and this common entry forwards to it. MTN/Airtel
+status queries therefore receive their declared 8000 ms budget without opting
+into a second wrapper; missing timeouts use 10000 ms. INV-SEC-120 records
+CTO-EGRESS-CONNTEST-BUDGET-001. Current bounded evidence and the unchanged MoMo
+POST limitation are in docs/evidence/b60-fix-b-review.md.
+
 Implementation
 
 The import processor supplies deadlineMs: 30000 and timeoutMs: 30000, retaining MAX_IMPORT_FILE_BYTES. The common wrapper starts its unref'ed timer before DNS, rejects with ProviderEgressTimeoutError, destroys an existing request on expiry, prevents a late DNS result from opening a socket, and clears the timer in finally. The finance egress guard and address pinning are unchanged. The existing queues transport module exports its existing HTTPS primitive for reuse; no second raw network import or census exception is introduced.

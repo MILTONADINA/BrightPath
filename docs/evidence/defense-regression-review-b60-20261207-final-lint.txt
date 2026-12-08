@@ -1,0 +1,12 @@
+$ (cd /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend && pnpm exec eslint src/admin/b60-review-dev-cleanup-registration.spec.ts src/security/b60-review-session-alias-opacity.spec.ts src/security/b60-review-audit-read-school-scope.spec.ts src/finance/b60-review-provider-query-deadline.spec.ts src/onboarding/b60-review-invitation-reissue-replay.spec.ts src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts --max-warnings=0 && printf "REVIEW_ESLINT_PASS: six regression specs, zero warnings
+")
+/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/admin/b60-review-dev-cleanup-registration.spec.ts
+  36:32  error  Replace `⏎········jest.requireActual<typeof·import('../auth/supabase.guard')>(` with `·jest.requireActual<⏎········typeof·import('../auth/supabase.guard')`  prettier/prettier
+  38:7   error  Replace `····'../auth/supabase.guard',⏎········` with `>('../auth/supabase.guard'`                                                                           prettier/prettier
+  40:29  error  Replace `⏎········jest.requireActual<typeof·import('../auth/roles.guard')>(` with `·jest.requireActual<⏎········typeof·import('../auth/roles.guard')`        prettier/prettier
+  42:7   error  Replace `····'../auth/roles.guard',⏎········` with `>('../auth/roles.guard'`                                                                                 prettier/prettier
+  44:55  error  Replace `'controllers',·AdminModule` with `⏎········'controllers',⏎········AdminModule,⏎······`                                                              prettier/prettier
+
+✖ 5 problems (5 errors, 0 warnings)
+  5 errors and 0 warnings potentially fixable with the `--fix` option.
+EXIT_CODE=1

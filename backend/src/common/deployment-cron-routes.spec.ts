@@ -1,38 +1,25 @@
 import 'reflect-metadata';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { INestApplication, InjectionToken, Type } from '@nestjs/common';
 import {
-  INestApplication,
-  InjectionToken,
-  RequestMethod,
-  Type,
-} from '@nestjs/common';
-import {
-  GUARDS_METADATA,
-  METHOD_METADATA,
   PARAMTYPES_METADATA,
   SELF_DECLARED_DEPS_METADATA,
   PATH_METADATA,
 } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import {
+  compiledRoutesOf,
+  loadAppModule,
+  routeGuards,
+} from './testing/app-module-routes.spec-helper';
 import { CronSecretGuard } from './guards/cron-secret.guard';
 
 const sourceRoot = resolve(__dirname, '..');
 const config: { crons: { path: string }[] } = JSON.parse(
   readFileSync(resolve(sourceRoot, '../vercel.json'), 'utf8'),
 );
-
-function controllerFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    return entry.isDirectory()
-      ? controllerFiles(path)
-      : path.endsWith('.ts') && !/\.(spec|test|spec-helper)\.ts$/.test(path)
-        ? [path]
-        : [];
-  });
-}
 
 interface Route {
   owner: Type<object>;
@@ -43,47 +30,27 @@ interface Route {
 }
 
 const routes: Route[] = [];
-for (const file of controllerFiles(sourceRoot)) {
-  // Discover route owners independently of the presence of the security guard.
-  if (!/@Controller\(['"]internal\//.test(readFileSync(file, 'utf8'))) continue;
-  const exports: Record<string, unknown> = require(file);
-  for (const value of Object.values(exports)) {
-    if (typeof value !== 'function') continue;
-    const owner = value as Type<object>;
-    const prefix: unknown = Reflect.getMetadata(PATH_METADATA, owner);
-    if (typeof prefix !== 'string') continue;
-    for (const method of Object.getOwnPropertyNames(owner.prototype)) {
-      const handler: unknown = Object.getOwnPropertyDescriptor(
-        owner.prototype,
-        method,
-      )?.value;
-      if (typeof handler !== 'function') continue;
-      const verb: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
-      const suffix: unknown = Reflect.getMetadata(PATH_METADATA, handler);
-      if (
-        (verb !== RequestMethod.GET && verb !== RequestMethod.POST) ||
-        typeof suffix !== 'string'
-      )
-        continue;
-      const path = `/api/v1/${prefix}/${suffix}`.replace(/\/+$/g, '');
-      const guards: Type<object>[] = [
-        ...(Reflect.getMetadata(GUARDS_METADATA, owner) ?? []),
-        ...(Reflect.getMetadata(GUARDS_METADATA, handler) ?? []),
-      ];
-      if (
-        prefix.startsWith('internal/cron') ||
-        guards.includes(CronSecretGuard) ||
-        config.crons.some((cron) => cron.path === path)
-      )
-        routes.push({
-          owner,
-          method,
-          verb: verb === RequestMethod.GET ? 'get' : 'post',
-          path,
-          guards,
-        });
-    }
-  }
+// Route owners come from the compiled module graph the application boots,
+// independently of whether an owner carries the security guard.
+for (const compiled of compiledRoutesOf(loadAppModule({ fullSurface: true }))) {
+  const owner = compiled.controller as unknown as Type<object>;
+  const prefix: unknown = Reflect.getMetadata(PATH_METADATA, owner);
+  if (typeof prefix !== 'string' || !prefix.startsWith('internal/')) continue;
+  const [verbName, path] = compiled.binding.split(' ');
+  const verb = verbName.toLowerCase();
+  const method = Object.getOwnPropertyNames(owner.prototype).find(
+    (name) =>
+      Object.getOwnPropertyDescriptor(owner.prototype, name)?.value ===
+      compiled.handler,
+  );
+  if ((verb !== 'get' && verb !== 'post') || method === undefined) continue;
+  const guards = routeGuards(compiled) as Type<object>[];
+  if (
+    prefix.startsWith('internal/cron') ||
+    guards.includes(CronSecretGuard) ||
+    config.crons.some((cron) => cron.path === path)
+  )
+    routes.push({ owner, method, verb, path, guards });
 }
 
 // Replace business work only; route and guard metadata stay on the HTTP handler.

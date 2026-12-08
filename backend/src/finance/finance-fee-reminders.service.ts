@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateFeeReminderRuleDto,
@@ -19,6 +15,7 @@ import {
 } from './fee-reminder-logs-page.helper';
 import type { FeeReminderLogsQueryDto } from './dto/fee-reminder-logs-query.dto';
 import { feeReminderRuleEnabled } from './fee-reminder-rule-status.helper';
+import { financeForbidden } from './finance-refusal';
 
 type RuleRow = {
   id: string;
@@ -85,7 +82,7 @@ export class FinanceFeeRemindersService {
 
   async createRule(userId: string, dto: CreateFeeReminderRuleDto) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const row = await this.prisma.fee_reminder_rules.create({
       data: {
         tenant_id: t,
@@ -101,7 +98,7 @@ export class FinanceFeeRemindersService {
 
   async updateRule(userId: string, id: string, dto: UpdateFeeReminderRuleDto) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const data: Record<string, unknown> = { updated_at: new Date() };
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.trigger_type !== undefined)
@@ -123,7 +120,7 @@ export class FinanceFeeRemindersService {
 
   async toggleRule(userId: string, id: string, enabled: boolean) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const { count } = await this.prisma.fee_reminder_rules.updateMany({
       where: { id, tenant_id: t },
       data: { is_active: enabled, updated_at: new Date() },
@@ -134,7 +131,7 @@ export class FinanceFeeRemindersService {
 
   async removeRule(userId: string, id: string) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const { count } = await this.prisma.fee_reminder_rules.deleteMany({
       where: { id, tenant_id: t },
     });

@@ -1,4 +1,3 @@
-import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -17,6 +16,7 @@ import { readFinanceCohortSnapshot } from './finance-relation-integrity-prefligh
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 import { requireExplicitCurrency } from './currency-default';
 import { minorUnitsFromMoney } from './exact-decimal.helper';
+import { financeForbidden } from './finance-refusal';
 
 export interface ChargeContext {
   studentId: string;
@@ -265,7 +265,7 @@ export async function assertCallerLinkedToInvoiceStudent(
     ctx.organizationId,
   );
   if (roles.length === 0) {
-    throw new ForbiddenException('Payment authorization context is missing');
+    throw financeForbidden('Payment authorization context is missing');
   }
   await validateParentChildAccess(
     prisma,
@@ -286,7 +286,7 @@ export async function assertCallerLinkedToInvoiceStudent(
       ctx.invoiceId,
     );
     if (refusal) {
-      throw new ForbiddenException('Payment authorization context is missing');
+      throw financeForbidden('Payment authorization context is missing');
     }
   }
 }

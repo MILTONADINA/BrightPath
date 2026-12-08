@@ -1,7 +1,6 @@
 import {
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
   Injectable,
   Logger,
   SetMetadata,
@@ -12,6 +11,7 @@ import type { FinanceCollectionCapabilityId } from '../common/capabilities/finan
 import { requestGrantPrincipalId } from '../common/request-identity';
 import { requireTenantId } from '../common/require-tenant-id';
 import { FinanceCollectionCapabilityService } from './finance-collection-capability.service';
+import { financeForbidden } from '../finance/finance-refusal';
 
 export const FINANCE_COLLECTION_CAPABILITY_KEY = 'financeCollectionCapability';
 
@@ -114,7 +114,7 @@ export class FinanceCollectionCapabilityGuard implements CanActivate {
       this.logger.warn(
         `denied capability=${anyOf ? anyOf.join('|') : (needed ?? 'undeclared')}`,
       );
-      throw new ForbiddenException(
+      throw financeForbidden(
         'The finance capability for this operation is required.',
       );
     }

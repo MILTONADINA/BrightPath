@@ -737,8 +737,11 @@ export const TRIAGE_CLASSES = Object.freeze([
 // only) to where their query now is; triageCitationProblems keeps them there.
 // 2026-12-04: 305 -> 304. TENANCY-001 misc-batch-operations profiles.findUnique removed: SEC-011/012
 // (83dd88cb63) deleted resolveTenant(), so the triaged query no longer exists (shrink only).
+// SEC-014 removal: restore dev's storage profile-lookup triage row (303 -> 304).
+// 2026-12-06: finance-refusal imports move eight rows' citations
+// only. Identities, classifications and rationale are unchanged.
 export const TRIAGE_SIZE = 304;
-export const TRIAGE_SHA256 = '50a1f9ac56a7c281c0e8447642f4e50358d015263441d37950ac5d067650c0c7';
+export const TRIAGE_SHA256 = 'dc92f80b2c50a633ea7bd15ba66ff824366e9166f8cfe51a6dd671ed8086a551';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

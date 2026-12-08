@@ -6,6 +6,7 @@ import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import { RolesGuard } from './roles.guard';
 import { ROLES_KEY } from './roles.decorator';
 import { AdminController } from '../admin/admin.controller';
+import { AdminTestDataController } from '../admin/admin-test-data.controller';
 import { DataImportLogController } from '../admin/data-import-log.controller';
 import { AdminCostMetricsController } from '../admin/admin-cost-metrics.controller';
 import { AnalyticsPlatformMetricsController } from '../analytics/analytics-platform-metrics.controller';
@@ -47,7 +48,7 @@ const REMOVED_SCHOOL_CONTENT_ROUTES: ReadonlyArray<
   readonly [string, Ctrl, string]
 > = [
   ['admin GET import-history', AdminController, 'getImportHistory'],
-  ['admin test-data cleanup', AdminController, 'cleanupTestData'],
+  ['admin test-data cleanup', AdminTestDataController, 'cleanupTestData'],
   ['data import log', DataImportLogController, 'logImport'],
   ['admin cost-metrics', AdminCostMetricsController, 'costMetrics'],
   [

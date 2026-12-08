@@ -1,6 +1,15 @@
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import { revokeIdentityInvitation } from './identity-invitation-revoke.helper';
+import type { PrismaService } from '../prisma/prisma.service';
+
+const ports = {
+  withinInviterCeiling: ({
+    capabilityCeilingRef,
+  }: {
+    capabilityCeilingRef: string;
+  }) => Promise.resolve(capabilityCeilingRef === 'ceiling:teacher'),
+};
 
 /*
  * PREFLIGHT G4.3 (BP-INVITATION-REVOKE-001): the partial unique index
@@ -31,15 +40,16 @@ function prismaWhoseUpdateFails(error: unknown) {
     identity_invitations: {
       findFirst: jest
         .fn()
-        .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({
           id: INVITATION,
           organization_id: 'org-1',
+          capability_ceiling_ref: 'ceiling:teacher',
           state: 'pending',
           expires_at: new Date('2026-12-31T00:00:00.000Z'),
           version: 3,
           revoke_intent_id: null,
-        }),
+        })
+        .mockResolvedValueOnce(null),
       updateMany: jest.fn().mockRejectedValue(error),
     },
     audit_logs: { create: audit },
@@ -60,7 +70,13 @@ describe('G4.3 revoke intent unique index violation', () => {
       }),
     );
     await expect(
-      revokeIdentityInvitation(prisma as never, ctx, INVITATION, body),
+      revokeIdentityInvitation(
+        prisma as PrismaService,
+        ctx,
+        INVITATION,
+        body,
+        ports,
+      ),
     ).rejects.toMatchObject({
       code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
     });
@@ -74,7 +90,13 @@ describe('G4.3 revoke intent unique index violation', () => {
     });
     const { prisma, audit } = prismaWhoseUpdateFails(other);
     await expect(
-      revokeIdentityInvitation(prisma as never, ctx, INVITATION, body),
+      revokeIdentityInvitation(
+        prisma as PrismaService,
+        ctx,
+        INVITATION,
+        body,
+        ports,
+      ),
     ).rejects.toBe(other);
     expect(audit).not.toHaveBeenCalled();
   });

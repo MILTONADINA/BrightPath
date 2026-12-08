@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ForbiddenException, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ModuleRef } from '@nestjs/core';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -16,6 +16,7 @@ import type {
   FinanceLedgerAllocateResponseDto,
 } from '../finance-collection/ledger/dto/ledger-allocation.dto';
 import type { PrismaService } from '../prisma/prisma.service';
+import { financeForbidden } from './finance-refusal';
 
 /**
  * FR-028: the legacy explicit reconciliation writers
@@ -109,7 +110,7 @@ function leafScope(organizationIds: string[]): ActorOrganizationScope {
         reason: 'allocator_capability_missing',
       }),
     );
-    throw new ForbiddenException(
+    throw financeForbidden(
       'The finance capability for this operation is required.',
     );
   }

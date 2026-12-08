@@ -28,6 +28,7 @@ import { SyncDeleteAuthzService } from '../sync/sync-delete-authz.service';
 import { SyncUpsertService } from '../sync/sync-upsert.service';
 import { ARCHIVE_ALLOWED_FROM } from '../common/graph-domain-persistence-policy-helper';
 import {
+  admitTenantJob,
   admitTenantSession,
   jobEffectRequest,
 } from './tenant-archive-admission.helper';
@@ -156,8 +157,9 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
       const row = {
         id: 'job-1',
         queue: 'report',
-        name: 'generate-report',
-        payload: {},
+        // INV-SEC-113: a catalogued kind with a payload bound to the row's tenant.
+        name: 'generate-report-card',
+        payload: { studentId: TENANT, termId: TENANT, tenantId: TENANT },
         attempts: 0,
         max_attempts: 3,
         tenant_id: TENANT,
@@ -252,20 +254,30 @@ describe('US-14.4 archive effect wiring (BP-TENANT-ARCHIVE-AC-001)', () => {
       }
     });
 
+    // No `reconcile.*` job kind is registered yet, so INV-SEC-113 refuses one
+    // at the drain before any gate; the archive allowance is proved on the
+    // drain's archive admission itself.
+    const reconcileJob = (initiatedAt: Date) => ({
+      name: 'reconcile.report-delivery',
+      tenant_id: TENANT,
+      payload: { reconcile_initiated_at: initiatedAt.toISOString() },
+    });
+    const archivedStore = () => ({
+      tenant_lifecycle_transitions: lifecycle(archived),
+    });
+
     it('a reconcile job for an effect initiated before the archive still runs', async () => {
-      const { report } = await drainWith(archived, {
-        name: 'reconcile.report-delivery',
-        payload: { reconcile_initiated_at: BEFORE_ARCHIVE.toISOString() },
-      });
-      expect(report.process).toHaveBeenCalledTimes(1);
+      await expect(
+        admitTenantJob(archivedStore(), reconcileJob(BEFORE_ARCHIVE)),
+      ).resolves.toBeUndefined();
     });
 
     it('a reconcile job for an effect initiated after the archive is a new effect', async () => {
-      const { report } = await drainWith(archived, {
-        name: 'reconcile.report-delivery',
-        payload: { reconcile_initiated_at: AFTER_ARCHIVE.toISOString() },
-      });
-      expect(report.process).not.toHaveBeenCalled();
+      expect(
+        await codeOf(
+          admitTenantJob(archivedStore(), reconcileJob(AFTER_ARCHIVE)),
+        ),
+      ).toBe(ARCHIVED_CODE);
     });
 
     it('a reconcile marker on an ordinary job name is ignored', () => {

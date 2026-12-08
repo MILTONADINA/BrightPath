@@ -43,33 +43,34 @@ describe('ExamTimetableSlotsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req: any = { user: { sub: 'u1' } };
+  const SCOPE = { tenantWide: false, organizationIds: ['org-1'] };
+  const req: any = { user: { sub: 'u1' }, organizationScope: SCOPE };
 
   it('listSlots delegates with the query', async () => {
     slots.list.mockResolvedValue([]);
     const q: any = { term_id: 't1' };
     expect(await controller.listSlots(q, req)).toEqual([]);
-    expect(slots.list).toHaveBeenCalledWith('u1', q);
+    expect(slots.list).toHaveBeenCalledWith('u1', q, SCOPE);
   });
 
   it('createSlot delegates with the dto', async () => {
     slots.create.mockResolvedValue({ id: 's1' });
     const dto: any = { term_id: 't1', course_id: 'c1' };
     expect(await controller.createSlot(dto, req)).toEqual({ id: 's1' });
-    expect(slots.create).toHaveBeenCalledWith('u1', dto);
+    expect(slots.create).toHaveBeenCalledWith('u1', dto, SCOPE, []);
   });
 
   it('updateSlot delegates with the slot id and dto', async () => {
     slots.update.mockResolvedValue({ id: 's1' });
     const dto: any = { venue: 'Hall B' };
     expect(await controller.updateSlot('s1', dto, req)).toEqual({ id: 's1' });
-    expect(slots.update).toHaveBeenCalledWith('u1', 's1', dto);
+    expect(slots.update).toHaveBeenCalledWith('u1', 's1', dto, SCOPE);
   });
 
   it('deleteSlot delegates with the slot id', async () => {
     slots.remove.mockResolvedValue({ success: true });
     expect(await controller.deleteSlot('s1', req)).toEqual({ success: true });
-    expect(slots.remove).toHaveBeenCalledWith('u1', 's1');
+    expect(slots.remove).toHaveBeenCalledWith('u1', 's1', SCOPE);
   });
 
   it('submitPracticeResult delegates to the practice service', async () => {
@@ -78,7 +79,7 @@ describe('ExamTimetableSlotsController', () => {
     expect(await controller.submitPracticeResult(dto, req)).toEqual({
       id: 'r1',
     });
-    expect(practice.submit).toHaveBeenCalledWith('u1', dto);
+    expect(practice.submit).toHaveBeenCalledWith('u1', dto, SCOPE);
   });
 
   it('listPracticeTests delegates with the caller sub and subject filter', async () => {

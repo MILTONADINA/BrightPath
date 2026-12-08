@@ -1,14 +1,11 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
+import { financeForbidden } from './finance-refusal';
 
 export function procurementOrganizationWhere(scope?: ActorOrganizationScope) {
-  if (!scope) throw new ForbiddenException('Organization scope is required');
+  if (!scope) throw financeForbidden('Organization scope is required');
   return scope.tenantWide
     ? {}
     : { organization_id: { in: scope.organizationIds } };
@@ -20,7 +17,7 @@ export async function resolveProcurementCreateOrganization(
   requested: string | undefined,
   scope?: ActorOrganizationScope,
 ): Promise<string | null> {
-  if (!scope) throw new ForbiddenException('Organization scope is required');
+  if (!scope) throw financeForbidden('Organization scope is required');
   if (requested) {
     const organization = await prisma.organizations.findFirst({
       where: { id: requested, tenant_id: tenantId },
@@ -28,7 +25,7 @@ export async function resolveProcurementCreateOrganization(
     });
     if (!organization) throw new NotFoundException('Organization not found');
     if (!scopeCoversOrganization(scope, requested)) {
-      throw new ForbiddenException('That school is outside your authority');
+      throw financeForbidden('That school is outside your authority');
     }
     return requested;
   }

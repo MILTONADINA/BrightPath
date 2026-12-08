@@ -67,7 +67,9 @@ assert.ok(
 // in the unmapped baseline (enrolment.existing_batch.validate|commit|read|items|cancel): typed 94 -> 99.
 // SEC-006 (INV-SEC-102): AuthDevController (POST /api/v1/auth/dev/assign-role, its only route) is no
 // longer compiled into a release-restricted build, so that non-catalogued binding is absent: 2803 -> 2802.
-const NON_CATALOGUED_BINDINGS = 2802;
+// SEC-017 (75ee849c96): DELETE /api/v1/admin/test-data/cleanup is no longer
+// registered in release-restricted builds: non-catalogued 2802 -> 2801.
+const NON_CATALOGUED_BINDINGS = 2801;
 const GENERIC_SYNC_BINDINGS = 5;
 const TYPED_CATALOGUE_BINDINGS = 99;
 const PROBE_BINDINGS = 2;

@@ -39,15 +39,48 @@ import { recheckGateOrBlock } from './job-gate.helper';
 import { reportPermanentFailure } from './job-failure-reporter';
 import { JobDrainService } from './job-drain.service';
 
-const job = (over: Record<string, unknown> = {}) => ({
-  id: 'j1',
-  queue: 'email',
-  name: 'n',
-  payload: { a: 1 },
-  attempts: 0,
-  max_attempts: 3,
-  ...over,
-});
+// INV-SEC-113: only a payload that parses for its kind and names the row's
+// tenant reaches a processor, so each queue's fixture is a valid payload.
+const TENANT = '22222222-2222-4222-8222-222222222222';
+const ID = '66666666-6666-4666-8666-666666666666';
+const KINDS: Record<string, { name: string; payload: object }> = {
+  email: {
+    name: 'send-email',
+    payload: { to: 'a@b.test', subject: 's', tenantId: TENANT },
+  },
+  sms: {
+    name: 'send-sms',
+    payload: { to: '+254700000001', message: 'm', tenantId: TENANT },
+  },
+  report: {
+    name: 'generate-report-card',
+    payload: { studentId: ID, termId: ID, tenantId: TENANT },
+  },
+  import: {
+    name: 'process-import',
+    payload: {
+      fileUrl: 'https://files.test/a.csv',
+      entityType: 'students',
+      tenantId: TENANT,
+      userId: ID,
+    },
+  },
+};
+const job = (over: Record<string, unknown> = {}) => {
+  const queue = typeof over.queue === 'string' ? over.queue : 'email';
+  const kind = KINDS[queue] ?? { name: 'n', payload: { a: 1 } };
+  return {
+    id: 'j1',
+    queue,
+    name: kind.name,
+    payload: kind.payload,
+    attempts: 0,
+    max_attempts: 3,
+    tenant_id: TENANT,
+    organization_id: null,
+    ...over,
+  };
+};
 const processor = () => ({ process: jest.fn(async () => 'ok') });
 
 function build() {
@@ -166,7 +199,7 @@ describe('JobDrainService.drain policy and outcomes', () => {
     await expect(svc.drain()).rejects.toThrow('db down');
   });
 
-  it('dispatches each queue to its processor and fails an unknown queue permanently', async () => {
+  it('dispatches each queue to its processor and refuses an unknown queue permanently', async () => {
     const { svc, p } = build();
     for (const [queue, proc] of [
       ['sms', p.sms],
@@ -180,8 +213,8 @@ describe('JobDrainService.drain policy and outcomes', () => {
       expect(await svc.drain()).toMatchObject({ processed: 1 });
       expect(proc.process).toHaveBeenCalledWith({
         id: 'j1',
-        name: 'n',
-        data: { a: 1 },
+        name: KINDS[queue].name,
+        data: KINDS[queue].payload,
       });
     }
     (claimLeasedJobs as jest.Mock)
@@ -192,8 +225,8 @@ describe('JobDrainService.drain policy and outcomes', () => {
     expect(reportPermanentFailure).toHaveBeenCalledWith(
       expect.anything(),
       expect.anything(),
-      expect.objectContaining({ id: 'j1', attempts: 1 }),
-      'Unknown queue: nope',
+      expect.objectContaining({ id: 'j1', attempts: 1, payload: null }),
+      'JOB.PAYLOAD.UNKNOWN_KIND',
     );
   });
 

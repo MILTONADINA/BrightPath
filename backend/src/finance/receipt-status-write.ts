@@ -1,5 +1,7 @@
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { applyPaymentUpdate } from './payment-recredit';
+import { assertReceiptVerificationMethod } from './payment-provenance-guard';
 
 type Tx = Prisma.TransactionClient;
 
@@ -41,6 +43,16 @@ export async function writeNonMoneyReceiptStatus(
   },
   notesPatch: { notes?: string },
 ): Promise<string> {
+  // verifyReceipt already holds the exact payment relation lock and school
+  // proof for this transaction. Read the persisted method, not the caller's
+  // partial receipt projection, before any status write or invoice debit.
+  const stored = await tx.payments.findFirst({
+    where: { id: receiptId, tenant_id: tenantId, deleted_at: null },
+    select: { payment_method: true },
+  });
+  if (!stored) throw new NotFoundException('Receipt not found');
+  assertReceiptVerificationMethod(stored.payment_method);
+
   // Reuse the canonical payment-correction primitive. It locks and re-reads
   // the payment, rejects stale expected status, refuses every ledger mutation
   // after refund activity, reverses strict multi-invoice allocations, and

@@ -2,7 +2,6 @@ import {
   Injectable,
   Logger,
   BadRequestException,
-  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -22,6 +21,7 @@ import {
   delegateLegacyAllocation,
   type LegacyAllocationRequest,
 } from './legacy-reconciliation-allocation.helper';
+import { financeForbidden } from './finance-refusal';
 
 @Injectable()
 export class ReconciliationService {
@@ -50,7 +50,7 @@ export class ReconciliationService {
     tenantId: string,
     actorScope?: ActorOrganizationScope,
   ): Promise<void> {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    if (!tenantId) throw financeForbidden('Tenant context required');
     await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<
         Array<{ amount: Prisma.Decimal; currency: string | null }>

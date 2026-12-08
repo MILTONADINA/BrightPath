@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/admin_controller_cleanup_test_data200_response.dart';
 import 'package:brightpath_api/src/model/admin_controller_get_import_history200_response.dart';
 import 'package:brightpath_api/src/model/admin_cost_metrics_controller_cost_metrics200_response.dart';
 import 'package:brightpath_api/src/model/create_contract_override_dto.dart';
@@ -23,8 +24,8 @@ class AdminApi {
 
   const AdminApi(this._dio, this._serializers);
 
-  /// Clean up test data (non-production only)
-  ///
+  /// Clean up test data (explicit dev/test only)
+  /// Deprecated development/test utility. Not registered by default; returns 404 unless ADMIN_TEST_DATA_CLEANUP_ENABLED&#x3D;true in an explicit, non-release-restricted development/test runtime. Never available in production.
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -34,9 +35,11 @@ class AdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdminControllerCleanupTestData200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> adminControllerCleanupTestData({
+  @Deprecated('This operation has been deprecated')
+  Future<Response<AdminControllerCleanupTestData200Response>>
+  adminControllerCleanupTestData({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -65,7 +68,38 @@ class AdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdminControllerCleanupTestData200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdminControllerCleanupTestData200Response,
+              ),
+            ) as AdminControllerCleanupTestData200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdminControllerCleanupTestData200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get import history for the current tenant

@@ -13,6 +13,8 @@ describe('ClassesService', () => {
   const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   const mockPrismaService = {
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $transaction: jest.fn(),
     classes: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -984,9 +986,13 @@ describe('ClassesService', () => {
   // =========================================================================
   describe('updateGradeLevel', () => {
     beforeEach(() => {
+      mockPrismaService.$transaction.mockImplementation(
+        (work: (tx: object) => Promise<unknown>) => work(mockPrismaService),
+      );
       (mockPrismaService as any).grade_levels = {
         findFirst: jest.fn(),
         update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
     });
 
@@ -996,6 +1002,10 @@ describe('ClassesService', () => {
       });
       const updated = { id: 'gl1', name: 'Grade 1 Updated' };
       (mockPrismaService as any).grade_levels.update.mockResolvedValue(updated);
+      mockPrismaService.grade_levels.findFirst
+        .mockReset()
+        .mockResolvedValueOnce({ id: 'gl1', organization_id: null })
+        .mockResolvedValue(updated);
 
       const result = await service.updateGradeLevel(
         'gl1',

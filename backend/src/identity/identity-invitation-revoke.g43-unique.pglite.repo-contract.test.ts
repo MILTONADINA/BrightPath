@@ -5,6 +5,7 @@ import { createInterface } from 'node:readline';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import { revokeIdentityInvitation } from './identity-invitation-revoke.helper';
+import type { PrismaService } from '../prisma/prisma.service';
 
 /*
  * PREFLIGHT G4.3 / INV-CONC-008 (BP-INVITATION-REVOKE-001): one revoke intent
@@ -73,7 +74,7 @@ const pending = (id: string, tenant: string, org: string, n: number) =>
      intended_contact_digest, capability_ceiling_ref, state, expires_at, issued_by,
      issue_intent_id, request_digest, version)
    VALUES ('${id}', '${tenant}', '${org}', '${String(n).repeat(64)}', '${String(n).repeat(64)}',
-     'staff', 'pending', '2026-12-31T00:00:00Z', '${ACTOR}', '${id}', '${'e'.repeat(64)}', 3);`;
+     'ceiling:teacher', 'pending', '2026-12-31T00:00:00Z', '${ACTOR}', '${id}', '${'e'.repeat(64)}', 3);`;
 
 function schema(withIndex: boolean): string {
   return [
@@ -265,10 +266,16 @@ describe('G4.3 BP-INVITATION-REVOKE-001 revoke intent is unique at the database'
   afterAll(() => db.close());
 
   const revoke = (id: string, faults: { staleSpentLookup?: boolean } = {}) =>
-    revokeIdentityInvitation(pgPrisma(db, faults) as never, ctx, id, {
-      intent_id: INTENT,
-      expected_version: 3,
-    });
+    revokeIdentityInvitation(
+      pgPrisma(db, faults) as PrismaService,
+      ctx,
+      id,
+      { intent_id: INTENT, expected_version: 3 },
+      {
+        withinInviterCeiling: ({ capabilityCeilingRef }) =>
+          Promise.resolve(capabilityCeilingRef === 'ceiling:teacher'),
+      },
+    );
   const holders = () =>
     db.send(
       'query',

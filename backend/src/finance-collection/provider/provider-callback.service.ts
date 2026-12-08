@@ -18,6 +18,7 @@ import {
   applyEvidence,
   classifyEvidence,
   findIntentForEvent,
+  markReplayConflict,
 } from './provider-callback-evidence.helper';
 
 /** Callback bodies above this size are refused unread. */
@@ -111,18 +112,14 @@ export class ProviderCallbackService {
       });
       const intent = await findIntentForEvent(tx, admission, event);
       if (prior) {
-        if (prior.canonical_digest !== digest && intent) {
-          await tx.provider_intents.updateMany({
-            where: {
-              id: intent.id,
-              tenant_id: intent.tenant_id,
-              organization_id: intent.organization_id,
-            },
-            data: {
-              evidence_conflict: 'contradictory_evidence',
-              updated_at: new Date(),
-            },
-          });
+        if (prior.canonical_digest !== digest) {
+          // INV-MONEY-027: dispute the intent the event id first named too.
+          await markReplayConflict(
+            tx,
+            admission,
+            prior.provider_intent_id,
+            intent,
+          );
           await this.auditRejection(admission, 'replayed_event_conflict', tx);
         }
         return; // exact duplicate: the recorded event already resolved it

@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_ROLES } from '../auth/app-roles';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -11,6 +11,7 @@ import {
   LockedInvoiceRelations,
   lockAndAssertInvoiceRelations,
 } from './finance-exact-relation-guard.helper';
+import { financeForbidden } from './finance-refusal';
 
 /**
  * Money-write guards for the finance module, extracted from
@@ -135,7 +136,7 @@ export async function assertPlatformAdminCaller(
     select: { id: true },
   });
   if (!grant) {
-    throw new ForbiddenException(
+    throw financeForbidden(
       'Only platform administrators can record subscription-invoice payments',
     );
   }

@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePendingPaymentDto } from './dto/create-pending-payment.dto';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -8,6 +8,7 @@ import {
   readInvoiceReceipts,
   readUnreconciledInvoices,
 } from './finance-payments-extra-read.helper';
+import { financeForbidden } from './finance-refusal';
 
 /**
  * Reconciliation / receipt / pending-payment reads + the pending-payment
@@ -51,7 +52,7 @@ export class FinancePaymentsExtraService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     return readInvoiceReceipts(this.prisma, t, invoiceId, actorScope);
   }
 
@@ -63,7 +64,7 @@ export class FinancePaymentsExtraService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     return readInvoiceReceipts(
       this.prisma,
       t,
@@ -79,7 +80,7 @@ export class FinancePaymentsExtraService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     return readUnreconciledInvoices(this.prisma, t, actorScope);
   }
 
@@ -90,7 +91,7 @@ export class FinancePaymentsExtraService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
 
     return createOrReplayPendingPayment(this.prisma, t, dto, actorScope);
   }

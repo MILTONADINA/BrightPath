@@ -6,7 +6,6 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
-  ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
@@ -29,6 +28,7 @@ import {
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import { PaymentHistoryQueryDto } from './dto/payment-history-query.dto';
 import { assertFinanceCohortRelationIntegrity } from './finance-relation-integrity-preflight.helper';
+import { financeForbidden } from './finance-refusal';
 
 /**
  * Parent/student-facing payment-history timeline.
@@ -72,7 +72,7 @@ export class FinancePaymentHistoryController {
     };
   }> {
     const tenantId = req.user.tenant_id;
-    if (!tenantId) throw new ForbiddenException('Tenant not found');
+    if (!tenantId) throw financeForbidden('Tenant not found');
     const limit = query.limit ?? 20;
     const cursor = decodeCreatedAtCursor(query.after);
     const where: Prisma.paymentsWhereInput = {

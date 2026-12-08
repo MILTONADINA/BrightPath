@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:1c8499180c1024a6fd9ad805b38ae8c5a5bd77d51f69ec9660fcd5ef3a0990e0",
+  "digest": "sha256:a20cfad89285a4d684fdd1cb99ea32d632d7ae87156d84e2e8911059e49b8e53",
   "count": 3317,
   "unclassified_count": 67,
   "operations": [
@@ -186,7 +186,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/admin/admin.controller.ts"
+      "source": "backend/src/admin/admin-test-data.controller.ts"
     },
     {
       "id": "backend:DELETE /api/v1/alumni/:id",
@@ -7724,6 +7724,7 @@
       "guards": [
         "ParentChildGuard",
         "RolesGuard",
+        "StudentSchoolScopeGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

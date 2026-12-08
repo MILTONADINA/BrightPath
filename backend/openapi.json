@@ -189038,35 +189038,6 @@
         ]
       }
     },
-    "/api/v1/admin/test-data/cleanup": {
-      "delete": {
-        "operationId": "AdminController_cleanupTestData",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Test data cleaned up"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - admin only"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Clean up test data (non-production only)",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
     "/api/v1/data/import/log": {
       "post": {
         "operationId": "DataImportLogController_logImport",
@@ -209486,6 +209457,63 @@
         "tags": [
           "privacy"
         ]
+      }
+    },
+    "/api/v1/admin/test-data/cleanup": {
+      "delete": {
+        "operationId": "AdminController_cleanupTestData",
+        "deprecated": true,
+        "parameters": [],
+        "summary": "Clean up test data (explicit dev/test only)",
+        "description": "Deprecated development/test utility. Not registered by default; returns 404 unless ADMIN_TEST_DATA_CLEANUP_ENABLED=true in an explicit, non-release-restricted development/test runtime. Never available in production.",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Test data cleaned up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Test data cleaned up"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - admin only"
+          },
+          "404": {
+            "description": "Not registered in this runtime"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        }
       }
     }
   },

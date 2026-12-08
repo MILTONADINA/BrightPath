@@ -1,6 +1,9 @@
 import { Prisma } from '@prisma/client';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { PostgresThrottlerStorage } from './postgres-throttler.storage';
 import { PrismaService } from '../prisma/prisma.service';
+import { ErrorCode } from '../common/errors/error-codes';
+import { LoginBudgetGuard } from '../common/session-custody/login-budget.guard';
 import {
   cteConflictAssignments,
   cteSelectValues,
@@ -261,6 +264,66 @@ describe('PostgresThrottlerStorage', () => {
     expect(id1).toContain('thr:short:');
     expect(id2).toContain('thr:long:');
     expect(id1).not.toEqual(id2);
+  });
+
+  it('SEC-008 / INV-SEC-080: permits the specified 60+60 boundary burst, then refuses per-window excess', async () => {
+    // SECURITY_SPEC §1.2 explicitly permits twice the address allowance across
+    // a fixed calendar boundary. Exercise that burst through the real guard
+    // and storage; only the table is doubled, using the statement's predicates.
+    const settings = {
+      AUTH_LOGIN_IDENTIFIER_LIMIT: '5',
+      AUTH_LOGIN_IDENTIFIER_WINDOW_SECONDS: '900',
+      AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE: '60',
+      AUTH_LOGIN_GLOBAL_LIMIT_PER_MINUTE: '300',
+      AUTH_BUDGET_ADDRESS_MEASUREMENT_ID: 'LB-34-sec-008-test',
+    };
+    const saved = Object.fromEntries(
+      Object.keys(settings).map((name) => [name, process.env[name]]),
+    );
+    Object.assign(process.env, settings);
+    jest.useFakeTimers().setSystemTime(new Date('2026-08-17T10:00:59.900Z'));
+    const table = fakeRateLimitTable();
+    queryRaw.mockImplementation((sql: Prisma.Sql) =>
+      Promise.resolve(table.run(sql)),
+    );
+    const guard = new LoginBudgetGuard(storage);
+    const setHeader = jest.fn();
+    const attempt = (index: number) =>
+      guard.canActivate(
+        new ExecutionContextHost([
+          {
+            route: { path: '/api/v1/auth/web-session/login' },
+            body: { email: `staff-${index}@school.test` },
+            ip: '198.51.100.8',
+          },
+          { setHeader },
+        ]),
+      );
+
+    try {
+      for (let i = 0; i < 60; i += 1) {
+        await expect(attempt(i)).resolves.toBe(true);
+      }
+      jest.setSystemTime(new Date('2026-08-17T10:01:00.100Z'));
+      for (let i = 60; i < 120; i += 1) {
+        await expect(attempt(i)).resolves.toBe(true);
+      }
+      await expect(attempt(120)).rejects.toMatchObject({
+        response: { code: ErrorCode.AUTH_RATE_LIMITED },
+      });
+      expect(setHeader).toHaveBeenCalledWith('Retry-After', '60');
+      expect(
+        table.rows
+          .filter((row) => row.identifier.includes(':addr:'))
+          .map((row) => row.count),
+      ).toEqual([60, 61, 61]);
+    } finally {
+      jest.useRealTimers();
+      for (const [name, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
   });
 
   it('enforces an absolute block after the fixed window rolls over', async () => {

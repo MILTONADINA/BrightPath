@@ -1,8 +1,9 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { FinanceQuarantinePageQueryDto } from './dto/finance-quarantine-page.dto';
 import { loadFinanceQuarantinePage } from './finance-quarantine-page.helper';
+import { financeForbidden } from './finance-refusal';
 
 /** Privileged operations view for captured cash that normal relation reads reject. */
 @Injectable()
@@ -19,7 +20,7 @@ export class FinanceQuarantineService {
     // tenant-wide administrator may inspect it; organization-scoped finance or
     // admin roles must never receive another school's captured-cash record.
     if (!tenantId || actorScope?.tenantWide !== true) {
-      throw new ForbiddenException(
+      throw financeForbidden(
         'Finance quarantine inspection requires tenant-wide administration',
       );
     }

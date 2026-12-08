@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { explicitCurrencyOrNull } from './currency-default';
@@ -20,6 +16,7 @@ import {
   fixedMoneyFromMinorUnits,
   minorUnitsFromMoney,
 } from './exact-decimal.helper';
+import { financeForbidden } from './finance-refusal';
 
 const money = (value: unknown): string => {
   const minor = minorUnitsFromMoney(value ?? 0);
@@ -104,7 +101,7 @@ export class FinanceSubscriptionsService {
   /** Bounded window (max 100) of recent invoices; full ledger uses invoicePage. */
   async listInvoices(userId: string, limit = 10) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const rows = await this.prisma.subscription_invoices.findMany({
       where: { tenant_id: t },
       take: Math.min(Math.max(limit, 1), 100),
@@ -116,7 +113,7 @@ export class FinanceSubscriptionsService {
 
   async upcomingInvoices(userId: string, days = 30) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     // due_date is @db.Date (tenant-local calendar day at UTC midnight): compare
     // against start-of-today so an invoice due TODAY is INCLUDED (a `new Date()`
     // lower bound at 14:30Z would drop today's 00:00Z due_date). Extend the upper
@@ -138,7 +135,7 @@ export class FinanceSubscriptionsService {
   /** Bounded window (max 100) of payments; HTTP callers use paymentPage (INV-TRUTH-022). */
   async listPayments(userId: string, status?: string) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const rows = await this.prisma.subscription_payments.findMany({
       where: { tenant_id: t, ...(status ? { status } : {}) },
       take: 100,
@@ -162,7 +159,7 @@ export class FinanceSubscriptionsService {
 
   async listPlanInstances(userId: string) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     const rows = await this.prisma.plan_instances.findMany({
       where: { tenant_id: t },
       take: 200,
@@ -194,7 +191,7 @@ export class FinanceSubscriptionsService {
 
   async billingHistory(userId: string) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     return loadSubscriptionBillingHistory(this.prisma, t);
   }
 }

@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateFeeProfileDto,
@@ -25,6 +21,7 @@ import { assertSubscriptionPaymentMethod } from './subscription-payment-method.h
 import { requireExplicitCurrency } from './currency-default';
 import { logSubscriptionPlanDeletion } from './finance-platform-audit.helper';
 import { completedSubscriptionPaymentReplay } from './subscription-payment-replay.helper';
+import { financeForbidden } from './finance-refusal';
 
 /** Tenant-scoped fee profiles plus platform-authorized subscription writes. */
 @Injectable()
@@ -41,7 +38,7 @@ export class FinancePlatformWritesService {
 
   async createFeeProfile(userId: string, dto: CreateFeeProfileDto) {
     const t = await this.tenant(userId);
-    if (!t) throw new ForbiddenException('No tenant context');
+    if (!t) throw financeForbidden('No tenant context');
     return this.prisma.fee_profiles.create({
       data: {
         tenant_id: t,

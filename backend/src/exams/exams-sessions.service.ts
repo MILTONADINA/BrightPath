@@ -1,8 +1,16 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  examSessionScopeWhere,
+  requireScopedExamSession,
+} from './exams-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertInvigilatorRefsInTenant } from './exam-tenant-guard';
-import { STAFF_IDENTITY_SELECT } from '../timetable/staff-identity-select';
+import {
+  assignInvigilatorForTenant,
+  getInvigilatorAssignmentsForEntry,
+  getStaffScheduleForTenant,
+} from './exams-invigilation.helper';
 import {
   CreateExamSessionDto,
   CreateExamTimetableEntryDto,
@@ -12,7 +20,8 @@ import {
   createExamTimetableEntryForTenant,
 } from './exams-create.helper';
 import { fetchExamTimetable } from './exams-learner-visibility.helper';
-import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
+import { assertSessionRefsInTenant } from './exam-tenant-guard';
+import { fetchExamSessionStatistics } from './exams-session-statistics.helper';
 
 @Injectable()
 export class ExamsSessionsService {
@@ -24,9 +33,21 @@ export class ExamsSessionsService {
     return createExamSessionForTenant(this.prisma, dto, tenantId, userId);
   }
 
-  async findAllSessions(tenantId: string, academicYearId?: string) {
-    const where: Prisma.exam_sessionsWhereInput = { tenant_id: tenantId };
-    if (academicYearId) where.academic_year_id = academicYearId;
+  async findAllSessions(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    academicYearId?: string,
+  ) {
+    const where: Prisma.exam_sessionsWhereInput = {
+      tenant_id: tenantId,
+      ...examSessionScopeWhere(scope),
+    };
+    if (academicYearId) {
+      await assertSessionRefsInTenant(this.prisma, tenantId, {
+        academic_year_id: academicYearId,
+      });
+      where.academic_year_id = academicYearId;
+    }
     const sessions = await this.prisma.exam_sessions.findMany({
       where,
       take: 100,
@@ -39,21 +60,26 @@ export class ExamsSessionsService {
     }));
   }
 
-  async findOneSession(id: string, tenantId: string) {
-    return this.prisma.exam_sessions.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
+  async findOneSession(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+  ) {
+    return requireScopedExamSession(this.prisma, id, tenantId, scope);
   }
 
   async updateSession(
     id: string,
     tenantId: string,
+    scope: ActorOrganizationScope,
     data: Prisma.exam_sessionsUncheckedUpdateInput,
   ) {
-    const existing = await this.prisma.exam_sessions.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing) throw new BadRequestException('Exam session not found');
+    const existing = await requireScopedExamSession(
+      this.prisma,
+      id,
+      tenantId,
+      scope,
+    );
     // Re-run the create-path date invariant (exams-create.helper:39) over the
     // MERGED dates: a bare update admitted an end_date before start_date that
     // create() rejects. The patch fields are optional, so fall back to the
@@ -75,109 +101,83 @@ export class ExamsSessionsService {
     // back into the payload so the update lands as a clean 200.
     if (data.start_date !== undefined) data.start_date = start;
     if (data.end_date !== undefined) data.end_date = end;
-    return this.prisma.exam_sessions.update({ where: { id }, data });
+    // Tenant and school stay on the write itself, not only on the check above.
+    return this.prisma.exam_sessions.update({
+      where: { id, tenant_id: tenantId, AND: [examSessionScopeWhere(scope)] },
+      data,
+    });
   }
 
-  createTimetableEntry(dto: CreateExamTimetableEntryDto, tenantId: string) {
+  createTimetableEntry(
+    dto: CreateExamTimetableEntryDto,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+  ) {
     // FK guards, time coercion and the explicit allowlist live in the helper
     // (R12-02). All NOT-NULL columns are now required on the DTO.
-    return createExamTimetableEntryForTenant(this.prisma, dto, tenantId);
+    return createExamTimetableEntryForTenant(this.prisma, dto, tenantId, scope);
   }
 
-  getTimetable(sessionId: string, tenantId: string, learnerOnly = false) {
-    return fetchExamTimetable(this.prisma, sessionId, tenantId, learnerOnly);
+  getTimetable(
+    sessionId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    learnerOnly = false,
+  ) {
+    return fetchExamTimetable(
+      this.prisma,
+      sessionId,
+      tenantId,
+      scope,
+      learnerOnly,
+    );
   }
 
-  async getStatistics(examSessionId: string, tenantId: string) {
-    // All three totals are DB-side counts over the FULL session (a university/
-    // TVET session can hold hundreds of papers). The prior take:100 page capped
-    // totalExams at 100 and counted seating/invigilators over only that arbitrary
-    // subset — under-reporting every metric. Relation filter scopes seating +
-    // invigilator counts to this session's entries without an unbounded id list.
-    const [totalExams, totalCandidates, totalInvigilators] = await Promise.all([
-      this.prisma.exam_timetable_entries.count({
-        where: { exam_session_id: examSessionId, tenant_id: tenantId },
-      }),
-      this.prisma.exam_seating.count({
-        where: {
-          tenant_id: tenantId,
-          students: { deleted_at: null },
-          exam_timetable_entries: { exam_session_id: examSessionId },
-        },
-      }),
-      this.prisma.invigilator_assignments.count({
-        where: {
-          tenant_id: tenantId,
-          exam_timetable_entries: { exam_session_id: examSessionId },
-        },
-      }),
-    ]);
-    return { totalExams, totalCandidates, totalInvigilators };
+  getStatistics(
+    examSessionId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+  ) {
+    return fetchExamSessionStatistics(
+      this.prisma,
+      examSessionId,
+      tenantId,
+      scope,
+    );
   }
 
-  async assignInvigilator(data: {
-    exam_timetable_entry_id: string;
-    staff_id: string;
-    room: string;
-    role?: string;
-    notes?: string;
-    tenant_id: string;
-  }) {
-    // R12-01: validate the client-supplied exam_timetable_entry_id and staff_id
-    // belong to the caller's tenant (stamped on the body) before the write, so
-    // an invigilator row cannot be attached to a foreign tenant's timetable /
-    // staff (whose name later leaks via getInvigilatorAssignments' staff join).
-    await assertInvigilatorRefsInTenant(this.prisma, data.tenant_id, {
-      exam_timetable_entry_id: data.exam_timetable_entry_id,
-      staff_id: data.staff_id,
-    });
-    return this.prisma.invigilator_assignments.create({
-      data: {
-        exam_timetable_entry_id: data.exam_timetable_entry_id,
-        staff_id: data.staff_id,
-        room: data.room,
-        role: data.role || 'invigilator',
-        notes: data.notes,
-        tenant_id: data.tenant_id,
-      },
-    });
+  assignInvigilator(
+    data: Parameters<typeof assignInvigilatorForTenant>[1],
+    scope: ActorOrganizationScope,
+  ) {
+    return assignInvigilatorForTenant(this.prisma, data, scope);
   }
 
-  async getInvigilatorAssignments(entryId: string, tenantId: string) {
-    return this.prisma.invigilator_assignments.findMany({
-      where: { exam_timetable_entry_id: entryId, tenant_id: tenantId },
-      take: 100,
-      // SECURITY: clamp the embedded staff row to the identity fields the
-      // invigilator UI renders. A bare `include` leaked the FULL staff row
-      // (salary/bank_*/national_id/tax_pin/nssf/nhif/date_of_birth/address)
-      // to TEACHER/exam-officer callers — PII the dedicated staff endpoints
-      // restrict. STAFF_IDENTITY_SELECT projects only id/staff_number/
-      // designation + profiles.full_name.
-      include: { staff: { select: STAFF_IDENTITY_SELECT } },
-    });
+  getInvigilatorAssignments(
+    entryId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+  ) {
+    return getInvigilatorAssignmentsForEntry(
+      this.prisma,
+      entryId,
+      tenantId,
+      scope,
+    );
   }
 
-  async getStaffSchedule(
+  getStaffSchedule(
     staffId: string,
     examSessionId: string,
     tenantId: string,
+    scope: ActorOrganizationScope,
   ) {
-    return this.prisma.invigilator_assignments.findMany({
-      where: {
-        staff_id: staffId,
-        tenant_id: tenantId,
-        exam_timetable_entries: { exam_session_id: examSessionId },
-      },
-      take: 100,
-      include: {
-        exam_timetable_entries: {
-          include: {
-            subjects: { select: SUBJECT_APPLIED_SELECT },
-            exam_sessions: true,
-          },
-        },
-      },
-      orderBy: { exam_timetable_entries: { exam_date: 'asc' } },
-    });
+    return getStaffScheduleForTenant(
+      this.prisma,
+      staffId,
+      examSessionId,
+      tenantId,
+      scope,
+    );
   }
 }

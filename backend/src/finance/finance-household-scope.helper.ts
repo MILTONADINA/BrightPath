@@ -1,10 +1,11 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { CreatedAtCursor } from '../common/keyset-pagination.helper';
 import { usageCounterNumber } from './usage-counter-value.helper';
+import { financeForbidden } from './finance-refusal';
 
 export interface HouseholdRow {
   id: string;
@@ -22,7 +23,7 @@ function requireScope(
   scope: ActorOrganizationScope | undefined,
 ): ActorOrganizationScope {
   if (!scope || (!scope.tenantWide && scope.organizationIds.length === 0)) {
-    throw new ForbiddenException('Household organization scope is required');
+    throw financeForbidden('Household organization scope is required');
   }
   return scope;
 }
@@ -152,7 +153,7 @@ export async function assertHouseholdCovered(
         !scopeCoversOrganization(scope, row.organization_id),
     )
   ) {
-    throw new ForbiddenException(
+    throw financeForbidden(
       'Finance authority is required for every household school',
     );
   }
@@ -164,7 +165,7 @@ export function assertCanCreateHousehold(
 ): void {
   const scope = requireScope(scopeInput);
   if (!scope.tenantWide) {
-    throw new ForbiddenException(
+    throw financeForbidden(
       'Tenant-wide authority is required to create an unlinked household',
     );
   }

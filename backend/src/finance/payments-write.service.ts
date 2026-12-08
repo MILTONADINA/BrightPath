@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { createManualPayment } from './manual-payment-create.helper';
@@ -10,6 +6,7 @@ import { normalizePaymentDateFieldForWrite } from './payment-date-guard';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { studentOrganizationWhere } from './finance-organization-scope.helper';
 import { reconcilePaymentWrite } from './payment-reconcile-write.helper';
+import { financeForbidden } from './finance-refusal';
 
 @Injectable()
 export class PaymentsWriteService {
@@ -24,7 +21,7 @@ export class PaymentsWriteService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id)
-      throw new ForbiddenException('User does not have a tenant assigned');
+      throw financeForbidden('User does not have a tenant assigned');
 
     const tenantId = user.tenant_id;
 
@@ -70,7 +67,7 @@ export class PaymentsWriteService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id)
-      throw new ForbiddenException('User does not have a tenant assigned');
+      throw financeForbidden('User does not have a tenant assigned');
     const tenantId = user.tenant_id;
 
     const outcome = await this.prisma.$transaction((tx) =>

@@ -3155,7 +3155,15 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   //   ceremonies on the caller's own session (BffRoute('principal')). They
   //   have no tenant or school predicate and no role holds them.
   // - row 54 BP-CRASH-EVENT-001: no crash route. POST /logs/errors is @Public
-  //   (pre-principal) with no school predicate.
+  //   (pre-principal) with no school predicate. The crash report itself is an
+  //   in-process emission (SentryService beforeSend, no controller), so like
+  //   row 44's audit write it has no route to catalogue; its scrub is proven
+  //   by common/monitoring/sentry-seeded-canary.fr-010.spec.ts. Row 44 (not
+  //   row 46) is the analogue: rows 44 and 54 are the two "System effects" no
+  //   role holds (auth/role-grants/first-school-role.catalogue.ts:257-260;
+  //   P2 map lines 487 and 537). Row 46 BP-OPS-SIGNAL-001 is a role-held,
+  //   platform-scoped read (platform_operator, ops.signal.read) whose P2 map
+  //   status is still NONE, so it offers no pattern to copy.
 
   // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits
   ...legacySync(

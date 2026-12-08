@@ -13,7 +13,6 @@
     "DELETE /api/v1/activities/{id} 200 ActivitiesController_deleteActivity",
     "DELETE /api/v1/admin/contract-overrides/{id} 200 MiscAdminController_removeOverride",
     "DELETE /api/v1/admin/email-whitelist/{id} 200 MiscAdminController_removeWhitelist",
-    "DELETE /api/v1/admin/test-data/cleanup 200 AdminController_cleanupTestData",
     "DELETE /api/v1/alumni/employment/{id} 200 AlumniEmploymentController_deleteEmployment",
     "DELETE /api/v1/alumni/{id} 200 AlumniController_deleteAlumni",
     "DELETE /api/v1/assessments/{id} 200 AssessmentsController_remove",

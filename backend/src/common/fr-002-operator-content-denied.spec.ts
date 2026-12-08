@@ -10,6 +10,7 @@ import {
   type OperatorRouteDecision,
 } from './platform-operator-content-routes';
 import { AdminController } from '../admin/admin.controller';
+import { AdminTestDataController } from '../admin/admin-test-data.controller';
 import { logTenantUpdate } from '../platform/platform-audit.helper';
 import { logSubscriptionPlanDeletion } from '../finance/finance-platform-audit.helper';
 import { insertEntitlementDenial } from '../entitlements/entitlements-quota-limit.helper';
@@ -83,6 +84,7 @@ type ControllerClass = { name: string; prototype: object };
 
 const CONTROLLERS: ControllerClass[] = [
   AdminController,
+  AdminTestDataController,
   AdminCostMetricsController,
   AdminTablesController,
   AnalyticsController,

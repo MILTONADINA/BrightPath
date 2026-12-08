@@ -1,4 +1,3 @@
-import { ForbiddenException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -22,6 +21,7 @@ import {
 } from '../common/graph-provider-money-messages-identity-policy-helper';
 import { isSupportedCurrencyCode } from '../common/iso-currency';
 import type { EffectRow, IntentRow } from './provider-operation-store.helper';
+import { financeForbidden } from './finance-refusal';
 
 /** The verified caller of a feature-75 route; never client-supplied. */
 export interface ProviderOperationActor {
@@ -67,11 +67,11 @@ export function assertCapabilityInSchool(
   organizationId: string,
 ): void {
   if (!scopeCoversOrganization(actor.scope, organizationId)) {
-    throw new ForbiddenException('Your role is not scoped to that school');
+    throw financeForbidden('Your role is not scoped to that school');
   }
   const roles = rolesEffectiveInOrganization(actor.roleRows, organizationId);
   if (!rolesHoldCapability(grants, roles, capability)) {
-    throw new ForbiddenException(`Capability ${capability} is not granted`);
+    throw financeForbidden(`Capability ${capability} is not granted`);
   }
 }
 

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { creditLockedRequired } from './required-invoice-credit.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
+import { assertReceiptVerificationMethod } from './payment-provenance-guard';
 import {
   lockAndAssertInvoiceRelations,
   lockAndAssertPaymentRelations,
@@ -31,9 +32,15 @@ export async function completeReceipt(
       deleted_at: null,
       ...paymentOrganizationWhere(actorScope, tenantId),
     },
-    select: { status: true, invoice_id: true, amount: true },
+    select: {
+      status: true,
+      invoice_id: true,
+      amount: true,
+      payment_method: true,
+    },
   });
   if (!receipt) throw new NotFoundException('Receipt not found');
+  assertReceiptVerificationMethod(receipt.payment_method);
   if (receipt.status === 'completed') {
     return { changed: false, previousStatus: receipt.status };
   }

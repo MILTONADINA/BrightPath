@@ -1,5 +1,4 @@
 import {
-  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -13,6 +12,7 @@ import {
   usageCounterBigInt,
   usageCounterNumber,
 } from './usage-counter-value.helper';
+import { financeForbidden } from './finance-refusal';
 
 const DEFAULT_OPERATION_LIMIT = 100;
 
@@ -45,7 +45,7 @@ export class BillingRateLimitService {
   }
 
   async checkRateLimit(tenantId: string | undefined, data: CheckRateLimitDto) {
-    if (!tenantId) throw new ForbiddenException('No tenant context');
+    if (!tenantId) throw financeForbidden('No tenant context');
 
     const limit = this.limitFor(data.operation);
 
@@ -90,7 +90,7 @@ export class BillingRateLimitService {
   async recordUsage(tenantId: string | undefined, data: RecordUsageDto) {
     // Usage is reserved before the billable effect. Missing tenant context is
     // a 403, never a successful no-op.
-    if (!tenantId) throw new ForbiddenException('No tenant context');
+    if (!tenantId) throw financeForbidden('No tenant context');
 
     try {
       const { periodStart, periodEnd } = await tenantLocalMonthInstantBounds(
@@ -130,7 +130,7 @@ export class BillingRateLimitService {
   }
 
   async getUsageStats(tenantId: string | undefined, operation?: string) {
-    if (!tenantId) throw new ForbiddenException('No tenant context');
+    if (!tenantId) throw financeForbidden('No tenant context');
 
     const limit = operation ? this.limits[operation] || null : null;
 

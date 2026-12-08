@@ -1,11 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  ForbiddenException,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { PrismaService } from '../prisma/prisma.service';
-import { ErrorCode } from '../common/errors/error-codes';
 
 describe('AdminController', () => {
   let controller: AdminController;
@@ -106,46 +102,6 @@ describe('AdminController', () => {
     });
   });
 
-  describe('cleanupTestData', () => {
-    it('should refuse cleanup in production with a 403', async () => {
-      const originalEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
-
-      await expect(controller.cleanupTestData(mockUser)).rejects.toThrow(
-        ForbiddenException,
-      );
-      process.env.NODE_ENV = originalEnv;
-    });
-
-    it('should clean up test data in non-production', async () => {
-      const originalEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'test';
-      prisma.$transaction.mockResolvedValue([]);
-
-      const result = await controller.cleanupTestData(mockUser);
-
-      expect(result.success).toBe(true);
-      process.env.NODE_ENV = originalEnv;
-    });
-
-    it('refuses the purge with GRADE_LOCKED when the tenant has append-only grade revisions', async () => {
-      const originalEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'test';
-      prisma.grade_revisions.count.mockResolvedValue(2);
-
-      await expect(controller.cleanupTestData(mockUser)).rejects.toMatchObject({
-        code: ErrorCode.GRADE_LOCKED,
-      });
-      expect(prisma.grade_revisions.count).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1' },
-      });
-      // Nothing is deleted: the ledger blocks the FK, so the purge must not start.
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-      expect(prisma.grades.deleteMany).not.toHaveBeenCalled();
-      process.env.NODE_ENV = originalEnv;
-    });
-  });
-
   describe('getImportHistory - error handling', () => {
     it('preserves the original rejection for the global exception filter', async () => {
       const databaseFailure = new Error('DB error');
@@ -156,22 +112,6 @@ describe('AdminController', () => {
       await expect(controller.getImportHistory(user)).rejects.toBe(
         databaseFailure,
       );
-    });
-  });
-
-  describe('cleanupTestData — error catch (line 90)', () => {
-    it('should throw a 500 (without leaking detail) when $transaction rejects', async () => {
-      const originalEnv = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'test';
-      prisma.$transaction.mockRejectedValue(new Error('Constraint violation'));
-
-      await expect(controller.cleanupTestData(mockUser)).rejects.toThrow(
-        InternalServerErrorException,
-      );
-      await expect(controller.cleanupTestData(mockUser)).rejects.toThrow(
-        'Test data cleanup failed',
-      );
-      process.env.NODE_ENV = originalEnv;
     });
   });
 
@@ -217,22 +157,6 @@ describe('AdminController', () => {
         ),
       );
     } catch (_) {}
-  });
-
-  it('cleanupTestData — user absent', async () => {
-    try {
-      await Promise.resolve(controller.cleanupTestData({} as any));
-    } catch (_) {}
-  });
-
-  it('cleanupTestData — empty tenant_id is refused with a 403', async () => {
-    const originalEnv = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'test';
-    await expect(
-      controller.cleanupTestData({ userId: '', tenant_id: '' } as any),
-    ).rejects.toThrow(ForbiddenException);
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-    process.env.NODE_ENV = originalEnv;
   });
 
   // === Branch coverage: 1 uncovered arms ===

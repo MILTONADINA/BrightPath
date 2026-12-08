@@ -65,7 +65,16 @@ it.each([false, true])(
         app,
         new DocumentBuilder().build(),
       );
-      expect(Object.keys(document.paths)).toEqual(['/api/v1/health']);
+      expect(Object.keys(document.paths)).toEqual([
+        '/api/v1/health',
+        '/api/v1/admin/test-data/cleanup',
+      ]);
+      expect(
+        document.paths['/api/v1/admin/test-data/cleanup'].delete,
+      ).toMatchObject({
+        operationId: 'AdminController_cleanupTestData',
+        deprecated: true,
+      });
       expect(document.paths['/api/v1/health'].get?.operationId).toBe(
         'meta.health.liveness',
       );
@@ -112,6 +121,9 @@ it.each([false, true])(
         .expect(404);
       await request(app.getHttpServer())
         .get('/api/v1/unmapped-candidate')
+        .expect(404);
+      await request(app.getHttpServer())
+        .delete('/api/v1/admin/test-data/cleanup')
         .expect(404);
     } finally {
       await app.close();

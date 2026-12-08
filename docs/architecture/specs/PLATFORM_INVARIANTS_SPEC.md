@@ -1744,6 +1744,63 @@ transaction.
 (IFE-63 cases: 101 ids and 101 duplicates answer 400 with the read never
 called; exactly 100 ids reach the scoped read).
 
+### INV-MONEY-027 — A contradicting re-delivery of a provider event MUST dispute every intent the event id has named
+
+**Applies to:** provider callback and reconciliation evidence intake
+(`backend/src/finance-collection/provider/**`) and any future writer that
+de-duplicates provider evidence by provider event id
+
+**Normative:** When a provider event id already recorded for an admitted
+account arrives again with a different canonical digest, the writer MUST NOT
+create a second evidence row or settle anything, and MUST mark as disputed
+(`contradictory_evidence`) every intent either delivery names: the intent the
+recorded evidence attached to AND the intent the new bytes reference. The
+dispute marker MUST be scoped to the admitted tenant and school, so a
+re-delivery naming another tenant's reference can never mark or reach that
+tenant's intent. The choice of intent MUST NOT depend only on fields the
+conflicting bytes control.
+
+**Falsified by:** an event id that settled intent A re-delivered, correctly
+signed, with its merchant reference dropped, re-pointed or malformed, leaving
+intent A with no dispute marker.
+
+**Why:** C24 / IFE-11 showed the callback intake looked up the intent only
+from the conflicting bytes, so a contradicting re-delivery that dropped or
+changed the merchant reference silently left the settled intent undisputed.
+
+**Enforced by:** `backend/src/finance-collection/provider/provider-callback.ife-10-13.spec.ts`
+(IFE-11 re-pointed merchant reference and IFE-12 cross-tenant replay cases), and
+`backend/src/finance-collection/provider/provider-reconcile.fr-026.spec.ts`
+(conflicting status event attached to another intent).
+
+### INV-MONEY-041 — Staff receipt verification MUST NOT impersonate provider settlement
+
+**Applies to:** backend staff receipt-verification writers and provider-method
+payment status transitions
+
+**Normative:** A staff receipt-verification request MUST NOT complete, fail,
+reject or otherwise overwrite the status of a provider-method payment. The
+persisted payment method MUST be checked under the payment's transaction lock
+before any status write, invoice credit or credit reversal, including an
+already-completed replay. Such a request MUST return 409 without changing the
+payment or its invoice. Provider settlement and reversal remain owned by their
+authenticated provider reconciliation workflows; manual cash and cheque receipt
+verification MUST remain available to authorized staff.
+
+**Falsified by:** a finance or bursar receipt-verification request completing a
+pending provider payment before its callback, or rejecting a captured provider
+payment and reversing its invoice credit while the provider still holds the
+capture.
+
+**Why:** W2-07a found that staff receipt verification checked the local status
+but not the payment method, allowing both invented provider success and local
+reversal without provider evidence (feature-19 FR-010, FR-011 and FR-023).
+
+**Enforced by:** HTTP attack and manual-receipt preservation coverage in
+`backend/src/finance/receipt-completion.attack.W2-07a.spec.ts`, with mutation
+proofs for both completion and non-money-status guards.
+
+
 ---
 
 ## INV-TIME — calendar days, instants, timezones
@@ -2082,6 +2139,10 @@ B's billing.
 probe described at the end of this section), plus organization-scope resolution
 and finance relation predicates covered by
 `backend/src/common/organization-scope.helper.spec.ts`,
+`backend/src/classes/classes-grade-levels.attack.W2-10a.spec.ts` (W2-10a: grade-level
+PATCH authorizes the current school before the destination, requires tenant-wide
+authority for NULL-school mutations, preserves source-school predicates on the
+write, and retains the fee-catalog lock and live-fee reparent denial),
 `backend/src/finance/finance-organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-student-record.guard.spec.ts`,
 `backend/src/finance/net-payment-analytics.helper.spec.ts`, and
@@ -2895,6 +2956,18 @@ other user's global grant.
 **Why:** `ParentChildGuard` and `isStudentSelf` treat `students.profile_id == auth user` as self access. A non-student profile linked to a student record therefore reads that child's record as its own.
 
 **Enforced by:** `backend/src/students/students-school-import.spec.ts` (a legacy import refuses a sibling-school profile and a profile without a student row in its school, and still imports an in-scope student profile)
+
+### INV-TENANCY-034 — An exam read or write MUST carry the caller's school as well as the tenant, and a record of another school MUST answer as an unknown id
+
+**Applies to:** backend (every route under `exams/`: sessions list/read/update/statistics, timetable create and read, seating generate/overwrite/read, student seating, invigilators, staff schedule, report stats and PDF, grade completeness and missing grades, term-scoped timetable slots list/create/update/delete, practice-test result recording; the practice-test module catalogue `kcpe_prep_modules` is tenant-wide curriculum content with no school column and stays tenant-scoped)
+
+**Normative:** Backend Prisma bypasses RLS, so a query on an exam table MUST predicate the tenant AND the caller's school, derived from the route's authorized role rows (`requestRoleScope`), never from the request body. The school of `exam_sessions` is its required `organization_id`; of `exam_timetable_entries` and of invigilator rows the school of the entry's session; of `exam_seating` the learner's `students.organization_id`; of `staff` and `students` their own `organization_id`; of an assessment its class's `organization_id`; of a term-scoped `exam_timetable_slots` row its own nullable `organization_id`, which a slot left unattributed by the backfill holds as NULL and which then matches a tenant-wide caller only. A new slot is filed server-side under the school the request names (it MUST be one the caller holds), else the caller's only school, else the tenant's only school for a tenant-wide caller; any other caller is refused. A slot's invigilator MUST be staff of the slot's own school, even for a tenant-wide caller. Every id taken from a path, query or body (session, entry, learner, staff, assessment, class section) MUST be resolved inside that scope before it is read, written, overwritten or deleted, and a write MUST repeat the predicate on the write itself. A record of another school MUST answer 404 with the same shape as an unknown id, never 403 and never an empty 200 that proves the id exists. A caller whose scope is tenant-wide keeps tenant-wide access, and a caller of another tenant matches nothing. A learner-only caller is authorized by the guardian or self relationship and takes no learner school predicate, but its entry and session reads stay scoped.
+
+**Falsified by:** an admin of school A who PATCHes, lists or reads school B's exam session in the same tenant; adds a timetable entry to, seats learners into, wipes the seating of, assigns an invigilator to, or reads the seating, invigilators or staff schedule of a school-B entry; seats a school-B learner on a school-A entry; lists, edits or deletes a school-B or unattributed term-scoped exam slot, files a new slot under school B or puts school-B staff on a school-A slot; records a practice-test result for a school-B learner; a school-A teacher who reads a school-B learner's exam seating; a report, PDF or completeness aggregate that counts school-B grades for a school-A caller.
+
+**Why:** the exams module scoped every query by tenant only. Because the first-school release refuses these routes, the hole was invisible there; in the full runtime an admin of one school could rename or cancel another school's exams, destructively reseat their candidates and read learner names, admission numbers and marks (finding SEC-009, cases AZ-001, AZ-002 and AZ-003 of the 2026-12-03 attack confirmation report).
+
+**Enforced by:** `backend/src/exams/exams-sessions-cross-school.spec.ts`, `backend/src/exams/exams-controller-cross-school.spec.ts` and `backend/src/exams/exams-operations-cross-school.spec.ts` (two schools of one tenant and a second tenant against an evaluating Prisma double, `exams-cross-school.prisma-double.spec-helper.ts`), the last also covering `ExamTimetableSlotsController`; and gate `[17]` of `scripts/ci-local-gates.sh`, whose `scripts/run-migration-regression-gate.sh` runs the slot school backfill proof exam_timetable_slots_school_scope.test.mjs under `supabase/migrations/tests/`.
 
 ### INV-TENANCY-023 — A write that re-targets an existing row by a composite key MUST predicate every key component
 
@@ -3939,6 +4012,26 @@ assertions, run by the full backend jest suite) and
 portal classifier that branched on the former literal maps the registered code
 to the same denied state).
 
+**Finance extension (feature 25 FR-002/FR-004, BP-ERROR-CONTRACT-001;
+BP-BLUEPRINT-0389-AC-001):** Locally constructed `ForbiddenException` responses
+in `finance`, `finance-*`, `financial` and the root finance controller MUST
+carry a code registered for HTTP 403, never the unregistered `FORBIDDEN`
+fallback. Generic refusals use `OPERATION.NOT_PERMITTED`; the existing
+`FEATURE_NOT_ENTITLED` wire code remains a registered compatibility alias.
+Adding the code MUST preserve status, message and allow/deny decisions and
+MUST NOT add record details. The statement-student scope helper MUST also
+wrap shared-helper 403s from both school inference and access checks with the
+registered finance refusal instead of rethrowing an uncoded exception, while
+preserving inference's non-403 failures. This does not claim that every exception
+originating in an untouched shared module is registered.
+
+**Finance enforcement:**
+`backend/src/finance/finance-forbidden-code.contract.spec.ts` scans the real
+non-test module sources and checks registry status, the helper response and
+the serialized filter envelope. Runtime gateway and statement-scope cases
+prove denial before effects. These are local diagnostic proofs, not the
+canonical feature-25 cross-client acceptance receipt.
+
 ### INV-AUTHZ-045 — A staging boot policy MUST be environment-bound and refused by every release-restricted runtime
 
 **Applies to:** local development/test staging identity admission, boot policies,
@@ -4561,6 +4654,31 @@ cancel cases). The migration test is a required file whose suite the migration r
 **Why:** AZ-024 (cloud wave 2026-12-04, C09): the start path refused a sibling-school target with a distinct 403 message, so it was an existence and status oracle for every user id in the tenant. The scope and rank checks themselves held.
 
 **Enforced by:** `backend/src/auth/impersonation-scope-attack.AZ-024.spec.ts` (fake database answering only through the SQL predicates; mutation proofs: dropping the role-row school coverage, restoring the school-specific refusal, disabling the rank comparison and dropping the log-action `admin_id` predicate each fail it), collected by the backend jest run (gate `[28]`), and `backend/src/auth/impersonation.service.spec.ts`.
+
+### INV-AUTHZ-070 — Invitation revocation MUST revalidate the actor's current delegation ceiling
+
+**Applies to:** invitation revocation helpers and their service policy adapters.
+
+**Normative:** Before revoking an invitation or replaying a revoke outcome, the
+backend MUST resolve the target under the actor's tenant and school scope and
+prove the current actor may issue its stored capability ceiling at that school.
+Missing policy or an unknown ceiling MUST fail closed. A school administrator
+MUST NOT revoke an administrator/operator-ceiling invitation merely because it
+belongs to their school. Ceiling refusals MUST use the module's identity-neutral
+refusal without exposing the invitation's ceiling. The scoped target lookup and
+ceiling authorization MUST precede any intent-reuse conflict disclosure, and a
+refusal MUST NOT mutate the invitation or write a success audit row.
+
+**Falsified by:** a school administrator revoking a platform-issued administrator
+invitation; replay succeeding after ceiling authority is lost; an unconfigured
+policy revoking a row; or an out-of-scope target returning a spent-intent conflict
+instead of the uniform not-found response.
+
+**Why:** W2-05a found scope and compare-and-set checks without the delegation
+ceiling already required at issue time (feature 96 FR-011). Scope alone does not
+authorize interfering with higher-authority invitations.
+
+**Enforced by:** `backend/src/identity/identity-invitation-revoke.attack.W2-05a.spec.ts`.
 
 
 ## INV-CONTRACT — agreement between two surfaces
@@ -8250,6 +8368,15 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 
 **Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts` tests titled `INV-SEC-080` (15 distinct accounts from one address all reach the credential check with the real module tier list installed via `throttlerTiers`; every configured tier is named in the login skip list; the configured source budget, the per-identifier 5/900 s limit and the global ceiling each still refuse) — mutation-proved: deleting the login `@SkipThrottle` fails the 15-account test (200 for attempts 1-5, 429 for the rest from the `short` tier) and the tier-binding test. `backend/src/auth/inv-sec-080-login-address-ceiling.spec.ts` (the boot assertion reads the real `deploy/selfhost/.env.example` values and the documented pre-gate default, rate-normalised across `RELEASE_PREGATE_TTL_MS`; the feature-55 `auth.login` claim is bound to `ABUSE_BUDGET_CONFIG` and the handler metadata) — mutation-proved: removing the `validateAppEnv` assertion fails the boot test.
 
+`backend/src/cache/postgres-throttler.storage.spec.ts` test titled
+`SEC-008 / INV-SEC-080` exercises the real `LoginBudgetGuard` with
+`PostgresThrottlerStorage` and the SQL-evaluating table double: 60 distinct
+identifiers at 59.900 s plus 60 at 00.100 s are allowed across the calendar
+boundary, as specified in SECURITY_SPEC §1.2; the next attempt is refused with
+`AUTH.RATE_LIMITED` and `Retry-After`. Removing measured-address enforcement
+fails this test. This preserves the specified fixed-window policy rather than
+claiming sliding-window enforcement.
+
 ### INV-SEC-082 — An identity-sensitive refusal MUST NOT be distinguishable by latency
 
 **Applies to:** every unauthenticated or pre-authentication operation whose refusal could otherwise reveal whether an account, identifier or protected resource exists (password sign-in, invitation acceptance, recovery start and similar ceremonies), in every client channel.
@@ -8261,6 +8388,18 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 **Why:** The 2026-11-26 red-team review found `BffSessionLifecycle.passwordLogin` answering an unknown address straight after one SELECT while a registered address also ran `beginLogin` and the GoTrue password grant (bcrypt, typically 100+ ms) before the same 401. The latency gap enumerated registered staff, parents and learners in every tenant even though INV-SEC-020 held for body and status; invitation acceptance already padded refusals to a floor (FR-026).
 
 **Enforced by:** `backend/src/auth/bff-session-lifecycle.timing.spec.ts` (unknown, ambiguous and wrong-password refusals and a redacted outage all finish at the same floor on an injected monotonic clock; no extra wait once the floor has passed; an invalid floor fails construction) — mutation-proved: removing the `padToLoginFloor` call from `BffSessionLifecycle.passwordLogin` fails the equal-latency test. The invitation-accept floor is covered by its own FR-026 specs.
+
+### INV-SEC-110 — Recovery start MUST be indistinguishable by body, status and caller-visible time for a known and an unknown address
+
+**Applies to:** the anonymous password-recovery start (`POST /auth/web-session/recovery/start`, `RecoveryCeremonyController.startRecovery` and `RecoveryCeremony.startRecovery` in `backend/src/auth/web-ceremonies/`), and any later route or helper layered on it.
+
+**Normative:** For a known address and an unknown address the operation MUST answer the same status and the same body, and MUST resume its caller after the same identity-independent work: the one identity lookup that both branches pay. Everything that only an existing account triggers (link issue, issue-budget refusal, provider delivery) MUST be detached from the response, so neither its latency, nor a delivery that never settles, nor an issue or delivery failure reaches the caller; such a failure MUST be recorded as a redacted ceremony signal instead. A route or helper layered on recovery start MUST NOT branch on existence and MUST NOT add a wait that only one branch pays. This is the recovery-start instance of INV-SEC-082, which already holds sign-in and invitation acceptance to equal latency.
+
+**Falsified by:** a known address whose recovery-start call resumes later than an unknown address's (for example because link issue or delivery is awaited), a known-address call that does not resume while its delivery is still pending, a delivery or issue failure that changes the caller's status, body or timing, or a status or body that differs between the two.
+
+**Why:** Security start-now item 26 (2026-12-04). Sign-in (INV-SEC-082) and invitation acceptance (FR-026 floor) were proven equal-latency; recovery start already detached its known-address work with `void this.issueAndDeliver(...)`, but no test held that property, so changing `void` to `await` would have reintroduced a latency oracle that enumerates registered accounts while every body and status check stayed green.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/recovery-ceremony.timing.spec.ts` (on jest's fake clock: a known and an unknown address resume the caller after the same 5 ms lookup with the same result, at the helper and at the HTTP route, whose 202 status is static; the caller resumes while the known address's delivery is still pending; a delivery failure, an issue outage and a spent issue budget each leave the caller's result and timing unchanged and are signalled) — mutation-proved: changing `void this.issueAndDeliver(...)` to `await` in `RecoveryCeremony.startRecovery` fails all five tests (known path resumes at 345 ms, or never while delivery is pending), and removing the delivery `.catch` from `issueAndDeliver` fails the delivery-failure test.
 
 ### INV-SEC-083 — A guess-limited attempt MUST be counted atomically before the guess is evaluated
 
@@ -8320,6 +8459,18 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 **Why:** the verify budget was 5 per 600 s, looser than FR-013. The owner ruled that the spec's values are the authority.
 
 **Enforced by:** `backend/src/auth/auth-verification.verify-budget.spec.ts` (the FR-013 values; a fourth matched verification across challenges is refused) and `backend/src/auth/auth-verification.service.spec.ts` (the per-challenge call is pinned at 3, 900). Mutation-proved: an identifier budget that no longer refuses fails the verify-budget spec 1 of 2.
+
+### INV-SEC-113 — A durable job's payload MUST parse strictly for its kind and match its leased row's scope before any processor runs
+
+**Applies to:** the durable job drain (`runDrainJob` in `backend/src/queues/job-drain-run.helper.ts`, `JobDrainService.dispatch` in `backend/src/queues/job-drain.service.ts`), the per-kind parsers and scope binding in `backend/src/queues/job-payload.helper.ts` and `backend/src/queues/job-payload-fields.helper.ts`, and every site in `backend/src` that inserts a `public.job_queue` row.
+
+**Normative:** Every job kind (`queue/name`) that any backend producer enqueues MUST have exactly one strict payload parser, and the drain MUST run it on the leased row before the external-effect `dispatching` marker and before any processor. A payload with an unknown field, a wrong-typed field or a missing required field, or of an uncatalogued kind, MUST be refused. A tenant-scoped payload's `tenantId` MUST equal the row's `tenant_id` (a row without a tenant refuses it), and every school the payload names (the FR-003 authority envelope's leaf `organizationId`, or a payload `organizationId` / `schoolId`) MUST equal the row's `organization_id`; a global system kind MUST run on a row with neither. The processor MUST receive the tenant from the row, never a payload-chosen one. A refusal MUST mark the job `failed` at once with a fixed reason code (`JOB.PAYLOAD.UNKNOWN_KIND`, `JOB.PAYLOAD.INVALID` or `JOB.PAYLOAD.SCOPE_MISMATCH`), with no retry, and no log line or error report MAY carry payload contents.
+
+**Falsified by:** a processor or provider effect running for a payload with an extra key, a wrong-typed or missing id, or an uncatalogued kind; a job processed whose payload `tenantId` (or envelope tenant or school) differs from its row; a refused job returned to `pending` or marked `dispatching`/`indeterminate`; a refusal whose log or Sentry report contains a payload value; an enqueue site in `backend/src` whose kind has no parser.
+
+**Why:** security start-now item 32 (job-payload validation and least privilege for workers). Prisma connects as `service_role` and bypasses RLS, and every processor cast `job.data` to its expected shape, so a malformed or cross-tenant payload ran with whatever tenant it named; only the owed provider revoke (`parseOwedProviderRevoke`) was parsed.
+
+**Enforced by:** `backend/src/queues/job-payload-admission.spec.ts` (per kind, an unknown field, a wrong-typed id, a missing id and a non-object payload are refused and recorded failed with no processor, no `dispatching` marker and no payload in logs; a tenant, envelope-tenant, envelope-school or system-scope mismatch is refused; a valid payload reaches its processor unchanged); `backend/src/queues/job-payload.helper.spec.ts` (the kind catalogue, row-tenant binding, school equality and nested shapes); `backend/src/queues/job-payload-catalogue.sweep.spec.ts` (every enqueue call site in `backend/src` names a catalogued kind or is a declared forwarder). Mutation-proved: removing the tenant equality check fails the admission spec's tenant-mismatch cases.
 
 ### INV-SEC-081 — A server-side request to a tenant- or caller-chosen destination MUST be vetted at egress, pinned to the vetted address and never follow a redirect
 
@@ -10115,6 +10266,18 @@ the invitee's existing subject.
 **Enforced by:** `backend/src/auth/web-ceremonies/invitation-setup.attack.spec.ts`
 (case/whitespace and Unicode case-fold variants resolve to the existing subject;
 a homoglyph is refused before any lookup).
+
+### INV-SEC-122 — A principal-population predicate MUST recognise every stored role label the route guard admits as a member role
+
+**Applies to:** `backend/src/auth/mfa-required-principal.helper.ts` and any predicate that decides a security population (MFA-required, step-up, elevation) from live `user_roles` labels while `RolesGuard` admits those labels through `normalizeRole` / `ROLE_ALIASES`.
+
+**Normative:** A population predicate MUST classify a stored label exactly as the route guard would admit it: a label that `normalizeRole` folds into a member role (an alias, any case, surrounding whitespace) MUST be a member. The predicate MAY only be stricter than the route guard, never looser, and MUST NOT use rank.
+
+**Falsified by:** a role label that `RolesGuard` admits to a role-granting or security-settings route (role-grant, deprovision, role-context, tenant security settings, session settings, login-attempt reset, API-key revoke) for which `principalRequiresMfa` returns false, e.g. a `headmaster` row admitted as `principal` to `POST /user-roles` without mandatory MFA.
+
+**Why:** AUTH-067 (cloud wave C20, H3): the MFA population matched exact labels only, while `RolesGuard` admitted `headmaster`, `headmistress` and `head_teacher` as `principal` (a `USER_ADMIN_ROLES` member), so such a row could grant roles or switch `require_mfa` off password-only.
+
+**Enforced by:** `backend/src/auth/auth-067-mfa-population-census.spec.ts` (census over the `@Roles` of every role-granting and security-settings handler, expanded through every alias `normalizeRole` folds into each role).
 
 
 ## INV-VERIFY — the integrity of the checks themselves
@@ -14254,6 +14417,49 @@ mode); `backend/src/auth/jwks-validation-flag.helper.spec.ts`;
 `backend/src/app-env-validation.spec.ts` (the boot check
 `assertJwksValidationPermitted` in `app-env-validation.ts` refuses dual in a
 release runtime).
+
+### INV-SEC-103 — A destructive development-only route MUST be absent from the build unless explicitly enabled in a non-release-restricted runtime
+
+**Applies to:** backend (`DELETE /admin/test-data/cleanup`, and any controller or
+route that exists only for local development or tests and deletes or rewrites
+tenant data)
+
+**Normative:** Such a route MUST NOT be registered by default. Its controller is
+listed in its module only when an explicit opt-in flag is exactly `true` AND
+`isExplicitDevelopmentOrTest` holds AND `isReleaseRestrictedRuntime` is false,
+decided at module-definition time. Otherwise the route answers 404 through the
+mounted application, never a 403 from the handler. The OpenAPI contract retains
+the released operation as deprecated, documenting the default 404 without
+registering a controller or enabling the route. A handler-level `NODE_ENV`
+check is defence in depth only. For
+`DELETE /admin/test-data/cleanup` the flag is `ADMIN_TEST_DATA_CLEANUP_ENABLED`
+(`adminTestDataRouteRegistered`). When registered it still requires an
+authenticated caller holding `admin`, and every delete is predicated on the
+caller's own `tenant_id`; the request carries no tenant input.
+
+**Falsified by:** a development or test `NODE_ENV` with the flag unset, `false`
+or `1` answering anything but 404 on `DELETE /api/v1/admin/test-data/cleanup`; a
+production, unset, staging, `VERCEL` or `VERCEL_ENV` runtime with the flag set
+not answering 404; the route, with the flag set in development, accepting an
+unauthenticated or tenantless caller, or a tenant A caller removing any tenant B
+grade, attendance or invoice row.
+
+**Why:** The controller method was listed in `AdminModule` in every build and
+gated only by a runtime `NODE_ENV` check, so a staging or preview deployment run
+in a development or test mode (including on Vercel) exposed a hard delete of
+grades, attendance and invoices to any `admin` (white-box attack plan finding
+SEC-017, the sibling of F6/AUTH-010). Absence by construction leaves nothing to
+reach.
+
+**Enforced by:** `backend/src/admin/admin-test-data-registration.spec.ts` (real
+`AdminModule` controller list in an isolated registry, mounted application,
+404/401/403/200 matrix with a two-tenant row double, deprecated contract retained
+without registering the route).
+
+**Implementation:** `backend/src/admin/admin-test-data-config.helper.ts` makes
+the registration decision; `backend/src/admin/admin.module.ts` conditionally
+lists the controller. These implementation files are not enforcement evidence.
+
 
 ### INV-SEC-061 — A subject-addressed authentication action MUST act on and report only the authenticated subject
 

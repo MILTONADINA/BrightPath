@@ -1,4 +1,6 @@
 import { useState } from "react";
+import axios from "axios";
+import Alert from "@mui/material/Alert";
 import CircularProgress from "@mui/material/CircularProgress";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { Button } from "@/components/ui/button";
@@ -16,8 +18,11 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+export const CLEANUP_DISABLED_MESSAGE = "Test-data cleanup is disabled in this build";
+
 export function CleanupTestUsers() {
   const [isLoading, setIsLoading] = useState(false);
+  const [isDisabled, setIsDisabled] = useState(false);
   const { toast } = useToast();
 
   // SECURITY: This destructive test-data control is development-only.
@@ -42,6 +47,12 @@ export function CleanupTestUsers() {
         window.location.reload();
       }, 2000);
     } catch (error: unknown) {
+      // INV-SEC-103: the backend registers no cleanup route unless explicitly
+      // enabled, so a 404 means "disabled in this build", not a failure.
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        setIsDisabled(true);
+        return;
+      }
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Cleanup error:", error);
       toast({
@@ -53,6 +64,14 @@ export function CleanupTestUsers() {
       setIsLoading(false);
     }
   };
+
+  if (isDisabled) {
+    return (
+      <Alert severity="info" sx={{ py: 0 }}>
+        {CLEANUP_DISABLED_MESSAGE}
+      </Alert>
+    );
+  }
 
   return (
     <AlertDialog>

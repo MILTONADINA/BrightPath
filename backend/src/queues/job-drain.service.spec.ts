@@ -19,6 +19,9 @@ interface Row {
   tenant_id?: string | null;
 }
 
+const TENANT = '22222222-2222-4222-8222-222222222222';
+const ID = '66666666-6666-4666-8666-666666666666';
+
 describe('JobDrainService', () => {
   let service: JobDrainService;
 
@@ -119,16 +122,40 @@ describe('JobDrainService', () => {
     service = module.get<JobDrainService>(JobDrainService);
   });
 
-  const row = (over: Partial<Row> = {}): Row => ({
-    id: 'job-1',
-    queue: 'email',
-    name: 'send-email',
-    payload: { to: 'a@b.com' },
-    attempts: 0,
-    max_attempts: 3,
-    tenant_id: 'tenant-1',
-    ...over,
-  });
+  // INV-SEC-113: the drain admits only a payload that parses for its kind and
+  // names the row's tenant, so every fixture carries a valid payload.
+  const DEFAULT_NAME: Record<string, string> = {
+    email: 'send-email',
+    sms: 'send-sms',
+    report: 'generate-report-card',
+    import: 'process-import',
+  };
+  const VALID: Record<string, Record<string, unknown>> = {
+    'send-email': { to: 'a@b.com', subject: 's', tenantId: TENANT },
+    'send-sms': { to: '+254700000001', message: 'm', tenantId: TENANT },
+    'generate-report-card': { studentId: ID, termId: ID, tenantId: TENANT },
+    'generate-bulk-reports': { classId: ID, termId: ID, tenantId: TENANT },
+    'process-import': {
+      fileUrl: 'https://files.test/a.csv',
+      entityType: 'students',
+      tenantId: TENANT,
+      userId: ID,
+    },
+  };
+  const row = (over: Partial<Row> = {}): Row => {
+    const queue = over.queue ?? 'email';
+    const name = over.name ?? DEFAULT_NAME[queue] ?? 'unknown';
+    return {
+      id: 'job-1',
+      payload: VALID[name],
+      attempts: 0,
+      max_attempts: 3,
+      tenant_id: TENANT,
+      ...over,
+      queue,
+      name,
+    };
+  };
 
   it('is defined', () => {
     expect(service).toBeDefined();
@@ -159,7 +186,7 @@ describe('JobDrainService', () => {
     expect(email.process).toHaveBeenCalledWith({
       id: 'job-1',
       name: 'send-email',
-      data: { to: 'a@b.com' },
+      data: { to: 'a@b.com', subject: 's', tenantId: TENANT },
     });
     const dispatchingOrder = update.mock.invocationCallOrder[0];
     expect(update.mock.calls[0][0].data.status).toBe('dispatching');
@@ -177,9 +204,9 @@ describe('JobDrainService', () => {
 
   it('R101: persists a tagged report manifest in the same update that marks the job completed', async () => {
     const payload = {
-      classId: 'class-r101',
-      termId: 'term-r101',
-      tenantId: 'tenant-r101',
+      classId: ID,
+      termId: ID,
+      tenantId: TENANT,
     };
     const delivery = {
       count: 1,
@@ -220,9 +247,9 @@ describe('JobDrainService', () => {
 
   it('preserves a genuinely empty report job as a completed zero-result manifest', async () => {
     const payload = {
-      classId: 'empty-class',
-      termId: 'term-r101',
-      tenantId: 'tenant-r101',
+      classId: ID,
+      termId: ID,
+      tenantId: TENANT,
     };
     const delivery = { count: 0, urls: [], files: [] };
     queryRaw.mockResolvedValue([
@@ -249,10 +276,10 @@ describe('JobDrainService', () => {
 
   it('persists the processor-owned import result with completion', async () => {
     const payload = {
+      fileUrl: 'https://files.test/canonical-import.csv',
       entityType: 'students',
-      fileName: 'canonical-import.csv',
-      tenantId: 'tenant-import',
-      userId: 'admin-import',
+      tenantId: TENANT,
+      userId: ID,
     };
     const processorResult = {
       success: 7,
@@ -373,10 +400,10 @@ describe('JobDrainService', () => {
       row({
         queue: 'report',
         name: 'generate-report-card',
-        payload: { studentId: 'stu-9', tenantId: 'tenant-1' },
+        payload: { studentId: ID, termId: ID, tenantId: TENANT },
         attempts: 0,
         max_attempts: 1,
-        tenant_id: 'tenant-1',
+        tenant_id: TENANT,
       }),
     ]);
     report.process.mockRejectedValue(new Error('pdf engine down'));
@@ -390,8 +417,8 @@ describe('JobDrainService', () => {
       expect.objectContaining({
         queue: 'report',
         name: 'generate-report-card',
-        payloadId: 'stu-9',
-        tenantId: 'tenant-1',
+        payloadId: ID,
+        tenantId: TENANT,
         last_error: 'pdf engine down',
       }),
     );
@@ -476,7 +503,7 @@ describe('JobDrainService', () => {
       executeRaw.mockResolvedValue(1);
       count.mockResolvedValue(0);
       queryRaw.mockResolvedValue([
-        row({ queue, name: `${queue}-job`, attempts: 0, max_attempts: 5 }),
+        row({ queue, attempts: 0, max_attempts: 5 }),
       ]);
       const proc =
         queue === 'sms' ? sms : queue === 'report' ? report : importP;
@@ -587,10 +614,10 @@ describe('JobDrainService', () => {
       id: 'j95',
       queue: 'report',
       name: 'generate-bulk-reports',
-      payload: { classId: 'c1' },
+      payload: { classId: ID, termId: ID, tenantId: TENANT },
       attempts: 0,
       max_attempts: 3,
-      tenant_id: 't1',
+      tenant_id: TENANT,
       organization_id: null,
       actor_user_id: null,
       effect_id: 'e1',
@@ -603,7 +630,7 @@ describe('JobDrainService', () => {
       // claim: select due ids, then lease them; complete: CAS check finds NO live lease.
       $queryRaw: jest
         .fn()
-        .mockResolvedValueOnce([{ id: 'j95', tenant_id: 't1' }])
+        .mockResolvedValueOnce([{ id: 'j95', tenant_id: TENANT }])
         .mockResolvedValueOnce([leased])
         .mockResolvedValue([]),
       job_queue: { update: txUpdate },
@@ -618,7 +645,7 @@ describe('JobDrainService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       },
       job_schedule_policies: { findFirst: jest.fn().mockResolvedValue(null) },
-      tenants: { findFirst: jest.fn().mockResolvedValue({ id: 't1' }) },
+      tenants: { findFirst: jest.fn().mockResolvedValue({ id: TENANT }) },
       tenant_subscription: {
         findUnique: jest
           .fn()

@@ -1,11 +1,8 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import { financeForbidden } from './finance-refusal';
 
 type OrganizationReader = Pick<Prisma.TransactionClient, 'organizations'>;
 
@@ -51,7 +48,7 @@ function assertTargetAuthorized(
 ): void {
   if (!scope) return; // internal/legacy callers; guarded HTTP always passes scope
   if (!scopeCoversOrganization(scope, organizationId)) {
-    throw new ForbiddenException(
+    throw financeForbidden(
       organizationId === null
         ? 'A tenant-wide ADMIN role is required for a tenant-wide fee'
         : 'Your ADMIN role is not scoped to that organization',

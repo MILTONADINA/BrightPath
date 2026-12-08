@@ -1,6 +1,8 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { IdentityInvitationsService } from './identity-invitations.service';
+import type { PrismaService } from '../prisma/prisma.service';
+import { UNCONFIGURED_INVITATION_PORTS } from './identity-invitation.ports';
 
 const NOW = new Date('2024-06-01T00:00:00.000Z');
 const ctx = {
@@ -14,6 +16,7 @@ function row(over: Record<string, unknown> = {}) {
   return {
     id: 'inv-1',
     organization_id: 'org-1',
+    capability_ceiling_ref: 'ceiling:teacher',
     state: 'pending',
     expires_at: NOW,
     version: 3,
@@ -27,7 +30,7 @@ function service(found: unknown, count = 1, spent: unknown = null) {
     // pg_advisory_xact_lock on (tenant, intent) before any read.
     $executeRaw: jest.fn().mockResolvedValue(1),
     identity_invitations: {
-      // The first lookup asks whether the intent is spent on another invitation.
+      // Resolve the authorized target before checking a spent intent.
       findFirst: jest.fn(({ where }: { where: { NOT?: unknown } }) =>
         Promise.resolve(where.NOT === undefined ? found : spent),
       ),
@@ -36,15 +39,29 @@ function service(found: unknown, count = 1, spent: unknown = null) {
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
   };
-  return { tx, svc: new IdentityInvitationsService(prisma as never) };
+  return {
+    tx,
+    svc: new IdentityInvitationsService(
+      prisma as PrismaService,
+      found === null
+        ? undefined
+        : {
+            ...UNCONFIGURED_INVITATION_PORTS,
+            withinInviterCeiling: ({ capabilityCeilingRef }) =>
+              Promise.resolve(capabilityCeilingRef === 'ceiling:teacher'),
+          },
+    ),
+  };
 }
 
 describe('IdentityInvitationsService.issue and accept', () => {
   it('delegates issue and accept to the unconfigured ports', async () => {
     const prisma = {
       identity_invitations: { findFirst: jest.fn().mockResolvedValue(null) },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
       $transaction: jest.fn(),
     };
     const svc = new IdentityInvitationsService(prisma as never);

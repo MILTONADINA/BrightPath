@@ -1197,33 +1197,18 @@ describe('BoardingService', () => {
       });
     });
 
-    it('derives paid when the authoritative amounts are equal', async () => {
-      mockPrismaService.hostel_allocations.findFirst.mockResolvedValue({
-        id: 'ha-1',
-        hostel_rooms: {
-          university_hostels: { organization_id: 'organization-1' },
-        },
-        student_program_enrollments: {
-          students: { organization_id: 'organization-1' },
-        },
-      });
-      mockPrismaService.mess_bills.create.mockResolvedValue({
-        id: 'fully-paid-tagged',
-      });
-
-      await service.createMessBill({
-        tenant_id: 'tenant-1',
-        hostel_allocation_id: 'ha-1',
-        total_amount: 431,
-        amount_paid: 431,
-        billing_period_start: new Date(),
-        billing_period_end: new Date(),
-      } as any);
-
-      expect(
-        mockPrismaService.mess_bills.create.mock.calls[0][0].data
-          .payment_status,
-      ).toBe('paid');
+    it('refuses an initial collection (B65-C1): no bill is created', async () => {
+      await expect(
+        service.createMessBill({
+          tenant_id: 'tenant-1',
+          hostel_allocation_id: 'ha-1',
+          total_amount: 431,
+          amount_paid: 431,
+          billing_period_start: new Date(),
+          billing_period_end: new Date(),
+        } as any),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(mockPrismaService.mess_bills.create).not.toHaveBeenCalled();
     });
 
     it('rejects a cross-tenant hostel_allocation_id before any write', async () => {
@@ -1304,7 +1289,7 @@ describe('BoardingService', () => {
 
       const result = await service.updateMessBill(
         'mb-1',
-        { amount_paid: 100 } as any,
+        { total_amount: 80 } as any,
         'tenant-1',
       );
 
@@ -1316,7 +1301,7 @@ describe('BoardingService', () => {
             tenant_id: 'tenant-1',
           }),
           data: expect.objectContaining({
-            amount_paid: 100,
+            total_amount: 80,
             payment_status: 'paid',
           }),
         }),
@@ -1338,7 +1323,7 @@ describe('BoardingService', () => {
       await expect(
         service.updateMessBill(
           'mb-race-tagged',
-          { amount_paid: 100 } as any,
+          { total_amount: 80 } as any,
           'tenant-1',
         ),
       ).rejects.toMatchObject({ status: 409 });

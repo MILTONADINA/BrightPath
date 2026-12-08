@@ -229,7 +229,7 @@ describe('R123 boarding organization isolation', () => {
     };
     await new BoardingExeatService(messPrisma as never).updateMessBill(
       'mess-a',
-      { amount_paid: 50 },
+      { notes: 'scope proof' },
       TENANT,
       SCHOOL_A_SCOPE,
     );

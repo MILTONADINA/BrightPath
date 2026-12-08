@@ -5,6 +5,7 @@
  * neither failed (which would release headroom) nor succeeded — and is never
  * reserved or consumed twice.
  */
+import { emptyObligationHeadroomTables } from '../../common/testing/empty-obligation-headroom.spec-helper';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -206,6 +207,7 @@ describe('FR-020 racing transitions on one source never exceed headroom', () => 
 
   it('computes exact headroom as total − settled − other approved write-offs', async () => {
     const tx = {
+      ...emptyObligationHeadroomTables(),
       $queryRaw: jest.fn().mockResolvedValue([{ approved: '5000.00' }]),
     };
     const headroom = await writeoffHeadroom(

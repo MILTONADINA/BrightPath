@@ -6,5 +6,7 @@
 // does NOT. Importing the raw TS would silently drop that metadata and break DI
 // at runtime, so we require the tsc-compiled output instead.
 //
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+const shipping = require('../scripts/hosted-release-root.cjs');
+const findings = shipping.configureHostedReleaseRoot();
+for (const finding of findings) console.error(finding);
 module.exports = require('../dist/serverless').default;

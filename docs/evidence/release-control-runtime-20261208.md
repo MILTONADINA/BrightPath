@@ -259,14 +259,14 @@ Not run:
 
 ## Continuation under CTO-RELEASE-CONTROL-PROPOSAL-001 (2026-12-08)
 
-Status: STOPPED before the positive practice journey. The five decisions
-are answered as a proposal in
+Status: STOPPED before the positive practice journey. The five decisions are
+answered as a proposal in
 `docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.draft.md`
 (DRAFT, unsigned). Implementing them hits limits that are outside this job's
 write lanes or are pinned artefacts. Each is cited in the draft:
 
-- A `PLATFORM_RELEASE_CONTROL` elevation cannot be stored, so OD-RUNTIME-1
-  needs a migration. `session_elevations_purpose_check` and
+- A `PLATFORM_RELEASE_CONTROL` elevation cannot be stored, so OD-RUNTIME-1 needs
+  a migration. `session_elevations_purpose_check` and
   `session_elevations_scope_matches_purpose` in
   `supabase/migrations/20261120150000_42_session_elevations_platform_scope.sql:13-19`.
 - A dedicated release-owner grant needs either a migration or a change to the

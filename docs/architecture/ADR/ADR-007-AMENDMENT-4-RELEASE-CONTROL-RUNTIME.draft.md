@@ -121,14 +121,19 @@ behaviour, `manifest-admission.helper.ts:149-159,224,309-328`).
 an artifact manifest nor a profile manifest may declare ...") and D-AC12-4.
 
 **What blocks it in code.** `ReleaseAuthorityBootSource`
-(`release-authority-gate.helper.ts:60-69`) has neither field. Adding them
-changes `release-authority-gate.helper` and `production-boot-policy.loader`,
-which are measured TCB modules (`production-boot-probe.helper.ts:37-83`:
-FENCE_READER_OPERATION_GATE, BOOT_POLICY_KEY_CLOCK_READER). So every boot policy
-pins a new TCB digest. ADR-007 `:151-174` requires "a new content-addressed,
-separately authenticated boot-policy version with owner receipt ... and the
-complete TCB adversarial suite" for control-plane changes. That is a deployment
-act, not an agent change. It was not done.
+(`release-authority-gate.helper.ts:60-69`) has neither field. Its installed
+`observation` (`BootObservation`, `boot-policy-verifier.helper.ts:76-90`)
+carries the measured `build_provenance_digest` but not the artifact members that
+`artifactBuildFindings` requires (`artifact-build-observation.helper.ts:13-45`).
+So `observed_build` cannot be assembled from what the boot installation holds
+today. Adding them changes `release-authority-gate.helper` and
+`production-boot-policy.loader`, which are measured TCB modules
+(`production-boot-probe.helper.ts:37-83`: FENCE_READER_OPERATION_GATE,
+BOOT_POLICY_KEY_CLOCK_READER). So every boot policy pins a new TCB digest.
+ADR-007 `:151-174` requires "a new content-addressed, separately authenticated
+boot-policy version with owner receipt ... and the complete TCB adversarial
+suite" for control-plane changes. That is a deployment act, not an agent change.
+It was not done.
 
 ## OD-RUNTIME-4 — one route set for the control plane
 
@@ -149,24 +154,37 @@ accepted gate, so it wins.
 
 **Nearest answer.**
 
-- Add new catalogue entries for the ADR's own seven control-plane operations
-  (`admit-artifact`, `admit-profile`, `transition`, `change-cohort`,
-  `revoke-key`, `recover`, `lookup`; D-CP-1, `:182-191`), bound one-to-one to
-  the routes `ReleaseAuthorityControlController` already serves. Each entry
-  would carry scope `CONTROL_PLANE`, idempotency `INTENT_ID`, effect
-  `ZERO_OR_ONE` and boot rule `TCB_ONLY`. This shrinks the unmapped baseline by
-  five rows (`:2686-2689`, `:1157`).
+- Add new catalogue entries for the ADR's control-plane operations that
+  `ReleaseAuthorityControlController` already serves, one-to-one: five routes,
+  namely `admit-artifact`, `admit-profile`, `transitions` (the `transition` id),
+  `recover` and `GET intents/:intentId` (the `lookup` id) (D-CP-1, `:182-191`;
+  controller `release-authority-control.controller.ts:64-150`). Each entry would
+  carry scope `CONTROL_PLANE`, idempotency `INTENT_ID`, effect `ZERO_OR_ONE` and
+  boot rule `TCB_ONLY`. This shrinks the unmapped baseline by those five rows
+  (`backend/release-catalogue-unmapped.baseline:1157,2686-2689`).
+  `change-cohort` and `revoke-key` have service methods
+  (`release-authority-control.service.ts`, `changeCohort`, `revokeKey`) but no
+  route today; serving them is a later route addition, not a rebinding.
 - Keep the feature-39 `/release-control/*` routes bound and deny-only. Their
   retirement is a separate OpenAPI-breaking change with its own review.
 
 No route moves, so there is no OpenAPI break.
 
 **Second blocker (accepted ADR line).** Binding alone does not make the routes
-reachable. In a release-restricted runtime every HTTP request passes
-`ReleaseAdmissionGuard` → `ReleaseAuthorityGate`, and `decideAdmission` denies
-`NOT_ENABLED` while no ENABLED manifest opens the operation
-(`release-authority-decision.helper.ts:64-90`). The first admission cannot come
-from a manifest that does not exist yet.
+reachable. In a release-restricted runtime, the first refuser of an unmapped
+binding is the feature-39 `ReleaseOperationGuard`: 404
+`RELEASE.OPERATION.DISABLED` for any binding without a compiled typed entry
+(`common/guards/release-operation.guard.ts:30-34,100-108`). With a typed entry
+it is deny-only and defers to the ADR-007 decision (`:101-102`). That decision
+(`ReleaseAdmissionGuard` → `ReleaseAuthorityGate.admitRestricted` →
+`decideAdmission`) denies `NOT_ENABLED` unless a trusted ENABLED or STAGED
+in-window manifest lists the operation
+(`release-authority-decision.helper.ts:64-90`, `opensIngress` at `:143-161`). It
+has no control-plane exemption. The first admission cannot come from a manifest
+that does not exist yet. (In the p2-serve test the 404 at
+`release-auth-p2-serve.e2e.spec.ts:585-588` occurs because that test module does
+not mount the control controller: "the route is not mounted at all",
+`:578-579`.)
 
 ADR-007 `:151-174` makes the control-plane exemption the boot policy's closed
 list. It is replaced only "after the open decisions and required owner approval"

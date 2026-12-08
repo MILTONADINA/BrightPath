@@ -107,6 +107,16 @@ describe('releaseControlRuntimeRefusal (the one installation predicate)', () => 
     );
   });
 
+  it('a signed acceptance would admit a verified production boot, never an unverified or off-target one', () => {
+    expect(releaseControlRuntimeRefusal(productionBoot(), {}, true)).toBeNull();
+    expect(
+      releaseControlRuntimeRefusal(uninstalledBootSource({}), {}, true),
+    ).toBe('RELEASE_CONTROL_BOOT_UNVERIFIED');
+    expect(releaseControlRuntimeRefusal(practiceBoot(), {}, true)).toBe(
+      'RELEASE_CONTROL_PRACTICE_TARGET_REFUSED',
+    );
+  });
+
   it('refuses an uninstalled or tampered boot as unverified', () => {
     expect(releaseControlRuntimeRefusal(uninstalledBootSource({}), {})).toBe(
       'RELEASE_CONTROL_BOOT_UNVERIFIED',

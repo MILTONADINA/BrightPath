@@ -1,0 +1,205 @@
+# ADR-007 Amendment 4 — release-control runtime
+
+Status: ACCEPTED BY THE OWNER 2026-12-08 (chat); signature receipt PENDING.
+
+Decision id: CTO-RELEASE-CONTROL-PROPOSAL-001. The five answers below were
+recommended by the CTO and accepted by the owner on 2026-12-08 at 15:52 CST in
+chat ("I accept", in reply to the owner brief that listed them). The chat
+acceptance is the decision. It is not the signature: the owner signs a receipt
+over the exact bytes of this file, and agents never sign. This file does not
+edit `ADR-007-SIGNED-RELEASE-AUTHORITY.md`. It answers the five open decisions
+OD-RUNTIME-1..5 recorded in `docs/evidence/release-control-runtime-20261208.md`
+(section "Owner decisions needed"). The earlier draft,
+`ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.draft.md`, is superseded by this
+text.
+
+ADR-007's own status line still reads "Proposed". Its text is accepted through
+the owner's signed receipts
+`docs/product/owner-decisions/ADR007_TRUST_R2_RECEIPT.md` and
+`ADR007_TRUST_R4_PREPRINCIPAL_RECEIPT.md`; "accepted ADR line" below means a
+line of that accepted text.
+
+## Acceptance and what it opens
+
+1. This amendment takes effect in a non-practice runtime only when a receipt
+   over the exact SHA-256 of this file exists and verifies against the owner's
+   registered SSH signing key: the ED25519 key that signed the TRUST-R2 and
+   TRUST-R4 receipt commits. Until then every non-practice runtime keeps the
+   release-control authority uninstalled and refusing (INV-AUTHZ-110).
+2. A practice runtime may rehearse these answers before that receipt exists: a
+   verified practice boot policy on a practice-marked SELF_HOSTED target
+   (TRUST-R3,
+   `docs/product/owner-decisions/ADR007_TRUST_R3_PRACTICE_STACK_RECEIPT.md`;
+   `backend/src/release-authority/practice-release-stack.helper.ts`). Never
+   Vercel, never a production-identified target.
+3. The answers that change what a boot policy pins (OD-RUNTIME-3, 4 and 5) act
+   only under a new boot-policy version. The existing version keeps verifying
+   exactly as before and opens nothing new. The new version is a separate owner
+   act: every installed target re-installs it through a root-signed
+   boot-installation receipt (BR-3, BR-23, BR-24).
+4. Nothing here creates a key, signs a manifest, admits, enables or widens
+   anything by itself. A session alone still never widens: WIDEN still needs a
+   root-signed owner receipt (D-CP-4).
+
+## OD-RUNTIME-1 — release-control step-up purpose
+
+**Decision.** Add one dedicated purpose to the closed elevation catalogue,
+`PLATFORM_RELEASE_CONTROL`: one purpose, one power.
+
+- It is a platform purpose: the elevation row has tenant = null.
+- It is created and honoured only for a tenant-less session whose principal
+  holds BOTH a live platform-operator grant and a live release-owner grant
+  (OD-RUNTIME-2), each re-read at use time from the grant store. A role label
+  never counts.
+- It is proved by the existing ceremony: current password plus fresh TOTP
+  (`ELEVATION_METHOD`), bound to session, session generation, principal and
+  current factor.
+- Its freshness window is 5 minutes, shorter than the general 15-minute window.
+- Artifact admission, profile admission, transition, recovery and intent lookup
+  all need it. Cohort change and key revocation need it too once they are
+  served.
+- `PLATFORM_ROLE_GRANT` and `PLATFORM_TENANT_LIFECYCLE` are not reused for
+  release control, and `PLATFORM_RELEASE_CONTROL` satisfies no other route.
+
+**Extends.** ADR-007 D-CP-2 ("MFA step-up", no purpose named) and the accepted
+line that unsettled authentication details "remain blocked by the decision list
+below, not defaulted to an operator session". INV-AUTHZ-044 names exactly two
+platform purposes; it is amended, insert-only, to name the third.
+
+**Storage.** One additive migration on `public.session_elevations` extends
+`session_elevations_purpose_check` and
+`session_elevations_scope_matches_purpose` with `PLATFORM_RELEASE_CONTROL` as a
+platform (tenant-null) purpose. Every existing purpose keeps its current scope.
+
+## OD-RUNTIME-2 — who the release owner is
+
+**Decision.** The release owner is a tenant-less platform principal holding a
+dedicated, non-delegable grant: role `platform_release_owner`, scope PLATFORM,
+`delegable = false`, MFA REQUIRED.
+
+- Only two acts create it:
+  - the first-operator bootstrap ceremony, for the first operator, in the same
+    transaction and under the same advisory lock as the first operator grant; or
+  - an existing live release owner, under a fresh `PLATFORM_RELEASE_CONTROL`
+    step-up, for a principal that already holds a live platform-operator grant,
+    with a control-plane audit fact.
+- Self-issue is refused. No other route, role, ceiling or delegation can create
+  or derive it.
+- It is re-read at use time; revocation and profile liveness are honoured as for
+  the platform-operator grant.
+- It is never derived from a role label (RBAC.md: `platform_admin` does not
+  "mint arbitrary release authority") or from the boot receipt's `owner_ref`,
+  which "identifies the person; it does not authorize anything" (accepted
+  ADR-007 text, boot receipt fields).
+- The release owner's session is still only ingress accountability (D-CP-2): the
+  owner signature carries the authority.
+
+**Extends.**
+
+- OWNER-GRANT-001 option A lists five roles
+  (`docs/product/owner-decisions/OWNER-GRANT-001.md:28,50`). This adds a sixth,
+  platform-only, non-delegable role.
+- The rule that "the platform operator role itself is never issued through the
+  API ... it is a bootstrap fact" is quoted secondhand: it appears at
+  `backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:17-18`,
+  attributed to OWNER-GRANT-001, and not as a line of `OWNER-GRANT-001.md`
+  itself. Issuing a release owner through the API by an existing release owner
+  extends that rule for this one role.
+- INV-AUTHZ-090 says the bootstrap writes "the fixed PLATFORM/platform_operator
+  capability binding" and that no "release-control exemption, owner signature"
+  is created by it. It is amended, insert-only, to name the second fixed binding
+  the bootstrap writes. The release-owner grant is not an exemption and not a
+  signature.
+
+**Storage.** One additive migration on `public.access_grants` extends
+`access_grants_role_closed`, `access_grants_role_scope` and
+`access_grants_scope_shape` so that `platform_release_owner` exists, is
+PLATFORM-only, and is never delegable. Every existing row stays valid. A reader
+of the platform-operator grant never reads a release-owner row as operator
+authority, and the reverse.
+
+## OD-RUNTIME-3 — origin of `observed_build` and `profile_contract`
+
+**Decision.** Both come only from the verified boot installation, never from a
+request.
+
+- `observed_build` is the measured artifact members and build-provenance digest
+  that the boot installation verifies before recording its receipt.
+- `profile_contract` is a reviewed contract file shipped as a separate protected
+  installation input, pinned by its own digest and checked before parsing, in
+  the same way as the boot policy.
+- If either is absent or does not verify, the context is incomplete and
+  admission refuses.
+
+**Agrees with.** ADR-007 section 2 ("Neither an artifact manifest nor a profile
+manifest may declare ...") and D-AC12-4.
+
+**Boot policy.** Carrying these on the boot source changes measured trusted
+computing base modules, so it acts only under the new boot-policy version
+(Acceptance, item 3).
+
+## OD-RUNTIME-4 — one route set for the control plane
+
+**Decision.** Add five catalogue entries for the control-plane operations the
+release-authority control controller already serves, one-to-one, so no route
+moves:
+
+| Route                                                     | Control-plane operation            |
+| --------------------------------------------------------- | ---------------------------------- |
+| `POST /api/v1/release-authority/manifests/admit-artifact` | `release-authority.admit-artifact` |
+| `POST /api/v1/release-authority/manifests/admit-profile`  | `release-authority.admit-profile`  |
+| `POST /api/v1/release-authority/manifests/transitions`    | `release-authority.transition`     |
+| `POST /api/v1/release-authority/manifests/recover`        | `release-authority.recover`        |
+| `GET /api/v1/release-authority/intents/:intentId`         | `release-authority.lookup`         |
+
+- Each entry has scope `CONTROL_PLANE`, idempotency `INTENT_ID`, effect
+  `ZERO_OR_ONE` and boot rule `TCB_ONLY`.
+- Mapping these routes removes their rows from the release-catalogue unmapped
+  baseline, which is shrink-only (INV-AUTHZ-028; INV-VERIFY-038-SHRINK-ONLY in
+  `scripts/check-release-catalogue.mjs`). It never grows.
+- The feature-39 `/api/v1/release-control/*` routes keep their existing
+  `release.control.*` bindings and stay deny-only. Their retirement is a
+  separate OpenAPI-breaking change with its own review.
+- `change-cohort` and `revoke-key` have service methods but no route. Serving
+  them is a later route addition, not part of this amendment.
+
+**Reachability.** Binding alone does not make the routes reachable: the ADR-007
+operation gate admits only what a trusted manifest enables, and the first
+admission cannot come from a manifest that does not exist yet. ADR-007 makes the
+control-plane exemption the boot policy's closed list, replaced only in a new
+boot-policy version after the open decisions and owner approval. So the gate
+admits these five routes as their control-plane operations (trusted computing
+base only, no manifest) only under the new boot-policy version (Acceptance, item
+3). Under the existing version they stay refused.
+
+## OD-RUNTIME-5 — first-school provisioning route
+
+**Decision.** `POST /api/v1/platform/tenants/provision` goes on the closed
+control-plane list of the new boot-policy version. No new profile scope kind is
+added, so `PROFILE_MANIFEST_SCHEMA_DIGEST` does not change and existing signed
+profiles stay valid.
+
+Its typed binding:
+
+- a tenant-less platform principal holding a live platform-operator grant with
+  the named capability `BP-TENANT-PROVISION-001`;
+- a fresh `PLATFORM_TENANT_LIFECYCLE` step-up (the existing purpose);
+- a server-derived scope: the new tenant id is minted by the server and never
+  selected by the caller;
+- idempotency by intent id;
+- a control-plane audit record.
+
+**Agrees with.** RBAC.md ("Platform provisioning ... distinct operation
+classes") and the rule that a control-plane operation has a closed catalogue
+class and server-derived scope.
+
+## What the owner signs, and when
+
+1. Now: a receipt over the exact SHA-256 of this file, with the signing identity
+   described under Acceptance, item 1.
+2. After the code lands: the new boot-policy version (Acceptance, item 3).
+3. At deployment time, never an agent act: root key generation and custody
+   (BR-22, BR-23); protected installation of the boot policy, its digest, the
+   root public key and the boot-installation receipt per target; real target and
+   cohort identities; the per-manifest `STAGED -> ENABLED` owner receipt
+   (BR-17); running the first-operator bootstrap.

@@ -129,7 +129,58 @@ global criterion APPLIES for the explicitly requested local exercise rows;
 these signed local overrides are not product approval or production evidence.
 Restart to load a new manifest: admission resolves once per Nest startup.
 
+## Release-restricted prerequisites (before bring-up)
+
+The base compose file runs `NODE_ENV=production`. Starting its containers does
+not install release authority or enable product routes. Before provisioning a
+release-restricted target, arrange the protected boot policy, boot-installation
+receipt and pins, artifact admission, and the target's owner-receipted `ENABLED`
+`PUBLICATION` baseline. Sign-in, refresh and logout depend on that baseline;
+other product operations additionally need their admitted cohort/profile. JWT
+signing keys and `AUTH_JWKS_VALIDATION=enforce` do not supply release authority.
+
+The read-only diagnostic, run from the repository root, is:
+
+    NODE_ENV=production node deploy/selfhost/production/release-authority-preflight.mjs
+
+It deliberately exits 1 even for a valid candidate: it cannot observe the
+running build or durably record installation. With no boot configuration it
+prints `RELEASE_AUTHORITY_DENIED:BOOT_POLICY_NOT_INSTALLED`. Do not treat it as
+a health check, signer or activation command.
+
+There is currently no unattended release-restricted product bring-up in this
+guide. The hosted-bootstrap integration supplies a protected, production-mode
+first-operator CLI and public boot/artifact shipping tooling; see
+`docs/deployment/HOSTED_BOOTSTRAP.md`. It does not supply profile activation.
+The practice generator and overlay in `practice/README.md` can rehearse boot
+installation and refusals. The ENABLED-baseline contract tests use test-held
+practice signers and supplied session/context authorities, not runtime ingress.
+
+After that integration the control-plane provider still defaults to no operator
+session and no verified context
+(`backend/src/release-authority/release-authority-control.providers.ts:37-51`);
+neither optional source is registered. The controller's `/release-authority/`
+routes also differ from the typed catalogue's `/release-control/` routes.
+An operator grant or a signed boot receipt alone cannot activate a baseline.
+First-school provisioning additionally lacks a typed runtime catalogue binding,
+and the invitation delivery factory explicitly refuses production mode, including
+a marked practice target. These are missing code paths, not missing operator
+parameters. See `practice/RELEASE_RESTRICTED_REHEARSAL.md` for the post-merge
+source trace, owner-only command boundary and NOT RUN inventory.
+
+Never insert activation/grant rows by SQL, turn a test authority into a runtime
+session, weaken the practice-target refusals, enable development captures or
+select `dual` to work around this boundary. The existing `seed.sh` still skips
+its local-only platform-grant bootstrap in production; it does not invoke the
+new protected CLI or complete the first-school invitation ceremony. The five
+seed passwords and a development seeding phase are not evidence of an
+all-production-mode rehearsal. See ADR-007 D-CP-2/D-CP-4 and
+`docs/evidence/release-restricted-stack-20261208.md` for the blocked rehearsal.
+
 ## Bring-up [U]
+
+These steps start infrastructure; they do not satisfy the release-restricted
+prerequisites above or constitute a release/profile installation procedure.
 
 1. cd deploy/selfhost && ./generate-secrets.sh
 2. Edit .env: set API_EXTERNAL_URL, SUPABASE_PUBLIC_URL, SITE_URL, FRONTEND_URL, MARKETING_URL,
@@ -296,8 +347,8 @@ Development/local staging only: set INVITATION_CAPTURE_ENABLED=true and INVITATI
 
 Local only, on this Mac. Own compose project (COMPOSE_PROJECT_NAME=bp-par-v1synth); never the bp-m3-staging stack.
 docker-compose.staging.yml overlays the base file. It adds a private-CA TLS terminator (staging/Caddyfile.staging on
-127.0.0.1:18443, origin https://bp-staging.localhost:18443), runs the backend in NODE_ENV=development (the only mode the
-release guard lets serve product routes; P2 / ADR-007 lifts it), adds Meilisearch, and enables the BFF from a generated config.
+127.0.0.1:18443, origin https://bp-staging.localhost:18443), runs the backend in NODE_ENV=development (local staging
+admission, not proof of production boot/profile activation), adds Meilisearch, and enables the BFF from a generated config.
 
 Three things the bring-up needs that the base .env does not supply by itself (all documented above in this file):
 

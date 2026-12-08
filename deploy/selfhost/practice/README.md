@@ -39,6 +39,18 @@ own output, refused by a backend that is not marked).
 
 ## Sequence (one throwaway compose project of your own)
 
+Prerequisite: this sequence is a boot/refusal rehearsal, not an unattended
+release-restricted product stack. Step 1 explicitly uses a development seeding
+phase. Step 5 installs DISABLED stand-ins only; it does not enable sign-in.
+The hosted-bootstrap integration adds a protected production-mode first-operator
+CLI, but does not install the release-control session/context sources or a
+practice activation driver. An ENABLED baseline still needs that ingress and
+the target-bound receipt. The contract tests supply their authorities inside
+the test; copying those doubles into a running stack is not this mechanism.
+Stop before provisioning if the objective requires served product journeys.
+See the [post-merge rehearsal findings](RELEASE_RESTRICTED_REHEARSAL.md) and
+[session evidence](../../../docs/evidence/release-restricted-stack-20261208.md).
+
 1. Build the backend image from the tree under an own tag, and bring the stack
    up in its development seeding phase (base + `docker-compose.staging.yml` +
    your local overlay with your own origin, ports, certs and volumes); run

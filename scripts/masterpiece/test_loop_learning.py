@@ -11,6 +11,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+try:
+    from .checker_cli_proof import CheckerCliProof
+except ImportError:
+    from checker_cli_proof import CheckerCliProof
+
 
 MODULE_PATH = Path(__file__).with_name("loop.py")
 SPEC = importlib.util.spec_from_file_location("masterpiece_loop", MODULE_PATH)
@@ -667,6 +672,8 @@ class LoopLearningTests(unittest.TestCase):
                 {
                     "round": 1,
                     "next_round_plan": {"round": 1, "mode": "fresh_sweep"},
+                    "ledger": [], "cycles": {}, "redesigns": {},
+                    "unadjudicated_critical_category_hypotheses": 0,
                 }
             )
             coverage = {
@@ -710,6 +717,8 @@ class LoopLearningTests(unittest.TestCase):
             })
             status_state = loop.ensure_state_defaults({
                 "round": 123,
+                "ledger": [], "cycles": {}, "redesigns": {},
+                "unadjudicated_critical_category_hypotheses": 0,
                 "next_round_plan": {
                     "round": 124,
                     "mode": "fresh_sweep",
@@ -1041,6 +1050,70 @@ printf '%s' "$prompt" > "$CAPTURE"
         self.assertNotIn("| 14 | Concurrency", claude_skill)
         self.assertNotIn("Dispatch SHORT agents (sonnet", claude_skill)
         self.assertIn("Current-control precedence", handoff)
+
+
+class LoopCliProof(CheckerCliProof):
+    def status_cycle(self, label, mutate, failure):
+        script = self.copy_script("loop.py")
+        state_path, state_value = self.status_fixture()
+        original = state_path.read_bytes()
+        reachable = self.root / "scripts/masterpiece/reachable_files.json"
+        audited = self.root / "scripts/masterpiece/audited_files.json"
+        retained = (reachable.read_bytes(), audited.read_bytes())
+
+        def execute():
+            before = state_path.read_bytes()
+            result = self.run_python(script, "status")
+            self.assertEqual(state_path.read_bytes(), before)
+            self.assertEqual((reachable.read_bytes(), audited.read_bytes()), retained)
+            return result
+
+        self.cycle(
+            label, execute, lambda: (mutate(state_value), state_path.write_text(json.dumps(state_value))),
+            lambda: state_path.write_bytes(original), code=2, failure=failure,
+            success="ledger_integrity: PASS (0 reasons)",
+        )
+
+    def test_status_rejects_an_unsupported_plan_through_the_cli(self):
+        self.status_cycle(
+            "loop-status-plan",
+            lambda value: value["next_round_plan"].update(mode="unsupported-mode"),
+            "unsupported round mode 'unsupported-mode'",
+        )
+
+    def test_status_rejects_a_failing_ledger_through_the_cli(self):
+        self.status_cycle(
+            "loop-status-ledger",
+            lambda value: value.update(unadjudicated_critical_category_hypotheses=1),
+            "ERROR: ledger integrity failed: 1 unadjudicated critical-category hypotheses",
+        )
+
+    def test_selftest_failure_reaches_the_cli_exit_status(self):
+        script = self.copy_script("loop.py")
+        # Corrupt only the real self-test's first disk-backed dispatch. The
+        # collector and run_self_test execute unchanged, including their checks.
+        driver = self.put("selftest-driver.py", """
+import importlib.util
+import sys
+spec = importlib.util.spec_from_file_location('checker_loop', sys.argv[1])
+loop = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(loop)
+original = loop._qualification_fixture
+def corrupt(*args, **kwargs):
+    case = original(*args, **kwargs)
+    path = case['round_dir'] / loop.DISPATCH_RECORD
+    dispatch = loop.read_strict_json(path)
+    dispatch['tasks'][1]['id'] = dispatch['tasks'][0]['id']
+    loop.write_json_atomic(path, dispatch)
+    return case
+loop._qualification_fixture = corrupt
+sys.exit(loop.main(['--self-test']))
+""")
+        before = script.read_bytes()
+        result = self.run_python(driver, script)
+        self.expect(result, 1, "SELF-TEST FAIL: a complete fresh audit was mistaken for a dead dispatch")
+        self.assertEqual(script.read_bytes(), before)
+        print("CLI-PROOF loop-self-test: corrupt real dispatch rc=1; SELF-TEST FAIL propagated")
 
 
 if __name__ == "__main__":

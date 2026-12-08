@@ -85,7 +85,8 @@ def source_inventory():
     if not os.path.exists(os.path.join(ROOT, ".git")):
         return None
     result = subprocess.run(
-        ["git", "-C", ROOT, "ls-files", "-z", "--cached", "--others",
+        ["git", "-C", ROOT, "--git-dir", os.path.join(ROOT, ".git"),
+         "--work-tree", ROOT, "ls-files", "-z", "--cached", "--others",
          "--exclude-standard"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
     )

@@ -14,6 +14,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
+try:
+    from .checker_cli_proof import CheckerCliProof
+except ImportError:
+    from checker_cli_proof import CheckerCliProof
+
 
 class ReachabilityRootTest(unittest.TestCase):
     def create_complete_tree(self, root: Path) -> Path:
@@ -289,6 +294,82 @@ class ReachabilityRootTest(unittest.TestCase):
 
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("cannot read the git source inventory", result.stderr)
+
+
+class ReachabilityCliProof(CheckerCliProof):
+    def test_inventory_rejects_broken_nested_git_metadata_without_using_the_parent(self):
+        script = self.copy_script("reachability.py")
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        metadata = self.root / ".git"
+        head = metadata / "HEAD"
+        config = metadata / "config"
+        original = (head.read_bytes(), config.read_bytes())
+        driver = self.put("inventory-driver.py", """
+import importlib.util
+import sys
+spec = importlib.util.spec_from_file_location('checker_reachability', sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+try:
+    paths = module.source_inventory()
+except RuntimeError as error:
+    print(str(error))
+    sys.exit(1)
+assert 'scripts/masterpiece/reachability.py' in paths
+print('SOURCE-INVENTORY OK: checkout-local inventory accepted')
+""")
+
+        def corrupt():
+            head.unlink()
+            config.write_text("[broken\n")
+
+        def restore():
+            head.write_bytes(original[0])
+            config.write_bytes(original[1])
+
+        self.cycle(
+            "reachability-inventory", lambda: self.run_python(driver, script),
+            corrupt, restore, failure="cannot read the git source inventory",
+            success="SOURCE-INVENTORY OK: checkout-local inventory accepted",
+        )
+        gitfile_target = self.root / "metadata"
+        metadata.rename(gitfile_target)
+        self.put(".git", f"gitdir: {gitfile_target}\n")
+        self.expect(self.run_python(driver, script), 0,
+                    "SOURCE-INVENTORY OK: checkout-local inventory accepted")
+        print("CLI-PROOF reachability-gitfile: checkout-local gitfile rc=0")
+
+    def test_check_rejects_missing_path_at_the_unchanged_production_floor(self):
+        script = self.copy_script("reachability.py")
+        entries = [
+            "apps/portal/src/main.tsx", "apps/marketing/src/app/layout.tsx",
+            "apps/flutter/lib/main.dart", "backend/src/main.ts",
+        ]
+        for entry in entries:
+            self.put(entry, "// synthetic production entry\n")
+        (self.root / "supabase/functions").mkdir(parents=True)
+        # Meet the real 4,500-file floor; never rewrite the copied checker floor.
+        modules = [f"backend/src/fixture-{index}.module.ts" for index in range(4500)]
+        for module in modules:
+            self.put(module, "// independent Nest module entry\n")
+        paths = sorted(entries + modules)
+        manifest = self.put_json("scripts/masterpiece/reachable_files.json", paths)
+        original = manifest.read_bytes()
+
+        def execute():
+            before = manifest.read_bytes()
+            result = self.run_python(script, "--check")
+            self.assertEqual(manifest.read_bytes(), before)
+            return result
+
+        self.cycle(
+            "reachability", execute,
+            lambda: manifest.write_text(json.dumps(paths[1:])),
+            lambda: manifest.write_bytes(original),
+            failure="reachable manifest is stale (expected 4504 paths but recorded 4503; missing 1",
+            success="reachable manifest: exact current-tree match",
+        )
 
 
 if __name__ == "__main__":

@@ -20,6 +20,9 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
 - migrate.sh: applies supabase/migrations in filename order. It refuses a non-empty target.
 - seed.sh and seed/: synthetic local test data (see Synthetic seed). seed.sh writes seed-credentials.local.env, which is git-ignored.
 - backup/: hourly pg_dump, offsite copy, restore, restore drill, and WAL-G template (not wired in).
+- intrusion/: opt-in fail2ban observation rules, redacted log projection and offline proof.
+  All jails are OFF and the action never blocks an address; see intrusion/README.md
+  for shared-school-NAT safety, activation prerequisites and host-only checks (T16).
 - tests/regression.sh: regression checks for the config and backup fixes. It runs with docker and stubs
   rclone and docker for the backup script. Run it as: bash tests/regression.sh all
 - tests/backup-restore.test.mjs: backup -> fresh-restore proof against the running local stack

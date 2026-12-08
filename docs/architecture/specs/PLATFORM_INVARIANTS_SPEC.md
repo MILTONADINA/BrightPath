@@ -11721,6 +11721,26 @@ The tested retention command retains production output under the worktree git
 directory with commit, artifact inventory digest, catalogue digest
 and counts, and refuses output whose catalogue digest is not that of the
 `backend/operation-catalogue.json` committed at HEAD (stale build output).
+Gate `[6]` MUST run `scripts/retain-backend-build-receipt.mjs --selftest`, then
+`node scripts/retain-backend-build-receipt.mjs . --require-clean` only after a
+successful production build. Strict acceptance MUST refuse staged, unstaged
+or non-ignored untracked inputs before writing any retained receipt. The
+receipt MUST bind HEAD, its tree, the index, tracked diff and input status to
+the exact artifact inventory and catalogue bytes. Publication MUST stage the
+copy privately, verify the copied inventory and catalogue bytes, recheck source
+state after copying, and only then atomically publish the complete retained
+directory. A failed copy or validation MUST leave no successful receipt.
+Before accepting retained evidence, gate `[6]` MUST run
+`node scripts/retain-backend-build-receipt.mjs . --check --require-clean`.
+This read-only check MUST validate the retained bytes and their digests against
+the receipt and the current HEAD, tree, index, tracked diff and input status;
+an older HEAD MUST be rejected even when its tree and catalogue are unchanged.
+The default engineering
+mode MAY retain dirty inputs but MUST label them as dirty, never clean-commit
+provenance. Dirty-input and stale-catalogue rejections MUST emit no success
+receipt and MUST NOT overwrite any prior retained evidence. These behaviours
+and failed-build/failed-retention propagation are exercised by
+`scripts/backend-build-receipt.test.mjs` in gate `[6]` as well as gate `[66]`.
 This engineering receipt confers no release approval and does not
 override INV-AUTHZ-028.
 

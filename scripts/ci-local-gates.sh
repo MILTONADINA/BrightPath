@@ -348,7 +348,16 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
   echo "FAIL: backend production build (exit $BACKEND_BUILD_STATUS):"
   echo "$BACKEND_BUILD_OUT" | tail -25
   fail=1
-else echo "PASS"; fi
+else
+  echo "PASS"
+  echo "     INV-VERIFY-037 / G2.2: retain this successful production build only from clean inputs."
+  node scripts/retain-backend-build-receipt.mjs --selftest && \
+    node scripts/retain-backend-build-receipt.mjs . --require-clean && \
+    node scripts/retain-backend-build-receipt.mjs . --check --require-clean
+  [ $? -ne 0 ] && fail=1
+fi
+node_test_floor 'backend build retention clean-input acceptance' scripts/backend-build-receipt.test.mjs 27
+[ $? -ne 0 ] && fail=1
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
 echo "     G2.2 INV-AUTHZ-028: the build rejects a missing/duplicate/orphan operation against the"

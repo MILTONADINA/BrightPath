@@ -23,6 +23,7 @@ import {
   notInScope,
 } from './finance-adjustments-scope.helper';
 import { settlementHeadroom } from './finance-corrections-headroom.helper';
+import { fenceFinanceEffect } from './finance-effect-fence-helper';
 import {
   collectionAmount,
   manualUnallocatedMinor,
@@ -66,6 +67,7 @@ export class FinanceSettlementsService {
       });
     const { fact, replayed } = await commitOnce(digest, findExisting, () =>
       this.prisma.$transaction(async (tx) => {
+        await fenceFinanceEffect(tx, p);
         await assertLearnerInLeaf(tx, p, dto.student_id);
         await assertPayerForLearner(tx, p, dto.student_id, dto.payer_ref);
         if (dto.proposed_obligation_id) {

@@ -1729,6 +1729,43 @@ collection refusal is enforced by
 `backend/src/financial/invoice-update.helper.spec.ts` (collection remains with
 payment / receipt / reconciliation writers, never an unaudited metadata PATCH).
 
+### INV-MONEY-026 — A money effect MUST fence its admission in the effect transaction
+
+**Applies to:** every effectful money mutation, including settlements, payments,
+refunds, reversals, adjustments, payroll exports and provider callbacks.
+
+**Normative:** Every effectful money mutation MUST re-validate the admission
+facts it relied on INSIDE the same database transaction that commits the
+effect. Tenant lifecycle, principal/tenant authority generation and the current
+in-scope grant MUST remain valid through commit, using database locks shared
+with revocation writers or an equivalent atomic version predicate. Request-time
+guards, a cached principal and an unlocked re-read do not establish this fence.
+A missing admission stamp MUST NOT bypass it. A generation-zero subject MUST
+also be fenced against the first concurrent generation insertion.
+
+Under restriction no NEW money effect or tenant reconciliation WRITE may
+commit. Earlier committed facts remain durable; their read boundary must
+separately authorize the tenant's finance roles. A read is not a reconciliation
+write, and durable storage alone does not prove HTTP retained readability.
+Same-intent replay creates no new effect and MUST preserve its original fact.
+
+**Falsified by:** restriction, principal-generation revocation or in-scope grant
+revocation committing after authorization but before an admitted settlement,
+with that settlement still committing; or an effect with no admission stamp.
+
+**Why:** SEC-038 reproduced all three races with real PostgreSQL and synthetic
+admission. The CTO authorized the effect repair and the read/write restriction
+boundary; synthetic admission is component proof, not production activation.
+
+**Implementation:** The settlement transaction calls the finance effect-fence
+helper. Sibling coverage and retained-read gaps are explicitly inventoried in
+`docs/evidence/pg-fences-sec038-repair.md`; this bounded enforcement does not
+assert universal finance or G2.6/G3.3 closure.
+
+**Enforced by:**
+gate `[17]` (the owned PostgreSQL effect-fence component), with
+`backend/src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts`.
+
 ### INV-MONEY-023 — A refund MUST spend the one settlement headroom under a distinct approver
 
 **Applies to:** backend and edge refund writers, migrations, and the admission

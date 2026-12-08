@@ -1804,6 +1804,51 @@ reversal without provider evidence (feature-19 FR-010, FR-011 and FR-023).
 `backend/src/finance/receipt-completion.attack.W2-07a.spec.ts`, with mutation
 proofs for both completion and non-money-status guards.
 
+### INV-MONEY-043 — Aid MUST spend the obligation's shared exact headroom
+
+**Applies to:** backend aid-credit, legacy payment, allocation, credit and waiver
+writers, their obligation-headroom readers and database backstops.
+
+**Normative:** Aid credits MUST consume the same exact obligation headroom as
+legacy recorded payments, net allocations, credits and waivers, including
+requested reservations. Every writer MUST serialize its check and write with
+the shared tenant finance writer lock. An aid credit MUST fit both the award's
+remaining redeemed headroom and the obligation's remaining headroom; an excess
+MUST fail with `FINANCE_HEADROOM_EXCEEDED` before any credit or audit fact is
+written. Integer aid minor units MUST be converted exactly using their
+explicit currency's exponent, never floating-point arithmetic or a fixed
+divisor. Subsequent allocation, credit and waiver readers MUST count the
+committed aid credit without editing invoice totals, paid values or balances.
+Legacy positive-payment finalization MUST recheck this same headroom and
+refuse the whole application, not clamp it. Provider-confirmed captured excess
+MUST remain durable as unlinked cash in the existing quarantine/recovery
+contract. Database INSERTs of aid and every competing obligation writer MUST
+serialize independently of caller participation in the tenant advisory lock.
+Stale repeatable-read snapshots MUST retry rather than accept excess; deferred
+checks MUST retain atomic unwind/reservation transitions.
+
+**Falsified by:** applying aid to a fully paid or already credited/waived
+obligation, or accepting a later credit or waiver that spends headroom already
+consumed by aid, losing captured excess on refusal, or concurrent non-advisory
+writes committing combined credits above the obligation total.
+
+**Why:** W2-09a found award-only validation and a shared obligation computation
+that omitted `aid_credits`, letting distinct writers spend the same value.
+
+**Enforced by:**
+`backend/src/finance-adjustments/aid-awards.attack.W2-09a.spec.ts` with red/green
+attacks and mutations of the obligation check, aid accounting, legacy-payment
+finalization, captured-cash recovery and writer lock; gate `[17]` through
+`scripts/run-migration-regression-gate.sh`, which requires the isolated
+PostgreSQL aid proof with a 32-test floor in the finance PostgreSQL runner.
+
+**Database proof:**
+`supabase/migrations/20261206234500_aid_obligation_headroom.sql` and
+`supabase/migrations/tests/w2_09a_aid_headroom.postgres.test.mjs` exercise both
+arrival orders and non-advisory cross-writers in isolated PostgreSQL 17 at
+READ COMMITTED and REPEATABLE READ, with aid-accounting and serialization
+mutations. This focused fixture proof does not establish whole-chain replay or
+production migration approval.
 
 ---
 

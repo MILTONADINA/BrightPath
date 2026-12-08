@@ -15,7 +15,9 @@ readonly R124_SCHOOL_SCOPE_POSTGRES_FILE="supabase/migrations/tests/r124_school_
 readonly R124_BULK_IMPORT_POSTGRES_FILE="supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs"
 readonly BPA_TRANSPORT_POSTGRES_FILE="supabase/migrations/tests/bpa_transport.postgres.test.mjs"
 readonly PAYMENT_REVERSAL_RACE_POSTGRES_FILE="supabase/migrations/tests/payment_reversal_money_binding_race.postgres.test.mjs"
+readonly AID_HEADROOM_POSTGRES_FILE="supabase/migrations/tests/w2_09a_aid_headroom.postgres.test.mjs"
 readonly REQUIRED_MIGRATION_FILES=(
+  supabase/migrations/tests/w2_09a_aid_headroom.postgres.test.mjs
   supabase/migrations/tests/BP-ACADEMIC-ASSIGNMENT-001.test.mjs
   supabase/migrations/tests/BP-ACADEMIC-CALENDAR-001.test.mjs
   supabase/migrations/tests/BP-ACADEMIC-COHORT-001.test.mjs
@@ -217,7 +219,7 @@ shopt -u nullglob
 portable_migration_files=()
 for migration_file in "${migration_files[@]}"; do
   case "$migration_file" in
-    "$R124_FINANCE_PGLITE_FILE"|"$R124_SCHOOL_SCOPE_PGLITE_FILE"|"$R124_FINANCE_POSTGRES_FILE"|"$R124_SCHOOL_SCOPE_POSTGRES_FILE"|"$R124_BULK_IMPORT_POSTGRES_FILE"|"$PAYMENT_REVERSAL_RACE_POSTGRES_FILE"|"$BPA_TRANSPORT_POSTGRES_FILE") ;;
+    "$R124_FINANCE_PGLITE_FILE"|"$R124_SCHOOL_SCOPE_PGLITE_FILE"|"$R124_FINANCE_POSTGRES_FILE"|"$R124_SCHOOL_SCOPE_POSTGRES_FILE"|"$R124_BULK_IMPORT_POSTGRES_FILE"|"$PAYMENT_REVERSAL_RACE_POSTGRES_FILE"|"$BPA_TRANSPORT_POSTGRES_FILE"|"$AID_HEADROOM_POSTGRES_FILE") ;;
     *) portable_migration_files+=("$migration_file") ;;
   esac
 done

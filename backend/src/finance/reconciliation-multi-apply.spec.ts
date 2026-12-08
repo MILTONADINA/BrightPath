@@ -1,3 +1,4 @@
+import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
 import { applyPaymentAcrossInvoices } from './reconciliation-multi-apply';
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -37,6 +38,7 @@ describe('applyPaymentAcrossInvoices', () => {
   ) => {
     const paid: Record<string, number> = { ...startPaid };
     return {
+      ...ledgerHeadroomMocks({}),
       payments: {
         updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
         // metadata.invoice_allocations recording (read-existing + update).
@@ -70,6 +72,7 @@ describe('applyPaymentAcrossInvoices', () => {
               ? null
               : {
                   amount_paid: paid[where.id] ?? 0,
+                  students: { organization_id: 'school-1' },
                   total_amount: totals[where.id] ?? 100,
                 },
           ),

@@ -1,3 +1,4 @@
+import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
 import {
   BadRequestException,
   ConflictException,
@@ -37,7 +38,7 @@ const makeTx = (overrides: {
   processedRefund?: unknown;
   // a requested or applied payment reversal (BP-PAYMENT-REVERSAL-001)
   liveReversal?: unknown;
-}): {
+}): ReturnType<typeof ledgerHeadroomMocks> & {
   $queryRaw: jest.Mock;
   payments: { findFirst: jest.Mock; update: jest.Mock };
   refunds: { findFirst: jest.Mock };
@@ -57,6 +58,7 @@ const makeTx = (overrides: {
     ]),
   );
   return {
+    ...ledgerHeadroomMocks({}),
     $queryRaw: jest.fn().mockImplementation((query) => {
       const sql = query.strings.join(' ');
       if (sql.includes('locked_payment AS MATERIALIZED')) {
@@ -94,6 +96,7 @@ const makeTx = (overrides: {
           return Promise.resolve({
             id,
             amount_paid: paid[id],
+            students: { organization_id: 'school-1' },
             total_amount: new Prisma.Decimal(present[id].total_amount),
             // FR-009: every invoice in this ledger double records its unit.
             currency: 'KES',
@@ -206,11 +209,13 @@ describe('applyPaymentUpdate (R6-20)', () => {
             },
           ),
         },
+        ...ledgerHeadroomMocks({}),
         refunds: { findFirst: jest.fn().mockResolvedValue(null) },
         payment_reversals: { findFirst: jest.fn().mockResolvedValue(null) },
         invoices: {
           findFirst: jest.fn(async () => ({
             amount_paid: shared.invoicePaid,
+            students: { organization_id: 'school-1' },
             total_amount: new Prisma.Decimal(1000),
           })),
           update: jest.fn(),
@@ -592,7 +597,11 @@ describe('applyPaymentUpdate (R6-20)', () => {
       payment_reversals: { findFirst: jest.fn().mockResolvedValue(null) },
       invoices: {
         findFirst: jest.fn(() => {
-          const snapshot = { amount_paid: paid, total_amount: total };
+          const snapshot = {
+            amount_paid: paid,
+            students: { organization_id: 'school-1' },
+            total_amount: total,
+          };
           // Simulate a concurrent payment landing right after the advisory
           // pre-check reads the stale total (before our increment serializes).
           if (!concurrentApplied) {

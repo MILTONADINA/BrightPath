@@ -5,6 +5,7 @@ import {
   TERMINAL_CREDIT_STATUSES,
 } from './invoice-status';
 import { deriveInvoiceBalance } from '../financial/invoice-balance.helper';
+import { computeObligationHeadroom } from '../finance-collection/ledger/ledger-headroom.helper';
 import {
   LockedInvoiceRelations,
   lockAndAssertInvoiceRelations,
@@ -33,7 +34,7 @@ export async function setLockedInvoiceStatusFromCurrentPaid(
   tenantId: string,
   invoiceId: string,
   // R77: when the caller just applied a POSITIVE credit, enforce the
-  // over-credit invariant on the SAME post-increment read (no extra query). The
+  // over-credit invariant on the post-increment shared obligation. The
   // atomic {increment} + terminal-status WHERE does NOT cap paid against total,
   // and callers validate on a STALE pre-read, so two concurrent credits both
   // pass and push amount_paid past total_amount (phantom overpayment → inflated
@@ -51,7 +52,11 @@ export async function setLockedInvoiceStatusFromCurrentPaid(
       deleted_at: null,
       ...(opts.scopeWhere ?? {}),
     },
-    select: { amount_paid: true, total_amount: true },
+    select: {
+      amount_paid: true,
+      total_amount: true,
+      students: { select: { organization_id: true } },
+    },
   });
   if (!current) {
     if (opts.requireMatch) {
@@ -68,6 +73,26 @@ export async function setLockedInvoiceStatusFromCurrentPaid(
     throw new InvoiceOverCreditException(
       `Payment would over-credit the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,
     );
+  }
+  if (opts.enforceNoOverCredit) {
+    const organizationId = current.students?.organization_id;
+    if (!organizationId) {
+      throw new InvoiceOverCreditException(
+        'Invoice credit school is unavailable',
+      );
+    }
+    const obligation = await computeObligationHeadroom(tx, {
+      tenantId,
+      organizationId,
+      obligationId: invoiceId,
+      total,
+      amountPaid: paid,
+    });
+    if (obligation.headroom.isNegative()) {
+      throw new InvoiceOverCreditException(
+        'Payment would over-credit the invoice shared obligation headroom; preserve captured cash for reconciliation or refund.',
+      );
+    }
   }
   const status = invoiceStatusForPaid(paid, total);
   await tx.invoices.updateMany({
@@ -178,10 +203,9 @@ export async function creditLockedInvoice(
   });
   if (claimed.count === 0) return null;
 
-  // R77: enforce the over-credit backstop on the SAME post-increment read for a
-  // positive credit (negative reversals already have the gte guard above). This
-  // makes over-credit structurally impossible for EVERY creditInvoice caller
-  // (webhook/reconcile-single/reconcile-multi) with no extra query.
+  // Revalidate shared headroom after the increment, including aid and pending
+  // reservations. The typed refusal rolls back the whole transaction so captured
+  // cash can use the existing quarantine/recovery contract.
   return setLockedInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId, {
     enforceNoOverCredit: paymentAmount.greaterThan(0),
   });

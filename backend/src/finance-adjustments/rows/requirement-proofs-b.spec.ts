@@ -928,6 +928,10 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
     credit.$queryRaw.mockResolvedValue([{ id: DECISION }]);
     credit.aid_decisions.findFirst.mockResolvedValue(decisionRow());
     credit.invoices.findFirst.mockResolvedValue({
+      id: INVOICE,
+      students: { organization_id: SCHOOL },
+      total_amount: '1000.00',
+      amount_paid: '0.00',
       student_id: STUDENT,
       currency: 'KES',
       status: 'issued',

@@ -1,3 +1,4 @@
+import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
 import {
   BadRequestException,
   ConflictException,
@@ -15,6 +16,7 @@ import {
 describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
   function makeTx(payment: unknown, invoice: unknown) {
     return {
+      ...ledgerHeadroomMocks({}),
       $queryRaw: jest.fn().mockImplementation((query) => {
         const sql = query.strings.join(' ');
         if (sql.includes('locked_invoice AS MATERIALIZED')) {
@@ -35,7 +37,13 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       invoices: {
-        findFirst: jest.fn().mockResolvedValue(invoice),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(
+            invoice && typeof invoice === 'object'
+              ? { students: { organization_id: 'school-1' }, ...invoice }
+              : invoice,
+          ),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       idempotency_keys: {

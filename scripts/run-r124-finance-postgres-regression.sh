@@ -44,6 +44,9 @@ readonly BPA_TRANSPORT_POSTGRES_TEST_FLOOR=17
 readonly PAYMENT_REVERSAL_RACE_POSTGRES_DATABASE="brightpath_payment_reversal_race_proof"
 readonly PAYMENT_REVERSAL_RACE_POSTGRES_TEST_FILE="supabase/migrations/tests/payment_reversal_money_binding_race.postgres.test.mjs"
 readonly PAYMENT_REVERSAL_RACE_POSTGRES_TEST_FLOOR=3
+readonly AID_HEADROOM_POSTGRES_DATABASE="brightpath_aid_headroom_proof"
+readonly AID_HEADROOM_POSTGRES_TEST_FILE="supabase/migrations/tests/w2_09a_aid_headroom.postgres.test.mjs"
+readonly AID_HEADROOM_POSTGRES_TEST_FLOOR=32
 readonly IMPORT_RECOVERY_JEST_TEST_FILE="src/import/bulk-import-recovery.postgres.integration.spec.ts"
 readonly IMPORT_RECOVERY_JEST_TEST_FLOOR=26
 readonly PASSKEY_JEST_TEST_FILE="src/auth/passkey-credential-inventory.postgres.integration.spec.ts"
@@ -606,6 +609,27 @@ if ! require_tap_floor \
   exit 1
 fi
 PAYMENT_REVERSAL_RACE_POSTGRES_TESTS=$(tap_metric "$PAYMENT_REVERSAL_RACE_POSTGRES_OUT" tests)
+
+# INV-MONEY-043 / INV-CONC-001: exact aid headroom and non-advisory writers.
+# This database belongs only to this runner's disposable PostgreSQL container.
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      "$AID_HEADROOM_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: could not create isolated aid headroom proof database"
+  exit 1
+fi
+AID_HEADROOM_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$AID_HEADROOM_POSTGRES_DATABASE"
+AID_HEADROOM_POSTGRES_OUT=$(AID_HEADROOM_POSTGRES_URL="$AID_HEADROOM_POSTGRES_URL" \
+  node --test --test-reporter=tap "$AID_HEADROOM_POSTGRES_TEST_FILE" 2>&1)
+AID_HEADROOM_POSTGRES_STATUS=$?
+if ! require_tap_floor "real PostgreSQL 17 aid obligation headroom proof" \
+    "$AID_HEADROOM_POSTGRES_STATUS" "$AID_HEADROOM_POSTGRES_TEST_FLOOR" \
+    "$AID_HEADROOM_POSTGRES_OUT"; then
+  printf '%s\n' "$AID_HEADROOM_POSTGRES_OUT"
+  exit 1
+fi
+AID_HEADROOM_POSTGRES_TESTS=$(tap_metric "$AID_HEADROOM_POSTGRES_OUT" tests)
+echo "PASS: real PostgreSQL 17 aid obligation headroom proof ($AID_HEADROOM_POSTGRES_TESTS/$AID_HEADROOM_POSTGRES_TESTS tests, floor $AID_HEADROOM_POSTGRES_TEST_FLOOR)"
 
 PRISMA_OUT=$(cd backend && DATABASE_URL="$POSTGRES_URL" \
   DIRECT_URL="$POSTGRES_URL" ./node_modules/.bin/prisma generate 2>&1)

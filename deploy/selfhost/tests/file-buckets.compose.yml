@@ -2,7 +2,7 @@
 # runner, never loaded from .env or persisted. No application migrations run.
 services:
   db:
-    image: supabase/postgres:17.6.1.136
+    image: supabase/postgres:17.6.1.136@sha256:f371b5f3f2ac0a05703f33d6e6134515fb2498cab708fb948a0aeb7481467c00
     mem_limit: 768m
     shm_size: 128m
     logging: { driver: none }
@@ -21,7 +21,7 @@ services:
       timeout: 3s
       retries: 60
   rest:
-    image: postgrest/postgrest:v14.18
+    image: postgrest/postgrest:v14.18@sha256:c7cd7e265a85b05248abf53f4473fcec7e327c282d0bd0cf60f1551996d09fcf
     mem_limit: 128m
     logging: { driver: none }
     depends_on:
@@ -32,7 +32,7 @@ services:
       PGRST_DB_ANON_ROLE: anon
       PGRST_JWT_SECRET: ${BP_BUCKET_PROOF_JWT_SECRET:?runtime only}
   storage:
-    image: supabase/storage-api:v1.89.12
+    image: supabase/storage-api:v1.89.12@sha256:8526956cb462e9f7d392e9848ec77133b2769982ed614e9753cc687e8e4339a6
     mem_limit: 512m
     logging: { driver: none }
     depends_on:

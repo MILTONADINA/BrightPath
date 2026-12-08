@@ -365,6 +365,10 @@ else
 fi
 node_test_floor 'backend build retention clean-input acceptance' scripts/backend-build-receipt.test.mjs 27
 [ $? -ne 0 ] && fail=1
+echo "     INV-SEC-102: the emitted production AuthModule has no dev assign-role route."
+NODE_ENV=production AUTH_DEV_ROLE_ROUTE_ENABLED=true SWAGGER_EXPORT=false \
+  node backend/scripts/auth-dev-production-route-proof.mjs
+[ $? -ne 0 ] && fail=1
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
 echo "     G2.2 INV-AUTHZ-028: the build rejects a missing/duplicate/orphan operation against the"

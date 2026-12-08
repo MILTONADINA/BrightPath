@@ -63,6 +63,13 @@ export class InvitationReissueService {
     invitationId: string,
     dto: Feature96InvitationReissueDto,
   ): Promise<Feature96InvitationReissueResponseDto> {
+    // CTO-IDEMPOTENCY-REJECT-001 applies to revoke-plus-reissue as well.
+    const invitation = await loadRevocableInvitation(
+      this.prisma,
+      actor,
+      invitationId,
+    );
+    await assertActorMayRevoke(this.prisma, actor, invitation);
     const replay = await this.prisma.invitation_revocations.findFirst({
       where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
     });
@@ -71,12 +78,6 @@ export class InvitationReissueService {
       return this.replayed(actor, replay.organization_id, invitationId, newId);
     }
 
-    const invitation = await loadRevocableInvitation(
-      this.prisma,
-      actor,
-      invitationId,
-    );
-    await assertActorMayRevoke(this.prisma, actor, invitation);
     if (
       invitation.status !== 'pending' ||
       isExpiredInvitation(invitation, new Date())

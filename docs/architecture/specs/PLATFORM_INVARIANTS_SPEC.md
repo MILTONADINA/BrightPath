@@ -2352,6 +2352,11 @@ and finance relation predicates covered by
 PATCH authorizes the current school before the destination, requires tenant-wide
 authority for NULL-school mutations, preserves source-school predicates on the
 write, and retains the fee-catalog lock and live-fee reparent denial),
+`backend/src/academic/grade-levels-null-school.attack.SEC-025.spec.ts` (the
+academic CRUD path requires a tenant-wide admin capability for NULL-school
+creation, rename, reparent and delete; hidden targets share one 404; a scoped
+caller cannot promote its own row to tenant-wide content; read visibility is
+unchanged),
 `backend/src/finance/finance-organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-student-record.guard.spec.ts`,
 `backend/src/finance/net-payment-analytics.helper.spec.ts`, and
@@ -6319,6 +6324,36 @@ loop. Finance fee-reminder batches carry no duplicate queued claim key, and a
 platform subscription-invoice resend replays its completed operation key
 instead of sending again, as proved by
 `backend/src/finance/finance-adjudication-writes.spec.ts`.
+
+### INV-CONC-066 — A stored invitation outcome MUST NOT bypass current authorization
+
+**Applies to:** backend invitation revoke and revoke-plus-reissue, including
+stored-intent replay and intent-reuse conflict responses.
+
+**Normative:** Before consulting a stored intent, the backend MUST resolve the
+target under the caller's current tenant and school visibility, then re-check
+the current authorizing capability, delegation ceiling and invitation class.
+A stored success MUST NOT confer authority. A hidden target MUST retain the
+ordinary generic not-found response, not reveal intent existence or conflict.
+After authorization, a matching terminal outcome MUST replay without another
+write, audit or delivery; terminal-state eligibility for a new effect is checked
+only after replay. This is CTO-IDEMPOTENCY-REJECT-001 and feature 96 FR-011.
+
+**Falsified by:** a narrowed or deauthorized actor obtaining a stored success;
+an inaccessible target revealing an intent conflict; or an authorized replay
+writing, delivering again, or being rejected merely because the first effect
+made the invitation terminal.
+
+**Why:** SEC-022's onboarding revoke and reissue paths returned a durable intent
+before their existing scope and delegation checks. The identity path already
+orders those checks before replay.
+
+**Enforced by:**
+`backend/src/onboarding/feature96-FR-011.invitation-revoke-authority.spec.ts`,
+`backend/src/onboarding/feature96-FR-009.invitation-reissue.spec.ts` and
+`backend/src/identity/identity-invitation-revoke.attack.W2-05a.spec.ts`.
+These are collected by the canonical backend runner; this clause does not
+claim a repository-wide replay-order detector.
 
 ### INV-CONC-003 — supabase-js resolves with an error; it never throws
 
@@ -14833,8 +14868,12 @@ leaves nothing to reach.
 **Enforced by:** `backend/src/auth/auth-dev-registration.spec.ts` (real
 `AuthModule` controller list in an isolated registry, mounted application,
 404/401/400/201 matrix; the registration decision in `auth-dev-config.helper.ts`
-is exercised through it). Known open site: `DELETE /admin/test-data/cleanup`
-(`admin.controller.ts`) is still gated by a handler check only.
+is exercised through it), plus gate `[6]` running
+`backend/scripts/auth-dev-production-route-proof.mjs` against the emitted
+production `AuthModule` (router-generated 404, zero guard calls, zero writes,
+controller absent even when the dev opt-in is true). The sibling destructive
+development route `DELETE /admin/test-data/cleanup` is governed separately by
+`INV-SEC-103` and `adminTestDataRouteRegistered` in `admin.module.ts`.
 
 ### INV-SEC-104 — Token validation MUST default to JWKS-only; legacy HS256 is an explicit non-release opt-in
 

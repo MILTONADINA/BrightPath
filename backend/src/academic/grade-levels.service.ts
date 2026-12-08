@@ -10,6 +10,7 @@ import { deleteGradeLevelSafely } from './academic-delete-guard';
 import {
   organizationRecordScopeWhere,
   assertScopeCoversOrganization,
+  requiredOrganizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
@@ -47,8 +48,15 @@ export class GradeLevelsService {
       );
     }
 
-    // Validate the client-supplied organization against tenant and actor scope
-    // before the BYPASSRLS write (no-op when absent).
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      user.tenant_id,
+      userId,
+      ['admin'],
+    );
+    // NULL-school content is tenant-wide; read visibility is not write authority.
+    assertScopeCoversOrganization(scope, data.organization_id);
+    // Validate the client-supplied organization before the BYPASSRLS write.
     await assertOrganizationInTenant(
       this.prisma,
       user.tenant_id,
@@ -148,22 +156,18 @@ export class GradeLevelsService {
   }
 
   async remove(id: string, tenantId: string, actorUserId: string) {
-    const existing = await this.prisma.grade_levels.findFirst({
-      where: { id, tenant_id: tenantId },
-      select: { organization_id: true },
-    });
-    if (!existing) throw new NotFoundException('Grade level not found');
     const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,
       tenantId,
       actorUserId,
       ['admin'],
     );
-    assertScopeCoversOrganization(
-      scope,
-      existing.organization_id,
-      'the grade-level school',
-    );
-    return deleteGradeLevelSafely(this.prisma, id, tenantId);
+    const where = requiredOrganizationRecordScopeWhere(scope);
+    const existing = await this.prisma.grade_levels.findFirst({
+      where: { id, tenant_id: tenantId, ...where },
+      select: { organization_id: true },
+    });
+    if (!existing) throw new NotFoundException('Grade level not found');
+    return deleteGradeLevelSafely(this.prisma, id, tenantId, where);
   }
 }

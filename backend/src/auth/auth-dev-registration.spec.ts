@@ -1,5 +1,9 @@
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import request from 'supertest';
+// Transform the full AuthModule dependency graph during suite collection, not
+// inside the first HTTP test's 5 s budget. Each case still evaluates the real
+// module in its own registry so module-time registration is never cached.
+import './auth.module';
 
 // INV-SEC-102 (F6 / AUTH-010): POST /auth/dev/assign-role is not registered
 // unless AUTH_DEV_ROLE_ROUTE_ENABLED=true AND the runtime is development/test
@@ -18,6 +22,7 @@ const ENV_NAMES = [
 
 describe('dev assign-role route registration (INV-SEC-102)', () => {
   const saved = process.env;
+  const guardCalls = jest.fn();
   let app: INestApplication | undefined;
   const prisma = {
     $queryRaw: jest.fn(),
@@ -25,6 +30,7 @@ describe('dev assign-role route registration (INV-SEC-102)', () => {
   };
 
   beforeEach(() => {
+    guardCalls.mockClear();
     prisma.$queryRaw.mockReset().mockResolvedValue([]);
     prisma.$executeRaw.mockReset().mockResolvedValue(1);
   });
@@ -56,6 +62,7 @@ describe('dev assign-role route registration (INV-SEC-102)', () => {
       /** Stands in for the provider JWT check: the caller is x-test-user. */
       class HeaderPrincipalGuard {
         canActivate(context: ExecutionContext): boolean {
+          guardCalls();
           const req = context.switchToHttp().getRequest();
           const sub = req.headers['x-test-user'];
           if (typeof sub !== 'string') throw new common.UnauthorizedException();
@@ -110,6 +117,8 @@ describe('dev assign-role route registration (INV-SEC-102)', () => {
     const a = await mountRealAuthModuleRoutes(env);
     const res = await assign(a, 'owner');
     expect(res.status).toBe(404);
+    expect(res.body.message).toBe('Cannot POST /api/v1/auth/dev/assign-role');
+    expect(guardCalls).not.toHaveBeenCalled();
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 
@@ -128,6 +137,8 @@ describe('dev assign-role route registration (INV-SEC-102)', () => {
       });
       const res = await assign(a, 'owner');
       expect(res.status).toBe(404);
+      expect(res.body.message).toBe('Cannot POST /api/v1/auth/dev/assign-role');
+      expect(guardCalls).not.toHaveBeenCalled();
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
     },
   );

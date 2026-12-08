@@ -2562,6 +2562,9 @@ node_test_floor 'FR-012 scanner-evidence adapter and muted-advisory rules' \
 node_test_floor 'US-80.3 removed target and expired exception fail the CLI' \
   scripts/feature-80-us-80-3-scans-cannot-pass-silently.test.mjs 9
 [ $? -ne 0 ] && fail=1
+node_test_floor 'INV-SEC-067 unzipper extract-to-disk APIs remain unreachable' \
+  scripts/unzipper-reachability.test.mjs 1
+[ $? -ne 0 ] && fail=1
 SC_AUDIT_DIR=$(sc_scratch pnpm-audit)
 if [ -z "$SC_AUDIT_DIR" ]; then
   echo "FAIL: could not allocate the pnpm audit report directory."

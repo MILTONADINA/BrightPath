@@ -3,6 +3,26 @@
 # Referenced by docs/audit/VERIFICATION.md S4. Wire into CI alongside the
 # existing code-quality gates.
 rules:
+  - id: brightpath-no-direct-unzipper
+    languages: [ts, javascript]
+    severity: ERROR
+    message: >
+      INV-SEC-067 / GHSA-2756-j7rr-9464: unzipper 0.12.4 still has incomplete
+      extract-to-disk containment. Do not import unzipper (including subpaths)
+      in application code. Use the in-memory ExcelJS Workbook XLSX API instead;
+      direct access needs a separately reviewed containment boundary.
+    paths:
+      include:
+        - "backend/src"
+        - "apps/portal/src"
+        - "apps/marketing/src"
+        - "packages/shared/src"
+        - "supabase/functions"
+    # Ban literal module specifiers, not receiver/loader names: aliased require,
+    # destructured Extract, Open.buffer(...).extract(), and subpaths stay out.
+    pattern-regex: >-
+      ['"]unzipper(?:/[^'"]*)?['"]
+
   - id: brightpath-enrolment-batch-no-learner-mutation
     languages: [ts]
     severity: ERROR

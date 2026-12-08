@@ -10253,6 +10253,12 @@ other than a completed scan, a malformed report, a zero scanned population, an
 unrecognised severity, or a finding at or above the threshold that no live
 exception covers. No scanner step may end in a concealed success.
 
+For GHSA-2756-j7rr-9464, the published unzipper 0.12.4 remediation MUST NOT be
+treated as proof of extraction containment: direct unzipper module access
+(including extraction subpaths) in application source MUST remain forbidden.
+Spreadsheet consumers use the in-memory ExcelJS Workbook API. Any future
+extract-to-disk boundary requires a separate containment review and tests.
+
 **Falsified by:** an exception whose `expires_at` has passed while the gate
 passes; a GHSA in `pnpm.auditConfig.ignoreGhsas` with no register entry while
 the audit passes; `pnpm audit` failing to reach the registry and the step
@@ -10263,7 +10269,7 @@ the threshold because its case was not normalised.
 advisories ship indefinitely with no owner and no end date, and a scanner that
 read nothing printed the same success as a clean one.
 
-**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); also the workspace production audit step of `.github/workflows/security.yml`.
+**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
 
 ### INV-SEC-068 — Every deployable surface MUST produce a CycloneDX 1.5 SBOM bound to its committed lockfile
 

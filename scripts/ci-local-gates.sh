@@ -392,7 +392,8 @@ echo "     INV-VERIFY-090 (row 84c): every Edge Function and control-plane opera
 echo "     typed release-catalogue row or a shrink-only allowlist entry; an empty walk fails closed."
 node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 17
 [ $? -ne 0 ] && fail=1
-node scripts/check-edge-control-plane-rows.mjs
+echo "     The selftest proves each row-84c detector fires on hostile temp-dir files before the real tree is read."
+node scripts/check-edge-control-plane-rows.mjs --selftest && node scripts/check-edge-control-plane-rows.mjs
 [ $? -ne 0 ] && fail=1
 echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.baseline fails, and a"
 echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."

@@ -1,0 +1,4 @@
+$ (cd /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend && pnpm exec eslint src/admin/b60-review-dev-cleanup-registration.spec.ts src/security/b60-review-session-alias-opacity.spec.ts src/security/b60-review-audit-read-school-scope.spec.ts src/finance/b60-review-provider-query-deadline.spec.ts src/onboarding/b60-review-invitation-reissue-replay.spec.ts src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts --max-warnings=0 && printf "REVIEW_ESLINT_PASS: six regression specs, zero warnings
+")
+REVIEW_ESLINT_PASS: six regression specs, zero warnings
+EXIT_CODE=0

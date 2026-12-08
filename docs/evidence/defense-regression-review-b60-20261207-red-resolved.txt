@@ -1,0 +1,261 @@
+$ (cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules pnpm exec jest --maxWorkers=3 --no-cache --runTestsByPath src/security/b60-review-session-alias-opacity.spec.ts src/security/b60-review-audit-read-school-scope.spec.ts src/finance/b60-review-provider-query-deadline.spec.ts src/onboarding/b60-review-invitation-reissue-replay.spec.ts src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts)
+FAIL src/onboarding/b60-review-invitation-reissue-replay.spec.ts
+  ● B60-R4 invitation reissue replay revalidates current school authority › B60-R4: an admin moved to school B must not recover the school-A reissue outcome
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"delivery_confirmed": null, "expires_at": "2026-12-08T06:55:37.228Z", "invitation_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "replaced_invitation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "status": "pending", "version": "1794304800000"}
+
+       97 |   it('B60-R4: an admin moved to school B must not recover the school-A reissue outcome', async () => {
+       98 |     const { service, db, sendEmail } = await build({ school: OTHER_SCHOOL });
+    >  99 |     await expect(
+          |           ^
+      100 |       service.reissue(actor, INVITATION, revokeBody),
+      101 |     ).rejects.toMatchObject({
+      102 |       code: ErrorCode.RESOURCE_NOT_FOUND,
+
+      at expect (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2116:15)
+      at Object.<anonymous> (onboarding/b60-review-invitation-reissue-replay.spec.ts:99:11)
+
+  ● B60-R4 invitation reissue replay revalidates current school authority › B60-R4: a foreign-school intent must not become a conflict/existence oracle for another actor
+
+    expect(received).rejects.toMatchObject(expected)
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Object {
+    -   "code": "RESOURCE.NOT_FOUND",
+    - }
+    + [ConflictException: This intent id is already bound to a different request.]
+
+      113 |     await expect(
+      114 |       service.reissue(actor, INVITATION, revokeBody),
+    > 115 |     ).rejects.toMatchObject({
+          |               ^
+      116 |       code: ErrorCode.RESOURCE_NOT_FOUND,
+      117 |     });
+      118 |   });
+
+      at Object.toMatchObject (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2155:20)
+      at Object.<anonymous> (onboarding/b60-review-invitation-reissue-replay.spec.ts:115:15)
+
+FAIL src/finance/b60-review-provider-query-deadline.spec.ts
+  ● B60-R3 payment-query siblings have an absolute egress deadline › B60-R3: MTN must end a trickling tenant gateway request within its 8-second bound
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "destroyed": true,
+    -   "settled": true,
+    +   "destroyed": false,
+    +   "settled": false,
+      }
+
+      107 |         expect(wire.calls).toHaveLength(1);
+      108 |         expect(wire.calls[0].timeout).toBe(8000);
+    > 109 |         expect({ settled, destroyed: wire.destroyed.length > 0 }).toEqual({
+          |                                                                   ^
+      110 |           settled: true,
+      111 |           destroyed: true,
+      112 |         });
+
+      at finance/b60-review-provider-query-deadline.spec.ts:109:67
+
+  ● B60-R3 payment-query siblings have an absolute egress deadline › B60-R3: Airtel must end a trickling tenant gateway request within its 8-second bound
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "destroyed": true,
+    -   "settled": true,
+    +   "destroyed": false,
+    +   "settled": false,
+      }
+
+      107 |         expect(wire.calls).toHaveLength(1);
+      108 |         expect(wire.calls[0].timeout).toBe(8000);
+    > 109 |         expect({ settled, destroyed: wire.destroyed.length > 0 }).toEqual({
+          |                                                                   ^
+      110 |           settled: true,
+      111 |           destroyed: true,
+      112 |         });
+
+      at finance/b60-review-provider-query-deadline.spec.ts:109:67
+
+FAIL src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts
+  ● B60-R5 signup-resume email escapes every interpolated string › B60-R5: the resume URL must not break out of the href attribute
+
+    expect(received).not.toContain(expected) // indexOf
+
+    Expected substring: not "\"><img src=x"
+    Received string:        "
+          <p>Hello Synthetic User,</p>
+          <p>You started creating your BrightPath account but didn't finish.</p>
+          <p><a href=\"https://portal.example/resume-signup?t=fixture\"><img src=x onerror=synthetic()>\">Resume your signup</a></p>
+          <p>If you didn't request this, you can safely ignore this email.</p>
+        "
+
+      12 |       'https://portal.example/resume-signup?t=fixture"><img src=x onerror=synthetic()>';
+      13 |     const { html } = signupResumeLinkContent('Synthetic User', hostileUrl);
+    > 14 |     expect(html).not.toContain('"><img src=x');
+         |                      ^
+      15 |     expect(html).toContain('&quot;&gt;&lt;img src=x');
+      16 |   });
+      17 |
+
+      at Object.<anonymous> (communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts:14:22)
+
+FAIL src/security/b60-review-session-alias-opacity.spec.ts (5.242 s)
+  ● B60-R1 session aliases preserve administrative target opacity › B60-R1: delete must hide a sibling-school person exactly like an unknown person
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "message": "User not found in tenant",
+    -   "status": 404,
+    +   "message": "Your role is not scoped to that school; a role row for one school does not authorize another",
+    +   "status": 403,
+      }
+
+      117 |       const missing = await call(route, MISSING);
+      118 |       const foreign = await call(route, FOREIGN);
+    > 119 |       expect(refusal(sibling)).toEqual(refusal(missing));
+          |                                ^
+      120 |       expect(refusal(sibling)).toEqual(refusal(foreign));
+      121 |       expect(sibling.status).toBe(404);
+      122 |       expect(db.$transaction).not.toHaveBeenCalled();
+
+      at security/b60-review-session-alias-opacity.spec.ts:119:32
+
+  ● B60-R1 session aliases preserve administrative target opacity › B60-R1: sign-out-all must hide a sibling-school person exactly like an unknown person
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "message": "User not found in tenant",
+    -   "status": 404,
+    +   "message": "Your role is not scoped to that school; a role row for one school does not authorize another",
+    +   "status": 403,
+      }
+
+      117 |       const missing = await call(route, MISSING);
+      118 |       const foreign = await call(route, FOREIGN);
+    > 119 |       expect(refusal(sibling)).toEqual(refusal(missing));
+          |                                ^
+      120 |       expect(refusal(sibling)).toEqual(refusal(foreign));
+      121 |       expect(sibling.status).toBe(404);
+      122 |       expect(db.$transaction).not.toHaveBeenCalled();
+
+      at security/b60-review-session-alias-opacity.spec.ts:119:32
+
+  ● B60-R1 session aliases preserve administrative target opacity › B60-R1: clear-login-attempts must hide a sibling-school person exactly like an unknown person
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "message": "User not found in tenant",
+    -   "status": 404,
+    +   "message": "Your role is not scoped to that school; a role row for one school does not authorize another",
+    +   "status": 403,
+      }
+
+      117 |       const missing = await call(route, MISSING);
+      118 |       const foreign = await call(route, FOREIGN);
+    > 119 |       expect(refusal(sibling)).toEqual(refusal(missing));
+          |                                ^
+      120 |       expect(refusal(sibling)).toEqual(refusal(foreign));
+      121 |       expect(sibling.status).toBe(404);
+      122 |       expect(db.$transaction).not.toHaveBeenCalled();
+
+      at security/b60-review-session-alias-opacity.spec.ts:119:32
+
+FAIL src/security/b60-review-audit-read-school-scope.spec.ts (5.234 s)
+  ● B60-R2 audit-read siblings retain tenant AND school isolation › B60-R2: school-A administrator must not receive school-B facts from /security/audit-logs
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+        "event-school-a",
+    +   "event-school-b",
+      ]
+
+      176 |       expect(res.status).toBe(200);
+      177 |       const rows: Row[] = Array.isArray(res.body) ? res.body : res.body.data;
+    > 178 |       expect(rows.map((row) => row.id)).toEqual([localId]);
+          |                                         ^
+      179 |       if (path === '/security/audit-logs') expect(res.body.meta.total).toBe(1);
+      180 |     },
+      181 |   );
+
+      at security/b60-review-audit-read-school-scope.spec.ts:178:41
+
+  ● B60-R2 audit-read siblings retain tenant AND school isolation › B60-R2: school-A administrator must not receive school-B facts from /settings/audit-logs
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+        "audit-school-a",
+    +   "audit-school-b",
+      ]
+
+      176 |       expect(res.status).toBe(200);
+      177 |       const rows: Row[] = Array.isArray(res.body) ? res.body : res.body.data;
+    > 178 |       expect(rows.map((row) => row.id)).toEqual([localId]);
+          |                                         ^
+      179 |       if (path === '/security/audit-logs') expect(res.body.meta.total).toBe(1);
+      180 |     },
+      181 |   );
+
+      at security/b60-review-audit-read-school-scope.spec.ts:178:41
+
+  ● B60-R2 audit-read siblings retain tenant AND school isolation › B60-R2: school-A administrator must not receive school-B facts from /settings/security-logs
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+        "event-school-a",
+    +   "event-school-b",
+      ]
+
+      176 |       expect(res.status).toBe(200);
+      177 |       const rows: Row[] = Array.isArray(res.body) ? res.body : res.body.data;
+    > 178 |       expect(rows.map((row) => row.id)).toEqual([localId]);
+          |                                         ^
+      179 |       if (path === '/security/audit-logs') expect(res.body.meta.total).toBe(1);
+      180 |     },
+      181 |   );
+
+      at security/b60-review-audit-read-school-scope.spec.ts:178:41
+
+Test Suites: 5 failed, 5 total
+Tests:       11 failed, 10 passed, 21 total
+Snapshots:   0 total
+Time:        6.603 s
+Ran all test suites within paths "src/security/b60-review-session-alias-opacity.spec.ts", "src/security/b60-review-audit-read-school-scope.spec.ts", "src/finance/b60-review-provider-query-deadline.spec.ts", "src/onboarding/b60-review-invitation-reissue-replay.spec.ts", "src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts".
+EXIT_CODE=1

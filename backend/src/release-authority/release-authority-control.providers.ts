@@ -58,9 +58,11 @@ export function controlAuthorityFrom(
 /**
  * CTO-RELEASE-CONTROL-PROPOSAL-001: even with both sources registered, the
  * adapter is installed only where releaseControlRuntimeRefusal answers null:
- * a verified practice runtime on a marked practice target, or (never today)
- * the owner's signed acceptance of ADR-007 Amendment 4. A production boot, an
- * unverified boot and a practice policy outside its target stay uninstalled.
+ * a verified practice runtime on a marked practice target, or a verified
+ * boot with the owner's signed acceptance receipt of ADR-007 Amendment 4
+ * (release-control-acceptance.helper.ts; absent until the owner signs). A
+ * production boot without it, an unverified boot and a practice policy
+ * outside its target stay uninstalled.
  */
 export function runtimeControlAuthority(
   sessions: OperatorSessionSource | null | undefined,

@@ -15060,15 +15060,29 @@ absence check also reopened after the first operator became inactive.
 ### INV-AUTHZ-110 — The release-control operator authority MUST install only in a verified practice runtime until the owner signs its amendment
 
 **Applies to:** `backend/src/release-authority/release-control-runtime-admission.helper.ts`,
-`backend/src/release-authority/release-authority-control.providers.ts` and
-`docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.draft.md`.
+`backend/src/release-authority/release-control-acceptance.helper.ts`,
+`backend/src/release-authority/release-authority-control.providers.ts`,
+`scripts/sign-adr007-amendment-4.py` and
+`docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md`.
 
 **Normative:** The ADR-007 control authority (operator session plus control
 context) MUST be installed only when the boot source is fully installed, its
 policy bytes re-verify against their external anchor and boot observation, and
 EITHER the runtime carries the exact practice-stack marker with a practice
 policy throughout on an observed practice target and no practice-stack finding,
-OR the owner's signed acceptance of ADR-007 Amendment 4 exists. A registered
+OR the owner's signed acceptance of ADR-007 Amendment 4 verifies. That
+acceptance is ONLY the receipt file
+`backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt` holding exactly
+the bytes the owner-only SIGN mode of `scripts/sign-adr007-amendment-4.py`
+writes (naming the amendment's SHA-256
+`d93a33eb406abe031c1cff5fa0c489eb4b92fdcdb2a389a8f8348300da1396d6`), with a
+detached SSHSIG (`.sig`) over those bytes in namespace
+`brightpath-release-control-amendment`, ED25519 with SHA-512, by the key whose
+fingerprint is `SHA256:sYw5s4aqGAQ9TqFdgI6oCX8K8F978kICyJhTMHArGJQ`: the owner's
+registered signing key that signed the TRUST-R2 (`ad4df21b`) and TRUST-R4
+(`e66bf478`) receipt commits. This fingerprint is a runtime trust pin sourced
+from those signed commits; no other key, namespace, receipt byte or environment
+value may stand in for it. A registered
 operator-session source MUST NOT install the authority by itself. Every other
 runtime, including a verified production boot, MUST keep the fail-closed
 authority, so each control operation refuses before the session source or any
@@ -15077,14 +15091,17 @@ marker, and no request input, may select installation.
 
 **Falsified by:** a verified production boot, an uninstalled or tampered boot,
 an unmarked runtime, a Vercel runtime or a production-identified target that
-installs the operator-session adapter while a session source is registered.
+installs the operator-session adapter while a session source is registered; or
+a verified production boot that installs it with an absent, malformed,
+wrong-digest, wrong-namespace or wrong-signer receipt.
 
 **Why:** the release-control proposal (CTO-RELEASE-CONTROL-PROPOSAL-001) may be
 rehearsed only on disposable practice material; production stays refusing until
 the owner signs.
 
 **Enforced by:** backend Jest runs
-`backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`.
+`backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`
+and `backend/src/release-authority/release-control-acceptance.helper.spec.ts`.
 
 ### INV-VERIFY-118 — Hosted release-root shipping MUST bind deterministic built bytes without asking automation to sign
 

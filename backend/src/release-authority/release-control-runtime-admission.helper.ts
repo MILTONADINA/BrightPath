@@ -4,18 +4,19 @@ import {
   practiceStackMarked,
 } from './practice-release-stack.helper';
 import type { ReleaseAuthorityBootSource } from './release-authority-gate.helper';
+import { releaseControlAmendmentAccepted } from './release-control-acceptance.helper';
 
 type Env = Readonly<Record<string, string | undefined>>;
 
 /**
- * CTO-RELEASE-CONTROL-PROPOSAL-001 / ADR-007 Amendment 4 (DRAFT, PROPOSED):
- * the owner's signed acceptance of the release-control runtime amendment
- * (docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.draft.md).
- * No such acceptance exists, so this is false. Only the owner's signed act may
- * change it; an agent never does, and there is no environment switch.
+ * CTO-RELEASE-CONTROL-PROPOSAL-001 / ADR-007 Amendment 4
+ * (docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md):
+ * accepted by the owner in chat on 2026-12-08; it takes effect outside a
+ * practice runtime only when the owner's signed acceptance receipt over the
+ * amendment's exact SHA-256 verifies (release-control-acceptance.helper.ts).
+ * Only the owner's signing act creates that receipt; an agent never does, and
+ * there is no environment switch.
  */
-export const RELEASE_CONTROL_AMENDMENT_ACCEPTED = false;
-
 export type ReleaseControlRuntimeRefusal =
   | 'RELEASE_CONTROL_BOOT_UNVERIFIED'
   | 'RELEASE_CONTROL_PRACTICE_TARGET_REFUSED'
@@ -31,8 +32,8 @@ export type ReleaseControlRuntimeRefusal =
  *  - EITHER a practice runtime (the exact TRUST-R3 marker, a practice policy
  *    throughout and an observed SELF_HOSTED practice target, with no
  *    practice-stack finding: never Vercel, never a production-identified
- *    target), OR the owner's signed acceptance of the amendment
- *    (RELEASE_CONTROL_AMENDMENT_ACCEPTED), which does not exist.
+ *    target), OR the owner's signed acceptance receipt of the amendment
+ *    verifies (`releaseControlAmendmentAccepted`; absent until the owner signs).
  *
  * Everything is read from the verified boot installation and the process
  * environment marker; nothing from a request. Refusal only: it installs,
@@ -41,7 +42,7 @@ export type ReleaseControlRuntimeRefusal =
 export function releaseControlRuntimeRefusal(
   boot: ReleaseAuthorityBootSource,
   env: Env,
-  accepted: boolean = RELEASE_CONTROL_AMENDMENT_ACCEPTED,
+  accepted: boolean = releaseControlAmendmentAccepted(),
 ): ReleaseControlRuntimeRefusal | null {
   const { policy_bytes, anchor_digest, observation, catalogue, target } = boot;
   if (

@@ -1,0 +1,102 @@
+FAIL src/financial/b60-unconfirmed-u4-name-conflation.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'prisma/prisma.service.ts'
+
+    Require stack:
+      prisma/prisma.service.ts
+      financial/b60-unconfirmed-u4-name-conflation.spec.ts
+
+      3 |   Logger,
+      4 |   OnModuleInit,
+    > 5 |   OnModuleDestroy,
+        |                 ^
+      6 | } from '@nestjs/common';
+      7 | import { PrismaClient } from '@prisma/client';
+      8 | import { Pool } from 'pg';
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (prisma/prisma.service.ts:5:17)
+      at Object.<anonymous> (financial/b60-unconfirmed-u4-name-conflation.spec.ts:2:1)
+
+FAIL src/files/usage/b60-unconfirmed-u5-attach-replay-authority.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'prisma/prisma.service.ts'
+
+    Require stack:
+      prisma/prisma.service.ts
+      files/usage/b60-unconfirmed-u5-attach-replay-authority.spec.ts
+
+      3 |   Logger,
+      4 |   OnModuleInit,
+    > 5 |   OnModuleDestroy,
+        |                 ^
+      6 | } from '@nestjs/common';
+      7 | import { PrismaClient } from '@prisma/client';
+      8 | import { Pool } from 'pg';
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (prisma/prisma.service.ts:5:17)
+      at Object.<anonymous> (files/usage/b60-unconfirmed-u5-attach-replay-authority.spec.ts:2:1)
+
+FAIL src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts'
+
+      1 | import { Test } from '@nestjs/testing';
+      2 | import { HttpService } from '@nestjs/axios';
+    > 3 | import { promises as dns } from 'node:dns';
+        |                 ^
+      4 | import { isIP } from 'node:net';
+      5 | import * as nodemailer from 'nodemailer';
+      6 | import { IntegrationsMessagingTestService } from './integrations-messaging-test.service';
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts:3:17)
+
+FAIL src/security/b60-unconfirmed-u2-legacy-backup-race.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'common/encryption.service.ts'
+
+    Require stack:
+      common/encryption.service.ts
+      security/b60-unconfirmed-u2-legacy-backup-race.spec.ts
+
+      2 | import type { FieldKeyring } from './field-envelope.helper';
+      3 | import {
+    > 4 |   buildFieldEncryptionKeyring,
+        |                 ^
+      5 |   decodeStoredField,
+      6 |   deriveLegacyFieldKeys,
+      7 |   encodeStoredField,
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (common/encryption.service.ts:4:17)
+      at Object.<anonymous> (security/b60-unconfirmed-u2-legacy-backup-race.spec.ts:3:1)
+
+FAIL src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts'
+
+      1 | import { promises as dns, type LookupAddress } from 'node:dns';
+      2 | import axios from 'axios';
+    > 3 | import {
+        |         ^
+      4 |   raiseMomoRequestToPay,
+      5 |   type MomoRequestToPayArgs,
+      6 | } from './momo-request-to-pay.helper';
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts:3:17)
+
+Test Suites: 5 failed, 5 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        25.464 s
+Ran all test suites within paths "src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts", "src/security/b60-unconfirmed-u2-legacy-backup-race.spec.ts", "src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts", "src/financial/b60-unconfirmed-u4-name-conflation.spec.ts", "src/files/usage/b60-unconfirmed-u5-attach-replay-authority.spec.ts".
+Test results written to: ../docs/evidence/b60-unconfirmed-20261208-results.json
+JEST_EXIT=1

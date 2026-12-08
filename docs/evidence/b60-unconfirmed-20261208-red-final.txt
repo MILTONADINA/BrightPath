@@ -1,0 +1,230 @@
+FAIL src/financial/b60-unconfirmed-u4-name-conflation.spec.ts (25.19 s)
+  ● U4 literal exact-name writes cannot conflate wildcard neighbours › U4 legacy fee creation preserves a distinct literal underscore name
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "id": "new-fee",
+    -   "name": "Term_1",
+    +   "id": "existing-fee",
+    +   "name": "Term 1",
+      }
+
+      168 |                 scope,
+      169 |               );
+    > 170 |         expect(row).toMatchObject({ id: 'new-fee', name: 'Term_1' });
+          |                     ^
+      171 |         expect(tx.fee_structures.create).toHaveBeenCalledTimes(1);
+      172 |       } finally {
+      173 |         await module.close();
+
+      at financial/b60-unconfirmed-u4-name-conflation.spec.ts:170:21
+
+  ● U4 literal exact-name writes cannot conflate wildcard neighbours › U4 finance fee creation preserves a distinct literal underscore name
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "id": "new-fee",
+    -   "name": "Term_1",
+    +   "id": "existing-fee",
+    +   "name": "Term 1",
+      }
+
+      168 |                 scope,
+      169 |               );
+    > 170 |         expect(row).toMatchObject({ id: 'new-fee', name: 'Term_1' });
+          |                     ^
+      171 |         expect(tx.fee_structures.create).toHaveBeenCalledTimes(1);
+      172 |       } finally {
+      173 |         await module.close();
+
+      at financial/b60-unconfirmed-u4-name-conflation.spec.ts:170:21
+
+  ● U4 literal exact-name writes cannot conflate wildcard neighbours › U4 finance update does not invent a collision with a wildcard neighbour
+
+    expect(received).resolves.toMatchObject()
+
+    Received promise rejected instead of resolved
+    Rejected to value: [ConflictException: An active fee structure already uses that billing identity]
+
+      178 |     const { module, prisma } = await setup();
+      179 |     try {
+    > 180 |       await expect(
+          |             ^
+      181 |         updateFinanceFeeStructureSerialized(
+      182 |           prisma,
+      183 |           TENANT,
+
+      at expect (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2116:15)
+      at Object.<anonymous> (financial/b60-unconfirmed-u4-name-conflation.spec.ts:180:13)
+
+  ● U4 literal exact-name writes cannot conflate wildcard neighbours › U4 notification-template save never overwrites a differently named template
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "id": "new-template",
+    -   "name": "Term_1",
+    +   "id": "existing-template",
+    +   "name": "Term 1",
+      }
+
+      203 |         channel: 'email',
+      204 |       });
+    > 205 |       expect(row).toMatchObject({ id: 'new-template', name: 'Term_1' });
+          |                   ^
+      206 |       expect(templates[0]).toMatchObject({ body: 'Original body' });
+      207 |     } finally {
+      208 |       await module.close();
+
+      at Object.<anonymous> (financial/b60-unconfirmed-u4-name-conflation.spec.ts:205:19)
+
+FAIL src/files/usage/b60-unconfirmed-u5-attach-replay-authority.spec.ts (6.191 s)
+  ● U5 file-attach replay requires current record authority › U5 refuses a stored intent after grant authority is lost
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"created_at": "1970-01-01T00:00:00.000Z", "id": "u5-attachment", "object_id": "44444444-4444-4444-8444-444444444444", "purpose": "identity_document", "record_id": "55555555-5555-4555-8555-555555555555", "record_type": "admission_application", "replayed": true}
+
+      152 |           ),
+      153 |         ).rejects.toMatchObject({ code: ErrorCode.FILE_RECORD_NOT_FOUND });
+    > 154 |         await expect(
+          |               ^
+      155 |           t.service.attach(OBJECT, dto, caller),
+      156 |         ).rejects.toMatchObject({
+      157 |           code: ErrorCode.FILE_RECORD_NOT_FOUND,
+
+      at expect (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2116:15)
+      at files/usage/b60-unconfirmed-u5-attach-replay-authority.spec.ts:154:15
+
+  ● U5 file-attach replay requires current record authority › U5 refuses a stored intent after record authority is lost
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"created_at": "1970-01-01T00:00:00.000Z", "id": "u5-attachment", "object_id": "44444444-4444-4444-8444-444444444444", "purpose": "identity_document", "record_id": "55555555-5555-4555-8555-555555555555", "record_type": "admission_application", "replayed": true}
+
+      152 |           ),
+      153 |         ).rejects.toMatchObject({ code: ErrorCode.FILE_RECORD_NOT_FOUND });
+    > 154 |         await expect(
+          |               ^
+      155 |           t.service.attach(OBJECT, dto, caller),
+      156 |         ).rejects.toMatchObject({
+      157 |           code: ErrorCode.FILE_RECORD_NOT_FOUND,
+
+      at expect (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2116:15)
+      at files/usage/b60-unconfirmed-u5-attach-replay-authority.spec.ts:154:15
+
+FAIL src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts (12.814 s)
+  ● U3 SMTP fails closed when its vetting lookup has no vetted address › U3 refuses failed first DNS instead of handing an unvetted hostname to transport
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 4
+
+      Object {
+    -   "dialed": Array [],
+    -   "success": false,
+    +   "dialed": Array [
+    +     "127.0.0.1",
+    +   ],
+    +   "success": true,
+      }
+
+      66 |       try {
+      67 |         const result = await service.testEmail(creds);
+    > 68 |         expect({ success: result.success, dialed }).toEqual({
+         |                                                     ^
+      69 |           success: false,
+      70 |           dialed: [],
+      71 |         });
+
+      at integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts:68:53
+
+  ● U3 SMTP fails closed when its vetting lookup has no vetted address › U3 refuses empty first DNS instead of handing an unvetted hostname to transport
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 4
+
+      Object {
+    -   "dialed": Array [],
+    -   "success": false,
+    +   "dialed": Array [
+    +     "127.0.0.1",
+    +   ],
+    +   "success": true,
+      }
+
+      66 |       try {
+      67 |         const result = await service.testEmail(creds);
+    > 68 |         expect({ success: result.success, dialed }).toEqual({
+         |                                                     ^
+      69 |           success: false,
+      70 |           dialed: [],
+      71 |         });
+
+      at integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts:68:53
+
+FAIL src/security/b60-unconfirmed-u2-legacy-backup-race.spec.ts (26.721 s)
+  ● U2 legacy backup_codes consume is single-use under concurrency › U2 accepts at most one of two concurrent uses of the same code
+
+    expect(received).toHaveLength(expected)
+
+    Expected length: 1
+    Received length: 2
+    Received array:  [true, true]
+
+      76 |       ]);
+      77 |       expect(codes.findFirst).toHaveBeenCalledTimes(2);
+    > 78 |       expect(results.filter(Boolean)).toHaveLength(1);
+         |                                       ^
+      79 |     } finally {
+      80 |       await module.close();
+      81 |     }
+
+      at Object.<anonymous> (security/b60-unconfirmed-u2-legacy-backup-race.spec.ts:78:39)
+
+FAIL src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts (8.058 s)
+  ● U1 MoMo absolute deadline includes pre-POST DNS › U1 bounds a DNS lookup that outlives the 15-second POST timeout
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "settled": true,
+    +   "settled": false,
+      }
+
+      51 |       await jest.advanceTimersByTimeAsync(15001);
+      52 |       expect(post).not.toHaveBeenCalled();
+    > 53 |       expect({ settled }).toEqual({ settled: true });
+         |                           ^
+      54 |     } finally {
+      55 |       // Release the unresolved DNS await after the assertion, then await all
+      56 |       // work. An empty answer is refused by the real egress guard before POST.
+
+      at Object.<anonymous> (finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts:53:27)
+
+Test Suites: 5 failed, 5 total
+Tests:       10 failed, 6 passed, 16 total
+Snapshots:   0 total
+Time:        85.608 s
+Ran all test suites within paths "src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts", "src/security/b60-unconfirmed-u2-legacy-backup-race.spec.ts", "src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts", "src/financial/b60-unconfirmed-u4-name-conflation.spec.ts", "src/files/usage/b60-unconfirmed-u5-attach-replay-authority.spec.ts".
+Test results written to: ../docs/evidence/b60-unconfirmed-20261208-results-final.json
+JEST_EXIT=1

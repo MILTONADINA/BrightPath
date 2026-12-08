@@ -1,0 +1,19 @@
+{
+  "extends": "../../backend/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "declaration": false,
+    "typeRoots": ["../../backend/node_modules/@types"],
+    "types": ["node", "jest"]
+  },
+  "include": [
+    "../../backend/src/types/express.d.ts",
+    "../../backend/src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts",
+    "../../backend/src/security/b60-unconfirmed-u2-legacy-backup-race.spec.ts",
+    "../../backend/src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts",
+    "../../backend/src/financial/b60-unconfirmed-u4-name-conflation.spec.ts",
+    "../../backend/src/files/usage/b60-unconfirmed-u5-attach-replay-authority.spec.ts"
+  ],
+  "exclude": []
+}

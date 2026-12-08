@@ -1,0 +1,6 @@
+Test Suites: 5 passed, 5 total
+Tests:       10 skipped, 6 passed, 16 total
+Snapshots:   0 total
+Time:        93.065 s
+Ran all test suites within paths "src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts", "src/security/b60-unconfirmed-u2-legacy-backup-race.spec.ts", "src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts", "src/financial/b60-unconfirmed-u4-name-conflation.spec.ts", "src/files/usage/b60-unconfirmed-u5-attach-replay-authority.spec.ts".
+CONTROLS_EXIT=0

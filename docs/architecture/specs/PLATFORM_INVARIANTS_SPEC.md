@@ -1055,14 +1055,22 @@ running FR-011 title retains `NOT_PROVEN` for owner corpus/consent obligations.
 
 ### INV-TRUTH-036 — A mutation of an official record MUST write its audit row in the same transaction
 
-**Applies to:** backend (every create, update, status change and soft-delete of
-an official record, starting with the student master row)
+**Applies to:** backend (every authoritative policy publication and every create,
+update, status change and soft-delete of an official record, including attendance)
 
 **Normative:** A mutation of an official record MUST write its audit row inside
 the same database transaction as the mutation. If the audit insert fails, the
 mutation MUST roll back; it MUST NOT commit without its audit row. The audit row
 MUST name the acting user and the tenant, and MUST describe the change by field
 names or status values, never by the personal values written.
+
+An authoritative attendance mutation (policy publication, configured commit,
+correction or reopen when implemented) MUST commit exactly ONE searchable
+`audit_logs` row binding actor, action, resource type and id, tenant and school.
+No free text, policy configuration or mark payload may be copied into that row.
+An intent replay MUST NOT append another fact. A policy draft creates no audit
+fact (CTO-ATTENDANCE-AUDIT-001). A TransitionRecord is retained independently and
+MUST NOT be treated as the searchable audit row.
 
 **Falsified by:** a PATCH, status change or DELETE of an official record that
 commits with no `audit_logs` row; an audit row written after the transaction
@@ -1074,7 +1082,10 @@ written outside the transaction can record a change that was rolled back.
 
 **Enforced by:** `backend/src/students/student-record-writes.spec.ts` (the PATCH,
 status change and DELETE of a student each write their audit row, and the PATCH
-audit names changed fields without the value written).
+audit names changed fields without the value written);
+`backend/src/attendance/attendance-authoritative-audit.spec.ts` (publication,
+commit and correction bind the searchable fact, replay once, and roll back on
+audit-write or transaction-commit failure; draft creation writes no audit fact).
 
 ### INV-TRUTH-037 — A placement MUST resolve only an active section, in a fixed order
 

@@ -151,6 +151,8 @@ describe('US-31.2 configured, distinct and complete before commit', () => {
       }),
     },
     $transaction: jest.fn(),
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
   };
 
   let open: AttendanceConfiguredSessionService;

@@ -54,6 +54,8 @@ export const openDto = () =>
 /** One mock client whose transaction runs on itself, so every write is visible. */
 export function configuredPrismaMock() {
   const prisma = {
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
     attendance_sessions: {
       findFirst: jest.fn().mockResolvedValue(null),
       findFirstOrThrow: jest.fn().mockResolvedValue(sessionRow()),

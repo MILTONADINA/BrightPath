@@ -1,4 +1,5 @@
 import { DomainException } from '../common/errors/domain.exception';
+import { persistAuditWrite } from '../audit/integrity/audit-dual-write.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { WORKFLOW_TRANSITION_IDS } from '../common/workflow-contract/workflow-contract.registry';
 import { recordWorkflowTransition } from '../common/workflow-contract/workflow-transition-record.helper';
@@ -10,6 +11,7 @@ import type {
 } from './attendance-policy.helper';
 import { publishReplayOrRefuse } from './attendance-policy-replay.helper';
 import { PublishPolicyDto } from './dto/attendance-policy.dto';
+import { attendanceAuditSchoolId } from './attendance-audit-scope.helper';
 
 export interface PolicyPublishTransitionInput {
   readonly actorId: string;
@@ -72,6 +74,18 @@ export async function publishPolicyTransition(
         intentId: dto.intent_id,
         actorId,
       });
+      await persistAuditWrite(
+        prisma,
+        {
+          tenantId,
+          schoolId: await attendanceAuditSchoolId(tx, tenantId, organizationId),
+          userId: actorId,
+          action: 'UPDATE',
+          resourceType: 'AttendancePolicyVersion',
+          resourceId: row.id,
+        },
+        { tx },
+      );
     });
   } catch (error) {
     // WORKFLOW.* conflicts and other DomainExceptions are already typed.

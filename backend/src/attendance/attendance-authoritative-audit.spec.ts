@@ -1,0 +1,144 @@
+import { Logger } from '@nestjs/common';
+import { buildAuditSearchWhere } from '../audit/audit-search.service';
+import { ErrorCode } from '../common/errors/error-codes';
+import { resolveAttendanceScope } from './attendance-organization-scope.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
+import {
+  authoritativeAuditHarness,
+  CORRECTION,
+  SCHOOL,
+  type Mutation,
+} from './attendance-authoritative-audit.spec-helper';
+import {
+  ACTOR,
+  COMMIT,
+  ORG,
+  POLICY,
+  TENANT,
+} from './attendance-commit-fixture.spec-helper';
+
+jest.mock('./attendance-organization-scope.helper', () => ({
+  ...jest.requireActual('./attendance-organization-scope.helper'),
+  resolveAttendanceScope: jest.fn(),
+}));
+jest.mock('./attendance-grant-cohort.helper', () => ({
+  ...jest.requireActual('./attendance-grant-cohort.helper'),
+  resolveGrantedAttendanceCohort: jest.fn(),
+}));
+
+const CASES: [Mutation, string, string, string][] = [
+  ['publication', 'UPDATE', 'AttendancePolicyVersion', POLICY],
+  ['commit', 'CREATE', 'AttendanceCommit', COMMIT],
+  ['correction', 'CREATE', 'AttendanceCorrection', CORRECTION],
+];
+
+describe('INV-TRUTH-036 CTO-ATTENDANCE-AUDIT-001 authoritative attendance audit', () => {
+  beforeEach(() => {
+    jest
+      .mocked(resolveAttendanceScope)
+      .mockResolvedValue({ tenantId: TENANT, organizationId: ORG });
+    jest.mocked(resolveGrantedAttendanceCohort).mockResolvedValue(ORG);
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  describe.each(CASES)('%s', (mutation, action, resourceType, resourceId) => {
+    let h: Awaited<ReturnType<typeof authoritativeAuditHarness>>;
+    beforeEach(async () => {
+      h = await authoritativeAuditHarness(mutation);
+    });
+    afterEach(async () => {
+      await h.close();
+    });
+
+    it('commits exactly one searchable actor/action/resource/tenant/school fact without free text or marks', async () => {
+      await h.run();
+      const where = buildAuditSearchWhere(
+        { tenantId: TENANT, operator: false, schoolIds: [SCHOOL] },
+        {
+          actor_id: ACTOR,
+          action,
+          entity_type: resourceType,
+          entity_id: resourceId,
+        },
+      );
+      const facts = h
+        .state()
+        .audits.filter((row) =>
+          Object.entries(where).every(
+            ([key, value]) => Reflect.get(row, key) === value,
+          ),
+        );
+      expect(facts).toEqual([
+        {
+          tenant_id: TENANT,
+          school_id: SCHOOL,
+          user_id: ACTOR,
+          action,
+          resource_type: resourceType,
+          resource_id: resourceId,
+          changes: {},
+          status: 'success',
+          ip_address: undefined,
+          user_agent: undefined,
+        },
+      ]);
+      if (mutation === 'publication') {
+        expect(h.state().policy.status).toBe('published');
+        expect(h.state().transitions).toHaveLength(1);
+      } else if (mutation === 'commit') {
+        expect(h.state().commit?.id).toBe(COMMIT);
+      } else {
+        expect(h.state().correction?.id).toBe(CORRECTION);
+      }
+      expect(h.prisma.audit_logs.create).not.toHaveBeenCalled();
+      expect(h.prisma.schools.findFirst).not.toHaveBeenCalled();
+      await h.run();
+      expect(h.state().audits).toEqual(facts);
+      expect(h.prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('rolls back the business mutation when the audit insert fails', async () => {
+      const before = structuredClone(h.state());
+      h.failure.audit = true;
+      await expect(h.run()).rejects.toThrow('injected audit write failure');
+      expect(h.state()).toEqual(before);
+      expect(h.state().audits).toEqual([]);
+    });
+
+    it('refuses and rolls back when the tenant and leaf have no searchable school', async () => {
+      const before = structuredClone(h.state());
+      h.failure.school = true;
+      await expect(h.run()).rejects.toMatchObject({
+        code: ErrorCode.AUDIT_FACT_UNAVAILABLE,
+      });
+      expect(h.state()).toEqual(before);
+      expect(h.state().audits).toEqual([]);
+    });
+
+    it('leaves NO audit row or mutation when commit fails after the audit write', async () => {
+      const before = structuredClone(h.state());
+      h.failure.commit = true;
+      await expect(h.run()).rejects.toThrow(
+        'injected transaction commit failure',
+      );
+      expect(h.state()).toEqual(before);
+      expect(h.state().audits).toEqual([]);
+    });
+  });
+
+  it('creates a policy draft without an audit fact', async () => {
+    const h = await authoritativeAuditHarness('publication');
+    try {
+      h.prisma.attendance_policy_versions.findFirst.mockResolvedValueOnce(null);
+      await h.draft();
+      expect(h.prisma.attendance_policy_versions.create).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(h.state().audits).toEqual([]);
+      expect(h.prisma.audit_logs.create).not.toHaveBeenCalled();
+    } finally {
+      await h.close();
+    }
+  });
+});

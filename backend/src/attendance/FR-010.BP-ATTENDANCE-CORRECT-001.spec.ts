@@ -82,6 +82,11 @@ const unique = () =>
  */
 describe('BP-ATTENDANCE-CORRECT-001 FR-010 a correction appends one reasoned version and never overwrites', () => {
   const prisma = {
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+    $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
+      work(prisma),
+    ),
     attendance_commits: {
       findFirst: jest.fn(),
       update: jest.fn(),

@@ -36,6 +36,11 @@ describe('INV-CONTRACT-023 attendance correction response matches its published 
   it('correct: the appended correction and the intent replay', async () => {
     jest.mocked(resolveGrantedAttendanceCohort).mockResolvedValue(ORG);
     const prisma = {
+      audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+      schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+      $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
+        work(prisma),
+      ),
       attendance_commits: {
         findFirst: jest.fn().mockResolvedValue({
           ...commitRow({ committed_at: new Date() }),

@@ -67,6 +67,8 @@ describe('US-94.3 attendance policy publish is admitted against the contract', (
     transition_records: { findFirst: jest.fn(), create: jest.fn() },
     $executeRaw: jest.fn(),
     $transaction: jest.fn(),
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
   };
 
   beforeEach(async () => {

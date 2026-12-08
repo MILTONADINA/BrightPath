@@ -44,6 +44,9 @@ describe('correction write edges', () => {
 
   it('conflicts when a unique race has no matching intent', async () => {
     const prisma = {
+      $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
+        work(prisma),
+      ),
       attendance_corrections: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockRejectedValue(
@@ -68,6 +71,9 @@ describe('correction write edges', () => {
 
   it('rethrows a correction write that is not a unique or status refusal', async () => {
     const prisma = {
+      $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
+        work(prisma),
+      ),
       attendance_corrections: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockRejectedValue(new Error('db down')),

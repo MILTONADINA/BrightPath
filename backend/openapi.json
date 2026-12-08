@@ -172102,7 +172102,10 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "PROVIDER.OPERATION.NOT_ADMITTED or PROVIDER.ACCOUNT.MISMATCH: no current exact PROMPT decision for this provider, account, environment, country, currency and school"
+          },
+          "409": {
+            "description": "PROVIDER.AUTHORITY.STALE: the PROMPT decision is expired or revoked"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"

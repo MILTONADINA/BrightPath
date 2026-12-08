@@ -1,9 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  Logger,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -24,7 +19,10 @@ import {
   reserveInvoicePaymentAttempt,
 } from '../finance/pending-payment-idempotency.helper';
 import { FinanceGatewaySettingsService } from '../finance/finance-gateway-settings.service';
-import { isGatewayReady } from '../finance/finance-gateway-settings.util';
+import {
+  type FinancialMpesaAdmission,
+  resolveMpesaDispatchGateway,
+} from './financial-mpesa-dispatch-admission.helper';
 import { resolveSchoolFeeMerchantBinding as bindMerchant } from '../finance/merchant-initiation-binding.guard';
 import { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
 import { darajaWholeKesAmount } from './financial-mpesa-amount.helper';
@@ -49,6 +47,7 @@ export class FinancialMpesaService {
     userId: string,
     data: InitiateMpesaPaymentDto,
     userRoles: string[] = [],
+    admission?: FinancialMpesaAdmission,
   ) {
     // Admission first: no admitted callback contract means no gateway read, no
     // row and no Daraja call (feature 55 FR-001); there is no fallback host.
@@ -74,18 +73,17 @@ export class FinancialMpesaService {
 
     // INV-TENANCY-006: every M-Pesa alias resolves the same tenant-owned,
     // encrypted payment_gateway_settings row used by /finance/gateways.
-    const gateway = await this.gateways.getForTenant(tenantId, 'mpesa');
-    if (!gateway || !gateway.is_enabled || !isGatewayReady('mpesa', gateway)) {
-      // FAIL-CLOSED: no STK push occurred, so do NOT insert a payments row.
-      this.logger.error(
-        'M-Pesa credentials not configured — refusing to record a payment',
-      );
-      throw new ServiceUnavailableException({
-        code: 'MPESA_NOT_CONFIGURED',
-        message:
-          'M-Pesa is not configured for this tenant. Configure the canonical payment gateway before charging.',
-      });
-    }
+    const gateway = await resolveMpesaDispatchGateway(
+      this.prisma,
+      this.gateways,
+      {
+        tenantId,
+        userId,
+        invoiceId,
+        organizationId,
+        admission,
+      },
+    );
 
     // R78 idempotency (after the fail-closed gate, before any STK push):
     // re-point a double-tap/replay at the in-flight prompt (helper doc).

@@ -139,6 +139,12 @@ describe('FinancialService', () => {
     guardians: {
       findFirst: jest.fn(),
     },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([
+        { role: 'bursar', organization_id: 'school-1' },
+        { role: 'parent', organization_id: 'school-1' },
+      ]),
+    },
     student_guardians: {
       findMany: jest.fn().mockResolvedValue([]),
     },
@@ -1368,6 +1374,7 @@ describe('FinancialService', () => {
         // path to be reached.
         mockPrismaService.invoices.findFirst.mockResolvedValue({
           student_id: 'stu-1',
+          organization_id: 'school-1',
           total_amount: 5000,
           amount_paid: 0,
           currency: 'KES',
@@ -1377,11 +1384,16 @@ describe('FinancialService', () => {
 
       it('throws 503 and does NOT write a payments row', async () => {
         await expect(
-          service.initiateMpesaPayment('t1', 'user-1', {
-            phone_number: '254712345678',
-            amount: 1000,
-            invoice_id: 'inv-1',
-          }),
+          service.initiateMpesaPayment(
+            't1',
+            'user-1',
+            {
+              phone_number: '254712345678',
+              amount: 1000,
+              invoice_id: 'inv-1',
+            },
+            ['bursar'],
+          ),
         ).rejects.toThrow(ServiceUnavailableException);
 
         // Crucially: no fabricated pending payment in the production DB.
@@ -1390,11 +1402,16 @@ describe('FinancialService', () => {
 
       it('throws 503 with default refs too (no DB write)', async () => {
         await expect(
-          service.initiateMpesaPayment('t1', 'user-1', {
-            phone_number: '254712345678',
-            amount: 500,
-            invoice_id: 'inv-1',
-          }),
+          service.initiateMpesaPayment(
+            't1',
+            'user-1',
+            {
+              phone_number: '254712345678',
+              amount: 500,
+              invoice_id: 'inv-1',
+            },
+            ['bursar'],
+          ),
         ).rejects.toThrow(ServiceUnavailableException);
         expect(mockPrismaService.payments.create).not.toHaveBeenCalled();
       });
@@ -1436,17 +1453,23 @@ describe('FinancialService', () => {
       it('throws 400 when the amount exceeds the invoice balance', async () => {
         mockPrismaService.invoices.findFirst.mockResolvedValue({
           student_id: 'stu-1',
+          organization_id: 'school-1',
           total_amount: 5000,
           amount_paid: 4500, // balance = 500
           currency: 'KES',
           status: 'partial',
         });
         await expect(
-          service.initiateMpesaPayment('t1', 'user-1', {
-            phone_number: '254712345678',
-            amount: 1000, // > 500 balance
-            invoice_id: 'inv-1',
-          }),
+          service.initiateMpesaPayment(
+            't1',
+            'user-1',
+            {
+              phone_number: '254712345678',
+              amount: 1000, // > 500 balance
+              invoice_id: 'inv-1',
+            },
+            ['bursar'],
+          ),
         ).rejects.toThrow(BadRequestException);
         expect(mockPrismaService.payments.create).not.toHaveBeenCalled();
       });
@@ -1454,6 +1477,7 @@ describe('FinancialService', () => {
       it('rejects a non-KES invoice before raising a Daraja prompt', async () => {
         mockPrismaService.invoices.findFirst.mockResolvedValue({
           student_id: 'stu-1',
+          organization_id: 'school-1',
           total_amount: 10_000,
           amount_paid: 0,
           currency: 'NGN',
@@ -1461,11 +1485,16 @@ describe('FinancialService', () => {
         });
 
         await expect(
-          service.initiateMpesaPayment('t1', 'user-1', {
-            phone_number: '254712345678',
-            amount: 10_000,
-            invoice_id: 'inv-ngn',
-          }),
+          service.initiateMpesaPayment(
+            't1',
+            'user-1',
+            {
+              phone_number: '254712345678',
+              amount: 10_000,
+              invoice_id: 'inv-ngn',
+            },
+            ['bursar'],
+          ),
         ).rejects.toThrow('KES');
         expect(mockPrismaService.payments.create).not.toHaveBeenCalled();
       });
@@ -1473,6 +1502,7 @@ describe('FinancialService', () => {
       it('throws 403 when a parent is not linked to the invoice student', async () => {
         mockPrismaService.invoices.findFirst.mockResolvedValue({
           student_id: 'stu-other',
+          organization_id: 'school-1',
           total_amount: 5000,
           amount_paid: 0,
           currency: 'KES',
@@ -1503,6 +1533,13 @@ describe('FinancialService', () => {
       beforeEach(async () => {
         const relationQuery = cleanExactRelationQueryRaw();
         livePrisma = {
+          user_roles: {
+            findMany: jest
+              .fn()
+              .mockResolvedValue([
+                { role: 'bursar', organization_id: 'school-1' },
+              ]),
+          },
           payments: {
             create: jest.fn().mockResolvedValue({ id: 'pay-live' }),
             findFirst: jest.fn().mockImplementation(({ where }: any) =>
@@ -1641,13 +1678,18 @@ describe('FinancialService', () => {
           .mockResolvedValueOnce(mockOAuthResponse as any)
           .mockResolvedValueOnce(mockStkResponse as any);
 
-        const result = await liveService.initiateMpesaPayment('t1', 'user-1', {
-          phone_number: '254712345678',
-          amount: '1000.00',
-          invoice_id: 'inv-1',
-          account_reference: 'INV-001',
-          transaction_desc: 'Tuition Payment',
-        });
+        const result = await liveService.initiateMpesaPayment(
+          't1',
+          'user-1',
+          {
+            phone_number: '254712345678',
+            amount: '1000.00',
+            invoice_id: 'inv-1',
+            account_reference: 'INV-001',
+            transaction_desc: 'Tuition Payment',
+          },
+          ['bursar'],
+        );
 
         expect(result.success).toBe(true);
         expect(result.simulation).toBe(false);
@@ -1737,11 +1779,16 @@ describe('FinancialService', () => {
           .mockResolvedValueOnce(mockOAuthResponse as any)
           .mockResolvedValueOnce(mockStkResponse as any);
 
-        await liveService.initiateMpesaPayment('t1', 'user-1', {
-          phone_number: '254712345678',
-          amount: '1000.00',
-          invoice_id: 'inv-1',
-        });
+        await liveService.initiateMpesaPayment(
+          't1',
+          'user-1',
+          {
+            phone_number: '254712345678',
+            amount: '1000.00',
+            invoice_id: 'inv-1',
+          },
+          ['bursar'],
+        );
 
         // call[0] = OAuth token, call[1] = STK push — both time-boxed.
         expect(fetchSpy.mock.calls).toHaveLength(2);
@@ -1761,11 +1808,16 @@ describe('FinancialService', () => {
         });
         const fetchSpy = jest.spyOn(global, 'fetch');
 
-        const result = await liveService.initiateMpesaPayment('t1', 'user-1', {
-          phone_number: '254712345678',
-          amount: '1000.00',
-          invoice_id: 'inv-1',
-        });
+        const result = await liveService.initiateMpesaPayment(
+          't1',
+          'user-1',
+          {
+            phone_number: '254712345678',
+            amount: '1000.00',
+            invoice_id: 'inv-1',
+          },
+          ['bursar'],
+        );
 
         // Returns the in-flight checkout; NO second STK prompt, NO duplicate row.
         expect(result.success).toBe(true);
@@ -1784,11 +1836,16 @@ describe('FinancialService', () => {
         const fetchSpy = jest.spyOn(global, 'fetch');
 
         await expect(
-          liveService.initiateMpesaPayment('t1', 'user-1', {
-            phone_number: '254712345678',
-            amount: '1000.00',
-            invoice_id: 'inv-1',
-          }),
+          liveService.initiateMpesaPayment(
+            't1',
+            'user-1',
+            {
+              phone_number: '254712345678',
+              amount: '1000.00',
+              invoice_id: 'inv-1',
+            },
+            ['bursar'],
+          ),
         ).rejects.toThrow('already in progress');
         expect(fetchSpy).not.toHaveBeenCalled();
         expect(livePrisma.payments.create).not.toHaveBeenCalled();
@@ -1822,11 +1879,16 @@ describe('FinancialService', () => {
         // The pre-send row exists, but replacing its local reference fails.
         livePrisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
 
-        const promise = liveService.initiateMpesaPayment('t1', 'user-1', {
-          phone_number: '254712345678',
-          amount: '1000.00',
-          invoice_id: 'inv-1',
-        });
+        const promise = liveService.initiateMpesaPayment(
+          't1',
+          'user-1',
+          {
+            phone_number: '254712345678',
+            amount: '1000.00',
+            invoice_id: 'inv-1',
+          },
+          ['bursar'],
+        );
 
         await expect(promise).resolves.toMatchObject({
           success: true,
@@ -1862,11 +1924,16 @@ describe('FinancialService', () => {
         } as any);
 
         await expect(
-          liveService.initiateMpesaPayment('t1', 'user-1', {
-            phone_number: '254712345678',
-            amount: '1000.00',
-            invoice_id: 'inv-1',
-          }),
+          liveService.initiateMpesaPayment(
+            't1',
+            'user-1',
+            {
+              phone_number: '254712345678',
+              amount: '1000.00',
+              invoice_id: 'inv-1',
+            },
+            ['bursar'],
+          ),
         ).rejects.toThrow(
           'M-Pesa OAuth token request failed (401): Unauthorized',
         );
@@ -1890,11 +1957,16 @@ describe('FinancialService', () => {
           } as any);
 
         await expect(
-          liveService.initiateMpesaPayment('t1', 'user-1', {
-            phone_number: '254712345678',
-            amount: '1000.00',
-            invoice_id: 'inv-1',
-          }),
+          liveService.initiateMpesaPayment(
+            't1',
+            'user-1',
+            {
+              phone_number: '254712345678',
+              amount: '1000.00',
+              invoice_id: 'inv-1',
+            },
+            ['bursar'],
+          ),
         ).rejects.toMatchObject({
           response: expect.objectContaining({
             code: 'MPESA_PROVIDER_OUTCOME_UNKNOWN',
@@ -1932,11 +2004,16 @@ describe('FinancialService', () => {
           } as any);
 
         await expect(
-          liveService.initiateMpesaPayment('t1', 'user-1', {
-            phone_number: '254712345678',
-            amount: '1000.00',
-            invoice_id: 'inv-1',
-          }),
+          liveService.initiateMpesaPayment(
+            't1',
+            'user-1',
+            {
+              phone_number: '254712345678',
+              amount: '1000.00',
+              invoice_id: 'inv-1',
+            },
+            ['bursar'],
+          ),
         ).rejects.toThrow('M-Pesa STK Push rejected: Insufficient funds');
         expect(livePrisma.payments.deleteMany).toHaveBeenCalledTimes(1);
         expect(livePrisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
@@ -1958,11 +2035,16 @@ describe('FinancialService', () => {
           );
 
         await expect(
-          liveService.initiateMpesaPayment('t1', 'user-1', {
-            phone_number: '254712345678',
-            amount: '1000.00',
-            invoice_id: 'inv-1',
-          }),
+          liveService.initiateMpesaPayment(
+            't1',
+            'user-1',
+            {
+              phone_number: '254712345678',
+              amount: '1000.00',
+              invoice_id: 'inv-1',
+            },
+            ['bursar'],
+          ),
         ).rejects.toMatchObject({
           response: expect.objectContaining({
             code: 'MPESA_PROVIDER_OUTCOME_UNKNOWN',
@@ -2031,11 +2113,16 @@ describe('FinancialService', () => {
           .mockResolvedValueOnce(mockOAuthResponse as any)
           .mockResolvedValueOnce(mockStkResponse as any);
 
-        await liveService.initiateMpesaPayment('t1', 'user-1', {
-          phone_number: '254712345678',
-          amount: '1500.00',
-          invoice_id: 'inv-1',
-        });
+        await liveService.initiateMpesaPayment(
+          't1',
+          'user-1',
+          {
+            phone_number: '254712345678',
+            amount: '1500.00',
+            invoice_id: 'inv-1',
+          },
+          ['bursar'],
+        );
 
         // The amount sent to Daraja must equal the amount we persist.
         const stkCall = fetchSpy.mock.calls[1];

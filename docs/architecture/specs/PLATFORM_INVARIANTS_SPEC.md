@@ -1849,6 +1849,39 @@ arrival orders and non-advisory cross-writers in isolated PostgreSQL 17 at
 READ COMMITTED and REPEATABLE READ, with aid-accounting and serialization
 mutations. This focused fixture proof does not establish whole-chain replay or
 production migration approval.
+### INV-MONEY-042 — Every payment-prompt alias MUST enforce exact operation admission
+
+**Applies to:** backend mobile-money prompt routes, including legacy aliases
+
+**Normative:** Every route that can dispatch a mobile-money payment prompt MUST
+require its own current PROMPT admission for the server-derived tenant, leaf
+school, provider, account, environment, country and currency. A collection or
+refund approval, paid entitlement, configured callback or alternate wire shape
+MUST NOT substitute for that admission. With no PROMPT decision, denial MUST
+precede gateway configuration reads, pending-payment writes and provider calls.
+The admitted server-derived facts MUST be bound to the actual dispatch
+configuration. An account, environment or other admission-fact mismatch between
+admission and dispatch MUST refuse before any pending-payment creation or
+provider call; a second configuration read MUST NOT substitute an unadmitted
+account or promote a sandbox admission into live dispatch.
+Admission MUST NOT replace the caller's invoice-school and family authorization
+under INV-TENANCY-002: only route-authorizing roles effective in the invoice's
+school may bypass family ownership; an empty effective role set MUST deny.
+
+**Falsified by:** an undecorated legacy alias sending an STK push with only a
+callback configured, or a school-A bursar charging a school-B invoice because
+an unfiltered staff role bypasses the parent-child check, or a configuration
+change dispatching a different shortcode or environment than the admitted one.
+
+**Why:** W2-08a found that the legacy snake-case STK-push alias omitted the
+feature-75 FR-005 / US-75.3 admission boundary and trusted raw staff role strings
+instead of their school-scoped role rows (ADR-006).
+
+**Enforced by:**
+`backend/src/financial/financial-mpesa-charge.attack.W2-08a.spec.ts` (HTTP alias
+admission, no-effect denials, exact-admission success, cross-school and mixed-role
+service attacks, and admission-to-dispatch account/environment drift), together
+with `backend/src/finance/FR-005.legacy-prompt-admission.spec.ts` for the sibling routes.
 
 ---
 

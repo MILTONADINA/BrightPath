@@ -1,0 +1,218 @@
+{
+  "sourceCommit": "744c0648c6eae4f773729a9765290713aed15eec",
+  "scope": "item 53 Start-now 14-inventory/35; no lifecycle closure or runtime admission",
+  "retention": "output contains complete output where captured programmatically; evidence_excerpt fields are verbatim excerpts of earlier session commands",
+  "runs": [
+    {
+      "command": "node --test --test-concurrency=3 --test-name-pattern='^provenance guard' scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'MUTATION_provenance_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 1,
+      "evidence_excerpt": [
+        "  AssertionError [ERR_ASSERTION]: provenance",
+        "MUTATION_provenance_EXIT=1"
+      ],
+      "tests": 1,
+      "failed": 1,
+      "mutation": "GUARDS.provenance replaced with () => [], then restored via patch"
+    },
+    {
+      "command": "node --test --test-concurrency=3 --test-name-pattern='^tools guard' scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'MUTATION_tools_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 1,
+      "evidence_excerpt": [
+        "  AssertionError [ERR_ASSERTION]: tools",
+        "MUTATION_tools_EXIT=1"
+      ],
+      "tests": 1,
+      "failed": 1,
+      "mutation": "GUARDS.tools replaced with () => [], then restored via patch"
+    },
+    {
+      "command": "node --test --test-concurrency=3 --test-name-pattern='^mcp guard' scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'MUTATION_mcp_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 1,
+      "evidence_excerpt": [
+        "  AssertionError [ERR_ASSERTION]: mcp",
+        "MUTATION_mcp_EXIT=1"
+      ],
+      "tests": 1,
+      "failed": 1,
+      "mutation": "GUARDS.mcp replaced with () => [], then restored via patch"
+    },
+    {
+      "command": "node --test --test-concurrency=3 --test-name-pattern='^mounts guard' scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'MUTATION_mounts_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 1,
+      "evidence_excerpt": [
+        "  AssertionError [ERR_ASSERTION]: mounts",
+        "MUTATION_mounts_EXIT=1"
+      ],
+      "tests": 1,
+      "failed": 1,
+      "mutation": "GUARDS.mounts replaced with () => [], then restored via patch"
+    },
+    {
+      "command": "node --test --test-concurrency=3 --test-name-pattern='^outbound guard' scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'MUTATION_outbound_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 1,
+      "evidence_excerpt": [
+        "  AssertionError [ERR_ASSERTION]: outbound",
+        "MUTATION_outbound_EXIT=1"
+      ],
+      "tests": 1,
+      "failed": 1,
+      "mutation": "GUARDS.outbound replaced with () => [], then restored via patch"
+    },
+    {
+      "command": "node --test --test-concurrency=3 --test-name-pattern='^boundary guard' scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'MUTATION_boundary_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 1,
+      "evidence_excerpt": [
+        "  AssertionError [ERR_ASSERTION]: boundary",
+        "MUTATION_boundary_EXIT=1"
+      ],
+      "tests": 1,
+      "failed": 1,
+      "mutation": "GUARDS.boundary replaced with () => [], then restored via patch"
+    },
+    {
+      "command": "node --test --test-concurrency=3 scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'TEST_FIRST_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 1,
+      "evidence_excerpt": ["TEST_FIRST_EXIT=1"],
+      "note": "Initial test-first failure was ERR_MODULE_NOT_FOUND before checker implementation; not an attack-result claim."
+    },
+    {
+      "command": "node --test --test-concurrency=3 --test-name-pattern='^write-only agent' scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'WRITE_ONLY_TEST_FIRST_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 1,
+      "evidence_excerpt": [
+        "  AssertionError [ERR_ASSERTION]: tools",
+        "WRITE_ONLY_TEST_FIRST_EXIT=1"
+      ],
+      "note": "Write-only agent misclassification demonstrated before the classification fix."
+    },
+    {
+      "command": "node scripts/check-spec-traceability.mjs; rc=$?; printf 'SPEC_TRACEABILITY_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "evidence_excerpt": [
+        "spec traceability: 413 clauses, 104 gates, 398 mechanical, 13 PROCESS, 0 UNENFORCED, 411 falsifiable / 0 not, 411 justified",
+        "SPEC_TRACEABILITY_EXIT=0"
+      ]
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs; rc=$?; printf 'TENANCY_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "evidence_excerpt": [
+        "tenancy invariants: 537 findings (TENANCY-001=530, TENANCY-002=7); 210 current / 210 recorded identities; 11 sanctioned IDENTITY_LIFECYCLE decisions; 316 triaged BASELINE; 9237 tenant-scoped calls scanned",
+        "TENANCY_EXIT=0"
+      ]
+    },
+    {
+      "command": "node scripts/check-openapi-breaking.mjs; rc=$?; printf 'OPENAPI_BREAKING_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "evidence_excerpt": [
+        "PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))",
+        "OPENAPI_BREAKING_EXIT=0"
+      ]
+    },
+    {
+      "command": "node scripts/check-openapi-response-schemas.mjs; rc=$?; printf 'OPENAPI_RESPONSES_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "evidence_excerpt": [
+        "PASS: 3196 operations / 3146 success responses; 1361 schema omissions (exact baseline sealed)",
+        "OPENAPI_RESPONSES_EXIT=0"
+      ]
+    },
+    {
+      "command": "node --test --test-concurrency=3 scripts/agent-runner-permissions.test.mjs scripts/privileged-runner-rule.test.mjs scripts/local-actions-runner.test.mjs; rc=$?; printf 'FOCUSED_REGRESSION_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "evidence_excerpt": [
+        "ℹ tests 80",
+        "ℹ pass 80",
+        "ℹ fail 0",
+        "ℹ skipped 0",
+        "FOCUSED_REGRESSION_EXIT=0"
+      ],
+      "note": "Existing runner tests stub Docker/Colima/gh; no live runner or GitHub mutation."
+    },
+    {
+      "command": "python3 \"/Users/milto/Library/Application Support/BrightPath/tools/workers/reserve-inv.py\" SEC agent-runner-permission-inventory",
+      "exit_code": 0,
+      "evidence_excerpt": ["INV-SEC-129"]
+    },
+    {
+      "command": "git rev-parse HEAD; git branch --show-current; git status --short; printf 'SOURCE_BINDING_EXIT=%s\\n' \"$?\"",
+      "exit_code": 0,
+      "output": "744c0648c6eae4f773729a9765290713aed15eec\nfeature/p100-security-agent-20261207\nwarning: unable to find all commit-graph files\n?? docs/security/AGENT_RUNNER_REVIEW.md\n?? docs/security/agent-runner-permissions.json\n?? scripts/agent-runner-permissions.test.mjs\n?? scripts/agent-runner-review-policy.mjs\n?? scripts/check-agent-runner-permissions.mjs\n?? scripts/fixtures/agent-runner-malicious.json\nSOURCE_BINDING_EXIT=0"
+    },
+    {
+      "command": "shasum -a 256 scripts/check-agent-runner-permissions.mjs scripts/agent-runner-review-policy.mjs scripts/agent-runner-permissions.test.mjs scripts/fixtures/agent-runner-malicious.json docs/security/agent-runner-permissions.json docs/security/AGENT_RUNNER_REVIEW.md; rc=$?; printf 'ARTIFACT_HASH_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "d09549411752702b5de635cfbfade2fecea2d2ec05eeac4e0dd72590d73ffae7  scripts/check-agent-runner-permissions.mjs\n217774fe6f6efbc9dadfcd1f4c6376de4f755e29fe5020954a77fe3c9e4b9591  scripts/agent-runner-review-policy.mjs\n87d1ed907f91fef8c3a4ed2f0e046ad98bc36c570a55a9e5843109da05924daf  scripts/agent-runner-permissions.test.mjs\n5ebcc1c9979e0894e4c8925334ac46ed8b1b4587a440b38d484543bc65e4d988  scripts/fixtures/agent-runner-malicious.json\nf8ac2b92ad064d335e6114329385f11e2ef056f05548590186e7ba87eb66838f  docs/security/agent-runner-permissions.json\nff753bcf881dd3494b8fa0b3efdeb265911e4392b7b0a14686bf33df0515172d  docs/security/AGENT_RUNNER_REVIEW.md\nARTIFACT_HASH_EXIT=0"
+    },
+    {
+      "command": "node --check scripts/check-agent-runner-permissions.mjs && node --check scripts/agent-runner-review-policy.mjs && node --check scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'NODE_SYNTAX_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "NODE_SYNTAX_EXIT=0"
+    },
+    {
+      "command": "node --test --test-concurrency=3 scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'RESTORED_TEST_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "✔ reviewed repository inventory is current, without claiming launch approval (720.932125ms)\n✔ provenance guard rejects changed, missing, new and symlinked declarations (106.031584ms)\n✔ tools guard rejects wildcard tools and mislabelled shell or inherited authority (69.647375ms)\n✔ mcp guard rejects undeclared destinations and unpinned-package approval (2.577166ms)\n✔ rehashed malicious source declarations still fail semantic tool and MCP guards (21.303125ms)\n✔ mounts guard rejects owner-home, root and additional socket mounts (114.389333ms)\n✔ write-only agent cannot be labelled read-only even without Bash (226.883875ms)\n✔ outbound guard rejects wildcard destinations and invented confinement (23.057791ms)\n✔ boundary guard rejects production credentials, untrusted jobs and fake slot isolation (145.400958ms)\n✔ malicious configuration CLI fails closed without executing its commands (870.568916ms)\n✔ malformed inventories and unknown CLI arguments refuse instead of passing an empty census (443.589542ms)\nℹ tests 11\nℹ suites 0\nℹ pass 11\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 3370.994125\nRESTORED_TEST_EXIT=0"
+    },
+    {
+      "command": "printf 'REVIEW_USER='; id -un; printf 'REVIEW_GROUPS='; id -Gn; fdesetup status; stat -f '%Sp %Su %Sg %N' . .mcp.json .codex/config.toml .claude/settings.json; printf 'HOST_REVIEW_EXIT=%s\\n' \"$?\"",
+      "exit_code": 0,
+      "output": "REVIEW_USER=milto\nREVIEW_GROUPS=staff everyone localaccounts _appserverusr admin _appserveradm _appstore _lpadmin _lpoperator _developer _analyticsusers com.apple.access_ftp com.apple.access_screensharing com.apple.access_ssh com.apple.access_remote_ae\nFileVault is On.\ndrwxr-xr-x milto staff .\n-rw-r--r-- milto staff .mcp.json\n-rw-r--r-- milto staff .codex/config.toml\n-rw-r--r-- milto staff .claude/settings.json\nHOST_REVIEW_EXIT=0"
+    },
+    {
+      "command": "node scripts/check-openapi-freshness.mjs; rc=$?; printf 'OPENAPI_FRESHNESS_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "PASS: backend/openapi.json exactly matches a fresh deterministic export\nOPENAPI_FRESHNESS_EXIT=0\n",
+      "session_id": "proc_51a8488cde20",
+      "completion": "process_manage poll: exited normally"
+    },
+    {
+      "command": "cd backend && npx prettier --write ../scripts/check-agent-runner-permissions.mjs ../scripts/agent-runner-review-policy.mjs ../scripts/agent-runner-permissions.test.mjs ../scripts/fixtures/agent-runner-malicious.json ../docs/security/agent-runner-permissions.json ../docs/security/AGENT_RUNNER_REVIEW.md ../docs/evidence/security-agent-20261208.md ../docs/evidence/security-agent-20261208.commands.json; rc=$?; printf 'PRETTIER_WRITE_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "npm notice run backend@0.0.1 npx\nnpm notice run 'prettier' --write ../scripts/check-agent-runner-permissions.mjs ../scripts/agent-runner-review-policy.mjs ../scripts/agent-runner-permissions.test.mjs ../scripts/fixtures/agent-runner-malicious.json ../docs/security/agent-runner-permissions.json ../docs/security/AGENT_RUNNER_REVIEW.md ../docs/evidence/security-agent-20261208.md ../docs/evidence/security-agent-20261208.commands.json\n../scripts/check-agent-runner-permissions.mjs 360ms (unchanged)\n../scripts/agent-runner-review-policy.mjs 106ms (unchanged)\n../scripts/agent-runner-permissions.test.mjs 77ms (unchanged)\n../scripts/fixtures/agent-runner-malicious.json 3ms (unchanged)\n../docs/security/agent-runner-permissions.json 78ms (unchanged)\n../docs/security/AGENT_RUNNER_REVIEW.md 356ms (unchanged)\n../docs/evidence/security-agent-20261208.md 122ms\n../docs/evidence/security-agent-20261208.commands.json 3ms\nPRETTIER_WRITE_EXIT=0"
+    },
+    {
+      "command": "node --input-type=module -e 'import {createRequire} from \"node:module\"; const require=createRequire(process.cwd()+\"/backend/eslint.config.mjs\"); const {ESLint}=require(\"eslint\"); const js=require(\"@eslint/js\"); const globals=require(\"globals\"); const eslint=new ESLint({overrideConfigFile:true,overrideConfig:[js.configs.recommended,{languageOptions:{ecmaVersion:2024,sourceType:\"module\",globals:globals.node}}]}); const results=await eslint.lintFiles([\"scripts/check-agent-runner-permissions.mjs\",\"scripts/agent-runner-review-policy.mjs\",\"scripts/agent-runner-permissions.test.mjs\"]); const errors=results.reduce((n,r)=>n+r.errorCount+r.warningCount,0); if(errors){console.log(await (await eslint.loadFormatter(\"stylish\")).format(results));process.exitCode=1;}else console.log(\"PASS: ESLint recommended (3 scripts, 0 errors, 0 warnings)\");'; rc=$?; printf 'ESLINT_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "PASS: ESLint recommended (3 scripts, 0 errors, 0 warnings)\nESLINT_EXIT=0"
+    },
+    {
+      "command": "node scripts/check-agent-runner-permissions.mjs; rc=$?; printf 'INVENTORY_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "PASS: agent/runner inventory (41 sources, 28 agents, 4 MCP declarations, 4 runners)\nREVIEW ONLY: no runtime, host or release authorization established\nINVENTORY_EXIT=0"
+    },
+    {
+      "command": "node --test --test-concurrency=3 scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'RESTORED_TEST_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "✔ reviewed repository inventory is current, without claiming launch approval (1165.067375ms)\n✔ provenance guard rejects changed, missing, new and symlinked declarations (84.96025ms)\n✔ tools guard rejects wildcard tools and mislabelled shell or inherited authority (141.980125ms)\n✔ mcp guard rejects undeclared destinations and unpinned-package approval (57.025958ms)\n✔ rehashed malicious source declarations still fail semantic tool and MCP guards (334.284458ms)\n✔ mounts guard rejects owner-home, root and additional socket mounts (104.253166ms)\n✔ write-only agent cannot be labelled read-only even without Bash (181.556083ms)\n✔ outbound guard rejects wildcard destinations and invented confinement (21.283458ms)\n✔ boundary guard rejects production credentials, untrusted jobs and fake slot isolation (63.145542ms)\n✔ malicious configuration CLI fails closed without executing its commands (2449.547ms)\n✔ malformed inventories and unknown CLI arguments refuse instead of passing an empty census (3396.151ms)\nℹ tests 11\nℹ suites 0\nℹ pass 11\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 10319.77275\nRESTORED_TEST_EXIT=0"
+    },
+    {
+      "command": "node --test --test-concurrency=3 --test-name-pattern='^mcp guard' scripts/agent-runner-permissions.test.mjs; rc=$?; printf 'LITERAL_TOKEN_TEST_FIRST_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 1,
+      "evidence_excerpt": [
+        "  AssertionError [ERR_ASSERTION]: mcp",
+        "LITERAL_TOKEN_TEST_FIRST_EXIT=1"
+      ],
+      "note": "Preservation test added before the exact-token comparison fix; malformed endpoint whitespace must not be normalized."
+    },
+    {
+      "command": "cd backend && npx prettier --write ../scripts/check-agent-runner-permissions.mjs ../scripts/agent-runner-permissions.test.mjs ../docs/evidence/security-agent-20261208.md; rc=$?; printf 'PRETTIER_WRITE_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "npm notice run backend@0.0.1 npx\nnpm notice run 'prettier' --write ../scripts/check-agent-runner-permissions.mjs ../scripts/agent-runner-permissions.test.mjs ../docs/evidence/security-agent-20261208.md\n../scripts/check-agent-runner-permissions.mjs 1061ms (unchanged)\n../scripts/agent-runner-permissions.test.mjs 121ms\n../docs/evidence/security-agent-20261208.md 387ms\nPRETTIER_WRITE_EXIT=0"
+    },
+    {
+      "command": "node --test --test-concurrency=3 scripts/agent-runner-permissions.test.mjs scripts/privileged-runner-rule.test.mjs scripts/local-actions-runner.test.mjs; rc=$?; printf 'FOCUSED_REGRESSION_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "✔ reviewed repository inventory is current, without claiming launch approval (3004.578875ms)\n✔ provenance guard rejects changed, missing, new and symlinked declarations (464.571167ms)\n✔ tools guard rejects wildcard tools and mislabelled shell or inherited authority (13.776792ms)\n✔ mcp guard rejects undeclared destinations and unpinned-package approval (17.559166ms)\n✔ rehashed malicious source declarations still fail semantic tool and MCP guards (776.076417ms)\n✔ mounts guard rejects owner-home, root and additional socket mounts (123.6345ms)\n✔ write-only agent cannot be labelled read-only even without Bash (92.40125ms)\n✔ outbound guard rejects wildcard destinations and invented confinement (78.696833ms)\n✔ boundary guard rejects production credentials, untrusted jobs and fake slot isolation (109.265167ms)\n✔ malicious configuration CLI fails closed without executing its commands (2021.61225ms)\n✔ malformed inventories and unknown CLI arguments refuse instead of passing an empty census (1074.051834ms)\n✔ BP_RUNNER_BASE overrides the default workdir root (on the VM disk) (1781.91025ms)\n✔ supervisor_pid rejects a non-numeric or negative pid file (1291.122833ms)\n✔ supervisor_pid rejects a live pid that is not the supervisor (139.270916ms)\n✔ stop survives docker ps failing (VM down) and still cleans up (596.055666ms)\n✔ a TERM during token minting never starts a container (3176.632542ms)\n✔ container output reaches the supervisor log, not /dev/null (2128.187708ms)\n✔ registration token is in the docker environment, never in argv (6005.270084ms)\n✔ the per-job workdir is removed after the job (3094.58725ms)\n✔ next_backoff doubles and caps at 300 (364.405167ms)\n✔ a failing token mint backs off and leaves no workdir behind (8838.559167ms)\n✔ stop deregisters stale offline bp-local runners (854.990167ms)\n✔ pid files live in the host state dir, outside the VM workdir root BASE (321.626584ms)\n✔ supervisor_pid accepts a real supervise process (7594.810792ms)\n✔ TERM between the stopping check and container creation leaves no docker run behind (7508.770291ms)\n✔ TERM during a later iteration never signals the previous job pid (11992.404209ms)\n✔ TERM landing right after the docker run fork still stops the supervisor (1494.845541ms)\n✔ help prints only the header comment and documents every env override (235.65075ms)\n✔ runbook lists every apt package the Dockerfile installs (146.243333ms)\n✔ image ships a digest-pinned system Node 22 ahead of the base Node 18 (0.427834ms)\n✔ ensure_vm accepts a VM with no host share (1317.692666ms)\n✔ ensure_vm refuses ANY host share, including the old BASE-only share (1626.205042ms)\n✔ ensure_vm refuses when the VM mount table cannot be read (1459.412416ms)\n✔ a new VM is created without any --mount share (716.514834ms)\n✔ INV-VERIFY-050 names the supervisor spec job, its test and the script (19.033084ms)\n✔ vm_rmdir refuses a directory the VM cannot see (walked-entries floor) (1696.211459ms)\n✔ vm_rmdir removes an existing directory and its contents (986.038125ms)\n✔ stop removes a stale supervisor pid file with rm -f semantics (1088.578417ms)\n✔ a workflow with no jobs fails the zero-job floor (24.895292ms)\n✔ a workflow with a hosted job walks one job and passes the floor (0.558ms)\n✔ routing: a non-privileged pull_request job on the runner expression passes (0.797625ms)\n✔ routing: a hard-coded ubuntu-latest non-privileged pull_request job fails (0.200291ms)\n✔ routing: privileged, macos, push-only and not-on-PR jobs may stay hosted (0.880833ms)\n✔ routing: a matrix runs-on is not the routed expression (0.129334ms)\n✔ routing: an exemption that is stale or now privileged is rejected (0.17725ms)\n✔ routing: an if that only starts with the not-pull_request test still runs on PRs and must be routed (0.307291ms)\n✔ routing: a listed exemption that is a hosted ubuntu-latest pull_request job passes cleanly (0.178542ms)\n✔ routing: an exemption on a job that is not a pull_request job is stale (0.695458ms)\n✔ routing: an exemption whose workflow file is gone is stale once the inventory is complete (0.105ms)\n✔ routing: a pull_request job that only calls a reusable workflow has its callee jobs routed (0.502042ms)\n✔ routing: a remote or missing callee of a pull_request job cannot be proven routed (0.151042ms)\n✔ routing: the not-pull_request test needs a balanced ${{ }} and single quotes (0.161ms)\n✔ routing: a macos-latest callee job is admitted, any other hosted callee job is not (0.105084ms)\n✔ routing: a self-calling reusable workflow stops at the depth guard instead of overflowing (0.156625ms)\n✔ routing: a null job in a callee is skipped, its siblings are still checked (0.058458ms)\n✔ routing: only pull_request is a pull_request job; a pull_request_target job is privileged, not routed (0.080541ms)\n✔ routing: callee jobs are not routed as jobs of their own workflow (0.040875ms)\n✔ e2e-backend stays secret-free: no secrets context in the workflow, and it is a listed hosted exemption (0.843167ms)\n✔ routing: callee nesting is followed to depth 8 and refused at depth 9 (0.556625ms)\n✔ privileged: callee nesting is followed to depth 8 and refused at depth 9 (0.454709ms)\n✔ routing: only the exact pull_request event routes a job, not events that merely start with it (0.1945ms)\n✔ routing: an exemption on a macos-latest or self-hosted job is stale (0.107375ms)\n✔ routing: the not-pull_request test needs both ${{ and }} and nothing else around it (0.233042ms)\n✔ routing: error messages name the job, the expression and the reason (0.179917ms)\n✔ routing: a privileged pull_request job and a job without runs-on or uses are not routed (0.051209ms)\n✔ privileged: only ubuntu-latest and macos-latest admit a privileged job (0.278041ms)\n✔ privileged: workflow names deploy-*, backup-database, branch-protection-check and pr-spec-contract are privileged (0.351583ms)\n✔ privileged: workflow_run, issue_comment and pull_request_target workflows are privileged in every `on` spelling (0.349833ms)\n✔ privileged: any secrets context except secrets.GITHUB_TOKEN makes a job privileged (1.131625ms)\n✔ privileged: workflow-level env, defaults, on and secrets taint every job (0.175ms)\n✔ privileged: id-token: write and write-all permissions make a job privileged, other permissions do not (0.269375ms)\n✔ privileged: a job consuming needs.<id>.outputs of a secret-exposing job is privileged (0.633833ms)\n✔ privileged: outputs relayed through another job leak, and step-only outputs do not (0.747958ms)\n✔ privileged: a privileged job calling a reusable workflow privileges every job of the callee (0.353709ms)\n✔ privileged: an unreadable callee of a privileged job is refused (0.485292ms)\n✔ rule: RUNNER_EXPRESSION is the exact literal every routed workflow uses (0.085291ms)\n✔ privileged: whitespace around secrets.NAME is read and a null workflow is tolerated (0.290791ms)\n✔ privileged: needs.<id>.outputs must be the whole reference, not a prefix or suffix of one (0.269917ms)\n✔ callee paths: only a leading ./ names a local workflow (1.483ms)\n✔ routing: a null callee workflow has no jobs to route (0.114333ms)\nℹ tests 80\nℹ suites 0\nℹ pass 80\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 67914.529084\nFOCUSED_REGRESSION_EXIT=0"
+    },
+    {
+      "command": "node --input-type=module -e 'import {createRequire} from \"node:module\"; const require=createRequire(process.cwd()+\"/backend/eslint.config.mjs\"); const {ESLint}=require(\"eslint\"); const js=require(\"@eslint/js\"); const globals=require(\"globals\"); const eslint=new ESLint({overrideConfigFile:true,overrideConfig:[js.configs.recommended,{languageOptions:{ecmaVersion:2024,sourceType:\"module\",globals:globals.node}}]}); const results=await eslint.lintFiles([\"scripts/check-agent-runner-permissions.mjs\",\"scripts/agent-runner-review-policy.mjs\",\"scripts/agent-runner-permissions.test.mjs\"]); const errors=results.reduce((n,r)=>n+r.errorCount+r.warningCount,0); if(errors){console.log(await (await eslint.loadFormatter(\"stylish\")).format(results));process.exitCode=1;}else console.log(\"PASS: ESLint recommended (3 scripts, 0 errors, 0 warnings)\");'; rc=$?; printf 'ESLINT_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "PASS: ESLint recommended (3 scripts, 0 errors, 0 warnings)\nESLINT_EXIT=0"
+    },
+    {
+      "command": "shasum -a 256 scripts/check-agent-runner-permissions.mjs scripts/agent-runner-review-policy.mjs scripts/agent-runner-permissions.test.mjs scripts/fixtures/agent-runner-malicious.json docs/security/agent-runner-permissions.json docs/security/AGENT_RUNNER_REVIEW.md; rc=$?; printf 'ARTIFACT_HASH_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "output": "3dbdc58aacc276e246071aa7cf0e09be66f94cb2904c9bd6580eabaca833f91a  scripts/check-agent-runner-permissions.mjs\n217774fe6f6efbc9dadfcd1f4c6376de4f755e29fe5020954a77fe3c9e4b9591  scripts/agent-runner-review-policy.mjs\n6550021669ad24abf147d1055f8f84cbf66f1fd32aba6b17b2f9aac2563c54fd  scripts/agent-runner-permissions.test.mjs\n5ebcc1c9979e0894e4c8925334ac46ed8b1b4587a440b38d484543bc65e4d988  scripts/fixtures/agent-runner-malicious.json\nf8ac2b92ad064d335e6114329385f11e2ef056f05548590186e7ba87eb66838f  docs/security/agent-runner-permissions.json\nff753bcf881dd3494b8fa0b3efdeb265911e4392b7b0a14686bf33df0515172d  docs/security/AGENT_RUNNER_REVIEW.md\nARTIFACT_HASH_EXIT=0"
+    }
+  ]
+}

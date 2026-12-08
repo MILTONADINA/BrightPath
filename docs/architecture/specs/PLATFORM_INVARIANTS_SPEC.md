@@ -1849,6 +1849,7 @@ arrival orders and non-advisory cross-writers in isolated PostgreSQL 17 at
 READ COMMITTED and REPEATABLE READ, with aid-accounting and serialization
 mutations. This focused fixture proof does not establish whole-chain replay or
 production migration approval.
+
 ### INV-MONEY-042 — Every payment-prompt alias MUST enforce exact operation admission
 
 **Applies to:** backend mobile-money prompt routes, including legacy aliases
@@ -1881,7 +1882,10 @@ instead of their school-scoped role rows (ADR-006).
 `backend/src/financial/financial-mpesa-charge.attack.W2-08a.spec.ts` (HTTP alias
 admission, no-effect denials, exact-admission success, cross-school and mixed-role
 service attacks, and admission-to-dispatch account/environment drift), together
-with `backend/src/finance/FR-005.legacy-prompt-admission.spec.ts` for the sibling routes.
+with `backend/src/finance/FR-005.legacy-prompt-admission.spec.ts` and
+`backend/src/finance/prompt-dispatch-admission.W2-08b.http.spec.ts` for canonical
+M-Pesa and the three contained MoMo HTTP seams (account/environment drift,
+immutable dispatch snapshots, exact typed 409 stale authority, and retries).
 
 ---
 

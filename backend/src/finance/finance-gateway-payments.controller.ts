@@ -26,6 +26,7 @@ import { Roles } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 import { MobileMoneyPrompt } from './legacy-prompt-admission.guard';
+import { promptDispatchArgs } from './prompt-dispatch-admission.helper';
 import { actorId, tenantArg } from './finance-route-args.helper';
 import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 import { FinanceGatewayPaymentsApiDocs } from './finance-gateway-payments.controller.swagger';
@@ -51,7 +52,7 @@ export class FinanceGatewayPaymentsController {
       dto,
       Date.now(),
       req.authorizedRoles ?? [],
-      ...tenantArg(req),
+      ...promptDispatchArgs(req),
     );
   }
   @Get('mpesa/status/:checkoutRequestId')
@@ -92,7 +93,7 @@ export class FinanceGatewayPaymentsController {
       'mtn',
       dto,
       req.authorizedRoles ?? [],
-      ...tenantArg(req),
+      ...promptDispatchArgs(req),
     );
   }
   @Post('payments/airtel/initiate')
@@ -106,7 +107,7 @@ export class FinanceGatewayPaymentsController {
       'airtel',
       dto,
       req.authorizedRoles ?? [],
-      ...tenantArg(req),
+      ...promptDispatchArgs(req),
     );
   }
   @Get('bank-transfer/accounts')

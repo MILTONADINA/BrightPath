@@ -8,10 +8,7 @@ import {
   admitProviderOperation,
 } from '../common/graph-provider-money-messages-identity-policy-helper';
 import { denialException } from './provider-money-messages-identity.helper';
-import {
-  auditOperation,
-  loadExactDecisions,
-} from './provider-operation-store.helper';
+import { auditOperation } from './provider-operation-store.helper';
 
 /**
  * Feature 75 FR-005 / FR-006 / US-75.3: the pre-existing mobile-money prompt
@@ -153,6 +150,31 @@ export interface PromptGatewayConfigReader {
   ): Promise<Record<string, unknown> | null>;
 }
 
+/** Resolve school identity only, before any gateway configuration is read. */
+export async function resolveInvoicePromptOrganizationId(
+  prisma: PrismaService,
+  args: {
+    tenantId: string;
+    invoiceId: unknown;
+    scope: ActorOrganizationScope | undefined;
+  },
+): Promise<string | null> {
+  if (typeof args.invoiceId !== 'string' || !isUUID(args.invoiceId))
+    return null;
+  const invoice = await prisma.invoices.findFirst({
+    where: {
+      id: args.invoiceId,
+      tenant_id: args.tenantId,
+      deleted_at: null,
+      ...(args.scope && !args.scope.tenantWide
+        ? { organization_id: { in: [...args.scope.organizationIds] } }
+        : {}),
+    },
+    select: { organization_id: true },
+  });
+  return invoice?.organization_id ?? null;
+}
+
 /**
  * Gather the admission facts for an invoice-anchored prompt. The invoice read
  * predicates tenant_id and, for a school-scoped caller, the caller's schools.
@@ -222,25 +244,16 @@ export async function admitLegacyPrompt(
     actorId: string | null;
     provider: LegacyPromptProvider;
     context: LegacyPromptContext;
+    decisions: readonly ProviderOperationDecisionFacts[];
   },
   now: Date,
 ): Promise<string> {
   const organizationId = args.context.organizationId;
-  const decisions =
-    organizationId === null
-      ? []
-      : await loadExactDecisions(
-          prisma,
-          args.tenantId,
-          organizationId,
-          'MONEY',
-          'PROMPT',
-        );
   const verdict = decideLegacyPrompt(
     args.tenantId,
     args.provider,
     args.context,
-    decisions,
+    args.decisions,
     now,
   );
   if (verdict.outcome === 'allow') return verdict.decisionId;

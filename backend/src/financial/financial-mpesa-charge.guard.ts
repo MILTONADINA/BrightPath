@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import {
@@ -11,6 +7,7 @@ import {
 } from '../finance/finance-gateway-invoice.helper';
 import { Prisma } from '@prisma/client';
 import { resolvePaymentAuthorizedRoles } from '../finance/payments-roles.util';
+import { financeForbidden } from '../finance/finance-refusal';
 
 export interface ValidatedMpesaCharge {
   /** Student id derived from the tenant-scoped invoice (never the client body). */
@@ -67,7 +64,7 @@ export async function validateMpesaCharge(
     ctx.organizationId,
   );
   if (roles.length === 0) {
-    throw new ForbiddenException('Payment authorization context is missing');
+    throw financeForbidden('Payment authorization context is missing');
   }
 
   await validateParentChildAccess(

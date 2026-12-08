@@ -316,7 +316,6 @@
   "RESPONSE_SCHEMA_MISSING::financial/financial-invoices.controller.ts::FinancialInvoicesController.updateInvoice",
   "RESPONSE_SCHEMA_MISSING::financial/financial.controller.ts::FinancialController.checkMpesaStatus",
   "RESPONSE_SCHEMA_MISSING::financial/financial.controller.ts::FinancialController.getReceipt",
-  "RESPONSE_SCHEMA_MISSING::financial/financial.controller.ts::FinancialController.initiateMpesaPayment",
   "RESPONSE_SCHEMA_MISSING::gdpr/gdpr-me.controller.ts::GdprMeController.requestMyDataErasure",
   "RESPONSE_SCHEMA_MISSING::gdpr/gdpr-me.controller.ts::GdprMeController.requestMyDataExport",
   "RESPONSE_SCHEMA_MISSING::gdpr/gdpr.controller.ts::GdprController.createConsent",

@@ -455,6 +455,12 @@ describe('W2-08a: legacy STK push admission and invoice school authority', () =>
         .post(ROUTE)
         .send(BODY);
       expect([403, 409]).toContain(response.status);
+      const stale = 'revoked_at' in overrides || 'valid_to' in overrides;
+      expect(response.status).toBe(stale ? 409 : 403);
+      if (stale)
+        expect(response.body).toMatchObject({
+          code: 'PROVIDER.AUTHORITY.STALE',
+        });
       expect(h.prisma.payments.create).not.toHaveBeenCalled();
       expect(initiation.requestMpesaStkPush).not.toHaveBeenCalled();
     },

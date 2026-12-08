@@ -45,6 +45,23 @@ import { FinanceStudentsController } from './finance-students.controller';
 import { FinanceSubscriptionReadsController } from './finance-subscription-reads.controller';
 import { FinanceSubscriptionsController } from './finance-subscriptions.controller';
 import { GATEWAY_CREDENTIAL_FIELDS } from './dto/configure-payment-gateway.dto';
+import { LEGACY_PROMPT_ADMISSION_KEY } from './legacy-prompt-admission.guard';
+import type { PromptDispatchAdmission } from './prompt-dispatch-admission.helper';
+import { DomainException } from '../common/errors/domain.exception';
+
+/** Direct handler tests stand in for the already-completed admission guard. */
+const PROMPT_ADMISSION: PromptDispatchAdmission = Object.freeze({
+  tenantId: 'tenant-1',
+  invoiceId: 'invoice-1',
+  decisionId: 'prompt-decision',
+  context: Object.freeze({
+    organizationId: 'school-1',
+    accountRef: '174379',
+    environment: 'SANDBOX',
+    country: 'KE',
+    currency: 'KES',
+  }),
+});
 
 /**
  * A request that carries no tenant or no actor must be refused at the
@@ -132,6 +149,7 @@ async function outcome(
   ctor: Type<unknown>,
   name: string,
   user: Record<string, string>,
+  withPromptAdmission = true,
 ): Promise<unknown> {
   const slot = requestSlot(ctor, name);
   const arity: unknown[] =
@@ -142,6 +160,10 @@ async function outcome(
     user,
     headers: {},
     organizationScope: { tenantWide: true, organizationIds: [] },
+    ...(withPromptAdmission &&
+    Reflect.getMetadata(LEGACY_PROMPT_ADMISSION_KEY, ctor.prototype[name])
+      ? { promptDispatchAdmission: PROMPT_ADMISSION }
+      : {}),
   };
   try {
     await (async () => build(ctor)[name](...args))();
@@ -220,10 +242,38 @@ describe.each(CONTROLLERS)('finance request identity: %s', (_label, ctor) => {
       const noTenant = await outcome(ctor, name, { sub: 'actor-1' });
       if (!(noTenant instanceof ServiceCalled)) {
         expect(noTenant).toBeInstanceOf(ForbiddenException);
+        expect(noTenant).toMatchObject({
+          status: 403,
+          response: { statusCode: 403, error: 'Forbidden' },
+        });
         return;
       }
       const noActor = await outcome(ctor, name, { tenant_id: 'tenant-1' });
       expect(noActor).toBeInstanceOf(UnauthorizedException);
+      expect(noActor).toMatchObject({
+        status: 401,
+        response: { statusCode: 401, error: 'Unauthorized' },
+      });
     },
   );
 });
+
+describe.each(['mpesa', 'mtn', 'airtel'])(
+  'prompt request identity: %s',
+  (name) => {
+    it('still refuses missing admission with the documented 403 public code and no service effect', async () => {
+      const err = await outcome(
+        FinanceGatewayPaymentsController,
+        name,
+        { sub: 'actor-1', tenant_id: 'tenant-1' },
+        false,
+      );
+      expect(err).not.toBeInstanceOf(ServiceCalled);
+      expect(err).toBeInstanceOf(DomainException);
+      expect(err).toMatchObject({
+        status: 403,
+        response: { code: 'PROVIDER.OPERATION.NOT_ADMITTED' },
+      });
+    });
+  },
+);

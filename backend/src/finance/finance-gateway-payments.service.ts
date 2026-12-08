@@ -32,6 +32,10 @@ import {
   FinanceProviderGate,
 } from './finance-provider-decision-gate.helper';
 import { resolveSchoolFeeMerchantBinding as bindMerchant } from './merchant-initiation-binding.guard';
+import {
+  bindPromptDispatchGateway,
+  type PromptDispatchAdmission,
+} from './prompt-dispatch-admission.helper';
 
 type MpesaResult = {
   paymentId: string;
@@ -50,11 +54,7 @@ export class FinanceGatewayPaymentsService {
     private readonly providerGate?: FinanceProviderGate,
   ) {}
 
-  /**
-   * Tenant-scoped M-Pesa STK status. R7-26: a PARENT/STUDENT-only caller is ALSO
-   * constrained to their accessible student_ids so they can't read another
-   * family's status/receipt/metadata by guessing a CheckoutRequestID. Staff keep
-   * the tenant-wide read; receipt_number OR-arm matches legacy swapped rows. */
+  /** R7-26: tenant/school/family-scoped status, including legacy receipt aliases. */
   async mpesaStatus(
     userId: string,
     checkoutRequestId: string,
@@ -79,6 +79,7 @@ export class FinanceGatewayPaymentsService {
     nowMs: number,
     authorizedRoles?: string[],
     trustedTenantId?: string,
+    admission?: PromptDispatchAdmission,
   ): Promise<MpesaResult> {
     const failed: MpesaResult = {
       paymentId: '',
@@ -86,17 +87,16 @@ export class FinanceGatewayPaymentsService {
       status: 'failed',
     };
     const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
-    const cfg =
+    let cfg =
       trustedTenantId === undefined
         ? await this.gateways.getForCharge(userId, 'mpesa')
         : await this.gateways.getForCharge(userId, 'mpesa', trustedTenantId);
     if (!t || !cfg || !cfg.is_enabled) return failed;
-    // M-Pesa settles KES in whole shillings. Reject other denominations and
-    // fractional amounts rather than mis-credit or round the approved debt.
-    // Anchor the amount to the tenant-scoped invoice balance (block cross-tenant invoices, zero/negative + overcharge beyond what is owed).
+    cfg = Object.freeze({ ...cfg });
+    // Anchor whole-KES charges to the tenant invoice's balance and currency.
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx) return failed;
-    // R16-02: block a parent/student paying against / probing another family's invoice (staff pass; non-linked parent -> 403).
+    // R16-02: school-effective roles and family ownership precede balance checks.
     await assertCallerLinkedToInvoiceStudent(
       this.prisma,
       userId,
@@ -107,11 +107,17 @@ export class FinanceGatewayPaymentsService {
     // INV-AUTHZ-007/INV-SEC-004: only an authorized family may observe whether
     // its requested amount matches this invoice's protected balance/currency.
     if (!isValidMpesaCharge(dto.amount, ctx)) return failed;
-    // The guard above proves this transport number is a positive whole, safe
-    // KES integer. Do not round it: rounding would conceal a bypassed caller.
+    cfg = await bindPromptDispatchGateway(this.prisma, cfg, {
+      tenantId: t,
+      userId,
+      invoiceId: dto.invoiceId,
+      organizationId: ctx.organizationId,
+      provider: 'mpesa',
+      admission,
+    });
+    // Validated positive safe whole-KES integer: never round a bypassed caller.
     const wholeKesAmount = dto.amount;
-    // R77-02 idempotency: short-circuit a double-click/offline-replay to any
-    // recent still-pending M-Pesa row using the validated whole-shilling amount.
+    // R77-02: replay returns the existing pending row, never another push.
     const dupResp = await mpesaDuplicatePendingResponse(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
@@ -136,9 +142,7 @@ export class FinanceGatewayPaymentsService {
       nowMs,
     });
     if (!reservation) return failed;
-    // Persist a provisional payment BEFORE the provider effect. If the HTTP
-    // response is lost after Daraja accepts, this row remains a durable retry
-    // barrier and a reconciliation target instead of permitting a second push.
+    // Persist before dispatch: a lost response retains the durable retry barrier.
     let attempt: MpesaInitiationAttempt;
     try {
       attempt = await createMpesaInitiationAttempt(this.prisma, {

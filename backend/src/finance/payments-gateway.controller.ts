@@ -28,6 +28,7 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 import { MobileMoneyPrompt } from './legacy-prompt-admission.guard';
+import { promptDispatchArgs } from './prompt-dispatch-admission.helper';
 import { PaymentByReferenceResponseDto } from './dto/payment-by-reference-response.dto';
 import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 import { disabledOperation } from '../finance-adjustments/legacy/legacy-finance-writer.guard';
@@ -86,7 +87,7 @@ export class PaymentsGatewayController {
       req.user.sub,
       dto,
       req.authorizedRoles ?? [],
-      ...tenantArg(req),
+      ...promptDispatchArgs(req),
     );
   }
 

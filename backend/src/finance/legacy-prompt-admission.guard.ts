@@ -9,7 +9,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ApiConflictResponse, ApiForbiddenResponse } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
-import type { RoleScopedRequest } from '../auth/roles.guard';
+
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 import {
@@ -18,8 +18,11 @@ import {
   UNRESOLVED_PROMPT_CONTEXT,
   admitLegacyPrompt,
   resolveInvoicePromptContext,
+  resolveInvoicePromptOrganizationId,
 } from './legacy-prompt-admission.helper';
 import { financeForbidden } from './finance-refusal';
+import type { PromptDispatchRequest } from './prompt-dispatch-admission.helper';
+import { loadExactDecisions } from './provider-operation-store.helper';
 
 export const LEGACY_PROMPT_ADMISSION_KEY = 'legacy_prompt_admission';
 
@@ -28,8 +31,8 @@ export interface LegacyPromptRoute {
   source: LegacyPromptSource;
 }
 
-/** Request field set once a prompt is admitted (decision id only, no payload). */
-export interface PromptAdmittedRequest extends RoleScopedRequest {
+/** Non-secret admission snapshot plus the legacy decision-id projection. */
+export interface PromptAdmittedRequest extends PromptDispatchRequest {
   promptAdmissionDecisionId?: string;
 }
 
@@ -91,15 +94,37 @@ export class LegacyPromptAdmissionGuard implements CanActivate {
     if (!tenantId) throw financeForbidden('Tenant context required');
 
     const body = (request.body ?? {}) as Record<string, unknown>;
-    const promptContext =
-      route.source === 'subscription'
-        ? UNRESOLVED_PROMPT_CONTEXT
-        : await resolveInvoicePromptContext(this.prisma, this.gateways, {
+    const invoiceId = body.invoiceId;
+    const scope = request.organizationScope;
+    const organizationId =
+      route.source === 'invoice'
+        ? await resolveInvoicePromptOrganizationId(this.prisma, {
             tenantId,
-            provider: route.provider,
-            invoiceId: body.invoiceId,
-            scope: request.organizationScope,
-          });
+            invoiceId,
+            scope,
+          })
+        : null;
+    const decisions = organizationId
+      ? await loadExactDecisions(
+          this.prisma,
+          tenantId,
+          organizationId,
+          'MONEY',
+          'PROMPT',
+        )
+      : [];
+    // Presence is checked before any gateway read. Exact tuple admission below
+    // and dispatch-time revalidation still use the original PROMPT authority.
+    const promptContext = decisions.some(
+      (d) => d.family === 'MONEY' && d.operation === 'PROMPT',
+    )
+      ? await resolveInvoicePromptContext(this.prisma, this.gateways, {
+          tenantId,
+          provider: route.provider,
+          invoiceId,
+          scope,
+        })
+      : { ...UNRESOLVED_PROMPT_CONTEXT, organizationId };
     request.promptAdmissionDecisionId = await admitLegacyPrompt(
       this.prisma,
       {
@@ -107,9 +132,16 @@ export class LegacyPromptAdmissionGuard implements CanActivate {
         actorId: request.user?.sub ?? null,
         provider: route.provider,
         context: promptContext,
+        decisions,
       },
       new Date(),
     );
+    request.promptDispatchAdmission = Object.freeze({
+      tenantId,
+      invoiceId: String(body.invoiceId),
+      decisionId: request.promptAdmissionDecisionId,
+      context: Object.freeze({ ...promptContext }),
+    });
     return true;
   }
 }

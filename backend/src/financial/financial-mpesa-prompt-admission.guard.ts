@@ -6,7 +6,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiConflictResponse, ApiForbiddenResponse } from '@nestjs/swagger';
-import { isUUID } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireTenantId } from '../common/require-tenant-id';
 import { FinanceGatewaySettingsService } from '../finance/finance-gateway-settings.service';
@@ -15,6 +14,7 @@ import type { FinancialPromptRequest } from './financial-mpesa-dispatch-admissio
 import {
   decideLegacyPrompt,
   resolveInvoicePromptContext,
+  resolveInvoicePromptOrganizationId,
   UNRESOLVED_PROMPT_CONTEXT,
 } from '../finance/legacy-prompt-admission.helper';
 import {
@@ -39,21 +39,14 @@ export class FinancialMpesaPromptAdmissionGuard implements CanActivate {
     const body = (request.body ?? {}) as Record<string, unknown>;
     const invoiceId = body.invoice_id;
     const scope = request.organizationScope;
-    const invoice =
-      typeof invoiceId === 'string' && isUUID(invoiceId)
-        ? await this.prisma.invoices.findFirst({
-            where: {
-              id: invoiceId,
-              tenant_id: tenantId,
-              deleted_at: null,
-              ...(scope?.tenantWide
-                ? {}
-                : { organization_id: { in: scope?.organizationIds ?? [] } }),
-            },
-            select: { organization_id: true },
-          })
-        : null;
-    const organizationId = invoice?.organization_id ?? null;
+    const organizationId = await resolveInvoicePromptOrganizationId(
+      this.prisma,
+      {
+        tenantId,
+        invoiceId,
+        scope: scope ?? { tenantWide: false, organizationIds: [] },
+      },
+    );
     const decisions = organizationId
       ? await loadExactDecisions(
           this.prisma,

@@ -15,6 +15,7 @@ import { ApiReplayEffectBoundaryService } from '../common/api-replay/api-replay-
 import { FinanceInvoiceActionsController } from './finance-invoice-actions.controller';
 import { FinanceInvoiceActionsService } from './finance-invoice-actions.service';
 import { livePrincipalSnapshotReads } from './principal-snapshot.spec-helper';
+import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
 
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000002';
@@ -53,9 +54,11 @@ describe('W2-07a receipt verification provider ownership', () => {
     amount_paid: Prisma.Decimal;
     total_amount: Prisma.Decimal;
     status: string;
+    students: { organization_id: string };
   };
   const prisma = {
     ...livePrincipalSnapshotReads(TENANT),
+    ...ledgerHeadroomMocks({}),
     organizations: {
       findFirst: jest.fn(async () => ({
         id: SCHOOL,
@@ -204,6 +207,7 @@ describe('W2-07a receipt verification provider ownership', () => {
       amount_paid: new Prisma.Decimal('0.00'),
       total_amount: new Prisma.Decimal('250.00'),
       status: 'pending',
+      students: { organization_id: SCHOOL },
     };
   });
 

@@ -393,6 +393,13 @@ describe('G4.6 storage exposure policy under FIRST_SCHOOL_PORTAL_V1 defaults', (
         file_upload_intents: {
           findFirst: async () => ({ path: 'tenant-1/attachment/2026/o.pdf' }),
         },
+        file_records: {
+          findFirst: async () => ({
+            lifecycle_state: 'USABLE',
+            custody_state: 'USABLE',
+            deleted_at: null,
+          }),
+        },
       };
       const supabase = {
         getClient: () => ({

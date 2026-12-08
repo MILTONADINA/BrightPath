@@ -1,6 +1,8 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { organizationRecordScopeWhere } from '../common/organization-scope.helper';
+import { FileCustodyState } from '../common/custody/file-custody-state';
 import { requestRoleScope, requestTenantId } from '../common/request-identity';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -40,7 +42,10 @@ export interface StorageScopedRequest {
   organizationScope?: ActorOrganizationScope;
 }
 
-export type StorageObjectReader = Pick<PrismaService, 'file_upload_intents'>;
+export type StorageObjectReader = Pick<
+  PrismaService,
+  'file_upload_intents' | 'file_records'
+>;
 
 /** Tenant from the principal, schools from the authorized role rows; nothing else. */
 export function storageCallerFromRequest(
@@ -80,6 +85,34 @@ export function reservationSchoolPredicate(
 }
 
 const UNSAFE_KEY_SEGMENT = new Set(['', '.', '..']);
+
+/** Confirmation is not read authority (API-FILE-AC-003, feature 26 FR-014). */
+export async function assertStorageFileServable(
+  prisma: Pick<PrismaService, 'file_records'>,
+  caller: StorageCaller,
+  path: string,
+): Promise<void> {
+  const record = await prisma.file_records.findFirst({
+    where: {
+      tenant_id: caller.tenantId,
+      path,
+      deleted_at: null,
+      ...organizationRecordScopeWhere(caller.scope),
+    },
+    select: { lifecycle_state: true, custody_state: true, deleted_at: true },
+  });
+  if (
+    !record ||
+    record.deleted_at !== null ||
+    record.lifecycle_state !== 'USABLE' ||
+    !(
+      record.custody_state === FileCustodyState.USABLE ||
+      record.custody_state === FileCustodyState.ATTACHED
+    )
+  ) {
+    throw new NotFoundException('Resource not found');
+  }
+}
 
 /**
  * Refuse any stored key that could address an object outside the caller's
@@ -127,5 +160,6 @@ export async function resolveScopedStorageObject(
     throw new NotFoundException('Resource not found');
   }
   assertTenantObjectKey(caller.tenantId, row.path);
+  await assertStorageFileServable(prisma, caller, row.path);
   return { bucket: STORAGE_PROXY_BUCKET, path: row.path };
 }

@@ -135,6 +135,13 @@ async function build(
         provide: PrismaService,
         useValue: {
           shared_resources: { findFirst },
+          file_records: {
+            findFirst: jest.fn().mockResolvedValue({
+              lifecycle_state: 'USABLE',
+              custody_state: 'USABLE',
+              deleted_at: null,
+            }),
+          },
           file_upload_intents: {
             findFirst: reservationReader(
               reservations ??

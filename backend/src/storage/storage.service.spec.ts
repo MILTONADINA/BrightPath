@@ -30,7 +30,16 @@ describe('StorageService', () => {
     });
     from.mockReturnValue({ createSignedUrl });
     findFirst = jest.fn().mockResolvedValue({ path: KEY });
-    const prisma = { file_upload_intents: { findFirst } };
+    const prisma = {
+      file_upload_intents: { findFirst },
+      file_records: {
+        findFirst: jest.fn().mockResolvedValue({
+          lifecycle_state: 'USABLE',
+          custody_state: 'USABLE',
+          deleted_at: null,
+        }),
+      },
+    };
     const supabase = { getClient: () => ({ storage: { from } }) };
     const module: TestingModule = await Test.createTestingModule({
       providers: [

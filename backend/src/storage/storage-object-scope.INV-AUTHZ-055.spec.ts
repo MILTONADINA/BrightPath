@@ -78,6 +78,13 @@ function matches(row: ReservationRow, where: Where): boolean {
 class PrismaDouble {
   readonly wheres: Where[] = [];
   constructor(private readonly rows: ReservationRow[]) {}
+  readonly file_records = {
+    findFirst: async () => ({
+      lifecycle_state: 'USABLE',
+      custody_state: 'USABLE',
+      deleted_at: null,
+    }),
+  };
   readonly file_upload_intents = {
     findFirst: async (args: {
       where: Where;

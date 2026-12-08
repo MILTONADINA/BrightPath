@@ -4,6 +4,7 @@ import { assertResourceReadable } from '../library/library-resource-access.helpe
 import type { StorageReadDto } from './dto/storage-read.dto';
 import {
   assertCallerHoldsSchool,
+  assertStorageFileServable,
   assertTenantObjectKey,
   reservationSchoolPredicate,
   resolveScopedStorageObject,
@@ -102,5 +103,6 @@ export async function resolveStorageReference(
   });
   if (!object) throw new NotFoundException('Resource not found');
   assertTenantObjectKey(caller.tenantId, object.path);
+  await assertStorageFileServable(prisma, caller, object.path);
   return { bucket: STORAGE_PROXY_BUCKET, path: object.path };
 }

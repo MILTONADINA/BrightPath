@@ -57,6 +57,13 @@ describe('INV-AUTHZ-055 storage read error opacity (HTTP)', () => {
             user_roles: { findMany: findRoles },
             resource_permissions: { findFirst: findGrant },
             file_upload_intents: { findFirst: findReservation },
+            file_records: {
+              findFirst: jest.fn().mockResolvedValue({
+                lifecycle_state: 'USABLE',
+                custody_state: 'USABLE',
+                deleted_at: null,
+              }),
+            },
           },
         },
         {

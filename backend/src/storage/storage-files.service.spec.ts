@@ -17,6 +17,13 @@ describe('StorageFilesService', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
     file_upload_intents: { findFirst: jest.fn() },
+    file_records: {
+      findFirst: jest.fn().mockResolvedValue({
+        lifecycle_state: 'USABLE',
+        custody_state: 'USABLE',
+        deleted_at: null,
+      }),
+    },
   };
   const supabase = { getClient: () => ({ storage: { from } }) };
 

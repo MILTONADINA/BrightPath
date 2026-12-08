@@ -25,7 +25,7 @@ x-logging: &default-logging
 services:
   db:
     # supabase/docker docker-compose.yml: image supabase/postgres:17.6.1.136
-    image: supabase/postgres:17.6.1.136
+    image: supabase/postgres:17.6.1.136@sha256:f371b5f3f2ac0a05703f33d6e6134515fb2498cab708fb948a0aeb7481467c00
     networks: [data]
     restart: unless-stopped
     logging: *default-logging
@@ -66,7 +66,7 @@ services:
 
   auth:
     # supabase/docker: supabase/gotrue:v2.197.0 (GoTrue owns the auth.* schema; keep it unchanged)
-    image: supabase/gotrue:v2.197.0
+    image: supabase/gotrue:v2.197.0@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b
     networks: [app, data]
     restart: unless-stopped
     logging: *default-logging
@@ -113,7 +113,7 @@ services:
 
   rest:
     # supabase/docker: postgrest/postgrest:v14.18
-    image: postgrest/postgrest:v14.18
+    image: postgrest/postgrest:v14.18@sha256:c7cd7e265a85b05248abf53f4473fcec7e327c282d0bd0cf60f1551996d09fcf
     networks: [app, data]
     restart: unless-stopped
     logging: *default-logging
@@ -141,7 +141,7 @@ services:
 
   storage:
     # supabase/docker: supabase/storage-api:v1.89.12. STORAGE_BACKEND=file by default; set s3 for Cloudflare R2.
-    image: supabase/storage-api:v1.89.12
+    image: supabase/storage-api:v1.89.12@sha256:8526956cb462e9f7d392e9848ec77133b2769982ed614e9753cc687e8e4339a6
     networks: [app, data]
     restart: unless-stopped
     logging: *default-logging
@@ -188,7 +188,7 @@ services:
   api-gw:
     # supabase/docker uses Envoy as the API gateway: envoyproxy/envoy:v1.39.6 (volumes/api/envoy, vendored).
     # Reached only inside the compose network as http://api-gw:8000.
-    image: envoyproxy/envoy:v1.39.6
+    image: envoyproxy/envoy:v1.39.6@sha256:1fde8efee875e4e4f6a39a90fe49d9338e1caacce5762034ef9fb4bbb9ad6aed
     # `functions` is internal and empty unless the optional `functions` profile runs: it is how the
     # gateway reaches the edge runtime for /functions/v1/* (route functions-v1-all in lds.template.yaml).
     networks: [app, functions]
@@ -403,8 +403,8 @@ services:
   caddy:
     # Reverse proxy, portal static host and security headers. The header set mirrors backend/src/app-setup.ts (Helmet).
     # Serves the portal SPA from ./portal-dist (built on the Mac, README "Portal build"), same origin as /api.
-    # Exact patch tag, linux/arm64 manifest checked with `docker manifest inspect`.
-    image: caddy:2.10.2-alpine
+    # Official index digest; unresolved upstream findings are in the F02 evidence.
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
     networks: [app, edge]
     restart: unless-stopped
     logging: *default-logging
@@ -421,7 +421,7 @@ services:
 
   cloudflared:
     # Cloudflare Tunnel connector. The token is issued in the Cloudflare Zero Trust dashboard (owner step).
-    image: cloudflare/cloudflared:2026.2.0
+    image: cloudflare/cloudflared:2026.2.0@sha256:404528c1cd63c3eb882c257ae524919e4376115e6fe57befca8d603656a91a4c
     networks: [edge]
     restart: unless-stopped
     logging: *default-logging

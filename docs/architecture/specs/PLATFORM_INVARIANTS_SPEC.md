@@ -4893,6 +4893,85 @@ check, or the fixed ceiling each fail one of them), plus
 `role-grants-tenantless.spec.ts`, `role-grants-elevation.spec.ts`,
 `role-grants-reauth-wiring.spec.ts` and `fr-009-elevation-enforced-on-routes.spec.ts`.
 
+### INV-AUTHZ-055 — A storage proxy or signed-URL mint MUST derive its object from a tenant- and school-scoped server record, never from caller path input
+
+**Applies to:** backend
+
+**Normative:** Every route that streams stored bytes through the backend or
+mints a provider signed URL MUST resolve the bucket and object key on the
+server from a confirmed upload reservation AND the CURRENT file record, both
+read with explicit `tenant_id` AND school (`organization_id`) predicates. The caller names only
+the record id; a caller-supplied bucket, path, header, body or query value
+MUST NOT select, steer or widen the object. The tenant MUST come from the
+authenticated principal and the schools from the role rows that authorized the
+route (`request.organizationScope`); a caller whose authorizing rows name no
+school and no tenant-wide grant MUST be refused before any read. Another
+school's or tenant's record, an unconfirmed reservation, and a
+stored key that is absolute, carries a backslash or percent-encoded byte, has
+an empty, `.` or `..` segment, or is outside the caller's `${tenantId}/`
+prefix MUST answer exactly like an unknown id (404). A minted URL MUST address
+only that one key, carry the download disposition, and live no longer than
+300 seconds. Reservation expiry bounds the upload window only: a confirmed
+file remains readable after that expiry only while its CURRENT file record
+is undeleted, in authorized tenant/school scope, lifecycle `USABLE`, and
+custody `USABLE` or `ATTACHED`. Shared-resource reads MUST also bind the
+CURRENT file record to the resource's school; client-writable file paths
+are lookup hints, never ownership evidence. Every read MUST use the SAME
+promoted immutable target as `FilesService.getFile` (`signedReadTarget`),
+with verified/promoted digest integrity in `file-promoted`, never mutable
+`uploads` (including its legacy `promoted/` prefix). Missing promotion,
+non-servable/unknown state and soft deletion MUST answer the same 404 as
+an absent object, before any provider access.
+
+**Falsified by:** a school-A principal receiving bytes or a signed URL for a
+school-B or other-tenant object by id, or by any path, `..`, `%2e%2e`, `//`,
+absolute, encoded-separator or bucket-name input; a refusal for a foreign
+object that differs from the unknown-id refusal; a signature minted for any
+key other than the record's or without `download: true`, or for more than 300
+seconds; a no-school caller reaching the reservation read; a confirmed,
+USABLE file disappearing because its reservation expired; any read from
+`uploads`, or signing/streaming a quarantined, rejected or deleted file.
+
+**Why:** SEC-014 — the storage proxy and the signed-URL minter accepted a
+caller bucket and path and checked only the tenant prefix, so in the full
+runtime any principal could read or sign any object of another school in the
+same tenant, and prefix checks invited traversal variants. Prisma connects as
+service_role and bypasses RLS, so the record predicates are the only isolation.
+
+**Enforced by:**
+`backend/src/storage/storage-object-scope.INV-AUTHZ-055.spec.ts` (mutation
+proofs: removing the no-school refusal, the school predicate, the tenant
+predicate, the confirmed-reservation predicate, the stored-key check, either
+DTO's UUID-only reservation id, the download disposition, the lifetime cap or
+the RolesGuard-scope derivation each fail it), plus
+`backend/src/storage/storage.service.spec.ts`,
+`backend/src/storage/storage-files.service.spec.ts`,
+`backend/src/storage/storage.controller.spec.ts` and
+`backend/src/storage/g46-storage-exposure-policy.spec.ts`.
+`backend/src/storage/storage-shared-resource.INV-AUTHZ-055.spec.ts` also
+exercises a foreign-school key persisted through resource creation against
+both storage operations, authoritative reservation ownership, legacy objects
+without ownership evidence, confirmation, persistence after expiry (including equality), and
+download-only disposition even for view requests. Removing the shared-object
+school binding makes both planted-key cases fail.
+`backend/src/storage/storage-read-opacity.http.spec.ts` compares unauthorized
+draft and unknown-resource HTTP status, error code and message on both storage
+operations, preserves live grants and non-authorization failures, and fails
+when storage's library-404 normalization is removed.
+
+`backend/src/storage/storage-file-lifecycle.spec.ts` ports the lifecycle
+and HTTP opacity proof from `ffe12e8a50` and covers every schema lifecycle
+and custody state independently. `storage-persistent-read.spec.ts` executes
+tenant/school predicates on current file records, reads an hour and a year
+after upload expiry, and proves staging replacement cannot affect bytes or
+signed targets. `backend/src/files/files-staging-sign-refusal.spec.ts`
+also protects the shared signer against a staging-bucket default or override.
+`storage-upload-promote-read.spec.ts` exercises quarantine through the older
+scanner/promotion path into both reference kinds and both promoted read
+operations, so adding read guards cannot silently strand confirmed uploads.
+The documents staging-read refusal spec protects the sibling uploads-URL
+signer and direct-upload response against an alternate staging read capability.
+
 ### INV-AUTHZ-054 — Search and batch-operation routes MUST be predicated on tenant AND school, in the query and on the rows returned
 
 **Applies to:** `backend/src/search/search.controller.ts`, `search.service.ts`,
@@ -4970,6 +5049,7 @@ ceiling already required at issue time (feature 96 FR-011). Scope alone does not
 authorize interfering with higher-authority invitations.
 
 **Enforced by:** `backend/src/identity/identity-invitation-revoke.attack.W2-05a.spec.ts`.
+
 
 
 ## INV-CONTRACT — agreement between two surfaces

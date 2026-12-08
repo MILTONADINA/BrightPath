@@ -55,9 +55,9 @@ describe('api/storage', () => {
   it('downloadFile calls GET /storage/download with responseType blob', async () => {
     const blob = new Blob(['data'], { type: 'image/png' });
     mockGet.mockResolvedValue({ data: blob });
-    const result = await downloadFile('images', 'photos/img.png');
+    const result = await downloadFile({ reservationId: 'reservation-1' });
     expect(mockGet).toHaveBeenCalledWith('/storage/download', {
-      params: { bucket: 'images', path: 'photos/img.png' },
+      params: { reservationId: 'reservation-1' },
       responseType: 'blob',
     });
     expect(result).toBe(blob);
@@ -80,18 +80,19 @@ describe('api/storage', () => {
 
   it('createSignedUrl calls POST /storage/signed-url and returns the url string', async () => {
     mockPost.mockResolvedValue({ data: { signedUrl: 'https://cdn.example.com/signed/file.pdf?token=abc' } });
-    const result = await createSignedUrl('private', 'docs/secret.pdf', 7200);
+    const result = await createSignedUrl({ sharedResourceId: 'resource-1', fileIndex: 1 }, 120, 'view');
     expect(mockPost).toHaveBeenCalledWith('/storage/signed-url', {
-      bucket: 'private',
-      path: 'docs/secret.pdf',
-      expiresIn: 7200,
+      sharedResourceId: 'resource-1',
+      fileIndex: 1,
+      expiresIn: 120,
+      purpose: 'view',
     });
     expect(result).toBe('https://cdn.example.com/signed/file.pdf?token=abc');
   });
 
-  it('createSignedUrl uses default expiresIn of 3600', async () => {
+  it('createSignedUrl defaults to a short-lived download', async () => {
     mockPost.mockResolvedValue({ data: { signedUrl: 'https://cdn.example.com/signed/file.pdf?token=xyz' } });
-    await createSignedUrl('private', 'docs/file.pdf');
-    expect(mockPost).toHaveBeenCalledWith('/storage/signed-url', expect.objectContaining({ expiresIn: 3600 }));
+    await createSignedUrl({ reservationId: 'reservation-1' });
+    expect(mockPost).toHaveBeenCalledWith('/storage/signed-url', { reservationId: 'reservation-1', expiresIn: 300, purpose: 'download' });
   });
 });

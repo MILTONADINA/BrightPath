@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { PromotedObjectFacts } from './file-lifecycle-policy.helper';
+import { PROMOTED_BUCKET } from './file-object-store.port';
 
 /**
  * Storage-side facts for the quarantine lifecycle (FR-008, FR-009, FR-012).
@@ -94,7 +95,7 @@ export async function inspectForQuarantine(
 /**
  * FR-009: copy the staging object to the promoted address (no upsert, so an
  * existing promoted object is never overwritten) and re-read THAT copy. The
- * promoted prefix is never issued to an upload capability, so the copy is
+ * promoted bucket is never issued to an upload capability, so the copy is
  * immutable with respect to the issuing capability.
  */
 export async function promoteObject(
@@ -106,13 +107,19 @@ export async function promoteObject(
   // The staging version at promotion time: an overwrite since confirmation
   // changes it (and the promoted hash below catches a later race).
   const version = await objectVersion(client, bucket, from);
-  const { error } = await client.storage.from(bucket).copy(from, to);
+  const staged = await readObject(client, bucket, from);
+  const { error } = await client.storage
+    .from(PROMOTED_BUCKET)
+    .upload(to, staged, {
+      contentType: 'application/octet-stream',
+      upsert: false,
+    });
   if (error) storageFailure('copy');
-  const bytes = await readObject(client, bucket, to);
+  const bytes = await readObject(client, PROMOTED_BUCKET, to);
   return {
     sha256: sha256Hex(bytes),
     version,
-    immutable: to.includes('/promoted/'),
+    immutable: bucket !== PROMOTED_BUCKET,
     bytes,
   };
 }

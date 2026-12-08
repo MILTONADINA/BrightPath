@@ -737,6 +737,7 @@ export const TRIAGE_CLASSES = Object.freeze([
 // create), reviewed independently before merge; see the triage file preamble.
 // 2026-11-27: still 306 rows. 20 BASELINE citations re-pointed (line number
 // only) to where their query now is; triageCitationProblems keeps them there.
+// SEC-014: storage reads no longer look up profiles; remove that stale identity.
 // 2026-12-04: 305 -> 304. TENANCY-001 misc-batch-operations profiles.findUnique removed: SEC-011/012
 // (83dd88cb63) deleted resolveTenant(), so the triaged query no longer exists (shrink only).
 // SEC-014 removal: restore dev's storage profile-lookup triage row (303 -> 304).
@@ -745,8 +746,10 @@ export const TRIAGE_CLASSES = Object.freeze([
 // W2-01a R5: remove only the two eliminated staff upsert allowances. Corpus
 // floors and all remaining debt identities are unchanged.
 // R10: remove the two eliminated imported-staff upsert allowances as well.
-export const TRIAGE_SIZE = 300;
-export const TRIAGE_SHA256 = '978c7371e43bd10ce8b48d9466302b521ccc28ef4d42f26f1d320cb3da631b03';
+// Batch 67: SEC-014 row removal merged with the W2-01a/R10 removals; size and
+// hash re-measured from the merged triage file.
+export const TRIAGE_SIZE = 299;
+export const TRIAGE_SHA256 = 'f689ea4f28c7f1d41ce6d0ceb5d514070132eff0309873140e4d88d1855e951b';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

@@ -191133,20 +191133,66 @@
         "operationId": "StorageController_download",
         "parameters": [
           {
-            "name": "bucket",
-            "required": true,
+            "name": "reservationId",
+            "required": false,
+            "in": "query",
+            "description": "Confirmed upload reservation identifier.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sharedResourceId",
+            "required": false,
+            "in": "query",
+            "description": "Shared resource identifier; mutually exclusive with reservationId.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fileIndex",
+            "required": false,
+            "in": "query",
+            "description": "Index into the server-stored shared resource file list.",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "purpose",
+            "required": false,
             "in": "query",
             "schema": {
-              "example": "shared-resources",
+              "default": "download",
+              "type": "string",
+              "enum": [
+                "download",
+                "view"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "required": false,
+            "in": "query",
+            "deprecated": true,
+            "description": "Deprecated; caller-chosen addresses are refused.",
+            "schema": {
               "type": "string"
             }
           },
           {
             "name": "path",
-            "required": true,
+            "required": false,
             "in": "query",
+            "deprecated": true,
+            "description": "Deprecated; caller-chosen addresses are refused.",
             "schema": {
-              "example": "tenant-uuid/resources/2026/abc-file.pdf",
               "type": "string"
             }
           }
@@ -191159,7 +191205,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Caller holds no school scope"
           },
           "404": {
             "description": "Resource not found"
@@ -191173,7 +191219,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Download a tenant-owned storage object",
+        "summary": "Download a scoped reservation or shared-resource object",
         "tags": [
           "Storage"
         ]
@@ -191198,16 +191244,16 @@
             "description": "Signed URL generated"
           },
           "400": {
-            "description": "Unsupported storage bucket"
+            "description": "Invalid storage reference, or a bucket/path field was sent"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Caller holds no school scope"
           },
           "404": {
-            "description": "Resource not found for path"
+            "description": "Resource not found"
           },
           "503": {
             "description": "Storage could not sign the URL"
@@ -191218,7 +191264,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Mint a short-lived signed download URL for a tenant object",
+        "summary": "Mint a scoped object download URL (including view requests)",
         "tags": [
           "Storage"
         ]
@@ -340887,30 +340933,48 @@
       "CreateSignedUrlDto": {
         "type": "object",
         "properties": {
+          "reservationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Confirmed upload reservation identifier."
+          },
+          "sharedResourceId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Shared resource identifier; mutually exclusive with reservationId."
+          },
+          "fileIndex": {
+            "type": "number",
+            "minimum": 0,
+            "default": 0,
+            "description": "Index into the server-stored shared resource file list."
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "download",
+              "view"
+            ],
+            "default": "download"
+          },
           "bucket": {
             "type": "string",
-            "description": "Storage bucket name (server-side allowlisted).",
-            "example": "shared-resources",
-            "maxLength": 63
+            "deprecated": true,
+            "description": "Deprecated; caller-chosen addresses are refused."
           },
           "path": {
             "type": "string",
-            "description": "Object path within the bucket to sign.",
-            "example": "tenant-uuid/lesson-plans/term1.pdf",
-            "maxLength": 1024
+            "deprecated": true,
+            "description": "Deprecated; caller-chosen addresses are refused."
           },
           "expiresIn": {
             "type": "number",
-            "description": "Signed-URL lifetime in seconds (1–3600). Defaults to 3600.",
-            "example": 300,
+            "description": "Requested signed-URL lifetime in seconds. The server grants at most 300 and defaults to that.",
+            "example": 120,
             "minimum": 1,
             "maximum": 3600
           }
-        },
-        "required": [
-          "bucket",
-          "path"
-        ]
+        }
       },
       "CreateMessageDto": {
         "type": "object",

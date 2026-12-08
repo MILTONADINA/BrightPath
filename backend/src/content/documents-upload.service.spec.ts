@@ -91,14 +91,15 @@ describe('DocumentsUploadService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('uploadFile', () => {
-    it('stores the bytes under a tenant-scoped path and returns a SIGNED url + path', async () => {
+    it('keeps the tenant-scoped staging key but refuses a read until immutable promotion', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      const result = await service.uploadFile('u1', makeFile());
-      // R76: returns the short-lived signed URL, NOT the permanent public one.
-      expect(result.url).toBe('http://cdn/signed?token=x');
-      expect(result.url).not.toBe('http://cdn/obj');
-      expect(result.path.startsWith('t1/documents/')).toBe(true);
-      expect(createSignedUrl).toHaveBeenCalledWith(result.path, 3600);
+      const refusal = await service
+        .uploadFile('u1', makeFile())
+        .catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(DomainException);
+      expect(refusal).toMatchObject({ code: ErrorCode.FILE_NOT_USABLE });
+      expect(createSignedUrl).not.toHaveBeenCalled();
+      expect(remove).toHaveBeenCalledWith([upload.mock.calls[0][0]]);
       const path = upload.mock.calls[0][0] as string;
       expect(path.startsWith('t1/documents/')).toBe(true);
       // filename sanitised (no spaces / punctuation)
@@ -138,14 +139,14 @@ describe('DocumentsUploadService', () => {
       { data: null, error: { message: 'signing unavailable' } },
       { data: null, error: null },
     ])(
-      'fails and removes the object when signing has no usable URL',
+      'refuses and removes staging before signing regardless of provider outcome',
       async (outcome) => {
         prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
         createSignedUrl.mockResolvedValue(outcome);
 
         await expect(
           service.uploadFile('u1', makeFile()),
-        ).rejects.toBeInstanceOf(InternalServerErrorException);
+        ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_USABLE });
         const uploadedPath = upload.mock.calls[0][0] as string;
         expect(remove).toHaveBeenCalledWith([uploadedPath]);
       },

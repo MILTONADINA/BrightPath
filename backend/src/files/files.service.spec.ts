@@ -1465,6 +1465,15 @@ describe('FilesService', () => {
         objects.set(to, { ...objects.get(from)! });
         return Promise.resolve({ data: { path: to }, error: null });
       }),
+      upload: jest.fn((path: string, bytes: Buffer) => {
+        if (objects.has(path))
+          return Promise.resolve({ error: { message: 'exists' } });
+        objects.set(path, {
+          bytes: bytes.toString(),
+          etag: 'promoted-version',
+        });
+        return Promise.resolve({ error: null });
+      }),
       remove: jest.fn().mockResolvedValue({ data: null, error: null }),
       createSignedUrl: jest.fn().mockResolvedValue({
         data: { signedUrl: 'https://storage.example/sign/promoted' },

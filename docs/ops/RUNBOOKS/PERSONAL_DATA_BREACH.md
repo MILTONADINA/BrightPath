@@ -185,3 +185,59 @@ TO BE ESTABLISHED items. Each goes to the launch packet.
 7. TO BE ESTABLISHED: log retention at the chosen host. Who: the owner, once the host is chosen.
 8. TO BE ESTABLISHED: the self-host secret rotation steps for the JWT secret and its dependent keys. Who: an engineer.
 9. GAP 1 (no alert reaches a person), GAP 2 (no backup-key rotation procedure) and GAP 3 (Prometheus rules have no emitters) are listed in `docs/evidence/tierb-docs-pack-20261129.md`.
+
+## 9. Exceptional-access signal: local delivery is not owner receipt
+
+### P05-N19-ALERT-001 — local delivery/receipt acceptance contract
+
+Authority: feature 82 FR-011 and O-05-2; `INV-SEC-059`; ADR-003
+RT-AC-001/005/007/008/009. This clause governs the bounded local seam, not
+permission to enable support access or an operational paging SLO.
+
+- Release 1 MUST keep exceptional access disabled and the impersonation
+  controller unregistered. An operator/support role or cached admin claim MUST
+  NOT admit the inventoried school-content handlers or disclose their targets.
+- `support_elevation.started` MUST NOT mean delivered merely because a log was
+  written. An unbound seam returns `pending`; this is not durable enqueueing.
+- A bound seam MUST persist the closed event before receiver dispatch. Its
+  payload is only the fixed event name, alert marker, opaque audit-session
+  reference and expiry. No learner/target/contact data, reason text, credential,
+  provider response or exception message belongs in that event or its receipt.
+- A stable event identity MUST survive retry. The store MUST atomically claim
+  one due attempt, fence stale acknowledgements and deduplicate enqueueing;
+  the receiver MUST deduplicate acceptance by the same identity. Changed
+  content for an existing identity MUST fail closed, not replace the event.
+- The local adapter contract permits at most three attempts, with 2/4/8-second
+  claim backoff and a 1-second abortable receiver deadline. Each invocation
+  handles at most one event. Outage, invalid/mismatched receipt, timeout,
+  persistence failure and exhausted attempts MUST remain `pending`, never
+  silently dropped or described as delivered. Store I/O must itself be bounded
+  by the eventual adapter. Exhausted pending work requires reviewed recovery;
+  an unbounded process-local retry loop is not a recovery mechanism.
+- `delivered` requires a matching receiver receipt persisted by the current
+  claim and read back from the store. Receiver acceptance is NOT human
+  acknowledgement, owner approval or authority to access school data.
+
+Enforcement: `backend/src/auth/support-elevation-alert.delivery.spec.ts`,
+`backend/src/auth/platform-admin-school-content-denial.spec.ts` and
+`backend/src/auth-ceremonies/fr-016-impersonation-absent.spec.ts`. Falsifiers
+include a log-only path returning delivered, a receiver outage clearing pending
+work, or a widened role/registered support controller passing those tests.
+
+The synthetic file journal proves local byte persistence across adapter and
+dispatcher reconstruction. Its claims are atomic only within one JavaScript
+process; it is NOT the production database adapter, cross-instance concurrency,
+crash/fsync durability, an authenticated channel or an owner-delivery rehearsal.
+The dormant service still has no delivery binding. GAP 1 remains open.
+
+Separately sized follow-up: commit the authoritative start and minimal event in
+one PostgreSQL transaction through ADR-003; implement a bounded shared-store
+claim/receipt adapter and governed worker, test rollback/restart/cross-instance
+deduplication, and monitor pending age/exhaustion without protected labels.
+Owner prerequisites: authorize any future exceptional access, approve the exact
+recipient/channel (reconcile O-05-2's target-school second administrator with the
+on-call owner), and rehearse transport receipt plus independent human
+acknowledgement. Preserve the disabled profile until those decisions and the
+scoped reason, TTL, step-up, approval, revocation and audit proofs are accepted.
+See `docs/evidence/defense-p05-support-access-proof.md` for the bounded receipt
+and the access paths that still need separate review.

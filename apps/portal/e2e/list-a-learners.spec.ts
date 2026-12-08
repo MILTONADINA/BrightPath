@@ -5,6 +5,7 @@ import { declareSessionRevocationJourney } from './list-a-sessions';
 import { declareAssessmentJourneys } from './list-a-assessment';
 import { declarePeopleJourneys } from './list-a-people';
 import { declareAcademicSetupJourneys } from './list-a-academic';
+import { captureAuditMutation, expectAuditSearchFindsMutation } from './list-a-audit';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journeys: learner records (LB-06-F01 Path 1
@@ -68,7 +69,9 @@ declareListAJourney(
         ).toBeVisible({ timeout: 30_000 });
         await expect(page.getByText('1 ready to save, 0 need attention.')).toBeVisible();
 
-        await page.getByRole('button', { name: 'Commit', exact: true }).click();
+        const mutation = await captureAuditMutation(page, 'learner-commit', () =>
+          page.getByRole('button', { name: 'Commit', exact: true }).click()
+        );
         await expect(page.getByText('1 learner was saved.')).toBeVisible({ timeout: 60_000 });
         const outcome = page.getByTestId('roster-outcome-row-0');
         await expect(outcome).toContainText(learnerNumber);
@@ -81,6 +84,7 @@ declareListAJourney(
           .getByPlaceholder('Search students by name, ID, or guardian...')
           .fill(learnerNumber);
         await expect(page.getByText(lastName).first()).toBeVisible({ timeout: 15_000 });
+        await expectAuditSearchFindsMutation(page, mutation);
       });
     })
 );

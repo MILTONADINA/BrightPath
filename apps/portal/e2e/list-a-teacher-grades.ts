@@ -3,6 +3,7 @@ import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import type { Page } from '@playwright/test';
 import { skipToursLikeAUser } from './list-a-tour';
+import { captureAuditMutation, expectAuditSearchFindsMutation } from './list-a-audit';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journeys of the teacher: versioned grade draft
@@ -40,7 +41,7 @@ async function openAssessment(page: Page) {
 export function declareTeacherGradeJourney(): void {
   declareListAJourney(
     'teacher grade draft and submission',
-    ['teacher'],
+    ['teacher', 'admin'],
     { E2E_TEACHER_GRADE_ASSESSMENT_ID: ASSESSMENT_ID },
     () =>
       test.describe.serial('list A teacher grade draft and submission journeys', () => {
@@ -57,36 +58,55 @@ export function declareTeacherGradeJourney(): void {
             const row = rows.nth(i);
             await row.getByRole('textbox', { name: /^Score for / }).fill('1');
             await row.getByRole('button', { name: /^Save draft for / }).click();
-            await expect(row.getByText('Draft saved · pending, not published')).toBeVisible({ timeout: 15_000 });
+            await expect(row.getByText('Draft saved · pending, not published')).toBeVisible({
+              timeout: 15_000,
+            });
           }
 
           await page.reload({ waitUntil: 'domcontentloaded' });
           const reread = await openAssessment(page);
-          await expect(reread.getByTestId('grade-state-chip').filter({ hasText: 'Draft · pending, not published' })).toHaveCount(
-            learners,
-            { timeout: 15_000 }
+          await expect(
+            reread
+              .getByTestId('grade-state-chip')
+              .filter({ hasText: 'Draft · pending, not published' })
+          ).toHaveCount(learners, { timeout: 15_000 });
+          await expect(page.getByTestId('submit-readiness')).toHaveText(
+            'All learners have a saved draft.'
           );
-          await expect(page.getByTestId('submit-readiness')).toHaveText('All learners have a saved draft.');
         });
 
         test('BP-GRADE-SUBMIT-001: the teacher submits the drafts for review; every grade reads back submitted, not published', async ({
           teacherPage: page,
+          adminSeparatePage,
         }) => {
+          expect(page, 'teacher and audit administrator need different pages').not.toBe(
+            adminSeparatePage
+          );
+          expect(page.context(), 'teacher and audit administrator need isolated sessions').not.toBe(
+            adminSeparatePage.context()
+          );
           const table = await openAssessment(page);
           const learners = await table.getByTestId('grade-state-chip').count();
           expect(learners).toBeGreaterThan(0);
-          await page.getByRole('button', { name: 'Submit for review' }).click();
+          const mutation = await captureAuditMutation(page, 'grade-submit', () =>
+            page.getByRole('button', { name: 'Submit for review' }).click()
+          );
           await expect(
-            page.getByRole('alert').filter({ hasText: `${learners} grade(s) submitted for review · pending, not published.` })
+            page.getByRole('alert').filter({
+              hasText: `${learners} grade(s) submitted for review · pending, not published.`,
+            })
           ).toBeVisible({ timeout: 15_000 });
           await expect(page.getByTestId('submit-refusal')).toHaveCount(0);
 
           await page.reload({ waitUntil: 'domcontentloaded' });
           const reread = await openAssessment(page);
           await expect(
-            reread.getByTestId('grade-state-chip').filter({ hasText: 'Submitted · pending review, not published' })
+            reread
+              .getByTestId('grade-state-chip')
+              .filter({ hasText: 'Submitted · pending review, not published' })
           ).toHaveCount(learners, { timeout: 15_000 });
           await expect(reread.getByText('Published', { exact: true })).toHaveCount(0);
+          await expectAuditSearchFindsMutation(adminSeparatePage, mutation);
         });
       })
   );

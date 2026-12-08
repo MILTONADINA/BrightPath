@@ -2853,7 +2853,7 @@ echo "     admitted only by the shrink-only scripts/export-formula-guard-excepti
 node scripts/check-export-formula-guard.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'export formula guard scan (INV-SEC-111)' \
-  scripts/check-export-formula-guard.test.mjs 13
+  scripts/check-export-formula-guard.test.mjs 15
 [ $? -ne 0 ] && fail=1
 
 hr

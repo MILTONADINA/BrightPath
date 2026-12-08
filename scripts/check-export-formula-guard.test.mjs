@@ -46,7 +46,8 @@ function fixture(files, exceptions) {
 function errorsOf(files, exceptions, opts = {}) {
   const root = fixture(files, exceptions);
   try {
-    return check(root, opts).errors;
+    // Fixtures hold only the roots a case needs; the per-root floor has its own cases below.
+    return check(root, { minFilesPerRoot: 0, ...opts }).errors;
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -152,6 +153,17 @@ test('a Dart producer is refused while no Dart guard module exists', () => {
   const errors = errorsOf({ 'apps/flutter/lib/export/attendance_csv.dart': `import 'package:csv/csv.dart';\nString toCsv(List<List<String>> rows) => const ListToCsvConverter().convert(rows);\n` });
   assert.equal(errors.length, 1);
   assert.match(errors[0], /apps\/flutter\/lib\/export\/attendance_csv\.dart/);
+});
+
+test('a scanned root with no source files fails even when its siblings are healthy (INV-VERIFY-002)', () => {
+  const errors = errorsOf({}, undefined, { minFilesPerRoot: 1 });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /scanned only 0 source files under apps\/flutter\/lib \(floor 1\)/);
+});
+
+test('every root meeting its own floor adds no floor error', () => {
+  const errors = errorsOf({ 'apps/flutter/lib/main.dart': 'void main() {}\n' }, undefined, { minFilesPerRoot: 1 });
+  assert.deepEqual(errors, []);
 });
 
 test('the repository itself passes', () => {

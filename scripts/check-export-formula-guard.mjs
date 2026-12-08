@@ -262,9 +262,20 @@ function importsGuard(root, rel, src, guards, dartPkg) {
 }
 
 /** Scan a tree; returns producers with their guard status. */
-export function scan(root = REPO_ROOT, { roots = ROOTS, guards = GUARDS } = {}) {
+export function scan(root = REPO_ROOT, { roots = ROOTS, guards = GUARDS, minFilesPerRoot = 1 } = {}) {
   const dartPkg = dartPackageName(root);
-  const files = roots.flatMap((r) => walk(root, r, []));
+  // Each root proves its own non-empty corpus before its files join the scan
+  // (INV-VERIFY-002): a missing or renamed tree must fail, never hide behind
+  // a healthy sibling's count.
+  const files = [];
+  const floorFailures = [];
+  for (const scanRoot of roots) {
+    const rootFiles = walk(root, scanRoot, []);
+    if (rootFiles.length < minFilesPerRoot) {
+      floorFailures.push(`scanned only ${rootFiles.length} source files under ${scanRoot} (floor ${minFilesPerRoot})`);
+    }
+    files.push(...rootFiles);
+  }
   const cache = new Map();
   const source = (rel) => {
     if (!cache.has(rel)) cache.set(rel, readFileSync(join(root, rel), 'utf8'));
@@ -284,7 +295,7 @@ export function scan(root = REPO_ROOT, { roots = ROOTS, guards = GUARDS } = {}) 
     });
     producers.push({ path: rel, signals, guarded });
   }
-  return { scanned: files.length, producers };
+  return { scanned: files.length, producers, floorFailures };
 }
 
 /** Parse and validate the exception list; returns { entries, errors }. */
@@ -307,11 +318,12 @@ export function readExceptions(text, maxEntries = MAX_EXCEPTIONS) {
 
 /** Full verdict over a tree: list of error strings (empty = pass). */
 export function check(root = REPO_ROOT, opts = {}) {
-  const { producers, scanned } = scan(root, opts);
+  const { producers, scanned, floorFailures } = scan(root, opts);
   const exFile = join(root, opts.exceptionsFile ?? EXCEPTIONS_FILE);
   const { entries, errors } = existsSync(exFile)
     ? readExceptions(readFileSync(exFile, 'utf8'), opts.maxExceptions ?? MAX_EXCEPTIONS)
     : { entries: [], errors: [] };
+  errors.unshift(...floorFailures);
   const excepted = new Set(entries.map((e) => e.path));
   const unguarded = producers.filter((p) => !p.guarded);
   for (const p of unguarded) {

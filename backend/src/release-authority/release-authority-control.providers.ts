@@ -12,16 +12,25 @@ import {
   type OperatorSessionSource,
 } from './release-authority-operator-session.adapter';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
+import { bootControlContextSource } from './release-authority-control-context.helper';
+import {
+  RELEASE_AUTHORITY_BOOT,
+  type ReleaseAuthorityBootSource,
+} from './release-authority-gate.helper';
 
 /**
  * D-CP-2/D-CP-6: where a live, server-owned operator session and the verified
  * boot context come from. Replacing the default is a boot-path change owned by
  * the release authority itself, never a request field or an environment
  * switch. The adapter (`OperatorSessionControlAuthority`) is installed only
- * when BOTH sources below are registered in this module. None is registered
- * today (the operator-session elevation purposes are a closed catalogue that
- * has no release-authority purpose yet), so the default answers "no session"
- * and nothing widens.
+ * when BOTH sources below are registered in this module. Only the control
+ * context source is registered: it is derived from the verified boot
+ * installation (release-authority-control-context.helper.ts). The operator
+ * session source is NOT registered: the closed elevation-purpose catalogue has
+ * no release-authority purpose and no accepted source maps the owner to a
+ * session principal (owner decisions OD-RUNTIME-1/2 in
+ * docs/evidence/release-control-runtime-20261208.md), so the default answers
+ * "no session" and nothing widens.
  */
 export const RELEASE_AUTHORITY_OPERATOR_SESSION_SOURCE = Symbol(
   'RELEASE_AUTHORITY_OPERATOR_SESSION_SOURCE',
@@ -58,6 +67,12 @@ export function uninstalledControlAuthority(): ControlAuthority {
  */
 export function releaseAuthorityControlProviders(): Provider[] {
   return [
+    {
+      provide: RELEASE_AUTHORITY_CONTROL_CONTEXT_SOURCE,
+      inject: [RELEASE_AUTHORITY_BOOT],
+      useFactory: (boot: ReleaseAuthorityBootSource) =>
+        bootControlContextSource(boot),
+    },
     {
       provide: RELEASE_AUTHORITY_CONTROL_AUTHORITY,
       inject: [

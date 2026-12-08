@@ -30,6 +30,7 @@ describe('OnboardingInvitationAcceptanceService (regression)', () => {
     user_roles: { create: jest.fn(), findMany: jest.fn() },
     audit_logs: { create: jest.fn() },
     tenants: { findUnique: jest.fn() },
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn(),
   };
   mockPrisma.$transaction.mockImplementation(

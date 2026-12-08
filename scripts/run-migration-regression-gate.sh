@@ -43,6 +43,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/payment_reversal_ledger.test.mjs
   supabase/migrations/tests/payment_reversal_source_money_binding.test.mjs
   supabase/migrations/tests/payment_reversal_money_binding_race.postgres.test.mjs
+  supabase/migrations/tests/provisioning_identity_custody_fence.test.mjs
   supabase/migrations/tests/r100_atomic_stripe_financial_lifecycle.test.mjs
   supabase/migrations/tests/r101_assessment_grade_max_marks.test.mjs
   supabase/migrations/tests/r101_atomic_stripe_subscription_lifecycle.test.mjs

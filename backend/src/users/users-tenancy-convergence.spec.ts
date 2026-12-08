@@ -90,7 +90,7 @@ describe('role grant target scope (INV-TENANCY-002)', () => {
 });
 
 describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () => {
-  it('a tenant-A school admin deprovisioning a user never re-points the profile to another tenant', async () => {
+  it('a tenant-A school admin leaves only the proven surviving tenant context', async () => {
     const client: Record<string, any> = {
       user_roles: {
         findMany: jest.fn(async ({ where }: { where: { user_id: string } }) =>
@@ -107,7 +107,10 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
           .fn()
           .mockResolvedValue({ tenant_id: 't2', organization_id: 'school-c' }),
       },
-      profiles: { update: jest.fn().mockResolvedValue({ id: 'u-target' }) },
+      profiles: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'u-target' }),
+        update: jest.fn().mockResolvedValue({ id: 'u-target' }),
+      },
       user_sessions: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         upsert: jest.fn().mockResolvedValue({}),
@@ -136,9 +139,9 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
 
     expect(result).toEqual({ id: 'u-target', removed: true });
     const data = client.profiles.update.mock.calls[0][0].data as Row;
-    expect(data.tenant_id).toBeNull();
-    expect(data.organization_id).toBeNull();
-    expect(data.school_id).toBeNull();
+    expect(data.tenant_id).toBe('t2');
+    expect(data.organization_id).toBe('school-c');
+    expect(data.school_id).toBe('school-c');
   });
 });
 

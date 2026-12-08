@@ -17,6 +17,7 @@ import {
   createStaffDatabaseRows,
 } from './staff-core-create.helper';
 import { rethrowStaffCreateFailure } from './staff-core-create-error.helper';
+import { StaffIdentityCollision } from './staff-identity-attachment.helper';
 import * as directory from './staff-directory-select';
 import {
   type StaffRecordUpdateArgs,
@@ -30,6 +31,7 @@ import {
   compensateBackendProvisioningSaga,
   completeBackendProvisioningSaga,
   inviteProvisionedIdentity,
+  rejectBackendProvisioningIdentity,
 } from '../common/provisioning-saga.helper';
 
 @Injectable()
@@ -134,9 +136,13 @@ export class StaffCoreService {
     } catch (error) {
       saga.metadata = preTransactionMetadata;
       try {
-        await compensateBackendProvisioningSaga(this.prisma, saga, () =>
-          rollbackProvisionedAuthUser(this.supabase, userId),
-        );
+        if (error instanceof StaffIdentityCollision) {
+          await rejectBackendProvisioningIdentity(this.prisma, saga);
+        } else {
+          await compensateBackendProvisioningSaga(this.prisma, saga, () =>
+            rollbackProvisionedAuthUser(this.supabase, userId),
+          );
+        }
       } catch (cleanupError) {
         if (cleanupError instanceof BackendProvisioningPending) {
           throw cleanupError;

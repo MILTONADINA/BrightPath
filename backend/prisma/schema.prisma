@@ -8533,6 +8533,8 @@ model security_audit_events {
   updated_at                                     DateTime?   @default(now()) @db.Timestamptz(6)
   /// Feature 78 FR-011: client-asserted unless a server-side producer wrote it.
   assertion_class                                String      @default("CLIENT_ASSERTED")
+  provisioning_cleanup_claim                     String?     @db.Uuid
+  provisioning_identity_attached                 Boolean     @default(false)
   users_security_audit_events_resolved_byTousers auth_users? @relation("security_audit_events_resolved_byTousers", fields: [resolved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                                        tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users_security_audit_events_user_idTousers     auth_users? @relation("security_audit_events_user_idTousers", fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)

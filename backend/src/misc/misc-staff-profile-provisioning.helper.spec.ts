@@ -6,8 +6,10 @@ function makePrisma(timezone = 'Africa/Nairobi') {
     profiles: {
       findUnique: jest
         .fn()
-        .mockResolvedValue({ tenant_id: 't1', school_id: 'org-1' }),
-      upsert: jest.fn().mockResolvedValue({
+        .mockImplementation(({ select }: { select?: { id?: boolean } }) =>
+          select?.id ? null : { tenant_id: 't1', school_id: 'org-1' },
+        ),
+      create: jest.fn().mockResolvedValue({
         id: 'new-user',
         tenant_id: 't1',
         full_name: 'Amina Otieno',
@@ -21,9 +23,18 @@ function makePrisma(timezone = 'Africa/Nairobi') {
         .mockResolvedValue([{ role: 'admin', organization_id: null }]),
       create: jest.fn().mockResolvedValue({}),
     },
-    public_users: { upsert: jest.fn().mockResolvedValue({}) },
+    public_users: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({}),
+    },
+    security_audit_events: {
+      create: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      findFirst: jest.fn().mockResolvedValue({ id: 'held-claim' }),
+    },
     staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone }) },
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn((work: any) =>
       typeof work === 'function' ? work(prisma) : Promise.all(work),
     ),

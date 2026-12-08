@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { mergeJsonbColumn } from '../common/jsonb-merge.util';
+import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
 
 export interface PostRpcParams {
   userId: string;
@@ -94,6 +95,7 @@ export async function applyPostRpcConfiguration(
     },
   });
 
+  await declareProfileTenantBinding(tx, 'tenant_onboarding');
   await tx.profiles.upsert({
     where: { id: userId },
     create: {

@@ -950,6 +950,13 @@ if ! node scripts/migration-credential-scan.mjs supabase/migrations; then
 else echo "PASS"; fi
 
 hr; echo "[17] All migration semantic regression suites."
+# INV-TENANCY-027: whole-chain PostgreSQL profile binding and real writer flows.
+if ! node scripts/run-w2-01a-r10-postgres.mjs; then
+  fail=1
+fi
+node_test_floor 'migration gate requires the provisioning custody regression (INV-TENANCY-027)' \
+  scripts/provisioning-custody-wiring.test.mjs 1
+[ $? -ne 0 ] && fail=1
 # The glob automatically includes every migration test file, while the runner
 # also pins the current filenames and minimum counts. Deleting, emptying, or
 # failing a suite must therefore turn this all-PR gate red.

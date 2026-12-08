@@ -24,9 +24,17 @@ describe('MiscStaffImportWriteService', () => {
       profiles: {
         findUnique: jest.fn(),
         findFirst: jest.fn(),
-        upsert: jest.fn(),
+        create: jest.fn(),
       },
-      public_users: { upsert: jest.fn() },
+      public_users: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+      security_audit_events: {
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'held-claim' }),
+      },
       user_roles: {
         findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
         findFirst: jest.fn().mockResolvedValue({ id: 'role1' }),
@@ -43,6 +51,7 @@ describe('MiscStaffImportWriteService', () => {
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       // Batch-transaction stub: resolve the array of already-built operation
       // promises, rejecting the whole batch when any op rejects (rollback shape).
       $transaction: jest.fn((work: any) =>
@@ -68,10 +77,10 @@ describe('MiscStaffImportWriteService', () => {
       ],
     }).compile();
     service = moduleRef.get(MiscStaffImportWriteService);
-    prisma.profiles.findUnique.mockResolvedValue({
-      tenant_id: 't1',
-      school_id: 's1',
-    });
+    prisma.profiles.findUnique.mockImplementation(
+      ({ select }: { select?: { id?: boolean } }) =>
+        select?.id ? null : { tenant_id: 't1', school_id: 's1' },
+    );
   });
 
   describe('createProfile', () => {
@@ -80,7 +89,7 @@ describe('MiscStaffImportWriteService', () => {
         data: { user: { id: 'real-id' } },
         error: null,
       });
-      prisma.profiles.upsert.mockResolvedValue({
+      prisma.profiles.create.mockResolvedValue({
         id: 'real-id',
         tenant_id: 't1',
         full_name: 'A',
@@ -104,30 +113,25 @@ describe('MiscStaffImportWriteService', () => {
       expect(result.requested_role).toBe('teacher');
       expect(result.access_granted).toBe(false);
       expect(result).not.toHaveProperty('role');
-      // upsert keyed by the server-provisioned id, scoped to the caller tenant
-      expect(prisma.profiles.upsert).toHaveBeenCalledWith(
+      // Unique insert uses only the server-provisioned id and caller tenant.
+      expect(prisma.profiles.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'real-id' },
-          create: expect.objectContaining({
+          data: expect.objectContaining({
             id: 'real-id',
             tenant_id: 't1',
             school_id: 's1',
             organization_id: 's1',
           }),
-          update: expect.objectContaining({
-            tenant_id: 't1',
-            school_id: 's1',
-            organization_id: 's1',
-          }),
+          select: { id: true, tenant_id: true, full_name: true, email: true },
         }),
       );
       expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
         where: { tenant_id: 't1', id: 's1' },
         select: { id: true },
       });
-      expect(prisma.public_users.upsert).toHaveBeenCalledWith(
+      expect(prisma.public_users.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          create: expect.objectContaining({
+          data: expect.objectContaining({
             id: 'real-id',
             tenant_id: 't1',
             email: 'a@b.c',
@@ -152,7 +156,7 @@ describe('MiscStaffImportWriteService', () => {
         data: { user: { id: 'cook-auth-tag' } },
         error: null,
       });
-      prisma.profiles.upsert.mockResolvedValue({
+      prisma.profiles.create.mockResolvedValue({
         id: 'cook-auth-tag',
         tenant_id: 't1',
         full_name: 'Kitchen Operator',
@@ -185,7 +189,7 @@ describe('MiscStaffImportWriteService', () => {
         data: { user: { id: 'role-failure-auth-tag' } },
         error: null,
       });
-      prisma.profiles.upsert.mockResolvedValue({
+      prisma.profiles.create.mockResolvedValue({
         id: 'role-failure-auth-tag',
         tenant_id: 't1',
         full_name: 'Role Failure',
@@ -270,7 +274,7 @@ describe('MiscStaffImportWriteService', () => {
           }),
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
-      expect(prisma.profiles.upsert).not.toHaveBeenCalled();
+      expect(prisma.profiles.create).not.toHaveBeenCalled();
     });
 
     it('rolls back the auth user when the profile write fails', async () => {
@@ -278,7 +282,7 @@ describe('MiscStaffImportWriteService', () => {
         data: { user: { id: 'real-id' } },
         error: null,
       });
-      prisma.profiles.upsert.mockRejectedValue(new Error('db down'));
+      prisma.profiles.create.mockRejectedValue(new Error('db down'));
       const result = service.createProfile(
         'u1',
         Object.assign(new StaffImportProfileDto(), {
@@ -298,7 +302,7 @@ describe('MiscStaffImportWriteService', () => {
         data: { user: { id: 'real-id' } },
         error: null,
       });
-      prisma.profiles.upsert.mockRejectedValue(new Error('secret db detail'));
+      prisma.profiles.create.mockRejectedValue(new Error('secret db detail'));
 
       await expect(
         service.createProfile(
@@ -350,7 +354,7 @@ describe('MiscStaffImportWriteService', () => {
         data: { user: { id: 'orphan-id' } },
         error: null,
       });
-      prisma.profiles.upsert.mockRejectedValue(new Error('db down'));
+      prisma.profiles.create.mockRejectedValue(new Error('db down'));
       supabase.auth.admin.deleteUser.mockResolvedValue({
         data: { user: null },
         error: { message: 'auth cleanup denied' },

@@ -1,7 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { Prisma, type PrismaClient } from '@prisma/client';
-import type { SupabaseClient, User } from '@supabase/supabase-js';
+import type { AuthError, SupabaseClient, User } from '@supabase/supabase-js';
+import {
+  assertProvisioningCleanupClaim,
+  claimProvisioningCleanup,
+} from './provisioning-custody-fence.helper';
 import {
   type AttemptMetadata,
   parseAttemptMetadata,
@@ -122,6 +131,7 @@ export async function beginBackendProvisioningSaga(
     owner_token: ownerToken,
     stage: 'reserved',
     auth_user_id: null,
+    identity_custody: 'unknown',
     updated_at: now.toISOString(),
   };
   try {
@@ -260,12 +270,86 @@ export interface ProvisionedAuthIdentity {
   delivery: 'confirmed' | 'in_doubt';
 }
 
+type IdentitySagaPrisma = SagaPrisma &
+  Pick<PrismaClient | Prisma.TransactionClient, 'profiles' | 'public_users'>;
+
+/** Shared deny-only check, also required immediately before worker cleanup. */
+export async function provisioningIdentityIsUnattached(
+  prisma: Pick<IdentitySagaPrisma, 'profiles' | 'public_users'>,
+  userId: string,
+): Promise<boolean> {
+  const [profile, publicUser] = await Promise.all([
+    prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    }),
+    prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    }),
+  ]);
+  return !profile && !publicUser;
+}
+
+/** A late unique collision never grants custody for Auth compensation. */
+export async function rejectBackendProvisioningIdentity(
+  prisma: SagaPrisma,
+  saga: BackendProvisioningSaga,
+): Promise<void> {
+  await transition(
+    prisma,
+    saga,
+    'failed',
+    { identity_custody: 'conflict' },
+    true,
+  );
+}
+
+/** An invite response is not proof that an existing account belongs to us. */
+export async function quarantineImportedProvisioningIdentity(
+  prisma: SagaPrisma,
+  saga: BackendProvisioningSaga,
+  userId: string,
+): Promise<never> {
+  // Keep the operator work durable and unresolved. A correlation marker is not
+  // a receipt authorizing adoption or provider cleanup of an occupied identity.
+  await transition(prisma, saga, 'auth_created', {
+    auth_user_id: userId,
+    identity_custody: 'conflict',
+  });
+  throw new BackendProvisioningPending(saga.id, 'auth_created');
+}
+
+/** An invite response is not proof that an existing account belongs to us. */
+async function assertUnattachedIdentity(
+  prisma: IdentitySagaPrisma,
+  saga: BackendProvisioningSaga,
+  userId: string,
+): Promise<void> {
+  let occupied: boolean;
+  try {
+    // Identity-global deny-only collision check; include inactive rows.
+    occupied = !(await provisioningIdentityIsUnattached(prisma, userId));
+  } catch {
+    // A failed lookup cannot authorize ownership or destructive compensation.
+    throw new BackendProvisioningPending(saga.id, 'auth_dispatching');
+  }
+  if (occupied) {
+    if (saga.metadata.source === 'backend-staff-import')
+      await quarantineImportedProvisioningIdentity(prisma, saga, userId);
+    await rejectBackendProvisioningIdentity(prisma, saga);
+    throw new ConflictException('Account provisioning is not permitted');
+  }
+}
+
 /** Invite with the saga marker, reconciling response loss by email + marker. */
 export async function inviteProvisionedIdentity(
-  prisma: SagaPrisma,
+  prisma: IdentitySagaPrisma,
   supabase: SupabaseClient,
   saga: BackendProvisioningSaga,
   data: Record<string, unknown>,
+  providerFailure: (error: AuthError | null) => BadRequestException = () =>
+    new BadRequestException('Failed to create auth user'),
 ): Promise<ProvisionedAuthIdentity> {
   await transition(prisma, saga, 'auth_dispatching');
   let result: Awaited<
@@ -282,6 +366,7 @@ export async function inviteProvisionedIdentity(
   }
   const returned = result?.data?.user ?? null;
   if (returned && result?.error === null) {
+    await assertUnattachedIdentity(prisma, saga, returned.id);
     // A successful invite result belongs to the exact request above even when
     // the SDK response omits echoed metadata. The marker was part of the Auth
     // write; synthesize it locally for the caller and later reconciliation.
@@ -295,10 +380,15 @@ export async function inviteProvisionedIdentity(
     };
     await transition(prisma, saga, 'auth_created', {
       auth_user_id: ownedUser.id,
+      identity_custody: 'verified',
     });
     return { status: 'ready', user: ownedUser, delivery: 'confirmed' };
   }
-  const canReconcile = typeof supabase.auth.admin.listUsers === 'function';
+  // Imported-staff rollback requires an acknowledged, persisted create receipt.
+  // A correlation marker alone must leave that path indeterminate for an operator.
+  const canReconcile =
+    saga.metadata.source !== 'backend-staff-import' &&
+    typeof supabase.auth.admin.listUsers === 'function';
   let reconciled:
     | Awaited<ReturnType<typeof resolveAttemptAuthIdentity>>
     | { status: 'absent' };
@@ -310,8 +400,10 @@ export async function inviteProvisionedIdentity(
     throw new BackendProvisioningPending(saga.id, 'auth_dispatching');
   }
   if (reconciled.status === 'own') {
+    await assertUnattachedIdentity(prisma, saga, reconciled.user.id);
     await transition(prisma, saga, 'auth_created', {
       auth_user_id: reconciled.user.id,
+      identity_custody: 'verified',
     });
     return {
       status: 'ready',
@@ -321,7 +413,7 @@ export async function inviteProvisionedIdentity(
   }
   if (!threw) {
     await transition(prisma, saga, 'failed', {}, true);
-    throw new BadRequestException('Failed to create auth user');
+    throw providerFailure(result?.error ?? null);
   }
   throw new BackendProvisioningPending(saga.id, 'auth_dispatching');
 }
@@ -350,12 +442,36 @@ export async function completeBackendProvisioningSaga(
 
 /** Record broad expected cleanup before calling the surface-specific rollback. */
 export async function compensateBackendProvisioningSaga(
-  prisma: SagaPrisma,
+  prisma: IdentitySagaPrisma,
   saga: BackendProvisioningSaga,
   rollback: () => Promise<void>,
 ): Promise<void> {
+  if (saga.metadata.auth_user_id) {
+    let unattached = false;
+    try {
+      unattached = await provisioningIdentityIsUnattached(
+        prisma,
+        saga.metadata.auth_user_id,
+      );
+    } catch {
+      // Unknown custody cannot authorize even foreground compensation.
+    }
+    if (!unattached || saga.metadata.identity_custody !== 'verified') {
+      throw new BackendProvisioningPending(saga.id, saga.metadata.stage);
+    }
+  }
   await transition(prisma, saga, 'cleanup_pending');
   try {
+    if (saga.metadata.auth_user_id) {
+      const claim = await claimProvisioningCleanup(
+        prisma,
+        saga.id,
+        saga.tenantId,
+        saga.metadata.auth_user_id,
+        saga.metadata,
+      );
+      await assertProvisioningCleanupClaim(prisma, claim);
+    }
     await rollback();
   } catch {
     throw new BackendProvisioningPending(saga.id, 'cleanup_pending');

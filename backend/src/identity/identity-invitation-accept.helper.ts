@@ -1,4 +1,5 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
 import { operationDisabled } from './identity-requirement-gate';
 import {
   refuseInvitation,
@@ -247,6 +248,7 @@ export async function acceptIdentityInvitation(
       // grant, or not at all. A profile bound to another tenant meanwhile rolls
       // everything back into the generic refusal.
       if (session.tenantId === null) {
+        await declareProfileTenantBinding(tx, 'invitation_accept');
         const bound = await tx.profiles.updateMany({
           where: {
             id: session.subjectId,

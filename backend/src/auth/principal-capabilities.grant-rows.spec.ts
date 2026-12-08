@@ -296,15 +296,24 @@ describe('feature 30 grant issue and revoke rows', () => {
       profiles: {
         findUnique: jest
           .fn()
-          .mockResolvedValue({ tenant_id: 't1', school_id: 's1' }),
-        upsert: jest.fn().mockResolvedValue({
+          .mockImplementation(({ select }: { select?: { id?: boolean } }) =>
+            select?.id ? null : { tenant_id: 't1', school_id: 's1' },
+          ),
+        create: jest.fn().mockResolvedValue({
           id: 'u9',
           tenant_id: 't1',
           full_name: 'A',
           email: 'a@b.c',
         }),
       },
-      public_users: { upsert: jest.fn() },
+      public_users: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+      security_audit_events: {
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       user_roles: {
         findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
         create: jest.fn(),
@@ -322,6 +331,7 @@ describe('feature 30 grant issue and revoke rows', () => {
         upsert: forbidden,
       },
     };
+    prisma.$executeRaw = jest.fn().mockResolvedValue(1);
     prisma.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
       work(prisma),
     );

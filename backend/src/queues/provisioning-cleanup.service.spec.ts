@@ -6,6 +6,8 @@ import { ProvisioningCleanupService } from './provisioning-cleanup.service';
 describe('ProvisioningCleanupService', () => {
   const findMany = jest.fn();
   const count = jest.fn();
+  const claimAudit = jest.fn().mockResolvedValue({ count: 1 });
+  const findClaim = jest.fn().mockResolvedValue({ id: 'held-claim' });
   const studentDelete = jest.fn();
   const staffDelete = jest.fn();
   const guardianDelete = jest.fn();
@@ -27,7 +29,7 @@ describe('ProvisioningCleanupService', () => {
     public_users: { deleteMany: publicUserDelete },
     user_roles: { deleteMany: roleDelete },
     profiles: { deleteMany: profileDelete },
-    security_audit_events: { updateMany: resolveAudit },
+    security_audit_events: { updateMany: resolveAudit, findFirst: findClaim },
     $queryRaw: bumpGeneration,
     audit_logs: { create: auditCreate },
   };
@@ -35,7 +37,14 @@ describe('ProvisioningCleanupService', () => {
     async (work: (client: typeof tx) => Promise<void>) => work(tx),
   );
   const prisma = {
-    security_audit_events: { findMany, count },
+    security_audit_events: {
+      findMany,
+      count,
+      updateMany: claimAudit,
+      findFirst: findClaim,
+    },
+    profiles: { findUnique: jest.fn().mockResolvedValue(null) },
+    public_users: { findUnique: jest.fn().mockResolvedValue(null) },
     $transaction: transaction,
   };
   const authClient = {
@@ -48,6 +57,8 @@ describe('ProvisioningCleanupService', () => {
   const event = (
     id: string,
     metadata: Prisma.JsonValue = {
+      schema_version: 1,
+      identity_custody: 'verified',
       auth_user_id: `user-${id}`,
       resources: [
         'student',
@@ -175,6 +186,8 @@ describe('ProvisioningCleanupService', () => {
     findMany.mockResolvedValue([
       event('malformed', { resources: ['profile'] }),
       event('healthy', {
+        schema_version: 1,
+        identity_custody: 'verified',
         auth_user_id: 'user-healthy',
         resources: ['profile'],
       }),

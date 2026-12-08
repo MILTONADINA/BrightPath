@@ -2204,10 +2204,13 @@ safe way to avoid an orphaned live login: deprovisioning a user
 (`staff-offboarding.helper.ts` and its immediate-exit report helper) and GDPR
 identity erasure (`gdpr-identity-erasure.helper.ts`) must decide whether ANY
 role grant remains anywhere before archiving the shared profile, revoking
-sessions outside the actor's tenant, or banning the auth user. Only those three
-flows qualify; nothing else, and the class is closed (no wildcard, no
-per-directory exemption). An identity in this class MUST satisfy BOTH
-conditions:
+sessions outside the actor's tenant, or banning the auth user. The fourth,
+narrowly bounded flow is the provider-derived provisioning collision check in
+`provisioning-saga.helper.ts`, reused by delayed provisioning reconciliation:
+it reads only identity existence (including inactive rows), to deny attachment
+or cleanup of an existing profile/public user. Only these four flows qualify;
+the class remains closed (no wildcard, no per-directory exemption). An identity
+in this class MUST satisfy BOTH conditions:
 
 1. **The response is uniform.** The HTTP response, and anything returned to or
    logged for the actor (including the tenant audit row and the erasure
@@ -2216,18 +2219,47 @@ conditions:
    response field, status word, report line, credential or audit field. A route
    that used to return the archived profile returns the tenant projection
    `{ id, removed: true }` instead.
+   The sole deny-only exception is provisioning: an occupied identity may select
+   a generic refusal instead of creation, and an indeterminate lookup may leave
+   reconciliation pending. Refusal is identical for existing identities in the
+   same tenant/school and in any other tenant/school; no scope, existing-identity
+   status, row payload or protected identifier may be returned or logged for the actor.
+   This exception never permits an existence-discovery endpoint or a foreign
+   grant count to select the response of the other three lifecycle flows.
 2. **Cross-tenant effects happen only when no grant remains anywhere.** Ending
    sessions outside the actor's tenant, anonymizing the shared profile,
    clearing identity-wide preferences and banning the auth user are permitted
    only in the branch that proved the identity holds no grant in any tenant. A
    tenant-scoped count of zero NEVER authorizes a cross-tenant write on its
    own.
+   Provisioning collision reads are deny-only: presence or lookup failure
+   authorizes no mutation of an existing identity. Absence is not a lock:
+   transactional identity attachment MUST use collision-safe inserts, never
+   scope-changing upserts. A late collision MUST refuse attachment without
+   Auth compensation. Unknown custody MUST remain durable; delayed destructive
+   reconciliation requires successful ownership/collision verification, not a
+   provider marker alone, and MUST recheck before ban/delete. Occupied or
+   unverifiable identities remain unresolved for investigation, not cleanup.
+   Missing or unsupported cleanup schema versions MUST fail closed. Before the
+   first destructive provider call, foreground compensation and cleanup workers
+   MUST acquire an exclusive, durable compare-and-set claim on the persisted
+   attempt while identity custody is absent. Every profile/public-user
+   attachment writer MUST compete against that same row and refuse a held
+   cleanup claim. The authority MUST remain held across provider awaits and
+   domain effects and be rechecked immediately before each ban/delete. Lost
+   claim acknowledgements MUST NOT permit timeout-based claim stealing; retain
+   unresolved attempts for operator reconciliation. The R6 service regressions
+   in `backend/src/staff/staff-identity-custody.r6.spec.ts` and migration proof
+   `supabase/migrations/tests/provisioning_identity_custody_fence.test.mjs`
+   enforce legacy refusal, both provider race windows, foreground compensation,
+   same-row attachment exclusion and durable claim retention.
 
 Each sanctioned identity is named one at a time in
 `scripts/tenancy-identity-lifecycle-allowlist.json` (class `IDENTITY_LIFECYCLE`,
 clause `INV-TENANCY-001`), with the flow, the reason and a pinned `file:line`
-naming the uniform-response test that proves condition 1. The catalogue is
-content-addressed: `ALLOWLIST_SIZE` and `ALLOWLIST_SHA256` in the gate are
+naming the uniform-response test (or the bounded provisioning refusal test)
+that proves condition 1. The catalogue is content-addressed: `ALLOWLIST_SIZE`
+and `ALLOWLIST_SHA256` in the gate are
 pinned, so adding, changing or removing an entry requires editing the check in
 the same reviewed diff, and an entry whose identity no longer occurs fails as
 stale.
@@ -2263,8 +2295,8 @@ already reports are exact identities in
 `scripts/tenancy-invariants-baseline.json` (219 recorded), which may only shrink:
 a new identity fails, and an identity that no longer occurs fails until the
 baseline is tightened. The occurrences in the closed `IDENTITY_LIFECYCLE` class
-(10 sanctioned decisions) are not debt at all: they are removed from the ratchet
-by the pinned catalogue above, the gate's selftest proves that a sanctioned
+(including the two deny-only provisioning reads) are not debt at all: they are
+removed from the ratchet by the pinned catalogue above, the gate's selftest proves that a sanctioned
 identity passes, that the same shape in a file the catalogue does not name
 fails, and that a catalogue edit without a re-pin fails.
 
@@ -3218,6 +3250,57 @@ and `accepted_at` null) exists for that account's sign-in email in the caller's
 tenant, matched case-insensitively. Otherwise the create MUST be refused with 400
 and nothing is written. The refusal message carries no identifiers.
 
+CTO-TENANT-BIND-002 replaces round 10's unconditional tenant immutability:
+that rule blocked legitimate deprovision and GDPR survivor recovery. A profile
+tenant context MUST be NULL or backed by a legitimate active membership; import
+provisioning MUST NOT manufacture membership for an identity it did not create.
+For the retained lifecycle journeys the authoritative membership is an extant
+`public.user_roles` row (`user_id`, `tenant_id`): it has no status/expiry field,
+and revocation deletes the row. The database also recognizes `public.access_grants`
+with matching `principal_id`/`tenant_id`, status `ACTIVE`, a current effective
+window and no matching `access_grant_revocations` fact, so the newer capability
+store cannot be ignored when proving that departed-tenant authority is gone.
+
+Every changed existing-profile binding MUST declare its governed reason using
+transaction-local `set_config('app.tenant_bind_reason', reason, true)`:
+
+| Transition | Required conditions |
+| --- | --- |
+| NULL to X | `invitation_accept` (authenticated subject's own FR-009/FR-019 acceptance), `provisioning_create` (this operation's own identity create plus persisted receipt), or `tenant_onboarding` (authorized founder signup). |
+| X to Y, Y non-NULL | `deprovision` or `gdpr_erasure`; active membership in Y BEFORE the UPDATE statement; no active membership in X at commit; the destination membership survives commit. |
+| X to NULL | `deprovision` or `gdpr_erasure`; no active membership in X at commit. |
+| Any other tenant change | Reject, including for `service_role`. |
+
+The reason declares intent; it does not replace authorization or prove ownership.
+The database MUST enforce the table independently of application predicates and
+RLS, including the commit-time departure check. The lifecycle operation MUST
+revoke the identity's departed-tenant sessions in the same transaction, without
+ending surviving tenants' sessions. Same-tenant and NULL-to-NULL updates remain
+valid without a reason. First bindings retain their governed membership/grant
+creation order within the authorized transaction; this is not a generic move API.
+
+CTO round 12 clarification: erasure in A MUST end A's legacy and canonical
+memberships, including scheduled canonical grants, in the erasure transaction.
+An active canonical membership in B is a survivor even without a legacy role.
+Survivors MUST prevent identity-wide anonymization, disable, provider ban and
+foreign-session revocation; revoked, expired and not-yet-effective grants are
+not active survivors. A still-authorized non-current context MUST remain
+unchanged, including its school columns. Only a profile currently bound to A
+may move to a proven survivor using `gdpr_erasure`. A tenantless profile with
+survivors remains tenantless: the erasure flow MUST NOT invent a first-binding
+ceremony or add `gdpr_erasure` to the NULL-first-binding reason table. The
+tenant-projected receipt MUST remain independent of foreign membership state.
+
+Imported-staff provisioning MUST use unique INSERTs for profile and public-user
+identity rows, never an upsert that adopts or modifies an occupied id. Even a
+same-tenant or tenant-less collision MUST roll back the entire employment
+transaction, retain an unresolved operator-quarantined attempt and prohibit
+Auth ban/deletion. Failed quarantine persistence MUST fail closed with the last
+durable indeterminate attempt retained; a provider correlation marker alone
+MUST NOT promote that attempt to owned custody. Initial INSERT of a previously
+absent profile is not a transition of an existing NULL-tenant profile and remains
+subject to its existing invitation/provisioning authorization contract.
+
 **Falsified by:** a successful admin create for an auth account that has no
 matching pending, unexpired invitation in the caller's tenant.
 
@@ -3226,7 +3309,26 @@ unprofiled auth account, including one that signed up for another school, to the
 caller's tenant. No clause permits that attachment without the account holder's
 invitation.
 
-**Enforced by:** `backend/src/users/users-attach-invitation-gate.spec.ts`
+Writer enumeration, the amended lifecycle contract and the retained prohibition
+on legacy standalone rollback are recorded in
+`docs/audit/W2_01A_R10_TENANT_BINDING.md`.
+
+**Enforced by:** `backend/src/users/users-attach-invitation-gate.spec.ts`;
+`backend/src/staff/staff-core-create.attack.W2-01a.spec.ts` (W2-01a: provider
+invite success or marker reconciliation cannot authorize re-parenting an existing
+profile/public user; collision lookup failures remain pending without writes or
+Auth compensation); `backend/src/staff/staff-identity-custody.r5.spec.ts`
+(transactional late collisions, failed quarantine persistence and delayed
+reconciliation/cleanup cannot re-parent or ban/delete a foreign identity).
+Also enforced by `backend/src/misc/profile-tenant-binding.r10.postgres.integration.spec.ts`
+via `scripts/run-w2-01a-r10-postgres.mjs` in migration gate `[17]`: whole-chain
+PostgreSQL replay, service-role unauthorized-tenant refusals, reason admission and
+transaction isolation, real acceptance/grant and provisioning transactions,
+late-collision rollback/quarantine and the original scope-changing upsert probe.
+The same runner executes `backend/src/users/profile-tenant-lifecycle.r11.postgres.integration.spec.ts`:
+membership-before-statement and commit-time departure checks, survivor recovery,
+GDPR erasure, bearer/BFF session revocation, school-scope preservation and
+membership-check mutation proof.
 
 ### INV-TENANCY-029 — A persistence field MUST be applied in Prisma, the ordered migrations and the API contract before it is called implemented, and every table MUST carry a declared scope
 

@@ -16,6 +16,8 @@ describe('backend account provisioning saga', () => {
   const listUsers = jest.fn();
   const prisma = {
     security_audit_events: { create, findFirst, updateMany },
+    profiles: { findUnique: jest.fn().mockResolvedValue(null) },
+    public_users: { findUnique: jest.fn().mockResolvedValue(null) },
   };
   const supabase = {
     auth: { admin: { inviteUserByEmail, listUsers } },
@@ -36,6 +38,7 @@ describe('backend account provisioning saga', () => {
     jest.clearAllMocks();
     create.mockResolvedValue({});
     updateMany.mockResolvedValue({ count: 1 });
+    findFirst.mockResolvedValue({ id: 'held-claim' });
     listUsers.mockResolvedValue({
       data: { users: [], nextPage: null },
       error: null,
@@ -228,8 +231,8 @@ describe('backend account provisioning saga', () => {
       rollback,
     );
 
-    const stages = updateMany.mock.calls.map(
-      (call) => call[0].data.metadata.stage,
+    const stages = updateMany.mock.calls.flatMap((call) =>
+      call[0].data.metadata ? [call[0].data.metadata.stage] : [],
     );
     expect(stages).toEqual([
       'auth_dispatching',
@@ -241,7 +244,7 @@ describe('backend account provisioning saga', () => {
       rollback.mock.invocationCallOrder[0],
     );
     expect(rollback.mock.invocationCallOrder[0]).toBeLessThan(
-      updateMany.mock.invocationCallOrder[3],
+      updateMany.mock.invocationCallOrder.at(-1)!,
     );
   });
 

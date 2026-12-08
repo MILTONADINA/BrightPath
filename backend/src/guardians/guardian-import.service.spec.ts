@@ -90,10 +90,12 @@ function harness(
     },
   };
   const prisma: any = {
+    profiles: { findUnique: jest.fn().mockResolvedValue(null) },
+    public_users: { findUnique: jest.fn().mockResolvedValue(null) },
     students: { findFirst: jest.fn(async () => students.shift() ?? null) },
     security_audit_events: {
       create: jest.fn().mockResolvedValue({}),
-      findFirst: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue({ id: 'held-claim' }),
       updateMany: sagaUpdate,
     },
     $transaction: jest.fn(async (work) => work(tx)),

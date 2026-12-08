@@ -2,6 +2,9 @@ import {
   BadRequestException,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { StaffIdentityCollision } from '../staff/staff-identity-attachment.helper';
+import { createImportedStaffIdentity } from './misc-staff-import-identity.helper';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { authProvisioningFailure } from '../common/auth-provisioning-error.helper';
 import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
@@ -13,6 +16,14 @@ import { APP_ROLES } from '../auth/app-roles';
 import { generateStaffNumber } from '../staff/staff-number.util';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
 import { MISC_STAFF_IMPORT_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
+import {
+  BackendProvisioningPending,
+  beginBackendProvisioningSaga,
+  compensateBackendProvisioningSaga,
+  completeBackendProvisioningSaga,
+  inviteProvisionedIdentity,
+  quarantineImportedProvisioningIdentity,
+} from '../common/provisioning-saga.helper';
 
 export async function provisionImportedStaffProfile(
   prisma: PrismaService,
@@ -52,19 +63,29 @@ export async function provisionImportedStaffProfile(
     MISC_STAFF_IMPORT_AUTHORIZING_ROLES,
   );
 
-  const authResult = await supabase.auth.admin.inviteUserByEmail(dto.email, {
-    data: { full_name: dto.full_name, tenant_id: tenantId, role },
+  const begun = await beginBackendProvisioningSaga(prisma, {
+    tenantId,
+    operationId: `staff-import:${randomUUID()}`,
+    email: dto.email,
+    role,
+    organizationId: organization.id,
+    source: 'backend-staff-import',
+    frontendUrl: process.env.FRONTEND_URL ?? '',
+    expectedResources: ['profile', 'public_user', 'staff'],
+    effect: dto,
   });
-  if (!authResult || authResult.error !== null || !authResult.data?.user) {
-    // INV-SEC-005: the provider's raw error prose must not reach the response
-    // body; it is mapped to a stable message and logged (status/code only).
-    throw authProvisioningFailure(
-      authResult?.error ?? null,
-      'imported staff profile',
-    );
-  }
-
-  const newId = authResult.data.user.id;
+  if (begun.status !== 'owned')
+    throw new BackendProvisioningPending(begun.reconciliationId, 'reserved');
+  const saga = begun.saga;
+  const identity = await inviteProvisionedIdentity(
+    prisma,
+    supabase,
+    saga,
+    { full_name: dto.full_name, tenant_id: tenantId, role },
+    (error) => authProvisioningFailure(error, 'imported staff profile'),
+  );
+  const newId = identity.user.id;
+  const preTransactionMetadata = saga.metadata;
   // INV-TIME-001/002: staff.hire_date is @db.Date on the CORRECT model
   // (schema.prisma `model staff`; baseline DDL `"hire_date" DATE NOT NULL`).
   // Writing the server instant (Vercel runs UTC) makes Postgres truncate to the
@@ -73,55 +94,16 @@ export async function provisionImportedStaffProfile(
   // probation, seniority and leave-accrual windows. Resolve the tenant's own
   // calendar day. The DTO carries no hire-date field, so this is the only
   // value every provisioned staff row can get.
-  const hireDay = await resolveTenantLocalDate(prisma, tenantId);
   try {
+    const hireDay = await resolveTenantLocalDate(prisma, tenantId);
     const { profile, staff } = await prisma.$transaction(async (tx) => {
-      const profile = await tx.profiles.upsert({
-        where: { id: newId },
-        create: {
-          id: newId,
-          tenant_id: tenantId,
-          school_id: organization.id,
-          organization_id: organization.id,
-          full_name: dto.full_name,
-          email: dto.email,
-          phone: dto.phone ?? null,
-          gender: dto.gender ?? null,
-          status: 'active',
-        },
-        update: {
-          tenant_id: tenantId,
-          school_id: organization.id,
-          organization_id: organization.id,
-          full_name: dto.full_name,
-          email: dto.email,
-          phone: dto.phone ?? null,
-          gender: dto.gender ?? null,
-        },
-        select: { id: true, tenant_id: true, full_name: true, email: true },
-      });
-      const [firstName, ...lastName] = dto.full_name.trim().split(/\s+/);
-      await tx.public_users.upsert({
-        where: { id: newId },
-        create: {
-          id: newId,
-          tenant_id: tenantId,
-          email: dto.email!,
-          phone: dto.phone ?? null,
-          first_name: firstName || 'Staff',
-          last_name: lastName.join(' '),
-          status: 'active',
-        },
-        update: {
-          tenant_id: tenantId,
-          email: dto.email!,
-          phone: dto.phone ?? null,
-          first_name: firstName || 'Staff',
-          last_name: lastName.join(' '),
-          status: 'active',
-          deleted_at: null,
-        },
-      });
+      const profile = await createImportedStaffIdentity(
+        tx,
+        dto,
+        newId,
+        tenantId,
+        organization.id,
+      );
       const staff = await tx.staff.create({
         data: {
           user_id: newId,
@@ -142,6 +124,7 @@ export async function provisionImportedStaffProfile(
       // FR-013 (BP-GRANT-ISSUE-001): hiring writes only the employment record.
       // No user_roles, access_grants or session row is created here; access
       // comes only from the separate grant-issue path, deny-by-default.
+      await completeBackendProvisioningSaga(tx, saga, identity.delivery);
       return { profile, staff };
     });
     return {
@@ -154,9 +137,16 @@ export async function provisionImportedStaffProfile(
       access_granted: false,
       created_at: new Date().toISOString(),
     };
-  } catch {
+  } catch (error) {
+    saga.metadata = preTransactionMetadata;
+    if (error instanceof StaffIdentityCollision) {
+      await quarantineImportedProvisioningIdentity(prisma, saga, newId);
+    }
     try {
-      await rollbackProvisionedAuthUser(supabase, newId);
+      // Only the persisted create receipt and exclusive claim authorize deletion.
+      await compensateBackendProvisioningSaga(prisma, saga, () =>
+        rollbackProvisionedAuthUser(supabase, newId),
+      );
     } catch {
       throw new InternalServerErrorException(
         'Failed to create profile and auth rollback could not be confirmed',

@@ -175,7 +175,9 @@ describe('GdprService', () => {
               Promise.resolve(
                 q.sql.includes('authority_generations')
                   ? [{ generation: 1n }]
-                  : [{ id: 'u1' }],
+                  : q.sql.includes('access_grants')
+                    ? []
+                    : [{ id: 'u1' }],
               ),
             ),
             $executeRaw: jest.fn().mockResolvedValue(0),

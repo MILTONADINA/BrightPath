@@ -14,6 +14,12 @@ import {
   STAFF_ACCOUNT_DATA_CLASS,
 } from './staff-v1-data-class.helper';
 
+// Creator context exists; the provider-returned identity is genuinely new.
+const creatorProfileLookup = (profile: object) =>
+  jest.fn(({ select }: { select?: { id?: boolean } }) =>
+    select?.id ? null : profile,
+  );
+
 // Feature 36 FR-002: the staff seat is held/committed through the quota
 // reservation helper inside the staff transaction; this spec fakes the seat
 // ledger and asserts staff behaviour only.
@@ -68,7 +74,8 @@ describe('StaffService', () => {
     },
     security_audit_events: {
       create: jest.fn().mockResolvedValue({}),
-      findFirst: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue({ id: 'held-claim' }),
+      findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     // FR-004: a staff update writes its audit fact on the same transaction.
@@ -150,7 +157,7 @@ describe('StaffService', () => {
       findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
     };
     (mockPrismaService as any).profiles = {
-      findUnique: jest.fn().mockResolvedValue({
+      findUnique: creatorProfileLookup({
         tenant_id: 'tenant-1',
         organization_id: 'org-1',
         school_id: null,
@@ -188,7 +195,7 @@ describe('StaffService', () => {
       };
       mockPrismaService.staff.findFirst = jest.fn();
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue(mockCreator),
+        findUnique: creatorProfileLookup(mockCreator),
       };
       (mockPrismaService as any).organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -214,8 +221,8 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             security_audit_events: mockPrismaService.security_audit_events,
-            profiles: { upsert: jest.fn().mockResolvedValue({}) },
-            public_users: { upsert: jest.fn().mockResolvedValue({}) },
+            profiles: { create: jest.fn().mockResolvedValue({}) },
+            public_users: { create: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
             audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
             user_roles: { create: jest.fn().mockResolvedValue({}) },
@@ -255,7 +262,7 @@ describe('StaffService', () => {
       // phone is now optional on CreateStaffDto. profiles.phone is nullable so it
       // takes null; staff.phone is NOT NULL (VarChar 20) so it must take ''.
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({
+        findUnique: creatorProfileLookup({
           tenant_id: 'tenant-1',
           organization_id: 'org-1',
           school_id: null,
@@ -280,8 +287,8 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             security_audit_events: mockPrismaService.security_audit_events,
-            profiles: { upsert: profilesUpsertMock },
-            public_users: { upsert: jest.fn().mockResolvedValue({}) },
+            profiles: { create: profilesUpsertMock },
+            public_users: { create: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
             audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
             user_roles: { create: jest.fn().mockResolvedValue({}) },
@@ -305,7 +312,11 @@ describe('StaffService', () => {
       // profiles.phone tolerates null
       expect(profilesUpsertMock).toHaveBeenCalledWith(
         expect.objectContaining({
-          create: expect.objectContaining({ phone: null }),
+          data: expect.objectContaining({ phone: null }),
+        }),
+      );
+      expect(profilesUpsertMock).not.toHaveBeenCalledWith(
+        expect.objectContaining({
           update: expect.objectContaining({ phone: null }),
         }),
       );
@@ -342,7 +353,7 @@ describe('StaffService', () => {
 
     it('should resolve tenant from creator when tenantId not provided', async () => {
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({
+        findUnique: creatorProfileLookup({
           tenant_id: 'resolved-tenant',
           organization_id: 'org-1',
           school_id: null,
@@ -364,8 +375,8 @@ describe('StaffService', () => {
         .mockImplementation(async (fn) => {
           return fn({
             security_audit_events: mockPrismaService.security_audit_events,
-            profiles: { upsert: jest.fn().mockResolvedValue({}) },
-            public_users: { upsert: jest.fn().mockResolvedValue({}) },
+            profiles: { create: jest.fn().mockResolvedValue({}) },
+            public_users: { create: jest.fn().mockResolvedValue({}) },
             staff: { create: jest.fn().mockResolvedValue(mockStaff) },
             audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
             user_roles: { create: jest.fn().mockResolvedValue({}) },
@@ -408,7 +419,7 @@ describe('StaffService', () => {
 
     it('should rollback auth user when transaction fails', async () => {
       (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({
+        findUnique: creatorProfileLookup({
           tenant_id: 'tenant-1',
           organization_id: 'org-1',
           school_id: null,

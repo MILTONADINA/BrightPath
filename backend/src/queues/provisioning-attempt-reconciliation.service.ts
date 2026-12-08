@@ -78,6 +78,15 @@ export class ProvisioningAttemptReconciliationService {
 
   private async reconcileOne(event: AttemptEvent): Promise<void> {
     const metadata = parseAttemptMetadata(event.metadata);
+    if (
+      metadata.source === 'backend-staff-import' &&
+      metadata.stage !== 'reserved' &&
+      metadata.identity_custody !== 'verified'
+    ) {
+      throw new Error(
+        'Imported staff create receipt requires operator reconciliation',
+      );
+    }
     if (metadata.stage === 'reserved') {
       await this.resolve(event, metadata, 'failed');
       return;

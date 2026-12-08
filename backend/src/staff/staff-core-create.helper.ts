@@ -7,6 +7,7 @@ import { QuotaCounterKey } from '../entitlements/quota-counter-key';
 import { writeEmploymentAudit } from './employment-relationships.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { createStaffIdentityRows } from './staff-identity-attachment.helper';
 
 /**
  * FR-017 / open question: `staff.hire_date` is NOT NULL but the V1 profile
@@ -108,56 +109,13 @@ export async function createStaffDatabaseRows({
   seatReservationId,
 }: CreateStaffDatabaseRowsParams) {
   const commitSeat = await fenceStaffSeat(tx, tenantId, seatReservationId);
-  await tx.profiles.upsert({
-    where: { id: userId },
-    create: {
-      id: userId,
-      tenant_id: tenantId,
-      school_id: organizationId,
-      organization_id: organizationId,
-      full_name: createStaffDto.fullName,
-      email: createStaffDto.email,
-      // profiles.phone is nullable (String?) — store null when omitted.
-      phone: createStaffDto.phone ?? null,
-      status: 'active',
-      created_at: new Date(),
-      updated_at: new Date(),
-    },
-    update: {
-      full_name: createStaffDto.fullName,
-      phone: createStaffDto.phone ?? null,
-      tenant_id: tenantId,
-      school_id: organizationId,
-      organization_id: organizationId,
-    },
-  });
-
-  const [firstName, ...lastNameParts] = createStaffDto.fullName
-    .trim()
-    .split(/\s+/);
-  const lastName = lastNameParts.join(' ');
-  await tx.public_users.upsert({
-    where: { id: userId },
-    create: {
-      id: userId,
-      tenant_id: tenantId,
-      email: createStaffDto.email,
-      phone: createStaffDto.phone ?? null,
-      first_name: firstName,
-      last_name: lastName,
-      status: 'active',
-    },
-    update: {
-      tenant_id: tenantId,
-      email: createStaffDto.email,
-      phone: createStaffDto.phone ?? null,
-      first_name: firstName,
-      last_name: lastName,
-      status: 'active',
-      deleted_at: null,
-      updated_at: new Date(),
-    },
-  });
+  await createStaffIdentityRows(
+    tx,
+    createStaffDto,
+    userId,
+    tenantId,
+    organizationId,
+  );
 
   const staff = await tx.staff.create({
     data: {

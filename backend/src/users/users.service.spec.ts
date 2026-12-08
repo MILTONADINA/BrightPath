@@ -606,14 +606,14 @@ describe('UsersService', () => {
       const result = await service.remove('tenant-1', 'u1', 'admin-1');
 
       expect(result).toEqual({ id: 'u1', removed: true });
-      // The survivor is in tenant-2, the actor's tenant is tenant-1: the
-      // profile must NOT be re-pointed to tenant-2 (INV-TENANCY-002).
+      // CTO-TENANT-BIND-002: only the surviving membership may supply context;
+      // the departed tenant must no longer authorize auth-only requests.
       expect(mockPrismaService.profiles.update).toHaveBeenCalledWith({
         where: { id: 'u1' },
         data: {
-          tenant_id: null,
-          organization_id: null,
-          school_id: null,
+          tenant_id: 'tenant-2',
+          organization_id: 'org-2',
+          school_id: 'org-2',
           updated_at: expect.any(Date),
         },
       });

@@ -2,8 +2,24 @@
   "version": 1,
   "class": "IDENTITY_LIFECYCLE",
   "clause": "INV-TENANCY-001",
-  "provenance": "Closed catalogue of INV-TENANCY-001 IDENTITY_LIFECYCLE decisions: deprovision, staff offboarding and GDPR identity erasure only. Adding, changing or removing an entry requires editing ALLOWLIST_SIZE and ALLOWLIST_SHA256 in scripts/check-tenancy-invariants.mjs in the same reviewed diff.",
+  "provenance": "Closed catalogue of INV-TENANCY-001 IDENTITY_LIFECYCLE decisions: deprovision, staff offboarding, GDPR identity erasure, and the narrowly bounded provider-derived deny-only provisioning collision reads in provisioning-saga.helper.ts (also used by delayed reconciliation). Only provisioning may distinguish a generic refusal/pending outcome from creation; existing identity scope and payload remain undisclosed. Adding, changing or removing an entry requires editing ALLOWLIST_SIZE and ALLOWLIST_SHA256 in scripts/check-tenancy-invariants.mjs in the same reviewed diff.",
   "entries": [
+    {
+      "identity": "TENANCY-001|backend/src/common/provisioning-saga.helper.ts|profiles.findUnique|where:id",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "INV-TENANCY-001 bounded provisioning exception / INV-TENANCY-027: the identity id is server-derived from the provider response or durable attempt, never caller-chosen. This existence-only read refuses attachment or destructive reconciliation when a profile exists, including inactive profiles in any tenant or school; failed verification leaves custody unknown. No scope or foreign row payload is returned or logged, and it never authorizes re-parenting or deletion.",
+      "uniformResponseTest": "backend/src/staff/staff-core-create.attack.W2-01a.spec.ts::W2-01a: refuses an existing %s identity without writes or auth deletion",
+      "proof": "backend/src/staff/staff-core-create.attack.W2-01a.spec.ts:118"
+    },
+    {
+      "identity": "TENANCY-001|backend/src/common/provisioning-saga.helper.ts|public_users.findUnique|where:id",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "INV-TENANCY-001 bounded provisioning exception / INV-TENANCY-027: the identity id is server-derived from the provider response or durable attempt, never caller-chosen. This existence-only read refuses attachment or destructive reconciliation when a public user exists, including inactive users in any tenant or school; failed verification leaves custody unknown. No scope or foreign row payload is returned or logged, and it never authorizes re-parenting or deletion.",
+      "uniformResponseTest": "backend/src/staff/staff-core-create.attack.W2-01a.spec.ts::W2-01a: refuses an existing %s identity without writes or auth deletion",
+      "proof": "backend/src/staff/staff-core-create.attack.W2-01a.spec.ts:118"
+    },
     {
       "identity": "TENANCY-001|backend/src/gdpr/gdpr-identity-erasure.helper.ts|notification_preferences.deleteMany|where:user_id",
       "class": "IDENTITY_LIFECYCLE",

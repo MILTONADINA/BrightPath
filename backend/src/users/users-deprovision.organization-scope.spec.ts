@@ -41,6 +41,7 @@ describe('user de-provisioning — organization scope', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       },
       profiles: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'u-target' }),
         update: jest.fn().mockResolvedValue({ id: 'u-target' }),
       },
       user_sessions: {

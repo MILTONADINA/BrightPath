@@ -51,6 +51,7 @@ describe('OnboardingInvitationAcceptanceService', () => {
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     tenants: { findUnique: jest.fn() },
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>
       cb(mockPrisma),
     ),

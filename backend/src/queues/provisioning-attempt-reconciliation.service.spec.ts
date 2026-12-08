@@ -20,6 +20,8 @@ describe('ProvisioningAttemptReconciliationService', () => {
   };
   const prisma = {
     security_audit_events: { findMany, count, updateMany },
+    profiles: { findUnique: jest.fn().mockResolvedValue(null) },
+    public_users: { findUnique: jest.fn().mockResolvedValue(null) },
   };
   const supabase = { getClient: jest.fn(() => authClient) };
   const config = {

@@ -25,6 +25,8 @@ const TENANT = 'tenant-a';
 const OTHER_TENANT = 'tenant-b';
 const SCHOOL_A = 'school-a';
 const SCHOOL_B = 'school-b';
+const SCHOOL_ROW_A = 'school-row-a';
+const SCHOOL_ROW_B = 'school-row-b';
 const CALLER = 'admin-a';
 const USER_A = 'user-a';
 const USER_B = 'user-b';
@@ -53,25 +55,25 @@ const auditRows: Row[] = [
   {
     id: 'audit-school-a',
     tenant_id: TENANT,
-    school_id: SCHOOL_A,
+    school_id: SCHOOL_ROW_A,
     fact_class: 'AUTHORITATIVE',
   },
   {
     id: 'audit-school-b',
     tenant_id: TENANT,
-    school_id: SCHOOL_B,
+    school_id: SCHOOL_ROW_B,
     fact_class: 'AUTHORITATIVE',
   },
   {
     id: 'audit-other-tenant',
     tenant_id: OTHER_TENANT,
-    school_id: SCHOOL_B,
+    school_id: SCHOOL_ROW_B,
     fact_class: 'AUTHORITATIVE',
   },
   {
     id: 'audit-telemetry',
     tenant_id: TENANT,
-    school_id: SCHOOL_A,
+    school_id: SCHOOL_ROW_A,
     fact_class: 'CLIENT_TELEMETRY',
   },
 ];
@@ -89,6 +91,10 @@ const table = (rows: Row[]) => ({
   ),
 });
 const db = {
+  schools: table([
+    { id: SCHOOL_ROW_A, organization_id: SCHOOL_A, tenant_id: TENANT },
+    { id: SCHOOL_ROW_B, organization_id: SCHOOL_B, tenant_id: TENANT },
+  ]),
   profiles: table(profiles),
   security_audit_events: table(events),
   security_audit_log: table(events),
@@ -153,6 +159,7 @@ describe('B60-R2 audit-read siblings retain tenant AND school isolation', () => 
           const req = context.switchToHttp().getRequest();
           req.userRoles = ['admin'];
           req.authorizedRoles = ['admin'];
+          if (req.headers['x-test-no-scope'] === 'true') return true;
           req.organizationScope = {
             tenantWide: req.headers['x-test-tenant-wide'] === 'true',
             organizationIds: [SCHOOL_A],
@@ -187,6 +194,19 @@ describe('B60-R2 audit-read siblings retain tenant AND school isolation', () => 
     expect(res.status).toBe(200);
     expect(res.body.meta.total).toBe(1);
   });
+
+  it.each(routes)(
+    'B60-R2: missing school authority fails closed at %s',
+    async (path) => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1${path}`)
+        .set('x-test-no-scope', 'true');
+      expect(res.status).toBe(200);
+      const rows: Row[] = Array.isArray(res.body) ? res.body : res.body.data;
+      expect(rows).toEqual([]);
+      if (path === '/security/audit-logs') expect(res.body.meta.total).toBe(0);
+    },
+  );
 
   it.each(routes)(
     'B60-R2 control: tenant-wide administrator reads both own-tenant schools at %s',

@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PrismaService } from '../prisma/prisma.service';
 import { asPrisma, matches, Row } from '../common/testing/in-memory-where';
 import { SecurityWriteController } from './security-write.controller';
 import { SecurityWriteService } from './security-write.service';
@@ -57,6 +58,7 @@ describe('B60-R1 session aliases preserve administrative target opacity', () => 
     const moduleRef = await Test.createTestingModule({
       controllers: [SecurityWriteController],
       providers: [
+        { provide: PrismaService, useValue: db },
         {
           provide: SecurityWriteService,
           useValue: new SecurityWriteService(asPrisma(db)),
@@ -119,6 +121,8 @@ describe('B60-R1 session aliases preserve administrative target opacity', () => 
       expect(refusal(sibling)).toEqual(refusal(missing));
       expect(refusal(sibling)).toEqual(refusal(foreign));
       expect(sibling.status).toBe(404);
+      expect(sibling.body.message).toBe('User not found');
+      expect(db.profiles.findUnique).not.toHaveBeenCalled();
       expect(db.$transaction).not.toHaveBeenCalled();
       expect(db.user_sessions.updateMany).not.toHaveBeenCalled();
       expect(db.login_attempts.deleteMany).not.toHaveBeenCalled();

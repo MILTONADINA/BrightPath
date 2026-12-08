@@ -6,6 +6,7 @@ import { SecurityWriteService } from './security-write.service';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PrismaService } from '../prisma/prisma.service';
 
 describe('SecurityWriteController', () => {
   let controller: SecurityWriteController;
@@ -39,6 +40,10 @@ describe('SecurityWriteController', () => {
       controllers: [SecurityWriteController, Security2faController],
       providers: [
         { provide: SecurityWriteService, useValue: writes },
+        {
+          provide: PrismaService,
+          useValue: { profiles: { findFirst: jest.fn() } },
+        },
         { provide: SecurityService, useValue: security },
         {
           provide: Security2faService,

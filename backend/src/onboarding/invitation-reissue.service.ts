@@ -23,6 +23,7 @@ import { notRevocable } from './invitation-revoke.policy';
 import { writeInvitationRevokeAudit } from './invitation-revoke-audit.helper';
 import {
   assertReissuable,
+  assertReissueReplayAuthority,
   assertReplayMatches,
   createReissuedInvitation,
   invitationReissueLogLine,
@@ -64,6 +65,7 @@ export class InvitationReissueService {
     dto: Feature96InvitationReissueDto,
   ): Promise<Feature96InvitationReissueResponseDto> {
     // CTO-IDEMPOTENCY-REJECT-001 applies to revoke-plus-reissue as well.
+    // FR-011 / INV-CONC-008: replay is not an authorization grant.
     const invitation = await loadRevocableInvitation(
       this.prisma,
       actor,
@@ -74,6 +76,7 @@ export class InvitationReissueService {
       where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
     });
     if (replay) {
+      await assertReissueReplayAuthority(this.prisma, actor, replay);
       const newId = assertReplayMatches(replay, actor, invitationId, dto);
       return this.replayed(actor, replay.organization_id, invitationId, newId);
     }

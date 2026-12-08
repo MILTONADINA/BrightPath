@@ -2357,6 +2357,9 @@ academic CRUD path requires a tenant-wide admin capability for NULL-school
 creation, rename, reparent and delete; hidden targets share one 404; a scoped
 caller cannot promote its own row to tenant-wide content; read visibility is
 unchanged),
+`backend/src/security/b60-review-audit-read-school-scope.spec.ts` (security and
+settings audit list/count predicates retain route-authorizing school scope,
+including mapping organization ids to schools.id; missing scope fails closed),
 `backend/src/finance/finance-organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-student-record.guard.spec.ts`,
 `backend/src/finance/net-payment-analytics.helper.spec.ts`, and
@@ -3443,7 +3446,7 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Why:** AZ-041 / AUTH-056: `POST /security/sessions/:userId/revoke-all` (BP-SESSION-REVOKE-001) answered 403 "Your role is not scoped to that school" for a sibling-school person but 404 for an unknown or tenant-2 id, letting a school-scoped administrator enumerate which ids are people in other schools of the tenant. `SameTenantUserGuard` now runs after `SchoolCapabilityGuard` publishes the granted scope.
 
-**Enforced by:** `backend/src/security/principal-session-revoke.az-041.spec.ts`, `backend/src/security/security-session-admin-scope.az-041.spec.ts`, `backend/src/security/same-tenant-user.guard.spec.ts` (mutation-proved: removing the guard from the controller, or the school predicate from the guard, fails them).
+**Enforced by:** `backend/src/security/principal-session-revoke.az-041.spec.ts`, `backend/src/security/security-session-admin-scope.az-041.spec.ts`, `backend/src/security/same-tenant-user.guard.spec.ts`, `backend/src/security/b60-review-session-alias-opacity.spec.ts` (mutation-proved: removing the guard from the controller, or the school predicate from the guard, fails them; aliases refuse before entering the service).
 
 
 ## INV-AUTHZ — who may do what
@@ -6665,9 +6668,20 @@ with the same natural key or idempotency key but a different amount, recipient,
 destination, period, or policy input MUST fail as a conflict; it MUST NOT be
 acknowledged as the prior effect.
 
+Replay identity is not an authorization grant. Before returning a stored
+outcome OR a reuse conflict, the backend MUST revalidate the caller's CURRENT
+capability, delegation ceiling and tenant/school/resource scope for both the
+requested target and the target bound to the stored intent. An out-of-scope
+target MUST receive the same opaque refusal as a fresh request for that target;
+stored actor identity or former authority cannot substitute for live authority.
+Terminal lifecycle state alone MUST NOT prevent an otherwise authorized exact
+replay from recovering its durable outcome without repeating the effect.
+
 **Falsified by:** returning an existing fee
 after its requested amount changed, or replaying a delivery key after the
-rendered recipient or content changed.
+rendered recipient or content changed; returning an invitation reissue outcome
+after its actor loses school authority, or exposing a foreign-school intent as a
+reuse conflict before checking its current authority.
 
 **Why:** R123 found fee creation
 reporting success for changed monetary terms, which then caused bulk billing to
@@ -6677,7 +6691,10 @@ use a price the operator did not submit.
 `backend/src/finance/fee-structures.service.spec.ts`,
 `backend/src/finance/manual-payment-idempotency.spec.ts`,
 `backend/src/finance/finance-payments-extra.service.spec.ts`,
-`backend/src/common/interceptors/idempotency.interceptor.spec.ts`, and
+`backend/src/common/interceptors/idempotency.interceptor.spec.ts`,
+`backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts` (live
+authority before body-intent replay and conflict, including an unrelated
+school role that cannot donate authority), and
 `backend/src/finance/finance-reminder-delivery.helper.spec.ts` prove request-,
 principal-, recipient-, and rendered-content-bound replay identities. The assessment create replay identity
 is proven by `backend/src/assessments/assessment-create-collision.spec.ts`.

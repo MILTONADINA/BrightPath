@@ -1,0 +1,352 @@
+FAIL src/onboarding/b60-review-invitation-reissue-replay.spec.ts (17.404 s)
+  ● B60-R4 invitation reissue replay revalidates current school authority › B60-R4: an admin moved to school B must not recover the school-A reissue outcome
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"delivery_confirmed": null, "expires_at": "2026-12-08T10:06:40.415Z", "invitation_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "replaced_invitation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "status": "pending", "version": "1794304800000"}
+
+      114 |   it('B60-R4: an admin moved to school B must not recover the school-A reissue outcome', async () => {
+      115 |     const { service, db, sendEmail } = await build({ school: OTHER_SCHOOL });
+    > 116 |     await expect(
+          |           ^
+      117 |       service.reissue(actor, INVITATION, revokeBody),
+      118 |     ).rejects.toMatchObject({
+      119 |       code: ErrorCode.RESOURCE_NOT_FOUND,
+
+      at expect (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2116:15)
+      at Object.<anonymous> (onboarding/b60-review-invitation-reissue-replay.spec.ts:116:11)
+
+  ● B60-R4 invitation reissue replay revalidates current school authority › B60-R4: a foreign-school intent must not become a conflict/existence oracle for another actor
+
+    expect(received).rejects.toMatchObject(expected)
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Object {
+    -   "code": "RESOURCE.NOT_FOUND",
+    - }
+    + [ConflictException: This intent id is already bound to a different request.]
+
+      130 |     await expect(
+      131 |       service.reissue(actor, INVITATION, revokeBody),
+    > 132 |     ).rejects.toMatchObject({
+          |               ^
+      133 |       code: ErrorCode.RESOURCE_NOT_FOUND,
+      134 |     });
+      135 |   });
+
+      at Object.toMatchObject (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2155:20)
+      at Object.<anonymous> (onboarding/b60-review-invitation-reissue-replay.spec.ts:132:15)
+
+  ● B60-R4 invitation reissue replay revalidates current school authority › B60-R4: an authorized local target cannot expose an intent bound to a foreign-school invitation
+
+    expect(received).rejects.toMatchObject(expected)
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Object {
+    -   "code": "RESOURCE.NOT_FOUND",
+    - }
+    + [ConflictException: This intent id is already bound to a different request.]
+
+      152 |     await expect(
+      153 |       service.reissue(actor, OTHER_INVITATION, revokeBody),
+    > 154 |     ).rejects.toMatchObject({
+          |               ^
+      155 |       code: ErrorCode.RESOURCE_NOT_FOUND,
+      156 |     });
+      157 |     expect(db.$transaction).not.toHaveBeenCalled();
+
+      at Object.toMatchObject (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2155:20)
+      at Object.<anonymous> (onboarding/b60-review-invitation-reissue-replay.spec.ts:154:15)
+
+  ● B60-R4 invitation reissue replay revalidates current school authority › B60-R4: replay cannot use lost authority or an unrelated role row: {"role":"teacher"}
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"delivery_confirmed": null, "expires_at": "2026-12-08T10:06:40.777Z", "invitation_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "replaced_invitation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "status": "pending", "version": "1794304800000"}
+
+      166 |     async (options) => {
+      167 |       const { service, db, sendEmail } = await build(options);
+    > 168 |       await expect(
+          |             ^
+      169 |         service.reissue(actor, INVITATION, revokeBody),
+      170 |       ).rejects.toMatchObject({
+      171 |         code: ErrorCode.RESOURCE_NOT_FOUND,
+
+      at expect (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2116:15)
+      at onboarding/b60-review-invitation-reissue-replay.spec.ts:168:13
+
+  ● B60-R4 invitation reissue replay revalidates current school authority › B60-R4: replay cannot use lost authority or an unrelated role row: {"school":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","unrelatedSchoolRole":true}
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: {"delivery_confirmed": null, "expires_at": "2026-12-08T10:06:40.778Z", "invitation_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "replaced_invitation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "status": "pending", "version": "1794304800000"}
+
+      166 |     async (options) => {
+      167 |       const { service, db, sendEmail } = await build(options);
+    > 168 |       await expect(
+          |             ^
+      169 |         service.reissue(actor, INVITATION, revokeBody),
+      170 |       ).rejects.toMatchObject({
+      171 |         code: ErrorCode.RESOURCE_NOT_FOUND,
+
+      at expect (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2116:15)
+      at onboarding/b60-review-invitation-reissue-replay.spec.ts:168:13
+
+  ● B60-R4 invitation reissue replay revalidates current school authority › B60-R4 control: an authorized replay survives the original row becoming revoked
+
+    expect(jest.fn()).toHaveBeenCalled()
+
+    Expected number of calls: >= 1
+    Received number of calls:    0
+
+      184 |       invitation_id: NEW_ID,
+      185 |     });
+    > 186 |     expect(db.user_roles.findMany).toHaveBeenCalled();
+          |                                    ^
+      187 |     expect(db.$transaction).not.toHaveBeenCalled();
+      188 |     expect(sendEmail).not.toHaveBeenCalled();
+      189 |   });
+
+      at Object.<anonymous> (onboarding/b60-review-invitation-reissue-replay.spec.ts:186:36)
+
+FAIL src/security/b60-review-session-alias-opacity.spec.ts (20.525 s)
+  ● B60-R1 session aliases preserve administrative target opacity › B60-R1: delete must hide a sibling-school person exactly like an unknown person
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 3
+
+    1: {"select": {"tenant_id": true}, "where": {"id": "c0000000-0000-4000-8000-000000000001"}}
+    2: {"select": {"tenant_id": true}, "where": {"id": "c0000000-0000-4000-8000-000000000001"}}
+    3: {"select": {"tenant_id": true}, "where": {"id": "c0000000-0000-4000-8000-000000000001"}}
+
+      123 |       expect(sibling.status).toBe(404);
+      124 |       expect(sibling.body.message).toBe('User not found');
+    > 125 |       expect(db.profiles.findUnique).not.toHaveBeenCalled();
+          |                                          ^
+      126 |       expect(db.$transaction).not.toHaveBeenCalled();
+      127 |       expect(db.user_sessions.updateMany).not.toHaveBeenCalled();
+      128 |       expect(db.login_attempts.deleteMany).not.toHaveBeenCalled();
+
+      at security/b60-review-session-alias-opacity.spec.ts:125:42
+
+FAIL src/security/b60-review-audit-read-school-scope.spec.ts (25.497 s)
+  ● B60-R2 audit-read siblings retain tenant AND school isolation › B60-R2: school-A administrator must not receive school-B facts from /security/audit-logs
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+        "event-school-a",
+    +   "event-school-b",
+      ]
+
+      183 |       expect(res.status).toBe(200);
+      184 |       const rows: Row[] = Array.isArray(res.body) ? res.body : res.body.data;
+    > 185 |       expect(rows.map((row) => row.id)).toEqual([localId]);
+          |                                         ^
+      186 |       if (path === '/security/audit-logs') expect(res.body.meta.total).toBe(1);
+      187 |     },
+      188 |   );
+
+      at security/b60-review-audit-read-school-scope.spec.ts:185:41
+
+  ● B60-R2 audit-read siblings retain tenant AND school isolation › B60-R2: school-A administrator must not receive school-B facts from /settings/audit-logs
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+        "audit-school-a",
+    +   "audit-school-b",
+      ]
+
+      183 |       expect(res.status).toBe(200);
+      184 |       const rows: Row[] = Array.isArray(res.body) ? res.body : res.body.data;
+    > 185 |       expect(rows.map((row) => row.id)).toEqual([localId]);
+          |                                         ^
+      186 |       if (path === '/security/audit-logs') expect(res.body.meta.total).toBe(1);
+      187 |     },
+      188 |   );
+
+      at security/b60-review-audit-read-school-scope.spec.ts:185:41
+
+  ● B60-R2 audit-read siblings retain tenant AND school isolation › B60-R2: school-A administrator must not receive school-B facts from /settings/security-logs
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+        "event-school-a",
+    +   "event-school-b",
+      ]
+
+      183 |       expect(res.status).toBe(200);
+      184 |       const rows: Row[] = Array.isArray(res.body) ? res.body : res.body.data;
+    > 185 |       expect(rows.map((row) => row.id)).toEqual([localId]);
+          |                                         ^
+      186 |       if (path === '/security/audit-logs') expect(res.body.meta.total).toBe(1);
+      187 |     },
+      188 |   );
+
+      at security/b60-review-audit-read-school-scope.spec.ts:185:41
+
+  ● B60-R2 audit-read siblings retain tenant AND school isolation › B60-R2: the security audit total must exclude sibling-school facts too
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 2
+
+      193 |     );
+      194 |     expect(res.status).toBe(200);
+    > 195 |     expect(res.body.meta.total).toBe(1);
+          |                                 ^
+      196 |   });
+      197 |
+      198 |   it.each(routes)(
+
+      at Object.<anonymous> (security/b60-review-audit-read-school-scope.spec.ts:195:33)
+
+  ● B60-R2 audit-read siblings retain tenant AND school isolation › B60-R2: missing school authority fails closed at /security/audit-logs
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 28
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "assertion_class": "SERVER_AUTHORITATIVE",
+    +     "client_asserted": false,
+    +     "created_at": "2026-12-01T00:00:00.000Z",
+    +     "description": "Synthetic event event-school-a",
+    +     "event_type": "security-observation",
+    +     "evidence_label": "SERVER_AUTHORITATIVE",
+    +     "id": "event-school-a",
+    +     "resolved": false,
+    +     "severity": "medium",
+    +     "tenant_id": "tenant-a",
+    +     "user_id": "user-a",
+    +   },
+    +   Object {
+    +     "assertion_class": "SERVER_AUTHORITATIVE",
+    +     "client_asserted": false,
+    +     "created_at": "2026-12-01T00:00:00.000Z",
+    +     "description": "Synthetic event event-school-b",
+    +     "event_type": "security-observation",
+    +     "evidence_label": "SERVER_AUTHORITATIVE",
+    +     "id": "event-school-b",
+    +     "resolved": false,
+    +     "severity": "medium",
+    +     "tenant_id": "tenant-a",
+    +     "user_id": "user-b",
+    +   },
+    + ]
+
+      204 |       expect(res.status).toBe(200);
+      205 |       const rows: Row[] = Array.isArray(res.body) ? res.body : res.body.data;
+    > 206 |       expect(rows).toEqual([]);
+          |                    ^
+      207 |       if (path === '/security/audit-logs') expect(res.body.meta.total).toBe(0);
+      208 |     },
+      209 |   );
+
+      at security/b60-review-audit-read-school-scope.spec.ts:206:20
+
+  ● B60-R2 audit-read siblings retain tenant AND school isolation › B60-R2: missing school authority fails closed at /settings/audit-logs
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 14
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "fact_class": "AUTHORITATIVE",
+    +     "id": "audit-school-a",
+    +     "school_id": "school-row-a",
+    +     "tenant_id": "tenant-a",
+    +   },
+    +   Object {
+    +     "fact_class": "AUTHORITATIVE",
+    +     "id": "audit-school-b",
+    +     "school_id": "school-row-b",
+    +     "tenant_id": "tenant-a",
+    +   },
+    + ]
+
+      204 |       expect(res.status).toBe(200);
+      205 |       const rows: Row[] = Array.isArray(res.body) ? res.body : res.body.data;
+    > 206 |       expect(rows).toEqual([]);
+          |                    ^
+      207 |       if (path === '/security/audit-logs') expect(res.body.meta.total).toBe(0);
+      208 |     },
+      209 |   );
+
+      at security/b60-review-audit-read-school-scope.spec.ts:206:20
+
+  ● B60-R2 audit-read siblings retain tenant AND school isolation › B60-R2: missing school authority fails closed at /settings/security-logs
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 24
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "assertion_class": "SERVER_AUTHORITATIVE",
+    +     "created_at": "2026-12-01T00:00:00.000Z",
+    +     "description": "Synthetic event event-school-a",
+    +     "event_type": "security-observation",
+    +     "id": "event-school-a",
+    +     "resolved": false,
+    +     "severity": "medium",
+    +     "tenant_id": "tenant-a",
+    +     "user_id": "user-a",
+    +   },
+    +   Object {
+    +     "assertion_class": "SERVER_AUTHORITATIVE",
+    +     "created_at": "2026-12-01T00:00:00.000Z",
+    +     "description": "Synthetic event event-school-b",
+    +     "event_type": "security-observation",
+    +     "id": "event-school-b",
+    +     "resolved": false,
+    +     "severity": "medium",
+    +     "tenant_id": "tenant-a",
+    +     "user_id": "user-b",
+    +   },
+    + ]
+
+      204 |       expect(res.status).toBe(200);
+      205 |       const rows: Row[] = Array.isArray(res.body) ? res.body : res.body.data;
+    > 206 |       expect(rows).toEqual([]);
+          |                    ^
+      207 |       if (path === '/security/audit-logs') expect(res.body.meta.total).toBe(0);
+      208 |     },
+      209 |   );
+
+      at security/b60-review-audit-read-school-scope.spec.ts:206:20
+
+Test Suites: 3 failed, 3 total
+Tests:       14 failed, 11 passed, 25 total
+Snapshots:   0 total
+Time:        33.579 s
+Ran all test suites within paths "src/security/b60-review-session-alias-opacity.spec.ts", "src/security/b60-review-audit-read-school-scope.spec.ts", "src/onboarding/b60-review-invitation-reissue-replay.spec.ts".

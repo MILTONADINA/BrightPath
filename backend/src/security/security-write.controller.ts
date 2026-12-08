@@ -18,6 +18,7 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SecurityWriteService } from './security-write.service';
+import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -80,6 +81,7 @@ export class SecurityWriteController {
   }
 
   @Post('sessions/:userId/delete')
+  @UseGuards(SameTenantUserGuard)
   @HttpCode(200)
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Terminate a specific set of a user’s sessions' })
@@ -97,6 +99,7 @@ export class SecurityWriteController {
   }
 
   @Post('sessions/:userId/sign-out-all')
+  @UseGuards(SameTenantUserGuard)
   @HttpCode(200)
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Terminate all of a user’s sessions' })
@@ -120,6 +123,7 @@ export class SecurityWriteController {
   }
 
   @Delete('login-attempts/:userId')
+  @UseGuards(SameTenantUserGuard)
   @Roles(...ADMINS)
   @ApiOperation({ summary: 'Clear a user’s login attempts' })
   clearLoginAttempts(@Req() req: Request, @Uuid('userId') userId: string) {

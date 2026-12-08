@@ -1,0 +1,1 @@
+PASS: backend/openapi.json exactly matches a fresh deterministic export

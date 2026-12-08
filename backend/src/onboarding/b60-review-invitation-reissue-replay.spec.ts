@@ -25,11 +25,20 @@ import {
 const NEW_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const OTHER_SCHOOL = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const OTHER_ACTOR = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const OTHER_INVITATION = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 
-type Options = { school?: string; factActor?: string; hasReplay?: boolean };
+type Options = {
+  school?: string;
+  factActor?: string;
+  hasReplay?: boolean;
+  role?: string;
+  unrelatedSchoolRole?: boolean;
+  status?: string;
+};
 async function build(options: Options = {}) {
   const invitations: Row[] = [
-    pendingInvitation(),
+    pendingInvitation({ status: options.status ?? 'pending' }),
+    pendingInvitation({ id: OTHER_INVITATION, organization_id: OTHER_SCHOOL }),
     {
       id: NEW_ID,
       tenant_id: TENANT,
@@ -58,9 +67,17 @@ async function build(options: Options = {}) {
       user_id: ACTOR,
       tenant_id: TENANT,
       organization_id: options.school ?? SCHOOL,
-      role: 'admin',
+      role: options.role ?? 'admin',
     },
   ];
+  if (options.unrelatedSchoolRole) {
+    roles.push({
+      user_id: ACTOR,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      role: 'parent',
+    });
+  }
   const db = {
     user_roles: {
       findMany: jest.fn(async ({ where }: { where: Row }) =>
@@ -128,6 +145,47 @@ describe('B60-R4 invitation reissue replay revalidates current school authority'
       code: ErrorCode.RESOURCE_NOT_FOUND,
     });
     expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('B60-R4: an authorized local target cannot expose an intent bound to a foreign-school invitation', async () => {
+    const { service, db, sendEmail } = await build({ school: OTHER_SCHOOL });
+    await expect(
+      service.reissue(actor, OTHER_INVITATION, revokeBody),
+    ).rejects.toMatchObject({
+      code: ErrorCode.RESOURCE_NOT_FOUND,
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { role: 'teacher' },
+    { school: OTHER_SCHOOL, unrelatedSchoolRole: true },
+  ])(
+    'B60-R4: replay cannot use lost authority or an unrelated role row: %j',
+    async (options) => {
+      const { service, db, sendEmail } = await build(options);
+      await expect(
+        service.reissue(actor, INVITATION, revokeBody),
+      ).rejects.toMatchObject({
+        code: ErrorCode.RESOURCE_NOT_FOUND,
+      });
+      expect(db.invitation_revocations.findFirst).not.toHaveBeenCalled();
+      expect(db.$transaction).not.toHaveBeenCalled();
+      expect(sendEmail).not.toHaveBeenCalled();
+    },
+  );
+
+  it('B60-R4 control: an authorized replay survives the original row becoming revoked', async () => {
+    const { service, db, sendEmail } = await build({ status: 'revoked' });
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).resolves.toMatchObject({
+      invitation_id: NEW_ID,
+    });
+    expect(db.user_roles.findMany).toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it('B60-R4 control: an unchanged in-school caller can recover its own outcome without delivery', async () => {

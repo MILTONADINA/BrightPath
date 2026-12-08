@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinancialFeesService } from './financial-fees.service';
@@ -230,7 +230,7 @@ describe('manual invoice paid-total concurrency', () => {
     expect(payment.status).toBe('fulfilled');
     expect(manual).toMatchObject({
       status: 'rejected',
-      reason: expect.any(ConflictException),
+      reason: expect.any(BadRequestException),
     });
     expect(db.paymentRows).toHaveLength(1);
     expect(db.paymentRows[0]).toMatchObject({
@@ -254,7 +254,7 @@ describe('manual invoice paid-total concurrency', () => {
     expect(db.invoices).toHaveLength(2);
   });
 
-  it('allows ordinary and sequential manual corrections and a genuine retry', async () => {
+  it('W2-06a: refuses ordinary and retried manual collection while preserving payment credits', async () => {
     const db = statefulServices();
 
     await expect(
@@ -262,12 +262,12 @@ describe('manual invoice paid-total concurrency', () => {
         amount_paid: 10,
         notes: 'ORDINARY-MANUAL-CORRECTION',
       }),
-    ).resolves.toEqual({ count: 1 });
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(db.tenantInvoice()).toMatchObject({
-      amount_paid: 10,
-      balance: 90,
-      status: 'partial',
-      notes: 'ORDINARY-MANUAL-CORRECTION',
+      amount_paid: 0,
+      balance: 100,
+      status: 'pending',
+      notes: null,
     });
 
     await db.payments.recordPayment(TENANT, USER, {
@@ -278,8 +278,8 @@ describe('manual invoice paid-total concurrency', () => {
       notes: 'SEQUENTIAL-PAYMENT',
     });
     expect(db.tenantInvoice()).toMatchObject({
-      amount_paid: 30,
-      balance: 70,
+      amount_paid: 20,
+      balance: 80,
       status: 'partial',
     });
 
@@ -288,12 +288,12 @@ describe('manual invoice paid-total concurrency', () => {
         amount_paid: 35,
         notes: 'RETRIED-AFTER-REFRESH',
       }),
-    ).resolves.toEqual({ count: 1 });
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(db.tenantInvoice()).toMatchObject({
-      amount_paid: 35,
-      balance: 65,
+      amount_paid: 20,
+      balance: 80,
       status: 'partial',
-      notes: 'RETRIED-AFTER-REFRESH',
+      notes: null,
     });
     expect(db.paymentRows).toHaveLength(1);
     expect(db.otherInvoice()).toMatchObject({

@@ -835,10 +835,7 @@ describe('FinancialService', () => {
       });
     });
 
-    // R18-03: the paid amount must persist to the real `amount_paid` column
-    // (the invoices model has NO `paid_amount`). This fails if the field name
-    // is wrong (the prior code spread `paid_amount` → Prisma unknown-argument).
-    it('persists the paid amount to amount_paid (not paid_amount)', async () => {
+    it('W2-06a: refuses direct amount_paid instead of persisting it', async () => {
       mockPrismaService.invoices.findFirst = jest
         .fn()
         .mockResolvedValue({ total_amount: 5000 });
@@ -846,17 +843,16 @@ describe('FinancialService', () => {
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      await service.updateInvoice('t1', 'inv-1', { amount_paid: 5000 });
-
-      const data = mockPrismaService.invoices.updateMany.mock.calls[0][0].data;
-      expect(String(data.amount_paid)).toBe('5000');
-      expect(String(data.balance)).toBe('0');
-      expect(data).not.toHaveProperty('paid_amount');
+      await expect(
+        service.updateInvoice('t1', 'inv-1', { amount_paid: 5000 }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
+      await expect(
+        mockPrismaService.invoices.findFirst.mock.results[0].value,
+      ).resolves.toEqual({ total_amount: 5000 });
     });
 
-    // R18-03: a partial paid amount recomputes the canonical status from the
-    // paid total vs total_amount when the caller did not pass an explicit one.
-    it('recomputes status to partial when only part is paid', async () => {
+    it('W2-06a: refuses fabricated partial collection', async () => {
       mockPrismaService.invoices.findFirst = jest
         .fn()
         .mockResolvedValue({ total_amount: 5000 });
@@ -864,15 +860,16 @@ describe('FinancialService', () => {
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      await service.updateInvoice('t1', 'inv-1', { amount_paid: 1000 });
-
-      const data = mockPrismaService.invoices.updateMany.mock.calls[0][0].data;
-      expect(String(data.amount_paid)).toBe('1000');
-      expect(String(data.balance)).toBe('4000');
-      expect(data.status).toBe('partial');
+      await expect(
+        service.updateInvoice('t1', 'inv-1', { amount_paid: 1000 }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
+      await expect(
+        mockPrismaService.invoices.findFirst.mock.results[0].value,
+      ).resolves.toEqual({ total_amount: 5000 });
     });
 
-    it('marks fully paid amount as paid', async () => {
+    it('W2-06a: refuses fabricated full collection', async () => {
       mockPrismaService.invoices.findFirst = jest
         .fn()
         .mockResolvedValue({ total_amount: 5000 });
@@ -880,14 +877,13 @@ describe('FinancialService', () => {
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      await service.updateInvoice('t1', 'inv-1', { amount_paid: 5000 });
-
-      const data = mockPrismaService.invoices.updateMany.mock.calls[0][0].data;
-      expect(data.status).toBe('paid');
+      await expect(
+        service.updateInvoice('t1', 'inv-1', { amount_paid: 5000 }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
     });
 
-    // An allowed caller-supplied status wins over the derived one.
-    it('honors an allowed explicit status over the derived one', async () => {
+    it('W2-06a: refuses collection even with an allowed explicit status', async () => {
       mockPrismaService.invoices.findFirst = jest.fn().mockResolvedValue({
         total_amount: 5000,
         amount_paid: 0,
@@ -897,13 +893,13 @@ describe('FinancialService', () => {
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      await service.updateInvoice('t1', 'inv-1', {
-        amount_paid: 1000,
-        status: 'overdue',
-      });
-
-      const data = mockPrismaService.invoices.updateMany.mock.calls[0][0].data;
-      expect(data.status).toBe('overdue');
+      await expect(
+        service.updateInvoice('t1', 'inv-1', {
+          amount_paid: 1000,
+          status: 'overdue',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     // Tenant isolation: an invoice in another tenant is not visible → 404.

@@ -328680,7 +328680,13 @@
           },
           "amount_paid": {
             "type": "string",
-            "example": "1250.00"
+            "example": "1250.00",
+            "deprecated": true,
+            "description": "This field is refused; collection is recorded through the payment and receipt operations."
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
           },
           "notes": {
             "type": "string",

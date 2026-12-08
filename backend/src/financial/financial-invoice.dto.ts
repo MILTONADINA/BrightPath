@@ -9,10 +9,8 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PATCHABLE_INVOICE_STATUSES } from '../finance/invoice-status';
-import {
-  IsNonNegativeMoney,
-  IsPositiveMoney,
-} from './financial-money.decorator';
+import { IsPositiveMoney } from './financial-money.decorator';
+import { RefuseInvoiceCollection } from './invoice-collection-refusal.decorator';
 
 // R21-02: the contract is a single scalar `amount`. The service
 // (financial-fees.createInvoice → buildInvoiceCreateData) anchors
@@ -65,15 +63,22 @@ export class UpdateInvoiceDto {
   @IsOptional()
   @IsIn(PATCHABLE_INVOICE_STATUSES)
   status?: string;
-  // R18-03: the invoices model column is `amount_paid` (Decimal) — NOT
-  // `paid_amount` (which lives only on the unrelated payment_installments
-  // model). The previous `paid_amount` field was whitelisted into the Prisma
-  // `data` and made the whole PATCH throw PrismaClientValidationError (unknown
-  // argument) → 500, so the bursar/admin invoice update never persisted.
-  @ApiPropertyOptional({ type: String, example: '1250.00' })
+  @ApiProperty({
+    required: false,
+    type: String,
+    example: '1250.00',
+    deprecated: true,
+    description:
+      'This field is refused; collection is recorded through the payment and receipt operations.',
+  })
+  @RefuseInvoiceCollection()
+  // No emitted class field: the validator distinguishes omission from presence.
+  declare amount_paid?: string;
+
+  @ApiPropertyOptional({ format: 'date' })
   @IsOptional()
-  @IsNonNegativeMoney()
-  amount_paid?: string;
+  @IsDateString()
+  due_date?: string;
 
   @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()

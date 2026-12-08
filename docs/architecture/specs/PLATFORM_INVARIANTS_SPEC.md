@@ -1669,7 +1669,11 @@ could persist with no audit row and an audit failure was silently dropped.
 `backend/src/finance/payments-write.service.spec.ts`,
 `backend/src/finance/payment-reversal.service.spec.ts`,
 `backend/src/finance/refunds-workflow.service.spec.ts` and
-`backend/src/finance/refunds.service.spec.ts`.
+`backend/src/finance/refunds.service.spec.ts`; W2-06a generic invoice PATCH
+collection refusal is enforced by
+`backend/src/financial/invoice-update.attack.W2-06a.spec.ts` and
+`backend/src/financial/invoice-update.helper.spec.ts` (collection remains with
+payment / receipt / reconciliation writers, never an unaudited metadata PATCH).
 
 ### INV-MONEY-023 — A refund MUST spend the one settlement headroom under a distinct approver
 

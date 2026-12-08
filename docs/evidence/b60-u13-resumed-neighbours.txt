@@ -1,0 +1,25 @@
+[Nest] 50947  - 12/08/2026, 1:38:21 PM   ERROR [IntegrationsCredentialsService] Decryption failed
+[Nest] 50947  - 12/08/2026, 1:38:21 PM   ERROR [IntegrationsCredentialsService] SyntaxError: Unexpected token '�', "�{ږ']j�" is not valid JSON
+    at JSON.parse (<anonymous>)
+    at IntegrationsCredentialsService.getCredentials (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/integrations/integrations-credentials.service.ts:169:14)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/integrations/integrations.service.spec.ts:449:22)
+[Nest] 50947  - 12/08/2026, 1:38:21 PM   ERROR [IntegrationsCredentialsService] Decryption failed
+[Nest] 50947  - 12/08/2026, 1:38:21 PM   ERROR [IntegrationsCredentialsService] SyntaxError: Unexpected token 'u', "u�m�" is not valid JSON
+    at JSON.parse (<anonymous>)
+    at IntegrationsCredentialsService.getCredentials (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/integrations/integrations-credentials.service.ts:169:14)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/integrations/integrations.service.spec.ts:463:22)
+[Nest] 50947  - 12/08/2026, 1:38:21 PM   ERROR [IntegrationsTestService] MPesa connection check failed
+[Nest] 50947  - 12/08/2026, 1:38:22 PM   ERROR [IntegrationsTestService] Stripe connection check failed
+[Nest] 50947  - 12/08/2026, 1:38:22 PM   ERROR [IntegrationsMessagingTestService] AT SMS connection failed
+[Nest] 50947  - 12/08/2026, 1:38:22 PM   ERROR [IntegrationsMessagingTestService] SMTP connection failed
+[Nest] 50947  - 12/08/2026, 1:38:22 PM   ERROR [IntegrationsMessagingTestService] WhatsApp connection failed
+[Nest] 50947  - 12/08/2026, 1:38:22 PM   ERROR [IntegrationsTestService] Stripe connection check failed
+[Nest] 50947  - 12/08/2026, 1:38:22 PM   ERROR [IntegrationsTestService] Stripe connection check failed
+Test Suites: 5 passed, 5 total
+Tests:       148 passed, 148 total
+Snapshots:   0 total
+Time:        11.708 s
+Ran all test suites within paths "src/integrations/integrations.service.spec.ts", "src/integrations/integrations-messaging-test.fr-006.spec.ts", "src/finance/momo-initiation-outcome.cov.spec.ts", "src/common/ssrf-guard.non-public-ranges.spec.ts", "src/common/egress-guard.refusal-classes.spec.ts".
+U13_NEIGHBOURS_EXIT=0

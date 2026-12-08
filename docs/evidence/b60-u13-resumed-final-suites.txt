@@ -1,0 +1,78 @@
+[Nest] 93410  - 12/08/2026, 1:43:10 PM   ERROR [IntegrationsCredentialsService] Decryption failed
+[Nest] 93410  - 12/08/2026, 1:43:10 PM   ERROR [IntegrationsCredentialsService] SyntaxError: Unexpected token '�', "�{ږ']j�" is not valid JSON
+    at JSON.parse (<anonymous>)
+    at IntegrationsCredentialsService.getCredentials (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/integrations/integrations-credentials.service.ts:169:14)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/integrations/integrations.service.spec.ts:449:22)
+[Nest] 93410  - 12/08/2026, 1:43:10 PM   ERROR [IntegrationsCredentialsService] Decryption failed
+[Nest] 93410  - 12/08/2026, 1:43:10 PM   ERROR [IntegrationsCredentialsService] SyntaxError: Unexpected token 'u', "u�m�" is not valid JSON
+    at JSON.parse (<anonymous>)
+    at IntegrationsCredentialsService.getCredentials (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/integrations/integrations-credentials.service.ts:169:14)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/integrations/integrations.service.spec.ts:463:22)
+[Nest] 93410  - 12/08/2026, 1:43:10 PM   ERROR [IntegrationsTestService] MPesa connection check failed
+[Nest] 93410  - 12/08/2026, 1:43:11 PM   ERROR [IntegrationsTestService] Stripe connection check failed
+[Nest] 93410  - 12/08/2026, 1:43:11 PM   ERROR [IntegrationsMessagingTestService] AT SMS connection failed
+[Nest] 93410  - 12/08/2026, 1:43:11 PM   ERROR [IntegrationsMessagingTestService] SMTP connection failed
+[Nest] 93410  - 12/08/2026, 1:43:11 PM   ERROR [IntegrationsMessagingTestService] WhatsApp connection failed
+[Nest] 93412  - 12/08/2026, 1:43:11 PM   ERROR [FinanceMomoService] mtn MoMo request-to-pay failed; provider detail suppressed
+[Nest] 93410  - 12/08/2026, 1:43:11 PM   ERROR [IntegrationsTestService] Stripe connection check failed
+[Nest] 93410  - 12/08/2026, 1:43:11 PM   ERROR [IntegrationsTestService] Stripe connection check failed
+[Nest] 93412  - 12/08/2026, 1:43:12 PM   ERROR [IntegrationsMessagingTestService] SMTP connection failed
+[Nest] 93412  - 12/08/2026, 1:43:44 PM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 93412  - 12/08/2026, 1:43:44 PM   ERROR [ImportProcessor] InternalServerErrorException: File download timed out after 30s
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:101:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:49:18) {
+  response: {
+    message: 'File download timed out after 30s',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 93412  - 12/08/2026, 1:43:14 PM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 93412  - 12/08/2026, 1:43:14 PM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: non_public_address
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.egress.spec.ts:130:5) {
+  response: {
+    message: 'Blocked URL: non_public_address',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 93412  - 12/08/2026, 1:43:14 PM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 93412  - 12/08/2026, 1:43:14 PM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: redirect
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.egress.spec.ts:140:5) {
+  response: {
+    message: 'Blocked URL: redirect',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 93412  - 12/08/2026, 1:43:14 PM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 93412  - 12/08/2026, 1:43:14 PM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: malformed
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.egress.spec.ts:148:5) {
+  response: {
+    message: 'Blocked URL: malformed',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+Test Suites: 17 passed, 17 total
+Tests:       290 passed, 290 total
+Snapshots:   0 total
+Time:        21.834 s
+Ran all test suites within paths "src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts", "src/finance/momo-request-to-pay.helper.spec.ts", "src/finance/finance-momo.service.spec.ts", "src/finance/provider-egress.ssrf.spec.ts", "src/finance/provider-egress-budget.spec.ts", "src/finance/b60-review-provider-query-deadline.spec.ts", "src/finance/payment-provider-query-http.helper.spec.ts", "src/common/provider-egress-deadline.helper.spec.ts", "src/queues/processors/import.processor.egress.spec.ts", "src/queues/provider-webhook-delivery.helper.spec.ts", "src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts", "src/integrations/integrations-messaging-test.service.spec.ts", "src/integrations/integrations.service.spec.ts", "src/integrations/integrations-messaging-test.fr-006.spec.ts", "src/finance/momo-initiation-outcome.cov.spec.ts", "src/common/ssrf-guard.non-public-ranges.spec.ts", "src/common/egress-guard.refusal-classes.spec.ts".
+U13_FINAL_SUITES_EXIT=0

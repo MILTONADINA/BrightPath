@@ -1,0 +1,1511 @@
+BACKEND EGRESS/DNS SWEEP: source context, not a runtime proof.
+Pattern: \bfetch\s*\(|globalThis\.fetch|\baxios\.(get|post|put|patch|delete|request)\(|\bhttpService\.(get|post)|\bcreateTransport\(|\b(?:httpsRequest|dns\.lookup|resolveAndVet|providerEgressGet)\(
+
+backend/src/auth/bff-provider-exchange.helper.ts
+112|    try {
+113|      const response = await this.#fetch(
+114|        `${this.#origin}/auth/v1/token?grant_type=${grant}`,
+115|        {
+116|          method: 'POST',
+117|          redirect: 'error',
+118|          credentials: 'omit',
+119|          cache: 'no-store',
+120|          signal: controller.signal,
+121|          headers: {
+122|            apikey: ***
+123|            'Content-Type': 'application/json',
+124|            Accept: 'application/json',
+125|          },
+126|          body: JSON.stringify(body),
+127|        },
+128|      );
+129|      if (response.status !== 200) {
+130|        rejectedCredentials = [400, 401, 403].includes(response.status);
+131|        await response.body?.cancel().catch(() => undefined);
+132|        throw unavailable();
+133|      }
+134|      const data = await boundedJson(response);
+135|      if (
+136|        controller.signal.aborted ||
+137|        data.token_type !== 'bearer' ||
+138|        !boundedString(data.access_token, MAX_TOKEN) ||
+
+backend/src/auth/supabase-jwks.helper.ts
+101|    try {
+102|      const response = await fetch(`${this.url}/.well-known/jwks.json`, {
+103|        signal: controller.signal,
+104|        redirect: 'error',
+105|      });
+106|      if (!response.ok) throw new Error('JWKS request failed');
+107|      const body = await readBoundedJson(response);
+108|      if (
+109|        typeof body !== 'object' ||
+110|        body === null ||
+111|        !('keys' in body) ||
+112|        !Array.isArray(body.keys) ||
+113|        body.keys.length > 32
+114|      )
+115|        throw new Error('Invalid JWKS');
+116|      const keys = new Map<string, SigningJwk>();
+117|      for (const key of body.keys) {
+118|        if (!isSigningJwk(key)) continue;
+119|        if (keys.has(key.kid)) throw new Error('Duplicate JWKS kid');
+120|        keys.set(key.kid, key);
+121|      }
+122|      this.keys = keys;
+123|      this.expiresAt = Date.now() + JWKS_TTL_MS;
+124|    } finally {
+125|      clearTimeout(timeout);
+126|    }
+127|  }
+
+backend/src/common/provider-egress-deadline.helper.ts
+15|
+16|export function providerEgressGet(
+17|  rawUrl: string,
+18|  init: Parameters<typeof guardedGet>[1] & { deadlineMs: number },
+19|  resolver: WebhookResolver = systemWebhookResolver,
+20|  transport: EgressTransport = providerEgressTransport,
+21|): Promise<Response> {
+22|  return guardedGet(rawUrl, init, resolver, transport);
+23|}
+
+backend/src/common/ssrf-guard.ts
+160|  // that point at internal ranges / the metadata endpoint).
+161|  const addresses = await dns.lookup(host, { all: true });
+162|  if (addresses.length === 0) {
+163|    throw new Error(`Blocked URL: host ${host} did not resolve`);
+164|  }
+165|  for (const { address } of addresses) {
+166|    if (isBlockedAddress(address)) {
+167|      throw new Error(
+168|        `Blocked URL: host ${host} resolves to a private address ${address}`,
+169|      );
+170|    }
+171|  }
+172|
+173|  return url;
+174|}
+
+backend/src/communication/communication-broadcast-dispatch.util.ts
+47| *
+48| * `fetch(cursor, take)` must issue a `take`-capped findMany ordered by `id`, seeked
+49| * past `cursor` (undefined on the first page), returning rows that carry the cursor
+50| * `id` plus whatever `pick` extracts. INV-TRUTH-006 / INV-VERIFY-013: database
+51| * page bounds do not bound the stitched audience, so charge the fixed ceiling.
+52| */
+53|export async function collectPagedIds<R extends { id: string }>(
+54|  fetch: (cursor: string | undefined, take: number) => Promise<R[]>,
+55|  pick: (row: R) => string,
+56|): Promise<string[]> {
+57|  const out: string[] = [];
+58|  let cursor: string | undefined;
+59|  for (;;) {
+60|    const rows = await fetch(cursor, RECIPIENT_PAGE_SIZE);
+61|    if (!rows.length) break;
+62|    assertMaterializationWithinLimit(
+63|      out.length,
+64|      rows.length,
+65|      'communication broadcast audience',
+66|    );
+67|    for (const row of rows) out.push(pick(row));
+68|    if (rows.length < RECIPIENT_PAGE_SIZE) break;
+69|    cursor = rows[rows.length - 1].id;
+70|  }
+71|  return out;
+72|}
+73|
+...
+59|  for (;;) {
+60|    const rows = await fetch(cursor, RECIPIENT_PAGE_SIZE);
+61|    if (!rows.length) break;
+62|    assertMaterializationWithinLimit(
+63|      out.length,
+64|      rows.length,
+65|      'communication broadcast audience',
+66|    );
+67|    for (const row of rows) out.push(pick(row));
+68|    if (rows.length < RECIPIENT_PAGE_SIZE) break;
+69|    cursor = rows[rows.length - 1].id;
+70|  }
+71|  return out;
+72|}
+73|
+74|/** Split ids into fixed-size batches (last batch may be short); [] stays []. */
+75|export function batchRecipients(ids: string[]): string[][] {
+76|  const batches: string[][] = [];
+77|  for (let i = 0; i < ids.length; i += RECIPIENT_SEND_BATCH) {
+78|    batches.push(ids.slice(i, i + RECIPIENT_SEND_BATCH));
+79|  }
+80|  return batches;
+81|}
+
+backend/src/communication/email/email-resend-transport.helper.ts
+112|  const send = async () => {
+113|    const response = await fetch(RESEND_SEND_URL, {
+114|      method: 'POST',
+115|      headers: {
+116|        Authorization: `Bearer ${config.apiKey}`,
+117|        'Content-Type': 'application/json',
+118|        'Idempotency-Key': idempotencyKey,
+119|      },
+120|      body: JSON.stringify({
+121|        from: message.from,
+122|        to: [message.to],
+123|        subject: message.subject,
+124|        html: message.html,
+125|        text: message.text,
+126|      }),
+127|      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+128|    });
+129|    lastStatus = response.status;
+130|    if (response.ok)
+131|      return { data: { id: await readId(response) }, error: null };
+132|    // Only the status crosses into classification: provider text may echo
+133|    // the recipient, so it is never read, logged or returned.
+134|    return {
+135|      data: null,
+136|      error: {
+137|        message: `Resend HTTP ${response.status}`,
+138|        statusCode: response.status,
+
+backend/src/communication/email/email-smtp-sink.helper.ts
+69|): Promise<{ messageId?: string }> {
+70|  const transport = nodemailer.createTransport({
+71|    host: config.host,
+72|    port: config.port,
+73|    secure: config.secure,
+74|    ...(config.user
+75|      ? { auth: { user: config.user, pass: config.pass ?? '' } }
+76|      : {}),
+77|    connectionTimeout: SEND_TIMEOUT_MS,
+78|    greetingTimeout: SEND_TIMEOUT_MS,
+79|    socketTimeout: SEND_TIMEOUT_MS,
+80|  });
+81|  try {
+82|    const info = await transport.sendMail({
+83|      from: message.from,
+84|      to: message.to,
+85|      cc: message.cc,
+86|      bcc: message.bcc,
+87|      replyTo: message.replyTo,
+88|      subject: message.subject,
+89|      text: message.text,
+90|      html: message.html,
+91|      attachments: message.attachments,
+92|      // The effect id becomes the Message-ID local part, so one reserved
+93|      // effect has one message identity the local catcher can be read by.
+94|      ...(messageId ? { messageId: `<${messageId}@brightpath.invalid>` } : {}),
+95|    });
+
+backend/src/files/usage/files-read-storage.adapter.ts
+60|    if (!url) throw new Error('provider refused to sign the chunk read');
+61|    const response = await fetch(url, {
+62|      headers: { Range: `bytes=${start}-${endInclusive}` },
+63|      signal: AbortSignal.timeout(PROXY_FETCH_TIMEOUT_MS),
+64|    });
+65|    const expected = endInclusive - start + 1;
+66|    // 206 is the provider's range answer; a 200 is acceptable only when the
+67|    // requested range is the whole object starting at 0 and lengths match.
+68|    if (response.status !== 206 && !(response.status === 200 && start === 0)) {
+69|      throw new Error(`provider range read failed: HTTP ${response.status}`);
+70|    }
+71|    const body = Buffer.from(await response.arrayBuffer());
+72|    if (body.length !== expected) {
+73|      throw new Error(
+74|        `provider returned ${body.length} bytes for a ${expected}-byte chunk`,
+75|      );
+76|    }
+77|    return body;
+78|  }
+79|}
+
+backend/src/finance/finance-gateway-settings.service.ts
+166|          : 'https://api.safaricom.co.ke';
+167|        await axios.get(
+168|          `${base}/oauth/v1/generate?grant_type=client_credentials`,
+169|          { headers: { Authorization: `Basic ${auth}` }, timeout: 10000 },
+170|        );
+171|      } else {
+172|        await axios.get('https://api.stripe.com/v1/balance', {
+173|          headers: { Authorization: `Bearer *** as string}` },
+174|          timeout: 10000,
+175|        });
+176|      }
+177|      return { success: true, message: 'Connection successful' };
+178|    } catch (e) {
+179|      // envelope: intentional 200 — a failed credential test is the expected
+180|      // negative outcome of this endpoint, reported as data.
+181|      return { success: false, message: gatewayErrorMessage(e) };
+182|    }
+183|  }
+184|
+185|  async configureGateway(
+186|    userId: string,
+187|    gatewayId: string,
+188|    config: Record<string, unknown>,
+189|    trustedTenantId?: string,
+190|  ): Promise<Result> {
+191|    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
+192|    if (!t) throw new ForbiddenException('No tenant context');
+...
+171|      } else {
+172|        await axios.get('https://api.stripe.com/v1/balance', {
+173|          headers: { Authorization: `Bearer *** as string}` },
+174|          timeout: 10000,
+175|        });
+176|      }
+177|      return { success: true, message: 'Connection successful' };
+178|    } catch (e) {
+179|      // envelope: intentional 200 — a failed credential test is the expected
+180|      // negative outcome of this endpoint, reported as data.
+181|      return { success: false, message: gatewayErrorMessage(e) };
+182|    }
+183|  }
+184|
+185|  async configureGateway(
+186|    userId: string,
+187|    gatewayId: string,
+188|    config: Record<string, unknown>,
+189|    trustedTenantId?: string,
+190|  ): Promise<Result> {
+191|    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
+192|    if (!t) throw new ForbiddenException('No tenant context');
+193|    const provider = await resolveGatewayProvider(this.prisma, t, gatewayId);
+194|    await this.upsertForTenant(t, provider, config);
+195|    return { success: true };
+196|  }
+197|}
+
+backend/src/finance/momo-request-to-pay.helper.ts
+144|    attempted = true;
+145|    const res = await axios.post(
+146|      args.collectionUrl,
+147|      {
+148|        amount: args.amount,
+149|        currency: args.currency,
+150|        phone: args.phone,
+151|        externalId: args.reference,
+152|        payerMessage: 'Fee payment',
+153|      },
+154|      {
+155|        headers: {
+156|          Authorization: `Bearer ${args.apiKey}`,
+157|          ...(args.subscriptionKey
+158|            ? { 'Ocp-Apim-Subscription-Key': args.subscriptionKey }
+159|            : {}),
+160|        },
+161|        timeout: 15000,
+162|        signal: controller.signal,
+163|        maxRedirects: 0,
+164|        proxy: false,
+165|        httpsAgent: egress.agent,
+166|      },
+167|    );
+168|    return {
+169|      ...(res.data as { transactionId?: string; reference?: string }),
+170|      providerOutcome: 'accepted' as const,
+
+backend/src/finance/mpesa-stk-push.helper.ts
+52|  try {
+53|    tokenRes = await axios.get(
+54|      `${base}/oauth/v1/generate?grant_type=client_credentials`,
+55|      { headers: { Authorization: `Basic ${auth}` }, timeout: 10000 },
+56|    );
+57|  } catch (error) {
+58|    throw new MpesaRequestNotSentError(
+59|      (error as Error)?.message ?? String(error),
+60|    );
+61|  }
+62|  const token = (tokenRes.data as { access_token: string }).access_token;
+63|  const ts = mpesaTimestamp(nowMs);
+64|  const shortcode = cfg.business_shortcode as string;
+65|  const password = Buffer.from(
+66|    `${shortcode}${cfg.passkey as string}${ts}`,
+67|  ).toString('base64');
+68|  let res;
+69|  try {
+70|    res = await axios.post(
+71|      `${base}/mpesa/stkpush/v1/processrequest`,
+72|      {
+73|        BusinessShortCode: shortcode,
+74|        Password: password,
+75|        Timestamp: ts,
+76|        TransactionType: 'CustomerPayBillOnline',
+77|        Amount: dto.amount,
+78|        PartyA: dto.phoneNumber,
+...
+69|  try {
+70|    res = await axios.post(
+71|      `${base}/mpesa/stkpush/v1/processrequest`,
+72|      {
+73|        BusinessShortCode: shortcode,
+74|        Password: password,
+75|        Timestamp: ts,
+76|        TransactionType: 'CustomerPayBillOnline',
+77|        Amount: dto.amount,
+78|        PartyA: dto.phoneNumber,
+79|        PartyB: shortcode,
+80|        PhoneNumber: dto.phoneNumber,
+81|        CallBackURL: cfg.callback_url as string,
+82|        AccountReference: dto.invoiceId,
+83|        TransactionDesc: 'Fee payment',
+84|      },
+85|      { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 },
+86|    );
+87|  } catch (error) {
+88|    const detail = (error as Error)?.message ?? String(error);
+89|    if (axios.isAxiosError(error) && error.response) {
+90|      const status = error.response.status;
+91|      if (status >= 400 && status < 500) {
+92|        throw new MpesaDefinitiveRejectionError(detail);
+93|      }
+94|    }
+95|    throw new MpesaProviderOutcomeUnknownError(detail);
+
+backend/src/finance/payment-provider-query-http.helper.ts
+136|  );
+137|  const tokenRes = await fetch(
+138|    `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
+139|    {
+140|      headers: { Authorization: `Basic ${auth}` },
+141|      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+142|    },
+143|  );
+144|  const tokenData = await body(tokenRes);
+145|  const accessToken = tokenData.access_token;
+146|  if (typeof accessToken !== 'string' || !accessToken)
+147|    return observation('unknown', checkoutRequestId);
+148|
+149|  const timestamp = new Date()
+150|    .toISOString()
+151|    .replace(/[-T:.Z]/g, '')
+152|    .slice(0, 14);
+153|  const password = Buffer.from(`${shortcode}${passkey}${timestamp}`).toString(
+154|    'base64',
+155|  );
+156|  const response = await fetch(`${baseUrl}/mpesa/stkpushquery/v1/query`, {
+157|    method: 'POST',
+158|    headers: {
+159|      Authorization: `Bearer ${accessToken}`,
+160|      'Content-Type': 'application/json',
+161|    },
+162|    body: JSON.stringify({
+...
+155|  );
+156|  const response = await fetch(`${baseUrl}/mpesa/stkpushquery/v1/query`, {
+157|    method: 'POST',
+158|    headers: {
+159|      Authorization: `Bearer ${accessToken}`,
+160|      'Content-Type': 'application/json',
+161|    },
+162|    body: JSON.stringify({
+163|      BusinessShortCode: shortcode,
+164|      Password: password,
+165|      Timestamp: timestamp,
+166|      CheckoutRequestID: checkoutRequestId,
+167|    }),
+168|    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+169|  });
+170|  const data = await body(response);
+171|  if (
+172|    data.CheckoutRequestID !== undefined &&
+173|    data.CheckoutRequestID !== checkoutRequestId
+174|  ) {
+175|    return observation('unknown', checkoutRequestId);
+176|  }
+177|  const status = classifyMpesaResultCode(
+178|    data.ResultCode as string | number | undefined,
+179|  );
+180|  // Daraja's STK query response authenticates only lifecycle status; it does
+181|  // not contain the captured amount/currency required to move ledger money.
+...
+195|  if (!secretKey) return observation('unknown', paymentIntentId);
+196|  const response = await fetch(
+197|    `https://api.stripe.com/v1/payment_intents/${encodeURIComponent(paymentIntentId)}`,
+198|    {
+199|      headers: { Authorization: `Bearer ${secretKey}` },
+200|      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+201|    },
+202|  );
+203|  const data = await body(response);
+204|  if (data.id !== undefined && data.id !== paymentIntentId) {
+205|    return observation('unknown', paymentIntentId);
+206|  }
+207|  const status = typeof data.status === 'string' ? data.status : '';
+208|  if (status === 'succeeded') {
+209|    const expectedLivemode = secretKey.startsWith('sk_live_')
+210|      ? true
+211|      : secretKey.startsWith('sk_test_')
+212|        ? false
+213|        : null;
+214|    const providerCurrency =
+215|      typeof data.currency === 'string' && /^[a-z]{3}$/.test(data.currency)
+216|        ? data.currency.toUpperCase()
+217|        : null;
+218|    const providerAmount = providerCurrency
+219|      ? fromStripeMinorUnit(data.amount_received, providerCurrency)
+220|      : null;
+221|    if (
+...
+270|    // at /collection/token/, then attach the returned OAuth access token.
+271|    const tokenResponse = await fetch(`${providerBase}/collection/token/`, {
+272|      method: 'POST',
+273|      headers: {
+274|        Authorization: `Basic ${Buff...ing(
+275|          'base64',
+276|        )}`,
+277|        'Ocp-Apim-Subscription-Key': subscriptionKey,
+278|      },
+279|      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+280|    });
+281|    const tokenPayload = await body(tokenResponse);
+282|    accessToken =
+283|      typeof tokenPayload.access_token === 'string'
+284|        ? tokenPayload.access_token.trim()
+285|        : null;
+286|  } else if (collectionUrl && apiKey) {
+287|    // Preserve explicitly configured proxy gateways whose collection_url
+288|    // contract already supplies a bearer token rather than raw MTN API-user
+289|    // credentials. The official MTN endpoint never enters this branch.
+290|    accessToken = apiKey;
+291|  }
+292|
+293|  if (!accessToken) return observation('unknown', referenceId);
+294|  const requestToPayUrl =
+295|    collectionUrl ?? `${providerBase}/collection/v1_0/requesttopay`;
+296|  const queryHeaders = {
+...
+306|  const response = collectionUrl
+307|    ? await providerEgressGet(queryTarget, {
+308|        headers: queryHeaders,
+309|        timeoutMs: PROVIDER_TIMEOUT_MS,
+310|      })
+311|    : await fetch(queryTarget, {
+312|        headers: queryHeaders,
+313|        redirect: 'error',
+314|        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+315|      });
+316|  const data = await body(response);
+317|  const status =
+318|    typeof data.status === 'string' ? data.status.toUpperCase() : '';
+319|  if (status === 'SUCCESSFUL') {
+320|    return completedObservation('mtn', referenceId, data.amount, data.currency);
+321|  }
+322|  if (status === 'FAILED') return observation('failed', referenceId, 'mtn');
+323|  return observation(status ? 'pending' : 'unknown', referenceId);
+324|}
+325|
+326|export async function queryAirtelWithConfig(
+327|  transactionId: string,
+328|  config: ProviderConfig,
+329|): Promise<ProviderObservation> {
+330|  const collectionUrl = text(config, 'collection_url');
+331|  const apiKey = text(config, 'api_key');
+332|  let data: Record<string, unknown>;
+...
+310|      })
+311|    : await fetch(queryTarget, {
+312|        headers: queryHeaders,
+313|        redirect: 'error',
+314|        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+315|      });
+316|  const data = await body(response);
+317|  const status =
+318|    typeof data.status === 'string' ? data.status.toUpperCase() : '';
+319|  if (status === 'SUCCESSFUL') {
+320|    return completedObservation('mtn', referenceId, data.amount, data.currency);
+321|  }
+322|  if (status === 'FAILED') return observation('failed', referenceId, 'mtn');
+323|  return observation(status ? 'pending' : 'unknown', referenceId);
+324|}
+325|
+326|export async function queryAirtelWithConfig(
+327|  transactionId: string,
+328|  config: ProviderConfig,
+329|): Promise<ProviderObservation> {
+330|  const collectionUrl = text(config, 'collection_url');
+331|  const apiKey = text(config, 'api_key');
+332|  let data: Record<string, unknown>;
+333|
+334|  if (collectionUrl && apiKey) {
+335|    // INV-SEC-081: tenant collection_url egress is vetted, pinned, no redirects.
+336|    const response = await providerEgressGet(
+...
+335|    // INV-SEC-081: tenant collection_url egress is vetted, pinned, no redirects.
+336|    const response = await providerEgressGet(
+337|      statusUrl(collectionUrl, transactionId),
+338|      {
+339|        headers: { Authorization: `Bearer ${apiKey}` },
+340|        timeoutMs: PROVIDER_TIMEOUT_MS,
+341|      },
+342|    );
+343|    data = await body(response);
+344|  } else {
+345|    const clientId = text(config, 'client_id');
+346|    const clientSecret = text(config, 'client_secret');
+347|    if (!clientId || !clientSecret)
+348|      return observation('unknown', transactionId);
+349|    const baseUrl = production(config)
+350|      ? 'https://openapi.airtel.africa'
+351|      : 'https://openapiuat.airtel.africa';
+352|    const tokenRes = await fetch(`${baseUrl}/auth/oauth2/token`, {
+353|      method: 'POST',
+354|      headers: { 'Content-Type': 'application/json' },
+355|      body: JSON.stringify({
+356|        client_id: clientId,
+357|        client_secret: clientSecret,
+358|        grant_type: 'client_credentials',
+359|      }),
+360|      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+361|    });
+...
+351|      : 'https://openapiuat.airtel.africa';
+352|    const tokenRes = await fetch(`${baseUrl}/auth/oauth2/token`, {
+353|      method: 'POST',
+354|      headers: { 'Content-Type': 'application/json' },
+355|      body: JSON.stringify({
+356|        client_id: clientId,
+357|        client_secret: clientSecret,
+358|        grant_type: 'client_credentials',
+359|      }),
+360|      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+361|    });
+362|    const token = await body(tokenRes);
+363|    if (typeof token.access_token !== 'string')
+364|      return observation('unknown', transactionId);
+365|    const response = await fetch(
+366|      `${baseUrl}/merchant/v1/payments/${encodeURIComponent(transactionId)}`,
+367|      {
+368|        headers: {
+369|          Authorization: `Bearer ${token.access_token}`,
+370|          'X-Country': text(config, 'country') ?? 'KE',
+371|          'X-Currency': text(config, 'currency') ?? 'KES',
+372|        },
+373|        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+374|      },
+375|    );
+376|    data = await body(response);
+377|  }
+...
+364|      return observation('unknown', transactionId);
+365|    const response = await fetch(
+366|      `${baseUrl}/merchant/v1/payments/${encodeURIComponent(transactionId)}`,
+367|      {
+368|        headers: {
+369|          Authorization: `Bearer ${token.access_token}`,
+370|          'X-Country': text(config, 'country') ?? 'KE',
+371|          'X-Currency': text(config, 'currency') ?? 'KES',
+372|        },
+373|        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+374|      },
+375|    );
+376|    data = await body(response);
+377|  }
+378|
+379|  const nested = data.data as
+380|    | {
+381|        transaction?: {
+382|          id?: unknown;
+383|          status?: unknown;
+384|          amount?: unknown;
+385|          currency?: unknown;
+386|        };
+387|      }
+388|    | undefined;
+389|  const raw = nested?.transaction?.status ?? data.status;
+390|  const status = typeof raw === 'string' ? raw.toUpperCase() : '';
+
+backend/src/finance/pending-payment-idempotency.helper.ts
+603| * R77-02 Stripe idempotency: the payment_reference (PaymentIntent id) of a
+604| * recent still-pending stripe row for re-fetch (returns the same client_secret),
+605| * or null to create a fresh intent.
+606| */
+607|export async function stripeDuplicatePendingPaymentRef(
+608|  prisma: PrismaService,
+609|  args: {
+610|    tenantId: string;
+611|    invoiceId: string;
+612|    amount: Prisma.Decimal.Value;
+613|    nowMs: number;
+614|  },
+615|): Promise<{ reference: string; paymentId: string } | null> {
+616|  try {
+617|    if (new Prisma.Decimal(args.amount).lessThanOrEqualTo(0)) return null;
+618|  } catch {
+619|    return null;
+620|  }
+621|  // Unlike a mobile-money prompt, a Stripe PaymentIntent does not expire when
+622|  // our five-minute UI replay window ends. Keep reusing the durable pending row
+623|  // for as long as Stripe says the intent is live; a cancelled/failed intent is
+624|  // transitioned by its callback or the payment-cleanup resolver.
+625|  const dup = await inPaymentTransaction(prisma, async (tx) => {
+626|    const payments = await tx.payments.findMany({
+627|      where: {
+628|        tenant_id: args.tenantId,
+629|        invoice_id: args.invoiceId,
+
+backend/src/finance/provider-egress.helper.ts
+53|): Promise<VettedProviderEgress> {
+54|  const decision = await resolveAndVet(rawUrl, resolver, false);
+55|  if (!decision.allow) throw new ProviderEgressRefusedError(decision.reason);
+56|  return {
+57|    url: new URL(rawUrl),
+58|    agent: new Agent({
+59|      lookup: pinnedLookup(decision.vettedAddress, decision.family),
+60|    }),
+61|  };
+62|}
+63|
+64|export class ProviderEgressTimeoutError extends Error {
+65|  constructor() {
+66|    super('Provider request timed out');
+67|    this.name = 'ProviderEgressTimeoutError';
+68|  }
+69|}
+70|
+71|type ProviderEgressInit = {
+72|  headers: Record<string, string>;
+73|  timeoutMs?: number;
+74|  deadlineMs?: number;
+75|  /** Body ceiling; defaults to the small provider-status bound. */
+76|  maxBytes?: number;
+77|};
+78|
+79|/**
+...
+82| */
+83|export async function providerEgressGet(
+84|  rawUrl: string,
+85|  init: ProviderEgressInit,
+86|  resolver: WebhookResolver = systemWebhookResolver,
+87|  transport: EgressTransport = httpsRequest,
+88|): Promise<Response> {
+89|  const timeoutMs = init.timeoutMs ?? 10000;
+90|  let request: EgressRequestLike | undefined;
+91|  let expired = false;
+92|  let timer: NodeJS.Timeout | undefined;
+93|  const deadline = new Promise<never>((_resolve, reject) => {
+94|    timer = setTimeout(
+95|      () => {
+96|        expired = true;
+97|        const error = new ProviderEgressTimeoutError();
+98|        reject(error);
+99|        request?.destroy(error);
+100|      },
+101|      Math.min(init.deadlineMs ?? timeoutMs, timeoutMs),
+102|    );
+103|    timer.unref();
+104|  });
+105|  try {
+106|    return await Promise.race([
+107|      bufferedProviderEgressGet(
+108|        rawUrl,
+
+backend/src/finance/stripe-payment-intent-request.helper.ts
+20|  });
+21|  const response = await axios.post(
+22|    'https://api.stripe.com/v1/payment_intents',
+23|    body.toString(),
+24|    {
+25|      headers: {
+26|        Authorization: `Bearer ${request.secretKey}`,
+27|        'Content-Type': 'application/x-www-form-urlencoded',
+28|        'Idempotency-Key': request.reservationToken,
+29|      },
+30|      timeout: 15000,
+31|    },
+32|  );
+33|  const data = response.data as { client_secret?: string; id?: string };
+34|  return {
+35|    paymentIntentId: data.id ?? '',
+36|    clientSecret: data.client_secret ?? '',
+37|  };
+38|}
+
+backend/src/finance/stripe-pending-intent.helper.ts
+47|  try {
+48|    const res = await axios.get(
+49|      `https://api.stripe.com/v1/payment_intents/${paymentIntentId}`,
+50|      { headers: { Authorization: `Bearer ${secretKey}` }, timeout: 15000 },
+51|    );
+52|    const data = res.data as Record<string, unknown>;
+53|    if (!matchesExpectedIntent(data, paymentIntentId, expected)) {
+54|      logger.warn(
+55|        `Stripe PaymentIntent ${paymentIntentId} returned contradictory state on idempotent re-initiate; refusing mutation or duplicate intent`,
+56|      );
+57|      return { clientSecret: '', paymentIntentId: '' };
+58|    }
+59|    if (data.status === 'canceled') {
+60|      await onProviderCancelled?.();
+61|      return null;
+62|    }
+63|    if (typeof data.client_secret !== 'string' || !data.client_secret) {
+64|      logger.warn(
+65|        `Stripe PaymentIntent ${paymentIntentId} returned incomplete state on idempotent re-initiate; refusing a duplicate intent`,
+66|      );
+67|      return { clientSecret: '', paymentIntentId: '' };
+68|    }
+69|    return { clientSecret: data.client_secret, paymentIntentId };
+70|  } catch (err) {
+71|    logger.warn(
+72|      `Stripe PaymentIntent ${paymentIntentId} re-fetch failed on idempotent re-initiate; refusing a duplicate intent: ${(err as Error)?.message ?? err}`,
+73|    );
+
+backend/src/finance/stripe-refund-provider.helper.ts
+170|}): Promise<RefundResult> {
+171|  const response = await axios.post(
+172|    'https://api.stripe.com/v1/refunds',
+173|    args.body,
+174|    {
+175|      headers: {
+176|        Authorization: `Bearer ${args.secretKey}`,
+177|        'Content-Type': 'application/x-www-form-urlencoded',
+178|        'Idempotency-Key': args.idempotencyKey,
+179|      },
+180|      timeout: 15000,
+181|    },
+182|  );
+183|  return mapStripeRefundResult(response.data);
+184|}
+
+backend/src/finance/subscription-mpesa-provider.helper.ts
+174|    ).toString('base64');
+175|    const tokenResponse = await fetch(
+176|      `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
+177|      {
+178|        headers: { Authorization: `Basic ${auth}` },
+179|        signal: AbortSignal.timeout(15000),
+180|      },
+181|    );
+182|    if (!tokenResponse.ok) throw new Error('OAuth rejected');
+183|    const token = (await tokenResponse.json()) as { access_token?: unknown };
+184|    if (typeof token.access_token !== 'string' || !token.access_token) {
+185|      throw new Error('OAuth token missing');
+186|    }
+187|    accessToken = token.access_token;
+188|  } catch {
+189|    throw new MpesaSubscriptionRequestNotSentError();
+190|  }
+191|
+192|  const issuedAt = timestamp();
+193|  const password = Buffer.from(
+194|    `${args.config.shortcode}${args.config.passkey}${issuedAt}`,
+195|  ).toString('base64');
+196|  let response: Response;
+197|  try {
+198|    response = await fetch(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
+199|      method: 'POST',
+200|      headers: {
+...
+197|  try {
+198|    response = await fetch(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
+199|      method: 'POST',
+200|      headers: {
+201|        Authorization: `Bearer ${accessToken}`,
+202|        'Content-Type': 'application/json',
+203|      },
+204|      body: JSON.stringify({
+205|        BusinessShortCode: args.config.shortcode,
+206|        Password: password,
+207|        Timestamp: issuedAt,
+208|        TransactionType: 'CustomerPayBillOnline',
+209|        Amount: args.amount,
+210|        PartyA: args.phoneNumber,
+211|        PartyB: args.config.shortcode,
+212|        PhoneNumber: args.phoneNumber,
+213|        CallBackURL: appendMpesaSubscriptionReservationHint(
+214|          args.config.callbackUrl,
+215|          args.identity,
+216|        ),
+217|        AccountReference: `INV-${args.identity.invoiceId.slice(0, 8)}`,
+218|        TransactionDesc: 'BrightPath subscription payment',
+219|      }),
+220|      signal: AbortSignal.timeout(15000),
+221|    });
+222|  } catch {
+223|    throw new MpesaSubscriptionOutcomeUnknown();
+
+backend/src/finance/subscription-stripe-provider.helper.ts
+144|  try {
+145|    const response = await axios.post(
+146|      'https://api.stripe.com/v1/payment_intents',
+147|      body.toString(),
+148|      {
+149|        headers: {
+150|          Authorization: `Bearer ${terms.secretKey}`,
+151|          'Content-Type': 'application/x-www-form-urlencoded',
+152|          'Idempotency-Key': idempotencyKey,
+153|        },
+154|        timeout: 15000,
+155|      },
+156|    );
+157|    data = response.data;
+158|  } catch (error) {
+159|    if (definitiveRejection(error)) {
+160|      throw new DefinitiveStripeSubscriptionRejection();
+161|    }
+162|    throw new UnknownStripeSubscriptionOutcome();
+163|  }
+164|  const intent = checkedIntent(data, terms);
+165|  if (!intent || !intent.clientSecret) {
+166|    throw new UnknownStripeSubscriptionOutcome();
+167|  }
+168|  return intent;
+169|}
+170|
+...
+176|  try {
+177|    const response = await axios.get(
+178|      `https://api.stripe.com/v1/payment_intents/${encodeURIComponent(paymentIntentId)}`,
+179|      {
+180|        headers: { Authorization: `Bearer ${terms.secretKey}` },
+181|        timeout: 15000,
+182|      },
+183|    );
+184|    data = response.data;
+185|  } catch {
+186|    throw new UnknownStripeSubscriptionOutcome();
+187|  }
+188|  const intent = checkedIntent(data, terms, paymentIntentId);
+189|  if (!intent) throw new UnknownStripeSubscriptionOutcome();
+190|  return intent;
+191|}
+
+backend/src/financial/financial-mpesa-daraja.helper.ts
+12|  );
+13|  const res = await fetch(
+14|    `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
+15|    {
+16|      method: 'GET',
+17|      headers: { Authorization: `Basic ${credentials}` },
+18|      // Cap a reachable-but-hung Daraja host so it can't pin the serverless
+19|      // invocation to undici's ~300s default (callers catch AbortError).
+20|      signal: AbortSignal.timeout(15000),
+21|    },
+22|  );
+23|  if (!res.ok) {
+24|    const body = await res.text();
+25|    throw new Error(
+26|      `M-Pesa OAuth token request failed (${res.status}): ${body}`,
+27|    );
+28|  }
+29|  const json = (await res.json()) as { access_token: string };
+30|  return json.access_token;
+31|}
+32|
+33|export function generateMpesaPassword(
+34|  shortcode: string,
+35|  passkey: string | undefined,
+36|): { timestamp: string; password: string } {
+37|  const now = new Date();
+38|  const pad = (n: number) => String(n).padStart(2, '0');
+
+backend/src/financial/financial-mpesa-initiation.helper.ts
+232|  try {
+233|    response = await fetch(`${args.baseUrl}/mpesa/stkpush/v1/processrequest`, {
+234|      method: 'POST',
+235|      headers: {
+236|        'Content-Type': 'application/json',
+237|        Authorization: `Bearer ${accessToken}`,
+238|      },
+239|      body: JSON.stringify({
+240|        BusinessShortCode: args.shortcode,
+241|        Password: password,
+242|        Timestamp: timestamp,
+243|        TransactionType: 'CustomerPayBillOnline',
+244|        Amount: args.amount,
+245|        PartyA: args.phoneNumber,
+246|        PartyB: args.shortcode,
+247|        PhoneNumber: args.phoneNumber,
+248|        CallBackURL: args.callbackUrl,
+249|        AccountReference: args.accountReference,
+250|        TransactionDesc: args.transactionDesc,
+251|      }),
+252|      signal: AbortSignal.timeout(15000),
+253|    });
+254|  } catch (error) {
+255|    throw new MpesaProviderOutcomeUnknownError((error as Error).message);
+256|  }
+257|
+258|  if (!response.ok) {
+
+backend/src/financial/financial-mpesa-status.service.ts
+88|      );
+89|      const queryRes = await fetch(
+90|        `${this.mpesaBaseUrl}/mpesa/stkpushquery/v1/query`,
+91|        {
+92|          method: 'POST',
+93|          headers: {
+94|            'Content-Type': 'application/json',
+95|            Authorization: `Bearer ${accessToken}`,
+96|          },
+97|          body: JSON.stringify({
+98|            BusinessShortCode: this.mpesaShortcode,
+99|            Password: password,
+100|            Timestamp: timestamp,
+101|            CheckoutRequestID: checkoutRequestId,
+102|          }),
+103|          signal: AbortSignal.timeout(15000),
+104|        },
+105|      );
+106|
+107|      if (!queryRes.ok) throw mpesaStatusUnavailable();
+108|      const queryData = (await queryRes.json()) as {
+109|        ResultCode: string;
+110|        ResultDesc: string;
+111|      };
+112|      const newStatus = classifyMpesaResultCode(queryData.ResultCode);
+113|
+114|      // Daraja's STK query ResultCode says only that the request reached a
+
+backend/src/integrations/integrations-messaging-test.service.ts
+79|      const response = await firstValueFrom(
+80|        this.httpService.get(url, {
+81|          headers: { apiKey, Accept: 'application/json' },
+82|        }),
+83|      );
+84|      const atResponse = response.data as {
+85|        UserData?: { balance?: string };
+86|      } | null;
+87|      if (atResponse?.UserData) {
+88|        return {
+89|          success: true,
+90|          message: "SMS Connection Verified (Africa's Talking)",
+91|          details: { balance: atResponse.UserData.balance },
+92|        };
+93|      }
+94|    } catch {
+95|      this.logger.error('AT SMS connection failed');
+96|      return {
+97|        success: false,
+98|        error: 'Connection failed: unable to reach SMS provider',
+99|      };
+100|    }
+101|    return { success: false, error: 'Invalid response from provider' };
+102|  }
+103|
+104|  async testEmail(creds: Record<string, unknown>): Promise<TestResult> {
+105|    const { smtpHost, smtpPort, smtpUsername, smtpPassword } = creds as {
+...
+133|      // the original host for SNI + certificate validation.
+134|      const transporter = nodemailer.createTransport({
+135|        host: safeAddress,
+136|        port,
+137|        secure: port === 465,
+138|        name: smtpHost,
+139|        tls: { servername: smtpHost },
+140|        auth: { user: smtpUsername, pass: smtpPassword },
+141|        connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+142|        greetingTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+143|      });
+144|      await transporter.verify();
+145|      return { success: true, message: 'SMTP Connection Verified' };
+146|    } catch {
+147|      this.logger.error('SMTP connection failed');
+148|      return {
+149|        success: false,
+150|        error: 'Connection failed: unable to reach SMTP server',
+151|      };
+152|    }
+153|  }
+154|
+155|  async testWhatsapp(creds: Record<string, unknown>): Promise<TestResult> {
+156|    const { accessToken, phoneNumberId } = creds as {
+157|      accessToken: string;
+158|      phoneNumberId: string;
+159|    };
+...
+165|      const response = await firstValueFrom(
+166|        this.httpService.get(url, {
+167|          headers: { Authorization: `Bearer ${accessToken}` },
+168|        }),
+169|      );
+170|      const waResponse = response.data as { id?: string } | null;
+171|      if (waResponse?.id === phoneNumberId) {
+172|        return { success: true, message: 'WhatsApp Connection Verified' };
+173|      }
+174|    } catch {
+175|      this.logger.error('WhatsApp connection failed');
+176|      return {
+177|        success: false,
+178|        error: 'Connection failed: unable to reach WhatsApp provider',
+179|      };
+180|    }
+181|    return { success: false, error: 'Validation failed' };
+182|  }
+183|}
+
+backend/src/integrations/integrations-smtp-port.helper.ts
+29|  try {
+30|    addresses = await dns.lookup(host, { all: true });
+31|  } catch {
+32|    throw new Error('SMTP host did not resolve');
+33|  }
+34|  if (addresses.length === 0) throw new Error('SMTP host did not resolve');
+35|  for (const { address } of addresses) {
+36|    if (isBlockedAddress(address)) {
+37|      throw new Error(`host ${host} resolves to blocked address ${address}`);
+38|    }
+39|  }
+40|  return addresses[0].address; // Never hand a hostname back to the transport.
+41|}
+
+backend/src/integrations/integrations-test.service.ts
+107|      const response = await firstValueFrom(
+108|        this.httpService.get<{ access_token?: string }>(url, {
+109|          headers: { Authorization: `Basic ${auth}` },
+110|        }),
+111|      );
+112|      if (response.data?.access_token) {
+113|        return {
+114|          success: true,
+115|          message: 'Connection successful',
+116|          details: { access_token: '***' },
+117|        };
+118|      }
+119|    } catch {
+120|      this.logger.error('MPesa connection check failed');
+121|      return { success: false, error: 'Connection test failed' };
+122|    }
+123|    return {
+124|      success: false,
+125|      error: 'Connection failed: No access token received',
+126|    };
+127|  }
+128|
+129|  private async testAirtel(
+130|    creds: Record<string, unknown>,
+131|  ): Promise<TestResult> {
+132|    const clientId = (creds.api_key ?? creds.client_id) as string | undefined;
+133|    const clientSecret = (creds.api_secret ?? creds.client_secret) as
+...
+142|      const response = await firstValueFrom(
+143|        this.httpService.post<{ access_token?: string }>(
+144|          `${baseUrl}/auth/oauth2/token`,
+145|          {
+146|            client_id: clientId,
+147|            client_secret: clientSecret,
+148|            grant_type: 'client_credentials',
+149|          },
+150|          { headers: { 'Content-Type': 'application/json' } },
+151|        ),
+152|      );
+153|      if (response.data?.access_token) {
+154|        return {
+155|          success: true,
+156|          message: 'Airtel Money connection successful',
+157|          details: { access_token: '***' },
+158|        };
+159|      }
+160|    } catch {
+161|      this.logger.error('Airtel Money connection check failed');
+162|      return { success: false, error: 'Connection test failed' };
+163|    }
+164|    return {
+165|      success: false,
+166|      error: 'Connection failed: No access token received',
+167|    };
+168|  }
+...
+176|      const response = await firstValueFrom(
+177|        this.httpService.get('https://api.stripe.com/v1/balance', {
+178|          headers: { Authorization: `Bearer ${secret_key}` },
+179|        }),
+180|      );
+181|      if (response.data) {
+182|        return {
+183|          success: true,
+184|          message: 'Stripe Connection Successful',
+185|          details: { account_id: '***' },
+186|        };
+187|      }
+188|    } catch {
+189|      this.logger.error('Stripe connection check failed');
+190|      return { success: false, error: 'Connection test failed' };
+191|    }
+192|    return { success: false, error: 'Connection failed' };
+193|  }
+194|}
+
+backend/src/integrations/integrations-webhooks-ceremony.helper.ts
+50|  const parsed = vetDestinationUrl(url);
+51|  const decision = parsed.ok ? await resolveAndVet(url, resolver, false) : null;
+52|  if (!decision || !decision.allow) {
+53|    throw new DomainException(
+54|      ErrorCode.WEBHOOK_DESTINATION_NOT_PUBLIC,
+55|      NOT_PUBLIC_MESSAGE,
+56|    );
+57|  }
+58|}
+59|
+60|/** Bytes kept from the destination's answer: enough for the echo only. */
+61|const CHALLENGE_ECHO_BYTES = 256;
+62|
+63|/**
+64| * Run one ceremony attempt. True only when the pinned POST got a 2xx whose
+65| * body is exactly the challenge token. Any denial, redirect, timeout or
+66| * mismatch is a failure (reason class only).
+67| */
+68|export async function runVerificationCeremony(input: {
+69|  url: string;
+70|  subscriptionId: string;
+71|  challengeToken: string;
+72|  secret: string;
+73|  resolver: WebhookResolver;
+74|  post: PinnedPost;
+75|  now: Date;
+76|}): Promise<{ verified: boolean; reasonClass: string }> {
+...
+76|}): Promise<{ verified: boolean; reasonClass: string }> {
+77|  const decision = await resolveAndVet(input.url, input.resolver, false);
+78|  if (!decision.allow) return { verified: false, reasonClass: decision.reason };
+79|  const eventId = `verify_${input.subscriptionId}`;
+80|  const timestamp = Math.floor(input.now.getTime() / 1000);
+81|  const body = buildEventBody({
+82|    eventId,
+83|    eventType: 'webhook.verification',
+84|    schemaVersion: '1',
+85|    occurredAt: input.now.toISOString(),
+86|    data: { challenge: input.challengeToken },
+87|  });
+88|  const result = await input.post({
+89|    url: new URL(input.url),
+90|    vettedAddress: decision.vettedAddress,
+91|    family: decision.family,
+92|    headers: buildSignedHeaders(eventId, timestamp, body, [input.secret]),
+93|    body,
+94|    timeoutMs: WEBHOOK_ATTEMPT_TIMEOUT_MS,
+95|    captureBodyBytes: CHALLENGE_ECHO_BYTES,
+96|  });
+97|  if (result.kind !== 'response')
+98|    return { verified: false, reasonClass: result.kind };
+99|  if (result.status < 200 || result.status >= 300) {
+100|    return {
+101|      verified: false,
+102|      reasonClass: `${Math.floor(result.status / 100)}xx`,
+
+backend/src/platform/platform-bulk.util.ts
+21| *
+22| * `fetch(cursor, take)` must issue a `take`-capped findMany ordered by `id`, seeked
+23| * past `cursor` (undefined on the first page), returning rows that carry the cursor
+24| * `id`. INV-TRUTH-006 / INV-VERIFY-013: a bounded page is not a bounded stitched
+25| * result, so the shared fixed ceiling is charged before each append.
+26| */
+27|export async function collectAllRows<R extends { id: string }>(
+28|  fetch: (cursor: string | undefined, take: number) => Promise<R[]>,
+29|): Promise<R[]> {
+30|  const out: R[] = [];
+31|  let cursor: string | undefined;
+32|  for (;;) {
+33|    const rows = await fetch(cursor, ROLE_PAGE_SIZE);
+34|    if (!rows.length) break;
+35|    assertMaterializationWithinLimit(
+36|      out.length,
+37|      rows.length,
+38|      'platform bulk audience',
+39|    );
+40|    out.push(...rows);
+41|    if (rows.length < ROLE_PAGE_SIZE) break;
+42|    cursor = rows[rows.length - 1].id;
+43|  }
+44|  return out;
+45|}
+46|
+47|/** Split ids into fixed-size chunks (last may be short); [] stays []. */
+...
+32|  for (;;) {
+33|    const rows = await fetch(cursor, ROLE_PAGE_SIZE);
+34|    if (!rows.length) break;
+35|    assertMaterializationWithinLimit(
+36|      out.length,
+37|      rows.length,
+38|      'platform bulk audience',
+39|    );
+40|    out.push(...rows);
+41|    if (rows.length < ROLE_PAGE_SIZE) break;
+42|    cursor = rows[rows.length - 1].id;
+43|  }
+44|  return out;
+45|}
+46|
+47|/** Split ids into fixed-size chunks (last may be short); [] stays []. */
+48|export function chunkIds(
+49|  ids: string[],
+50|  size: number = PROFILE_CHUNK_SIZE,
+51|): string[][] {
+52|  const chunks: string[][] = [];
+53|  for (let i = 0; i < ids.length; i += size) {
+54|    chunks.push(ids.slice(i, i + size));
+55|  }
+56|  return chunks;
+57|}
+
+backend/src/platform/platform-webhook-test.service.ts
+110|    const startedAt = Date.now();
+111|    const decision = await resolveAndVet(
+112|      webhook.url,
+113|      systemWebhookResolver,
+114|      false,
+115|    );
+116|    if (!decision.allow) {
+117|      this.logger.warn(
+118|        `Webhook ${webhook.id} URL rejected (SSRF guard): ${decision.reason}`,
+119|      );
+120|      return {
+121|        ok: false,
+122|        latencyMs: Date.now() - startedAt,
+123|        error: 'Blocked URL: not a public https endpoint',
+124|      };
+125|    }
+126|    if (!secret) {
+127|      // No CURRENT key row: the stored plaintext was not migrated (or was
+128|      // rotated away), and the probe never signs with the settings JSON.
+129|      return {
+130|        ok: false,
+131|        latencyMs: Date.now() - startedAt,
+132|        error: 'No signing key: migrate or rotate this webhook secret first',
+133|      };
+134|    }
+135|
+136|    const body = JSON.stringify({
+
+backend/src/queues/processors/import.processor.ts
+84|        // queue worker indefinitely. 30s allows for larger CSV files.
+85|        response = await providerEgressGet(data.fileUrl, {
+86|          headers: {},
+87|          timeoutMs: 30000,
+88|          deadlineMs: 30000,
+89|          maxBytes: MAX_IMPORT_FILE_BYTES,
+90|        });
+91|      } catch (err) {
+92|        if (err instanceof ProviderEgressRefusedError) {
+93|          throw new InternalServerErrorException(
+94|            err.message.replace('Blocked provider egress', 'Blocked URL'),
+95|          );
+96|        }
+97|        const message =
+98|          err instanceof Error && /timed out/.test(err.message)
+99|            ? 'File download timed out after 30s'
+100|            : `File download failed: ${err instanceof Error ? err.message : String(err)}`;
+101|        throw new InternalServerErrorException(message);
+102|      }
+103|      if (!response.ok)
+104|        throw new InternalServerErrorException(
+105|          `Failed to download file: ${response.statusText}`,
+106|        );
+107|      // Bounded read: response.text() buffers the whole remote file, and this
+108|      // queue shares a process with every other job — one oversized URL OOMs
+109|      // the worker and kills them all. See bounded-download.helper.ts.
+110|      csvContent = await readBoundedText(response);
+
+backend/src/queues/processors/webhook.processor.ts
+149|    }
+150|    const decision = await resolveAndVet(
+151|      sub.url,
+152|      this.resolver,
+153|      sub.verified_at !== null,
+154|    );
+155|    if (!decision.allow) {
+156|      this.logger.warn(
+157|        `webhook_delivery_denied_total reason=${decision.reason}`,
+158|      );
+159|      await this.record(
+160|        d,
+161|        workerId,
+162|        { kind: 'denied', reason: decision.reason },
+163|        null,
+164|        0,
+165|      );
+166|      return;
+167|    }
+168|    const event = await this.prisma.webhook_outbox.findFirst({
+169|      where: { id: d.outbox_id, ...scope },
+170|      select: {
+171|        id: true,
+172|        event_type: true,
+173|        schema_version: true,
+174|        occurred_at: true,
+175|        payload: true,
+
+backend/src/queues/provider-webhook-delivery.helper.ts
+24|export const systemWebhookResolver: WebhookResolver = async (hostname) =>
+25|  dns.lookup(hostname, { all: true, verbatim: true });
+26|
+27|/** Shared raw transport seam; callers must supply guard-vetted pinned options. */
+28|export const providerEgressTransport = httpsRequest;
+29|
+30|/** Destination timeout per attempt (NFR: 5 s). */
+31|export const WEBHOOK_ATTEMPT_TIMEOUT_MS = 5000;
+32|
+33|/** Resolve and vet for this attempt; never reuses an earlier answer. */
+34|export async function resolveAndVet(
+35|  rawUrl: string,
+36|  resolver: WebhookResolver,
+37|  previouslyVettedPublic: boolean,
+38|): Promise<WebhookVettingDecision> {
+39|  let host: string;
+40|  try {
+41|    host = new URL(rawUrl).hostname;
+42|  } catch {
+43|    return { allow: false, reason: 'malformed' };
+44|  }
+45|  let answers: ReadonlyArray<{ address: string; family: number }> = [];
+46|  try {
+47|    answers = await resolver(host.replace(/^\[|\]$/g, ''));
+48|  } catch {
+49|    answers = [];
+50|  }
+...
+33|/** Resolve and vet for this attempt; never reuses an earlier answer. */
+34|export async function resolveAndVet(
+35|  rawUrl: string,
+36|  resolver: WebhookResolver,
+37|  previouslyVettedPublic: boolean,
+38|): Promise<WebhookVettingDecision> {
+39|  let host: string;
+40|  try {
+41|    host = new URL(rawUrl).hostname;
+42|  } catch {
+43|    return { allow: false, reason: 'malformed' };
+44|  }
+45|  let answers: ReadonlyArray<{ address: string; family: number }> = [];
+46|  try {
+47|    answers = await resolver(host.replace(/^\[|\]$/g, ''));
+48|  } catch {
+49|    answers = [];
+50|  }
+51|  return vetResolvedAddresses(rawUrl, answers, previouslyVettedPublic);
+52|}
+53|
+54|/** A lookup that only ever answers the vetted address (pinning). */
+55|export function pinnedLookup(
+56|  vettedAddress: string,
+57|  family: 4 | 6,
+58|): LookupFunction {
+59|  return (_host: string, options: unknown, callback?: unknown) => {
+...
+115|    };
+116|    const req = httpsRequest(options, (res) => {
+117|      const status = res.statusCode ?? 0;
+118|      if (captureBodyBytes <= 0) {
+119|        res.resume(); // delivery responses are never stored or logged
+120|        done({ kind: 'response', status });
+121|        return;
+122|      }
+123|      let kept = '';
+124|      res.setEncoding('utf8');
+125|      res.on('data', (chunk: string) => {
+126|        if (kept.length < captureBodyBytes)
+127|          kept += chunk.slice(0, captureBodyBytes - kept.length);
+128|      });
+129|      res.on('end', () => done({ kind: 'response', status, body: kept }));
+130|      res.on('error', () => done({ kind: 'connection_error' }));
+131|    });
+132|    req.on('timeout', () => {
+133|      done({ kind: 'timeout' });
+134|      req.destroy();
+135|    });
+136|    req.on('error', () => done({ kind: 'connection_error' }));
+137|    req.end(body);
+138|  });
+139|
+140|/** Destination host only (never the path or query) for history and logs. */
+141|export function redactedDestination(rawUrl: string): string {
+
+backend/src/queues/provider-webhook-delivery.service.ts
+106|    }
+107|    const decision = await resolveAndVet(
+108|      sub.url,
+109|      this.resolver,
+110|      sub.verified_at !== null,
+111|    );
+112|    if (!decision.allow) {
+113|      throw new DomainException(
+114|        ErrorCode.WEBHOOK_DESTINATION_NOT_PUBLIC,
+115|        'We could not reach this address. Check that it is a public HTTPS endpoint.',
+116|      );
+117|    }
+118|    const digest = requestDigest('webhook.replay', {
+119|      subscriptionId,
+120|      ...dto,
+121|      delivery_ids: [...dto.delivery_ids].sort(),
+122|    });
+123|    const scope = { tenant_id: tenantId, organization_id: dto.organization_id };
+124|    return this.prisma.$transaction(async (tx) => {
+125|      const prior = await priorIntentResult(
+126|        tx,
+127|        tenantId,
+128|        dto.intent_id,
+129|        digest,
+130|      );
+131|      if (prior) return prior as { replayed: number };
+132|      const res = await tx.webhook_deliveries.updateMany({
+
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts
+186|export const defaultMetaFetch: MetaFetch = (url, init) =>
+187|  globalThis.fetch(url, init);
+188|
+189|export interface ResolveRoutingKeyArgs {
+190|  tenantId: string;
+191|  /** Raw client input; `undefined` means "field not submitted". */
+192|  submitted: string | null | undefined;
+193|  submittedApiKey: *** | undefined;
+194|  existingRoutingKey: string | null | undefined;
+195|  existingApiKeyEncrypted: string | null | undefined;
+196|  fetchImpl?: MetaFetch;
+197|}
+198|
+199|/**
+200| * Resolve the `phone_number_id` value to persist, applying both gates when — and
+201| * only when — the caller is actually CLAIMING a new routing key.
+202| *
+203| * Returns `undefined` when the field was not submitted (leave the column alone),
+204| * `null` when the tenant is releasing its key, or the vetted id.
+205| *
+206| * An unchanged re-submission is NOT re-gated: the portal card re-posts the stored
+207| * `phone_number_id` on every `is_active` toggle with a blank access token, so
+208| * re-gating would make routine saves depend on a Meta round-trip.
+209| */
+210|export async function resolveWhatsappRoutingKey(
+211|  prisma: PrismaService,
+212|  encryption: { decryptIfPresent(v: string | null | undefined): string | null },
+
+backend/src/sync/sync-offline-pack.helper.ts
+92|  // on a partial failure no cursor is issued, so the device never advances
+93|  // past data it failed to fetch (FR-016).
+94|  if (failedTables.length > 0) {
+95|    return { data: result, partial: true, failedTables };
+96|  }
+97|  const cursor = cursors.issue(binding, nextCursor);
+98|  return { data: result, deletes, lastSync: nextCursor, cursor };
+99|}
+
+backend/src/tertiary/tertiary-db.helper.ts
+151|  const size = pageSize(limit);
+152|  const rows = await fetch({
+153|    take: size + 1,
+154|    orderBy: { id: 'asc' },
+155|    ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+156|  });
+157|  const data = rows.slice(0, size);
+158|  return {
+159|    data,
+160|    next_cursor:
+161|      rows.length > size ? (data[data.length - 1]?.id ?? null) : null,
+162|  };
+163|}
+164|
+165|/** A decider may never decide on themselves; refused and audited by code. */
+166|export async function assertNotSelf(
+167|  audit: Pick<AuditService, 'logAwait'>,
+168|  ctx: TertiaryCtx,
+169|  subjectUserId: string | undefined,
+170|  resource: string,
+171|): Promise<void> {
+172|  if (subjectUserId !== undefined && subjectUserId === ctx.actorId) {
+173|    await auditTertiaryRefusal(audit, ctx, resource, 'conflict_of_interest');
+174|    throw new DomainException(
+175|      ErrorCode.TERTIARY_CONFLICT_OF_INTEREST,
+176|      'A decision-maker cannot decide on their own record',
+177|    );

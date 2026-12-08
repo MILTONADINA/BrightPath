@@ -1,0 +1,4 @@
+SELF_CHECK_PASS: scope, prohibited additions, assertion counts, source caps, existing Jest discovery, and U2/U4/U5 isolation
+FULL_BACKEND_SUITE: NOT RUN (orchestrator)
+U13_SELF_CHECK_EXIT=0
+U13_SELFCHECK_LINT_AND_EXEC_EXIT=0

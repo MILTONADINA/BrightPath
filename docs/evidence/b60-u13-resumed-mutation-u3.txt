@@ -1,0 +1,59 @@
+FAIL src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts
+  ● U3 SMTP fails closed when its vetting lookup has no vetted address › U3 refuses failed first DNS instead of handing an unvetted hostname to transport
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 4
+
+      Object {
+    -   "dialed": Array [],
+    -   "success": false,
+    +   "dialed": Array [
+    +     "127.0.0.1",
+    +   ],
+    +   "success": true,
+      }
+
+      69 |       try {
+      70 |         const result = await service.testEmail(creds);
+    > 71 |         expect({ success: result.success, dialed }).toEqual({
+         |                                                     ^
+      72 |           success: false,
+      73 |           dialed: [],
+      74 |         });
+
+      at integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts:71:53
+
+  ● U3 SMTP fails closed when its vetting lookup has no vetted address › U3 refuses empty first DNS instead of handing an unvetted hostname to transport
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 4
+
+      Object {
+    -   "dialed": Array [],
+    -   "success": false,
+    +   "dialed": Array [
+    +     "127.0.0.1",
+    +   ],
+    +   "success": true,
+      }
+
+      69 |       try {
+      70 |         const result = await service.testEmail(creds);
+    > 71 |         expect({ success: result.success, dialed }).toEqual({
+         |                                                     ^
+      72 |           success: false,
+      73 |           dialed: [],
+      74 |         });
+
+      at integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts:71:53
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 1 passed, 3 total
+Snapshots:   0 total
+Time:        2.114 s
+Ran all test suites within paths "src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts".
+U3_MUTATION_JEST_EXIT=1

@@ -1,7 +1,11 @@
 import axios from 'axios';
 import { Prisma } from '@prisma/client';
 import { currencyFractionDigits } from './payment-plan-money.helper';
-import { vetProviderEgress } from './provider-egress.helper';
+import {
+  ProviderEgressTimeoutError,
+  vetProviderEgress,
+  type VettedProviderEgress,
+} from './provider-egress.helper';
 
 /** Result of FinanceMomoService.initiate. */
 export type MoMoResult = {
@@ -115,8 +119,29 @@ export async function raiseMomoRequestToPay(
   // answer public) BEFORE anything is sent, so a refusal is a definite
   // failure. The request is pinned to the vetted address, bypasses any env
   // proxy and never follows a redirect (a 3xx surfaces as a rejection).
-  const egress = await vetProviderEgress(args.collectionUrl);
-  try {
+  // CTO-EGRESS-CONNTEST-BUDGET-001: the declared 15 s is ONE budget,
+  // starting before DNS, not a fresh idle timeout after DNS completes.
+  const controller = new AbortController();
+  let egress: VettedProviderEgress | undefined;
+  let attempted = false;
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      const error = new ProviderEgressTimeoutError();
+      reject(error);
+      controller.abort(error);
+      egress?.agent.destroy();
+    }, 15000);
+    timer.unref();
+  });
+  const send = async () => {
+    egress = await vetProviderEgress(args.collectionUrl);
+    // DNS is not cancellable. A late answer must not send a payment.
+    if (controller.signal.aborted) {
+      egress.agent.destroy();
+      controller.signal.throwIfAborted();
+    }
+    attempted = true;
     const res = await axios.post(
       args.collectionUrl,
       {
@@ -134,6 +159,7 @@ export async function raiseMomoRequestToPay(
             : {}),
         },
         timeout: 15000,
+        signal: controller.signal,
         maxRedirects: 0,
         proxy: false,
         httpsAgent: egress.agent,
@@ -141,18 +167,27 @@ export async function raiseMomoRequestToPay(
     );
     return {
       ...(res.data as { transactionId?: string; reference?: string }),
-      providerOutcome: 'accepted',
+      providerOutcome: 'accepted' as const,
     };
+  };
+  try {
+    return await Promise.race([send(), deadline]);
   } catch (error) {
     // Once axios has attempted the POST, no-response transport failures cannot
     // prove rejection. Return the stable externalId so the caller persists the
     // webhook-reconcilable pending row and retains its invoice reservation.
-    if (axios.isAxiosError(error)) {
+    if (attempted && error instanceof ProviderEgressTimeoutError) {
+      return { reference: args.reference, providerOutcome: 'unknown' };
+    }
+    if (attempted && axios.isAxiosError(error)) {
       const status = error.response?.status;
       if (!status || status >= 500) {
         return { reference: args.reference, providerOutcome: 'unknown' };
       }
     }
     throw error;
+  } finally {
+    clearTimeout(timer);
+    egress?.agent.destroy();
   }
 }

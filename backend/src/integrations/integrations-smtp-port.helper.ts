@@ -17,7 +17,7 @@ export function parseAllowedSmtpPort(raw: string | number): number | null {
   return ALLOWED_SMTP_PORTS.includes(port) ? port : null;
 }
 
-/** SSRF guard: resolves the host once and returns a vetted IP literal to connect to (blocking loopback/RFC1918/link-local/metadata). Throws when all resolved addresses are unsafe. */
+/** INV-SEC-081: resolve once, vet EVERY answer, return only a vetted IP literal. */
 export async function resolveSafeSmtpAddress(host: string): Promise<string> {
   if (isIP(host)) {
     if (isBlockedAddress(host)) {
@@ -29,12 +29,13 @@ export async function resolveSafeSmtpAddress(host: string): Promise<string> {
   try {
     addresses = await dns.lookup(host, { all: true });
   } catch {
-    return host; // Unresolvable — transport surfaces a generic failure.
+    throw new Error('SMTP host did not resolve');
   }
+  if (addresses.length === 0) throw new Error('SMTP host did not resolve');
   for (const { address } of addresses) {
     if (isBlockedAddress(address)) {
       throw new Error(`host ${host} resolves to blocked address ${address}`);
     }
   }
-  return addresses[0]?.address ?? host; // Pin connection to a vetted address.
+  return addresses[0].address; // Never hand a hostname back to the transport.
 }

@@ -207,6 +207,7 @@ describe('FinanceMomoService', () => {
           'Ocp-Apim-Subscription-Key': 'sub',
         },
         timeout: 15000,
+        signal: expect.any(AbortSignal),
         maxRedirects: 0,
         proxy: false,
         httpsAgent: expect.any(Agent),

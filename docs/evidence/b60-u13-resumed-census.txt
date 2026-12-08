@@ -1,0 +1,100 @@
+CENSUS backend/src/ai/ai-client.ts: 1 sites; platform-config
+backend/src/ai/ai-client.ts:2: import Anthropic from '@anthropic-ai/sdk';
+CENSUS backend/src/auth/bff-provider-exchange.helper.ts: 1 sites; platform-config
+backend/src/auth/bff-provider-exchange.helper.ts:65: transport: typeof fetch = fetch,
+CENSUS backend/src/auth/native-provider-revocation-helper.ts: 1 sites; platform-config
+backend/src/auth/native-provider-revocation-helper.ts:48: private readonly transport: typeof fetch = fetch,
+CENSUS backend/src/auth/supabase-jwks.helper.ts: 1 sites; platform-config
+backend/src/auth/supabase-jwks.helper.ts:102: const response = await fetch(`${this.url}/.well-known/jwks.json`, {
+CENSUS backend/src/auth/web-ceremonies/gotrue-ceremony-provider.helper.ts: 1 sites; platform-config
+backend/src/auth/web-ceremonies/gotrue-ceremony-provider.helper.ts:60: transport: typeof fetch = fetch,
+CENSUS backend/src/auth/web-ceremonies/gotrue-mfa-provider.helper.ts: 1 sites; platform-config
+backend/src/auth/web-ceremonies/gotrue-mfa-provider.helper.ts:38: private readonly transport: typeof fetch = fetch,
+CENSUS backend/src/communication/communication-broadcast-dispatch.util.ts: 1 sites; not-network
+backend/src/communication/communication-broadcast-dispatch.util.ts:60: const rows = await fetch(cursor, RECIPIENT_PAGE_SIZE);
+CENSUS backend/src/communication/email/email-resend-transport.helper.ts: 1 sites; constant
+backend/src/communication/email/email-resend-transport.helper.ts:113: const response = await fetch(RESEND_SEND_URL, {
+CENSUS backend/src/communication/email/email-smtp-sink.helper.ts: 1 sites; platform-config
+backend/src/communication/email/email-smtp-sink.helper.ts:70: const transport = nodemailer.createTransport({
+CENSUS backend/src/files/usage/files-read-storage.adapter.ts: 1 sites; platform-config
+backend/src/files/usage/files-read-storage.adapter.ts:61: const response = await fetch(url, {
+CENSUS backend/src/finance/finance-gateway-settings.service.ts: 3 sites; constant
+backend/src/finance/finance-gateway-settings.service.ts:2: import axios from 'axios';
+backend/src/finance/finance-gateway-settings.service.ts:167: await axios.get(
+backend/src/finance/finance-gateway-settings.service.ts:172: await axios.get('https://api.stripe.com/v1/balance', {
+CENSUS backend/src/finance/momo-request-to-pay.helper.ts: 2 sites; mixed
+backend/src/finance/momo-request-to-pay.helper.ts:1: import axios from 'axios';
+backend/src/finance/momo-request-to-pay.helper.ts:145: const res = await axios.post(
+CENSUS backend/src/finance/mpesa-stk-push.helper.ts: 3 sites; constant
+backend/src/finance/mpesa-stk-push.helper.ts:1: import axios from 'axios';
+backend/src/finance/mpesa-stk-push.helper.ts:53: tokenRes = await axios.get(
+backend/src/finance/mpesa-stk-push.helper.ts:70: res = await axios.post(
+CENSUS backend/src/finance/payment-provider-query-http.helper.ts: 7 sites; mixed
+backend/src/finance/payment-provider-query-http.helper.ts:137: const tokenRes = await fetch(
+backend/src/finance/payment-provider-query-http.helper.ts:156: const response = await fetch(`${baseUrl}/mpesa/stkpushquery/v1/query`, {
+backend/src/finance/payment-provider-query-http.helper.ts:196: const response = await fetch(
+backend/src/finance/payment-provider-query-http.helper.ts:271: const tokenResponse = await fetch(`${providerBase}/collection/token/`, {
+backend/src/finance/payment-provider-query-http.helper.ts:311: : await fetch(queryTarget, {
+backend/src/finance/payment-provider-query-http.helper.ts:352: const tokenRes = await fetch(`${baseUrl}/auth/oauth2/token`, {
+backend/src/finance/payment-provider-query-http.helper.ts:365: const response = await fetch(
+CENSUS backend/src/finance/provider-egress.helper.ts: 1 sites; guard
+backend/src/finance/provider-egress.helper.ts:6: } from 'node:https';
+CENSUS backend/src/finance/stripe-payment-intent-request.helper.ts: 2 sites; constant
+backend/src/finance/stripe-payment-intent-request.helper.ts:1: import axios from 'axios';
+backend/src/finance/stripe-payment-intent-request.helper.ts:21: const response = await axios.post(
+CENSUS backend/src/finance/stripe-pending-intent.helper.ts: 2 sites; constant
+backend/src/finance/stripe-pending-intent.helper.ts:2: import axios from 'axios';
+backend/src/finance/stripe-pending-intent.helper.ts:48: const res = await axios.get(
+CENSUS backend/src/finance/stripe-refund-provider.helper.ts: 2 sites; constant
+backend/src/finance/stripe-refund-provider.helper.ts:1: import axios from 'axios';
+backend/src/finance/stripe-refund-provider.helper.ts:171: const response = await axios.post(
+CENSUS backend/src/finance/subscription-mpesa-provider.helper.ts: 2 sites; constant
+backend/src/finance/subscription-mpesa-provider.helper.ts:175: const tokenResponse = await fetch(
+backend/src/finance/subscription-mpesa-provider.helper.ts:198: response = await fetch(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
+CENSUS backend/src/finance/subscription-stripe-provider.helper.ts: 3 sites; constant
+backend/src/finance/subscription-stripe-provider.helper.ts:1: import axios from 'axios';
+backend/src/finance/subscription-stripe-provider.helper.ts:145: const response = await axios.post(
+backend/src/finance/subscription-stripe-provider.helper.ts:177: const response = await axios.get(
+CENSUS backend/src/financial/financial-mpesa-daraja.helper.ts: 1 sites; constant
+backend/src/financial/financial-mpesa-daraja.helper.ts:13: const res = await fetch(
+CENSUS backend/src/financial/financial-mpesa-initiation.helper.ts: 1 sites; constant
+backend/src/financial/financial-mpesa-initiation.helper.ts:233: response = await fetch(`${args.baseUrl}/mpesa/stkpush/v1/processrequest`, {
+CENSUS backend/src/financial/financial-mpesa-status.service.ts: 1 sites; constant
+backend/src/financial/financial-mpesa-status.service.ts:89: const queryRes = await fetch(
+CENSUS backend/src/integrations/integrations-messaging-test.service.ts: 4 sites; constant
+backend/src/integrations/integrations-messaging-test.service.ts:2: import { HttpService } from '@nestjs/axios';
+backend/src/integrations/integrations-messaging-test.service.ts:80: this.httpService.get(url, {
+backend/src/integrations/integrations-messaging-test.service.ts:134: const transporter = nodemailer.createTransport({
+backend/src/integrations/integrations-messaging-test.service.ts:166: this.httpService.get(url, {
+CENSUS backend/src/integrations/integrations-test.service.ts: 4 sites; constant
+backend/src/integrations/integrations-test.service.ts:7: import { HttpService } from '@nestjs/axios';
+backend/src/integrations/integrations-test.service.ts:108: this.httpService.get<{ access_token?: string }>(url, {
+backend/src/integrations/integrations-test.service.ts:143: this.httpService.post<{ access_token?: string }>(
+backend/src/integrations/integrations-test.service.ts:177: this.httpService.get('https://api.stripe.com/v1/balance', {
+CENSUS backend/src/integrations/integrations.module.ts: 1 sites; constant
+backend/src/integrations/integrations.module.ts:30: import { HttpModule } from '@nestjs/axios';
+CENSUS backend/src/platform/platform-bulk.util.ts: 1 sites; not-network
+backend/src/platform/platform-bulk.util.ts:33: const rows = await fetch(cursor, ROLE_PAGE_SIZE);
+CENSUS backend/src/queues/provider-webhook-delivery.helper.ts: 1 sites; guard
+backend/src/queues/provider-webhook-delivery.helper.ts:2: import { request as httpsRequest, type RequestOptions } from 'node:https';
+CENSUS backend/src/settings/settings-comms-whatsapp-claim.helper.ts: 1 sites; constant
+backend/src/settings/settings-comms-whatsapp-claim.helper.ts:187: globalThis.fetch(url, init);
+CENSUS backend/src/tertiary/tertiary-db.helper.ts: 1 sites; not-network
+backend/src/tertiary/tertiary-db.helper.ts:152: const rows = await fetch({
+▶ INV-SEC-098 outbound call-site census
+  ✔ every outbound call site is in the guard or on the reviewed allowlist (1.350833ms)
+  ✔ no allowlisted file gained a site (the count is pinned per file) (0.19675ms)
+  ✔ every allowlist entry exists and carries a real reason (0.464375ms)
+  ✔ a mixed entry actually references the guard (0.8975ms)
+  ✔ tenant-influenced consumers reach the network only through the guard (0.748334ms)
+  ✔ the scanner recognises each call-site shape (so a new shape cannot hide) (0.408917ms)
+✔ INV-SEC-098 outbound call-site census (5.423375ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3499.700708
+EGRESS_CENSUS_EXIT=0

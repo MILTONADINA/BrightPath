@@ -1,0 +1,103 @@
+FAIL src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts
+  ● U3 SMTP fails closed when its vetting lookup has no vetted address › refuses a mixed public and unsafe DNS answer containing 127.0.0.1
+
+    expect(received).resolves.toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "error": "Connection failed: invalid SMTP host",
+    -   "success": false,
+    +   "success": true,
+      }
+
+      110 |       ]);
+      111 |       try {
+    > 112 |         await expect(service.testEmail(creds)).resolves.toMatchObject({
+          |                                                         ^
+      113 |           success: false,
+      114 |           error: 'Connection failed: invalid SMTP host',
+      115 |         });
+
+      at Object.toMatchObject (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2140:20)
+      at integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts:112:57
+
+  ● U3 SMTP fails closed when its vetting lookup has no vetted address › refuses a mixed public and unsafe DNS answer containing 169.254.169.254
+
+    expect(received).resolves.toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "error": "Connection failed: invalid SMTP host",
+    -   "success": false,
+    +   "success": true,
+      }
+
+      110 |       ]);
+      111 |       try {
+    > 112 |         await expect(service.testEmail(creds)).resolves.toMatchObject({
+          |                                                         ^
+      113 |           success: false,
+      114 |           error: 'Connection failed: invalid SMTP host',
+      115 |         });
+
+      at Object.toMatchObject (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2140:20)
+      at integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts:112:57
+
+  ● U3 SMTP fails closed when its vetting lookup has no vetted address › refuses a mixed public and unsafe DNS answer containing ::1
+
+    expect(received).resolves.toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "error": "Connection failed: invalid SMTP host",
+    -   "success": false,
+    +   "success": true,
+      }
+
+      110 |       ]);
+      111 |       try {
+    > 112 |         await expect(service.testEmail(creds)).resolves.toMatchObject({
+          |                                                         ^
+      113 |           success: false,
+      114 |           error: 'Connection failed: invalid SMTP host',
+      115 |         });
+
+      at Object.toMatchObject (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2140:20)
+      at integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts:112:57
+
+  ● U3 SMTP fails closed when its vetting lookup has no vetted address › refuses a mixed public and unsafe DNS answer containing not-an-ip
+
+    expect(received).resolves.toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "error": "Connection failed: invalid SMTP host",
+    -   "success": false,
+    +   "success": true,
+      }
+
+      110 |       ]);
+      111 |       try {
+    > 112 |         await expect(service.testEmail(creds)).resolves.toMatchObject({
+          |                                                         ^
+      113 |           success: false,
+      114 |           error: 'Connection failed: invalid SMTP host',
+      115 |         });
+
+      at Object.toMatchObject (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2140:20)
+      at integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts:112:57
+
+Test Suites: 1 failed, 1 total
+Tests:       4 failed, 5 passed, 9 total
+Snapshots:   0 total
+Time:        6.243 s
+Ran all test suites within paths "src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts".
+U3_ALL_CANDIDATES_MUTATION_JEST_EXIT=1

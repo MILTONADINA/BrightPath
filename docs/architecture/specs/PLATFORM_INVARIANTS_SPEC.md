@@ -8327,11 +8327,15 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 
 **Normative:** A write-time validator may only reject IP literals; the destination decision is made at the moment of the request. The backend MUST resolve the host once, refuse unless every answer is a public unicast address, connect only to the vetted address (a pinned lookup, so the client cannot re-resolve into a rebinding answer, and no environment proxy that would resolve on its behalf) and MUST NOT follow a redirect: a 3xx is a refusal, never a hop. A refusal raised before anything is sent is a definite failure. "Non-public" is one authoritative list in `ssrf-guard.ts`: loopback, RFC 1918, link-local and metadata, `0/8`, `100.64/10` shared CGNAT, `192.0.0/24`, the TEST-NETs, `198.18/15`, `224/4` and above; IPv6 unspecified, loopback, IPv4-mapped or compatible forms of any of those, `fe80::/10`, `fc00::/7`, `ff00::/8`, `2001:db8::/32` and the translation prefixes `64:ff9b::/96`, `64:ff9b:1::/48` and `2002::/16`. A consumer may refuse more, never less.
 
-**Falsified by:** a tenant-chosen hostname resolving to `10.0.0.1` (or any listed range) that receives a request; a provider answer of `302 Location: http://169.254.169.254/...` that is followed; a request whose socket address differs from the vetted answer; any listed address accepted by `isBlockedAddress`.
+Failed or empty DNS MUST refuse before transport construction. The guard MUST NOT
+hand the original hostname to a downstream resolver as a fallback; a public
+answer mixed with even one non-public or unparseable candidate MUST also refuse.
+
+**Falsified by:** a tenant-chosen hostname resolving to `10.0.0.1` (or any listed range) that receives a request; a provider answer of `302 Location: http://169.254.169.254/...` that is followed; a request whose socket address differs from the vetted answer; any listed address accepted by `isBlockedAddress`; or failed/empty SMTP DNS reaching transport with an unvetted hostname.
 
 **Why:** red-team review at dev `d61d06ebcc`: the gateway configure DTO rejected only IP literals and pointed at an egress check that did not exist. `raiseMomoRequestToPay` sent `axios.post(collection_url)` with the gateway bearer, default redirect following and its own DNS lookup, and the MTN/Airtel status queries `fetch`ed `collection_url` the same way, so a tenant admin could pivot the backend onto internal or metadata endpoints. The shared guard also accepted `100.100.100.200` (a cloud metadata address), CGNAT overlay hosts, multicast and NAT64/6to4 forms that embed a private IPv4.
 
-**Enforced by:** `backend/src/finance/provider-egress.ssrf.spec.ts` (a name resolving to `10.0.0.1` is refused before any POST or GET; request-to-pay carries `maxRedirects: 0`, `proxy: false` and an agent pinned to the vetted address; a `302` to the metadata address is refused) and `backend/src/common/ssrf-guard.non-public-ranges.spec.ts` (every listed range is refused, adjacent public addresses are allowed). Mutation-proved: removing the egress vet or the added ranges fails these specs.
+**Enforced by:** `backend/src/finance/provider-egress.ssrf.spec.ts` (a name resolving to `10.0.0.1` is refused before any POST or GET; request-to-pay carries `maxRedirects: 0`, `proxy: false` and an agent pinned to the vetted address; a `302` to the metadata address is refused), `backend/src/common/ssrf-guard.non-public-ranges.spec.ts` (every listed range is refused, adjacent public addresses are allowed), and `backend/src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts` (failed and empty SMTP DNS refuse before transport, never hand the hostname to a second lookup). Mutation-proved: removing the egress vet, the added ranges, or the SMTP DNS refusal fails these specs.
 
 ### INV-SEC-098 — Every outbound call site MUST be inside the egress guard or on a reviewed constant-destination allowlist, and a caller-chosen URL MUST NOT carry userinfo or reach a bare `fetch`
 
@@ -10117,6 +10121,38 @@ this at the shared GET boundary prevents the next caller from omitting it.
 `backend/src/common/provider-egress-deadline.helper.spec.ts` (all terminal-path
 timer cleanup), and `backend/src/queues/processors/import.processor.egress.spec.ts`
 (30-second import budget and destination-vetting preservation).
+
+### INV-SEC-142 — A provider request-to-pay MUST bound pre-send DNS and post-send response by one absolute budget
+
+**Applies to:** backend provider request-to-pay HTTP egress, including tenant
+MTN/Airtel-compatible collection URLs in `momo-request-to-pay.helper.ts`.
+
+**Normative:** Under CTO-EGRESS-CONNTEST-BUDGET-001, a call declaring a timeout
+MUST have an absolute budget equal to that timeout, starting before DNS and
+covering resolution, connection, TLS, request and response. An undeclared
+timeout MUST use 10,000 ms. A late DNS answer MUST NOT start a request after
+expiry. Expiry after a POST attempt MUST cancel the transport and retain the
+stable reference with an unknown outcome for reconciliation, never imply a
+definite provider rejection or permit a duplicate effect. Expiry before POST
+is a definite local failure. Every terminal path MUST clear its deadline timer
+and release its agent; destination vetting, pinning, proxy bypass and redirect
+refusal remain independently mandatory (INV-SEC-081/098).
+
+**Falsified by:** a request-to-pay remaining pending at its declared 15,000 ms
+because DNS has not answered; a POST opening after a late public DNS answer;
+a 9,000 ms DNS phase granting a fresh 15,000 ms response budget; an attempted
+POST timing out as a definite rejection; or a timer surviving a finite result.
+
+**Why:** confirmed candidate U1 / SEC-040 reproduced DNS awaited outside the
+existing axios timeout. A response-only timeout did not bound the operation,
+and blindly converting a post-send timeout into failure could duplicate money
+movement. INV-SEC-120 separately retains the shared buffered GET contract.
+
+**Enforced by:** `backend/src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts`
+(pre-DNS deadline, late public answer, pending POST cancellation and shared
+DNS/response budget), `backend/src/finance/momo-request-to-pay.helper.spec.ts`
+(unknown versus definite provider outcomes), and
+`backend/src/finance/provider-egress.ssrf.spec.ts` (destination controls).
 
 ### INV-SEC-119 — A ceremony that checks a typed contact MUST use one canonical contact for every lookup, create and digest check
 

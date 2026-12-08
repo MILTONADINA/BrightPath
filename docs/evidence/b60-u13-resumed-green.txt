@@ -1,0 +1,6 @@
+Test Suites: 2 passed, 2 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        1.87 s
+Ran all test suites within paths "src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts", "src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts".
+U13_GREEN_EXIT=0

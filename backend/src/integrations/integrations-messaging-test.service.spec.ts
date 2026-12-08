@@ -345,7 +345,7 @@ describe('IntegrationsMessagingTestService', () => {
       expect(result.message).toBe('SMTP Connection Verified');
     });
 
-    it('treats an unresolvable host as not-blocked and lets the transport fail generically', async () => {
+    it('refuses an unresolvable host before constructing a transport', async () => {
       jest.spyOn(dns, 'lookup').mockRejectedValue(new Error('ENOTFOUND'));
       createTransportMock.mockReturnValue({
         verify: jest.fn().mockRejectedValue(new Error('getaddrinfo ENOTFOUND')),
@@ -358,9 +358,8 @@ describe('IntegrationsMessagingTestService', () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe(
-        'Connection failed: unable to reach SMTP server',
-      );
+      expect(result.error).toBe('Connection failed: invalid SMTP host');
+      expect(createTransportMock).not.toHaveBeenCalled();
     });
   });
 

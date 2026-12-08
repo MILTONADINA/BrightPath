@@ -1,0 +1,59 @@
+[Nest] 88889  - 12/08/2026, 1:26:46 PM   ERROR [IntegrationsMessagingTestService] SMTP connection failed
+[Nest] 88889  - 12/08/2026, 1:27:17 PM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 88889  - 12/08/2026, 1:27:17 PM   ERROR [ImportProcessor] InternalServerErrorException: File download timed out after 30s
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:101:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:49:18) {
+  response: {
+    message: 'File download timed out after 30s',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 88889  - 12/08/2026, 1:26:47 PM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 88889  - 12/08/2026, 1:26:47 PM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: non_public_address
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.egress.spec.ts:130:5) {
+  response: {
+    message: 'Blocked URL: non_public_address',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 88889  - 12/08/2026, 1:26:47 PM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 88889  - 12/08/2026, 1:26:47 PM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: redirect
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.egress.spec.ts:140:5) {
+  response: {
+    message: 'Blocked URL: redirect',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 88889  - 12/08/2026, 1:26:47 PM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 88889  - 12/08/2026, 1:26:47 PM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: malformed
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-egress-1208/backend/src/queues/processors/import.processor.egress.spec.ts:148:5) {
+  response: {
+    message: 'Blocked URL: malformed',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 88887  - 12/08/2026, 1:26:48 PM   ERROR [FinanceMomoService] mtn MoMo request-to-pay failed; provider detail suppressed
+Test Suites: 12 passed, 12 total
+Tests:       142 passed, 142 total
+Snapshots:   0 total
+Time:        7.458 s
+Ran all test suites within paths "src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts", "src/finance/momo-request-to-pay.helper.spec.ts", "src/finance/finance-momo.service.spec.ts", "src/finance/provider-egress.ssrf.spec.ts", "src/finance/provider-egress-budget.spec.ts", "src/finance/b60-review-provider-query-deadline.spec.ts", "src/finance/payment-provider-query-http.helper.spec.ts", "src/common/provider-egress-deadline.helper.spec.ts", "src/queues/processors/import.processor.egress.spec.ts", "src/queues/provider-webhook-delivery.helper.spec.ts", "src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts", "src/integrations/integrations-messaging-test.service.spec.ts".
+U13_SUITES_EXIT=0

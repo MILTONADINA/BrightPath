@@ -1,5 +1,7 @@
 import { promises as dns, type LookupAddress } from 'node:dns';
 import axios from 'axios';
+import { Agent } from 'node:https';
+import { ProviderEgressTimeoutError } from './provider-egress.helper';
 import {
   raiseMomoRequestToPay,
   type MomoRequestToPayArgs,
@@ -25,7 +27,10 @@ describe('U1 MoMo absolute deadline includes pre-POST DNS', () => {
     jest.useFakeTimers();
     jest.clearAllMocks();
   });
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
 
   it('U1 bounds a DNS lookup that outlives the 15-second POST timeout', async () => {
     let answer: (rows: LookupAddress[]) => void = () => {
@@ -35,12 +40,14 @@ describe('U1 MoMo absolute deadline includes pre-POST DNS', () => {
       () => new Promise<LookupAddress[]>((resolve) => (answer = resolve)),
     );
     let settled = false;
+    const refused = jest.fn();
     const pending = raiseMomoRequestToPay(args).then(
       () => {
         settled = true;
       },
-      () => {
+      (error: unknown) => {
         settled = true;
+        refused(error);
       },
     );
     try {
@@ -51,6 +58,9 @@ describe('U1 MoMo absolute deadline includes pre-POST DNS', () => {
       await jest.advanceTimersByTimeAsync(15001);
       expect(post).not.toHaveBeenCalled();
       expect({ settled }).toEqual({ settled: true });
+      expect(refused).toHaveBeenCalledWith(
+        expect.any(ProviderEgressTimeoutError),
+      );
     } finally {
       // Release the unresolved DNS await after the assertion, then await all
       // work. An empty answer is refused by the real egress guard before POST.
@@ -62,6 +72,7 @@ describe('U1 MoMo absolute deadline includes pre-POST DNS', () => {
   });
 
   it('control: finite public DNS reaches one pinned, non-redirecting POST', async () => {
+    const destroy = jest.spyOn(Agent.prototype, 'destroy');
     lookup.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
     post.mockResolvedValue({ data: { transactionId: 'u1-accepted' } });
     await expect(raiseMomoRequestToPay(args)).resolves.toEqual({
@@ -80,5 +91,70 @@ describe('U1 MoMo absolute deadline includes pre-POST DNS', () => {
       }),
     );
     expect(jest.getTimerCount()).toBe(0);
+    expect(destroy).toHaveBeenCalledTimes(1);
   });
+
+  it('U1 never starts a POST after a late public DNS answer', async () => {
+    let answer: (rows: LookupAddress[]) => void = () => {
+      throw new Error('DNS resolver was not entered');
+    };
+    lookup.mockImplementation(
+      () => new Promise<LookupAddress[]>((resolve) => (answer = resolve)),
+    );
+    post.mockResolvedValue({ data: { transactionId: 'too-late' } });
+    const outcome = jest.fn();
+    const pending = raiseMomoRequestToPay(args).then(outcome, outcome);
+    try {
+      await jest.advanceTimersByTimeAsync(15000);
+      expect(outcome).toHaveBeenCalledWith(expect.any(Error));
+    } finally {
+      answer([{ address: '93.184.216.34', family: 4 }]);
+      await pending;
+      await jest.advanceTimersByTimeAsync(0);
+      expect(post).not.toHaveBeenCalled();
+      expect(jest.getTimerCount()).toBe(0);
+    }
+  });
+
+  it.each([0, 9000])(
+    'U1 aborts a pending POST at the original deadline after %i ms DNS, preserving unknown',
+    async (dnsDelay) => {
+      const destroy = jest.spyOn(Agent.prototype, 'destroy');
+      lookup.mockImplementation(
+        () =>
+          new Promise<LookupAddress[]>((resolve) => {
+            setTimeout(
+              () => resolve([{ address: '93.184.216.34', family: 4 }]),
+              dnsDelay,
+            );
+          }),
+      );
+      let finish = () => {};
+      post.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = () =>
+              resolve({ data: { transactionId: 'late-response' } });
+          }),
+      );
+      const outcome = jest.fn();
+      const pending = raiseMomoRequestToPay(args).then(outcome, outcome);
+      try {
+        await jest.advanceTimersByTimeAsync(14999);
+        expect(post).toHaveBeenCalledTimes(1);
+        expect(outcome).not.toHaveBeenCalled();
+        await jest.advanceTimersByTimeAsync(1);
+        expect(outcome).toHaveBeenCalledWith({
+          reference: args.reference,
+          providerOutcome: 'unknown',
+        });
+        expect(post.mock.calls[0][2]?.signal?.aborted).toBe(true);
+        expect(destroy).toHaveBeenCalled();
+      } finally {
+        finish();
+        await pending;
+        expect(jest.getTimerCount()).toBe(0);
+      }
+    },
+  );
 });

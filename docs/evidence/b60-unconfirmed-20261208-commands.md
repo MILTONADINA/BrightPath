@@ -62,7 +62,7 @@ errors, exit 2; `-narrow-typecheck-final.txt` is the post-repair run.
 Prettier was run on all new specs, and again on U3 after the type-only repair.
 
 One attempted parallel tool-orchestration cell timed out after 300 seconds
-without returning a check result. It is not credited as any passing check; the
+without returning a check result. It is not credited as a passing check; the
 explicit logged commands above replace that attempt. An initial foreground
 `check-tenancy-invariants.mjs` call printed `TENANCY_EXIT=0` but the tool
 returned 124 at its timeout; it is NOT credited as passing. The subsequent

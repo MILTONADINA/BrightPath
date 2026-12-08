@@ -1,0 +1,16 @@
+{
+  "extends": "../../backend/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "declaration": false,
+    "typeRoots": ["../../backend/node_modules/@types"],
+    "types": ["node", "jest"]
+  },
+  "include": [
+    "../../backend/src/types/express.d.ts",
+    "../../backend/src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts",
+    "../../backend/src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts"
+  ],
+  "exclude": []
+}

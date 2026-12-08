@@ -1,0 +1,29 @@
+FAIL src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts
+  ● U1 MoMo absolute deadline includes pre-POST DNS › U1 bounds a DNS lookup that outlives the 15-second POST timeout
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "settled": true,
+    +   "settled": false,
+      }
+
+      51 |       await jest.advanceTimersByTimeAsync(15001);
+      52 |       expect(post).not.toHaveBeenCalled();
+    > 53 |       expect({ settled }).toEqual({ settled: true });
+         |                           ^
+      54 |     } finally {
+      55 |       // Release the unresolved DNS await after the assertion, then await all
+      56 |       // work. An empty answer is refused by the real egress guard before POST.
+
+      at Object.<anonymous> (finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts:53:27)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 4 skipped, 5 total
+Snapshots:   0 total
+Time:        2.372 s
+Ran all test suites within paths "src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts".
+U1_MUTATION_JEST_EXIT=1

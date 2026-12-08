@@ -1,0 +1,81 @@
+FAIL src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts
+  ● U1 MoMo absolute deadline includes pre-POST DNS › U1 bounds a DNS lookup that outlives the 15-second POST timeout
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "settled": true,
+    +   "settled": false,
+      }
+
+      51 |       await jest.advanceTimersByTimeAsync(15001);
+      52 |       expect(post).not.toHaveBeenCalled();
+    > 53 |       expect({ settled }).toEqual({ settled: true });
+         |                           ^
+      54 |     } finally {
+      55 |       // Release the unresolved DNS await after the assertion, then await all
+      56 |       // work. An empty answer is refused by the real egress guard before POST.
+
+      at Object.<anonymous> (finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts:53:27)
+
+FAIL src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts
+  ● U3 SMTP fails closed when its vetting lookup has no vetted address › U3 refuses failed first DNS instead of handing an unvetted hostname to transport
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 4
+
+      Object {
+    -   "dialed": Array [],
+    -   "success": false,
+    +   "dialed": Array [
+    +     "127.0.0.1",
+    +   ],
+    +   "success": true,
+      }
+
+      69 |       try {
+      70 |         const result = await service.testEmail(creds);
+    > 71 |         expect({ success: result.success, dialed }).toEqual({
+         |                                                     ^
+      72 |           success: false,
+      73 |           dialed: [],
+      74 |         });
+
+      at integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts:71:53
+
+  ● U3 SMTP fails closed when its vetting lookup has no vetted address › U3 refuses empty first DNS instead of handing an unvetted hostname to transport
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 4
+
+      Object {
+    -   "dialed": Array [],
+    -   "success": false,
+    +   "dialed": Array [
+    +     "127.0.0.1",
+    +   ],
+    +   "success": true,
+      }
+
+      69 |       try {
+      70 |         const result = await service.testEmail(creds);
+    > 71 |         expect({ success: result.success, dialed }).toEqual({
+         |                                                     ^
+      72 |           success: false,
+      73 |           dialed: [],
+      74 |         });
+
+      at integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts:71:53
+
+Test Suites: 2 failed, 2 total
+Tests:       3 failed, 3 skipped, 2 passed, 8 total
+Snapshots:   0 total
+Time:        1.998 s
+Ran all test suites within paths "src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts", "src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts".

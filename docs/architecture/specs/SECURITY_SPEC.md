@@ -317,6 +317,25 @@ Acceptance criteria:
 
 ---
 
+### 1.7 Provider Egress Acceptance Boundaries
+
+CTO-EGRESS-CONNTEST-BUDGET-001 assigns a declared timeout as an absolute
+resolution-through-response budget (10,000 ms if none is declared), not an
+inactivity allowance that restarts after DNS. INV-SEC-120 governs buffered GETs;
+INV-SEC-142 governs request-to-pay and preserves indeterminate money outcomes.
+INV-SEC-081 independently requires every resolved candidate to be public and
+the actual connection to use only a vetted address. Failed or empty DNS MUST
+refuse, never fall back to giving a hostname to another resolver.
+
+| Acceptance criterion | Feature requirement retained | Executable boundary |
+| --- | --- | --- |
+| SEC-EGRESS-AC-001 | Feature 75 FR-006: an ambiguous post-send timeout retains the original non-repeatable effect identity | `backend/src/finance/b60-unconfirmed-u1-momo-dns-deadline.spec.ts`: DNS and response share 15,000 ms; pre-send expiry never POSTs; post-send expiry cancels and returns the stable reference as unknown |
+| SEC-EGRESS-AC-002 | Feature 73 FR-017: email keeps its separate admitted connection-test contract | `backend/src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts`: failed/empty DNS refuses before transport, public DNS stays pinned, and private answers refuse |
+
+These synthetic transport tests are not live-provider, TLS/socket-integration,
+release-admission or whole-backend conformance evidence. Remaining sites in a
+same-shape sweep must be explicit rather than inferred safe from this table.
+
 ## 2. Flutter App Security
 
 ### 2.1 Transport Trust and Optional Mobile Pinning

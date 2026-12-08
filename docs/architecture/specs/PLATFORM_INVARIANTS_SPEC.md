@@ -2571,6 +2571,10 @@ MUST instead have exactly one same-tenant non-group leaf organization and
 exactly one `schools` profile paired to that leaf; a group school leaf MUST be a
 direct child of the group root. School-scoped roles, staff, students, classes,
 attendance, grades, and finance data MUST use that leaf `organization_id`.
+A group root is never an operational school for a transactional record, even
+when explicitly named by a tenant-wide caller. A school-resolution path MUST
+refuse a group root with the same response as an unknown school, not expose
+whether the group exists (ADR-006 decision 2).
 Creating the pair and synchronizing its lifecycle MUST be atomic. Group-root
 reads MUST traverse only their direct school leaves, and principal selection,
 invitation, and assignment MUST resolve the selected school's leaf rather than
@@ -2601,6 +2605,9 @@ by owner workflows.
 
 **Enforced by:** atomic topology, exact-scope, replay-recovery, principal, and
 lifecycle coverage in
+`backend/src/exams/exam-slot-group-root.spec.ts` and
+`backend/src/exams/exam-session-group-root.spec.ts` (SEC-031: named or derived
+group roots, missing/foreign schools, every write role and tenant-wide callers),
 `backend/src/owner/owner-schools.service.spec.ts`, group-root pagination coverage
 in `backend/src/owner/owner-directory-pages.service.spec.ts`, fail-closed
 tenant-to-leaf resolution in `backend/src/common/common-edge-coverage.spec.ts`, portal retained-ID

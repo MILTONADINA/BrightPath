@@ -4,6 +4,12 @@ import {
 } from '@nestjs/common';
 import { ACCOUNT_PROBE_EMAIL } from './bff-account-probe.helper';
 import {
+  expectPrivateAnswer,
+  freezeEnvelopeTime,
+  uniformApp,
+  uniformPost,
+} from './security-uniform-http.spec-helper';
+import {
   BffSessionLifecycle,
   type BffLifetimePolicy,
 } from './bff-session-lifecycle.helper';
@@ -46,18 +52,22 @@ function harness(rows: Array<{ id: string }>) {
     revoke: jest.fn(),
   };
   const provider = {
-    password: jest.fn(async () => {
-      clock += PROVIDER_MS;
-      throw new UnauthorizedException('Authentication failed');
-    }),
+    password: jest.fn(
+      async (): Promise<{ accessToken: string; refreshToken: string }> => {
+        clock += PROVIDER_MS;
+        throw new UnauthorizedException('Authentication failed');
+      },
+    ),
     refresh: jest.fn(),
   };
+  const strategy = { validateProviderAccessToken: jest.fn() };
+  const authenticator = { authenticate: jest.fn() };
   const lifecycle = new BffSessionLifecycle(
     db,
     store,
     provider,
-    { validateProviderAccessToken: jest.fn() },
-    { authenticate: jest.fn() },
+    strategy,
+    authenticator,
     policy,
     () => Date.parse('2026-09-06T12:00:00Z'),
     {
@@ -74,6 +84,9 @@ function harness(rows: Array<{ id: string }>) {
     lifecycle,
     provider,
     db,
+    store,
+    strategy,
+    authenticator,
     sleeps,
     sleepFor: async (ms: number) => {
       clock += ms;
@@ -83,6 +96,55 @@ function harness(rows: Array<{ id: string }>) {
 }
 
 describe('BFF password login refusal timing (INV-SEC-082)', () => {
+  it('INV-SEC-020 INV-SEC-082 HTTP bytes and bounded clock agree for unknown, wrong, locked, revoked and expired accounts', async () => {
+    const frozen = freezeEnvelopeTime();
+    const bytes: string[] = [];
+    try {
+      for (const variant of [
+        'unknown',
+        'wrong',
+        'locked',
+        'revoked',
+        'expired',
+      ]) {
+        const h = harness(variant === 'unknown' ? [] : [{ id: userId }]);
+        if (variant === 'locked') {
+          h.provider.password.mockRejectedValueOnce(
+            new UnauthorizedException('private-diagnostic: account locked'),
+          );
+        }
+        if (variant === 'revoked' || variant === 'expired') {
+          h.provider.password.mockImplementationOnce(async () => ({
+            accessToken: 'a',
+            refreshToken: 'r',
+          }));
+          h.strategy.validateProviderAccessToken.mockRejectedValueOnce(
+            new UnauthorizedException(`private-diagnostic: account ${variant}`),
+          );
+        }
+        const app = await uniformApp({ lifecycle: h.lifecycle });
+        try {
+          const response = await uniformPost(app, 'login', {
+            email: 'teacher@example.test',
+            password: 'incorrect',
+          });
+          expect(response.status).toBe(401);
+          expectPrivateAnswer(response);
+          expect(h.elapsed()).toBe(FLOOR_MS);
+          expect(h.provider.password).toHaveBeenCalledTimes(1);
+          expect(h.store.create).not.toHaveBeenCalled();
+          bytes.push(response.text);
+        } finally {
+          await app.close();
+        }
+      }
+      expect(bytes).toHaveLength(5);
+      for (const body of bytes) expect(body).toBe(bytes[0]);
+    } finally {
+      frozen.mockRestore();
+    }
+  });
+
   it('BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001 BP-GLOBAL-AC-003 unknown, wrong-password and provider-locked accounts share the refusal floor and body', async () => {
     const outcomes: unknown[] = [];
     for (const variant of ['unknown', 'wrong-password', 'locked']) {

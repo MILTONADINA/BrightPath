@@ -8,6 +8,7 @@ export const PROVISIONING_CLEANUP_EVENT = 'provisioning_cleanup_required';
 export type ProvisioningAttemptStage =
   | 'reserved'
   | 'auth_dispatching'
+  | 'auth_indeterminate'
   | 'auth_created'
   | 'setup_pending'
   | 'setup_in_doubt'
@@ -38,6 +39,7 @@ export interface AttemptEvent {
 const STAGES = new Set<ProvisioningAttemptStage>([
   'reserved',
   'auth_dispatching',
+  'auth_indeterminate',
   'auth_created',
   'setup_pending',
   'setup_in_doubt',

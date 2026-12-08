@@ -10,7 +10,7 @@
       "clause": "INV-TENANCY-001",
       "reason": "INV-TENANCY-001 bounded provisioning exception / INV-TENANCY-027: the identity id is server-derived from the provider response or durable attempt, never caller-chosen. This existence-only read refuses attachment or destructive reconciliation when a profile exists, including inactive profiles in any tenant or school; failed verification leaves custody unknown. No scope or foreign row payload is returned or logged, and it never authorizes re-parenting or deletion.",
       "uniformResponseTest": "backend/src/staff/staff-core-create.attack.W2-01a.spec.ts::W2-01a: refuses an existing %s identity without writes or auth deletion",
-      "proof": "backend/src/staff/staff-core-create.attack.W2-01a.spec.ts:118"
+      "proof": "backend/src/staff/staff-core-create.attack.W2-01a.spec.ts:137"
     },
     {
       "identity": "TENANCY-001|backend/src/common/provisioning-saga.helper.ts|public_users.findUnique|where:id",
@@ -18,7 +18,7 @@
       "clause": "INV-TENANCY-001",
       "reason": "INV-TENANCY-001 bounded provisioning exception / INV-TENANCY-027: the identity id is server-derived from the provider response or durable attempt, never caller-chosen. This existence-only read refuses attachment or destructive reconciliation when a public user exists, including inactive users in any tenant or school; failed verification leaves custody unknown. No scope or foreign row payload is returned or logged, and it never authorizes re-parenting or deletion.",
       "uniformResponseTest": "backend/src/staff/staff-core-create.attack.W2-01a.spec.ts::W2-01a: refuses an existing %s identity without writes or auth deletion",
-      "proof": "backend/src/staff/staff-core-create.attack.W2-01a.spec.ts:118"
+      "proof": "backend/src/staff/staff-core-create.attack.W2-01a.spec.ts:137"
     },
     {
       "identity": "TENANCY-001|backend/src/gdpr/gdpr-identity-erasure.helper.ts|notification_preferences.deleteMany|where:user_id",

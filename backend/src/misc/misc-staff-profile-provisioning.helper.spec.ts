@@ -1,3 +1,4 @@
+import { echoingCreationFixture } from '../common/provisioning-receipt.spec-helper';
 import { BadRequestException } from '@nestjs/common';
 import { provisionImportedStaffProfile } from './misc-staff-profile-provisioning.helper';
 
@@ -43,10 +44,12 @@ function makePrisma(timezone = 'Africa/Nairobi') {
 }
 
 function makeSupabase(inviteResult: unknown) {
+  const inviteUserByEmail = jest.fn().mockResolvedValue(inviteResult);
   return {
     auth: {
       admin: {
-        inviteUserByEmail: jest.fn().mockResolvedValue(inviteResult),
+        inviteUserByEmail,
+        createUser: echoingCreationFixture(inviteUserByEmail),
         deleteUser: jest
           .fn()
           .mockResolvedValue({ data: { user: null }, error: null }),

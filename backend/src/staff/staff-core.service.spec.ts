@@ -7,6 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { StaffCoreService } from './staff-core.service';
 import { BackendProvisioningPending } from '../common/provisioning-saga.helper';
+import { creationFromInviteFixture } from '../common/provisioning-receipt.spec-helper';
 
 // Feature 36 FR-002: the staff seat is held/committed through the quota
 // reservation helper inside the staff transaction; this spec fakes the seat
@@ -52,10 +53,12 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
   const inviteUserByEmail = jest.fn();
   const deleteUser = jest.fn();
   const listUsers = jest.fn();
+  const createUser = creationFromInviteFixture(inviteUserByEmail);
   const supabase = {
     auth: {
       admin: {
         inviteUserByEmail,
+        createUser,
         deleteUser,
         listUsers,
       },
@@ -93,10 +96,19 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     (prisma as any).security_audit_events.updateMany.mockResolvedValue({
       count: 1,
     });
-    inviteUserByEmail.mockResolvedValue({
-      data: { user: { id: 'u1' } },
-      error: null,
-    });
+    inviteUserByEmail.mockImplementation(
+      async (email: string, options: { data: Record<string, unknown> }) => ({
+        data: {
+          user: {
+            id: 'u1',
+            email,
+            created_at: new Date().toISOString(),
+            user_metadata: options.data,
+          },
+        },
+        error: null,
+      }),
+    );
     listUsers.mockResolvedValue({
       data: { users: [], nextPage: null },
       error: null,
@@ -278,7 +290,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     });
 
     await expect(svc.create(dto, 'creator-1', 'tenant-1')).rejects.toThrow(
-      'Failed to create auth user',
+      'Backend Provisioning Pending',
     );
     expect($transaction).not.toHaveBeenCalled();
     expect(deleteUser).not.toHaveBeenCalled();
@@ -291,7 +303,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     });
 
     await expect(svc.create(dto, 'creator-1', 'tenant-1')).rejects.toThrow(
-      'Failed to create auth user',
+      'Backend Provisioning Pending',
     );
     expect($transaction).not.toHaveBeenCalled();
     expect(deleteUser).not.toHaveBeenCalled();
@@ -438,7 +450,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
   });
 
   it('does not bind fallback staff-number randomness into retry intent', async () => {
-    inviteUserByEmail.mockRejectedValueOnce(new Error('invite response lost'));
+    createUser.mockRejectedValueOnce(new Error('create response lost'));
     const first = await svc
       .create(dto, 'creator-1', 'tenant-1', 'stable-staff-operation')
       .catch((caught: unknown) => caught);
@@ -463,10 +475,10 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     expect(retried.getResponse()).toEqual(
       expect.objectContaining({
         reconciliation_id: inserted.id,
-        stage: 'auth_dispatching',
+        stage: 'auth_indeterminate',
       }),
     );
-    expect(inviteUserByEmail).toHaveBeenCalledTimes(1);
+    expect(inviteUserByEmail).toHaveBeenCalledTimes(0);
   });
 
   it('replays a completed provisioning receipt without inviting twice', async () => {

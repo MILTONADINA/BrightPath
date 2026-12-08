@@ -6,6 +6,7 @@ import {
 import { GuardianImportService } from './guardian-import.service';
 import { ImportGuardianLinkDto } from './dto/import-guardian-link.dto';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
+import { creationFromInviteFixture } from '../common/provisioning-receipt.spec-helper';
 
 jest.mock('../onboarding/invitation-role-ceiling', () => ({
   assertInviterCanGrant: jest.fn().mockResolvedValue(undefined),
@@ -100,19 +101,30 @@ function harness(
     },
     $transaction: jest.fn(async (work) => work(tx)),
   };
-  const inviteUserByEmail = jest.fn().mockResolvedValue({
-    data: { user: { id: 'parent-new' } },
-    error: null,
-  });
+  const inviteUserByEmail = jest.fn(
+    async (email: string, options: { data: Record<string, unknown> }) => ({
+      data: {
+        user: {
+          id: 'parent-new',
+          email,
+          created_at: new Date().toISOString(),
+          user_metadata: options.data,
+        },
+      },
+      error: null,
+    }),
+  );
   const deleteUser = jest.fn().mockResolvedValue({ error: null });
   const listUsers = jest.fn().mockResolvedValue({
     data: { users: [], nextPage: null },
     error: null,
   });
+  const createUser = creationFromInviteFixture(inviteUserByEmail);
   const supabase: any = {
     auth: {
       admin: {
         inviteUserByEmail,
+        createUser,
         deleteUser,
         listUsers,
       },
@@ -120,6 +132,7 @@ function harness(
   };
   return {
     service: new GuardianImportService(prisma, supabase),
+    createUser,
     prisma,
     tx,
     querySql,
@@ -305,9 +318,9 @@ describe('GuardianImportService canonical atomic import', () => {
     expect(h.prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps an unresolved invite response typed without compensating unknown Auth', async () => {
+  it('keeps an unresolved create response typed without compensating unknown Auth', async () => {
     const h = harness({ guardians: [], profiles: [] });
-    h.inviteUserByEmail.mockRejectedValueOnce(new Error('response lost'));
+    h.createUser.mockRejectedValueOnce(new Error('response lost'));
 
     const error = await h.service
       .importLink(dto, 'admin-1', 'tenant-1')
@@ -318,13 +331,13 @@ describe('GuardianImportService canonical atomic import', () => {
       expect.objectContaining({
         code: 'PROVISIONING_RECONCILIATION_REQUIRED',
         reconciliation_id: expect.any(String),
-        stage: 'auth_dispatching',
+        stage: 'auth_indeterminate',
       }),
     );
     expect(h.deleteUser).not.toHaveBeenCalled();
   });
 
-  it('commits recovered Auth with a pending setup outbox identity', async () => {
+  it('commits receipted Auth with a pending setup outbox identity', async () => {
     const h = harness({ guardians: [], profiles: [] });
     h.inviteUserByEmail.mockRejectedValueOnce(new Error('response lost'));
     h.listUsers.mockImplementationOnce(() => {
@@ -336,6 +349,7 @@ describe('GuardianImportService canonical atomic import', () => {
             {
               id: 'parent-recovered',
               email: 'guardian@example.test',
+              created_at: new Date().toISOString(),
               user_metadata: { provisioning_attempt_id: marker },
             },
           ],

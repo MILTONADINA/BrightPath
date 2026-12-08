@@ -117,6 +117,7 @@ export class GuardianImportService {
       });
       return result;
     } catch (error) {
+      if (!freshAuthId && saga.metadata.stage === 'failed') throw error;
       if (error instanceof BackendProvisioningPending && !freshAuthId) {
         throw error;
       }

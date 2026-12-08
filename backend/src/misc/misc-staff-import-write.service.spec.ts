@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { Test } from '@nestjs/testing';
+import { echoingCreationFixture } from '../common/provisioning-receipt.spec-helper';
+import { BackendProvisioningPending } from '../common/provisioning-saga.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   StaffImportProfileDto,
@@ -62,6 +64,7 @@ describe('MiscStaffImportWriteService', () => {
       auth: {
         admin: {
           inviteUserByEmail: jest.fn(),
+          createUser: undefined as unknown,
           deleteUser: jest.fn().mockResolvedValue({
             data: { user: null },
             error: null,
@@ -69,6 +72,9 @@ describe('MiscStaffImportWriteService', () => {
         },
       },
     };
+    supabase.auth.admin.createUser = echoingCreationFixture(
+      supabase.auth.admin.inviteUserByEmail,
+    );
     const moduleRef = await Test.createTestingModule({
       providers: [
         MiscStaffImportWriteService,
@@ -246,7 +252,7 @@ describe('MiscStaffImportWriteService', () => {
     it('rejects when auth provisioning fails', async () => {
       supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
         data: { user: null },
-        error: { message: 'boom' },
+        error: { message: 'boom', status: 400 },
       });
       await expect(
         service.createProfile(
@@ -265,6 +271,8 @@ describe('MiscStaffImportWriteService', () => {
         error: undefined,
       });
 
+      // A malformed provider response proves nothing: the attempt stays
+      // indeterminate (no receipt, no deletion) instead of a definite refusal.
       await expect(
         service.createProfile(
           'u1',
@@ -273,7 +281,8 @@ describe('MiscStaffImportWriteService', () => {
             email: 'a@b.c',
           }),
         ),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toBeInstanceOf(BackendProvisioningPending);
+      expect(supabase.auth.admin.deleteUser).not.toHaveBeenCalled();
       expect(prisma.profiles.create).not.toHaveBeenCalled();
     });
 

@@ -4,6 +4,7 @@ import {
   ConflictException,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import type { AuthError, SupabaseClient, User } from '@supabase/supabase-js';
@@ -15,8 +16,12 @@ import {
   type AttemptMetadata,
   parseAttemptMetadata,
   PROVISIONING_ATTEMPT_EVENT,
-  resolveAttemptAuthIdentity,
 } from '../queues/provisioning-attempt-reconciliation.helper';
+import {
+  assertDurableCreationProof,
+  OWNERSHIP_UNPROVEN,
+  proveCreatedIdentity,
+} from '../queues/provisioning-identity-ownership.helper';
 
 export type SagaPrisma = Pick<
   PrismaClient | Prisma.TransactionClient,
@@ -131,6 +136,7 @@ export async function beginBackendProvisioningSaga(
     owner_token: ownerToken,
     stage: 'reserved',
     auth_user_id: null,
+    attempt_started_at: now.toISOString(),
     identity_custody: 'unknown',
     updated_at: now.toISOString(),
   };
@@ -342,7 +348,25 @@ async function assertUnattachedIdentity(
   }
 }
 
-/** Invite with the saga marker, reconciling response loss by email + marker. */
+async function recordCreatedIdentity(
+  prisma: SagaPrisma,
+  saga: BackendProvisioningSaga,
+  user: User,
+): Promise<void> {
+  let proof: Partial<AttemptMetadata>;
+  try {
+    proof = proveCreatedIdentity(saga.metadata, saga.id, user);
+  } catch {
+    new Logger('BackendProvisioningSaga').warn(OWNERSHIP_UNPROVEN);
+    throw new BackendProvisioningPending(saga.id, 'auth_dispatching');
+  }
+  await transition(prisma, saga, 'auth_created', {
+    ...proof,
+    identity_custody: 'verified',
+  });
+}
+
+/** Persist this create call's receipt before invitation or domain effects. */
 export async function inviteProvisionedIdentity(
   prisma: IdentitySagaPrisma,
   supabase: SupabaseClient,
@@ -352,70 +376,67 @@ export async function inviteProvisionedIdentity(
     new BadRequestException('Failed to create auth user'),
 ): Promise<ProvisionedAuthIdentity> {
   await transition(prisma, saga, 'auth_dispatching');
+  let creation: Awaited<ReturnType<typeof supabase.auth.admin.createUser>>;
+  try {
+    creation = await supabase.auth.admin.createUser({
+      email: saga.metadata.normalized_email,
+      email_confirm: false,
+      user_metadata: { ...data, provisioning_attempt_id: saga.id },
+    });
+  } catch {
+    await transition(prisma, saga, 'auth_indeterminate');
+    throw new BackendProvisioningPending(saga.id, 'auth_indeterminate');
+  }
+  const created = creation?.data?.user;
+  const rejection = creation?.error;
+  // Only an explicit 4xx refusal proves the provider created nothing. Network
+  // faults, 5xx and malformed responses stay indeterminate: no receipt, so no
+  // later ban or delete, and an operator reconciles the attempt.
+  if (
+    !created &&
+    rejection &&
+    typeof rejection.status === 'number' &&
+    rejection.status >= 400 &&
+    rejection.status < 500
+  ) {
+    await transition(prisma, saga, 'failed', {}, true);
+    throw providerFailure(rejection);
+  }
+  if (!created || creation?.error !== null) {
+    await transition(prisma, saga, 'auth_indeterminate');
+    throw new BackendProvisioningPending(saga.id, 'auth_indeterminate');
+  }
+  await assertUnattachedIdentity(prisma, saga, created.id);
+  try {
+    await recordCreatedIdentity(prisma, saga, created);
+  } catch {
+    // A lost receipt write never authorizes compensation from in-memory proof.
+    if (saga.metadata.stage === 'auth_dispatching') {
+      await transition(prisma, saga, 'auth_indeterminate');
+    }
+    throw new BackendProvisioningPending(saga.id, saga.metadata.stage);
+  }
   let result: Awaited<
     ReturnType<typeof supabase.auth.admin.inviteUserByEmail>
   > | null = null;
-  let threw = false;
+
   try {
     result = await supabase.auth.admin.inviteUserByEmail(
       saga.metadata.normalized_email,
       { data: { ...data, provisioning_attempt_id: saga.id } },
     );
   } catch {
-    threw = true;
+    return { status: 'ready', user: created, delivery: 'in_doubt' };
   }
   const returned = result?.data?.user ?? null;
   if (returned && result?.error === null) {
+    if (returned.id !== saga.metadata.auth_creation_user_id) {
+      throw new BackendProvisioningPending(saga.id, 'auth_created');
+    }
     await assertUnattachedIdentity(prisma, saga, returned.id);
-    // A successful invite result belongs to the exact request above even when
-    // the SDK response omits echoed metadata. The marker was part of the Auth
-    // write; synthesize it locally for the caller and later reconciliation.
-    const ownedUser = {
-      ...returned,
-      email: returned.email ?? saga.metadata.normalized_email,
-      user_metadata: {
-        ...returned.user_metadata,
-        provisioning_attempt_id: saga.id,
-      },
-    };
-    await transition(prisma, saga, 'auth_created', {
-      auth_user_id: ownedUser.id,
-      identity_custody: 'verified',
-    });
-    return { status: 'ready', user: ownedUser, delivery: 'confirmed' };
+    return { status: 'ready', user: created, delivery: 'confirmed' };
   }
-  // Imported-staff rollback requires an acknowledged, persisted create receipt.
-  // A correlation marker alone must leave that path indeterminate for an operator.
-  const canReconcile =
-    saga.metadata.source !== 'backend-staff-import' &&
-    typeof supabase.auth.admin.listUsers === 'function';
-  let reconciled:
-    | Awaited<ReturnType<typeof resolveAttemptAuthIdentity>>
-    | { status: 'absent' };
-  try {
-    reconciled = canReconcile
-      ? await resolveAttemptAuthIdentity(supabase, saga.metadata, saga.id)
-      : { status: 'absent' };
-  } catch {
-    throw new BackendProvisioningPending(saga.id, 'auth_dispatching');
-  }
-  if (reconciled.status === 'own') {
-    await assertUnattachedIdentity(prisma, saga, reconciled.user.id);
-    await transition(prisma, saga, 'auth_created', {
-      auth_user_id: reconciled.user.id,
-      identity_custody: 'verified',
-    });
-    return {
-      status: 'ready',
-      user: reconciled.user,
-      delivery: 'in_doubt',
-    };
-  }
-  if (!threw) {
-    await transition(prisma, saga, 'failed', {}, true);
-    throw providerFailure(result?.error ?? null);
-  }
-  throw new BackendProvisioningPending(saga.id, 'auth_dispatching');
+  return { status: 'ready', user: created, delivery: 'in_doubt' };
 }
 
 /** Finish only confirmed delivery; ambiguous delivery stays as a durable outbox. */
@@ -446,6 +467,12 @@ export async function compensateBackendProvisioningSaga(
   saga: BackendProvisioningSaga,
   rollback: () => Promise<void>,
 ): Promise<void> {
+  if (
+    saga.metadata.stage === 'auth_dispatching' ||
+    saga.metadata.stage === 'auth_indeterminate'
+  ) {
+    throw new BackendProvisioningPending(saga.id, saga.metadata.stage);
+  }
   if (saga.metadata.auth_user_id) {
     let unattached = false;
     try {
@@ -461,6 +488,18 @@ export async function compensateBackendProvisioningSaga(
     }
   }
   await transition(prisma, saga, 'cleanup_pending');
+  if (saga.metadata.auth_user_id) {
+    try {
+      assertDurableCreationProof(
+        saga.metadata,
+        saga.id,
+        saga.metadata.auth_user_id,
+      );
+    } catch {
+      new Logger('BackendProvisioningSaga').warn(OWNERSHIP_UNPROVEN);
+      throw new BackendProvisioningPending(saga.id, 'cleanup_pending');
+    }
+  }
   try {
     if (saga.metadata.auth_user_id) {
       const claim = await claimProvisioningCleanup(
@@ -471,8 +510,8 @@ export async function compensateBackendProvisioningSaga(
         saga.metadata,
       );
       await assertProvisioningCleanupClaim(prisma, claim);
+      await rollback();
     }
-    await rollback();
   } catch {
     throw new BackendProvisioningPending(saga.id, 'cleanup_pending');
   }

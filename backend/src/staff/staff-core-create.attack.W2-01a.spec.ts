@@ -56,6 +56,25 @@ function fixture(
   const supabase = {
     auth: {
       admin: {
+        createUser: jest.fn(
+          async ({
+            email,
+            user_metadata,
+          }: {
+            email: string;
+            user_metadata: Record<string, unknown>;
+          }) => ({
+            data: {
+              user: {
+                id: 'identity-a',
+                email,
+                created_at: new Date().toISOString(),
+                user_metadata,
+              },
+            },
+            error: null,
+          }),
+        ),
         inviteUserByEmail: jest.fn().mockResolvedValue({
           data: {
             user: {
@@ -134,6 +153,24 @@ describe('W2-01a staff identity custody', () => {
 
   it('W2-01a: a genuinely new identity still provisions', async () => {
     const f = fixture(null);
+    jest
+      .spyOn(f.supabase.auth.admin, 'inviteUserByEmail')
+      .mockImplementationOnce(
+        async (email, options) =>
+          ({
+            data: {
+              user: {
+                id: 'identity-a',
+                email,
+                created_at: new Date().toISOString(),
+                user_metadata: options?.data,
+              },
+            },
+            error: null,
+          }) as Awaited<
+            ReturnType<typeof f.supabase.auth.admin.inviteUserByEmail>
+          >,
+      );
     await expect(f.service.create(dto, 'admin-b', 'tenant-b')).resolves.toEqual(
       {
         id: 'staff-b',

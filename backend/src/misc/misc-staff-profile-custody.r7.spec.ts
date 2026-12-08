@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 import { ProvisioningAttemptReconciliationService } from '../queues/provisioning-attempt-reconciliation.service';
+import { creationFromInviteFixture } from '../common/provisioning-receipt.spec-helper';
 import { provisionImportedStaffProfile } from './misc-staff-profile-provisioning.helper';
 
 interface Receipt {
@@ -97,7 +98,14 @@ function fixture() {
   };
   const deleteUser = jest.fn(async () => ({ error: null }));
   const inviteUserByEmail = jest.fn(async () => ({
-    data: { user: { id: 'identity' } },
+    data: {
+      user: {
+        id: 'identity',
+        email: 'staff@example.test',
+        created_at: new Date().toISOString(),
+        user_metadata: { provisioning_attempt_id: receipt?.id },
+      },
+    },
     error: null,
   }));
   const listUsers = jest.fn(async () => ({
@@ -113,8 +121,9 @@ function fixture() {
     },
     error: null,
   }));
+  const createUser = creationFromInviteFixture(inviteUserByEmail);
   const client = {
-    auth: { admin: { inviteUserByEmail, deleteUser, listUsers } },
+    auth: { admin: { createUser, inviteUserByEmail, deleteUser, listUsers } },
   } as SupabaseClient;
   const worker = new ProvisioningAttemptReconciliationService(
     prisma as PrismaService,
@@ -181,7 +190,7 @@ describe('INV-TENANCY-001 R7 imported-staff rollback custody', () => {
     expect(f.prisma.$transaction).not.toHaveBeenCalled();
     expect(f.receipt()).toMatchObject({ resolved: false });
     expect(f.metadata()).toMatchObject({
-      stage: 'auth_dispatching',
+      stage: 'auth_indeterminate',
       identity_custody: 'unknown',
     });
   });
@@ -219,7 +228,7 @@ describe('INV-TENANCY-001 R7 imported-staff rollback custody', () => {
     expect(f.deleteUser).not.toHaveBeenCalled();
     expect(f.prisma.$transaction).not.toHaveBeenCalled();
     expect(f.metadata()).toMatchObject({
-      stage: 'auth_dispatching',
+      stage: 'auth_indeterminate',
       identity_custody: 'unknown',
     });
     expect(f.receipt()).toMatchObject({ resolved: false });
@@ -247,7 +256,7 @@ describe('INV-TENANCY-001 R7 imported-staff rollback custody', () => {
     });
     expect(f.listUsers).not.toHaveBeenCalled();
     expect(f.metadata()).toMatchObject({
-      stage: 'auth_dispatching',
+      stage: 'auth_indeterminate',
       identity_custody: 'unknown',
     });
     expect(f.receipt()).toMatchObject({

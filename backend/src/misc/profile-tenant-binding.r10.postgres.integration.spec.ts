@@ -55,6 +55,23 @@ async function importStaff(id: string, address: string) {
           data: { user: { id, email: address } },
           error: null,
         })),
+        // The provider create call echoes this attempt's own email and marker.
+        createUser: jest.fn(
+          async (args: {
+            email: string;
+            user_metadata: Record<string, unknown>;
+          }) => ({
+            data: {
+              user: {
+                id,
+                email: args.email,
+                created_at: new Date(Date.now() + 1000).toISOString(),
+                user_metadata: args.user_metadata,
+              },
+            },
+            error: null,
+          }),
+        ),
         deleteUser,
       },
     },

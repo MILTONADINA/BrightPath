@@ -7,18 +7,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { StaffSeatReservation } from './staff-seat-reservation.helper';
 import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
+import { creationFromInviteFixture } from '../common/provisioning-receipt.spec-helper';
+import { BackendProvisioningPending } from '../common/provisioning-saga.helper';
 import {
   type ActiveReleaseProfile,
   bindStaffV1ProfileSource,
   STAFF_ACCOUNT_CORE_FIELDS,
   STAFF_ACCOUNT_DATA_CLASS,
 } from './staff-v1-data-class.helper';
-
-// Creator context exists; the provider-returned identity is genuinely new.
-const creatorProfileLookup = (profile: object) =>
-  jest.fn(({ select }: { select?: { id?: boolean } }) =>
-    select?.id ? null : profile,
-  );
 
 // Feature 36 FR-002: the staff seat is held/committed through the quota
 // reservation helper inside the staff transaction; this spec fakes the seat
@@ -29,11 +25,38 @@ jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
   commitHeldSeatsInTransaction: jest.fn().mockResolvedValue(undefined),
 }));
 
+function creatorProfile(tenantId = 'tenant-1') {
+  return jest.fn(({ where }: { where: { id: string } }) =>
+    Promise.resolve(
+      where.id.startsWith('auth-')
+        ? null
+        : { tenant_id: tenantId, organization_id: 'org-1', school_id: null },
+    ),
+  );
+}
+
+function freshInvite(id: string) {
+  return jest.fn(
+    async (email: string, options: { data: Record<string, unknown> }) => ({
+      data: {
+        user: {
+          id,
+          email,
+          created_at: new Date().toISOString(),
+          user_metadata: options.data,
+        },
+      },
+      error: null,
+    }),
+  );
+}
+
 describe('StaffService', () => {
   let service: StaffService;
   const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   const mockPrismaService = {
+    profiles: { findUnique: creatorProfile() },
     organizations: { findFirst: jest.fn() },
     staff: {
       findMany: jest.fn(),
@@ -95,10 +118,9 @@ describe('StaffService', () => {
   const mockSupabaseClient = {
     auth: {
       admin: {
-        createUser: jest.fn().mockResolvedValue({
-          data: { user: { id: 'user-123' } },
-          error: null,
-        }),
+        inviteUserByEmail: freshInvite('auth-default'),
+        deleteUser: jest.fn().mockResolvedValue({ error: null }),
+        createUser: jest.fn(createForCurrentInvite),
         listUsers: jest.fn().mockResolvedValue({
           data: { users: [], nextPage: null },
           error: null,
@@ -106,6 +128,15 @@ describe('StaffService', () => {
       },
     },
   };
+
+  function createForCurrentInvite(attributes: {
+    email: string;
+    user_metadata: Record<string, unknown>;
+  }): Promise<unknown> {
+    return creationFromInviteFixture(
+      mockSupabaseClient.auth.admin.inviteUserByEmail,
+    )(attributes);
+  }
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -157,11 +188,7 @@ describe('StaffService', () => {
       findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
     };
     (mockPrismaService as any).profiles = {
-      findUnique: creatorProfileLookup({
-        tenant_id: 'tenant-1',
-        organization_id: 'org-1',
-        school_id: null,
-      }),
+      findUnique: creatorProfile(),
     };
     mockPrismaService.user_roles.findMany.mockResolvedValue([
       { role: 'admin' },
@@ -176,6 +203,12 @@ describe('StaffService', () => {
     });
     mockPrismaService.$queryRaw.mockResolvedValue([]);
     mockPrismaService.$executeRaw.mockResolvedValue(1);
+    mockSupabaseClient.auth.admin.inviteUserByEmail =
+      freshInvite('auth-default');
+    mockSupabaseClient.auth.admin.createUser = jest.fn(createForCurrentInvite);
+    mockSupabaseClient.auth.admin.deleteUser = jest
+      .fn()
+      .mockResolvedValue({ error: null });
   });
 
   afterEach(() => {
@@ -195,7 +228,7 @@ describe('StaffService', () => {
       };
       mockPrismaService.staff.findFirst = jest.fn();
       (mockPrismaService as any).profiles = {
-        findUnique: creatorProfileLookup(mockCreator),
+        findUnique: creatorProfile(mockCreator.tenant_id),
       };
       (mockPrismaService as any).organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
@@ -203,10 +236,7 @@ describe('StaffService', () => {
 
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
-        inviteUserByEmail: jest.fn().mockResolvedValue({
-          data: { user: { id: 'auth-user-1' } },
-          error: null,
-        }),
+        inviteUserByEmail: freshInvite('auth-user-1'),
         deleteUser: jest.fn(),
       } as any;
 
@@ -262,19 +292,12 @@ describe('StaffService', () => {
       // phone is now optional on CreateStaffDto. profiles.phone is nullable so it
       // takes null; staff.phone is NOT NULL (VarChar 20) so it must take ''.
       (mockPrismaService as any).profiles = {
-        findUnique: creatorProfileLookup({
-          tenant_id: 'tenant-1',
-          organization_id: 'org-1',
-          school_id: null,
-        }),
+        findUnique: creatorProfile(),
       };
 
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
-        inviteUserByEmail: jest.fn().mockResolvedValue({
-          data: { user: { id: 'auth-no-phone' } },
-          error: null,
-        }),
+        inviteUserByEmail: freshInvite('auth-no-phone'),
         deleteUser: jest.fn(),
       } as any;
 
@@ -328,7 +351,7 @@ describe('StaffService', () => {
       );
     });
 
-    it('should throw BadRequestException when auth user creation fails', async () => {
+    it('keeps auth creation failures pending without claiming ownership', async () => {
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
         inviteUserByEmail: jest.fn().mockResolvedValue({
@@ -341,31 +364,24 @@ describe('StaffService', () => {
       const dto = {
         email: 'existing@school.edu',
         fullName: 'Duplicate',
-        phone: '+254700000000',
+        phone: '+254****0000',
         hireDate: '2025-01-01',
         role: 'teacher',
       } as any;
 
       await expect(
         service.create(dto, 'creator-1', 'tenant-1'),
-      ).rejects.toThrow('Failed to create auth user');
+      ).rejects.toBeInstanceOf(BackendProvisioningPending);
     });
 
     it('should resolve tenant from creator when tenantId not provided', async () => {
       (mockPrismaService as any).profiles = {
-        findUnique: creatorProfileLookup({
-          tenant_id: 'resolved-tenant',
-          organization_id: 'org-1',
-          school_id: null,
-        }),
+        findUnique: creatorProfile('resolved-tenant'),
       };
 
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,
-        inviteUserByEmail: jest.fn().mockResolvedValue({
-          data: { user: { id: 'auth-user-2' } },
-          error: null,
-        }),
+        inviteUserByEmail: freshInvite('auth-user-2'),
         deleteUser: jest.fn(),
       } as any;
 
@@ -419,11 +435,7 @@ describe('StaffService', () => {
 
     it('should rollback auth user when transaction fails', async () => {
       (mockPrismaService as any).profiles = {
-        findUnique: creatorProfileLookup({
-          tenant_id: 'tenant-1',
-          organization_id: 'org-1',
-          school_id: null,
-        }),
+        findUnique: creatorProfile(),
       };
 
       const deleteUserMock = jest.fn().mockResolvedValue({
@@ -431,10 +443,8 @@ describe('StaffService', () => {
         error: null,
       });
       mockSupabaseClient.auth.admin = {
-        inviteUserByEmail: jest.fn().mockResolvedValue({
-          data: { user: { id: 'auth-rollback' } },
-          error: null,
-        }),
+        inviteUserByEmail: freshInvite('auth-rollback'),
+        createUser: jest.fn(createForCurrentInvite),
         deleteUser: deleteUserMock,
       } as any;
 

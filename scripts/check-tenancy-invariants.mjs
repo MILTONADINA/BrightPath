@@ -560,7 +560,7 @@ export const IDENTITY_LIFECYCLE_CLAUSE = 'INV-TENANCY-001';
 // W2-01a: two provider-derived, deny-only provisioning collision reads reviewed
 // under INV-TENANCY-027; neither foreign row is returned or logged.
 export const ALLOWLIST_SIZE = 12;
-export const ALLOWLIST_SHA256 = 'f5f4b3491b0b2aaa856711e8a5a4f6d11db4a9abed9b0e4b89b473e874638f13';
+export const ALLOWLIST_SHA256 = '3370601b3a98601a89c8ab201497592ccaf243eebd38db95f6652d4e47d33fc5';
 const MIN_ALLOWLIST_REASON = 60;
 const IDENTITY_SHAPE = /^TENANCY-00[123]\|[^|]+\|...*$/;
 
@@ -745,7 +745,6 @@ export const TRIAGE_CLASSES = Object.freeze([
 // W2-01a R5: remove only the two eliminated staff upsert allowances. Corpus
 // floors and all remaining debt identities are unchanged.
 // R10: remove the two eliminated imported-staff upsert allowances as well.
-// Batch 67 union: dev's 304 minus the four rows this branch removes = 300.
 export const TRIAGE_SIZE = 300;
 export const TRIAGE_SHA256 = '978c7371e43bd10ce8b48d9466302b521ccc28ef4d42f26f1d320cb3da631b03';
 const MIN_TRIAGE_REASON = 60;

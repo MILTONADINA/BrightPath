@@ -3,13 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
+import * as ownership from './provisioning-identity-ownership.helper';
 import {
   type AttemptEvent,
   type AttemptMetadata,
   deliverPendingAccountSetup,
   parseAttemptMetadata,
   PROVISIONING_ATTEMPT_EVENT,
-  resolveAttemptAuthIdentity,
 } from './provisioning-attempt-reconciliation.helper';
 import {
   delegateAttemptCleanup,
@@ -92,23 +92,30 @@ export class ProvisioningAttemptReconciliationService {
       return;
     }
     if (metadata.stage === 'auth_dispatching') {
-      const identity = await resolveAttemptAuthIdentity(
-        this.supabaseService.getClient(),
-        metadata,
-        event.id,
-      );
-      if (identity.status === 'own') {
-        await delegateAttemptCleanup(
-          this.prisma,
-          event,
-          metadata,
-          identity.user.id,
-        );
-      } else {
-        await this.resolve(event, metadata, 'failed');
-      }
-      return;
+      const changed = await this.prisma.security_audit_events.updateMany({
+        where: {
+          id: event.id,
+          tenant_id: event.tenant_id,
+          event_type: PROVISIONING_ATTEMPT_EVENT,
+          resolved: false,
+          AND: [
+            {
+              metadata: { path: ['owner_token'], equals: metadata.owner_token },
+            },
+            { metadata: { path: ['stage'], equals: 'auth_dispatching' } },
+          ],
+        },
+        data: {
+          metadata: json({ ...metadata, stage: 'auth_indeterminate' }),
+          updated_at: new Date(),
+        },
+      });
+      if (changed.count !== 1)
+        throw new Error('Indeterminate receipt CAS lost');
+      throw new Error(ownership.OWNERSHIP_UNPROVEN);
     }
+    if (metadata.stage === 'auth_indeterminate')
+      throw new Error(ownership.OWNERSHIP_UNPROVEN);
     if (
       metadata.stage === 'auth_created' ||
       metadata.stage === 'cleanup_pending'
@@ -175,6 +182,10 @@ export class ProvisioningAttemptReconciliationService {
         tenant_id: event.tenant_id,
         event_type: PROVISIONING_ATTEMPT_EVENT,
         resolved: false,
+        AND: [
+          { metadata: { path: ['owner_token'], equals: metadata.owner_token } },
+          { metadata: { path: ['stage'], equals: metadata.stage } },
+        ],
       },
       data: {
         resolved: true,

@@ -26,6 +26,11 @@ function fixture() {
       stage: 'auth_created',
       auth_user_id: 'identity',
       identity_custody: 'verified',
+      attempt_started_at: new Date(0).toISOString(),
+      auth_created_at: new Date(0).toISOString(),
+      auth_creation_attempt_id: 'attempt',
+      auth_creation_user_id: 'identity',
+      auth_creation_operation: 'admin.createUser',
       updated_at: new Date(0).toISOString(),
     },
   };

@@ -69,7 +69,18 @@ describe('ProvisioningCleanupService', () => {
         'profile',
       ],
     },
-  ) => ({ id, tenant_id: `tenant-${id}`, metadata });
+  ) => ({
+    id,
+    tenant_id: `tenant-${id}`,
+    metadata: {
+      attempt_started_at: new Date(0).toISOString(),
+      auth_created_at: new Date(0).toISOString(),
+      auth_creation_attempt_id: id,
+      auth_creation_user_id: `user-${id}`,
+      auth_creation_operation: 'admin.createUser',
+      ...(metadata as Prisma.JsonObject),
+    },
+  });
 
   beforeEach(() => {
     jest.clearAllMocks();

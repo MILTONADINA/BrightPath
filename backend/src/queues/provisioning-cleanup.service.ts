@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
+import { assertDurableCreationProof } from './provisioning-identity-ownership.helper';
 import { assertProvisioningCleanupCustody } from './provisioning-attempt-cleanup.helper';
 import {
   authUserMissing,
@@ -70,6 +71,11 @@ export class ProvisioningCleanupService {
 
   private async repairOne(event: CleanupEvent): Promise<void> {
     const { userId, resources } = parseCleanupMetadata(event.metadata);
+    assertDurableCreationProof(
+      event.metadata as Prisma.JsonObject,
+      event.id,
+      userId,
+    );
     await assertProvisioningCleanupCustody(this.prisma, event.metadata, userId);
     const claim = await claimProvisioningCleanup(
       this.prisma,

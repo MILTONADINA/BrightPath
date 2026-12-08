@@ -49,6 +49,11 @@ describe('ProvisioningAttemptReconciliationService', () => {
         owner_token: 'owner-a',
         stage,
         auth_user_id: null,
+        attempt_started_at: new Date(0).toISOString(),
+        auth_created_at: new Date(0).toISOString(),
+        auth_creation_attempt_id: `attempt-${stage}`,
+        auth_creation_user_id: overrides.auth_user_id ?? null,
+        auth_creation_operation: 'admin.createUser',
         updated_at: new Date(0).toISOString(),
         ...overrides,
       } as Prisma.JsonObject,
@@ -112,7 +117,7 @@ describe('ProvisioningAttemptReconciliationService', () => {
     expect(listUsers).not.toHaveBeenCalled();
   });
 
-  it('finds only the Auth identity carrying the saga marker and delegates cleanup', async () => {
+  it('does not manufacture a creation receipt from a matching Auth marker', async () => {
     const pending = event('auth_dispatching');
     findMany.mockResolvedValue([pending]);
     listUsers.mockResolvedValue({
@@ -120,6 +125,7 @@ describe('ProvisioningAttemptReconciliationService', () => {
         users: [
           {
             id: 'auth-owned',
+            created_at: new Date(0).toISOString(),
             email: 'NEW.USER@example.test',
             user_metadata: { provisioning_attempt_id: pending.id },
           },
@@ -130,19 +136,18 @@ describe('ProvisioningAttemptReconciliationService', () => {
     });
 
     await expect(service.reconcilePending()).resolves.toEqual({
-      reconciled: 1,
-      failed: 0,
+      reconciled: 0,
+      failed: 1,
       remaining: 0,
     });
 
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          event_type: 'provisioning_cleanup_required',
           metadata: expect.objectContaining({
-            auth_user_id: 'auth-owned',
-            resources: ['student', 'profile', 'role'],
-            stage: 'cleanup_pending',
+            auth_user_id: null,
+            expected_resources: ['student', 'profile', 'role'],
+            stage: 'auth_indeterminate',
           }),
         }),
       }),
@@ -170,7 +175,9 @@ describe('ProvisioningAttemptReconciliationService', () => {
 
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ resolved: true }),
+        data: expect.objectContaining({
+          metadata: expect.objectContaining({ stage: 'auth_indeterminate' }),
+        }),
       }),
     );
     expect(updateMany).not.toHaveBeenCalledWith(

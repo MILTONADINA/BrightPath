@@ -123,12 +123,17 @@ function fixture(delegate: 'profiles' | 'public_users', late: boolean) {
   const updateUserById = jest.fn(async () => ({ error: null }));
   const providerUser = () => ({
     id: foreign.id,
+    created_at: new Date().toISOString(),
     email: dto.email,
     user_metadata: { provisioning_attempt_id: event.id },
   });
   const supabase = {
     auth: {
       admin: {
+        createUser: jest.fn(async () => ({
+          data: { user: providerUser() },
+          error: null,
+        })),
         inviteUserByEmail: jest.fn(async () => ({
           data: { user: providerUser() },
           error: null,
@@ -294,7 +299,7 @@ describe('R5 staff transactional attachment and delayed custody', () => {
     expect(f.updateUserById).not.toHaveBeenCalled();
   });
 
-  it('R5 recovery: unknown custody can clean up only after successful absence verification', async () => {
+  it('R5 recovery: absence verification cannot manufacture a missing creation receipt', async () => {
     const f = fixture('profiles', false);
     f.rows.clear();
     f.profiles.findUnique.mockRejectedValueOnce(
@@ -305,13 +310,13 @@ describe('R5 staff transactional attachment and delayed custody', () => {
     ).rejects.toBeInstanceOf(BackendProvisioningPending);
     expect(f.event().metadata.identity_custody).toBe('unknown');
     await f.worker.reconcilePending();
-    expect(f.event().metadata.identity_custody).toBe('verified');
+    expect(f.event().metadata.identity_custody).toBe('unknown');
     await f.cleanup.repairPending();
-    expect(f.deleteUser).toHaveBeenCalledWith('identity-a');
-    expect(f.updateUserById).toHaveBeenCalledWith('identity-a', {
+    expect(f.deleteUser).not.toHaveBeenCalledWith('identity-a');
+    expect(f.updateUserById).not.toHaveBeenCalledWith('identity-a', {
       ban_duration: '876000h',
     });
-    expect(f.event().resolved).toBe(true);
+    expect(f.event().resolved).toBe(false);
   });
 
   it('R5 compensation: a non-unique write failure cannot delete a late foreign identity', async () => {

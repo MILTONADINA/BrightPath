@@ -7449,6 +7449,48 @@ PostgreSQL proof `backend/src/finance/finance-writer-callgraph.postgres.integrat
 commits inside its 10 s budget).
 
 
+### INV-CONC-060 — Provisioning deletion MUST require durable attempt-bound creation proof
+
+**Applies to:** backend provisioning rollback, attempt reconciliation and cleanup
+
+**Normative:** An invitation acknowledgement, timestamp comparison, email match,
+or echoed attempt marker MUST NOT establish creation ownership. The only
+creation proof is the identity id returned by this attempt's own successful
+Auth Admin `createUser` call, persisted by owner/stage/resolved compare-and-set
+in its attempt receipt before invitation or any later effect. Compensation
+MUST target exactly that persisted creation id. Response loss or failure to
+persist this receipt MUST leave an explicit `auth_indeterminate` state for
+operator reconciliation; neither directory scans nor invitation responses may
+manufacture ownership. The durable receipt CAS decides concurrent races. Rollback,
+cleanup delegation and cleanup MUST independently require that durable proof
+before any Auth ban, domain deletion or Auth deletion. Legacy or ambiguous
+deletion candidates without proof MUST remain unresolved in their existing
+reconciliation-required state for manual review, with a payload-free audit or
+log signal; they MUST NOT be treated as owned merely because no profile exists.
+
+**Falsified by:** synthesizing a provider marker from invite success; recording
+an old, unmarked or mismatched identity as `auth_created`; deleting or banning
+an identity created concurrently between reservation and invitation (including
+the same millisecond as reservation) without a creation receipt; using only a
+legacy `auth_user_id`; transferring proof between
+attempts or identities; or resolving an unproven cleanup candidate as repaired.
+
+**Why:** W2-03a found that invite success could be mistaken for creation and
+that rollback and the reconciliation/cleanup workers trusted the resulting id.
+The W2-01a collision refusal protects attached accounts but is not creation
+proof for unattached or legacy cleanup candidates. This strengthens the fresh
+identity boundary of INV-CONC-020 and the durable certainty of INV-CONC-024.
+
+**Enforced by:**
+`backend/src/staff/staff-core.attack.W2-03a.spec.ts`,
+`backend/src/guardians/guardian-import.attack.W2-03a.spec.ts`,
+`backend/src/common/provisioning-ownership.attack.W2-03a.spec.ts`, and
+`backend/src/queues/provisioning-ownership.attack.W2-03a.spec.ts`, plus
+`backend/src/common/provisioning-creation-receipt.r3.spec.ts` for response loss,
+failed receipt persistence, owner-CAS races and same-tick fresh compensation,
+and `backend/src/queues/provisioning-receipt-cas.r3.spec.ts` for stale worker
+resolution racing a durable creation receipt.
+
 ## INV-STORAGE — externally stored bytes and mutation outcomes
 
 ### INV-STORAGE-001 — A storage mutation's resolved failure MUST be observed

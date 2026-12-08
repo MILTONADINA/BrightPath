@@ -128,10 +128,41 @@ function inviteSupabase() {
   return {
     auth: {
       admin: {
-        inviteUserByEmail: jest.fn().mockResolvedValue({
-          data: { user: { id: 'hired-1' } },
-          error: null,
-        }),
+        createUser: jest.fn(
+          async ({
+            email,
+            user_metadata,
+          }: {
+            email: string;
+            user_metadata: Record<string, unknown>;
+          }) => ({
+            data: {
+              user: {
+                id: 'hired-1',
+                email,
+                created_at: new Date().toISOString(),
+                user_metadata,
+              },
+            },
+            error: null,
+          }),
+        ),
+        inviteUserByEmail: jest.fn(
+          async (
+            email: string,
+            options: { data: Record<string, unknown> },
+          ) => ({
+            data: {
+              user: {
+                id: 'hired-1',
+                email,
+                created_at: new Date().toISOString(),
+                user_metadata: options.data,
+              },
+            },
+            error: null,
+          }),
+        ),
         listUsers: jest.fn().mockResolvedValue({
           data: { users: [], nextPage: null },
           error: null,

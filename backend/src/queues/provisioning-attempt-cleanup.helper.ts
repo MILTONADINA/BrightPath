@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertDurableCreationProof } from './provisioning-identity-ownership.helper';
 import { provisioningIdentityIsUnattached } from '../common/provisioning-saga.helper';
 import {
   type AttemptEvent,
@@ -36,6 +37,7 @@ export async function delegateAttemptCleanup(
   metadata: AttemptMetadata,
   authUserId: string,
 ): Promise<void> {
+  assertDurableCreationProof(metadata, event.id, authUserId);
   // A marker is correlation, not custody. Recheck even a previously verified
   // identity: a late collision or a failed quarantine write may have intervened.
   if (
@@ -44,6 +46,7 @@ export async function delegateAttemptCleanup(
   ) {
     throw new Error('Provisioning identity custody is not verified');
   }
+
   const changed = await prisma.security_audit_events.updateMany({
     where: {
       id: event.id,

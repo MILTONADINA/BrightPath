@@ -1151,6 +1151,15 @@ fi
 # has independent TypeScript and zero-warning ESLint legs. Next 16's build does
 # not run ESLint, so a successful bundle cannot stand in for either static
 # check. Run all three before the contract + browser suite.
+# FR-011 outcome-copy gate begin (INV-TRUTH-028 / O-97-1).
+node scripts/check-outcome-claims.mjs --selftest \
+  && node scripts/check-outcome-claims.mjs
+[ $? -ne 0 ] && fail=1
+# FR-011 outcome-copy gate end.
+node_test_floor 'FR-011 declared outcome-copy corpus and hostile mutations' \
+  scripts/check-outcome-claims.test.mjs 7
+[ $? -ne 0 ] && fail=1
+
 MARKETING_TYPECHECK_OUT=$(pnpm --filter marketing typecheck 2>&1)
 MARKETING_TYPECHECK_STATUS=$?
 if [ "$MARKETING_TYPECHECK_STATUS" -ne 0 ]; then

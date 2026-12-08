@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import {
   AFRICAN_COUNTRY_NAMES,
   findUnsupportedClaims,
+  findUnsupportedOutcomeClaims,
   type ClaimClass,
 } from './public-claims';
 import sitemap from '../app/sitemap';
@@ -45,6 +46,63 @@ function assertDetects(claimClass: ClaimClass, samples: readonly string[]) {
 }
 
 describe('INV-TRUTH-028 public-claim vocabulary', () => {
+  it('FR-011 shares benefit/adoption rules without mistaking operational text for adoption', () => {
+    for (const claim of [
+      'Improves results by 40%.',
+      '30% faster report cards.',
+      'Better outcomes for learners.',
+      'Guaranteed results.',
+      'Trusted by hundreds of schools.',
+      'Used by 2,000 teachers.',
+      '500+ schools.',
+      'Read our testimonials.',
+      'Save five hours every week.',
+      'Not proven. BrightPath saves five hours weekly.',
+    ]) {
+      assert.ok(findUnsupportedOutcomeClaims(claim).length > 0, claim);
+      assert.ok(findUnsupportedClaims(claim).length > 0, claim);
+    }
+    for (const honest of [
+      'Save attendance records.',
+      'Save time zone',
+      'Maximum 50 schools',
+      'This roster has more than 100 learners, so it cannot be entered here.',
+      'OPEN - full-platform completion is not proven',
+      'The SMTP values will be used by the connection probe.',
+      'Save 20%',
+      'The service does not guarantee uninterrupted access.',
+      'No outcome has been measured or claimed.',
+    ]) {
+      assert.deepEqual(findUnsupportedOutcomeClaims(honest), [], honest);
+    }
+    // The outcome-only corpus scan does not relax marketing's stricter rules.
+    assert.ok(findUnsupportedClaims('Save 20%').length > 0);
+    assert.ok(findUnsupportedClaims('500 schools can fit in a group').length > 0);
+    assert.ok(findUnsupportedClaims('Not proven').length > 0);
+  });
+
+  it('FR-011 rejects outcome, efficacy, value and time-saving claims without a percentage', () => {
+    assertDetects('outcome', [
+      'BrightPath improves outcomes.',
+      'Improve attendance rates with BrightPath.',
+      'Our portal boosts learner performance.',
+      'Save five hours every week.',
+      'BrightPath saved us countless hours.',
+      'Reduce administrative workload.',
+      'A time-saving platform with proven efficacy.',
+      'The best investment for your school.',
+      'BrightPath delivers measurable value.',
+      'Save\u00a05\u00a0hours every week.',
+      'A time\u2011saving platform.',
+      'Im\u200bproves outcomes.',
+    ]);
+    assertDetects('adoption', [
+      'Adopted by 12 schools.',
+      'Schools trust BrightPath.',
+      'Join thousands of educators.',
+    ]);
+  });
+
   it('detects named payment and communication providers', () => {
     assertDetects('provider', [
       'Parents pay fees with M-Pesa.',

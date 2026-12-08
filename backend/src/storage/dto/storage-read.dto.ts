@@ -6,6 +6,7 @@ import {
   IsInt,
   IsOptional,
   IsUUID,
+  Max,
   Min,
   ValidateIf,
 } from 'class-validator';
@@ -41,6 +42,7 @@ export class StorageReadDto {
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(999)
   fileIndex?: number;
 
   @ApiPropertyOptional({ enum: ['download', 'view'], default: 'download' })

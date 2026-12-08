@@ -148,7 +148,7 @@ async function main() {
   }
   const census = censusSources();
   assert.equal(census.operations.length, 110);
-  assert.equal(census.tables.length, 200);
+  assert.equal(census.tables.length, 206);
   const inputs = new Set(census.operations.flatMap((o) => o.sources));
   for (const path of [
     'backend/prisma/schema.prisma',

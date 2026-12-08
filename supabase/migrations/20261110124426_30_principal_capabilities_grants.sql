@@ -16,7 +16,8 @@
 --   access_grant_events, access_grants, then the function access_grant_events_append_only().
 --   Revert first the later migrations that mention these objects
 --   (20261117200000_30_first_school_role_grants, 20261118120000_30_platform_grant_revocations,
---   20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes).
+--   20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes,
+--   20261208020000_profile_tenant_lifecycle_guard).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

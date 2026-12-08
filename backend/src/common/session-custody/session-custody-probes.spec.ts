@@ -53,6 +53,7 @@ describe('BPA-SESSION-CUSTODY public health probes are unchanged', () => {
     expect(Object.keys(body.checks).sort()).toEqual([
       'artifact',
       'cache',
+      'cron',
       'database',
       'releaseAuthority',
     ]);

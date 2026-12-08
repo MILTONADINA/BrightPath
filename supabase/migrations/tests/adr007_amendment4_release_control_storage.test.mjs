@@ -103,6 +103,19 @@ test("platform_release_owner is PLATFORM-only, non-delegable, MFA-required and n
   });
 });
 
+test("the exact row releaseOwnerGrantData writes is accepted (modelled columns)", async () => {
+  // Mirrors backend/src/auth/role-grants/release-owner-grant.helper.ts
+  // releaseOwnerGrantData for the columns these migrations constrain.
+  await withDatabase(async (db) => {
+    await db.exec(`INSERT INTO public.access_grants
+      (tenant_id, organization_id, scope_kind, role, delegable, mfa_condition, parent_grant_id)
+      VALUES (NULL, NULL, 'PLATFORM', 'platform_release_owner', false, 'REQUIRED', NULL)`);
+    const { rows } = await db.query(
+      `SELECT count(*)::int AS n FROM public.access_grants WHERE role = 'platform_release_owner'`);
+    assert.equal(rows[0].n, 1);
+  });
+});
+
 test("existing roles keep their scopes and unknown roles stay refused", async () => {
   await withDatabase(async (db) => {
     await db.exec(`INSERT INTO public.access_grants (scope_kind, role) VALUES ('PLATFORM', 'platform_operator');

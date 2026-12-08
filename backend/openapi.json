@@ -225677,7 +225677,8 @@
               "FACTOR_CHANGE",
               "TENANT_LIFECYCLE",
               "PLATFORM_ROLE_GRANT",
-              "PLATFORM_TENANT_LIFECYCLE"
+              "PLATFORM_TENANT_LIFECYCLE",
+              "PLATFORM_RELEASE_CONTROL"
             ]
           },
           "password": {
@@ -225712,7 +225713,8 @@
               "FACTOR_CHANGE",
               "TENANT_LIFECYCLE",
               "PLATFORM_ROLE_GRANT",
-              "PLATFORM_TENANT_LIFECYCLE"
+              "PLATFORM_TENANT_LIFECYCLE",
+              "PLATFORM_RELEASE_CONTROL"
             ]
           },
           "expires_at": {

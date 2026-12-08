@@ -3,7 +3,6 @@ import type { Prisma } from '@prisma/client';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
 import { RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS } from '../../release-authority/release-authority.types';
 import {
-  isLiveOperatorProfile,
   livePlatformRoleGrantRead,
   liveReleaseOwnerGrantRead,
 } from './role-grant.resolver';
@@ -33,16 +32,32 @@ import { roleGrantDigest, sha256 } from './role-grant-rules.helper';
  */
 export const RELEASE_OWNER_ROLE = 'platform_release_owner' as const;
 
-/** The control-plane operations the grant is accountable for (D-CP-1). */
-export const RELEASE_OWNER_OPERATIONS: readonly string[] =
-  RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS.filter((op) =>
-    op.startsWith('control-plane:'),
-  );
+/**
+ * The five control-plane operations ADR-007 Amendment 4 OD-RUNTIME-4 serves
+ * (D-CP-1). change-cohort and revoke-key have no route in this amendment, so
+ * the grant does not name them.
+ */
+export const RELEASE_OWNER_OPERATIONS: readonly string[] = [
+  'control-plane:release-authority.admit-artifact',
+  'control-plane:release-authority.admit-profile',
+  'control-plane:release-authority.transition',
+  'control-plane:release-authority.recover',
+  'control-plane:release-authority.lookup',
+];
+if (
+  RELEASE_OWNER_OPERATIONS.some(
+    (op) =>
+      !(
+        RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS as readonly string[]
+      ).includes(op),
+  )
+)
+  throw new Error('RELEASE_OWNER_OPERATIONS must be closed control-plane ids');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type ReleaseOwnerTx = PlatformGrantTx &
-  Pick<Prisma.TransactionClient, 'access_grants' | 'profiles'>;
+  Pick<Prisma.TransactionClient, 'access_grants'>;
 
 /** The one row shape of a release-owner grant; no input chooses scope or role. */
 export function releaseOwnerGrantData(input: {
@@ -197,11 +212,9 @@ export async function issueReleaseOwnerGrant(
     });
     if (!operator.complete)
       return { ok: false, reason: 'GRANT_READ_INCOMPLETE' } as const;
-    const profile = await tx.profiles.findUnique({
-      where: { id: input.principalId },
-      select: { id: true, status: true, archived_at: true },
-    });
-    if (operator.rows.length === 0 || !isLiveOperatorProfile(profile))
+    // The live read already drops a grant whose principal profile is not live
+    // (withLiveOperatorProfiles), so an inactive recipient reads as no grant.
+    if (operator.rows.length === 0)
       return { ok: false, reason: 'PRINCIPAL_NOT_OPERATOR' } as const;
     const existing = await liveReleaseOwnerGrantRead(tx, {
       principalId: input.principalId,

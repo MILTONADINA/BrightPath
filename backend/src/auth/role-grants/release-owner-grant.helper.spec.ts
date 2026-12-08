@@ -86,6 +86,13 @@ describe('release-owner grant (ADR-007 Amendment 4 OD-RUNTIME-2)', () => {
       delegable: false,
       mfa_condition: 'REQUIRED',
       parent_grant_id: null,
+      operations: [
+        'control-plane:release-authority.admit-artifact',
+        'control-plane:release-authority.admit-profile',
+        'control-plane:release-authority.transition',
+        'control-plane:release-authority.recover',
+        'control-plane:release-authority.lookup',
+      ],
     });
     expect(db.control_plane_audit_facts.rows).toEqual([
       expect.objectContaining({
@@ -135,6 +142,16 @@ describe('release-owner grant (ADR-007 Amendment 4 OD-RUNTIME-2)', () => {
   it('the recipient must already be a live platform operator', async () => {
     const db = world();
     expect(await issue(db, { principalId: STAFF })).toEqual({
+      ok: false,
+      reason: 'PRINCIPAL_NOT_OPERATOR',
+    });
+  });
+
+  it('a recipient whose operator profile is no longer live is refused', async () => {
+    const db = world();
+    const profile = db.profiles.rows.find((p) => p.id === SECOND);
+    if (profile) profile.status = 'suspended';
+    expect(await issue(db)).toEqual({
       ok: false,
       reason: 'PRINCIPAL_NOT_OPERATOR',
     });

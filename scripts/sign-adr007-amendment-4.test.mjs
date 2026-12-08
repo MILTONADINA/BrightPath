@@ -96,47 +96,51 @@ test('SIGN refusals before any key is read (sandbox repository, no terminal)', (
 });
 
 test('SIGN refusals in this repository: wrong digest, dirty tree, existing receipt or branch, no TTY', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bp-sign-a4-wt-'));
-  const wt = join(dir, 'wt');
-  execFileSync('git', ['worktree', 'add', '--detach', '-q', wt, 'HEAD'], { cwd: root, env });
+  // A private clone: its own refs, so the owner's branch name is never created
+  // in this repository's shared ref store, and the result does not depend on
+  // whether the owner has already signed (a receipt at HEAD is removed first).
+  const dir = mkdtempSync(join(tmpdir(), 'bp-sign-a4-clone-'));
+  const wt = join(dir, 'clone');
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', root, wt], { env });
   const git = (...a) => execFileSync('git', a, { cwd: wt, env, encoding: 'utf8' });
-  try {
-    // The script under test is the working copy; the worktree supplies a clean HEAD tree.
-    cpSync(join(root, SCRIPT), join(wt, SCRIPT));
+  const commit = (msg) =>
     git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
-      'commit', '-q', '--allow-empty', '-am', 'test copy of the script');
-    const args = ['SIGN', '--allowed-signers', '/nonexistent'];
+      'commit', '-q', '--allow-empty', '-m', msg);
+  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  // The script and amendment under test are the working copies.
+  cpSync(join(root, SCRIPT), join(wt, SCRIPT));
+  cpSync(join(root, AMENDMENT), join(wt, AMENDMENT));
+  git('rm', '-q', '-r', '--ignore-unmatch', 'backend/release-control-acceptance');
+  git('add', '-A');
+  commit('test copy without a receipt');
+  const args = ['SIGN', '--allowed-signers', '/nonexistent'];
 
-    const noTty = run(wt, args);
-    assert.equal(noTty.status, 2);
-    assert.match(noTty.stderr, /REFUSING: SIGN requires the owner's interactive Terminal/);
+  const noTty = run(wt, args);
+  assert.equal(noTty.status, 2);
+  assert.match(noTty.stderr, /REFUSING: SIGN requires the owner's interactive Terminal/);
 
-    writeFileSync(join(wt, 'untracked.txt'), 'x');
-    const dirty = run(wt, args);
-    assert.match(dirty.stderr, /REFUSING: tree\/index must be entirely clean/);
-    git('clean', '-qf');
+  writeFileSync(join(wt, 'untracked.txt'), 'x');
+  const dirty = run(wt, args);
+  assert.match(dirty.stderr, /REFUSING: tree\/index must be entirely clean/);
+  git('clean', '-qf');
 
-    git('branch', 'owner/adr007-amendment-4-receipt');
-    const branch = run(wt, args);
-    assert.match(branch.stderr, /REFUSING: target local branch already exists/);
-    git('branch', '-D', '-q', 'owner/adr007-amendment-4-receipt');
+  git('branch', 'owner/adr007-amendment-4-receipt');
+  const branch = run(wt, args);
+  assert.match(branch.stderr, /REFUSING: target local branch already exists/);
+  git('branch', '-D', '-q', 'owner/adr007-amendment-4-receipt');
 
-    mkdirSync(join(wt, 'backend/release-control-acceptance'), { recursive: true });
-    writeFileSync(join(wt, 'backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt'), 'x');
-    git('add', '-A');
-    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
-      'commit', '-q', '-m', 'existing receipt');
-    const existing = run(wt, args);
-    assert.match(existing.stderr, /REFUSING: a receipt already exists/);
+  mkdirSync(join(wt, 'backend/release-control-acceptance'), { recursive: true });
+  writeFileSync(join(wt, 'backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt'), 'x');
+  git('add', '-A');
+  commit('existing receipt');
+  const existing = run(wt, args);
+  assert.match(existing.stderr, /REFUSING: a receipt already exists/);
 
-    writeFileSync(join(wt, AMENDMENT), 'changed amendment\n');
-    for (const mode of [['show'], args]) {
-      const wrong = run(wt, mode);
-      assert.equal(wrong.status, 2);
-      assert.match(wrong.stderr, /REFUSING: amendment bytes differ from the reviewed digest/);
-      assert.doesNotMatch(wrong.stdout, /SHOW COMPLETE/);
-    }
-  } finally {
-    execFileSync('git', ['worktree', 'remove', '--force', wt], { cwd: root, env });
+  writeFileSync(join(wt, AMENDMENT), 'changed amendment\n');
+  for (const mode of [['show'], args]) {
+    const wrong = run(wt, mode);
+    assert.equal(wrong.status, 2);
+    assert.match(wrong.stderr, /REFUSING: amendment bytes differ from the reviewed digest/);
+    assert.doesNotMatch(wrong.stdout, /SHOW COMPLETE/);
   }
 });

@@ -1446,11 +1446,11 @@ python3 scripts/test-verification-workflow-guards.py --selftest
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-verification-workflow-guards.py
 [ $? -ne 0 ] && fail=1
-python3 scripts/test-deploy-smoke-workflows.py
+python3 scripts/test-deploy-smoke-workflows.py --selftest && python3 scripts/test-deploy-smoke-workflows.py
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 deploy smoke fixture' scripts/g62-deploy-smoke.test.mjs 1
 [ $? -ne 0 ] && fail=1
-python3 scripts/test-security-workflow-guards.py
+python3 scripts/test-security-workflow-guards.py --selftest && python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 security workflow fixture' scripts/g62-security-workflow.test.mjs 1
 [ $? -ne 0 ] && fail=1

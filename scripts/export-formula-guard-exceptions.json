@@ -1,0 +1,46 @@
+{
+  "clause": "INV-SEC-111",
+  "policy": "Shrink-only. Each entry is a spreadsheet/CSV producer that does not import the formula guard, with the reason it is admitted. Remove an entry when its file imports the guard; a stale entry fails the gate, and the ceiling MAX_EXCEPTIONS in scripts/check-export-formula-guard.mjs may only fall.",
+  "entries": [
+    {
+      "path": "backend/src/staff/payroll/payroll-documents.ts",
+      "reason": "SEC-013 payroll bank file fix in flight; remove when merged"
+    },
+    {
+      "path": "apps/portal/src/pages/staff/payroll/components/PayrollDocumentsPanel.tsx",
+      "reason": "Saves the server-issued payroll bank file bytes verbatim (their digest is the integrity proof); cells are neutralized at the producer backend/src/staff/payroll/payroll-documents.ts once the SEC-013 fix lands."
+    },
+    {
+      "path": "apps/portal/src/lib/cohort-exports/download.ts",
+      "reason": "Saves server-rendered cohort export chunks verbatim; every cell was already neutralized by renderCohortCsv in backend/src/export/cohort-export-snapshot.helper.ts, and re-encoding would corrupt the artifact."
+    },
+    {
+      "path": "apps/portal/src/components/csv/CSVImportWizard.tsx",
+      "reason": "Import template built only from developer-authored string constants; no stored or user-supplied value reaches a cell (the '+254' sample phones are intentional import input)."
+    },
+    {
+      "path": "apps/portal/src/components/onboarding/steps/DataImportStep.tsx",
+      "reason": "Import templates built only from developer-authored string constants in this file; no stored or user-supplied value reaches a cell."
+    },
+    {
+      "path": "apps/portal/src/lib/templates/csv-templates.ts",
+      "reason": "Writes a workbook handed to it by the constant import-template generators in apps/portal/src/lib/templates; no stored or user-supplied value reaches a cell."
+    },
+    {
+      "path": "apps/portal/src/lib/templates/csv-template-classes.ts",
+      "reason": "Import template built only from developer-authored constants; no stored or user-supplied value reaches a cell."
+    },
+    {
+      "path": "apps/portal/src/lib/templates/csv-template-fees.ts",
+      "reason": "Import template built only from developer-authored constants; no stored or user-supplied value reaches a cell."
+    },
+    {
+      "path": "apps/portal/src/lib/templates/csv-template-staff.ts",
+      "reason": "Import template built only from developer-authored constants; no stored or user-supplied value reaches a cell (the '+254' sample phones are intentional import input)."
+    },
+    {
+      "path": "apps/portal/src/lib/templates/csv-template-students.ts",
+      "reason": "Import template built only from developer-authored constants; no stored or user-supplied value reaches a cell (the '+254' sample phones are intentional import input)."
+    }
+  ]
+}

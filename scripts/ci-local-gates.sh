@@ -2816,5 +2816,14 @@ node_test_floor 'security.txt expiry floor of 60 days (INV-SEC-091)' \
   scripts/check-security-txt-expiry.test.mjs 8
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[96] No export cell can start a spreadsheet formula: every CSV/XLSX producer imports the guard (INV-SEC-111)."
+echo "     Source scan of backend/src, apps/portal/src and apps/flutter/lib; an unguarded producer is"
+echo "     admitted only by the shrink-only scripts/export-formula-guard-exceptions.json with a reason."
+node scripts/check-export-formula-guard.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'export formula guard scan (INV-SEC-111)' \
+  scripts/check-export-formula-guard.test.mjs 13
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

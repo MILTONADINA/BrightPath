@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import Papa from 'papaparse';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -214,5 +215,26 @@ describe('AuditLogViewer (settings)', () => {
     expect(csv).toContain('student');
     expect(csv).toContain('delete');
     expect(csv).toContain('grade');
+  });
+
+  it('exports RFC 4180 rows: the comma-bearing timestamp and JSON metadata stay one cell each', async () => {
+    vi.mocked(downloadBlob).mockClear();
+    const { findByText } = wrap(<AuditLogViewer />);
+    await findByText('create');
+    fireEvent.click(screen.getByText('Export CSV'));
+    const [blob] = vi.mocked(downloadBlob).mock.calls[0];
+    const csv = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(blob);
+    });
+    const parsed = Papa.parse<string[]>(csv);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.data).toEqual([
+      ['Timestamp', 'User ID', 'Action', 'Entity Type', 'Entity ID', 'Metadata'],
+      ['Jan 01, 2025, 10:00 AM', 'u1', 'create', 'student', 'e1', '{"name":"Alice"}'],
+      ['Jan 01, 2025, 10:00 AM', 'u2', 'delete', 'grade', 'e2', '{}'],
+    ]);
   });
 });

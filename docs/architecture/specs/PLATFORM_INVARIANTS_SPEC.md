@@ -14808,6 +14808,43 @@ a TOTP factor on a password alone, so the factor protected nothing.
 factor is denied; admitted with aal2; no-factor and unverified-factor stay password-only; `require_mfa` tenant and
 operator/administrator population unchanged).
 
+### INV-SEC-111 — No export cell can start a spreadsheet formula
+
+**Applies to:** backend, portal, flutter — every non-test source file under `backend/src`, `apps/portal/src` and
+`apps/flutter/lib` that produces a spreadsheet or CSV file (sets a `text/csv` or OOXML spreadsheet content type,
+builds a `.csv`/`.xlsx` file name, or calls a spreadsheet/CSV writer, including a hand-rolled comma/newline writer).
+
+**Normative:** Every such producer MUST pass each cell through the formula-injection guard (backend
+`neutralizeSpreadsheetValue` in `backend/src/export/spreadsheet-injection.util.ts` or `neutralizeExportCell`;
+portal `neutralizeSpreadsheetValue`/`neutralizeSpreadsheetRow` in `apps/portal/src/lib/spreadsheet-safe.ts` or the
+shared RFC 4180 serializer `apps/portal/src/lib/csv/serializeCsv.ts`), so a string cell starting with `=`, `+`, `-`,
+`@`, TAB or CR is written with a leading quote. Structurally, the producer MUST import a guard symbol, or import a
+module that does. A producer that cannot carry the guard (a verbatim byte pass-through of a guarded server artifact,
+a constant developer-authored import template, a fix in flight) MUST be listed in
+`scripts/export-formula-guard-exceptions.json` with a reason; that list is shrink-only — its ceiling
+`MAX_EXCEPTIONS` may only fall and an entry whose file is no longer an unguarded producer fails the gate. A CSV
+producer MUST also quote fields per RFC 4180, so a comma, quote or newline in a cell cannot shift columns.
+
+**Falsified by:** a producer file that imports no guard (directly or one hop) and is not listed; an exception entry
+without a reason, above the ceiling, or stale; an export whose cell beginning with `=` reaches the file unquoted;
+a CSV export whose comma-bearing cell (a formatted timestamp, JSON metadata) splits into several columns.
+
+**Why:** CWE-1236. A tenant member can store `=HYPERLINK(...)` or a DDE payload that executes in the spreadsheet of
+the administrator who exports it. The guard existed (security start-now item 29) but nothing proved every export
+used it; the 2026-12-04 scan found the portal `ImportDialog` template writer unguarded and the settings
+`AuditLogViewer` joining cells with a bare comma, so its formatted timestamp split into three columns.
+
+**Enforced by:** gate `[96]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-export-formula-guard.mjs`
+and `scripts/check-export-formula-guard.test.mjs` (at least 13 tests, including a hostile CSV-building fixture
+without the guard refused, a bare hand-rolled comma/newline writer refused, the guarded twin admitted, two hops
+and a non-guard symbol of a guard module refused, and an exception without a reason, above the ceiling or stale
+refused);
+`apps/portal/src/tests/components/settings/audit-log-csv.test.ts` and
+`apps/portal/src/tests/components/settings/AuditLogViewer.test.tsx` (RFC 4180 round trip and an `=` cell
+neutralized); `apps/portal/src/tests/components/shared/ImportDialog.test.tsx` (an `=` template header neutralized);
+`backend/src/export/spreadsheet-injection.util.spec.ts` and `apps/portal/src/lib/csv/serializeCsv.test.ts` (the
+guards themselves).
+
 
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate
 

@@ -645,13 +645,16 @@ describe('CTO-TENANT-BIND-002 R11 membership-backed lifecycle on PostgreSQL', ()
         await declare(c, 'deprovision');
         await move(c, id, b);
       });
-      if (state === 'ACTIVE') {
-        await transition;
-        expect((await context(id)).tenant_id).toBe(b);
-      } else {
-        await expect(transition).rejects.toMatchObject({ code: '23514' });
-        expect((await context(id)).tenant_id).toBe(a);
-      }
+      const outcome: unknown = await transition.then(
+        () => 'moved',
+        (error: unknown) => error,
+      );
+      expect(outcome).toEqual(
+        state === 'ACTIVE'
+          ? 'moved'
+          : expect.objectContaining({ code: '23514' }),
+      );
+      expect((await context(id)).tenant_id).toBe(state === 'ACTIVE' ? b : a);
     },
   );
   it('refuses departure while a capability grant still authorizes the departed tenant', async () => {

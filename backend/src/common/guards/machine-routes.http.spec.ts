@@ -274,17 +274,12 @@ describe('SEC-055 scheduled HTTP transport through the complete AppModule', () =
         'Authorization',
         `Bearer ${process.env.CRON_SECRET}`,
       );
-      if (route.disabled) {
-        expect(response.status).toBe(401);
-        expect(reached).toEqual([]);
-      } else {
-        expect({
-          path: route.path,
-          status: response.status,
-          body: response.body,
-        }).toMatchObject({ status: 200 });
-        expect(reached).toEqual([route.path]);
-      }
+      expect({
+        path: route.path,
+        status: response.status,
+        body: response.body,
+      }).toMatchObject({ status: route.disabled ? 401 : 200 });
+      expect(reached).toEqual(route.disabled ? [] : [route.path]);
     },
   );
   it.each(cronRoutes)(

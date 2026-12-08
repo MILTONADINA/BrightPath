@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { edgeInvocationAdmitted } from '../common/edge-function-registry.helper';
+import { refuseFirstReleaseEdgeOperation } from '../common/first-release-edge-refusal.helper';
 
 export const PROVISIONING_ATTEMPT_EVENT = 'account_provisioning_attempt';
 export const PROVISIONING_CLEANUP_EVENT = 'provisioning_cleanup_required';
@@ -121,6 +122,7 @@ export async function deliverPendingAccountSetup(
   serviceKey: string,
   admitRedirect: RedirectAdmitter,
 ): Promise<void> {
+  refuseFirstReleaseEdgeOperation();
   if (!metadata.auth_user_id || !serviceKey) {
     throw new Error('Provisioning setup delivery is not configured');
   }

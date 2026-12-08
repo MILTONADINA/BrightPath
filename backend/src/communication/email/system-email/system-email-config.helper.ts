@@ -5,7 +5,7 @@
  * sender, template versions and every key are owner decisions, and "absent
  * configuration denies initiation". Nothing here has a fallback: when
  * `SYSTEM_EMAIL_ENABLED` is not exactly `true`, when the runtime is
- * release-restricted, or when any required variable is missing, blank or
+ * release-restricted without signed transport admission, or any required variable is missing, blank or
  * outside its bounds, the result carries NO policy. The boundary then refuses
  * before a resolver, reservation or provider call, and the startup line names
  * only the variable NAMES that failed — never a mailbox, URL, key or value.
@@ -56,6 +56,8 @@ const BASE64URL = /^[A-Za-z0-9_-]{43,86}$/;
 export interface SystemEmailPolicyDependencies {
   readonly provider: SystemEmailProvider;
   readonly auditDenied: (denial: SystemEmailDenial) => Promise<void>;
+  /** Result of signed release-authority verification, never an environment value. */
+  readonly productionAdmitted?: boolean;
 }
 
 export interface SystemEmailConfigOutcome {
@@ -138,12 +140,16 @@ export function loadSystemEmailPolicy(
   env: Readonly<Record<string, string | undefined>>,
   dependencies: SystemEmailPolicyDependencies,
 ): SystemEmailConfigOutcome {
-  // The local test transport is forbidden here, and no deployment has an
-  // approved system-email provider: a restricted runtime never admits one.
+  // Configuration never creates authority. The caller obtains admission from
+  // the signed operation gate; production has no SMTP or environment bypass.
   if (env[SYSTEM_EMAIL_ENV.enabled] !== 'true') {
     return { deniedVariables: [SYSTEM_EMAIL_ENV.enabled] };
   }
-  if (isReleaseRestrictedRuntime(env)) {
+  if (
+    isReleaseRestrictedRuntime(env) &&
+    (dependencies.productionAdmitted !== true ||
+      env.EMAIL_TRANSPORT !== 'resend')
+  ) {
     return { deniedVariables: [SYSTEM_EMAIL_ENV.enabled] };
   }
 

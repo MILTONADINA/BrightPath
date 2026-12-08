@@ -15778,6 +15778,45 @@ the runtime build allow-list and provenance.
 **Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/hosted-release-shipping.test.mjs` against the compiled production
 loader and HTTP boundary.
+### INV-SEC-145 — First-release system mail needs exact signed child admission; Edge relays stay unreachable
+
+**Applies to:** backend system-email boundary, Resend selection, legacy provisioning,
+communication dispatch and invoice reminders. CTO-MAIL-ADMISSION-001 authorizes
+implementation and test-only practice fixtures, not activation or an ADR signature.
+
+**Normative:** In a release-restricted runtime, no system-email purpose or transport
+may be initiated without the exact operation's current signed release admission.
+The check MUST precede source resolution and reservation, be repeated before the
+effect marker, and include the transport immediately before provider initiation.
+Selecting Resend MUST refuse boot without transport admission; leaving it unselected
+MUST NOT require its credential. A retry MUST retain the original effect and
+provider idempotency key. Classified non-delivery may terminate the durable effect
+as FAILED; a timeout, missing acknowledgement, HTTP 408/409, storage failure after
+the effect marker or any unknown outcome MUST stay INDETERMINATE, never reopen for
+resend. The signed PRE_PRINCIPAL list MUST NOT be widened by this implementation.
+The first release deploys no Edge Functions: legacy provisioning and SMS/WhatsApp
+helpers MUST return the registered disabled-operation refusal before provider or
+Edge I/O. A new name-taking invoke or raw Edge URL outside those refused legacy
+paths MUST fail the existing build and CI catalogue gate. In-app reminders remain
+available; email still requires its own authorized effect, never a silent fallback.
+
+**Falsified by:** a provider call from an unsigned, revoked or differently scoped
+operation; a second send from one effect; a timeout treated as proven failure; a
+production SMS/WhatsApp or legacy setup call that reaches a recipient read or relay;
+an enabled operation acquiring an Edge call without a build failure.
+
+**Why:** The hosted target deploys no Edge Functions, while legacy setup and
+phone reminders still invoked them. An unconditional production mail ban also
+prevented the approved single provider from serving an eventually signed
+identity-mail operation. Exact signed admission preserves containment without
+turning a mail credential into authorization or blindly resending an unknown effect.
+
+**Enforced by:** `backend/src/communication/email/system-email/production-mail-admission.spec.ts`,
+`backend/src/common/first-release-edge-refusal.spec.ts`,
+`scripts/check-first-release-no-edge.test.mjs`, and
+`scripts/check-first-release-no-edge.mjs` in gate `[6]` of
+`scripts/ci-local-gates.sh`; the backend build runs the same detector before
+artifact verification.
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than
 by a mechanical check. That is not a failure — some of these shapes are

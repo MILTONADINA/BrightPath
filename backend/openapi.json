@@ -1431,6 +1431,346 @@
         ]
       }
     },
+    "/api/v1/release-authority/manifests/admit-artifact": {
+      "post": {
+        "operationId": "ReleaseAuthorityControlController_admitArtifact",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlAdmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlAdmissionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE_AUTHORITY_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Admit signed artifact evidence; never activates",
+        "tags": [
+          "Release Authority"
+        ]
+      }
+    },
+    "/api/v1/release-authority/manifests/admit-profile": {
+      "post": {
+        "operationId": "ReleaseAuthorityControlController_admitProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlAdmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlAdmissionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE_AUTHORITY_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Admit signed profile evidence as DISABLED",
+        "tags": [
+          "Release Authority"
+        ]
+      }
+    },
+    "/api/v1/release-authority/manifests/transitions": {
+      "post": {
+        "operationId": "ReleaseAuthorityControlController_transition",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlTransitionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE_AUTHORITY_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Move one activation along an ADR-007 edge",
+        "tags": [
+          "Release Authority"
+        ]
+      }
+    },
+    "/api/v1/release-authority/manifests/recover": {
+      "post": {
+        "operationId": "ReleaseAuthorityControlController_recover",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlTransitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlTransitionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE_AUTHORITY_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Recover to an admitted successor (anti-rollback)",
+        "tags": [
+          "Release Authority"
+        ]
+      }
+    },
+    "/api/v1/release-authority/intents/{intentId}": {
+      "get": {
+        "operationId": "ReleaseAuthorityControlController_lookup",
+        "parameters": [
+          {
+            "name": "intentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maxLength": 160,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ControlIntentResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "RELEASE_AUTHORITY_* refusal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve one intent receipt for its principal",
+        "tags": [
+          "Release Authority"
+        ]
+      }
+    },
     "/api/v1/sms/send": {
       "post": {
         "operationId": "SmsController_sendSms",
@@ -88178,346 +88518,6 @@
         "summary": "Record, exactly once, that the manual work was reconciled",
         "tags": [
           "Support"
-        ]
-      }
-    },
-    "/api/v1/release-authority/manifests/admit-artifact": {
-      "post": {
-        "operationId": "ReleaseAuthorityControlController_admitArtifact",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ControlAdmissionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ControlAdmissionResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "RELEASE_AUTHORITY_* refusal"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Admit signed artifact evidence; never activates",
-        "tags": [
-          "Release Authority"
-        ]
-      }
-    },
-    "/api/v1/release-authority/manifests/admit-profile": {
-      "post": {
-        "operationId": "ReleaseAuthorityControlController_admitProfile",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ControlAdmissionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ControlAdmissionResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "RELEASE_AUTHORITY_* refusal"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Admit signed profile evidence as DISABLED",
-        "tags": [
-          "Release Authority"
-        ]
-      }
-    },
-    "/api/v1/release-authority/manifests/transitions": {
-      "post": {
-        "operationId": "ReleaseAuthorityControlController_transition",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ControlTransitionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ControlTransitionResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "RELEASE_AUTHORITY_* refusal"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Move one activation along an ADR-007 edge",
-        "tags": [
-          "Release Authority"
-        ]
-      }
-    },
-    "/api/v1/release-authority/manifests/recover": {
-      "post": {
-        "operationId": "ReleaseAuthorityControlController_recover",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ControlTransitionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ControlTransitionResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "RELEASE_AUTHORITY_* refusal"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Recover to an admitted successor (anti-rollback)",
-        "tags": [
-          "Release Authority"
-        ]
-      }
-    },
-    "/api/v1/release-authority/intents/{intentId}": {
-      "get": {
-        "operationId": "ReleaseAuthorityControlController_lookup",
-        "parameters": [
-          {
-            "name": "intentId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "maxLength": 160,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ControlIntentResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "RELEASE_AUTHORITY_* refusal"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Resolve one intent receipt for its principal",
-        "tags": [
-          "Release Authority"
         ]
       }
     },
@@ -210617,6 +210617,246 @@
           "state"
         ]
       },
+      "ControlAdmissionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "request_id": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "actor_ref": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Audit attribution only (review F4). The resolved operator session must name the same principal."
+          },
+          "document": {
+            "type": "string",
+            "maxLength": 65536,
+            "description": "The exact signed document bytes (UTF-8 text). Signature, provenance and catalogue are verified against the installed boot policy; the digest of these bytes must equal the one bound to the operator session."
+          }
+        },
+        "required": [
+          "intent_id",
+          "request_id",
+          "actor_ref",
+          "document"
+        ]
+      },
+      "ControlAdmissionResponseDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ADMITTED",
+              "REPLAYED",
+              "INDETERMINATE"
+            ],
+            "description": "ADMITTED: the verified manifest was written; REPLAYED: this intent already produced that effect; INDETERMINATE: a commit may have happened and could not be proven, so resolve it by intent."
+          },
+          "manifest_digest": {
+            "type": "string",
+            "description": "ADMITTED and REPLAYED: digest of the admitted manifest."
+          },
+          "receipt_digest": {
+            "type": "string",
+            "description": "ADMITTED: digest of the verified receipt stored with the manifest."
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "REPLAYED: effect id of the original admission audit row."
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "INDETERMINATE: the intent to resolve through GET intents/:intentId."
+          },
+          "evidence_digest": {
+            "type": "string",
+            "description": "INDETERMINATE from the durable effect store: digest of the exact document whose commit could not be proven. Not produced by this operation today; declared so the allow-list already covers the typed uncertain outcome."
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "ControlTransitionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "request_id": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "actor_ref": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Audit attribution only (review F4). The resolved operator session must name the same principal."
+          },
+          "target_key": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "manifest_digest": {
+            "type": "string",
+            "description": "sha256:<64 lowercase hex>"
+          },
+          "from": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "STAGED",
+              "ENABLED",
+              "SUSPENDED",
+              "REVOKED",
+              "EXPIRED",
+              "SUPERSEDED"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "STAGED",
+              "ENABLED",
+              "SUSPENDED",
+              "REVOKED",
+              "EXPIRED",
+              "SUPERSEDED"
+            ]
+          },
+          "expected_row_version": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "description": "Compare-and-set precondition: the activation row_version the caller decided from. A stale value is refused; it is never defaulted or re-read."
+          },
+          "owner_receipt": {
+            "type": "string",
+            "maxLength": 65536,
+            "description": "Signed WIDEN owner receipt; required for every widening edge."
+          },
+          "anti_rollback_receipt": {
+            "type": "string",
+            "maxLength": 65536
+          },
+          "owner_act": {
+            "type": "string",
+            "enum": [
+              "OWNER_SESSION",
+              "EMERGENCY_DISABLE",
+              "EMERGENCY_SUSPEND"
+            ],
+            "description": "D10-6 owner act for this edge. The stop edges accept the owner session or the emergency signature; a terminal REVOKE accepts only the emergency-disable act."
+          }
+        },
+        "required": [
+          "intent_id",
+          "request_id",
+          "actor_ref",
+          "target_key",
+          "manifest_digest",
+          "from",
+          "to",
+          "expected_row_version",
+          "owner_act"
+        ]
+      },
+      "ControlTransitionResponseDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "REPLAYED",
+              "INDETERMINATE"
+            ],
+            "description": "COMMITTED: the edge was applied; REPLAYED: this intent already committed it; INDETERMINATE: a commit may have happened and could not be proven, so resolve it by intent."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "STAGED",
+              "ENABLED",
+              "SUSPENDED",
+              "REVOKED",
+              "EXPIRED",
+              "SUPERSEDED"
+            ],
+            "description": "COMMITTED and REPLAYED: the activation state the edge reached."
+          },
+          "generation": {
+            "type": "number",
+            "description": "Durable monotonic fence generation of the target after the effect; it advances by exactly one per committed write."
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "COMMITTED and REPLAYED: effect id of the audit row."
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "INDETERMINATE: the intent to resolve through GET intents/:intentId."
+          },
+          "evidence_digest": {
+            "type": "string",
+            "description": "INDETERMINATE from the durable effect store: digest of the exact document whose commit could not be proven. Not produced by this operation today; declared so the allow-list already covers the typed uncertain outcome."
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "ControlIntentResponseDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "REPLAYED"
+            ],
+            "description": "The intent resolved to the effect it originally committed; an inaccessible or unknown intent is a 404/403 refusal, never an empty body."
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Effect id written by the intent, for reconciliation."
+          },
+          "generation": {
+            "type": "number",
+            "description": "Durable monotonic fence generation of the target after the effect; it advances by exactly one per committed write."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "STAGED",
+              "ENABLED",
+              "SUSPENDED",
+              "REVOKED",
+              "EXPIRED",
+              "SUPERSEDED",
+              "ADMITTED"
+            ],
+            "description": "Audit to_state of the intent: an activation state, or ADMITTED for an admission intent."
+          }
+        },
+        "required": [
+          "outcome",
+          "effect_id",
+          "generation",
+          "state"
+        ]
+      },
       "SmsRecipientDto": {
         "type": "object",
         "properties": {
@@ -269467,246 +269707,6 @@
         "required": [
           "expected_version",
           "reconciliation_ref"
-        ]
-      },
-      "ControlAdmissionDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "request_id": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "actor_ref": {
-            "type": "string",
-            "maxLength": 160,
-            "description": "Audit attribution only (review F4). The resolved operator session must name the same principal."
-          },
-          "document": {
-            "type": "string",
-            "maxLength": 65536,
-            "description": "The exact signed document bytes (UTF-8 text). Signature, provenance and catalogue are verified against the installed boot policy; the digest of these bytes must equal the one bound to the operator session."
-          }
-        },
-        "required": [
-          "intent_id",
-          "request_id",
-          "actor_ref",
-          "document"
-        ]
-      },
-      "ControlAdmissionResponseDto": {
-        "type": "object",
-        "properties": {
-          "outcome": {
-            "type": "string",
-            "enum": [
-              "ADMITTED",
-              "REPLAYED",
-              "INDETERMINATE"
-            ],
-            "description": "ADMITTED: the verified manifest was written; REPLAYED: this intent already produced that effect; INDETERMINATE: a commit may have happened and could not be proven, so resolve it by intent."
-          },
-          "manifest_digest": {
-            "type": "string",
-            "description": "ADMITTED and REPLAYED: digest of the admitted manifest."
-          },
-          "receipt_digest": {
-            "type": "string",
-            "description": "ADMITTED: digest of the verified receipt stored with the manifest."
-          },
-          "effect_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "REPLAYED: effect id of the original admission audit row."
-          },
-          "intent_id": {
-            "type": "string",
-            "description": "INDETERMINATE: the intent to resolve through GET intents/:intentId."
-          },
-          "evidence_digest": {
-            "type": "string",
-            "description": "INDETERMINATE from the durable effect store: digest of the exact document whose commit could not be proven. Not produced by this operation today; declared so the allow-list already covers the typed uncertain outcome."
-          }
-        },
-        "required": [
-          "outcome"
-        ]
-      },
-      "ControlTransitionDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "request_id": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "actor_ref": {
-            "type": "string",
-            "maxLength": 160,
-            "description": "Audit attribution only (review F4). The resolved operator session must name the same principal."
-          },
-          "target_key": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "manifest_digest": {
-            "type": "string",
-            "description": "sha256:<64 lowercase hex>"
-          },
-          "from": {
-            "type": "string",
-            "enum": [
-              "DISABLED",
-              "STAGED",
-              "ENABLED",
-              "SUSPENDED",
-              "REVOKED",
-              "EXPIRED",
-              "SUPERSEDED"
-            ]
-          },
-          "to": {
-            "type": "string",
-            "enum": [
-              "DISABLED",
-              "STAGED",
-              "ENABLED",
-              "SUSPENDED",
-              "REVOKED",
-              "EXPIRED",
-              "SUPERSEDED"
-            ]
-          },
-          "expected_row_version": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 2147483647,
-            "description": "Compare-and-set precondition: the activation row_version the caller decided from. A stale value is refused; it is never defaulted or re-read."
-          },
-          "owner_receipt": {
-            "type": "string",
-            "maxLength": 65536,
-            "description": "Signed WIDEN owner receipt; required for every widening edge."
-          },
-          "anti_rollback_receipt": {
-            "type": "string",
-            "maxLength": 65536
-          },
-          "owner_act": {
-            "type": "string",
-            "enum": [
-              "OWNER_SESSION",
-              "EMERGENCY_DISABLE",
-              "EMERGENCY_SUSPEND"
-            ],
-            "description": "D10-6 owner act for this edge. The stop edges accept the owner session or the emergency signature; a terminal REVOKE accepts only the emergency-disable act."
-          }
-        },
-        "required": [
-          "intent_id",
-          "request_id",
-          "actor_ref",
-          "target_key",
-          "manifest_digest",
-          "from",
-          "to",
-          "expected_row_version",
-          "owner_act"
-        ]
-      },
-      "ControlTransitionResponseDto": {
-        "type": "object",
-        "properties": {
-          "outcome": {
-            "type": "string",
-            "enum": [
-              "COMMITTED",
-              "REPLAYED",
-              "INDETERMINATE"
-            ],
-            "description": "COMMITTED: the edge was applied; REPLAYED: this intent already committed it; INDETERMINATE: a commit may have happened and could not be proven, so resolve it by intent."
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "DISABLED",
-              "STAGED",
-              "ENABLED",
-              "SUSPENDED",
-              "REVOKED",
-              "EXPIRED",
-              "SUPERSEDED"
-            ],
-            "description": "COMMITTED and REPLAYED: the activation state the edge reached."
-          },
-          "generation": {
-            "type": "number",
-            "description": "Durable monotonic fence generation of the target after the effect; it advances by exactly one per committed write."
-          },
-          "effect_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "COMMITTED and REPLAYED: effect id of the audit row."
-          },
-          "intent_id": {
-            "type": "string",
-            "description": "INDETERMINATE: the intent to resolve through GET intents/:intentId."
-          },
-          "evidence_digest": {
-            "type": "string",
-            "description": "INDETERMINATE from the durable effect store: digest of the exact document whose commit could not be proven. Not produced by this operation today; declared so the allow-list already covers the typed uncertain outcome."
-          }
-        },
-        "required": [
-          "outcome"
-        ]
-      },
-      "ControlIntentResponseDto": {
-        "type": "object",
-        "properties": {
-          "outcome": {
-            "type": "string",
-            "enum": [
-              "REPLAYED"
-            ],
-            "description": "The intent resolved to the effect it originally committed; an inaccessible or unknown intent is a 404/403 refusal, never an empty body."
-          },
-          "effect_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Effect id written by the intent, for reconciliation."
-          },
-          "generation": {
-            "type": "number",
-            "description": "Durable monotonic fence generation of the target after the effect; it advances by exactly one per committed write."
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "DISABLED",
-              "STAGED",
-              "ENABLED",
-              "SUSPENDED",
-              "REVOKED",
-              "EXPIRED",
-              "SUPERSEDED",
-              "ADMITTED"
-            ],
-            "description": "Audit to_state of the intent: an activation state, or ADMITTED for an admission intent."
-          }
-        },
-        "required": [
-          "outcome",
-          "effect_id",
-          "generation",
-          "state"
         ]
       },
       "RecordSourceClaimDto": {

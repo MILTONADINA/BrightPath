@@ -420,6 +420,11 @@ node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-pla
 echo "     The selftest proves each row-84c detector fires on hostile temp-dir files before the real tree is read."
 node scripts/check-edge-control-plane-rows.mjs --selftest && node scripts/check-edge-control-plane-rows.mjs
 [ $? -ne 0 ] && fail=1
+echo "     INV-SEC-145 / CTO-EDGE-V1-001: no enabled first-release operation may call an Edge Function."
+node_test_floor 'first-release no-Edge source guard' scripts/check-first-release-no-edge.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node scripts/check-first-release-no-edge.mjs
+[ $? -ne 0 ] && fail=1
 echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.baseline fails, and a"
 echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
 node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 8

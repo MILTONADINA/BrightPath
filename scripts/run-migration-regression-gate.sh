@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=192
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1059
+readonly MINIMUM_MIGRATION_FILES=193
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1176
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=1088
+readonly MINIMUM_MIGRATION_TESTS=1227
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"

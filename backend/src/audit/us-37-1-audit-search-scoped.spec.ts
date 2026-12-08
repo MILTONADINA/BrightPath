@@ -8,6 +8,7 @@ import {
 } from './audit-search-snapshot.service';
 import { UnverifiedAuditIntegritySource } from './audit-integrity-verdict.helper';
 import { auditRow, inMemoryAuditPrisma } from './audit-search-fixture.helper';
+import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
 
 const schoolAdmin: BoundAuditSearchCaller = {
   principalId: 'admin-a',
@@ -65,6 +66,16 @@ const rows = [
 ];
 
 describe('US-37.1 search and view only authorized audit facts', () => {
+  const savedRoot = process.env.ENCRYPTION_KEY;
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'audit-scope-test-root-0123456789abcdef';
+    resetPurposeKeysForTest();
+  });
+  afterAll(() => {
+    if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = savedRoot;
+    resetPurposeKeysForTest();
+  });
   it('US-37.1: a school administrator traverses more than one page and sees only own tenant and school', async () => {
     const { service } = serviceFor(rows, {
       tenantId: 't-1',

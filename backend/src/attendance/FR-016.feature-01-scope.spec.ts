@@ -81,10 +81,12 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured at
           const org =
             model === 'student_enrollments'
               ? row.students?.organization_id
-              : row.organization_id;
+              : model === 'audit_logs'
+                ? row.school_id
+                : row.organization_id;
           expect({ model, org }).toEqual({
             model,
-            org: ORG,
+            org: model === 'audit_logs' ? 'school-1' : ORG,
           });
         }
       }
@@ -118,6 +120,11 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured at
 describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured attendance path; the legacy attendance_records/attendance_entries half is proven in FR-016.legacy-attendance-leaf.spec.ts): corrections and the authorization snapshot are scoped', () => {
   it('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured attendance path; the legacy attendance_records/attendance_entries half is proven in FR-016.legacy-attendance-leaf.spec.ts): a correction resolves commit, session, mark and policy inside the commit school and appends with tenant and leaf', async () => {
     const prisma = {
+      audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+      schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+      $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
+        work(prisma),
+      ),
       attendance_commits: {
         findFirst: jest
           .fn()
@@ -185,9 +192,12 @@ describe('INV-AUTHZ-022 INV-TENANCY-001 FR-016 (school leaf on the configured at
         tenant: TENANT,
       });
       if (model !== 'attendance_commits') {
-        expect({ model, org: row.organization_id }).toEqual({
+        expect({
           model,
-          org: ORG,
+          org: model === 'audit_logs' ? row.school_id : row.organization_id,
+        }).toEqual({
+          model,
+          org: model === 'audit_logs' ? 'school-1' : ORG,
         });
       }
     }

@@ -1,0 +1,263 @@
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=IDEMPOTENCY_KEY_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=CLIENT.VERSION.UNSUPPORTED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD_INVALID status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=LMS.VIDEO.CALLBACK_REJECTED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=SECURITY.PAYLOAD.TOO_LARGE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD.UNKNOWN status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD.AUTHORITY_REJECTED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.COLLECTION.TOO_LARGE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.COMBINATION.INVALID status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.REF_NOT_FOUND status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.SCOPE_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.LIST_REASON_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.INTENT_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.CURSOR_INVALID status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.REVOCATION_UNAVAILABLE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=EXCHANGE.IDENTITY.AMBIGUOUS status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=EXCHANGE.IDENTITY.MAPPING_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=EXCHANGE.CONNECTION.NOT_ADMITTED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=EXCHANGE.SCHEMA.VERSION_EXPIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=EXCHANGE.IDENTIFIER_MAPPING.NOT_EFFECTIVE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=IDEMPOTENCY.KEY.UNSUPPORTED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=IDEMPOTENCY.STORAGE.UNAVAILABLE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=IDEMPOTENCY.KEY.CONFLICT status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=IDEMPOTENCY.REQUEST.IN_PROGRESS status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=RESOURCE.ALREADY_EXISTS status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=STUDENT.NOT_FOUND status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=STUDENT.ALREADY_EXISTS status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.ROLE.INSUFFICIENT status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 75524  - [39m12/07/2026, 6:33:32 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.TENANT.MISMATCH status=500 correlation_id=sweep-request-id[39m
+FAIL src/auth/bff-error-reachability.SEC-028.spec.ts
+  SEC-028 BFF reachable domain errors
+    ✕ every domain code in the BFF route/global-policy import closure is registered (571 ms)
+
+  ● SEC-028 BFF reachable domain errors › every domain code in the BFF route/global-policy import closure is registered
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -   1
+    + Received  + 202
+
+    - Array []
+    + Array [
+    +   Array [
+    +     "IDEMPOTENCY_KEY_REQUIRED",
+    +     Array [
+    +       "common/durable-process/durable-mutation.decorator.ts:85",
+    +     ],
+    +   ],
+    +   Array [
+    +     "CLIENT.VERSION.UNSUPPORTED",
+    +     Array [
+    +       "common/interceptors/client-version.interceptor.ts:94",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.FIELD_INVALID",
+    +     Array [
+    +       "tenancy-lifecycle/authority-generation.service.ts:53",
+    +       "tenancy-lifecycle/authority-generation.service.ts:60",
+    +       "release-control/release-control.helper.ts:131",
+    +       "common/validation/brightpath-validation.pipe.ts:103",
+    +       "common/validation/validation-failure.ts:76",
+    +       "common/validation/validation-failure.ts:102",
+    +       "common/ux/ux-error-recovery.helper.ts:62",
+    +     ],
+    +   ],
+    +   Array [
+    +     "LMS.VIDEO.CALLBACK_REJECTED",
+    +     Array [
+    +       "integrations/lms-video-webhook.helper.ts:86",
+    +     ],
+    +   ],
+    +   Array [
+    +     "SECURITY.PAYLOAD.TOO_LARGE",
+    +     Array [
+    +       "common/security-content/body-cap.middleware.ts:62",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.FIELD.UNKNOWN",
+    +     Array [
+    +       "common/validation/brightpath-validation.pipe.ts:110",
+    +       "common/validation/validation-failure.ts:74",
+    +       "common/validation/validation-failure.ts:91",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.FIELD.AUTHORITY_REJECTED",
+    +     Array [
+    +       "common/validation/validation-failure.ts:71",
+    +       "common/validation/validation-failure.ts:90",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.COLLECTION.TOO_LARGE",
+    +     Array [
+    +       "common/validation/validation-failure.ts:72",
+    +       "common/validation/validation-failure.ts:96",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.COMBINATION.INVALID",
+    +     Array [
+    +       "common/validation/validation-failure.ts:73",
+    +       "common/validation/validation-failure.ts:99",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.FIELD_REQUIRED",
+    +     Array [
+    +       "common/validation/validation-failure.ts:75",
+    +       "common/validation/validation-failure.ts:101",
+    +       "common/ux/ux-error-recovery.helper.ts:59",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.REF_NOT_FOUND",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:103",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.SCOPE_REQUIRED",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:106",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.LIST_REASON_REQUIRED",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:110",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.INTENT_REQUIRED",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:113",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.CURSOR_INVALID",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:117",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.REVOCATION_UNAVAILABLE",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:121",
+    +     ],
+    +   ],
+    +   Array [
+    +     "EXCHANGE.IDENTITY.AMBIGUOUS",
+    +     Array [
+    +       "common/graph-provider-data-exchange-policy-helper.ts:75",
+    +       "common/graph-provider-data-exchange-policy-helper.ts:94",
+    +       "common/graph-provider-data-exchange-policy-helper.ts:275",
+    +     ],
+    +   ],
+    +   Array [
+    +     "EXCHANGE.IDENTITY.MAPPING_REQUIRED",
+    +     Array [
+    +       "common/graph-provider-data-exchange-policy-helper.ts:80",
+    +       "common/graph-provider-data-exchange-policy-helper.ts:100",
+    +     ],
+    +   ],
+    +   Array [
+    +     "EXCHANGE.CONNECTION.NOT_ADMITTED",
+    +     Array [
+    +       "common/graph-provider-data-exchange-policy-helper.ts:166",
+    +       "common/graph-provider-data-exchange-policy-helper.ts:173",
+    +     ],
+    +   ],
+    +   Array [
+    +     "EXCHANGE.SCHEMA.VERSION_EXPIRED",
+    +     Array [
+    +       "common/graph-provider-data-exchange-policy-helper.ts:218",
+    +       "common/graph-provider-data-exchange-policy-helper.ts:225",
+    +       "common/graph-provider-data-exchange-policy-helper.ts:232",
+    +     ],
+    +   ],
+    +   Array [
+    +     "EXCHANGE.IDENTIFIER_MAPPING.NOT_EFFECTIVE",
+    +     Array [
+    +       "common/graph-provider-data-exchange-policy-helper.ts:276",
+    +     ],
+    +   ],
+    +   Array [
+    +     "IDEMPOTENCY.KEY.UNSUPPORTED",
+    +     Array [
+    +       "common/api-replay/api-replay-dispatch.helper.ts:68",
+    +       "common/api-replay/api-replay-intent-transaction.helper.ts:116",
+    +     ],
+    +   ],
+    +   Array [
+    +     "IDEMPOTENCY.STORAGE.UNAVAILABLE",
+    +     Array [
+    +       "common/api-replay/api-replay-intent-transaction.helper.ts:202",
+    +     ],
+    +   ],
+    +   Array [
+    +     "IDEMPOTENCY.KEY.CONFLICT",
+    +     Array [
+    +       "common/api-replay/api-replay-intent-transaction.helper.ts:236",
+    +     ],
+    +   ],
+    +   Array [
+    +     "IDEMPOTENCY.REQUEST.IN_PROGRESS",
+    +     Array [
+    +       "common/api-replay/api-replay-intent-transaction.helper.ts:241",
+    +     ],
+    +   ],
+    +   Array [
+    +     "RESOURCE.ALREADY_EXISTS",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:121",
+    +     ],
+    +   ],
+    +   Array [
+    +     "STUDENT.NOT_FOUND",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:122",
+    +     ],
+    +   ],
+    +   Array [
+    +     "STUDENT.ALREADY_EXISTS",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:123",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.ROLE.INSUFFICIENT",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:127",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.TENANT.MISMATCH",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:128",
+    +     ],
+    +   ],
+    + ]
+
+      14 |       return errorContractFields(code, entry?.status ?? 500, 'sweep-request-id').message_key === 'error.unregistered';
+      15 |     });
+    > 16 |     expect(unresolved).toEqual([]);
+         |                        ^
+      17 |   });
+      18 | });
+      19 |
+
+      at Object.<anonymous> (auth/bff-error-reachability.SEC-028.spec.ts:16:24)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 1 total
+Snapshots:   0 total
+Time:        1.813 s
+Ran all test suites within paths "src/auth/bff-error-reachability.SEC-028.spec.ts".
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --maxWorkers=2 --no-cache --runTestsByPath src/auth/bff-error-reachability.SEC-028.spec.ts

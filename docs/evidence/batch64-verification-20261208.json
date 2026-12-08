@@ -1,0 +1,708 @@
+{
+  "schema": "brightpath.batch64.assembly-evidence.v1",
+  "status": "partial",
+  "baseline": "36043c8b9b05448af8c8dd752eaf3ccffccd4adc",
+  "branch": "fix/batch64-20261208",
+  "scope": "Local bounded merge-train verification; not canonical release or convergence evidence.",
+  "branches": [
+    {
+      "order": 1,
+      "branch": "origin/docs/def-p08-pqc-assessment-20261207",
+      "accepted_sha": "aa74e4f6de3d8af68edf733e7a8fa37fe6a34ce1",
+      "triage": "PICK",
+      "disposition": "SQUASHED `ef9d7d5a52`"
+    },
+    {
+      "order": 2,
+      "branch": "origin/feature/def-t14-mobsf-20261207",
+      "accepted_sha": "231472dbc80a0afbc8da7555a1aabfef834ca200",
+      "triage": "PICK",
+      "disposition": "SQUASHED `dddfec2`"
+    },
+    {
+      "order": 3,
+      "branch": "origin/test/g62-selftest-edge-control-plane-20261204",
+      "accepted_sha": "ce6c7396beba94c18ae30533af57db750dd9f994",
+      "triage": "PICK",
+      "disposition": "SQUASHED `e18e8a60`"
+    },
+    {
+      "order": 4,
+      "branch": "origin/test/g62-selftest-deploy-security-guards-20261204",
+      "accepted_sha": "f68ab90575a89192af6ca802e61cff889ebe1549",
+      "triage": "PICK",
+      "disposition": "SQUASHED `49fa99c1`"
+    },
+    {
+      "order": 5,
+      "branch": "origin/feature/p47-outcome-claim-scan-20261206",
+      "accepted_sha": "8b4207a4b511675c29aeb18aae123d5ae2078424",
+      "triage": "PICK",
+      "disposition": "SQUASHED `4c33522f2a`"
+    },
+    {
+      "order": 6,
+      "branch": "origin/ops/def-strix-qwen-20261207",
+      "accepted_sha": "5cf18e1f43ed810108e77cc6d72236b42a95618e",
+      "triage": "PICK",
+      "disposition": "SQUASHED `22e1022`"
+    },
+    {
+      "order": 7,
+      "branch": "origin/docs/def-p05-gap-items-status-20261207",
+      "accepted_sha": "de7ffc2bdb9ea4cc92a3ada5967215598e9230d6",
+      "triage": "PICK",
+      "disposition": "SQUASHED `f977a74`"
+    },
+    {
+      "order": 8,
+      "branch": "origin/feature/def-t16-crowdsec-20261207",
+      "accepted_sha": "8eb8801b4aeb80986ad5c2c8c4124570be63b455",
+      "triage": "PICK",
+      "disposition": "SKIPPED: required `deploy/**` changes are outside the job's allowed path globs. No partial branch import."
+    },
+    {
+      "order": 9,
+      "branch": "origin/salvage/pf-g5-8-unsaved-input-20261206",
+      "accepted_sha": "a3ec0e064c5f49ca422754ee2b25767018bd5f42",
+      "triage": "PICK",
+      "disposition": "SQUASHED `c532a2ed25`; invariant union verified; see resolutions below."
+    },
+    {
+      "order": 10,
+      "branch": "origin/ops/def-artex-qwen-20261207",
+      "accepted_sha": "df74b335a1c3ecde4d1022185564859865cb1696",
+      "triage": "PICK",
+      "disposition": "SQUASHED in this evidence-bearing commit, including assembly repairs; identified by subject `fix(batch64): unify early body-cap errors; HTTP and registry probes prove refusals`."
+    },
+    {
+      "order": 11,
+      "branch": "origin/fix/sec-016-agent-config-20261206",
+      "accepted_sha": "cf9b71cff3e352341cc3d772b47a303272145ad6",
+      "triage": "PICK",
+      "disposition": "SKIPPED: required `.codex/config.toml`, `.codex/hooks.json`, `.mcp.json` changes are outside the job's allowed path globs. Preview also reports `CONFLICT (content): Merge conflict in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`; branch not imported."
+    }
+  ],
+  "checks": [
+    {
+      "name": "backend-typecheck-after3",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 npx --no-install tsc -p tsconfig.build.json --noEmit",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "batch64 backend typecheck after3 exit_code=0",
+      "log": "docs/evidence/batch64-typecheck-after3-20261208.log"
+    },
+    {
+      "name": "backend-typecheck-after6",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 npx --no-install tsc -p tsconfig.build.json --noEmit",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "batch64 backend typecheck after6 exit_code=0",
+      "log": "docs/evidence/batch64-typecheck-after6-20261208.log"
+    },
+    {
+      "name": "backend-typecheck-restored",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 npx --no-install tsc -p tsconfig.build.json --noEmit",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "batch64 backend typecheck restored exit_code=0",
+      "log": "docs/evidence/batch64-typecheck-restored-20261208.log"
+    },
+    {
+      "name": "backend-affected-modules",
+      "command": "npx --no-install jest --runTestsByPath src/auth/bff-error-catalogue.SEC-028.http.spec.ts src/auth/bff-error-reachability.SEC-028.spec.ts src/auth/bff-http-policy.helper.spec.ts src/auth/bff-web-session.http.spec.ts src/common/guards/rate-limit-retry.SEC-029.http.spec.ts src/common/guards/app-throttler.guard.spec.ts src/common/guards/release-pregate-throttler.guard.spec.ts src/common/errors/*.spec.ts src/common/filters/http-exception.filter.spec.ts src/common/filters/error-envelope.helper.spec.ts src/common/interceptors/client-version.interceptor.spec.ts src/auth/roles-guard-registered-code.spec.ts src/common/guards/release-pregate-shared-nat.spec.ts src/common/guards/release-pregate-throttler.cov.spec.ts src/common/filters/prisma-error.mapper.spec.ts src/common/filters/scale-pool-saturation.spec.ts src/auth/roles.guard.spec.ts src/common/guards/app-throttler-shared-nat.spec.ts src/auth/bff-request-intake.http.spec.ts src/auth/bff-web-session.runtime.spec.ts src/auth/roles-guard-cross-tenant-resource-target.spec.ts src/auth/roles-guard-organization-scope.spec.ts src/common/security-content/*.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "Tests:       881 passed, 881 total",
+      "log": "docs/evidence/batch64-backend-green-20261208.log"
+    },
+    {
+      "name": "backend-affected-suite-count",
+      "command": "npx --no-install jest --runTestsByPath src/auth/bff-error-catalogue.SEC-028.http.spec.ts src/auth/bff-error-reachability.SEC-028.spec.ts src/auth/bff-http-policy.helper.spec.ts src/auth/bff-web-session.http.spec.ts src/common/guards/rate-limit-retry.SEC-029.http.spec.ts src/common/guards/app-throttler.guard.spec.ts src/common/guards/release-pregate-throttler.guard.spec.ts src/common/errors/*.spec.ts src/common/filters/http-exception.filter.spec.ts src/common/filters/error-envelope.helper.spec.ts src/common/interceptors/client-version.interceptor.spec.ts src/auth/roles-guard-registered-code.spec.ts src/common/guards/release-pregate-shared-nat.spec.ts src/common/guards/release-pregate-throttler.cov.spec.ts src/common/filters/prisma-error.mapper.spec.ts src/common/filters/scale-pool-saturation.spec.ts src/auth/roles.guard.spec.ts src/common/guards/app-throttler-shared-nat.spec.ts src/auth/bff-request-intake.http.spec.ts src/auth/bff-web-session.runtime.spec.ts src/auth/roles-guard-cross-tenant-resource-target.spec.ts src/auth/roles-guard-organization-scope.spec.ts src/common/security-content/*.spec.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "Test Suites: 56 passed, 56 total"
+    },
+    {
+      "name": "repo-contract",
+      "command": "npx --no-install jest -c jest.repo-contract.config.js --runTestsByPath src/common/canonical-controls-fr-011-fr-014.repo-contract.test.ts --maxWorkers=2",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "name": "registry-ratchet",
+      "command": "npx --no-install jest --runTestsByPath src/common/errors/error-contract-unregistered.ratchet.spec.ts --maxWorkers=2 --verbose",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "name": "registry-measurement-and-uniqueness",
+      "command": "node -r ts-node/register/transpile-only -e 'const assert=require(\"node:assert/strict\"); const cp=require(\"node:child_process\"); const {ErrorCode}=require(\"./src/common/errors/error-codes\"); const {ERROR_REGISTRY,registryEntryFor}=require(\"./src/common/errors/error-contract.registry\"); const baseline=require(\"./src/common/errors/error-contract-unregistered.baseline.json\"); const dev=JSON.parse(cp.execFileSync(\"git\",[\"show\",\"origin/dev:backend/src/common/errors/error-contract-unregistered.baseline.json\"],{encoding:\"utf8\"})); const codes=Object.values(ErrorCode); const measured=codes.filter(code=>registryEntryFor(code)===null).length; assert.equal(baseline.unregistered_error_codes,measured); assert.ok(measured<=dev.unregistered_error_codes); assert.equal(new Set(ERROR_REGISTRY.map(row=>row.code)).size,ERROR_REGISTRY.length); console.log(\"PASS: registry baseline equality measured=\"+measured+\" baseline=\"+baseline.unregistered_error_codes+\" dev_ceiling=\"+dev.unregistered_error_codes+\"; registry codes unique\");'",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: registry baseline equality measured=1095 baseline=1095 dev_ceiling=1130; registry codes unique"
+    },
+    {
+      "name": "portal-affected-modules",
+      "command": "pnpm exec vitest run --no-coverage --maxWorkers=1 --reporter=dot src/pages/finance/collection src/tests/components/unsaved-input src/tests/contexts/AuthContext src/tests/contexts/useSessionManager src/tests/hooks/useSessionManagement src/tests/hooks/useIdleTimeout src/tests/pages/admin/role-grants src/tests/pages/admin/g58-role-grant-issue-unsaved-input.test.tsx src/tests/pages/finance/g58-corrections-unsaved-input.test.tsx src/tests/pages/finance/g58-correction-source-replacement.test.tsx src/tests/pages/finance/g58-fee-draft-unsaved-input.test.tsx src/tests/pages/finance/g58-settlement-unsaved-input.test.tsx src/tests/pages/grades src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx src/tests/pages/students/g58-learner-onboard-unsaved-input.test.tsx src/tests/AuthenticatedApplication.test.tsx src/tests/App.forced-session-notice.test.tsx src/tests/pages/settings/SessionManagement.test.tsx src/tests/w002/SessionManagement.w002.test.tsx src/tests/features/feature-18/FR-007.test.tsx src/tests/features/feature-18/FR-007-approvals.test.tsx",
+      "cwd": "apps/portal",
+      "exit_code": 0,
+      "evidence_log_line": "      Tests  630 passed (630)",
+      "log": "docs/evidence/batch64-portal-recheck-20261208.log"
+    },
+    {
+      "name": "portal-typecheck",
+      "command": "bash scripts/portal-typecheck-ratchet.sh",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+      "log": "docs/evidence/batch64-portal-typecheck-20261208.log"
+    },
+    {
+      "name": "portal-source-eslint",
+      "command": "python3 -c 'import subprocess; paths=subprocess.check_output([\"git\",\"diff\",\"--cached\",\"--name-only\",\"--\",\"apps/portal/src\"],text=True).splitlines(); paths=[p[len(\"apps/portal/\"):] for p in paths if p.endswith((\".ts\",\".tsx\"))]; print(\"PORTAL_SOURCE_ESLINT_FILES\",len(paths)); r=subprocess.run([\"pnpm\",\"exec\",\"eslint\",*paths,\"--max-warnings=0\"],cwd=\"apps/portal\"); print(\"PORTAL_SOURCE_ESLINT_EXIT\",r.returncode); raise SystemExit(r.returncode)'",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PORTAL_SOURCE_ESLINT_EXIT 0"
+    },
+    {
+      "name": "backend-integration-eslint",
+      "command": "npx --no-install eslint src/common/errors/error-contract.registry.ts src/common/errors/error-contract-v1-rows.ts src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts src/common/security-content/body-cap.middleware.ts src/common/security-content/artex-body-cap-envelope.http.spec.ts --max-warnings=0",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "batch64 final backend integration ESLint exit_code=0"
+    },
+    {
+      "name": "marketing-typecheck-and-eslint",
+      "command": "pnpm typecheck && pnpm exec eslint src/lib/public-claims.ts src/lib/public-claims.test.ts --max-warnings=0",
+      "cwd": "apps/marketing",
+      "exit_code": 0,
+      "evidence_log_line": "batch64 marketing typecheck and changed-file ESLint exit_code=0"
+    },
+    {
+      "name": "marketing-contracts",
+      "command": "pnpm exec tsx --test --test-concurrency=2 src/lib/constants.test.ts src/lib/public-claims.test.ts src/lib/US-08.1.profile-claims-artifact.test.ts src/lib/offline-asset-manifest.test.ts src/lib/fr027-marketing-offline-boundary-rows.test.ts src/lib/fr026-unsupported-transport-claims.test.ts",
+      "cwd": "apps/marketing",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 62"
+    },
+    {
+      "name": "outcome-claims-selftest",
+      "command": "node scripts/check-outcome-claims.mjs --selftest",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PASS outcome-claims selftest: 9 hostile claims rejected; honest copy retained"
+    },
+    {
+      "name": "outcome-claims-corpus",
+      "command": "node scripts/check-outcome-claims.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PASS outcome-claims: 15 corpora; no unsupported outcome/adoption claims in the closed vocabulary"
+    },
+    {
+      "name": "outcome-claims-tests",
+      "command": "node --test --test-concurrency=2 scripts/check-outcome-claims.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 60"
+    },
+    {
+      "name": "edge-selftest",
+      "command": "node scripts/check-edge-control-plane-rows.mjs --selftest",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "edge-control-plane-rows selftest: PASS (15 cases)"
+    },
+    {
+      "name": "edge-check",
+      "command": "node scripts/check-edge-control-plane-rows.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "edge-control-plane-rows: checked=74 failures=0"
+    },
+    {
+      "name": "edge-tests",
+      "command": "node --test --test-concurrency=2 scripts/edge-control-plane-rows.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 17"
+    },
+    {
+      "name": "deploy-selftest",
+      "command": "python3 scripts/test-deploy-smoke-workflows.py --selftest",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: deploy/smoke selftest — clean fixture accepted, 38 hostile fixtures rejected"
+    },
+    {
+      "name": "deploy-check",
+      "command": "python3 scripts/test-deploy-smoke-workflows.py",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: deploy/smoke workflows target the exact portal deployments"
+    },
+    {
+      "name": "security-selftest",
+      "command": "python3 scripts/test-security-workflow-guards.py --selftest",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: security workflow selftest — clean fixture accepted, 27 hostile fixtures rejected"
+    },
+    {
+      "name": "security-check",
+      "command": "python3 scripts/test-security-workflow-guards.py",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: security workflow failure and input guards"
+    },
+    {
+      "name": "workflow-node-probes",
+      "command": "node --test --test-concurrency=2 scripts/g62-deploy-smoke.test.mjs scripts/g62-security-workflow.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 2"
+    },
+    {
+      "name": "invariant-literal",
+      "command": "node --test --test-concurrency=2 scripts/unsaved-input-spec-literal.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 1"
+    },
+    {
+      "name": "operation-catalogue",
+      "command": "node --test --test-concurrency=2 scripts/operation-catalogue.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "ℹ pass 23"
+    },
+    {
+      "name": "spec-traceability",
+      "command": "node scripts/check-spec-traceability.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "spec traceability: 423 clauses, 104 gates, 408 mechanical, 13 PROCESS, 0 UNENFORCED, 421 falsifiable / 0 not, 421 justified",
+      "log": "docs/evidence/batch64-end-spec-traceability-20261208.log"
+    },
+    {
+      "name": "tenancy-invariants",
+      "command": "node scripts/check-tenancy-invariants.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "tenancy invariants: 534 findings (TENANCY-001=527, TENANCY-002=7); 207 current / 207 recorded identities; 11 sanctioned IDENTITY_LIFECYCLE decisions; 316 triaged BASELINE; 9248 tenant-scoped calls scanned",
+      "log": "docs/evidence/batch64-end-tenancy-invariants-20261208.log"
+    },
+    {
+      "name": "migration-rls",
+      "command": "node scripts/check-migration-rls.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: migration RLS lint — 1458 public tables in 709 migrations, 122 control-plane exemptions, 0 baselined violations",
+      "log": "docs/evidence/batch64-end-migration-rls-20261208.log"
+    },
+    {
+      "name": "openapi-breaking",
+      "command": "node scripts/check-openapi-breaking.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))",
+      "log": "docs/evidence/batch64-end-openapi-breaking-20261208.log"
+    },
+    {
+      "name": "skip-ratchet",
+      "command": "node scripts/check-skip-ratchet.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "  TOTAL: 43 skipped, 1 unmarked (no valid skip-ledger id)",
+      "log": "docs/evidence/batch64-end-skip-ratchet-20261208.log"
+    },
+    {
+      "name": "god-files",
+      "command": "python3 scripts/code-quality-subgates.py god-files",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: 8172 source files scanned with four per-tree floors",
+      "log": "docs/evidence/batch64-end-god-files-20261208.log"
+    },
+    {
+      "name": "openapi-freshness",
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "log": "docs/evidence/batch64-openapi-freshness-20261208.log"
+    },
+    {
+      "name": "generated-contracts-unchanged",
+      "command": "git diff --quiet origin/dev -- backend/openapi.json backend/operation-catalogue.json packages/shared",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: OpenAPI, operation catalogue, and shared projections are unchanged from origin/dev"
+    },
+    {
+      "name": "added-ts-suppression-scan",
+      "command": "python3 -c 'import subprocess,re; diff=subprocess.check_output([\"git\",\"diff\",\"--unified=0\",\"origin/dev\",\"--\",\"backend/**/*.ts\",\"apps/**/*.ts\",\"apps/**/*.tsx\",\"packages/**/*.ts\",\"scripts/**/*.ts\"],text=True); path=\"\"; bad=[]; pattern=re.compile(r\"eslint-disable|@ts-ignore|@ts-expect-error|\\bas\\s+(?:any|never)\\b|\\bas\\s+unknown\\s+as\\b|\\b(?:it|test|describe)\\.(?:skip|only)\\s*\\(\");\nfor line in diff.splitlines():\n if line.startswith(\"+++ b/\"): path=line[6:]\n elif line.startswith(\"+\") and not line.startswith(\"+++\") and pattern.search(line): bad.append((path,line))\nprint(\"NEW_SUPPRESSION_SCAN matches=\"+str(len(bad))); [print(path+\": \"+line) for path,line in bad]; raise SystemExit(bool(bad))'",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "NEW_SUPPRESSION_SCAN matches=0"
+    }
+  ],
+  "retained_nonpassing_runs": [
+    {
+      "command": "node --test --test-concurrency=2 scripts/check-outcome-claims.test.mjs",
+      "exit_code": 124,
+      "reason": "initial combined invocation reached the 180-second command timeout; unchanged 600-second rerun passed"
+    },
+    {
+      "command": "node --test --test-concurrency=2 scripts/operation-catalogue.test.mjs",
+      "exit_code": 1,
+      "reason": "two single-line-list parser failures after spec reflow; restored original list representation; full rerun passed"
+    },
+    {
+      "log": "docs/evidence/batch64-backend-final-20261208.log",
+      "exit_code": 1,
+      "reason": "duplicate 413 registry row, incompatible recovery metadata and newly reachable unregistered 415"
+    },
+    {
+      "log": "docs/evidence/batch64-backend-restored-20261208.log",
+      "exit_code": 1,
+      "reason": "one stale exact message-key expectation; aligned to canonical 413 row and added stricter identity/recovery assertions"
+    },
+    {
+      "log": "docs/evidence/batch64-portal-modules-20261208.log",
+      "exit_code": 1,
+      "reason": "1 existing 30-second test timeout; 629 tests passed"
+    },
+    {
+      "command": "pnpm exec vitest run --no-coverage --maxWorkers=2 --reporter=verbose src/tests/features/feature-18/FR-007.test.tsx",
+      "exit_code": 124,
+      "reason": "180-second command timeout"
+    },
+    {
+      "log": "docs/evidence/batch64-portal-fr007-retry-20261208.log",
+      "exit_code": 1,
+      "reason": "2 existing 30-second test timeouts; 21 tests passed; final unchanged serial affected-module run passed all 630"
+    },
+    {
+      "command": "python3 -c 'import subprocess; paths=subprocess.check_output([\"git\",\"diff\",\"--cached\",\"--name-only\",\"--\",\"apps/portal\"],text=True).splitlines(); paths=[p[len(\"apps/portal/\"):] for p in paths if p.endswith((\".ts\",\".tsx\"))]; print(\"PORTAL_ESLINT_FILES\",len(paths)); r=subprocess.run([\"pnpm\",\"exec\",\"eslint\",*paths,\"--max-warnings=0\"],cwd=\"apps/portal\"); print(\"PORTAL_ESLINT_EXIT\",r.returncode); raise SystemExit(r.returncode)'",
+      "exit_code": 1,
+      "reason": "four paths ignored by existing ESLint configuration; selected the 54 src paths instead, without changing rules"
+    }
+  ],
+  "conflicts": [
+    {
+      "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "resolution": "-Xours for conflicting spans; preserved 421 current clauses, added INV-VERIFY-099 and INV-VERIFY-100, retained whitespace-counterexample quoting, restored the existing single-line catalogue lists",
+      "inv_renames": []
+    },
+    {
+      "path": "backend/src/common/errors/error-contract-unregistered.baseline.json",
+      "resolution": "-Xours, then measured exact debt 1095 <= dev ceiling 1130; no ceiling increase"
+    },
+    {
+      "paths": [
+        "backend/src/common/errors/error-contract.registry.ts",
+        "backend/src/common/errors/error-contract-v1-rows.ts"
+      ],
+      "resolution": "one dedicated pre-handler 413 registration and legacy alias, plus an explicit 415 registration; kept refusal guards and strengthened HTTP/alias assertions"
+    }
+  ],
+  "changed_files": [
+    "apps/marketing/src/lib/public-claims.test.ts",
+    "apps/marketing/src/lib/public-claims.ts",
+    "apps/portal/e2e/list-a-finance.spec.ts",
+    "apps/portal/e2e/list-a-learners.spec.ts",
+    "apps/portal/e2e/list-a-unsaved-input.ts",
+    "apps/portal/src/App.tsx",
+    "apps/portal/src/AuthenticatedApplication.tsx",
+    "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx",
+    "apps/portal/src/components/grades/lifecycle-entry/GradeLifecycleEntry.tsx",
+    "apps/portal/src/components/unsaved-input/UnsavedInputContext.ts",
+    "apps/portal/src/components/unsaved-input/UnsavedInputGuardProvider.tsx",
+    "apps/portal/src/components/unsaved-input/typed-input.ts",
+    "apps/portal/src/contexts/AuthContext.tsx",
+    "apps/portal/src/contexts/auth-types.ts",
+    "apps/portal/src/contexts/use-session-end.ts",
+    "apps/portal/src/contexts/useSessionManager.ts",
+    "apps/portal/src/hooks/useIdleTimeout.ts",
+    "apps/portal/src/hooks/useSessionManagement.ts",
+    "apps/portal/src/hooks/useUnsavedInputGuard.ts",
+    "apps/portal/src/pages/admin/role-grants/GrantIssueDialog.tsx",
+    "apps/portal/src/pages/admin/role-grants/GrantRequestStatus.tsx",
+    "apps/portal/src/pages/admin/role-grants/GrantRevokeDialog.tsx",
+    "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx",
+    "apps/portal/src/pages/admin/role-grants/grant-issue-draft.ts",
+    "apps/portal/src/pages/admin/role-grants/useRevocationDraft.ts",
+    "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx",
+    "apps/portal/src/pages/finance/adjustments/CorrectionsPage.tsx",
+    "apps/portal/src/pages/finance/adjustments/RecordSettlementPage.tsx",
+    "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx",
+    "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx",
+    "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx",
+    "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx",
+    "apps/portal/src/pages/finance/collection/use-versioned-collection-editor.ts",
+    "apps/portal/src/pages/grades/GradeEntry.tsx",
+    "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx",
+    "apps/portal/src/tests/App.forced-session-notice.test.tsx",
+    "apps/portal/src/tests/AuthenticatedApplication.test.tsx",
+    "apps/portal/src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx",
+    "apps/portal/src/tests/components/unsaved-input/guarded-screen-harness.tsx",
+    "apps/portal/src/tests/components/unsaved-input/in-place-replacement.tsx",
+    "apps/portal/src/tests/components/unsaved-input/r3-action-tokens.test.tsx",
+    "apps/portal/src/tests/components/unsaved-input/r3-independent-fee-page.test.tsx",
+    "apps/portal/src/tests/components/unsaved-input/r3-independent-probes.test.tsx",
+    "apps/portal/src/tests/components/unsaved-input/r4-fee-save-race.test.tsx",
+    "apps/portal/src/tests/components/unsaved-input/r4-navigation-generation.test.tsx",
+    "apps/portal/src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx",
+    "apps/portal/src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx",
+    "apps/portal/src/tests/hooks/useSessionManagement.unsaved-input.test.tsx",
+    "apps/portal/src/tests/pages/admin/g58-role-grant-issue-unsaved-input.test.tsx",
+    "apps/portal/src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx",
+    "apps/portal/src/tests/pages/admin/role-grants/r3-independent-revoke.test.tsx",
+    "apps/portal/src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx",
+    "apps/portal/src/tests/pages/finance/g58-correction-source-replacement.test.tsx",
+    "apps/portal/src/tests/pages/finance/g58-corrections-unsaved-input.test.tsx",
+    "apps/portal/src/tests/pages/finance/g58-fee-draft-unsaved-input.test.tsx",
+    "apps/portal/src/tests/pages/finance/g58-settlement-unsaved-input.test.tsx",
+    "apps/portal/src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx",
+    "apps/portal/src/tests/pages/grades/g58-grade-entry-unsaved-input.test.tsx",
+    "apps/portal/src/tests/pages/students/g58-learner-onboard-unsaved-input.test.tsx",
+    "apps/portal/vitest.g58-mutation.config.ts",
+    "backend/src/auth/bff-error-catalogue.SEC-028.http.spec.ts",
+    "backend/src/auth/bff-error-reachability.SEC-028.spec.ts",
+    "backend/src/auth/bff-error-reachability.spec-helper.ts",
+    "backend/src/auth/roles-guard-registered-code.spec.ts",
+    "backend/src/common/canonical-controls-fr-011-fr-014.repo-contract.test.ts",
+    "backend/src/common/errors/error-contract-auth-sibling-rows.ts",
+    "backend/src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts",
+    "backend/src/common/errors/error-contract-structured-details.SEC-028.spec.ts",
+    "backend/src/common/errors/error-contract-structured-details.ts",
+    "backend/src/common/errors/error-contract-unregistered.baseline.json",
+    "backend/src/common/errors/error-contract-v1-detail-sweep.spec.ts",
+    "backend/src/common/errors/error-contract-v1-reachable.spec.ts",
+    "backend/src/common/errors/error-contract-v1-rows.ts",
+    "backend/src/common/errors/error-contract.redaction.ts",
+    "backend/src/common/errors/error-contract.registry.ts",
+    "backend/src/common/guards/app-throttler.guard.ts",
+    "backend/src/common/guards/rate-limit-retry.SEC-029.http.spec.ts",
+    "backend/src/common/guards/release-pregate-shared-nat.spec.ts",
+    "backend/src/common/guards/release-pregate-throttler.cov.spec.ts",
+    "backend/src/common/guards/release-pregate-throttler.guard.ts",
+    "backend/src/common/security-content/artex-body-cap-envelope.http.spec.ts",
+    "backend/src/common/security-content/body-cap.middleware.ts",
+    "backend/src/common/tenant-isolation-throttle.ts",
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+    "docs/evidence/SEC-028-registry-sweep.ts",
+    "docs/evidence/batch64-picklist-20261208.md",
+    "docs/evidence/batch64-verification-20261208.json",
+    "docs/evidence/defense-p05-gap-items-20261207.check.mjs",
+    "docs/evidence/defense-p05-gap-items-20261207.md",
+    "docs/evidence/defense-p08-pqc-assessment-20261207.md",
+    "docs/evidence/defense-scans-20261207/artex-qwen/TRIAGE.md",
+    "docs/evidence/defense-scans-20261207/artex-qwen/lint-verified.log",
+    "docs/evidence/defense-scans-20261207/artex-qwen/lint.log",
+    "docs/evidence/defense-scans-20261207/artex-qwen/operator-gate-summary.txt",
+    "docs/evidence/defense-scans-20261207/artex-qwen/preflight.log",
+    "docs/evidence/defense-scans-20261207/artex-qwen/preservation-verified.log",
+    "docs/evidence/defense-scans-20261207/artex-qwen/preservation.log",
+    "docs/evidence/defense-scans-20261207/artex-qwen/regression-verified.log",
+    "docs/evidence/defense-scans-20261207/artex-qwen/regression.log",
+    "docs/evidence/defense-scans-20261207/artex-qwen/report/artex-own-finding-1.json",
+    "docs/evidence/defense-scans-20261207/artex-qwen/report/artex-own-finding-2.json",
+    "docs/evidence/defense-scans-20261207/artex-qwen/report/artex-own-findings.json",
+    "docs/evidence/defense-scans-20261207/artex-qwen/report/artex-own-task1.json",
+    "docs/evidence/defense-scans-20261207/artex-qwen/reproduction.jsonl",
+    "docs/evidence/defense-scans-20261207/artex-qwen/verify-evidence.py",
+    "docs/evidence/defense-scans-20261207/strix-qwen/FIX.md",
+    "docs/evidence/defense-scans-20261207/strix-qwen/TRIAGE.md",
+    "docs/evidence/defense-scans-20261207/strix-qwen/commands.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-controls.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-eslint-final.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-eslint.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-expanded-red.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-final-green.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-first-green.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-gates.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-mutation-SEC-028.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-mutation-SEC-029.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-openapi-freshness.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-payload-alias-red.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-red.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-registry-sweep.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-registry-sweep.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-siblings-red.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-sources.sha256",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-sweep-red.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-symbol-sweep-red.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-typecheck-final.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/fix-typecheck.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/ROUND2.md",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/check-openapi-breaking.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/check-openapi-response-schemas.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/check-spec-traceability.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/check-tenancy-invariants.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/eslint.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/focused-final.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/focused-final.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/focused-restored.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/focused-restored.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/focused-specs.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/format.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/green.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/green.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/mutation-final.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/mutation-final.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/mutation.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/mutation.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/openapi-freshness-retry.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/openapi-freshness.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/red.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/red.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/run-focused.mjs",
+    "docs/evidence/defense-scans-20261207/strix-qwen/r2/typecheck.log",
+    "docs/evidence/defense-scans-20261207/strix-qwen/report.md",
+    "docs/evidence/defense-scans-20261207/strix-qwen/report/findings.sarif",
+    "docs/evidence/defense-scans-20261207/strix-qwen/report/penetration_test_report.md",
+    "docs/evidence/defense-scans-20261207/strix-qwen/report/vulnerabilities.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/report/vulnerabilities/vuln-0001.md",
+    "docs/evidence/defense-scans-20261207/strix-qwen/report/vulnerabilities/vuln-0002.md",
+    "docs/evidence/defense-scans-20261207/strix-qwen/run-console.txt",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-controls.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-controls.txt",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-http.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-jest-final.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-jest-final.txt",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-jest-resolved.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-jest-resolved.txt",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-jest.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-jest.txt",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-probe.py",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-secret-scan-final.txt",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-secret-scan.txt",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-source.json",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-validation-final.txt",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-validation.txt",
+    "docs/evidence/defense-scans-20261207/strix-qwen/triage-verify.py",
+    "docs/evidence/defense-scans-20261207/strix-qwen/validation.txt",
+    "docs/evidence/defense-scans-20261207/strix-qwen/verify-evidence.py",
+    "docs/evidence/defense-t14-mobsf-20261207.md",
+    "docs/evidence/g58-salvage-20261206/backend-typecheck.log",
+    "docs/evidence/g58-salvage-20261206/frozen-portal-typecheck.log",
+    "docs/evidence/g58-salvage-20261206/frozen-touched-module-vitest.log",
+    "docs/evidence/g58-salvage-20261206/mutation-guard-removed.log",
+    "docs/evidence/g58-salvage-20261206/mutation-guard-restored.log",
+    "docs/evidence/g58-salvage-20261206/r1-eslint.log",
+    "docs/evidence/g58-salvage-20261206/r1-final-focused.log",
+    "docs/evidence/g58-salvage-20261206/r1-final-mutation-assessment.log",
+    "docs/evidence/g58-salvage-20261206/r1-final-mutation-attendance.log",
+    "docs/evidence/g58-salvage-20261206/r1-final-mutation-grant-request.log",
+    "docs/evidence/g58-salvage-20261206/r1-final-mutation-grant-state.log",
+    "docs/evidence/g58-salvage-20261206/r1-final-mutation-revocation.log",
+    "docs/evidence/g58-salvage-20261206/r1-final-mutation-session.log",
+    "docs/evidence/g58-salvage-20261206/r1-final-restored.log",
+    "docs/evidence/g58-salvage-20261206/r1-final-typecheck.log",
+    "docs/evidence/g58-salvage-20261206/r1-focused.log",
+    "docs/evidence/g58-salvage-20261206/r1-grants-retry.log",
+    "docs/evidence/g58-salvage-20261206/r1-green-initial.log",
+    "docs/evidence/g58-salvage-20261206/r1-modules.log",
+    "docs/evidence/g58-salvage-20261206/r1-mutation-assessment.log",
+    "docs/evidence/g58-salvage-20261206/r1-mutation-attendance.log",
+    "docs/evidence/g58-salvage-20261206/r1-mutation-grant-request.log",
+    "docs/evidence/g58-salvage-20261206/r1-mutation-grant-state-retry.log",
+    "docs/evidence/g58-salvage-20261206/r1-mutation-grant-state.log",
+    "docs/evidence/g58-salvage-20261206/r1-mutation-revocation.log",
+    "docs/evidence/g58-salvage-20261206/r1-mutation-session.log",
+    "docs/evidence/g58-salvage-20261206/r1-openapi-freshness.log",
+    "docs/evidence/g58-salvage-20261206/r1-red.log",
+    "docs/evidence/g58-salvage-20261206/r1-restored.log",
+    "docs/evidence/g58-salvage-20261206/r1-typecheck-retry.log",
+    "docs/evidence/g58-salvage-20261206/r1-typecheck.log",
+    "docs/evidence/g58-salvage-20261206/r3-in-place-inventory.md",
+    "docs/evidence/g58-salvage-20261206/r3-run-receipt.json",
+    "docs/evidence/g58-salvage-20261206/run-r1-mutations.sh",
+    "docs/evidence/g58-salvage-20261206/verify-modules.sh",
+    "docs/evidence/g58-salvage-20261206/verify-r1-focused.sh",
+    "docs/evidence/g58-salvage-20261206/verify-r3-focused.sh",
+    "docs/evidence/g58-salvage-20261206/verify-r3-mutations.mjs",
+    "docs/evidence/outcome-copy-scope.json",
+    "docs/evidence/p47-outcome-claims-r4.md",
+    "docs/evidence/preflight-g5-8-unsaved-input-20261202.md",
+    "docs/evidence/preflight-g5-8-unsaved-input-salvage-20261206.md",
+    "docs/evidence/preflight-g5-8-verifier-fixes-20261207.md",
+    "docs/evidence/preflight-g5-8-verifier-fixes-r2-20261207.md",
+    "docs/evidence/preflight-g5-8-verifier-fixes-r3-20261207.md",
+    "docs/evidence/preflight-g5-8-verifier-fixes-r4-20261207.md",
+    "docs/evidence/sec-030-fix-20261207/README.md",
+    "docs/evidence/sec-030-fix-20261207/round-2-command-evidence.json",
+    "scripts/check-edge-control-plane-rows.mjs",
+    "scripts/check-outcome-claims-regressions.test.mjs",
+    "scripts/check-outcome-claims.mjs",
+    "scripts/check-outcome-claims.mutations.mjs",
+    "scripts/check-outcome-claims.test.mjs",
+    "scripts/ci-local-gates.sh",
+    "scripts/g58-in-place-inventory.mjs",
+    "scripts/outcome-claims-regression-cases.mjs",
+    "scripts/outcome-copy-parsers.mjs",
+    "scripts/test-deploy-smoke-workflows.py",
+    "scripts/test-security-workflow-guards.py",
+    "scripts/unsaved-input-spec-literal.test.mjs",
+    "scripts/vendor/outcome-claims/README.md",
+    "scripts/vendor/outcome-claims/THIRD_PARTY_NOTICES.txt",
+    "scripts/vendor/outcome-claims/gfm.bundle.mjs",
+    "scripts/vendor/outcome-claims/integrity.json",
+    "scripts/vendor/outcome-claims/mdx.bundle.mjs",
+    "scripts/verify-g58-r4-mutations.mjs",
+    "scripts/verify-g58-r4.mjs"
+  ],
+  "commits_before_evidence_commit": [
+    {
+      "sha": "ef9d7d5a527010b67e81ba65a016246f1f83598c",
+      "subject": "docs(batch64): record PQC exposure and source-bound assessment limits"
+    },
+    {
+      "sha": "dddfec2dfef20597d6606d279e4be1a2222d216d",
+      "subject": "docs(batch64): retain T14 APK assessment blockers and source evidence"
+    },
+    {
+      "sha": "e18e8a608e99f351f56fabbff7c545b6e9afc2b5",
+      "subject": "test(batch64): prove edge control-plane detectors reject hostile fixtures"
+    },
+    {
+      "sha": "49fa99c1d93faeca6e11a27de31ea54d81da94df",
+      "subject": "test(batch64): expose masked deploy and security guard failures with hostile fixtures"
+    },
+    {
+      "sha": "4c33522f2ad8a9101df0ee242465fc5a3a0873ca",
+      "subject": "fix(batch64): detect unsupported outcome copy across declared release corpora"
+    },
+    {
+      "sha": "22e10227369d4da50cfb48182a50f419fa8797a7",
+      "subject": "fix(batch64): register reachable auth errors and prove standard throttle retries"
+    },
+    {
+      "sha": "f977a74631bc7e406f905965a1c738a7cbdea207",
+      "subject": "docs(batch64): distinguish P05 source evidence from outstanding owner acts"
+    },
+    {
+      "sha": "c532a2ed25265987d061a1e5e1ac46e9fd22dd19",
+      "subject": "fix(batch64): protect unsaved portal input with tested scoped leave consent"
+    }
+  ],
+  "evidence_commit": {
+    "identity": "this commit",
+    "subject": "fix(batch64): unify early body-cap errors; HTTP and registry probes prove refusals"
+  },
+  "not_run": [
+    "Docker-dependent proofs; excluded by worker task",
+    "Full backend, portal and Flutter suites; reserved for orchestrator",
+    "Stack-dependent browser journeys; no Docker/stack activation authorized",
+    "P05 external integrity driver; external owner-plan/lab reads are outside this bounded worktree"
+  ],
+  "remainder": [
+    "origin/feature/def-t16-crowdsec-20261207: deploy/** is outside allowed path globs",
+    "origin/fix/sec-016-agent-config-20261206: .codex/config.toml, .codex/hooks.json and .mcp.json are outside allowed path globs"
+  ]
+}

@@ -352,7 +352,7 @@ describe('ADR-007 pre-principal G-4: effect cardinality for sign-in, refresh and
     expect(model.created()).toBe(1);
   });
 
-  it('BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001 sign-in, current behaviour: two concurrent identical sign-ins each create a session (no login idempotency; NOT a single-effect guarantee)', async () => {
+  it('BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001 distinct password ceremonies declare distinct attempts even with identical credentials (not transport retry deduplication)', async () => {
     const { model, lifecycle } = stack();
 
     await Promise.all([
@@ -362,6 +362,30 @@ describe('ADR-007 pre-principal G-4: effect cardinality for sign-in, refresh and
 
     expect(model.sessions).toHaveLength(2);
     expect(model.created()).toBe(2);
+    expect(model.attempts.size).toBe(2);
+  });
+
+  it('BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001 BP-GLOBAL-AC-004 concurrent completion of one declared sign-in attempt consumes it once', async () => {
+    const { model, store } = stack();
+    const attempt = await store.beginLogin(USER, future(POLICY.loginAttemptMs));
+    const complete = () =>
+      store.create(
+        attempt,
+        { userId: USER, tenantId: TENANT, scope: 'tenant' },
+        TOKENS,
+        future(POLICY.idleMs),
+        future(POLICY.absoluteMs),
+      );
+    const results = await Promise.allSettled([complete(), complete()]);
+    expect(
+      results.filter((result) => result.status === 'fulfilled'),
+    ).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === 'rejected'),
+    ).toHaveLength(1);
+    expect(model.sessions).toHaveLength(1);
+    expect(model.kinds()).toEqual(['CREATED']);
+    expect(model.attempts.get(attempt)?.consumed).toBe(true);
   });
 
   it('BP-RELEASE-PRE-PRINCIPAL-RESPONSE-001 refresh: one rotation writes one REFRESH_CLAIMED and one REFRESHED event and advances the generation once', async () => {

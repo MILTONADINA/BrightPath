@@ -9,6 +9,7 @@ import {
   ThrottlerException,
   type ThrottlerStorage,
 } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { normalizeIp } from '@nestjs/throttler/dist/ip';
 import {
   isReleaseRestrictedRuntime,
@@ -69,8 +70,22 @@ export class ReleasePreGateThrottlerGuard implements CanActivate {
     } catch {
       throw releaseAuthorityUnavailable();
     }
-    if (record.isBlocked || record.totalHits > this.budget.limit)
+    if (record.isBlocked || record.totalHits > this.budget.limit) {
+      context
+        .switchToHttp()
+        .getResponse<Response>()
+        .setHeader(
+          'Retry-After',
+          String(
+            Math.ceil(
+              record.isBlocked && record.timeToBlockExpire > 0
+                ? record.timeToBlockExpire
+                : record.timeToExpire,
+            ),
+          ),
+        );
       throw new ThrottlerException();
+    }
     return true;
   }
 }

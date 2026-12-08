@@ -2322,6 +2322,8 @@ def status_metrics(state, reachable_path=REACHABLE_FILES,
     except ImportError:  # direct `python scripts/masterpiece/loop.py`
         import ledger_integrity as ledger
     verdict = ledger.ledger_integrity(state, root)
+    if not verdict["passed"]:
+        raise ValueError("ledger integrity failed: " + "; ".join(verdict["reasons"]))
     history = state.get("calibration_history", [])
     latest = history[-1] if history else {}
     confirm_rate = latest.get(

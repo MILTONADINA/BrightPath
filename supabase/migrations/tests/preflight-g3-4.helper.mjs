@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
 import { replayedCensus } from '../../../scripts/lib/preflight-g3-4-census.mjs';
+import { replayPostgresChain } from '../../../scripts/lib/preflight-g3-4-postgres.mjs';
 
 const quote = (s) => '"' + s.replaceAll('"', '""') + '"';
 const DENIED = '42501';
@@ -182,6 +183,7 @@ async function asRole(db, role, f, action) {
     `SELECT set_config('request.jwt.claims',$1,false), set_config('request.jwt.claim.sub',$2,false), set_config('request.jwt.claim.role',$3,false)`,
     [JSON.stringify(claims), f.actor, role]
   );
+  await db.exec('SAVEPOINT g34_role');
   await db.exec(`SET ROLE ${role}`);
   try {
     const { rows } = await db.query(
@@ -190,12 +192,16 @@ async function asRole(db, role, f, action) {
     assert.deepEqual(rows, [{ name: role, rolsuper: false, rolbypassrls: false }]);
     await action();
   } finally {
+    // Recover an aborted SQL probe without masking its original error at RESET.
+    await db.exec('ROLLBACK TO SAVEPOINT g34_role');
+    await db.exec('RELEASE SAVEPOINT g34_role');
     await db.exec('RESET ROLE');
   }
 }
 
 async function prove(db, row, f) {
   const table = `public.${quote(row.table)}`;
+  const tableOid = (await db.query('SELECT $1::regclass::oid AS oid', [table])).rows[0].oid;
   assert.equal(row.rls, true, `${row.table}: RLS disabled`);
   assert.equal(
     (await db.query(`SELECT relrowsecurity FROM pg_class WHERE oid=$1::regclass`, [table])).rows[0]
@@ -244,6 +250,18 @@ async function prove(db, row, f) {
     // ACL containment: without grants, browser roles are refused at SQLSTATE 42501.
     for (const role of ROLES) {
       await asRole(db, role, f, async () => {
+        // A schema-level refusal must not mask an unexpected table grant.
+        for (const privilege of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
+          const result = await db.query(
+            'SELECT has_table_privilege(current_user, $1::oid, $2::text) AS allowed',
+            [tableOid, privilege]
+          );
+          assert.equal(
+            result.rows[0].allowed,
+            false,
+            `${row.table}: ${role}: live ${privilege} grant`
+          );
+        }
         for (const sql of [
           `SELECT * FROM ${table}`,
           `INSERT INTO ${table} DEFAULT VALUES`,
@@ -263,7 +281,11 @@ async function prove(db, row, f) {
     await db.exec('SET LOCAL session_replication_role = replica');
     await db.exec('GRANT USAGE ON SCHEMA public TO authenticated, anon');
     await db.exec(`GRANT SELECT, INSERT, UPDATE, DELETE ON ${table} TO authenticated, anon`);
-    const otherTenantScope = fixtureScopes(f).find((s) => s.tenant !== f.tenants[0]);
+
+    const forbiddenScopes = [
+      { tenant: f.tenants[0], school: f.schools[0][1] },
+      ...fixtureScopes(f).filter((s) => s.tenant !== f.tenants[0]),
+    ];
     for (const role of ROLES) {
       await asRole(db, role, f, async () => {
         assert.deepEqual(
@@ -281,9 +303,11 @@ async function prove(db, row, f) {
           0,
           `${row.table}: ${role} deleted rows`
         );
-        // Write probe for the other tenant's scope: WITH CHECK must refuse it.
-        const { sql, values } = await rowInsert(db, row.table, otherTenantScope, 0);
-        await denied(db, sql, values, `${row.table}: ${role}: cross-tenant insert`);
+        // Sibling-school and other-tenant writes must both hit WITH CHECK.
+        for (const scope of forbiddenScopes) {
+          const { sql, values } = await rowInsert(db, row.table, scope, 0);
+          await denied(db, sql, values, `${row.table}: ${role}: forbidden-scope insert`);
+        }
       });
     }
   } finally {
@@ -292,7 +316,10 @@ async function prove(db, row, f) {
 }
 
 export async function domainProof(t, domain) {
-  const { db, files, failures } = await replayChain(fileURLToPath(new URL('..', import.meta.url)));
+  const realPostgres = Boolean(process.env.G34_POSTGRES_URL || process.env.G34_POSTGRES_CONTAINER);
+  const replay = realPostgres ? replayPostgresChain : replayChain;
+  const { db, files, failures } = await replay(fileURLToPath(new URL('..', import.meta.url)));
+  const engine = realPostgres ? db.engine : 'pglite';
   try {
     assert.ok(files.length >= 705, `whole-chain migration floor: ${files.length}`);
     assert.deepEqual(failures, []);
@@ -301,6 +328,14 @@ export async function domainProof(t, domain) {
     assert.equal(census.tables.length, 200);
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);
+    const publicTables = (
+      await db.query(
+        "SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'"
+      )
+    ).rows[0].n;
+    console.log(
+      `G3.4 census: operations=${census.operations.length} tables=${census.tables.length} public_tables=${publicTables} policy_absent=${census.tables.filter((r) => r.policies.length === 0).length}`
+    );
     const f = await seed(db);
 
     for (const row of rows) {
@@ -312,8 +347,9 @@ export async function domainProof(t, domain) {
       );
     }
     console.log(
-      `G3.4 ${domain}: migrations=${files.length} replay_failures=${failures.length} tables=${rows.length}`
+      `G3.4 ${domain}: engine=${engine} migrations=${files.length} replay_failures=${failures.length} tables=${rows.length}`
     );
+    return { engine, tables: rows.length };
   } finally {
     await db.close();
   }

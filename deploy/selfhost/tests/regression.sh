@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regression checks for the self-hosted stack (review round 2 of PR #363).
-#   tests/regression.sh [binding|hardening|portal|all|<test_function_name>]
+#   tests/regression.sh [binding|hardening|portal|network|all|<test_function_name>]
 #
 # Needs bash, git, openssl, python3 and docker. Caddy runs in the pinned image with --network none,
 # except the portal set, which runs Caddy and a stub upstream on a throwaway --internal Docker network
@@ -25,10 +25,17 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
+NETWORK_TESTS="test_network_posture"
 HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_p7_fixtures_idempotent test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_reaches_db_without_a_host_name test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_backup_drill_ignores_foreign_containers test_backup_drill_signal_removes_own_containers test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name test_data013_restore_refuses_odd_attributes"
 PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
 
 # ---- helpers -------------------------------------------------------------
+
+test_network_posture() {
+  # Render every checked-in selfhost model with all optional profiles, without
+  # interpolation, env_file reads or starting containers. Includes hostile fixtures.
+  python3 -B "$REPO_ROOT/scripts/security-build-posture.py" --network --selftest
+}
 
 caddy_adapt() { # $1 = Caddyfile path; adapted JSON on stdout
   docker run --rm --network none --platform linux/arm64 \
@@ -1338,7 +1345,8 @@ case "$SELECTION" in
   binding) TO_RUN="$BINDING_TESTS" ;;
   hardening) TO_RUN="$HARDENING_TESTS" ;;
   portal) TO_RUN="$PORTAL_TESTS" ;;
-  all) TO_RUN="$BINDING_TESTS $HARDENING_TESTS $PORTAL_TESTS" ;;
+  network) TO_RUN="$NETWORK_TESTS" ;;
+  all) TO_RUN="$BINDING_TESTS $HARDENING_TESTS $PORTAL_TESTS $NETWORK_TESTS" ;;
   *) TO_RUN="$SELECTION" ;;
 esac
 

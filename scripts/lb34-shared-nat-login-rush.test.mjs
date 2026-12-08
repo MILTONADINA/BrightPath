@@ -2,14 +2,17 @@
 // seed key-name handling, refusal classification and the per-ceiling result lines. No network.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  budgetCodeOf,
   checkBaseUrl,
   classify,
   HELP,
   IDENTIFIER_ALLOWANCE,
   LOGIN_BUDGET_CODE,
+  LOGIN_PATH,
   parseArgs,
   resolveAccounts,
   rushLines,
@@ -191,9 +194,62 @@ describe('result lines (one per ceiling, PASS only when no refusal of that kind)
   });
 
   it('rush: a throttle 429 fails only the pre-gate-or-generic ceiling', () => {
-    const lines = rushLines([{ outcome: 'refused_pregate_or_generic' }], meta);
+    const lines = rushLines(
+      [{ outcome: 'reached_credential_check' }, { outcome: 'refused_pregate_or_generic' }],
+      meta
+    );
     assert.ok(lines[0].includes('refused=1 result=FAIL'));
     assert.ok(lines[1].endsWith('refused=0 result=PASS'));
+  });
+
+  it('rush: a wrong address (only 404s) is INCONCLUSIVE on both ceilings, never PASS', () => {
+    const lines = rushLines([{ outcome: 'other_404' }, { outcome: 'other_404' }], meta);
+    assert.ok(lines.every((line) => line.includes('other=2 reason=unexpected_responses ')));
+    assert.ok(lines.every((line) => line.endsWith('refused=0 result=INCONCLUSIVE')));
+  });
+
+  it('rush: one 500 or network error among good answers is INCONCLUSIVE', () => {
+    for (const bad of ['other_500', 'other_network_error']) {
+      const lines = rushLines([{ outcome: 'reached_credential_check' }, { outcome: bad }], meta);
+      assert.ok(
+        lines.every((line) => line.endsWith('result=INCONCLUSIVE')),
+        bad
+      );
+    }
+  });
+
+  it('rush: refusals with no attempt reaching the credential check fail that ceiling and leave the other INCONCLUSIVE', () => {
+    const lines = rushLines([{ outcome: 'refused_pregate_or_generic' }], meta);
+    assert.ok(lines[0].includes('refused=1 result=FAIL'));
+    assert.ok(lines[1].includes('reason=no_attempt_reached_credential_check '));
+    assert.ok(lines[1].endsWith('refused=0 result=INCONCLUSIVE'));
+  });
+
+  it('stuffing: only 404s or 500s is INCONCLUSIVE although zero guesses reached the credential check', () => {
+    for (const bad of ['other_404', 'other_500']) {
+      const results = Array.from({ length: 20 }, () => ({ outcome: bad }));
+      const [line] = stuffingLines(results, { source: 'office-nat' });
+      assert.ok(line.includes('reached_credential_check=0 '), bad);
+      assert.ok(line.includes('other=20 reason=unexpected_responses '), bad);
+      assert.ok(line.endsWith('result=INCONCLUSIVE'), bad);
+    }
+  });
+
+  it('stuffing: guesses stopped by something other than the login budget are INCONCLUSIVE', () => {
+    const results = [
+      { outcome: 'reached_credential_check' },
+      ...Array.from({ length: 10 }, () => ({ outcome: 'refused_pregate_or_generic' })),
+    ];
+    const [line] = stuffingLines(results, { source: 'office-nat' });
+    assert.ok(line.includes('reason=no_attributable_budget_refusal '));
+    assert.ok(line.endsWith('result=INCONCLUSIVE'));
+  });
+
+  it('stuffing: a budget already spent (every guess refused, none reached) is INCONCLUSIVE', () => {
+    const results = Array.from({ length: 10 }, () => ({ outcome: 'refused_login_budget' }));
+    const [line] = stuffingLines(results, { source: 'office-nat' });
+    assert.ok(line.includes('reason=no_attempt_reached_credential_check '));
+    assert.ok(line.endsWith('result=INCONCLUSIVE'));
   });
 
   it('stuffing: PASS when the reaching count is at or under the identifier allowance', () => {
@@ -214,6 +270,37 @@ describe('result lines (one per ceiling, PASS only when no refusal of that kind)
     }));
     const [line] = stuffingLines(results, { source: 'office-nat' });
     assert.ok(line.endsWith('result=FAIL'));
+  });
+});
+
+describe('the request reaches the real route and reads the real error envelope', () => {
+  const repoFile = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+  it('LOGIN_PATH is the global prefix + controller path + handler path of the backend', () => {
+    const prefix = /setGlobalPrefix\('([^']+)'\)/.exec(repoFile('backend/src/app-setup.ts'))?.[1];
+    const controller = repoFile('backend/src/auth/bff-web-session.controller.ts');
+    const base = /@Controller\('([^']+)'\)/.exec(controller)?.[1];
+    assert.ok(prefix && base, 'prefix and controller path must be readable');
+    assert.match(controller, /@Post\('login'\)/);
+    assert.equal(LOGIN_PATH, `/${prefix}/${base}/login`);
+  });
+
+  it('reads the budget code from error.code of the backend error envelope', () => {
+    const envelope = JSON.stringify({
+      success: false,
+      data: null,
+      error: { code: LOGIN_BUDGET_CODE, message: 'Too many attempts' },
+    });
+    assert.equal(budgetCodeOf(envelope), LOGIN_BUDGET_CODE);
+    assert.equal(classify(429, budgetCodeOf(envelope)), 'refused_login_budget');
+  });
+
+  it('a 429 with another envelope code, no code, or a non-JSON body is not a login-budget refusal', () => {
+    const generic = JSON.stringify({ success: false, error: { code: 'RATE_LIMITED' } });
+    assert.equal(classify(429, budgetCodeOf(generic)), 'refused_pregate_or_generic');
+    assert.equal(budgetCodeOf('{"success":false,"error":{}}'), undefined);
+    assert.equal(budgetCodeOf('<html>Too Many Requests</html>'), undefined);
+    assert.equal(classify(429, budgetCodeOf('')), 'refused_pregate_or_generic');
   });
 });
 

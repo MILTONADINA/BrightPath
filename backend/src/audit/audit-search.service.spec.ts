@@ -10,6 +10,7 @@ import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
 import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from './audit-search.constants';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from './audit.service';
+import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
 
 const TENANT_A = '11111111-1111-4111-8111-111111111111';
 const TENANT_B = '22222222-2222-4222-8222-222222222222';
@@ -43,6 +44,17 @@ const query = (q: Partial<AuditSearchQueryDto> = {}): AuditSearchQueryDto =>
 
 describe('AuditSearchService', () => {
   let service: AuditSearchService;
+  const savedRoot = process.env.ENCRYPTION_KEY;
+
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'audit-search-test-root-0123456789abcdef';
+    resetPurposeKeysForTest();
+  });
+  afterAll(() => {
+    if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = savedRoot;
+    resetPurposeKeysForTest();
+  });
 
   const mockPrisma = {
     audit_logs: {

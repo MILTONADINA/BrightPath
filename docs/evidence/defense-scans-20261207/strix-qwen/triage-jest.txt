@@ -1,0 +1,41 @@
+FAIL src/auth/bff-error-catalogue.SEC-028.http.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'auth/bff-error-catalogue.SEC-028.http.spec.ts'
+
+      1 | /**
+      2 |  * SEC-028 / BP-ERROR-CONTRACT-001 / feature 25 FR-002, SEC-ERR-AC-001.
+    > 3 |  * EXPECTED-FAIL: triage-only regressions; production code is deliberately unchanged.
+        |                 ^
+      4 |  * The existing HTTP harness uses real BFF intake, policy, controller, validation
+      5 |  * and exception filters; database/provider/release dependencies are doubles.
+      6 |  */
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (auth/bff-error-catalogue.SEC-028.http.spec.ts:3:17)
+
+FAIL src/common/guards/rate-limit-retry.SEC-029.http.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'tslib' from 'common/guards/rate-limit-retry.SEC-029.http.spec.ts'
+
+      1 | /**
+      2 |  * SEC-029 / SECURITY_SPEC 1.2 / features/README.md convention 7.
+    > 3 |  * EXPECTED-FAIL: real guard + real filter over HTTP, no production fixes.
+        |                 ^
+      4 |  * The route fixture terminates anonymously with 401; only counter storage is
+      5 |  * replaced with deterministic exhausted-window records (no database traffic).
+      6 |  */
+
+      at Resolver._throwModNotFoundError (../../node_modules/.pnpm/jest-resolve@30.5.1/node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.<anonymous> (common/guards/rate-limit-retry.SEC-029.http.spec.ts:3:17)
+
+Test Suites: 2 failed, 2 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        0.767 s
+Ran all test suites within paths "src/auth/bff-error-catalogue.SEC-028.http.spec.ts", "src/common/guards/rate-limit-retry.SEC-029.http.spec.ts".
+Test results written to: ../docs/evidence/defense-scans-20261207/strix-qwen/triage-jest.json
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --maxWorkers=3 --no-cache --runTestsByPath src/auth/bff-error-catalogue.SEC-028.http.spec.ts src/common/guards/rate-limit-retry.SEC-029.http.spec.ts --json --outputFile=../docs/evidence/defense-scans-20261207/strix-qwen/triage-jest.json

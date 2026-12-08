@@ -56,26 +56,41 @@ function project(row: AuditRow) {
   return out;
 }
 
-export function inMemoryAuditPrisma(rows: AuditRow[]) {
+export function inMemoryAuditPrisma(
+  rows: AuditRow[],
+  schools: readonly {
+    id: string;
+    tenant_id: string;
+    organization_id: string;
+  }[] = [],
+) {
   const snapshots: Record<string, unknown>[] = [];
   const written: Record<string, unknown>[] = [];
   const prisma = {
     audit_logs: {
       count: ({ where }: { where?: Where }) =>
-        Promise.resolve(rows.filter((r) => matches(r as never, where)).length),
+        Promise.resolve(rows.filter((r) => matches({ ...r }, where)).length),
       findMany: (args: {
         where?: Where;
         take: number;
         cursor?: { id: string };
+        skip?: number;
       }) => {
         const sorted = rows
-          .filter((r) => matches(r as never, args.where))
+          .filter((r) => matches({ ...r }, args.where))
           .sort(order);
         const start = args.cursor
           ? sorted.findIndex((r) => r.id === args.cursor!.id)
           : 0;
         return Promise.resolve(
-          start < 0 ? [] : sorted.slice(start, start + args.take).map(project),
+          start < 0
+            ? []
+            : sorted
+                .slice(
+                  start + (args.skip ?? 0),
+                  start + (args.skip ?? 0) + args.take,
+                )
+                .map(project),
         );
       },
       create: ({ data }: { data: Record<string, unknown> }) => {
@@ -107,6 +122,23 @@ export function inMemoryAuditPrisma(rows: AuditRow[]) {
       },
     },
     schools: {
+      findMany: ({
+        where,
+        take,
+      }: {
+        where: { tenant_id: string; organization_id: { in: string[] } };
+        take: number;
+      }) =>
+        Promise.resolve(
+          schools
+            .filter(
+              (school) =>
+                school.tenant_id === where.tenant_id &&
+                where.organization_id.in.includes(school.organization_id),
+            )
+            .slice(0, take)
+            .map(({ id }) => ({ id })),
+        ),
       findFirst: ({ where }: { where: { id: string; tenant_id: string } }) =>
         Promise.resolve({
           id: where.id,

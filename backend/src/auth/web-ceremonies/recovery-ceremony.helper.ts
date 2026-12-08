@@ -1,6 +1,14 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { BffSessionStore } from '../bff-session.store';
+import {
+  padToLoginFloor,
+  resolveLoginTiming,
+  type BffLoginTiming,
+  type ResolvedBffLoginTiming,
+} from '../bff-login-timing.helper';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { PasswordPolicy } from '../password-policy';
 import { linkPurpose, type LinkCeremony } from './ceremony-catalogue';
 import { isCeremonyToken } from './ceremony-digest.helper';
@@ -58,6 +66,11 @@ export interface RecoveryCeremonyDeps {
   /** Exact allowed portal origin (BFF_PORTAL_ORIGIN). */
   readonly origin: string;
   readonly now?: () => number;
+  /** INV-SEC-082: reuse the documented 1000 ms login refusal floor and clock.
+   * Tests may inject a bounded clock; never configured by the request or env.
+   * Staging must recalibrate above the most expensive invalid-link branch.
+   */
+  readonly timing?: BffLoginTiming;
 }
 
 /**
@@ -71,9 +84,13 @@ export interface RecoveryCeremonyDeps {
  */
 export class RecoveryCeremony {
   private readonly now: () => number;
+  private readonly timing: ResolvedBffLoginTiming;
 
   constructor(private readonly deps: RecoveryCeremonyDeps) {
     this.now = deps.now ?? Date.now;
+    const timing = resolveLoginTiming(deps.timing);
+    if (!timing) throw new Error('Invalid recovery refusal timing');
+    this.timing = timing;
   }
 
   private async identity(email: string): Promise<string | null> {
@@ -152,6 +169,35 @@ export class RecoveryCeremony {
    * completed intent.
    */
   async complete(
+    ceremony: LinkCeremony,
+    token: string,
+    newPassword: string,
+    intentId: string,
+    requestOrigin: string,
+  ): Promise<void> {
+    // Start before parsing and the digest lookup. Unknown/expired links read
+    // once, while wrong-origin/exhausted claims also write invalidation/CAS.
+    // The one generic invalid-link answer must hide both reason AND latency.
+    const startedAt = this.timing.monotonicNow();
+    try {
+      await this.completeLink(
+        ceremony,
+        token,
+        newPassword,
+        intentId,
+        requestOrigin,
+      );
+    } catch (error) {
+      if (
+        error instanceof DomainException &&
+        error.code === ErrorCode.AUTH_CEREMONY_LINK_INVALID
+      )
+        await padToLoginFloor(this.timing, startedAt);
+      throw error;
+    }
+  }
+
+  private async completeLink(
     ceremony: LinkCeremony,
     token: string,
     newPassword: string,

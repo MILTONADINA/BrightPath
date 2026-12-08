@@ -11,9 +11,11 @@ from pathlib import Path
 from unittest import mock
 
 try:
+    from .checker_cli_proof import CheckerCliProof
     from . import blueprint_reconciliation as blueprint
     from . import control_plane as control
 except ImportError:  # pragma: no cover
+    from checker_cli_proof import CheckerCliProof
     import blueprint_reconciliation as blueprint
     import control_plane as control
 
@@ -718,6 +720,32 @@ class BlueprintReconciliationTests(unittest.TestCase):
             control.compare_repeat(dispatch_path, anchor_path)
         validation.assert_called_once()
         self.assertTrue(Path(validation.call_args.args[0]).samefile(anchor_path))
+
+
+class BlueprintStructureCliProof(CheckerCliProof):
+    def test_structure_rejects_unbound_source_and_is_read_only(self):
+        self.blueprint_fixture()
+        script = self.copy_script("blueprint_reconciliation.py")
+        source = self.root / "BLUEPRINT.md"
+        original = source.read_bytes()
+        manifest = self.root / blueprint.CANONICAL_MANIFEST_PATH
+        ledger = self.root / blueprint.CANONICAL_LEDGER_PATH
+        retained = (manifest.read_bytes(), ledger.read_bytes())
+
+        def execute():
+            before = source.read_bytes()
+            result = self.run_python(script, "--root", self.root, "--structure")
+            self.assertEqual(source.read_bytes(), before)
+            self.assertEqual((manifest.read_bytes(), ledger.read_bytes()), retained)
+            return result
+
+        self.cycle(
+            "blueprint-structure", execute,
+            lambda: source.write_bytes(original + b"Unbound source bytes.\n"),
+            lambda: source.write_bytes(original),
+            failure="FAIL: BLUEPRINT.md source identity is stale",
+            success="PASS: blueprint reconciliation mode=structure status=INCOMPLETE",
+        )
 
 
 if __name__ == "__main__":

@@ -81,6 +81,8 @@ describe('FR-011 attendance policy is one published version', () => {
       create: jest.fn().mockResolvedValue({ id: 'transition-record-1' }),
     },
     $transaction: jest.fn(),
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
   };
   let service: AttendancePolicyService;
 

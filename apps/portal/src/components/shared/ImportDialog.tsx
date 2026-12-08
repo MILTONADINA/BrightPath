@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { serializeCsvRows } from "@/lib/csv/serializeCsv";
 import { reportActionError } from "./guardAction";
 
 interface ImportDialogProps {
@@ -55,7 +56,7 @@ export function ImportDialog({
   };
 
   const downloadTemplate = () => {
-    const csvContent = templateFields.join(",") + "\n";
+    const csvContent = `${serializeCsvRows([templateFields])}\r\n`;
     const blob = new Blob([csvContent], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

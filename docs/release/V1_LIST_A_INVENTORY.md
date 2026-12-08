@@ -20,12 +20,28 @@ Row ids, order and profile line numbers below are read from the profile as commi
 
 Run results: run-093143 20/20, run-125024 7/7, run-130819 16/16, run-132701 5/5 (48 passing tests). In run-125024 the "single learner onboarding" journey was not declared (missing E2E_ONBOARD_COHORT); in run-132701 the "platform operator signals" journey was not declared (missing E2E_OPS_SIGNAL_JOURNEY), but BP-OPS-SIGNAL-001 passed in run-093143.
 
-## Totals
+## R6 evidence correction (2026-12-06)
+
+The historical run counts above are retained, not re-run here. Rows 44 and 45
+are now NOT_PROVEN: their old assertion accepted any recent audit row, without
+binding it to the mutation, and cannot establish either claimed audit result.
+R6 adds exact correlation to the existing learner commit and grade submit
+journeys; those staging journeys are NOT RUN on this change. The attendance
+audit check requires zero draft facts and exactly one correlated publication fact
+under CTO-ATTENDANCE-AUDIT-001, but remains NOT_PROVEN: publication still writes
+only a TransitionRecord, not `audit_logs`. Sources, local proofs and re-recording
+acts are in
+[the R6 continuation report](../audit/P48_AUDIT_CORRELATION_R3_20261206.md) and
+[the R4 correction](../audit/P48_AUDIT_CORRELATION_R4_20261207.md).
+This corrects evidence accounting only; it changes no release authority or gate
+threshold. Roadmap item 48 remains open.
+
+## Totals (after the R6 evidence correction)
 
 | Status | Count |
 | --- | --- |
-| PROVEN | 47 |
-| NOT_PROVEN | 8 |
+| PROVEN | 45 |
+| NOT_PROVEN | 10 |
 | NO_JOURNEY | 0 |
 | Total list A rows | 55 |
 
@@ -76,8 +92,8 @@ Run results: run-093143 20/20, run-125024 7/7, run-130819 16/16, run-132701 5/5 
 | 41 | `BP-STATEMENT-VIEW-001` | `FIRST_SCHOOL_PORTAL_V1.md:127` | `e2e/list-a-statement.spec.ts:25` `BP-STATEMENT-VIEW-001: the finance principal opens one learner statement and sees the per-currency account summary` (run-093143) | PROVEN |
 | 42 | `BP-FIN-VIEW-001` | `FIRST_SCHOOL_PORTAL_V1.md:128` | `e2e/list-a-finance-reports.spec.ts:138` `BP-FIN-VIEW-001: the finance preparer views the settlement report as complete currency-grouped totals for one as-of cohort` (run-093143)<br>`e2e/list-a-finance-reports.spec.ts:156` `BP-FIN-VIEW-001: a different finance role (the approver) opens the same as-of report and it reconciles exactly to the preparer's cohort` (run-093143) | PROVEN |
 | 43 | `BP-REPORT-VIEW-001` | `FIRST_SCHOOL_PORTAL_V1.md:129` | `e2e/list-a-report-view.ts:38` (declared by list-a-attendance.spec.ts) `NOT_PROVEN: BP-REPORT-VIEW-001 (no report projection is registered: report-projection.registry.ts has no registerReportProjection() caller, so every projection answers 404): the school administrator reaches the projection view and receives the neutral not-available answer` (run-181222, passed)<br>A current grant holding BP-REPORT-VIEW-001 now confers report.view.&lt;projection&gt; (`tenant-isolation.capabilities.ts`); the remaining blocker is the empty projection registry (backend). | NOT_PROVEN |
-| 44 | `BP-AUDIT-WRITE-001` | `FIRST_SCHOOL_PORTAL_V1.md:130` | `e2e/list-a-audit.ts:31` `BP-AUDIT-SEARCH-001 (reads BP-AUDIT-WRITE-001 facts): a protected mutation made in the portal is findable in the school audit search` (run-130819)<br>Indirect: the journey searches for the audit fact a protected mutation wrote; no journey targets the write contract alone. | PROVEN |
-| 45 | `BP-AUDIT-SEARCH-001` | `FIRST_SCHOOL_PORTAL_V1.md:131` | `e2e/list-a-audit.ts:31` `BP-AUDIT-SEARCH-001 (reads BP-AUDIT-WRITE-001 facts): a protected mutation made in the portal is findable in the school audit search` (run-130819) | PROVEN |
+| 44 | `BP-AUDIT-WRITE-001` | `FIRST_SCHOOL_PORTAL_V1.md:130` | Historical run-130819 used `list-a-audit.ts:31`, but its any-recent-row assertion did not prove this mutation wrote a fact. R6 binds learner commit and grade submit to existing backend writers; staging re-recording is NOT RUN. Attendance policy publication writes a TransitionRecord (`attendance-policy-transition.helper.ts:64-74`); configured commit/correction have no audit writer (`attendance-configured-commit-write.helper.ts:39-62`, `attendance-correction-write.helper.ts:99-115`). Required audit atomicity is not proved by the helper unit check. | NOT_PROVEN |
+| 45 | `BP-AUDIT-SEARCH-001` | `FIRST_SCHOOL_PORTAL_V1.md:131` | Historical run-130819's any-recent-row assertion is insufficient. R6 adds actor/action/resource/request-window correlation and exact UI row read-back to `list-a-learners.spec.ts` and `list-a-teacher-grades.ts`; staging re-recording is NOT RUN. `list-a-audit.ts` retains a running NOT_PROVEN journey under CTO-ATTENDANCE-AUDIT-001: zero draft facts, then exactly one correlated publication fact with exact UI row read-back. The publication helper still writes only a TransitionRecord, not `audit_logs`. See the [R4 correction](../audit/P48_AUDIT_CORRELATION_R4_20261207.md). | NOT_PROVEN |
 | 46 | `BP-OPS-SIGNAL-001` | `FIRST_SCHOOL_PORTAL_V1.md:132` | `e2e/list-a-platform.spec.ts:253` `BP-OPS-SIGNAL-001: the operator is admitted to the signal read, and a journey with no approved inventory answers Not found, never healthy` (run-093143) | PROVEN |
 | 47 | `BP-PAYMENT-REVERSAL-001` | `FIRST_SCHOOL_PORTAL_V1.md:133` | `e2e/list-a-finance.spec.ts:291` `BP-PAYMENT-REVERSAL-001: the preparer requests a reversal of the recorded settlement and nothing changes until it is decided` (run-093143)<br>`e2e/list-a-finance.spec.ts:307` `BP-PAYMENT-REVERSAL-001: a different finance approver applies the requested reversal from the decision queue` (run-093143) | PROVEN |
 | 48 | `BP-FEE-POLICY-DRAFT-001` | `FIRST_SCHOOL_PORTAL_V1.md:134` | `e2e/list-a-finance.spec.ts:112` `BP-FEE-POLICY-DRAFT-001: the finance preparer saves a new fee-policy draft on the fee-drafts screen and it is listed as draft revision 1` (run-093143) | PROVEN |

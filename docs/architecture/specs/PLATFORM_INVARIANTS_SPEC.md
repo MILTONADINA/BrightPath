@@ -935,7 +935,8 @@ is true or that the handling shows the user a failure (see `INV-TRUTH-009`).
 ### INV-TRUTH-028 — A public product claim MUST be supported by the release profile
 
 **Applies to:** marketing site pages: visible and accessible copy, the page
-title and page metadata
+title and page metadata; the declared FR-011 portal, release and school-facing
+copy corpus in `docs/evidence/outcome-copy-scope.json`
 
 **Normative:** Public marketing copy and page metadata MUST NOT present a
 payment or communication provider, a price, plan, free tier or trial, a
@@ -950,6 +951,24 @@ privacy and terms pages are legal texts that MUST be reconciled by the
 qualified legal owner (`OWNER-LEGAL-001`); until that decision they are neutral
 placeholders that MUST be `noindex` and absent from the sitemap. The mechanical
 check reads them, which is not an approval of their content.
+
+For feature 97 FR-011 (`OWNER-OUTCOME-001`, `O-97-1`), release, marketing,
+portal and school-facing copy MUST make no unsupported outcome, efficacy,
+adoption, value or time-saving claim. Gate `[21]` MUST execute the shared
+outcome vocabulary over every declared corpus, after its hostile `--selftest`.
+Every corpus has an independent positive file floor; a missing, empty,
+unparseable or underscanned corpus MUST fail. Portal scope follows local static
+and lazy module imports from its entry point and separately scans locale JSON
+and declared static files; reconnecting legacy copy brings it into the scan.
+The profile's single exact absence sentence for `BP-PILOT-OUTCOME-001`, with
+whitespace folded, is its only permitted mention; a changed or duplicate
+mention MUST fail, and the rest of the profile is still scanned.
+The owner MUST confirm the complete release/school-facing corpus (including
+external material) and review written school consent for every school reference
+or testimonial before whole-row FR-011 credit. A clean mechanical scan grants
+neither consent nor claim permission. Runtime/API content, images, computed
+text, non-English claims and vocabulary-avoiding wording remain review duties;
+they MUST NOT be represented as mechanically proved.
 
 **Falsified by:** while no approved profile enables the claim, gate `[21]`
 detects on any checked page or in its metadata: a named payment or
@@ -998,6 +1017,30 @@ aria-label, title and placeholder attributes. The gate's floors (26 contract
 and 20 browser tests) and its exact-title check fail when a case is skipped,
 renamed or deleted. Wording outside the vocabulary passes this gate.
 
+The same gate also runs `node scripts/check-outcome-claims.mjs --selftest`
+before `node scripts/check-outcome-claims.mjs`, plus the floored Node tests in
+`scripts/check-outcome-claims.test.mjs`. The FR-011 vocabulary includes
+"improves outcomes", "saves five hours", "reduce administrative workload",
+"proven efficacy", "time-saving", "delivers measurable value", "adopted by"
+and "schools trust BrightPath". It distinguishes operational capacity counts,
+record-saving actions (including "Save time zone"), explicit "not proven"
+status and price discounts from benefit/adoption assertions; marketing's
+existing stricter pricing, assurance and count rules remain unchanged. The
+scanner reads source literals, accessible attributes, joined static JSX and
+concatenations, JSON and document text without executing application modules.
+Markdown/MDX also retains its raw text and quoted accessible HTML attributes
+while scanning conservative inline-normalized views: emphasis, strong,
+strikethrough, code spans, link/image labels, embedded HTML and static JSX
+string fragments cannot hide a closed-vocabulary claim by splitting a word.
+Both joined-inline and spaced-block views are required. Location-specific
+regressions cover the declared privacy, terms and Play Store Markdown corpora.
+Its tests seed hostile claims and malformed/missing inputs. The gate `[84]`
+repo-contract test in
+`backend/src/common/canonical-controls-fr-011-fr-014.repo-contract.test.ts`
+executes the actual gate `[21]` fragment and requires both selftest and corpus
+output; removing the scanner invocation MUST fail that wiring proof. Its
+running FR-011 title retains `NOT_PROVEN` for owner corpus/consent obligations.
+
 ### INV-TRUTH-033 — A teacher dashboard's required count MUST use the marking enrolment window
 
 **Applies to:** backend (`GET /attendance/stats/teacher/:teacherId`)
@@ -1012,14 +1055,22 @@ renamed or deleted. Wording outside the vocabulary passes this gate.
 
 ### INV-TRUTH-036 — A mutation of an official record MUST write its audit row in the same transaction
 
-**Applies to:** backend (every create, update, status change and soft-delete of
-an official record, starting with the student master row)
+**Applies to:** backend (every authoritative policy publication and every create,
+update, status change and soft-delete of an official record, including attendance)
 
 **Normative:** A mutation of an official record MUST write its audit row inside
 the same database transaction as the mutation. If the audit insert fails, the
 mutation MUST roll back; it MUST NOT commit without its audit row. The audit row
 MUST name the acting user and the tenant, and MUST describe the change by field
 names or status values, never by the personal values written.
+
+An authoritative attendance mutation (policy publication, configured commit,
+correction or reopen when implemented) MUST commit exactly ONE searchable
+`audit_logs` row binding actor, action, resource type and id, tenant and school.
+No free text, policy configuration or mark payload may be copied into that row.
+An intent replay MUST NOT append another fact. A policy draft creates no audit
+fact (CTO-ATTENDANCE-AUDIT-001). A TransitionRecord is retained independently and
+MUST NOT be treated as the searchable audit row.
 
 **Falsified by:** a PATCH, status change or DELETE of an official record that
 commits with no `audit_logs` row; an audit row written after the transaction
@@ -1031,7 +1082,10 @@ written outside the transaction can record a change that was rolled back.
 
 **Enforced by:** `backend/src/students/student-record-writes.spec.ts` (the PATCH,
 status change and DELETE of a student each write their audit row, and the PATCH
-audit names changed fields without the value written).
+audit names changed fields without the value written);
+`backend/src/attendance/attendance-authoritative-audit.spec.ts` (publication,
+commit and correction bind the searchable fact, replay once, and roll back on
+audit-write or transaction-commit failure; draft creation writes no audit fact).
 
 ### INV-TRUTH-037 — A placement MUST resolve only an active section, in a fixed order
 
@@ -10292,9 +10346,15 @@ BP-IAC C001/C002 rules on the compose files, via
 for loopback binding of the monitoring and data services in
 `docker-compose.yml`, `docker-compose.production.yml` and
 `monitoring/docker-compose.yaml` (that test still admits the production `app`
-service on all interfaces). The `app` binding, the loopback rule for
-`deploy/selfhost/` compose files and the `no-new-privileges` rule are not yet
-mechanically checked.
+service on all interfaces). The `deploy/selfhost/` compose models (including
+staging/practice and all optional profiles) are additionally checked by
+`scripts/security-build-posture.py
+--network --selftest` through `deploy/selfhost/tests/regression.sh all` (gate
+`[71]`). That proof renders Compose without environment interpolation or
+env-file resolution, adapts both Caddy configurations with the pinned image,
+checks DB/edge isolation and proxy administration, and rejects hostile models.
+It is repository-only evidence, not a cloud firewall or live ingress proof.
+The `no-new-privileges` rule is not yet mechanically checked by this proof.
 
 ### INV-SEC-117 — Every string interpolated into a system email HTML body MUST be HTML-escaped, whatever its origin today
 
@@ -11661,6 +11721,26 @@ The tested retention command retains production output under the worktree git
 directory with commit, artifact inventory digest, catalogue digest
 and counts, and refuses output whose catalogue digest is not that of the
 `backend/operation-catalogue.json` committed at HEAD (stale build output).
+Gate `[6]` MUST run `scripts/retain-backend-build-receipt.mjs --selftest`, then
+`node scripts/retain-backend-build-receipt.mjs . --require-clean` only after a
+successful production build. Strict acceptance MUST refuse staged, unstaged
+or non-ignored untracked inputs before writing any retained receipt. The
+receipt MUST bind HEAD, its tree, the index, tracked diff and input status to
+the exact artifact inventory and catalogue bytes. Publication MUST stage the
+copy privately, verify the copied inventory and catalogue bytes, recheck source
+state after copying, and only then atomically publish the complete retained
+directory. A failed copy or validation MUST leave no successful receipt.
+Before accepting retained evidence, gate `[6]` MUST run
+`node scripts/retain-backend-build-receipt.mjs . --check --require-clean`.
+This read-only check MUST validate the retained bytes and their digests against
+the receipt and the current HEAD, tree, index, tracked diff and input status;
+an older HEAD MUST be rejected even when its tree and catalogue are unchanged.
+The default engineering
+mode MAY retain dirty inputs but MUST label them as dirty, never clean-commit
+provenance. Dirty-input and stale-catalogue rejections MUST emit no success
+receipt and MUST NOT overwrite any prior retained evidence. These behaviours
+and failed-build/failed-retention propagation are exercised by
+`scripts/backend-build-receipt.test.mjs` in gate `[6]` as well as gate `[66]`.
 This engineering receipt confers no release approval and does not
 override INV-AUTHZ-028.
 
@@ -12401,14 +12481,16 @@ lives in a `deploy-*`, `backup-database`, `branch-protection-check` or
 `pr-spec-contract` workflow, reads `needs.<id>.outputs` of a job whose
 `outputs:` expose a secret, uses the `secrets` context other than `secrets.GITHUB_TOKEN` in any spelling
 (`secrets.X`, `secrets['X']`, `toJSON(secrets)`, a bare `secrets`, a `secrets:`
-block or `secrets: inherit`), or requests `id-token: write` or `write-all`
-permissions MUST declare `runs-on` as exactly
+block or `secrets: inherit`), or whose effective token requests any write
+permission (including `id-token: write`) or `write-all` MUST declare `runs-on` as exactly
 `ubuntu-latest` (GitHub-hosted `macos-latest` is also admitted); a reusable
 workflow call that is privileged by any rule other than the workflow name makes
 every job of the callee, transitively, privileged, and a remote callee is
 rejected; the source check
 rejects every other value, including `BP_LINUX_RUNNER` and matrix or expression
-values. Conversely, every non-privileged job that runs on `pull_request` MUST
+values. A job-level permission mapping replaces the workflow mapping, with
+omitted scopes denied; an empty job mapping grants no token permissions.
+Conversely, every non-privileged job that runs on `pull_request` MUST
 declare `runs-on` as exactly the `BP_LINUX_RUNNER` expression above, so free
 local runners serve it; only a job listed with its reason in
 `HOSTED_EXEMPTIONS` in `scripts/privileged-runner-rule.mjs` (a job the
@@ -13622,6 +13704,12 @@ has `status` exactly `approved`, `session_custody_adr_status` exactly `accepted`
 `session_custody_adr` of the form `ADR-NNN`, non-empty `approved_by` and `release_profile`
 strings without edge whitespace or control characters, a `release_profile` equal to
 `NATIVE_RELEASE_PROFILE`, and a `approval_date` (YYYY-MM-DD) from 2026-01-01 to today UTC.
+Under ADR-012 O9, the cited ADR id MUST also resolve to an existing regular UTF-8
+`docs/architecture/ADR/ADR-NNN-*.md` file with a first Status value beginning with
+`Accepted` (a complete word) and the `Custody-Evidence: INV-SEC-022` marker line
+in that same file, using the custody verifier's document vocabulary. Symlinked ADR
+files or directory components MUST be rejected. An unsigned amendment sharing the
+id does not supply evidence and does not invalidate an otherwise accepted custody ADR.
 
 **Falsified by:** a publishing job that does not `needs: release-guard`; a guard job that
 runs the approval check before the ref check, omits the full-history checkout, or has a
@@ -13629,7 +13717,9 @@ conditional or `continue-on-error` step; the ref script exiting 0 for a branch o
 `main`, for a tag off `origin/main` history, or for a tag that is not
 `vMAJOR.MINOR.PATCH` (for example `v01.0.0`, `v1.0`, `vfoo`, `v1.0.0-rc1`); the approval
 script exiting 0 for a missing, empty, partial, pending, duplicate-key, `NaN`, BOM,
-non-UTF-8, symlinked, directory or profile-mismatched file.
+non-UTF-8, symlinked, directory or profile-mismatched file; or accepting a record
+whose cited ADR file is missing, Proposed, markerless, unreadable, symlinked, or
+belongs to another id, including status and marker split across different files.
 
 **Why:** The release workflow built and signed production Android artifacts with no check
 that the native release profile had been approved, and a branch run via
@@ -13641,9 +13731,12 @@ that the native release profile had been approved, and a branch run via
 which checks the guard job's shape and `needs:` edges, runs the ref script against a
 temporary git repository (main, feature branch, tags on and off main history, malformed tags),
 and runs the approval script against a fixture matrix of valid and invalid records.
+Synthetic positive ADR fixtures are labelled; hostile custody-evidence fixtures
+and guard-removal mutations prove the ADR resolution, status, id and marker checks.
 
-**Limits:** The approval file records a human decision; the guard checks its shape, not
-the truth of the ADR it names. The ADR id is not resolved to an ADR file. The guard does not
+**Limits:** The approval file records a human decision; resolving its ADR id and checking
+document status and topic does not prove the ADR's implementation, threat model,
+owner signature, device evidence or other activation prerequisites. The guard does not
 stop a writer from editing the workflow on a branch: `workflow_dispatch` runs the
 branch's own workflow file, so the `refs/heads/main` check holds only for the reviewed
 version on main; branch protection and CODEOWNERS are the control for that path. The clause
@@ -14753,6 +14846,43 @@ a TOTP factor on a password alone, so the factor protected nothing.
 **Enforced by:** `backend/src/auth/sec-f5-enrolled-factor-mfa.spec.ts` (attack: password-only teacher with a verified
 factor is denied; admitted with aal2; no-factor and unverified-factor stay password-only; `require_mfa` tenant and
 operator/administrator population unchanged).
+
+### INV-SEC-111 — No export cell can start a spreadsheet formula
+
+**Applies to:** backend, portal, flutter — every non-test source file under `backend/src`, `apps/portal/src` and
+`apps/flutter/lib` that produces a spreadsheet or CSV file (sets a `text/csv` or OOXML spreadsheet content type,
+builds a `.csv`/`.xlsx` file name, or calls a spreadsheet/CSV writer, including a hand-rolled comma/newline writer).
+
+**Normative:** Every such producer MUST pass each cell through the formula-injection guard (backend
+`neutralizeSpreadsheetValue` in `backend/src/export/spreadsheet-injection.util.ts` or `neutralizeExportCell`;
+portal `neutralizeSpreadsheetValue`/`neutralizeSpreadsheetRow` in `apps/portal/src/lib/spreadsheet-safe.ts` or the
+shared RFC 4180 serializer `apps/portal/src/lib/csv/serializeCsv.ts`), so a string cell starting with `=`, `+`, `-`,
+`@`, TAB or CR is written with a leading quote. Structurally, the producer MUST import a guard symbol, or import a
+module that does. A producer that cannot carry the guard (a verbatim byte pass-through of a guarded server artifact,
+a constant developer-authored import template, a fix in flight) MUST be listed in
+`scripts/export-formula-guard-exceptions.json` with a reason; that list is shrink-only — its ceiling
+`MAX_EXCEPTIONS` may only fall and an entry whose file is no longer an unguarded producer fails the gate. A CSV
+producer MUST also quote fields per RFC 4180, so a comma, quote or newline in a cell cannot shift columns.
+
+**Falsified by:** a producer file that imports no guard (directly or one hop) and is not listed; an exception entry
+without a reason, above the ceiling, or stale; an export whose cell beginning with `=` reaches the file unquoted;
+a CSV export whose comma-bearing cell (a formatted timestamp, JSON metadata) splits into several columns.
+
+**Why:** CWE-1236. A tenant member can store `=HYPERLINK(...)` or a DDE payload that executes in the spreadsheet of
+the administrator who exports it. The guard existed (security start-now item 29) but nothing proved every export
+used it; the 2026-12-04 scan found the portal `ImportDialog` template writer unguarded and the settings
+`AuditLogViewer` joining cells with a bare comma, so its formatted timestamp split into three columns.
+
+**Enforced by:** gate `[96]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-export-formula-guard.mjs`
+and `scripts/check-export-formula-guard.test.mjs` (at least 13 tests, including a hostile CSV-building fixture
+without the guard refused, a bare hand-rolled comma/newline writer refused, the guarded twin admitted, two hops
+and a non-guard symbol of a guard module refused, and an exception without a reason, above the ceiling or stale
+refused);
+`apps/portal/src/tests/components/settings/audit-log-csv.test.ts` and
+`apps/portal/src/tests/components/settings/AuditLogViewer.test.tsx` (RFC 4180 round trip and an `=` cell
+neutralized); `apps/portal/src/tests/components/shared/ImportDialog.test.tsx` (an `=` template header neutralized);
+`backend/src/export/spreadsheet-injection.util.spec.ts` and `apps/portal/src/lib/csv/serializeCsv.test.ts` (the
+guards themselves).
 
 
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate

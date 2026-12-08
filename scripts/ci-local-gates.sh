@@ -206,7 +206,14 @@ if [ "${1:-}" = '--graph-proof-only' ]; then exit "$fail"; fi
 # available until execution reaches their declaration.
 node_test_floor() {
   _ntf_label="$1"; _ntf_file="$2"; _ntf_floor="$3"
-  _ntf_out=$(node --test --test-reporter=tap "$_ntf_file" 2>&1)
+  case "$_ntf_file" in
+    # This suite requires the owning runner's disposable PG17 checkpoint databases.
+    # The runner emits its TAP and rejects missing/failed/skipped tests itself;
+    # retain the same exit-status and measured-floor checks below as other suites.
+    scripts/migration-class.postgres.test.mjs)
+      _ntf_out=$(bash scripts/check-migration-replay.sh --postgres 2>&1) ;;
+    *) _ntf_out=$(node --test --test-reporter=tap "$_ntf_file" 2>&1) ;;
+  esac
   _ntf_status=$?
   _ntf_tests=$(printf '%s\n' "$_ntf_out" | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
   _ntf_pass=$(printf '%s\n' "$_ntf_out" | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
@@ -348,7 +355,16 @@ if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
   echo "FAIL: backend production build (exit $BACKEND_BUILD_STATUS):"
   echo "$BACKEND_BUILD_OUT" | tail -25
   fail=1
-else echo "PASS"; fi
+else
+  echo "PASS"
+  echo "     INV-VERIFY-037 / G2.2: retain this successful production build only from clean inputs."
+  node scripts/retain-backend-build-receipt.mjs --selftest && \
+    node scripts/retain-backend-build-receipt.mjs . --require-clean && \
+    node scripts/retain-backend-build-receipt.mjs . --check --require-clean
+  [ $? -ne 0 ] && fail=1
+fi
+node_test_floor 'backend build retention clean-input acceptance' scripts/backend-build-receipt.test.mjs 27
+[ $? -ne 0 ] && fail=1
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
 echo "     G2.2 INV-AUTHZ-028: the build rejects a missing/duplicate/orphan operation against the"
@@ -392,7 +408,8 @@ echo "     INV-VERIFY-090 (row 84c): every Edge Function and control-plane opera
 echo "     typed release-catalogue row or a shrink-only allowlist entry; an empty walk fails closed."
 node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 17
 [ $? -ne 0 ] && fail=1
-node scripts/check-edge-control-plane-rows.mjs
+echo "     The selftest proves each row-84c detector fires on hostile temp-dir files before the real tree is read."
+node scripts/check-edge-control-plane-rows.mjs --selftest && node scripts/check-edge-control-plane-rows.mjs
 [ $? -ne 0 ] && fail=1
 echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.baseline fails, and a"
 echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
@@ -940,6 +957,12 @@ else
   printf '%s\n' "$MIGRATION_GATE_OUT"
 fi
 
+# Docker-free admission/result guards for the disposable PostgreSQL proof runners.
+node_test_floor 'BFF PostgreSQL auth-effects runner result guards' scripts/p100-pg-auth-effects-runner.test.mjs 14
+[ $? -ne 0 ] && fail=1
+node_test_floor 'G3.4 PostgreSQL target admission and proof summary' scripts/preflight-g3-4-postgres.test.mjs 3
+[ $? -ne 0 ] && fail=1
+
 python_test_floor() {
   _ptf_label="$1"; _ptf_floor="$2"; shift 2
   _ptf_out=$(PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "$@" 2>&1)
@@ -1150,6 +1173,18 @@ fi
 # has independent TypeScript and zero-warning ESLint legs. Next 16's build does
 # not run ESLint, so a successful bundle cannot stand in for either static
 # check. Run all three before the contract + browser suite.
+# FR-011 outcome-copy gate begin (INV-TRUTH-028 / O-97-1).
+node scripts/check-outcome-claims.mjs --selftest \
+  && node scripts/check-outcome-claims.mjs
+[ $? -ne 0 ] && fail=1
+# FR-011 outcome-copy gate end.
+node_test_floor 'FR-011 declared outcome-copy corpus and hostile mutations' \
+  scripts/check-outcome-claims.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'FR-011 parser, split-claim and declared-corpus regressions' \
+  scripts/check-outcome-claims-regressions.test.mjs 20
+[ $? -ne 0 ] && fail=1
+
 MARKETING_TYPECHECK_OUT=$(pnpm --filter marketing typecheck 2>&1)
 MARKETING_TYPECHECK_STATUS=$?
 if [ "$MARKETING_TYPECHECK_STATUS" -ne 0 ]; then
@@ -1445,11 +1480,11 @@ python3 scripts/test-verification-workflow-guards.py --selftest
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-verification-workflow-guards.py
 [ $? -ne 0 ] && fail=1
-python3 scripts/test-deploy-smoke-workflows.py
+python3 scripts/test-deploy-smoke-workflows.py --selftest && python3 scripts/test-deploy-smoke-workflows.py
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 deploy smoke fixture' scripts/g62-deploy-smoke.test.mjs 1
 [ $? -ne 0 ] && fail=1
-python3 scripts/test-security-workflow-guards.py
+python3 scripts/test-security-workflow-guards.py --selftest && python3 scripts/test-security-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 node_test_floor 'G6.2 security workflow fixture' scripts/g62-security-workflow.test.mjs 1
 [ $? -ne 0 ] && fail=1
@@ -2089,6 +2124,12 @@ node_test_floor 'migration replay known lists' scripts/migration-replay-known-li
 [ $? -ne 0 ] && fail=1
 node_test_floor 'PGlite whole-chain replay corpus floor' scripts/pglite-whole-chain-replay.test.mjs 5
 [ $? -ne 0 ] && fail=1
+node_test_floor 'isolated PostgreSQL migration replay admission and result guards' scripts/migration-replay-postgres.test.mjs 8
+[ $? -ne 0 ] && fail=1
+# INV-DATA-001/012: run the real migration-class suite through its owning PG17
+# runner, not bare node --test; unavailable Docker or any skipped case fails.
+node_test_floor 'real PostgreSQL migration classes and populated recovery' scripts/migration-class.postgres.test.mjs 9
+[ $? -ne 0 ] && fail=1
 # Then the real replay. Needs a running Docker daemon + backend deps. A dead daemon
 # exits 2 and FAILS the gate: an empty replay log must never read as green. Leaves
 # the local stack stopped.
@@ -2316,7 +2357,7 @@ node_test_floor 'cross-repo auth-ceremonies--auth-abuse-budget.ddl' \
   scripts/cross-repo-contracts/auth-ceremonies--auth-abuse-budget.ddl.test.mjs 1
 [ $? -ne 0 ] && fail=1
 node_test_floor 'LB-34 shared-NAT login rush script: host gate, seed key names, refusal classes (INV-SEC-093)' \
-  scripts/lb34-shared-nat-login-rush.test.mjs 27
+  scripts/lb34-shared-nat-login-rush.test.mjs 36
 [ $? -ne 0 ] && fail=1
 node_test_floor 'cross-repo domain-persistence--FR-016.decimal-string-contract' \
   scripts/cross-repo-contracts/domain-persistence--FR-016.decimal-string-contract.test.mjs 8
@@ -2804,6 +2845,15 @@ node scripts/check-security-txt-expiry.mjs --selftest && node scripts/check-secu
 [ $? -ne 0 ] && fail=1
 node_test_floor 'security.txt expiry floor of 60 days (INV-SEC-091)' \
   scripts/check-security-txt-expiry.test.mjs 8
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[96] No export cell can start a spreadsheet formula: every CSV/XLSX producer imports the guard (INV-SEC-111)."
+echo "     Source scan of backend/src, apps/portal/src and apps/flutter/lib; an unguarded producer is"
+echo "     admitted only by the shrink-only scripts/export-formula-guard-exceptions.json with a reason."
+node scripts/check-export-formula-guard.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'export formula guard scan (INV-SEC-111)' \
+  scripts/check-export-formula-guard.test.mjs 15
 [ $? -ne 0 ] && fail=1
 
 hr

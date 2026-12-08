@@ -15057,6 +15057,35 @@ absence check also reopened after the first operator became inactive.
 `scripts/hosted-operator-bootstrap.test.mjs`; backend Jest runs
 `backend/src/auth/role-grants/platform-operator-bootstrap.capped-read.spec.ts`.
 
+### INV-AUTHZ-110 — The release-control operator authority MUST install only in a verified practice runtime until the owner signs its amendment
+
+**Applies to:** `backend/src/release-authority/release-control-runtime-admission.helper.ts`,
+`backend/src/release-authority/release-authority-control.providers.ts` and
+`docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.draft.md`.
+
+**Normative:** The ADR-007 control authority (operator session plus control
+context) MUST be installed only when the boot source is fully installed, its
+policy bytes re-verify against their external anchor and boot observation, and
+EITHER the runtime carries the exact practice-stack marker with a practice
+policy throughout on an observed practice target and no practice-stack finding,
+OR the owner's signed acceptance of ADR-007 Amendment 4 exists. A registered
+operator-session source MUST NOT install the authority by itself. Every other
+runtime, including a verified production boot, MUST keep the fail-closed
+authority, so each control operation refuses before the session source or any
+store is consulted. No environment value other than the existing practice
+marker, and no request input, may select installation.
+
+**Falsified by:** a verified production boot, an uninstalled or tampered boot,
+an unmarked runtime, a Vercel runtime or a production-identified target that
+installs the operator-session adapter while a session source is registered.
+
+**Why:** the release-control proposal (CTO-RELEASE-CONTROL-PROPOSAL-001) may be
+rehearsed only on disposable practice material; production stays refusing until
+the owner signs.
+
+**Enforced by:** backend Jest runs
+`backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`.
+
 ### INV-VERIFY-118 — Hosted release-root shipping MUST bind deterministic built bytes without asking automation to sign
 
 **Applies to:** `backend/vercel.json`, `backend/api/index.js`,

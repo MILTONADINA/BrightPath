@@ -256,3 +256,39 @@ Not run:
   widening transition, first tenant and school). It cannot run until
   OD-RUNTIME-1..5 are decided, and running it with a test-only session authority
   in place of the owner decisions would not prove the runtime.
+
+## Continuation under CTO-RELEASE-CONTROL-PROPOSAL-001 (2026-12-08)
+
+Status: STOPPED before the positive practice journey. The five decisions
+are answered as a proposal in
+`docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.draft.md`
+(DRAFT, unsigned). Implementing them hits limits that are outside this job's
+write lanes or are pinned artefacts. Each is cited in the draft:
+
+- A `PLATFORM_RELEASE_CONTROL` elevation cannot be stored, so OD-RUNTIME-1
+  needs a migration. `session_elevations_purpose_check` and
+  `session_elevations_scope_matches_purpose` in
+  `supabase/migrations/20261120150000_42_session_elevations_platform_scope.sql:13-19`.
+- A dedicated release-owner grant needs either a migration or a change to the
+  hosted bootstrap CLI (OD-RUNTIME-2). `access_grants_scope_shape`,
+  `_role_closed` and `_role_scope` are in
+  `supabase/migrations/20261117200000_30_first_school_role_grants.sql:33-62`;
+  the CLI is `backend/scripts/bootstrap-hosted-operator.mjs`.
+- `observed_build`/`profile_contract` from the boot installation, and the
+  reachability of the control routes before any ENABLED manifest, both change
+  measured TCB modules (`production-boot-probe.helper.ts:37-83`). ADR-007
+  `:151-174` reserves that for a new, owner-receipted boot-policy version
+  (OD-RUNTIME-3/4).
+- Rebinding the `release.control.*` ids would grow the shrink-only unmapped
+  baseline (OD-RUNTIME-4).
+- Provisioning has no PLATFORM profile scope kind
+  (`release-authority.types.ts:112-115`). Adding one changes the pinned profile
+  schema digest (OD-RUNTIME-5).
+
+Implemented: the one installation predicate
+(`release-control-runtime-admission.helper.ts`, clause INV-AUTHZ-110), applied
+by the provider factory. The control authority installs only on a verified
+practice runtime. A verified production boot stays uninstalled even with an
+operator-session source registered, and refuses `OPERATOR_SESSION_REQUIRED`
+before the session source or any store is reached. No signed or digest-pinned
+artefact changed.

@@ -16,6 +16,7 @@ import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import { FinancialMpesaService } from './financial-mpesa.service';
 import * as initiation from './financial-mpesa-initiation.helper';
 import { reserveInvoicePaymentAttempt } from '../finance/pending-payment-idempotency.helper';
+import { emptyObligationHeadroomTables } from '../common/testing/empty-obligation-headroom.spec-helper';
 
 jest.mock('./financial-mpesa-initiation.helper', () => ({
   ...jest.requireActual('./financial-mpesa-initiation.helper'),
@@ -95,6 +96,7 @@ async function harness(
   };
   const decisions = options.decisions ?? [];
   const prisma = {
+    ...emptyObligationHeadroomTables(),
     invoices: {
       findFirst: jest.fn(
         ({

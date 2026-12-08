@@ -10,6 +10,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FinanceProviderGate } from './finance-provider-decision-gate.helper';
 import { verifiedMerchantBindings } from './merchant-binding.spec-helper';
+import {
+  committedAidHeadroomTables,
+  emptyObligationHeadroomTables,
+} from '../common/testing/empty-obligation-headroom.spec-helper';
 
 jest.mock('axios');
 jest.mock('./finance-exact-relation-guard.helper', () => ({
@@ -63,6 +67,7 @@ describe('FinanceMomoService', () => {
     // not the redacted client-facing get() (which strips collection_url/api_key).
     gateways = { getForCharge: jest.fn().mockResolvedValue(null) };
     prisma = {
+      ...emptyObligationHeadroomTables(),
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       },
@@ -100,6 +105,7 @@ describe('FinanceMomoService', () => {
           status: 'partial',
           total_amount: '1000.00',
           amount_paid: '200.00',
+          organization_id: 'school-1',
         },
       ]),
       $transaction: jest.fn((work: (tx: unknown) => unknown) => work(prisma)),
@@ -291,6 +297,7 @@ describe('FinanceMomoService', () => {
         student_id: 'student-9',
         total_amount: '1000.00',
         amount_paid: '200.00',
+        organization_id: 'school-1',
         currency,
         status: 'partial',
       });
@@ -679,5 +686,38 @@ describe('FinanceMomoService', () => {
     const res = await service.initiate(U, 'mtn', dto);
     expect(res.success).toBe(true);
     expect(prisma.payments.create).toHaveBeenCalledTimes(1);
+  });
+
+  // B65 sweep (INV-MONEY-043): 80.00 aid on a 100.00 obligation leaves 20.00.
+  describe('aid-aware chargeable balance (MoMo)', () => {
+    beforeEach(() => {
+      Object.assign(prisma, committedAidHeadroomTables('KES', 8000n));
+      prisma.invoices.findFirst.mockResolvedValue({
+        student_id: 's-1',
+        total_amount: '100.00',
+        amount_paid: '0.00',
+        currency: 'KES',
+        status: 'pending',
+        organization_id: 'school-1',
+      });
+      gateways.getForCharge.mockResolvedValue(
+        enabledCfg({ subscription_key: 'sub' }),
+      );
+    });
+
+    it('refuses a 100 request-to-pay after 80.00 aid: no provider call, no pending row', async () => {
+      const res = await service.initiate(U, 'mtn', { ...dto, amount: 100 });
+      expect(res.success).toBe(false);
+      expect(mockedAxios.post).not.toHaveBeenCalled();
+      expect(prisma.payments.create).not.toHaveBeenCalled();
+    });
+
+    it('still allows the remaining 20', async () => {
+      mockedAxios.post.mockResolvedValueOnce({
+        data: { transactionId: 'tx-aid' },
+      } as any);
+      const res = await service.initiate(U, 'mtn', { ...dto, amount: 20 });
+      expect(res.success).toBe(true);
+    });
   });
 });

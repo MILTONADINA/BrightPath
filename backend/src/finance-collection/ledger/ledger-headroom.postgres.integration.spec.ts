@@ -15,6 +15,7 @@ import type {
   EffectRow,
   IntentRow,
 } from '../../finance/provider-operation-store.helper';
+import { reserveInvoicePaymentAttempt } from '../../finance/pending-payment-idempotency.helper';
 import { writeoffHeadroom } from '../../record-boundaries/finance/finance-writeoff-headroom.helper';
 import { ROLE_CAPABILITIES } from '../../auth/role-grants/first-school-role.catalogue';
 
@@ -730,6 +731,29 @@ describePg(
         ),
       );
       expect(headroom.toFixed(2)).toBe('20.00');
+    });
+
+    it('B65 sweep: racing provider charge initiations after 80.00 aid never reserve above the remaining 20.00', async () => {
+      await insertObligation(obligation(1), '100.00');
+      await seedAidAndIntents(obligation(1), 0);
+      const attempt = (paymentMethod: string, amount: string) =>
+        reserveInvoicePaymentAttempt(prisma, {
+          tenantId: IDS.tenant,
+          invoiceId: obligation(1),
+          paymentMethod,
+          amount,
+          nowMs: Date.now(),
+        });
+      // Three 100.00 charges (each valid before aid) race under the tenant
+      // finance lock: every one is refused and leaves no reservation behind.
+      const refused = await Promise.all([
+        attempt('stripe', '100.00'),
+        attempt('mpesa', '100.00'),
+        attempt('momo', '100.00'),
+      ]);
+      expect(refused).toEqual([null, null, null]);
+      // The remaining 20.00 is still chargeable: a refusal never poisoned the key.
+      await expect(attempt('mpesa', '20.00')).resolves.not.toBeNull();
     });
   },
 );

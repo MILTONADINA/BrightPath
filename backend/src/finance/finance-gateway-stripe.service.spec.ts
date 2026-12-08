@@ -7,6 +7,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FinanceProviderGate } from './finance-provider-decision-gate.helper';
+import {
+  committedAidHeadroomTables,
+  emptyObligationHeadroomTables,
+} from '../common/testing/empty-obligation-headroom.spec-helper';
 
 jest.mock('axios');
 jest.mock('./finance-exact-relation-guard.helper', () => ({
@@ -28,6 +32,7 @@ describe('FinanceGatewayStripeService', () => {
 
   beforeEach(async () => {
     prisma = {
+      ...emptyObligationHeadroomTables(),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       invoices: {
         findFirst: jest.fn().mockResolvedValue({
@@ -78,6 +83,7 @@ describe('FinanceGatewayStripeService', () => {
           status: 'pending',
           total_amount: '999999999999.00',
           amount_paid: '0.00',
+          organization_id: 'school-1',
         },
       ]),
       $transaction: jest.fn((work: (tx: unknown) => unknown) => work(prisma)),
@@ -198,6 +204,7 @@ describe('FinanceGatewayStripeService', () => {
       student_id: 's-1',
       total_amount: 1000,
       amount_paid: 0,
+      organization_id: 'school-1',
       currency: 'UGX',
       status: 'pending',
     });
@@ -229,6 +236,7 @@ describe('FinanceGatewayStripeService', () => {
       student_id: 's-1',
       total_amount: 1000,
       amount_paid: 0,
+      organization_id: 'school-1',
       currency: 'UGX',
       status: 'pending',
     });
@@ -261,6 +269,7 @@ describe('FinanceGatewayStripeService', () => {
       student_id: 'student-ugx-50000',
       total_amount: '50000.00',
       amount_paid: '0.00',
+      organization_id: 'school-1',
       currency: 'UGX',
       status: 'pending',
     });
@@ -298,6 +307,7 @@ describe('FinanceGatewayStripeService', () => {
       student_id: 's-1',
       total_amount: 1000.5,
       amount_paid: 0,
+      organization_id: 'school-1',
       currency: 'UGX',
       status: 'pending',
     });
@@ -619,6 +629,7 @@ describe('FinanceGatewayStripeService', () => {
       student_id: 's-1',
       total_amount: 100,
       amount_paid: 80,
+      organization_id: 'school-1',
       currency: 'KES',
       status: 'partial',
     });
@@ -870,6 +881,7 @@ describe('FinanceGatewayStripeService', () => {
             status: 'pending',
             total_amount: '1000.00',
             amount_paid: '0.00',
+            organization_id: 'school-1',
           },
         ]);
       }
@@ -938,6 +950,51 @@ describe('FinanceGatewayStripeService', () => {
           }),
         },
       }),
+    });
+  });
+
+  // B65 sweep (INV-MONEY-043): 80.00 of committed aid on a 100.00 obligation
+  // leaves 20.00 payable; a 100.00 card charge must never reach Stripe.
+  describe('aid-aware chargeable balance', () => {
+    const aidRow = {
+      student_id: 's-1',
+      total_amount: '100.00',
+      amount_paid: '0.00',
+      currency: 'KES',
+      status: 'pending',
+      organization_id: 'school-1',
+    };
+    beforeEach(() => {
+      Object.assign(prisma, committedAidHeadroomTables('KES', 8000n));
+      prisma.invoices.findFirst.mockResolvedValue(aidRow);
+      gateways.getForCharge.mockResolvedValue({
+        secret_key: 'sk',
+        publishable_key: 'pk_test_tenant',
+        is_enabled: true,
+      });
+    });
+
+    it('refuses a 100.00 intent after 80.00 aid: nothing sent to Stripe, nothing persisted', async () => {
+      await expect(
+        service.createStripeIntent(U, {
+          invoiceId: 'inv-aid',
+          amount: '100.00',
+        }),
+      ).resolves.toMatchObject({ clientSecret: '', paymentIntentId: '' });
+      expect(mockedAxios.post).not.toHaveBeenCalled();
+      expect(prisma.payments.create).not.toHaveBeenCalled();
+    });
+
+    it('still allows the remaining 20.00', async () => {
+      mockedAxios.post.mockResolvedValueOnce({
+        data: { client_secret: 'cs_aid', id: 'pi_aid' },
+      } as any);
+      await expect(
+        service.createStripeIntent(U, {
+          invoiceId: 'inv-aid',
+          amount: '20.00',
+        }),
+      ).resolves.toMatchObject({ paymentIntentId: 'pi_aid' });
     });
   });
 });

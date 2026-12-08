@@ -5,6 +5,7 @@ import {
   MobileMoneySettlementKind,
   MobileMoneySettlementProvider,
 } from './dto/mobile-money-settlement.dto';
+import { feeCaptureExceedsSharedHeadroom } from './mobile-money-fee-headroom.helper';
 import { persistCanonicalMobileMoneyReceipt } from './mobile-money-receipt.helper';
 import { isProviderPayableInvoiceStatus } from './provider-invoice-payability';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
@@ -44,6 +45,9 @@ type InvoiceDecisionRow = {
   status: string;
   no_balance: boolean;
   exceeds_balance: boolean;
+  total_amount: string;
+  amount_paid: string;
+  organization_id: string | null;
   currency_mismatch: boolean;
   preexisting_payment_effect: boolean;
 };
@@ -466,6 +470,14 @@ export async function settleFeePaymentInTransaction(
       invoice.total_amount - COALESCE(invoice.amount_paid, 0) <= 0 AS no_balance,
       payment.amount >
         invoice.total_amount - COALESCE(invoice.amount_paid, 0) AS exceeds_balance,
+      invoice.total_amount::text AS total_amount,
+      COALESCE(invoice.amount_paid, 0)::text AS amount_paid,
+      COALESCE(
+        invoice.organization_id,
+        (SELECT student.organization_id FROM public.students AS student
+          WHERE student.id = invoice.student_id
+            AND student.tenant_id = invoice.tenant_id)
+      ) AS organization_id,
       COALESCE(invoice.currency, '') !~ '^[A-Z]{3}$'
         OR payment.currency <> invoice.currency AS currency_mismatch,
       EXISTS (
@@ -499,10 +511,25 @@ export async function settleFeePaymentInTransaction(
   }
 
   const payable = isProviderPayableInvoiceStatus(invoice.status);
+  // INV-MONEY-043: the SQL balance above is aid-blind; the capture must also
+  // fit the shared headroom or it is quarantined, not refused at COMMIT.
+  const exceedsSharedHeadroom =
+    payable &&
+    !invoice.no_balance &&
+    !invoice.exceeds_balance &&
+    (await feeCaptureExceedsSharedHeadroom(tx, {
+      tenantId: dto.tenant_id,
+      invoiceId: invoice.id,
+      organizationId: invoice.organization_id,
+      totalAmount: invoice.total_amount,
+      amountPaid: invoice.amount_paid,
+      captureAmount: payment.amount,
+    }));
   if (
     !payable ||
     invoice.no_balance ||
     invoice.exceeds_balance ||
+    exceedsSharedHeadroom ||
     invoice.currency_mismatch
   ) {
     const reason = invoice.currency_mismatch

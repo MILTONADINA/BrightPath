@@ -1,6 +1,8 @@
 import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
 import { applyPaymentAcrossInvoices } from './reconciliation-multi-apply';
 import { ConflictException } from '@nestjs/common';
+import { InvoiceOverCreditException } from './credit-invoice';
+import { committedAidHeadroomTables } from '../common/testing/empty-obligation-headroom.spec-helper';
 import { Prisma } from '@prisma/client';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 
@@ -320,5 +322,22 @@ describe('applyPaymentAcrossInvoices', () => {
     expect(tx.invoices.updateMany).toHaveBeenCalled();
     expect(tx.payments.updateMany).toHaveBeenCalledTimes(2);
     expect(paymentGuard).toHaveBeenCalledTimes(2);
+  });
+
+  // B65 sweep (INV-MONEY-043): invoiceRemainingBalance above is aid-blind, so
+  // the application-level credit (shared headroom, typed refusal) is the
+  // safe last line before the database trigger: 100.00 against 80.00 of aid
+  // is refused cleanly, the metadata record is never written, and the cash
+  // stays unlinked.
+  it('refuses a split above the headroom left after aid, with no partial record', async () => {
+    const tx = makeTx();
+    Object.assign(tx, committedAidHeadroomTables('KES', 8000n));
+    await expect(
+      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
+        { invoiceId: 'i1', amount: '100.00' },
+      ]),
+    ).rejects.toBeInstanceOf(InvoiceOverCreditException);
+    // Only the batch claim ran; the allocation record was never written.
+    expect(tx.payments.updateMany).toHaveBeenCalledTimes(1);
   });
 });

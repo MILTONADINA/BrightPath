@@ -6,6 +6,10 @@ import { FinanceGatewaySettingsService } from './finance-gateway-settings.servic
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceProviderGate } from './finance-provider-decision-gate.helper';
 import { verifiedMerchantBindings } from './merchant-binding.spec-helper';
+import {
+  committedAidHeadroomTables,
+  emptyObligationHeadroomTables,
+} from '../common/testing/empty-obligation-headroom.spec-helper';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
@@ -22,6 +26,7 @@ describe('FinanceGatewayPaymentsService', () => {
 
   beforeEach(async () => {
     prisma = {
+      ...emptyObligationHeadroomTables(),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       // payment_date is @db.Date; resolveTenantLocalDate reads the tenant tz.
       tenants: {
@@ -74,7 +79,12 @@ describe('FinanceGatewayPaymentsService', () => {
           ]);
         }
         return Promise.resolve([
-          { status: 'pending', total_amount: '1000.00', amount_paid: '0.00' },
+          {
+            status: 'pending',
+            total_amount: '1000.00',
+            amount_paid: '0.00',
+            organization_id: 'school-1',
+          },
         ]);
       }),
       // R7-26: mpesaStatus derives the caller's roles + accessible students to
@@ -244,6 +254,7 @@ describe('FinanceGatewayPaymentsService', () => {
       student_id: 's-1',
       total_amount: 100.5,
       amount_paid: 0,
+      organization_id: 'school-1',
       currency: 'KES',
       status: 'pending',
     });
@@ -267,6 +278,7 @@ describe('FinanceGatewayPaymentsService', () => {
       student_id: 's-1',
       total_amount: 10_000,
       amount_paid: 0,
+      organization_id: 'school-1',
       currency: 'NGN',
       status: 'pending',
     });
@@ -453,6 +465,7 @@ describe('FinanceGatewayPaymentsService', () => {
       student_id: 's-1',
       total_amount: 100,
       amount_paid: 80,
+      organization_id: 'school-1',
       currency: 'KES',
       status: 'partial',
     });
@@ -655,6 +668,48 @@ describe('FinanceGatewayPaymentsService', () => {
       });
       await service.mpesaStatus('admin-1', 'ws_CO_123', ['admin']);
       expect(prisma.user_roles.findMany).toHaveBeenCalled();
+    });
+  });
+
+  // B65 sweep (INV-MONEY-043): 80.00 aid on a 100.00 obligation leaves 20.00.
+  describe('aid-aware chargeable balance (M-Pesa)', () => {
+    beforeEach(() => {
+      Object.assign(prisma, committedAidHeadroomTables('KES', 8000n));
+      prisma.invoices.findFirst.mockResolvedValue({
+        student_id: 's-1',
+        total_amount: '100.00',
+        amount_paid: '0.00',
+        currency: 'KES',
+        status: 'pending',
+        organization_id: 'school-1',
+      });
+      gateways.getForCharge.mockResolvedValue(mpesaCfg);
+      mockedAxios.get.mockResolvedValue({
+        data: { access_token: 'tok' },
+      } as any);
+    });
+
+    it('refuses a 100 STK push after 80.00 aid: no STK request, no pending row', async () => {
+      const res = await service.initiateMpesa(
+        U,
+        { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100 },
+        1_700_000_000_000,
+      );
+      expect(res.status).toBe('failed');
+      expect(mockedAxios.post).not.toHaveBeenCalled();
+      expect(prisma.payments.create).not.toHaveBeenCalled();
+    });
+
+    it('still allows the remaining 20', async () => {
+      mockedAxios.post.mockResolvedValueOnce({
+        data: { CheckoutRequestID: 'ws_CO_aid' },
+      } as any);
+      const res = await service.initiateMpesa(
+        U,
+        { invoiceId: 'inv-1', phoneNumber: '254700', amount: 20 },
+        1_700_000_000_000,
+      );
+      expect(res.status).toBe('pending');
     });
   });
 });

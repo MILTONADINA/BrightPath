@@ -17,6 +17,10 @@ import { Prisma } from '@prisma/client';
 import { FinanceGatewaySettingsService } from '../finance/finance-gateway-settings.service';
 import { SCHOOL_FEE_PROVIDER_OPERATIONS } from '../finance/merchant-initiation-binding.guard';
 import { merchantBindingDigest } from '../organization/organization-merchant-binding.helper';
+import {
+  committedAidHeadroomTables,
+  emptyObligationHeadroomTables,
+} from '../common/testing/empty-obligation-headroom.spec-helper';
 
 const gatewayProvider = (enabled: boolean) => ({
   provide: FinanceGatewaySettingsService,
@@ -100,6 +104,7 @@ describe('FinancialService', () => {
   const originalFetch = global.fetch;
 
   const mockPrismaService = {
+    ...emptyObligationHeadroomTables(),
     $executeRaw: jest.fn().mockResolvedValue(0),
     $queryRaw: jest.fn().mockResolvedValue([]),
     $transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
@@ -763,6 +768,7 @@ describe('FinancialService', () => {
         tenant_id: 't1',
         total_amount: 100,
         amount_paid: 25,
+        organization_id: 'school-1',
         balance: 100,
       };
       mockPrismaService.invoices.findFirst.mockResolvedValue(inv);
@@ -791,6 +797,7 @@ describe('FinancialService', () => {
         student_id: 'child-1',
         total_amount: 100,
         amount_paid: 20,
+        organization_id: 'school-1',
         balance: 100,
       };
       mockPrismaService.invoices.findFirst.mockResolvedValue(inv);
@@ -819,6 +826,7 @@ describe('FinancialService', () => {
       mockPrismaService.invoices.findFirst = jest.fn().mockResolvedValue({
         total_amount: 5000,
         amount_paid: 0,
+        organization_id: 'school-1',
         status: 'pending',
       });
       mockPrismaService.invoices.updateMany = jest
@@ -893,6 +901,7 @@ describe('FinancialService', () => {
       mockPrismaService.invoices.findFirst = jest.fn().mockResolvedValue({
         total_amount: 5000,
         amount_paid: 0,
+        organization_id: 'school-1',
         status: 'pending',
       });
       mockPrismaService.invoices.updateMany = jest
@@ -980,6 +989,7 @@ describe('FinancialService', () => {
         currency: 'KES',
       };
       const mockTx = {
+        ...emptyObligationHeadroomTables(),
         $executeRaw: jest.fn().mockResolvedValue(0),
         $queryRaw: cleanExactRelationQueryRaw(),
         payments: {
@@ -992,7 +1002,11 @@ describe('FinancialService', () => {
           findFirst: jest
             .fn()
             .mockResolvedValueOnce(invoice)
-            .mockResolvedValueOnce({ amount_paid: 50000, total_amount: 50000 }),
+            .mockResolvedValueOnce({
+              amount_paid: 50000,
+              total_amount: 50000,
+              students: { organization_id: 'school-1' },
+            }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
         students: {
@@ -1042,6 +1056,7 @@ describe('FinancialService', () => {
         currency: 'KES',
       };
       const mockTx = {
+        ...emptyObligationHeadroomTables(),
         $executeRaw: jest.fn().mockResolvedValue(0),
         $queryRaw: cleanExactRelationQueryRaw(),
         payments: {
@@ -1053,7 +1068,11 @@ describe('FinancialService', () => {
           findFirst: jest
             .fn()
             .mockResolvedValueOnce(invoice)
-            .mockResolvedValueOnce({ amount_paid: 10000, total_amount: 50000 }),
+            .mockResolvedValueOnce({
+              amount_paid: 10000,
+              total_amount: 50000,
+              students: { organization_id: 'school-1' },
+            }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
         students: {
@@ -1533,6 +1552,7 @@ describe('FinancialService', () => {
       beforeEach(async () => {
         const relationQuery = cleanExactRelationQueryRaw();
         livePrisma = {
+          ...emptyObligationHeadroomTables(),
           user_roles: {
             findMany: jest
               .fn()
@@ -1600,6 +1620,7 @@ describe('FinancialService', () => {
                   status: 'pending',
                   total_amount: new Prisma.Decimal('5000.00'),
                   amount_paid: new Prisma.Decimal('0.00'),
+                  organization_id: 'school-1',
                 },
               ]);
             }),
@@ -1653,6 +1674,37 @@ describe('FinancialService', () => {
         }).compile();
 
         liveService = module.get<FinancialService>(FinancialService);
+      });
+
+      // B65 sweep (INV-MONEY-043): 80.00 aid on a 100.00 obligation leaves 20.00.
+      it('refuses a 100.00 STK push after 80.00 committed aid: no Daraja call, no pending row', async () => {
+        Object.assign(livePrisma, committedAidHeadroomTables('KES', 8000n));
+        livePrisma.invoices.findFirst.mockResolvedValue({
+          student_id: 'stu-1',
+          total_amount: '100.00',
+          amount_paid: '0.00',
+          currency: 'KES',
+          status: 'pending',
+          organization_id: 'school-1',
+        });
+        const fetchSpy = jest.spyOn(global, 'fetch');
+        fetchSpy.mockClear();
+        await expect(
+          liveService.initiateMpesaPayment(
+            't1',
+            'user-1',
+            {
+              phone_number: '254712345678',
+              amount: '100.00',
+              invoice_id: 'inv-1',
+              account_reference: 'INV-001',
+              transaction_desc: 'Tuition Payment',
+            },
+            ['bursar'],
+          ),
+        ).rejects.toThrow(/not exceed the invoice balance/);
+        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(livePrisma.payments.create).not.toHaveBeenCalled();
       });
 
       it('should call Daraja STK Push API and return success', async () => {
@@ -2309,7 +2361,11 @@ describe('FinancialService', () => {
         // Paid re-reads the FRESH post-increment row to derive status.
         livePrisma.invoices.findFirst
           .mockResolvedValueOnce({ id: invoice.id })
-          .mockResolvedValue({ amount_paid: 5000, total_amount: 5000 });
+          .mockResolvedValue({
+            amount_paid: 5000,
+            total_amount: 5000,
+            students: { organization_id: 'school-1' },
+          });
 
         const fetchSpy = jest
           .spyOn(global, 'fetch')
@@ -2354,7 +2410,11 @@ describe('FinancialService', () => {
         // R27-01: status derived from the fresh post-increment re-read.
         livePrisma.invoices.findFirst
           .mockResolvedValueOnce({ id: invoice.id })
-          .mockResolvedValue({ amount_paid: 2000, total_amount: 10000 });
+          .mockResolvedValue({
+            amount_paid: 2000,
+            total_amount: 10000,
+            students: { organization_id: 'school-1' },
+          });
 
         const fetchSpy = jest
           .spyOn(global, 'fetch')
@@ -2567,6 +2627,7 @@ describe('FinancialService', () => {
         id: 'inv1',
         total_amount: null,
         amount_paid: 0,
+        organization_id: 'school-1',
         tenant_id: 'tn1',
       });
       mockPrismaService.payments.create.mockResolvedValue({
@@ -2589,6 +2650,7 @@ describe('FinancialService', () => {
         id: 'inv1',
         total_amount: 100,
         amount_paid: 50,
+        organization_id: 'school-1',
         tenant_id: 'tn1',
         children: [{ status: null }],
       });

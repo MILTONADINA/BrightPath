@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { lockFinanceTenantWriter } from '../finance/finance-exact-relation-guard.helper';
 import type { FinanceAdjustmentsPrincipal } from './finance-adjustments-admission.guard';
 import {
   FinanceAdjustmentsAidCreditDto,
@@ -17,14 +18,11 @@ import {
   semanticDigest,
   writeFinanceAdjustmentsAudit,
 } from './finance-adjustments-intent.helper';
-import {
-  assertObligationMatches,
-  leafWhere,
-  notInScope,
-} from './finance-adjustments-scope.helper';
+import { leafWhere, notInScope } from './finance-adjustments-scope.helper';
 import { assertPolicyCurrent } from './aid-intake.service';
 import { assertReviewerNotConflicted } from './aid-reviewer-conflict.helper';
 import { recordDecisionSponsor } from './aid-award-sponsorship.helper';
+import { assertAidObligationHeadroom } from './aid-credit-headroom.helper';
 
 /**
  * BP-AID-DECISION-001 and BP-AID-CREDIT-001 (FR-017, FR-016, US-18.7).
@@ -134,6 +132,7 @@ export class AidAwardsService {
       });
     const { fact, replayed } = await commitOnce(digest, find, () =>
       this.prisma.$transaction(async (tx) => {
+        await lockFinanceTenantWriter(tx, p.tenantId);
         const locked = await tx.$queryRaw<
           Array<{ id: string }>
         >`SELECT id FROM public.aid_decisions
@@ -152,12 +151,11 @@ export class AidAwardsService {
           );
         }
         assertSameCurrency(decision.currency, dto.currency);
-        await assertObligationMatches(
+        await assertAidObligationHeadroom(
           tx,
           p,
-          dto.obligation_id,
+          dto,
           decision.application.student_id,
-          dto.currency,
         );
         const redeemed = await tx.aid_credits.aggregate({
           where: { ...leafWhere(p), decision_id: decision.id },

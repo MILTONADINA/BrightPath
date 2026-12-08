@@ -1,3 +1,4 @@
+import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
@@ -31,6 +32,7 @@ describe('PaymentsWriteService', () => {
   const tenantId = 'tenant-1';
 
   const mockPrisma = {
+    ...ledgerHeadroomMocks({}),
     profiles: { findUnique: jest.fn() },
     // reconcile() stamps payment_date via resolveTenantLocalDate, which reads
     // organizations/tenants.timezone. Default to a real IANA tz.
@@ -356,6 +358,7 @@ describe('PaymentsWriteService', () => {
         id: 'inv-1',
         currency: 'KES',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
         deleted_at: null,
       });
@@ -369,6 +372,7 @@ describe('PaymentsWriteService', () => {
       // creditInvoice's POST-increment re-read (0 + 4000 = 4000 of 10000 → partial).
       mockPrisma.invoices.findFirst.mockResolvedValueOnce({
         amount_paid: 4000,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
       });
       mockPrisma.invoices.updateMany.mockResolvedValue({ count: 1 });
@@ -427,6 +431,7 @@ describe('PaymentsWriteService', () => {
         currency: 'KES',
         student_id: 'student-1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 1000,
         status: 'pending',
       });
@@ -457,6 +462,7 @@ describe('PaymentsWriteService', () => {
         id: 'inv-ngn',
         student_id: 'student-1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 5000,
         currency: 'NGN',
       });
@@ -513,6 +519,7 @@ describe('PaymentsWriteService', () => {
         id: 'inv-1',
         currency: 'KES',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 1000,
         deleted_at: null,
       });
@@ -527,6 +534,7 @@ describe('PaymentsWriteService', () => {
       // see 1600 — a concurrent payment already settled the invoice past total.
       mockPrisma.invoices.findFirst.mockResolvedValue({
         amount_paid: 1600,
+        students: { organization_id: 'school-1' },
         total_amount: 1000,
       });
 
@@ -546,6 +554,7 @@ describe('PaymentsWriteService', () => {
         id: 'inv-1',
         currency: 'KES',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
         deleted_at: null,
       });
@@ -573,6 +582,7 @@ describe('PaymentsWriteService', () => {
         id: 'inv-1',
         currency: 'KES',
         amount_paid: 8000,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
         deleted_at: null,
       });
@@ -608,6 +618,7 @@ describe('PaymentsWriteService', () => {
         id: 'inv1',
         currency: 'KES',
         amount_paid: null,
+        students: { organization_id: 'school-1' },
         total_amount: null,
         deleted_at: null,
       });
@@ -672,6 +683,7 @@ describe('PaymentsWriteService', () => {
         currency: 'KES',
         student_id: 'student-B',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
         deleted_at: null,
       });
@@ -854,6 +866,7 @@ describe('PaymentsWriteService', () => {
       // creditInvoice re-reads the POST-increment total: 0 + 5000 = 5000/10000.
       mockPrisma.invoices.findFirst.mockResolvedValue({
         amount_paid: 5000,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
       });
       mockPrisma.payments.update.mockResolvedValue({});
@@ -913,6 +926,7 @@ describe('PaymentsWriteService', () => {
       mockPrisma.payments.findFirst.mockResolvedValue(null);
       mockPrisma.invoices.findFirst.mockResolvedValue({
         amount_paid: 10000,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
       });
       const result = await service.reconcile(userId, 'p1', 'TGP7ABC123');
@@ -959,6 +973,7 @@ describe('PaymentsWriteService', () => {
       // creditInvoice re-reads the POST-increment total: 0 + 10000 = 10000/10000.
       mockPrisma.invoices.findFirst.mockResolvedValue({
         amount_paid: 10000,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
       });
       mockPrisma.payments.update.mockResolvedValue({});
@@ -1019,6 +1034,7 @@ describe('PaymentsWriteService', () => {
       // amount_paid past total → the over-collection backstop must throw.
       mockPrisma.invoices.findFirst.mockResolvedValue({
         amount_paid: 20000,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
       });
       mockPrisma.payments.update.mockResolvedValue({});
@@ -1062,6 +1078,7 @@ describe('PaymentsWriteService', () => {
       // 'paid' (a $0-balance invoice settles as paid per invoiceStatusForPaid).
       mockPrisma.invoices.findFirst.mockResolvedValue({
         amount_paid: null,
+        students: { organization_id: 'school-1' },
         total_amount: null,
       });
       mockPrisma.payments.update.mockResolvedValue({});

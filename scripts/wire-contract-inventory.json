@@ -217,7 +217,7 @@
       "property": "amount",
       "dtoFile": "backend/src/finance/dto/payment-by-reference-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/finance/payments-gateway.controller.ts:59"
+      "handler": "backend/src/finance/payments-gateway.controller.ts:60"
     },
     {
       "model": "result_mappings",
@@ -1238,28 +1238,28 @@
       "table": "exam_sessions",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/exams/exam-tenant-guard.ts:64"
+      "serializer": "backend/src/exams/exam-tenant-guard.ts:71"
     },
     {
       "model": "exam_sessions",
       "table": "exam_sessions",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/exams/exam-tenant-guard.ts:64"
+      "serializer": "backend/src/exams/exam-tenant-guard.ts:71"
     },
     {
       "model": "exam_timetable_entries",
       "table": "exam_timetable_entries",
       "field": "exam_date",
       "kind": "Date",
-      "serializer": "backend/src/exams/exam-tenant-guard.ts:90"
+      "serializer": "backend/src/exams/exam-tenant-guard.ts:98"
     },
     {
       "model": "exam_timetable_slots",
       "table": "exam_timetable_slots",
       "field": "exam_date",
       "kind": "Date",
-      "serializer": "backend/src/exams/exam-slot-create.helper.ts:25"
+      "serializer": "backend/src/exams/exam-slot-create.helper.ts:31"
     },
     {
       "model": "exchange_schema_versions",
@@ -1399,14 +1399,14 @@
       "table": "grade_revisions",
       "field": "new_marks_obtained",
       "kind": "Decimal",
-      "serializer": "backend/src/admin/admin.controller.ts:115"
+      "serializer": "backend/src/admin/admin-test-data.controller.ts:79"
     },
     {
       "model": "grade_revisions",
       "table": "grade_revisions",
       "field": "prior_marks_obtained",
       "kind": "Decimal",
-      "serializer": "backend/src/admin/admin.controller.ts:115"
+      "serializer": "backend/src/admin/admin-test-data.controller.ts:79"
     },
     {
       "model": "grade_versions",
@@ -2267,7 +2267,7 @@
       "table": "payment_reversal_allocations",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/payment-reversal-decision.helper.ts:129"
+      "serializer": "backend/src/finance/payment-reversal-decision.helper.ts:126"
     },
     {
       "model": "payment_reversals",
@@ -2477,7 +2477,7 @@
       "table": "practice_test_results",
       "field": "score",
       "kind": "Decimal",
-      "serializer": "backend/src/exams/practice-test-results.service.ts:34"
+      "serializer": "backend/src/exams/practice-test-results.service.ts:43"
     },
     {
       "model": "prefect_board",
@@ -2540,21 +2540,21 @@
       "table": "provider_evidence",
       "field": "reported_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/provider/provider-callback-evidence.helper.ts:123"
+      "serializer": "backend/src/finance-collection/provider/provider-callback-evidence.helper.ts:153"
     },
     {
       "model": "provider_intents",
       "table": "provider_intents",
       "field": "reserved_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/provider/provider-callback-evidence.helper.ts:135"
+      "serializer": "backend/src/finance-collection/provider/provider-callback-evidence.helper.ts:102"
     },
     {
       "model": "provider_settlements",
       "table": "provider_settlements",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance-collection/provider/provider-reconcile.helper.ts:359"
+      "serializer": "backend/src/finance-collection/provider/provider-reconcile.helper.ts:361"
     },
     {
       "model": "purchase_commitments",
@@ -3100,21 +3100,21 @@
       "table": "subscription_payments",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:175"
+      "serializer": "backend/src/finance/finance-platform-writes.service.ts:172"
     },
     {
       "model": "subscription_plans",
       "table": "subscription_plans",
       "field": "price_annually",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:68"
+      "serializer": "backend/src/finance/finance-platform-writes.service.ts:65"
     },
     {
       "model": "subscription_plans",
       "table": "subscription_plans",
       "field": "price_monthly",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/finance-platform-writes.service.ts:68"
+      "serializer": "backend/src/finance/finance-platform-writes.service.ts:65"
     },
     {
       "model": "subscription_terms",

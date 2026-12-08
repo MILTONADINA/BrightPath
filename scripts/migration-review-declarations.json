@@ -2027,7 +2027,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables finance_payment_dispute_events, finance_payment_disputes, finance_waivers.",
-        "Revert first the later migrations that mention these objects (20261127020000_gate73_history_no_truncate_guards, 20261127010000_history_append_only_guards, 20261126235000_scoped_access_path_indexes, 20261110124523_19_finance_collection_fees_ledger_provider).",
+        "Revert first the later migrations that mention these objects (20261206234500_aid_obligation_headroom, 20261127020000_gate73_history_no_truncate_guards, 20261127010000_history_append_only_guards, 20261126235000_scoped_access_path_indexes, 20261110124523_19_finance_collection_fees_ledger_provider).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2357,7 +2357,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables aid_appeal_decisions, aid_appeals, aid_credits, aid_decisions, aid_applications, aid_policies, finance_exports, finance_plan_events, finance_plan_agreements, finance_collection_policies, finance_approval_policy_approvals, finance_approval_policies, ledger_correction_decisions, ledger_corrections, ledger_settlements, then the function finance_adjustments_reject_mutation().",
-        "Revert first, newest first, the later migrations that depend on these objects (20261129180000_aid_award_sponsorship_revocations, 20261129140000_aid_award_sponsorships, 20261129130000_finance_plan_referrals, 20261127020000_gate73_history_no_truncate_guards, 20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261206234500_aid_obligation_headroom, 20261129180000_aid_award_sponsorship_revocations, 20261129140000_aid_award_sponsorships, 20261129130000_finance_plan_referrals, 20261127020000_gate73_history_no_truncate_guards, 20261126235000_scoped_access_path_indexes).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2727,7 +2727,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables provider_settlements, provider_evidence, provider_intents, ledger_allocations, ledger_adjustments, collection_settlements, finance_due_policies, finance_obligation_batch_items, finance_obligation_batches, finance_fee_items, then the functions finance_fee_items_guard_update(), finance_obligation_batches_guard(), finance_obligation_batch_items_guard_update(), finance_due_policies_guard_update(), ledger_allocations_append_only(), ledger_adjustments_guard_transition(), collection_settlements_guard_transition(), ledger_assert_headroom(), provider_settlements_require_conclusive_evidence(), provider_facts_append_only().",
-        "Revert first the later migrations that mention these objects (20261127020000_gate73_history_no_truncate_guards, 20261125171500_fr029_ledger_refund_destination).",
+        "Revert first the later migrations that mention these objects (20261206234500_aid_obligation_headroom, 20261127020000_gate73_history_no_truncate_guards, 20261125171500_fr029_ledger_refund_destination).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

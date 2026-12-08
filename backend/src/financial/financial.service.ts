@@ -6,6 +6,7 @@ import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { RecordPaymentDto } from './record-payment.dto';
 import type { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
+import type { FinancialMpesaAdmission } from './financial-mpesa-dispatch-admission.helper';
 
 @Injectable()
 export class FinancialService {
@@ -141,12 +142,14 @@ export class FinancialService {
     userId: string,
     data: InitiateMpesaPaymentDto,
     userRoles: string[] = [],
+    admission?: FinancialMpesaAdmission,
   ) {
     return this.mpesaSvc.initiateMpesaPayment(
       tenantId,
       userId,
       data,
       userRoles,
+      admission,
     );
   }
 

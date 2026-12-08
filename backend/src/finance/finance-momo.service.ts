@@ -23,6 +23,10 @@ import {
   FinanceProviderGate,
 } from './finance-provider-decision-gate.helper';
 import { resolveSchoolFeeMerchantBinding as bindMerchant } from './merchant-initiation-binding.guard';
+import {
+  bindPromptDispatchGateway,
+  type PromptDispatchAdmission,
+} from './prompt-dispatch-admission.helper';
 
 /** Tenant-scoped MTN/Airtel request-to-pay orchestration. */
 @Injectable()
@@ -46,9 +50,10 @@ export class FinanceMomoService {
     },
     authorizedRoles?: string[],
     trustedTenantId?: string,
+    admission?: PromptDispatchAdmission,
   ): Promise<momo.MoMoResult> {
     const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
-    const cfg =
+    let cfg =
       trustedTenantId === undefined
         ? await this.gateways.getForCharge(userId, gateway)
         : await this.gateways.getForCharge(userId, gateway, trustedTenantId);
@@ -59,9 +64,8 @@ export class FinanceMomoService {
         error_message: 'Gateway not configured',
       };
     }
-    // Anchor the charged amount to the tenant-scoped invoice balance — never
-    // trust the client-supplied amount. Blocks cross-tenant invoices, zero/
-    // negative amounts, and overcharging beyond what is owed.
+    cfg = Object.freeze({ ...cfg });
+    // Anchor the charge to the tenant invoice's balance, never client assertions.
     if (!t) {
       return { success: false, status: 'failed', error_message: 'No tenant' };
     }
@@ -73,10 +77,7 @@ export class FinanceMomoService {
         error_message: 'Invalid amount',
       };
     }
-    // R16-02: a PARENT/STUDENT-only caller must be LINKED to the invoice's
-    // student (derived, never client-supplied) — otherwise a parent could
-    // request-to-pay against / probe another family's same-tenant invoice. Staff
-    // pass through; a non-linked parent gets a 403 (ForbiddenException).
+    // R16-02: school-effective roles and family ownership precede balance checks.
     await assertCallerLinkedToInvoiceStudent(
       this.prisma,
       userId,
@@ -84,8 +85,6 @@ export class FinanceMomoService {
       ctx,
       authorizedRoles,
     );
-    // Do not expose protected balance/currency validity until the caller's
-    // relationship to the invoice student is established.
     if (!isValidChargeAmount(dto.amount, ctx.balance)) {
       return {
         success: false,
@@ -93,8 +92,15 @@ export class FinanceMomoService {
         error_message: 'Invalid amount',
       };
     }
-    // R77-02 idempotency: no 2nd request-to-pay or pending row on replay; echo a
-    // recent still-pending (tenant, invoice, amount, gateway) row's reference.
+    cfg = await bindPromptDispatchGateway(this.prisma, cfg, {
+      tenantId: t,
+      userId,
+      invoiceId: dto.invoiceId,
+      organizationId: ctx.organizationId,
+      provider: gateway,
+      admission,
+    });
+    // R77-02: replay returns the pending row, never another request-to-pay.
     const currency = momo.resolveMomoSettlementCurrency(cfg, ctx.currency);
     if (!currency) return momo.invalidMomoCurrencyResult();
     if (!momo.isValidMomoSettlementAmount(gateway, currency, dto.amount)) {
@@ -139,8 +145,7 @@ export class FinanceMomoService {
         error_message: 'Payment already pending for invoice',
       };
     }
-    // Server-owned reference; the reconcilable payment row exists before any
-    // external effect, so a callback never selects a caller-chosen ledger row.
+    // Persist a server-owned reference before dispatch, including unknown outcomes.
     const reference = randomUUID();
     let paymentId: string;
     try {

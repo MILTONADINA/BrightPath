@@ -25,7 +25,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { resolveParentScope } from './financial-child-scope.helper';
-import { RequireMobileMoney } from '../finance/mobile-money-entitlement.guard';
+import { FinancialMpesaPrompt } from './financial-mpesa-prompt-admission.guard';
+import { mpesaAdmissionArg } from './financial-mpesa-dispatch-admission.helper';
 import { RecordPaymentDto } from './record-payment.dto';
 import { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
 import { FinanceStatsResponseDto } from '../finance/dto/finance-stats-response.dto';
@@ -112,11 +113,11 @@ export class FinancialController {
       req.organizationScope,
     );
   }
-
   @Post('mpesa/stk-push')
-  @RequireMobileMoney()
+  @FinancialMpesaPrompt()
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @ApiOperation({ summary: 'Initiate M-Pesa STK push payment' })
+  @ApiCreatedResponse()
   @Roles('admin', 'bursar', 'parent')
   initiateMpesaPayment(
     @Request() req: RoleScopedRequest,
@@ -127,6 +128,7 @@ export class FinancialController {
       req.user.sub,
       body,
       req.authorizedRoles ?? req.userRoles ?? [],
+      mpesaAdmissionArg(req),
     );
   }
 

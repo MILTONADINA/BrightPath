@@ -34,7 +34,28 @@ function build() {
     },
     aid_credits: {
       aggregate: jest.fn().mockResolvedValue({ _sum: { amount_minor: null } }),
+      groupBy: jest.fn().mockResolvedValue([]),
       create: jest.fn().mockResolvedValue({ id: 'cr-1' }),
+    },
+    invoices: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'ob-1',
+        student_id: 'stu-1',
+        currency: 'USD',
+        status: 'issued',
+        total_amount: '100.00',
+        amount_paid: '0.00',
+        students: { organization_id: 'org-1' },
+      }),
+    },
+    ledger_allocations: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+    },
+    ledger_adjustments: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+    },
+    finance_waivers: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
     },
   };
   const prisma = {

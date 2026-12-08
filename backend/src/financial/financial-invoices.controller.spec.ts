@@ -227,9 +227,7 @@ describe('FinancialInvoicesController', () => {
   describe('updateInvoice', () => {
     it('passes user, id, and body', () => {
       financial.updateInvoice.mockReturnValue({ id: 'inv-1', status: 'paid' });
-      // R18-03: the paid amount field is `amount_paid` (the real invoices
-      // column), not the non-existent `paid_amount`.
-      const body = { status: 'paid', amount_paid: 5000 } as any;
+      const body = { notes: 'Reminder agreed' };
       const result = controller.updateInvoice(req(), 'inv-1', body);
       expect(financial.updateInvoice).toHaveBeenCalledWith(
         'tenant-1',
@@ -320,17 +318,14 @@ describe('FinancialInvoicesController', () => {
       expect(errors).toHaveLength(0);
     });
 
-    // R18-03: the paid amount field is `amount_paid` (the real invoices
-    // column). plainToInstance with excessProperties stripping would drop
-    // `paid_amount` (the old, non-existent column) — assert the new field is
-    // the one that survives onto the DTO instance.
-    it('accepts amount_paid (the real invoices column)', async () => {
-      // R122: money crosses JSON as an exact decimal STRING (@IsExactMoney), so
-      // a transport parse can never round it through IEEE-754 before it reaches
-      // the @db.Decimal column.
+    it('W2-06a: retains amount_paid in the DTO but refuses its presence', async () => {
       const dto = plainToInstance(UpdateInvoiceDto, { amount_paid: '5000.00' });
-      const errors = await validate(dto);
-      expect(errors).toHaveLength(0);
+      const errors = await validate(dto, {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      });
+      expect(errors).toHaveLength(1);
+      expect(errors[0].constraints).toHaveProperty('refuseInvoiceCollection');
       expect(dto.amount_paid).toBe('5000.00');
       expect(dto).not.toHaveProperty('paid_amount');
     });
@@ -338,17 +333,19 @@ describe('FinancialInvoicesController', () => {
     it('rejects a numeric amount_paid (money is a decimal string)', async () => {
       const errors = await validate(
         plainToInstance(UpdateInvoiceDto, { amount_paid: 5000 }),
+        { whitelist: true, forbidNonWhitelisted: true },
       );
       expect(errors).toHaveLength(1);
-      expect(errors[0].constraints).toHaveProperty('isExactMoney');
+      expect(errors[0].constraints).toHaveProperty('refuseInvoiceCollection');
     });
 
     it('rejects a negative amount_paid', async () => {
       const errors = await validate(
         plainToInstance(UpdateInvoiceDto, { amount_paid: '-1' }),
+        { whitelist: true, forbidNonWhitelisted: true },
       );
       expect(errors).toHaveLength(1);
-      expect(errors[0].constraints).toHaveProperty('isExactMoney');
+      expect(errors[0].constraints).toHaveProperty('refuseInvoiceCollection');
     });
   });
 

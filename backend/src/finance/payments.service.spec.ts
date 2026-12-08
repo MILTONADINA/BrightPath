@@ -1,3 +1,4 @@
+import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
@@ -31,6 +32,7 @@ describe('PaymentsService', () => {
   const tenantId = 'tenant-1';
 
   const mockPrisma = {
+    ...ledgerHeadroomMocks({}),
     profiles: { findUnique: jest.fn() },
     payments: {
       findMany: jest.fn(),
@@ -316,6 +318,7 @@ describe('PaymentsService', () => {
     // creditInvoice() re-reads the POST-increment total: 0 + 5000 = 5000/10000.
     mockPrisma.invoices.findFirst.mockResolvedValue({
       amount_paid: 5000,
+      students: { organization_id: 'school-1' },
       total_amount: 10000,
     });
     mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
@@ -370,6 +373,7 @@ describe('PaymentsService', () => {
     mockPrisma.payments.updateMany.mockResolvedValue({ count: 0 });
     mockPrisma.invoices.findFirst.mockResolvedValue({
       amount_paid: 0,
+      students: { organization_id: 'school-1' },
       total_amount: 10000,
     });
     mockPrisma.invoices.update.mockResolvedValue({});
@@ -412,6 +416,7 @@ describe('PaymentsService', () => {
       // POST-increment re-read: 0 + 10000 = 10000/10000 → paid.
       mockPrisma.invoices.findFirst.mockResolvedValue({
         amount_paid: 10000,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
       });
       mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
@@ -445,6 +450,7 @@ describe('PaymentsService', () => {
       // POST-increment re-read: 2000 + 3000 = 5000/10000 → partial.
       mockPrisma.invoices.findFirst.mockResolvedValue({
         amount_paid: 5000,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
       });
       mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
@@ -484,6 +490,7 @@ describe('PaymentsService', () => {
       mockPrisma.invoices.findFirst.mockResolvedValue({
         id: 'inv-1',
         amount_paid: 8000,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
         deleted_at: null,
       });
@@ -628,6 +635,7 @@ describe('PaymentsService', () => {
       // status from the post-decrement total (5000 - 5000 = 0 → pending).
       mockPrisma.invoices.findFirst.mockResolvedValue({
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 5000,
       });
 
@@ -655,6 +663,7 @@ describe('PaymentsService', () => {
       mockPrisma.payments.update.mockResolvedValue({ id: 'p1' });
       mockPrisma.invoices.findFirst.mockResolvedValue({
         amount_paid: 5000,
+        students: { organization_id: 'school-1' },
         total_amount: 10000,
       });
 
@@ -952,6 +961,7 @@ describe('PaymentsService', () => {
         id: PLAN_INVOICE,
         currency: 'KES',
         status: 'pending',
+        students: { organization_id: 'school-1' },
         total_amount: '100000.00',
         amount_paid: '0.00',
       });
@@ -980,6 +990,7 @@ describe('PaymentsService', () => {
         id: PLAN_INVOICE,
         currency: 'UGX',
         status: 'pending',
+        students: { organization_id: 'school-1' },
         total_amount: '1000.00',
         amount_paid: '0.00',
       });
@@ -1265,6 +1276,7 @@ describe('PaymentsService', () => {
         id: 'inv1',
         tenant_id: 'tn1',
         amount_paid: null,
+        students: { organization_id: 'school-1' },
         total_amount: null,
         student_id: 's1',
       });
@@ -1291,6 +1303,7 @@ describe('PaymentsService', () => {
         id: 'inv1',
         tenant_id: 'tn1',
         amount_paid: 90,
+        students: { organization_id: 'school-1' },
         total_amount: 100,
         student_id: 's1',
       });
@@ -1316,6 +1329,7 @@ describe('PaymentsService', () => {
         id: 'inv1',
         tenant_id: 'tn1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 100,
         student_id: 's1',
       });
@@ -1342,6 +1356,7 @@ describe('PaymentsService', () => {
         id: 'inv1',
         tenant_id: 'tn1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 100,
         student_id: 's1',
       });
@@ -1366,6 +1381,7 @@ describe('PaymentsService', () => {
     it('createPaymentPlan handles termly frequency', async () => {
       mockPrisma.invoices.findFirst.mockResolvedValue({
         id: 'inv1',
+        students: { organization_id: 'school-1' },
         total_amount: 300,
         amount_paid: 0,
         tenant_id: 'tn1',
@@ -1393,6 +1409,7 @@ describe('PaymentsService', () => {
       mockPrisma.invoices.findFirst.mockResolvedValue({
         id: 'inv1',
         amount_paid: null,
+        students: { organization_id: 'school-1' },
         total_amount: null,
         currency: 'KES',
         deleted_at: null,
@@ -1413,6 +1430,7 @@ describe('PaymentsService', () => {
       mockPrisma.invoices.findFirst.mockResolvedValue({
         id: 'inv1',
         amount_paid: 90,
+        students: { organization_id: 'school-1' },
         total_amount: 100,
         deleted_at: null,
       });
@@ -1474,6 +1492,7 @@ describe('PaymentsService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValue({
         id: 'inv1',
+        students: { organization_id: 'school-1' },
         total_amount: 300,
         tenant_id: tenantId,
       });

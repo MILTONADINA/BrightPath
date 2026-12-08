@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PaymentInstallmentsService } from './payment-installments.service';
+import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockAndAssertPaymentPlanRelations } from './finance-exact-payment-plan-guard.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
@@ -66,6 +67,7 @@ describe('PaymentInstallmentsService', () => {
   // issued outside the interactive transaction is released immediately and
   // cannot serialize the subsequent installment reads/writes.
   const mockTx = {
+    ...ledgerHeadroomMocks({}),
     payment_plans: mockPrisma.payment_plans,
     payment_installments: mockPrisma.payment_installments,
     payments: mockPrisma.payments,
@@ -116,6 +118,7 @@ describe('PaymentInstallmentsService', () => {
     mockPrisma.invoices.findFirst.mockResolvedValue({
       amount_paid: 0,
       total_amount: 500,
+      students: { organization_id: 'school-1' },
       currency: 'KES',
       status: 'pending',
     });

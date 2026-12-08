@@ -25,11 +25,26 @@ import { createProviderOperationFakePrisma } from '../common/fixtures/provider-o
 import { LegacyPromptAdmissionGuard } from './legacy-prompt-admission.guard';
 import { ProviderMoneyMessagesIdentityService } from './provider-money-messages-identity.service';
 import { ProviderMoneyMessagesIdentityController } from './provider-money-messages-identity.controller';
+import type { PromptDispatchAdmission } from './prompt-dispatch-admission.helper';
+
+const PROMPT_ADMISSION: PromptDispatchAdmission = Object.freeze({
+  tenantId: 'tenant-1',
+  invoiceId: 'inv-1',
+  decisionId: 'prompt-decision',
+  context: Object.freeze({
+    organizationId: 'school-1',
+    accountRef: '174379',
+    environment: 'SANDBOX',
+    country: 'KE',
+    currency: 'KES',
+  }),
+});
 
 const req = {
   user: { sub: 'u-1' },
   userRoles: ['parent', 'teacher'],
   authorizedRoles: ['parent'],
+  promptDispatchAdmission: PROMPT_ADMISSION,
 } as unknown as Request;
 
 describe('FinanceGatewayPaymentsController', () => {
@@ -115,6 +130,8 @@ describe('FinanceGatewayPaymentsController', () => {
       dto,
       expect.any(Number),
       ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
     );
   });
 
@@ -129,11 +146,23 @@ describe('FinanceGatewayPaymentsController', () => {
   it('mtn + airtel delegate with the gateway key', async () => {
     const dto = { phone: '256772', amount: 100, reference: 'r' };
     await controller.mtn(req, dto);
-    expect(momo.initiate).toHaveBeenCalledWith('u-1', 'mtn', dto, ['parent']);
+    expect(momo.initiate).toHaveBeenCalledWith(
+      'u-1',
+      'mtn',
+      dto,
+      ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
+    );
     await controller.airtel(req, dto);
-    expect(momo.initiate).toHaveBeenCalledWith('u-1', 'airtel', dto, [
-      'parent',
-    ]);
+    expect(momo.initiate).toHaveBeenCalledWith(
+      'u-1',
+      'airtel',
+      dto,
+      ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
+    );
   });
 
   it('bankTransferRecord delegates with the caller sub + a numeric stamp', async () => {
@@ -183,6 +212,8 @@ describe('FinanceGatewayPaymentsController', () => {
       mpesaDto,
       expect.any(Number),
       ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
     );
     expect(pay.mpesaStatus).toHaveBeenCalledWith('u-1', 'checkout-1', [
       'parent',
@@ -192,12 +223,24 @@ describe('FinanceGatewayPaymentsController', () => {
       stripeDto,
       ['parent'],
     );
-    expect(momo.initiate).toHaveBeenNthCalledWith(1, 'u-1', 'mtn', momoDto, [
-      'parent',
-    ]);
-    expect(momo.initiate).toHaveBeenNthCalledWith(2, 'u-1', 'airtel', momoDto, [
-      'parent',
-    ]);
+    expect(momo.initiate).toHaveBeenNthCalledWith(
+      1,
+      'u-1',
+      'mtn',
+      momoDto,
+      ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
+    );
+    expect(momo.initiate).toHaveBeenNthCalledWith(
+      2,
+      'u-1',
+      'airtel',
+      momoDto,
+      ['parent'],
+      undefined,
+      PROMPT_ADMISSION,
+    );
     expect(bankTransfer.recordBankTransfer).toHaveBeenCalledWith(
       'u-1',
       bankDto,

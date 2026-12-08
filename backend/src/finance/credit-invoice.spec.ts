@@ -1,3 +1,4 @@
+import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
 import { Prisma } from '@prisma/client';
 import {
   creditInvoice,
@@ -11,16 +12,18 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
   let updateMany: jest.Mock;
   let findFirst: jest.Mock;
   let queryRaw: jest.Mock;
-  let tx: {
+  let tx: ReturnType<typeof ledgerHeadroomMocks> & {
     $queryRaw: jest.Mock;
     invoices: { updateMany: jest.Mock; findFirst: jest.Mock };
   };
 
   beforeEach(() => {
     updateMany = jest.fn().mockResolvedValue({ count: 1 });
-    findFirst = jest
-      .fn()
-      .mockResolvedValue({ amount_paid: 500, total_amount: 1000 });
+    findFirst = jest.fn().mockResolvedValue({
+      amount_paid: 500,
+      students: { organization_id: 'school-1' },
+      total_amount: 1000,
+    });
     queryRaw = jest.fn().mockImplementation((query) =>
       query.strings.join(' ').includes('locked_invoice AS MATERIALIZED')
         ? [{ invoices: 1n }]
@@ -31,7 +34,11 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
             },
           ],
     );
-    tx = { $queryRaw: queryRaw, invoices: { updateMany, findFirst } };
+    tx = {
+      ...ledgerHeadroomMocks({}),
+      $queryRaw: queryRaw,
+      invoices: { updateMany, findFirst },
+    };
   });
 
   it('POSITIVE credit filters out terminal statuses in the atomic WHERE', async () => {
@@ -105,14 +112,22 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
   // R77: over-credit backstop (concurrent credits push amount_paid past total).
   it('R77: a POSITIVE credit whose post-increment paid EXCEEDS total rolls the tx back', async () => {
     // Post-increment re-read shows the invoice over-credited (1200 of 1000).
-    findFirst.mockResolvedValue({ amount_paid: 1200, total_amount: 1000 });
+    findFirst.mockResolvedValue({
+      amount_paid: 1200,
+      students: { organization_id: 'school-1' },
+      total_amount: 1000,
+    });
     await expect(
       creditInvoice(tx as never, T, INV, 600),
     ).rejects.toBeInstanceOf(InvoiceOverCreditException);
   });
 
   it('R77: paying EXACTLY in full (paid==total) is allowed, not treated as over-credit', async () => {
-    findFirst.mockResolvedValue({ amount_paid: 1000, total_amount: 1000 });
+    findFirst.mockResolvedValue({
+      amount_paid: 1000,
+      students: { organization_id: 'school-1' },
+      total_amount: 1000,
+    });
     const status = await creditInvoice(tx as never, T, INV, 500);
     expect(status).toBe('paid');
   });
@@ -120,6 +135,7 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
   it('R77: rejects even a one-cent post-increment over-credit', async () => {
     findFirst.mockResolvedValue({
       amount_paid: '1000.01',
+      students: { organization_id: 'school-1' },
       total_amount: '1000.00',
     });
     await expect(creditInvoice(tx as never, T, INV, 0.01)).rejects.toThrow(
@@ -130,6 +146,7 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
   it('rejects a positive credit against a zero obligation', async () => {
     findFirst.mockResolvedValue({
       amount_paid: '0.01',
+      students: { organization_id: 'school-1' },
       total_amount: '0.00',
     });
     await expect(creditInvoice(tx as never, T, INV, '0.01')).rejects.toThrow(
@@ -139,7 +156,11 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
 
   it('R77: setInvoiceStatusFromCurrentPaid does NOT enforce the cap unless asked', async () => {
     // A pre-existing paid>total (not caused by this call) must not throw by default.
-    findFirst.mockResolvedValue({ amount_paid: 1200, total_amount: 1000 });
+    findFirst.mockResolvedValue({
+      amount_paid: 1200,
+      students: { organization_id: 'school-1' },
+      total_amount: 1000,
+    });
     await expect(
       setInvoiceStatusFromCurrentPaid(tx as never, T, INV),
     ).resolves.toBe('paid');

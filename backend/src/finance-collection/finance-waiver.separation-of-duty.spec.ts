@@ -41,6 +41,7 @@ async function harness() {
       create: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    aid_credits: { groupBy: jest.fn().mockResolvedValue([]) },
     ledger_allocations: {
       aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
     },

@@ -47,6 +47,7 @@ export function ledgerHeadroomMocks(o: { credited?: Prisma.Decimal.Value }) {
       create: jest.fn(() => Promise.resolve({ id: 'adj-1' })),
     },
     finance_waivers: { aggregate: jest.fn(() => Promise.resolve(none)) },
+    aid_credits: { groupBy: jest.fn().mockResolvedValue([]) },
     audit_logs: { create: jest.fn(() => Promise.resolve({})) },
   };
 }

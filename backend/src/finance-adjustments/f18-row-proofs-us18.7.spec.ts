@@ -342,6 +342,10 @@ describe('US-18.7 aid is separate evidence, decision, award and appeal states', 
       }),
     );
     prisma.invoices.findFirst.mockResolvedValue({
+      id: INVOICE,
+      students: { organization_id: SCHOOL },
+      total_amount: '1000.00',
+      amount_paid: '0.00',
       student_id: STUDENT,
       currency: 'KES',
       status: 'issued',

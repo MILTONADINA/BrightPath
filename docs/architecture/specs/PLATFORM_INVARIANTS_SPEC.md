@@ -1669,7 +1669,11 @@ could persist with no audit row and an audit failure was silently dropped.
 `backend/src/finance/payments-write.service.spec.ts`,
 `backend/src/finance/payment-reversal.service.spec.ts`,
 `backend/src/finance/refunds-workflow.service.spec.ts` and
-`backend/src/finance/refunds.service.spec.ts`.
+`backend/src/finance/refunds.service.spec.ts`; W2-06a generic invoice PATCH
+collection refusal is enforced by
+`backend/src/financial/invoice-update.attack.W2-06a.spec.ts` and
+`backend/src/financial/invoice-update.helper.spec.ts` (collection remains with
+payment / receipt / reconciliation writers, never an unaudited metadata PATCH).
 
 ### INV-MONEY-023 — A refund MUST spend the one settlement headroom under a distinct approver
 
@@ -1800,6 +1804,88 @@ reversal without provider evidence (feature-19 FR-010, FR-011 and FR-023).
 `backend/src/finance/receipt-completion.attack.W2-07a.spec.ts`, with mutation
 proofs for both completion and non-money-status guards.
 
+### INV-MONEY-043 — Aid MUST spend the obligation's shared exact headroom
+
+**Applies to:** backend aid-credit, legacy payment, allocation, credit and waiver
+writers, their obligation-headroom readers and database backstops.
+
+**Normative:** Aid credits MUST consume the same exact obligation headroom as
+legacy recorded payments, net allocations, credits and waivers, including
+requested reservations. Every writer MUST serialize its check and write with
+the shared tenant finance writer lock. An aid credit MUST fit both the award's
+remaining redeemed headroom and the obligation's remaining headroom; an excess
+MUST fail with `FINANCE_HEADROOM_EXCEEDED` before any credit or audit fact is
+written. Integer aid minor units MUST be converted exactly using their
+explicit currency's exponent, never floating-point arithmetic or a fixed
+divisor. Subsequent allocation, credit and waiver readers MUST count the
+committed aid credit without editing invoice totals, paid values or balances.
+Legacy positive-payment finalization MUST recheck this same headroom and
+refuse the whole application, not clamp it. Provider-confirmed captured excess
+MUST remain durable as unlinked cash in the existing quarantine/recovery
+contract. Database INSERTs of aid and every competing obligation writer MUST
+serialize independently of caller participation in the tenant advisory lock.
+Stale repeatable-read snapshots MUST retry rather than accept excess; deferred
+checks MUST retain atomic unwind/reservation transitions.
+
+**Falsified by:** applying aid to a fully paid or already credited/waived
+obligation, or accepting a later credit or waiver that spends headroom already
+consumed by aid, losing captured excess on refusal, or concurrent non-advisory
+writes committing combined credits above the obligation total.
+
+**Why:** W2-09a found award-only validation and a shared obligation computation
+that omitted `aid_credits`, letting distinct writers spend the same value.
+
+**Enforced by:**
+`backend/src/finance-adjustments/aid-awards.attack.W2-09a.spec.ts` with red/green
+attacks and mutations of the obligation check, aid accounting, legacy-payment
+finalization, captured-cash recovery and writer lock; gate `[17]` through
+`scripts/run-migration-regression-gate.sh`, which requires the isolated
+PostgreSQL aid proof with a 32-test floor in the finance PostgreSQL runner.
+
+**Database proof:**
+`supabase/migrations/20261206234500_aid_obligation_headroom.sql` and
+`supabase/migrations/tests/w2_09a_aid_headroom.postgres.test.mjs` exercise both
+arrival orders and non-advisory cross-writers in isolated PostgreSQL 17 at
+READ COMMITTED and REPEATABLE READ, with aid-accounting and serialization
+mutations. This focused fixture proof does not establish whole-chain replay or
+production migration approval.
+
+### INV-MONEY-042 — Every payment-prompt alias MUST enforce exact operation admission
+
+**Applies to:** backend mobile-money prompt routes, including legacy aliases
+
+**Normative:** Every route that can dispatch a mobile-money payment prompt MUST
+require its own current PROMPT admission for the server-derived tenant, leaf
+school, provider, account, environment, country and currency. A collection or
+refund approval, paid entitlement, configured callback or alternate wire shape
+MUST NOT substitute for that admission. With no PROMPT decision, denial MUST
+precede gateway configuration reads, pending-payment writes and provider calls.
+The admitted server-derived facts MUST be bound to the actual dispatch
+configuration. An account, environment or other admission-fact mismatch between
+admission and dispatch MUST refuse before any pending-payment creation or
+provider call; a second configuration read MUST NOT substitute an unadmitted
+account or promote a sandbox admission into live dispatch.
+Admission MUST NOT replace the caller's invoice-school and family authorization
+under INV-TENANCY-002: only route-authorizing roles effective in the invoice's
+school may bypass family ownership; an empty effective role set MUST deny.
+
+**Falsified by:** an undecorated legacy alias sending an STK push with only a
+callback configured, or a school-A bursar charging a school-B invoice because
+an unfiltered staff role bypasses the parent-child check, or a configuration
+change dispatching a different shortcode or environment than the admitted one.
+
+**Why:** W2-08a found that the legacy snake-case STK-push alias omitted the
+feature-75 FR-005 / US-75.3 admission boundary and trusted raw staff role strings
+instead of their school-scoped role rows (ADR-006).
+
+**Enforced by:**
+`backend/src/financial/financial-mpesa-charge.attack.W2-08a.spec.ts` (HTTP alias
+admission, no-effect denials, exact-admission success, cross-school and mixed-role
+service attacks, and admission-to-dispatch account/environment drift), together
+with `backend/src/finance/FR-005.legacy-prompt-admission.spec.ts` and
+`backend/src/finance/prompt-dispatch-admission.W2-08b.http.spec.ts` for canonical
+M-Pesa and the three contained MoMo HTTP seams (account/environment drift,
+immutable dispatch snapshots, exact typed 409 stale authority, and retries).
 
 ---
 

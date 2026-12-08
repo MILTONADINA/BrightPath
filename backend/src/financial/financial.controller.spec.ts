@@ -7,6 +7,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { MobileMoneyEntitlementGuard } from '../finance/mobile-money-entitlement.guard';
+import { FinancialMpesaPromptAdmissionGuard } from './financial-mpesa-prompt-admission.guard';
 import { LegacySettlementDelegationService } from '../finance/legacy-settlement-delegation.service';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 
@@ -53,6 +54,8 @@ describe('FinancialController', () => {
       .useValue({ canActivate: jest.fn().mockReturnValue(true) })
       .overrideGuard(MobileMoneyEntitlementGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(FinancialMpesaPromptAdmissionGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<FinancialController>(FinancialController);
@@ -83,9 +86,22 @@ describe('FinancialController', () => {
     tenantWide: false,
     organizationIds: ['school-1'],
   };
+  const PROMPT_ADMISSION = {
+    tenantId: 't1',
+    invoiceId: 'inv-1',
+    decisionId: 'prompt-decision',
+    context: {
+      organizationId: 'school-1',
+      accountRef: '174379',
+      environment: 'SANDBOX' as const,
+      country: 'KE',
+      currency: 'KES',
+    },
+  };
   const req: any = {
     user: { sub: 'u1', tenant_id: 't1' },
     organizationScope: SCHOOL_SCOPE,
+    mpesaPromptAdmission: PROMPT_ADMISSION,
   };
 
   describe('createFeeStructure', () => {
@@ -149,6 +165,17 @@ describe('FinancialController', () => {
   });
 
   describe('initiateMpesaPayment', () => {
+    it('refuses a missing server-side admission before reaching the service', () => {
+      mockFinancialService.initiateMpesaPayment = jest.fn();
+      expect(() =>
+        controller.initiateMpesaPayment(
+          { ...req, mpesaPromptAdmission: undefined },
+          { invoice_id: 'inv-1', phone_number: '254712345678', amount: 100 },
+        ),
+      ).toThrow('This exact provider operation is not admitted');
+      expect(mockFinancialService.initiateMpesaPayment).not.toHaveBeenCalled();
+    });
+
     it('gates the legacy M-Pesa initiation route', () => {
       const guards =
         (Reflect.getMetadata(
@@ -178,6 +205,7 @@ describe('FinancialController', () => {
         user: { sub: 'parent-1', tenant_id: 't1' },
         userRoles: ['parent', 'nurse'],
         authorizedRoles: ['parent'],
+        mpesaPromptAdmission: PROMPT_ADMISSION,
       } as any;
 
       await controller.initiateMpesaPayment(mixedRoleParent, {
@@ -191,6 +219,7 @@ describe('FinancialController', () => {
         'parent-1',
         expect.any(Object),
         ['parent'],
+        PROMPT_ADMISSION,
       );
     });
 
@@ -200,6 +229,7 @@ describe('FinancialController', () => {
         user: { sub: 'bursar-1', tenant_id: 't1' },
         userRoles: ['parent', 'bursar'],
         authorizedRoles: ['parent', 'bursar'],
+        mpesaPromptAdmission: PROMPT_ADMISSION,
       } as any;
 
       await controller.initiateMpesaPayment(bursar, {
@@ -213,6 +243,7 @@ describe('FinancialController', () => {
         'bursar-1',
         expect.any(Object),
         ['parent', 'bursar'],
+        PROMPT_ADMISSION,
       );
     });
   });
@@ -506,6 +537,7 @@ describe('FinancialController', () => {
         'u1',
         expect.any(Object),
         expect.any(Array),
+        PROMPT_ADMISSION,
       );
     });
   });

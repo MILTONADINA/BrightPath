@@ -230,6 +230,7 @@ export function ledgerStore() {
     ledger_allocations: allocations,
     ledger_adjustments: adjustments,
     ledger_corrections: correctionsTable(),
+    aid_credits: { groupBy: jest.fn().mockResolvedValue([]) },
     finance_waivers: waivers,
     students: {
       findFirst: jest.fn(() =>

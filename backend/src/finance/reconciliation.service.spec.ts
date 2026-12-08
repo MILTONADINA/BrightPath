@@ -38,6 +38,7 @@ describe('ReconciliationService', () => {
   let engine: ReconciliationEngineService;
 
   const mockPrismaService = {
+    ...ledgerHeadroomMocks({}),
     $queryRaw: jest.fn(),
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
@@ -71,6 +72,7 @@ describe('ReconciliationService', () => {
   };
 
   beforeEach(async () => {
+    Object.assign(mockPrismaService, ledgerHeadroomMocks({}));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReconciliationService,
@@ -437,6 +439,7 @@ describe('ReconciliationService', () => {
         currency: 'KES',
         id: 'inv-1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 100,
         tenant_id: 'tenant-1',
       });
@@ -561,6 +564,7 @@ describe('ReconciliationService', () => {
         currency: 'KES',
         id: 'inv-1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 200,
         tenant_id: 'tenant-1',
       });
@@ -854,6 +858,7 @@ describe('ReconciliationService', () => {
         student_id: 's1',
         currency: 'KES',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 100,
         tenant_id: 'tenant-1',
       });
@@ -883,6 +888,7 @@ describe('ReconciliationService', () => {
         status: 'pending',
         student_id: 's1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 100,
         tenant_id: 'tenant-1',
       });
@@ -1175,10 +1181,26 @@ describe('ReconciliationService', () => {
       // [inv-1 balance 0/100 -> credit 100, inv-1 status 100/100 -> paid,
       //  inv-2 balance 0/50  -> credit 50,  inv-2 status 50/50  -> paid].
       mockPrismaService.invoices.findFirst
-        .mockResolvedValueOnce({ amount_paid: 0, total_amount: 100 })
-        .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 })
-        .mockResolvedValueOnce({ amount_paid: 0, total_amount: 50 })
-        .mockResolvedValueOnce({ amount_paid: 50, total_amount: 50 });
+        .mockResolvedValueOnce({
+          amount_paid: 0,
+          students: { organization_id: 'school-1' },
+          total_amount: 100,
+        })
+        .mockResolvedValueOnce({
+          amount_paid: 100,
+          students: { organization_id: 'school-1' },
+          total_amount: 100,
+        })
+        .mockResolvedValueOnce({
+          amount_paid: 0,
+          students: { organization_id: 'school-1' },
+          total_amount: 50,
+        })
+        .mockResolvedValueOnce({
+          amount_paid: 50,
+          students: { organization_id: 'school-1' },
+          total_amount: 50,
+        });
       mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
       mockPrismaService.payments.update.mockResolvedValue({});
 
@@ -1237,6 +1259,7 @@ describe('ReconciliationService', () => {
         currency: 'KES',
         id: 'inv-1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 300,
         tenant_id: 'tenant-1',
       });
@@ -1303,6 +1326,7 @@ describe('ReconciliationService', () => {
         currency: 'KES',
         id: 'inv-1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 200,
         tenant_id: 'tenant-1',
       });
@@ -1346,6 +1370,7 @@ describe('ReconciliationService', () => {
         status: 'pending',
         student_id: 's1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 50,
         currency: 'KES',
       });
@@ -1488,6 +1513,7 @@ describe('ReconciliationService', () => {
         currency: 'KES',
         id: 'inv-1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 200,
         tenant_id: 'tenant-1',
       });
@@ -1536,6 +1562,7 @@ describe('ReconciliationService', () => {
         id: 'inv-2',
         currency: 'KES',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 15,
         tenant_id: 'tenant-1',
       });
@@ -1594,11 +1621,16 @@ describe('ReconciliationService', () => {
           id: 'inv-1',
           currency: 'KES',
           amount_paid: 3000,
+          students: { organization_id: 'school-1' },
           total_amount: 5000,
           tenant_id: 'tenant-1',
         })
         // post-increment status re-read: 3000 + 2000 = 5000 → paid
-        .mockResolvedValueOnce({ amount_paid: 5000, total_amount: 5000 });
+        .mockResolvedValueOnce({
+          amount_paid: 5000,
+          students: { organization_id: 'school-1' },
+          total_amount: 5000,
+        });
       mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.reconcilePayment('pay-r13', 'tenant-1');
@@ -1645,10 +1677,15 @@ describe('ReconciliationService', () => {
           id: 'inv-1',
           currency: 'KES',
           amount_paid: 3000,
+          students: { organization_id: 'school-1' },
           total_amount: 5000,
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValueOnce({ amount_paid: 5000, total_amount: 5000 });
+        .mockResolvedValueOnce({
+          amount_paid: 5000,
+          students: { organization_id: 'school-1' },
+          total_amount: 5000,
+        });
       mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
       (mockPrismaService as any).credit_notes = {
         create: jest.fn().mockResolvedValue({ id: 'cn-op' }),
@@ -1836,11 +1873,16 @@ describe('ReconciliationService', () => {
           id: 'inv-1',
           currency: 'KES',
           amount_paid: 50,
+          students: { organization_id: 'school-1' },
           total_amount: 100,
           tenant_id: 'tenant-1',
         })
         // setInvoiceStatusFromCurrentPaid re-read (POST-increment: 50+50=100)
-        .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
+        .mockResolvedValueOnce({
+          amount_paid: 100,
+          students: { organization_id: 'school-1' },
+          total_amount: 100,
+        });
       mockPrismaService.payments.update.mockResolvedValue({});
       mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
 
@@ -1898,6 +1940,7 @@ describe('ReconciliationService', () => {
             id: 'inv-1',
             currency: 'KES',
             amount_paid: 0,
+            students: { organization_id: 'school-1' },
             total_amount: 100,
             tenant_id: 'tenant-1',
           });
@@ -1945,6 +1988,7 @@ describe('ReconciliationService', () => {
         currency: 'KES',
         id: 'inv-1',
         amount_paid: 0,
+        students: { organization_id: 'school-1' },
         total_amount: 100,
         tenant_id: 'tenant-1',
       });
@@ -2017,10 +2061,26 @@ describe('ReconciliationService', () => {
       // [inv-1 balance 0/50 -> credit 50, inv-1 status 50/50 -> paid,
       //  inv-2 balance 0/100 -> credit 100, inv-2 status 100/100 -> paid].
       mockPrismaService.invoices.findFirst
-        .mockResolvedValueOnce({ amount_paid: 0, total_amount: 50 })
-        .mockResolvedValueOnce({ amount_paid: 50, total_amount: 50 })
-        .mockResolvedValueOnce({ amount_paid: 0, total_amount: 100 })
-        .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
+        .mockResolvedValueOnce({
+          amount_paid: 0,
+          students: { organization_id: 'school-1' },
+          total_amount: 50,
+        })
+        .mockResolvedValueOnce({
+          amount_paid: 50,
+          students: { organization_id: 'school-1' },
+          total_amount: 50,
+        })
+        .mockResolvedValueOnce({
+          amount_paid: 0,
+          students: { organization_id: 'school-1' },
+          total_amount: 100,
+        })
+        .mockResolvedValueOnce({
+          amount_paid: 100,
+          students: { organization_id: 'school-1' },
+          total_amount: 100,
+        });
       mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
       mockPrismaService.payments.update.mockResolvedValue({});
 

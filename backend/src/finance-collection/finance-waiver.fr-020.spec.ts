@@ -48,6 +48,7 @@ function harness(
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     // US-19.5: the waiver reads the headroom shared with allocation/credit.
+    aid_credits: { groupBy: jest.fn().mockResolvedValue([]) },
     ledger_allocations: {
       aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
     },

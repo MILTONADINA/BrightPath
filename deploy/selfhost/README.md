@@ -149,24 +149,33 @@ prints `RELEASE_AUTHORITY_DENIED:BOOT_POLICY_NOT_INSTALLED`. Do not treat it as
 a health check, signer or activation command.
 
 There is currently no unattended release-restricted product bring-up in this
-guide. The practice generator and overlay in `practice/README.md` can rehearse
-boot installation and refusals, not authorize an `ENABLED` baseline. The
-control-plane provider defaults to no operator session and no verified context
-(`backend/src/release-authority/release-authority-control.providers.ts`);
-neither optional source is registered. An owner receipt alone is therefore not
-an executable activation procedure. Resolve that missing ingress/context path
-and the target-specific owner activation prerequisite before claiming a
-working release-restricted portal. Never insert activation rows by SQL,
-weaken the guards, enable development captures or select `dual` to work around
-this boundary. See ADR-007 D-CP-2/D-CP-4 and
-`docs/evidence/release-restricted-stack-20261208.md` for the blocked rehearsal.
+guide. The hosted-bootstrap integration supplies a protected, production-mode
+first-operator CLI and public boot/artifact shipping tooling; see
+`docs/deployment/HOSTED_BOOTSTRAP.md`. It does not supply profile activation.
+The practice generator and overlay in `practice/README.md` can rehearse boot
+installation and refusals. The ENABLED-baseline contract tests use test-held
+practice signers and supplied session/context authorities, not runtime ingress.
 
-Synthetic operator provisioning is another prerequisite for a from-zero
-release target: `seed.sh` skips the platform-grant bootstrap in production
-because the product CLI permits only development/test. The five seed passwords
-are not evidence that every seeded role can operate on a restricted target.
-The development seeding phase described by the practice guide must not be
-silently represented as an all-production-mode rehearsal.
+After that integration the control-plane provider still defaults to no operator
+session and no verified context
+(`backend/src/release-authority/release-authority-control.providers.ts:37-51`);
+neither optional source is registered. The controller's `/release-authority/`
+routes also differ from the typed catalogue's `/release-control/` routes.
+An operator grant or a signed boot receipt alone cannot activate a baseline.
+First-school provisioning additionally lacks a typed runtime catalogue binding,
+and the invitation delivery factory explicitly refuses production mode, including
+a marked practice target. These are missing code paths, not missing operator
+parameters. See `practice/RELEASE_RESTRICTED_REHEARSAL.md` for the post-merge
+source trace, owner-only command boundary and NOT RUN inventory.
+
+Never insert activation/grant rows by SQL, turn a test authority into a runtime
+session, weaken the practice-target refusals, enable development captures or
+select `dual` to work around this boundary. The existing `seed.sh` still skips
+its local-only platform-grant bootstrap in production; it does not invoke the
+new protected CLI or complete the first-school invitation ceremony. The five
+seed passwords and a development seeding phase are not evidence of an
+all-production-mode rehearsal. See ADR-007 D-CP-2/D-CP-4 and
+`docs/evidence/release-restricted-stack-20261208.md` for the blocked rehearsal.
 
 ## Bring-up [U]
 
@@ -338,8 +347,8 @@ Development/local staging only: set INVITATION_CAPTURE_ENABLED=true and INVITATI
 
 Local only, on this Mac. Own compose project (COMPOSE_PROJECT_NAME=bp-par-v1synth); never the bp-m3-staging stack.
 docker-compose.staging.yml overlays the base file. It adds a private-CA TLS terminator (staging/Caddyfile.staging on
-127.0.0.1:18443, origin https://bp-staging.localhost:18443), runs the backend in NODE_ENV=development (the only mode the
-release guard lets serve product routes; P2 / ADR-007 lifts it), adds Meilisearch, and enables the BFF from a generated config.
+127.0.0.1:18443, origin https://bp-staging.localhost:18443), runs the backend in NODE_ENV=development (local staging
+admission, not proof of production boot/profile activation), adds Meilisearch, and enables the BFF from a generated config.
 
 Three things the bring-up needs that the base .env does not supply by itself (all documented above in this file):
 

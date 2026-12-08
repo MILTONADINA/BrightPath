@@ -1,5 +1,202 @@
 # Release-restricted asymmetric stack rehearsal — 2026-12-08
 
+## Current continuation: after the 13:40 CTO ruling
+
+Status: BLOCKED after integrating hosted-bootstrap commit `9a597b835c`, before
+Docker provisioning. The old first-operator gap is partially superseded: a
+protected production-mode bootstrap CLI now exists. The next required steps
+still lack runtime release-control sources, exact catalogue bindings and
+production invitation delivery. This is a missing-code finding, not a request
+for another owner procedure decision. No successful stack, URL or tester session
+is claimed.
+
+The exact terminal commands, process limits, hook refusal and TMPDIR discrepancy
+are retained in
+[the current command catalogue](release-restricted-stack-20261208-commands.md).
+
+Starting state was clean on `ops/release-restricted-stack-20261208`, HEAD
+`6e29892d6e` (the earlier blocked-report commit). The mandated read-only fetch
+from the other clone was followed by `git merge --no-commit --no-ff FETCH_HEAD`.
+It returned `hosted-bootstrap-merge exit_code=0`. The merge remains part of this
+continuation's single final commit; no previous work was discarded. The optional
+bucket branch lookup returned 1, so that absent branch was not merged.
+
+### Current blocker, executed after the merge
+
+The actual `controlAuthorityFrom(undefined, undefined)` provider was passed to
+the actual `ReleaseAuthorityControlService`, with store access made fatal.
+Artifact admission, profile admission and the first widening transition each
+refused before accessing any store:
+
+    post-merge-release-control artifact outcome=REFUSED code=OPERATOR_SESSION_REQUIRED stores_accessed=0
+    post-merge-release-control profile outcome=REFUSED code=OPERATOR_SESSION_REQUIRED stores_accessed=0
+    post-merge-release-control transition outcome=REFUSED code=OPERATOR_SESSION_REQUIRED stores_accessed=0
+    post-merge-release-control exit_code=0
+
+The command itself succeeds because it asserts the expected refusals. These are
+service results, NOT HTTP status codes or a real operator session. The source
+remains `release-authority-control.providers.ts:37-51,59-70`, wired at
+`release-authority.module.ts:80`, refusing at
+`release-authority-control.service.ts:77-78,98-99,109-110`. The exact token
+search in `backend/src` still finds only their declarations and optional
+injections in the provider file, not registrations. Boot inputs and a PLATFORM
+grant do not replace these two missing runtime providers.
+
+Exact-binding inspection of the actual post-merge catalogue returned:
+
+    post-merge-catalogue binding=POST /api/v1/release-authority/manifests/admit-artifact matches=0
+    post-merge-catalogue binding=POST /api/v1/release-authority/manifests/admit-profile matches=0
+    post-merge-catalogue binding=POST /api/v1/release-authority/manifests/transitions matches=0
+    post-merge-catalogue binding=POST /api/v1/platform/tenants/provision matches=0
+    post-merge-catalogue exit_code=0
+
+The controller routes are at `release-authority-control.controller.ts:64,83,102`
+and `tenant-platform-lifecycle.controller.ts:75`. The release-control catalogue
+instead binds `/release-control/admissions` and `/release-control/activations`
+at `release-catalogue.entries.ts:693,722`.
+
+The actual invitation factory was given a mail port, a valid HTTPS portal
+origin, `NODE_ENV=production` and the exact practice marker. It still selected
+the unconfigured port (`invitation-setup-link-delivery.adapter.ts:138-139`):
+
+    post-merge-practice-invitation delivery=failed mail_calls=0 database_accessed=0
+    post-merge-practice-invitation exit_code=0
+
+This is an offline binding probe, not a failed network send. It establishes that
+adding mail/origin configuration cannot complete the first-administrator
+ceremony under the existing production binding. No containment check was
+removed. The hosted integration itself lists these remaining gaps in
+`docs/deployment/HOSTED_BOOTSTRAP.md:290-299`.
+
+### Guide corrections in this continuation
+
+1. `deploy/selfhost/README.md` now distinguishes the new protected
+   production-mode first-operator CLI and boot/artifact shipping from profile
+   activation. The earlier blanket claim that no production bootstrap exists is
+   no longer the current finding; `seed.sh` itself still uses the local CLI.
+2. The same prerequisite section now names the unregistered session/context
+   sources, controller/catalogue mismatch, missing provisioning binding and
+   production invitation containment, rather than implying another boot input or
+   signature is sufficient.
+3. The staging description no longer says development is the only runtime
+   capable of serving product routes; it distinguishes staging admission from
+   the production boot/profile authority which this task needs to exercise.
+4. `deploy/selfhost/practice/README.md` distinguishes the available practice
+   contract-test mechanism from a deployed activation driver. A test-held
+   authority is not presented as an unattended stack procedure.
+5. `deploy/selfhost/practice/RELEASE_RESTRICTED_REHEARSAL.md` records the exact
+   missing paths, the owner-only offline root/public-key commands, separate
+   boot/artifact/profile/widening signature commands, and the missing
+   profile/receipt preparation/submission command. These signing instructions
+   were NOT executed. No real owner key, owner's SIGN mode, test authority in a
+   runtime, development capture, SQL activation or relaxed practice-target check
+   was used.
+
+### Secure assertion replacements retained from the mandated merge
+
+- `backend/src/auth/role-grants/platform-operator-bootstrap.capped-read.spec.ts:84`:
+  revoked historical operators permitted a successful bootstrap ->
+  `BOOTSTRAP_ALREADY_USED` with no new audit write.
+- `backend/src/auth/role-grants/grant-review.GRANT-REV-F3-F5.spec.ts:320`:
+  disabling every historical operator permitted a successful bootstrap ->
+  `BOOTSTRAP_ALREADY_USED`, unchanged grant count and no new audit write.
+
+These are the hosted-bootstrap branch's secure-outcome replacements, retained
+and rerun here, not tests edited by this continuation to make a stack pass. The
+added standalone-school test still uses persistence/delivery fixtures. No
+mutation run from the imported branch's historical verification document is
+represented as executed in this session.
+
+### Verification performed in this continuation
+
+All listed PASS results below have exit code 0 in THIS session. These are
+focused diagnostic/contract checks, not canonical backend convergence,
+deployment approval or end-to-end product evidence.
+
+| Command group                                                                           | Verbatim result                                                                                                                                                                                                | Exit | Captured timing                         |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | --------------------------------------- |
+| Practice path, production-signin and release-root repo contracts, Jest `--maxWorkers=3` | `Tests:       30 passed, 30 total`                                                                                                                                                                             | 0    | `Time:        18.495 s, estimated 26 s` |
+| Hosted operator SQL hostile cases, Node `--test-concurrency=2`                          | `ℹ pass 7`                                                                                                                                                                                                     | 0    | `ℹ duration_ms 28178.888958`            |
+| Nine focused backend suites, Jest `--maxWorkers=3`                                      | `Tests:       139 passed, 139 total`                                                                                                                                                                           | 0    | `Time:        11.946 s, estimated 32 s` |
+| Backend build type check                                                                | `post-merge-typecheck exit_code=0`                                                                                                                                                                             | 0    | Not separately captured                 |
+| Spec traceability                                                                       | `spec traceability: 423 clauses, 104 gates, 408 mechanical, 13 PROCESS, 0 UNENFORCED, 421 falsifiable / 0 not, 421 justified`                                                                                  | 0    | 10.08 s                                 |
+| Tenancy invariants                                                                      | `tenancy invariants: 534 findings (TENANCY-001=527, TENANCY-002=7); 207 current / 207 recorded identities; 11 sanctioned IDENTITY_LIFECYCLE decisions; 316 triaged BASELINE; 9249 tenant-scoped calls scanned` | 0    | 51.32 s                                 |
+| OpenAPI breaking                                                                        | `PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))`                                                                                                          | 0    | 42.44 s                                 |
+| OpenAPI response schemas                                                                | `PASS: 3196 operations / 3146 success responses; 1360 schema omissions (exact baseline sealed)`                                                                                                                | 0    | 2.15 s                                  |
+
+Additional completed commands:
+
+- Nest compilation: `post-merge-nest-build exit_code=0`.
+- OpenAPI freshness:
+  `PASS: backend/openapi.json exactly matches a fresh deterministic export`,
+  `post-merge-openapi-freshness exit_code=0`. The sequential
+  build/shipping/freshness process completed with exit code 0; no start or
+  wait-timeout was counted as a completed check.
+- Shipped-root production boot/HTTP contract: `ℹ pass 4`,
+  `post-merge-shipping exit_code=0`, `ℹ duration_ms 31380.352875`. Its
+  explicitly doubled database/clock/installation boundary printed
+  `HOSTED_BOOT_HTTP_BOUNDARY production=true installed_readiness=200 missing_readiness=503 missing_product=503 database=double`.
+  These are the test's HTTP statuses, not health checks on a deployed stack.
+- JS lint: `post-merge-js-eslint exit_code=0`.
+- Focused TS lint: `post-merge-ts-eslint exit_code=0`.
+- Prettier write over the listed executable sources and new/evidence docs:
+  `post-merge-prettier exit_code=0`. Executable sources were unchanged. A
+  broader command including the inherited hosted manifest's filename was refused
+  before execution by the worker hook:
+  `BrightPath worker rule: "vercel action" is forbidden. Find another way or report blocked.`
+  That target was left as merged, not accessed through a workaround. Legacy
+  guide edits retain their surrounding formatting; no whole-file formatting or
+  lint claim is made for those guides.
+
+The practice contract run also printed, verbatim:
+
+    [Nest] 8552  - 12/08/2026, 1:46:58 PM   ERROR [PrismaService] Postgres idle client error: Connection terminated unexpectedly
+
+The command exited 0. This was not a warning/error-free run; the cause was not
+established here. The positive practice tests use PGlite, test-held signers and
+supplied authorities or stub BFF handlers. Hosted SQL fixtures use an
+advisory-lock shim. None proves Docker migrations, real PostgreSQL contention,
+GoTrue asymmetric sign-in or a portal session.
+
+### NOT RUN / NOT IMPLEMENTED (current continuation)
+
+- Asymmetric JWT overlay, key-generation script, gateway/Storage settings: NOT
+  IMPLEMENTED; stopped at the post-merge activation/provisioning boundary.
+- First from-zero Docker stack, migrations, release install/activation, buckets,
+  first-operator CLI against the stack, tenant/school and admin BFF sign-in: NOT
+  RUN. This is not a Docker startup or migration failure.
+- Backend AND Storage rejection of HS256, `alg: none`, same-kid wrong key,
+  expired and wrong-audience tokens: NOT RUN; no network status codes.
+- Rotation (verify-only addition, signer switch, overlap, removal) and verified
+  rotation runbook: NOT RUN / NOT WRITTEN.
+- Each seeded role's four-second-spaced BFF sign-in, permitted read/write,
+  upload/download and stack health endpoints: NOT RUN.
+- Release-restricted Playwright conduct, transport and ICT groups using
+  `expectReleaseDisabled`, plus the other portal groups: NOT RUN — stack gap,
+  not an observed product/test failure. The E2E search was an inventory only.
+- `release-restricted-up.sh` / `-down.sh`, two fresh project runs, first-project
+  removal and a running second project: NOT IMPLEMENTED / NOT RUN. No nonworking
+  placeholder or fake session handoff was added.
+- Stack URL, project name and tester-session acquisition: NOT AVAILABLE.
+  Read-only `docker compose ls --filter name=bp-job-relr- --format json`
+  returned `[]`; this continuation issued no compose start or teardown.
+- Full backend canonical verification, full portal/Flutter suites, CI-wide
+  gates, real-target owner key generation/signing and production deployment: NOT
+  RUN. No release-readiness or zero-debt claim is made.
+
+Compact disposition ledger (authored inventory, not captured test output):
+
+    NOT_RUN from-zero stack/migrations/release install/buckets/operator bootstrap/first school/admin BFF; backend+Storage bad-token matrix; rotation; each-role sign-in/read/write; upload/download/health; release-restricted E2E; two fresh project runs/teardown/handoff; Docker image build; canonical/full suites; real-owner signing/deployment
+    NOT_IMPLEMENTED asymmetric overlay/keygen/gateway+Storage settings; up/down scripts; verified rotation runbook
+    STACK origin=unavailable project=none tester_sessions=unavailable
+
+The allowed blocked deliverable is the exact missing-code trace above. The
+practice mechanism and the hosted integration do not currently complete the
+requested runtime journey; no procedure or fabricated owner input is offered as
+a substitute.
+
+## Historical pre-merge attempts (retained, not this session's evidence)
+
 Status: BLOCKED at prerequisite discovery, before provisioning. This is a
 runbook-gap report, not a from-zero deployment receipt, asymmetric-token proof,
 release approval, or evidence of a working stack.

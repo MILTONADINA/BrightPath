@@ -379,6 +379,14 @@ Web: MUI v7 (`sx`/`styled()`, existing tokens): `DataGrid`-style Access table, `
 
 ## Documentation & Support
 
+Hosted first-operator delivery: `INV-AUTHZ-090` and
+`docs/deployment/HOSTED_BOOTSTRAP.md` define the protected one-time CLI
+ceremony. `scripts/hosted-operator-bootstrap.test.mjs` exercises the production
+SQL with hostile PGlite fixtures;
+`platform-operator-bootstrap.capped-read.spec.ts` keeps both CLI paths closed
+after any prior bootstrap. This is a deployment bootstrap fact, not ordinary API
+grant issuance or activation approval.
+
 Update `docs/architecture/RBAC.md` (grants, ceilings, five-role catalogue, no wildcard or rank), Swagger decorators and regenerated OpenAPI/clients; school administrator guide "Giving, narrowing and removing access" and "When someone leaves"; runbooks listed under Observability; release notes: role labels no longer grant access (display-only) and revoked access applies at the next protected boundary; training note on separation of duties; support script using the effective-access explainer; `PLATFORM_INVARIANTS_SPEC.md` clauses for fail-closed metadata and label inertness (SPECIFY step with the first fix).
 
 ---

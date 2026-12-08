@@ -15101,7 +15101,9 @@ the owner signs.
 
 **Enforced by:** backend Jest runs
 `backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`
-and `backend/src/release-authority/release-control-acceptance.helper.spec.ts`.
+and `backend/src/release-authority/release-control-acceptance.helper.spec.ts`;
+gate `[6]` in `scripts/ci-local-gates.sh` runs
+`scripts/sign-adr007-amendment-4.test.mjs`.
 
 ### INV-VERIFY-118 — Hosted release-root shipping MUST bind deterministic built bytes without asking automation to sign
 

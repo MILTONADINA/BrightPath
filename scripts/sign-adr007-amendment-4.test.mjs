@@ -1,0 +1,142 @@
+// Spec clause: INV-AUTHZ-110 (ADR-007 Amendment 4 acceptance receipt).
+// Exercises scripts/sign-adr007-amendment-4.py without ever producing a
+// signature: its pure functions, `show` end to end, and every SIGN refusal that
+// precedes key inspection (missing --allowed-signers, wrong amendment digest,
+// dirty tree, existing receipt, existing branch, no TTY). SIGN is never given
+// a terminal here, so no key, signing configuration or ssh-keygen is touched.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SCRIPT = 'scripts/sign-adr007-amendment-4.py';
+const AMENDMENT = 'docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md';
+const HELPER = 'backend/src/release-authority/release-control-acceptance.helper.ts';
+const env = { ...process.env, PYTHONDONTWRITEBYTECODE: '1', LC_ALL: 'C' };
+
+function py(code) {
+  return execFileSync('python3', ['-c', code], { cwd: root, env, encoding: 'utf8' });
+}
+const load = `import importlib.util,sys
+spec=importlib.util.spec_from_file_location('s','${SCRIPT}')
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+`;
+
+function run(cwd, args, input = '') {
+  return spawnSync('python3', [join(cwd, SCRIPT), ...args], { cwd, env, encoding: 'utf8', input });
+}
+
+/** A throwaway repository holding only the script and the amendment (no receipt-commit ancestry). */
+function sandbox({ amendmentBytes } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'bp-sign-a4-'));
+  const git = (...a) => execFileSync('git', a, { cwd: dir, env, encoding: 'utf8' });
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.name', 'Sandbox');
+  git('config', 'user.email', 'sandbox@example.invalid');
+  git('config', 'commit.gpgsign', 'false');
+  mkdirSync(join(dir, 'scripts'), { recursive: true });
+  mkdirSync(join(dir, dirname(AMENDMENT)), { recursive: true });
+  cpSync(join(root, SCRIPT), join(dir, SCRIPT));
+  writeFileSync(join(dir, AMENDMENT), amendmentBytes ?? readFileSync(join(root, AMENDMENT)));
+  git('add', '-A');
+  git('commit', '-q', '-m', 'sandbox');
+  return { dir, git };
+}
+
+test('pure functions: pinned digest, receipt bytes and paths match the backend helper', () => {
+  const out = JSON.parse(py(`${load}import json,hashlib
+print(json.dumps({'digest':m.AMENDMENT_SHA256,'receipt':m.RECEIPT,'sig':m.SIGNATURE,
+'ns':m.NAMESPACE,'fp':m.OWNER_FINGERPRINT,'bytes':m.receipt_bytes().decode()}))`));
+  const actual = createHash('sha256').update(readFileSync(join(root, AMENDMENT))).digest('hex');
+  assert.equal(out.digest, actual);
+  assert.equal(out.sig, `${out.receipt}.sig`);
+  assert.equal(out.receipt, 'backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt');
+  const helper = readFileSync(join(root, HELPER), 'utf8');
+  for (const value of [out.digest, out.ns, out.fp]) assert.ok(helper.includes(value), value);
+  assert.ok(helper.includes("'release-control-acceptance',\n  'ADR-007-AMENDMENT-4.receipt'"));
+  assert.equal(
+    out.bytes,
+    'brightpath.release-control-amendment-receipt.v1\n' +
+      `amendment: ${AMENDMENT}\nsha256: ${out.digest}\n` +
+      'decision: CTO-RELEASE-CONTROL-PROPOSAL-001\n' +
+      `signer: owner ${out.fp}\n`,
+  );
+});
+
+test('argument parsing: only show and SIGN; SIGN needs --allowed-signers', () => {
+  const bad = run(root, ['sign']);
+  assert.equal(bad.status, 2);
+  const noSigners = run(root, ['SIGN']);
+  assert.equal(noSigners.status, 2);
+  assert.match(noSigners.stderr, /REFUSING: SIGN requires --allowed-signers/);
+});
+
+test('show runs end to end, prints path and digest, changes nothing', () => {
+  const before = execFileSync('git', ['status', '--porcelain=v1'], { cwd: root, encoding: 'utf8' });
+  const out = run(root, ['show']);
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, new RegExp(`Amendment file: ${AMENDMENT}`));
+  assert.match(out.stdout, /Amendment sha256: [0-9a-f]{64}\n/);
+  assert.match(out.stdout, /SHOW COMPLETE: nothing changed/);
+  const after = execFileSync('git', ['status', '--porcelain=v1'], { cwd: root, encoding: 'utf8' });
+  assert.equal(after, before);
+});
+
+test('SIGN refusals before any key is read (sandbox repository, no terminal)', () => {
+  // The sandbox lacks the TRUST-R2/TRUST-R4 commits: every mode refuses there.
+  const s = sandbox();
+  const ancestry = run(s.dir, ['SIGN', '--allowed-signers', '/nonexistent']);
+  assert.equal(ancestry.status, 2);
+  assert.match(ancestry.stderr, /REFUSING: git merge-base/);
+});
+
+test('SIGN refusals in this repository: wrong digest, dirty tree, existing receipt or branch, no TTY', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bp-sign-a4-wt-'));
+  const wt = join(dir, 'wt');
+  execFileSync('git', ['worktree', 'add', '--detach', '-q', wt, 'HEAD'], { cwd: root, env });
+  const git = (...a) => execFileSync('git', a, { cwd: wt, env, encoding: 'utf8' });
+  try {
+    // The script under test is the working copy; the worktree supplies a clean HEAD tree.
+    cpSync(join(root, SCRIPT), join(wt, SCRIPT));
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
+      'commit', '-q', '--allow-empty', '-am', 'test copy of the script');
+    const args = ['SIGN', '--allowed-signers', '/nonexistent'];
+
+    const noTty = run(wt, args);
+    assert.equal(noTty.status, 2);
+    assert.match(noTty.stderr, /REFUSING: SIGN requires the owner's interactive Terminal/);
+
+    writeFileSync(join(wt, 'untracked.txt'), 'x');
+    const dirty = run(wt, args);
+    assert.match(dirty.stderr, /REFUSING: tree\/index must be entirely clean/);
+    git('clean', '-qf');
+
+    git('branch', 'owner/adr007-amendment-4-receipt');
+    const branch = run(wt, args);
+    assert.match(branch.stderr, /REFUSING: target local branch already exists/);
+    git('branch', '-D', '-q', 'owner/adr007-amendment-4-receipt');
+
+    mkdirSync(join(wt, 'backend/release-control-acceptance'), { recursive: true });
+    writeFileSync(join(wt, 'backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt'), 'x');
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
+      'commit', '-q', '-m', 'existing receipt');
+    const existing = run(wt, args);
+    assert.match(existing.stderr, /REFUSING: a receipt already exists/);
+
+    writeFileSync(join(wt, AMENDMENT), 'changed amendment\n');
+    for (const mode of [['show'], args]) {
+      const wrong = run(wt, mode);
+      assert.equal(wrong.status, 2);
+      assert.match(wrong.stderr, /REFUSING: amendment bytes differ from the reviewed digest/);
+      assert.doesNotMatch(wrong.stdout, /SHOW COMPLETE/);
+    }
+  } finally {
+    execFileSync('git', ['worktree', 'remove', '--force', wt], { cwd: root, env });
+  }
+});

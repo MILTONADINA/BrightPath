@@ -57,11 +57,17 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def git(*args, input=None, check=True):
-    result = subprocess.run(["git", *args], cwd=ROOT, env=ENV, input=input, text=True,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    require(not check or result.returncode == 0, "git " + " ".join(args) + ": " + result.stderr.strip())
-    return result.stdout.strip() if check else result
+def git_run(*args: str, input: str | None = None) -> subprocess.CompletedProcess[str]:
+    """Run git and return the completed process; the caller judges the exit code."""
+    return subprocess.run(["git", *args], cwd=ROOT, env=ENV, input=input, text=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
+def git(*args: str, input: str | None = None) -> str:
+    """Run git, require exit 0 and return stripped stdout text."""
+    result = git_run(*args, input=input)
+    require(result.returncode == 0, "git " + " ".join(args) + ": " + result.stderr.strip())
+    return result.stdout.strip()
 
 
 def receipt_bytes() -> bytes:
@@ -130,28 +136,28 @@ def require_owner_signers(path: Path):
 
 
 def verified_commit(commit: str, allowed: Path) -> bool:
-    result = git("-c", "gpg.format=ssh", "-c", "gpg.ssh.allowedSignersFile=" + str(allowed),
-                 "verify-commit", commit, check=False)
+    result = git_run("-c", "gpg.format=ssh", "-c", "gpg.ssh.allowedSignersFile=" + str(allowed),
+                 "verify-commit", commit)
     expected = 'Good "git" signature for ' + OWNER_PRINCIPAL + " with ED25519 key " + OWNER_FINGERPRINT
     good = [line for line in result.stderr.splitlines() if line.startswith('Good "')]
     return result.returncode == 0 and good == [expected]
 
 
 def config(name):
-    result = git("config", "--get", name, check=False)
+    result = git_run("config", "--get", name)
     require(result.returncode in (0, 1), "cannot read git config " + name)
     return result.stdout.strip()
 
 
 def sign(allowed_arg):
-    require(sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty(),
-            "SIGN requires the owner's interactive Terminal (stdin, stdout and stderr)")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"),
             "tree/index must be entirely clean, including untracked files")
     require(not (ROOT / RECEIPT).exists() and not (ROOT / SIGNATURE).exists(),
             "a receipt already exists at the fixed path; refusing to overwrite it")
-    require(git("show-ref", "--verify", "--quiet", "refs/heads/" + BRANCH, check=False).returncode == 1,
+    require(git_run("show-ref", "--verify", "--quiet", "refs/heads/" + BRANCH).returncode == 1,
             "target local branch already exists; refusing to reuse it")
+    require(sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty(),
+            "SIGN requires the owner's interactive Terminal (stdin, stdout and stderr)")
     require(config("user.name") == OWNER and config("user.email") == EMAIL,
             "configure the recorded owner name and email in git first")
     require(config("gpg.format") == "ssh", "owner git signing must use gpg.format=ssh")

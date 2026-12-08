@@ -2633,7 +2633,7 @@ echo "     population, a missing/empty report, a scanner error, an uncovered HIG
 echo "     an expired exception fails. A missing or wrong-version scanner FAILS; it is"
 echo "     never read as a pass."
 node_test_floor 'FR-012/US-80.3 container and IaC scan rules' \
-  scripts/feature-80-fr-012-container-iac-scan.test.mjs 16
+  scripts/feature-80-fr-012-container-iac-scan.test.mjs 20
 [ $? -ne 0 ] && fail=1
 echo "     SEC-F7/F17/F23/F10/F11: monitoring and data ports bind 127.0.0.1, no secret has a compose default,"
 echo "     monitoring .env is mode 600, and the DB backup workflow uploads only age ciphertext."
@@ -2657,7 +2657,9 @@ else
     echo "FAIL: could not allocate the Trivy report directory."
     fail=1
   else
-    trivy config --skip-check-update --quiet --format json \
+    # --skip-check-update alone still loads a previously downloaded bundle.
+    # A fresh gate-owned cache forces the version-pinned embedded checks.
+    trivy --cache-dir "$SC_TRIVY_DIR/cache" config --skip-check-update --quiet --format json \
       --output "$SC_TRIVY_DIR/trivy-config.json" \
       --skip-dirs '**/node_modules' . 2> "$SC_TRIVY_DIR/trivy.err"
     SC_TRIVY_STATUS=$?

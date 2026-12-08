@@ -10363,8 +10363,9 @@ ratchet gate `[8]`); `apps/portal/src/theme/FR-011.semantic-tokens.test.ts`;
 and GitHub workflow YAML (Feature 80 FR-012, US-80.3)
 
 **Normative:** Every tracked Dockerfile/Containerfile MUST be evaluated by the
-pinned Trivy release (0.71.2, SHA-256 pinned in CI, embedded checks via
-`--skip-check-update`) with a non-zero check count, and every tracked compose
+pinned Trivy release (0.77.0, SHA-256 pinned in CI, embedded checks via
+`--skip-check-update` and a fresh gate-owned `--cache-dir`, never a previously
+downloaded check bundle) with a non-zero check count, and every tracked compose
 file and workflow YAML MUST be evaluated by the BP-IAC rules (C001 privileged,
 C002 docker socket mount, C003 host namespace, C004 `cap_add` ALL/SYS_ADMIN,
 W001 a run line ending in `|| true`/`|| :`/`|| exit 0`, W002
@@ -10382,6 +10383,9 @@ scanner crash reported as a pass.
 
 **Why:** A scanner that silently evaluates nothing, or whose exit status is
 discarded, reports green on exactly the images and workflows it never saw.
+The version pins the embedded checks, parser/report schema and severity
+vocabulary together; a pin change requires a recorded no-weakening comparison
+against the prior findings. See `docs/evidence/trivy-pin-077-20261208/README.md`.
 
 **Enforced by:** gate `[81]` — `scripts/ci-local-gates.sh` runs the pinned Trivy and `scripts/check-container-iac-scan.mjs`, with the test floor on `scripts/feature-80-fr-012-container-iac-scan.test.mjs`; the `container-iac-scan` job in `.github/workflows/security.yml`.
 

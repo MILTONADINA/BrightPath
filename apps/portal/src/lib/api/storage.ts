@@ -34,13 +34,9 @@ export async function deleteFile(_bucket: string, _path: string): Promise<void> 
   return;
 }
 
-export type StorageReference =
-  | { reservationId: string; sharedResourceId?: never; fileIndex?: never }
-  | { sharedResourceId: string; fileIndex?: number; reservationId?: never };
-
-export async function downloadFile(reference: StorageReference): Promise<Blob> {
+export async function downloadFile(bucket: string, path: string): Promise<Blob> {
   const { data } = await backendApi.get<Blob>('/storage/download', {
-    params: reference,
+    params: { bucket, path },
     responseType: 'blob',
   });
   return data;
@@ -58,14 +54,14 @@ export async function listFiles(
 }
 
 export async function createSignedUrl(
-  reference: StorageReference,
-  expiresIn = 300,
-  purpose: 'download' | 'view' = 'download'
+  bucket: string,
+  path: string,
+  expiresIn = 3600
 ): Promise<string> {
   const { data } = await backendApi.post<{ signedUrl: string }>('/storage/signed-url', {
-    ...reference,
+    bucket,
+    path,
     expiresIn,
-    purpose,
   });
   return data.signedUrl;
 }

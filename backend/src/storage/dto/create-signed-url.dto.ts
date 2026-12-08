@@ -1,31 +1,51 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
-import { StorageReadDto } from './storage-read.dto';
-
-/** Lifetime actually granted (seconds); a longer request is clamped to it. */
-export const SIGNED_URL_MAX_TTL_SECONDS = 300;
-/** Published request bound, unchanged for wire compatibility (INV-CONTRACT-032). */
-const REQUEST_MAX_TTL_SECONDS = 3600;
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 /**
  * Request body for POST /api/v1/storage/signed-url.
  *
- * INV-AUTHZ-055: the caller names a confirmed reservation or shared resource.
- * The server derives the address from a tenant- and school-scoped row. Legacy
- * bucket/path fields remain deprecated in the schema but are always refused.
- * All signed URLs force download disposition, including shared-resource views.
+ * Mints a short-lived signed download URL for an object the caller's tenant is
+ * entitled to (a file registered under one of its shared resources). The
+ * `bucket` is validated against a server-side allowlist and the `path` is
+ * re-verified against the tenant's shared-resource records — the client can
+ * never sign an arbitrary object.
  */
-export class CreateSignedUrlDto extends StorageReadDto {
+export class CreateSignedUrlDto {
   @ApiProperty({
-    description: `Requested signed-URL lifetime in seconds. The server grants at most ${SIGNED_URL_MAX_TTL_SECONDS} and defaults to that.`,
-    example: 120,
+    description: 'Storage bucket name (server-side allowlisted).',
+    example: 'shared-resources',
+    maxLength: 63,
+  })
+  @IsString()
+  @MaxLength(63)
+  bucket!: string;
+
+  @ApiProperty({
+    description: 'Object path within the bucket to sign.',
+    example: 'tenant-uuid/lesson-plans/term1.pdf',
+    maxLength: 1024,
+  })
+  @IsString()
+  @MaxLength(1024)
+  path!: string;
+
+  @ApiProperty({
+    description: 'Signed-URL lifetime in seconds (1–3600). Defaults to 3600.',
+    example: 300,
     minimum: 1,
-    maximum: REQUEST_MAX_TTL_SECONDS,
+    maximum: 3600,
     required: false,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(REQUEST_MAX_TTL_SECONDS)
+  @Max(3600)
   expiresIn?: number;
 }

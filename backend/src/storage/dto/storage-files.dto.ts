@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
-import { StorageReadDto } from './storage-read.dto';
 
 // Defence-in-depth against path traversal: a storage path is a safe charset and
 // must never contain a ".." segment (the service ALSO rejects it). Without this,
@@ -24,9 +23,18 @@ export class UploadBodyDto {
   path!: string;
 }
 
-/**
- * Query for GET /storage/download. INV-AUTHZ-055: the caller names a confirmed
- * upload reservation; the bucket and object key are derived on the server
- * from that tenant- and school-scoped record, never from a client path.
- */
-export class DownloadQueryDto extends StorageReadDto {}
+/** Query for GET /storage/download. */
+export class DownloadQueryDto {
+  @ApiProperty({ example: 'shared-resources' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  bucket!: string;
+
+  @ApiProperty({ example: 'tenant-uuid/resources/2026/abc-file.pdf' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  @Matches(SAFE_PATH, { message: SAFE_PATH_MSG })
+  path!: string;
+}

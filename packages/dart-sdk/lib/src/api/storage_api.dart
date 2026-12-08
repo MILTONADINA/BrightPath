@@ -19,7 +19,7 @@ class StorageApi {
 
   const StorageApi(this._dio, this._serializers);
 
-  /// Mint a scoped object download URL (including view requests)
+  /// Mint a short-lived signed download URL for a tenant object
   ///
   ///
   /// Parameters:
@@ -85,16 +85,12 @@ class StorageApi {
     return _response;
   }
 
-  /// Download a scoped reservation or shared-resource object
+  /// Download a tenant-owned storage object
   ///
   ///
   /// Parameters:
-  /// * [reservationId] - Confirmed upload reservation identifier.
-  /// * [sharedResourceId] - Shared resource identifier; mutually exclusive with reservationId.
-  /// * [fileIndex] - Index into the server-stored shared resource file list.
-  /// * [purpose]
-  /// * [bucket] - Deprecated; caller-chosen addresses are refused.
-  /// * [path] - Deprecated; caller-chosen addresses are refused.
+  /// * [bucket]
+  /// * [path]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -105,12 +101,8 @@ class StorageApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> storageControllerDownload({
-    String? reservationId,
-    String? sharedResourceId,
-    num? fileIndex = 0,
-    String? purpose = 'download',
-    @Deprecated('bucket is deprecated') String? bucket,
-    @Deprecated('path is deprecated') String? path,
+    required String bucket,
+    required String path,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -132,42 +124,12 @@ class StorageApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (reservationId != null)
-        r'reservationId': encodeQueryParameter(
-          _serializers,
-          reservationId,
-          const FullType(String),
-        ),
-      if (sharedResourceId != null)
-        r'sharedResourceId': encodeQueryParameter(
-          _serializers,
-          sharedResourceId,
-          const FullType(String),
-        ),
-      if (fileIndex != null)
-        r'fileIndex': encodeQueryParameter(
-          _serializers,
-          fileIndex,
-          const FullType(num),
-        ),
-      if (purpose != null)
-        r'purpose': encodeQueryParameter(
-          _serializers,
-          purpose,
-          const FullType(String),
-        ),
-      if (bucket != null)
-        r'bucket': encodeQueryParameter(
-          _serializers,
-          bucket,
-          const FullType(String),
-        ),
-      if (path != null)
-        r'path': encodeQueryParameter(
-          _serializers,
-          path,
-          const FullType(String),
-        ),
+      r'bucket': encodeQueryParameter(
+        _serializers,
+        bucket,
+        const FullType(String),
+      ),
+      r'path': encodeQueryParameter(_serializers, path, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(

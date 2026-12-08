@@ -4680,60 +4680,6 @@ authorize interfering with higher-authority invitations.
 
 **Enforced by:** `backend/src/identity/identity-invitation-revoke.attack.W2-05a.spec.ts`.
 
-### INV-AUTHZ-055 — A storage proxy or signed-URL mint MUST derive its object from a tenant- and school-scoped server record, never from caller path input
-
-**Applies to:** backend
-
-**Normative:** Every route that streams stored bytes through the backend or
-mints a provider signed URL MUST resolve the bucket and object key on the
-server from one record (a confirmed upload reservation) read with explicit
-`tenant_id` AND school (`organization_id`) predicates. The caller names only
-the record id; a caller-supplied bucket, path, header, body or query value
-MUST NOT select, steer or widen the object. The tenant MUST come from the
-authenticated principal and the schools from the role rows that authorized the
-route (`request.organizationScope`); a caller whose authorizing rows name no
-school and no tenant-wide grant MUST be refused before any read. Another
-school's or tenant's record, an unconfirmed or expired reservation, and a
-stored key that is absolute, carries a backslash or percent-encoded byte, has
-an empty, `.` or `..` segment, or is outside the caller's `${tenantId}/`
-prefix MUST answer exactly like an unknown id (404). A minted URL MUST address
-only that one key, carry the download disposition, and live no longer than
-300 seconds.
-
-**Falsified by:** a school-A principal receiving bytes or a signed URL for a
-school-B or other-tenant object by id, or by any path, `..`, `%2e%2e`, `//`,
-absolute, encoded-separator or bucket-name input; a refusal for a foreign
-object that differs from the unknown-id refusal; a signature minted for any
-key other than the record's or without `download: true`, or for more than 300
-seconds; a no-school caller reaching the reservation read.
-
-**Why:** SEC-014 — the storage proxy and the signed-URL minter accepted a
-caller bucket and path and checked only the tenant prefix, so in the full
-runtime any principal could read or sign any object of another school in the
-same tenant, and prefix checks invited traversal variants. Prisma connects as
-service_role and bypasses RLS, so the record predicates are the only isolation.
-
-**Enforced by:**
-`backend/src/storage/storage-object-scope.INV-AUTHZ-055.spec.ts` (mutation
-proofs: removing the no-school refusal, the school predicate, the tenant
-predicate, the confirmed-reservation predicate, the stored-key check, either
-DTO's UUID-only reservation id, the download disposition, the lifetime cap or
-the RolesGuard-scope derivation each fail it), plus
-`backend/src/storage/storage.service.spec.ts`,
-`backend/src/storage/storage-files.service.spec.ts`,
-`backend/src/storage/storage.controller.spec.ts` and
-`backend/src/storage/g46-storage-exposure-policy.spec.ts`.
-`backend/src/storage/storage-shared-resource.INV-AUTHZ-055.spec.ts` also
-exercises a foreign-school key persisted through resource creation against
-both storage operations, authoritative reservation ownership, legacy objects
-without ownership evidence, confirmation, expiry (including equality), and
-download-only disposition even for view requests. Removing the shared-object
-school binding makes both planted-key cases fail.
-`backend/src/storage/storage-read-opacity.http.spec.ts` compares unauthorized
-draft and unknown-resource HTTP status, error code and message on both storage
-operations, preserves live grants and non-authorization failures, and fails
-when storage's library-404 normalization is removed.
-
 
 ## INV-CONTRACT — agreement between two surfaces
 

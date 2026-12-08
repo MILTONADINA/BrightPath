@@ -24,15 +24,12 @@ import { StorageFilesService } from './storage-files.service';
 import { CreateSignedUrlDto } from './dto/create-signed-url.dto';
 import { UploadBodyDto, DownloadQueryDto } from './dto/storage-files.dto';
 import { NativeSessionCustodyStorageTransferErrorDto } from './dto/storage-transfer.dto';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
 import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
-import {
-  storageCallerFromRequest,
-  type StorageScopedRequest,
-} from './storage-object-scope.helper';
 
 const SIGN_ROLES = [
   UserRole.ADMIN,
@@ -43,7 +40,7 @@ const SIGN_ROLES = [
   UserRole.TEACHER,
 ] as const;
 
-/** Reservation-scoped storage proxy + signed download URLs (INV-AUTHZ-055). */
+/** Signed download URLs for tenant-entitled storage objects. */
 @ApiTags('Storage')
 @ApiBearerAuth('supabase-jwt')
 @Controller('storage')
@@ -92,19 +89,17 @@ export class StorageController {
   // origin — nosniff blocks MIME sniffing and the attachment disposition (below)
   // forces a download, together closing the stored-XSS vector.
   @Header('X-Content-Type-Options', 'nosniff')
-  @ApiOperation({
-    summary: 'Download a scoped reservation or shared-resource object',
-  })
+  @ApiOperation({ summary: 'Download a tenant-owned storage object' })
   @ApiResponse({ status: 200, description: 'File stream' })
-  @ApiResponse({ status: 403, description: 'Caller holds no school scope' })
   @ApiResponse({ status: 404, description: 'Resource not found' })
   async download(
     @Query() dto: DownloadQueryDto,
-    @Req() req: StorageScopedRequest,
+    @Req() req: AuthenticatedRequest,
   ): Promise<StreamableFile> {
     const { buffer, contentType } = await this.files.download(
-      storageCallerFromRequest(req),
-      dto,
+      req.user.sub,
+      dto.bucket,
+      dto.path,
     );
     return new StreamableFile(buffer, {
       type: contentType,
@@ -117,20 +112,16 @@ export class StorageController {
   @HttpCode(HttpStatus.OK)
   @Roles(...SIGN_ROLES)
   @ApiOperation({
-    summary: 'Mint a scoped object download URL (including view requests)',
+    summary: 'Mint a short-lived signed download URL for a tenant object',
   })
   @ApiResponse({ status: 200, description: 'Signed URL generated' })
-  @ApiResponse({
-    status: 400,
-    description: 'Invalid storage reference, or a bucket/path field was sent',
-  })
-  @ApiResponse({ status: 403, description: 'Caller holds no school scope' })
-  @ApiResponse({ status: 404, description: 'Resource not found' })
+  @ApiResponse({ status: 400, description: 'Unsupported storage bucket' })
+  @ApiResponse({ status: 404, description: 'Resource not found for path' })
   @ApiResponse({ status: 503, description: 'Storage could not sign the URL' })
   createSignedUrl(
     @Body() dto: CreateSignedUrlDto,
-    @Req() req: StorageScopedRequest,
+    @Req() req: AuthenticatedRequest,
   ): Promise<{ signedUrl: string }> {
-    return this.service.createSignedUrl(storageCallerFromRequest(req), dto);
+    return this.service.createSignedUrl(req.user.sub, dto);
   }
 }

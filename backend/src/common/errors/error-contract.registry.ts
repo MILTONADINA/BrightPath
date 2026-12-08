@@ -90,6 +90,17 @@ const entry = (e: ErrorRegistryEntry): ErrorRegistryEntry => Object.freeze(e);
 
 export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   entry({
+    code: ErrorCode.AUTH_MACHINE_REFUSED,
+    status: ERROR_STATUS_MAP[ErrorCode.AUTH_MACHINE_REFUSED],
+    meaning: 'The machine request was not admitted',
+    message_key: 'error.auth.machine_refused',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'non_disclosing',
+  }),
+  entry({
     code: 'VALIDATION.FAILED',
     status: 400,
     meaning: 'The request body or parameters failed validation',

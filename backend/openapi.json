@@ -56097,6 +56097,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "example": "sandbox",
               "type": "string"
             }
           }

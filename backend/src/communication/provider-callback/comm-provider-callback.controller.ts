@@ -23,6 +23,7 @@ import {
 import { exactCallbackBytes } from './comm-provider-callback-body.helper';
 import { CommProviderCallbackService } from './comm-provider-callback.service';
 import { SANDBOX_SIGNATURE_HEADER } from './comm-provider-status-verifier';
+import { ProviderReceiver } from '../../common/machine-route.helper';
 
 /**
  * features/feature-09 FR-013: POST /internal/communication/provider-callback/{provider}.
@@ -41,6 +42,7 @@ import { SANDBOX_SIGNATURE_HEADER } from './comm-provider-status-verifier';
 @ApiUnauthorizedResponse({ description: 'COMM_PROVIDER_CALLBACK_UNVERIFIED' })
 @ApiConflictResponse({ description: 'COMM_PROVIDER_STATUS_CONFLICT; retry' })
 @Controller('internal/communication/provider-callback')
+@ProviderReceiver()
 export class CommProviderCallbackController {
   constructor(private readonly callbacks: CommProviderCallbackService) {}
 

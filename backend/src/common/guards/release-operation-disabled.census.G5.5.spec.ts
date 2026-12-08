@@ -31,6 +31,7 @@ import type { ReleaseDisableStateService } from '../../release-control/release-d
 import { isReconciliationHandler } from '../graph-typed-offline-policy-helper';
 import { ReleaseOperationGuard } from './release-operation.guard';
 import { ReleaseAdmissionGuard } from './release-admission.guard';
+import { MachineCredentialBoundaryGuard } from './machine-credential-boundary.guard';
 import {
   appGuardsOf,
   compiledRoutesOf,
@@ -151,7 +152,10 @@ describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it
     );
     const admission = appGuards.indexOf(ReleaseAdmissionGuard);
     expect(admission).toBeGreaterThanOrEqual(0);
-    expect(appGuards.indexOf(ReleaseOperationGuard)).toBe(admission + 1);
+    expect(appGuards.indexOf(MachineCredentialBoundaryGuard)).toBe(
+      admission + 1,
+    );
+    expect(appGuards.indexOf(ReleaseOperationGuard)).toBe(admission + 2);
     expect(routes.filter(isProbe)).toHaveLength(PROBE_BINDINGS);
     // Every typed catalogue binding is compiled by exactly one handler.
     for (const binding of typedBindings) {

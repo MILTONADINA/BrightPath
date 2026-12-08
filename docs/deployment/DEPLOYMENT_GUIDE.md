@@ -249,6 +249,48 @@ and HTTP 503; a healthy database/cache cannot conceal stopped scheduled work.
 
 ---
 
+### 4.5 Scheduled-job transport and admission
+
+Authentication repair does not activate any release profile. There is no
+approved production profile; the global release boundary still denies jobs.
+Do not remove that boundary to make a scheduler check green.
+
+| Deployment shape | Scheduler and transport | Credential read by the backend |
+| --- | --- | --- |
+| Vercel | `backend/vercel.json` declares GET cron requests under `/api/v1/internal/jobs` and `/api/v1/internal/cron`. Configure `CRON_SECRET` in the backend project; Vercel's cron request sends `Authorization: Bearer <CRON_SECRET>`. | `CronSecretGuard` reads that exact Authorization value, compares in constant time and creates no user principal. It is not a login JWT or a browser session. |
+| Self-host | `deploy/selfhost/crontab.example` is host cron with per-job `flock`; its optional short-lived Docker command runs `node dist/cli/run-cron.js <job>`. The checked-in Compose file has no scheduler service/container. | CLI transport has no HTTP header: the local process invokes the registry handler. `runCronCli` independently refuses restricted runtimes before creating an application context. An independently approved HTTP scheduler must instead send the same cron bearer as Vercel. |
+
+`backend/src/cli/cron-jobs.ts` maps the ten Vercel schedules to the same
+handlers. The host example is not a complete schedule: it still names the
+retired `file-purge` CLI job and omits comm-outbox, cohort-export-generate,
+audit-integrity, comm-evidence-expiry and tertiary-notice-dispatch. Reconcile
+the host schedule against the exact approved artifact before activation;
+do not install the example unchanged. No live scheduler was exercised here.
+
+The metadata-derived HTTP regression is
+`backend/src/common/guards/machine-routes.http.spec.ts` (gate `[28]`). It boots
+the actual AppModule global guards and configureApp middleware, substitutes
+only local effect/credential fixtures, admits correct machine credentials on
+enabled routes and preserves independent disabled-route refusals. Operator
+staging checks must bind the artifact and approved profile, verify the handler's
+bounded result and next scheduled run, and alert on missing execution as well
+as HTTP failures. A 401 `AUTH.MACHINE.REFUSED` alone deliberately cannot say
+whether the credential or operation admission failed. Use the server-generated
+correlation id in redacted `machine_request_refused` logs; never log credentials.
+Rollback requires restoring both the approved artifact and its schedule, not
+weakening authentication or release admission.
+
+Remaining low-impact oracles (ME-R1b-04/05): unknown paths still use the existing
+router not-found contract and may include a path outside release containment
+(`backend/src/release-catalogue/adr007-unregistered-route.helper.ts:47`,
+`backend/src/common/filters/http-exception.filter.ts` normal non-machine branch).
+Malformed payment operation labels still meet the DTO parameter validator
+(`backend/src/finance-collection/provider/provider-callback.controller.ts:64`)
+instead of its contract's constant ACK. These are not widened into a path-based
+machine exemption. Classified machine intake errors omit paths and hide
+disabled-operation detail. Verified-event conflicts, 429 rate-limit responses
+and retryable internal failures retain their recovery contracts.
+
 ## 5. Deploy the Web Portal (Vercel)
 
 The source is `apps/portal`, but the Vercel project root is the repository root.

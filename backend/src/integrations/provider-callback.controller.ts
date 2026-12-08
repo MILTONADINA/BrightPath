@@ -17,6 +17,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
 import { ProviderCallbackService } from './provider-callback.service';
+import { ProviderReceiver } from '../common/machine-route.helper';
 import {
   ApiProviderObservabilityCallbackAckDto,
   ApiProviderObservabilityCallbackParamDto,
@@ -35,6 +36,7 @@ import {
  */
 @ApiTags('Provider callbacks')
 @Controller('integrations/callbacks')
+@ProviderReceiver()
 export class ProviderCallbackController {
   constructor(
     private readonly callbacks: ProviderCallbackService,

@@ -10978,6 +10978,45 @@ it could be attached to the inviting tenant.
 (mutation proof: removing the confirmed-address check fails the unconfirmed-account
 case).
 
+### INV-SEC-143 — Machine-route credentials MUST have a closed, session-disjoint boundary
+
+**Applies to:** backend scheduled HTTP jobs, service-role routes, identity hooks
+and provider receivers, including raw attendance callbacks.
+
+**Normative:** Machine routes MUST be classified from mounted router metadata
+into the closed cron, service-role, auth-hook and signed-provider classes,
+never from a caller-selected path or header. Each class MUST authenticate its
+own credential. Shared cron secrets MUST use constant-time comparison. User
+session resolution MUST neither verify nor reject a machine bearer as a user
+session, and a machine credential MUST NOT create a user principal. User
+cookies, user tokens, duplicate Authorization headers and other machine classes'
+credentials MUST NOT satisfy machine authentication. Classification grants no
+release, operation, tenant or resource authority. Independently disabled routes
+MUST remain disabled even with the right secret.
+
+Authentication/intake refusals MUST use 401 `AUTH.MACHINE.REFUSED`, the registered
+`error.auth.machine_refused` key and a fixed-size non-disclosing body with a
+server-generated correlation identity, no path or credential-category echo.
+Provider-contract constant acknowledgements, verified-event conflicts (409),
+rate limiting (429 with Retry-After) and retryable internal failures retain
+their own contracts; a uniform refusal MUST NOT erase a retry/recovery signal.
+Signed provider bodies MUST remain capped exact bytes until authentication
+succeeds, before JSON parsing, DTO validation or business effects.
+
+**Falsified by:** a correct scheduled bearer being rejected as a user session;
+a user credential reaching a machine handler; a pre-auth field-schema leak;
+or changing the intake credential shape changing the refusal size or code.
+
+**Why:** SEC-055 reproduced scheduled jobs failing before their cron guard
+because global session verification claimed the cron bearer. SEC-056 exposed
+credential categories and release state; SEC-057 disclosed attendance fields
+before provider authentication. Transport repair must not become release admission.
+
+**Enforced by:** `backend/src/common/guards/machine-routes.http.spec.ts`
+(real AppModule guards/middleware, metadata-derived catalogue, signed positive
+controls and negative credentials), registered in gate `[28]`;
+`backend/src/finance-collection/provider/G3.6.provider-raw-bytes.spec.ts`.
+
 ## INV-VERIFY — the integrity of the checks themselves
 
 > This domain is the self-improving half of the loop. A defect here does not

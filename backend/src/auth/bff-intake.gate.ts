@@ -21,6 +21,7 @@ import {
 import { BffRequestIntakeGuard } from './bff-request-intake.guard';
 import { presentedCredentials } from '../common/guards/credential-channel.guard';
 import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailable.helper';
+import { requestMachineClass } from '../common/machine-route.helper';
 
 /**
  * ADR-005 / AUTH-WEB-AC-004 (F10): a portal cookie and a Bearer token in one
@@ -72,6 +73,8 @@ function refuseBearerAlone(request: Request): void {
 @Injectable()
 export class AmbiguousCredentialGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
+    if (requestMachineClass(context.switchToHttp().getRequest<object>()))
+      return true;
     assertUnambiguousCredentials(
       context.switchToHttp().getRequest<Request>().headers,
     );
@@ -100,6 +103,8 @@ export class BffIntakeGate implements CanActivate {
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (requestMachineClass(context.switchToHttp().getRequest<object>()))
+      return true;
     // ADR-005: credential confusion is denied even while BFF is disabled.
     assertUnambiguousCredentials(
       context.switchToHttp().getRequest<Request>().headers,

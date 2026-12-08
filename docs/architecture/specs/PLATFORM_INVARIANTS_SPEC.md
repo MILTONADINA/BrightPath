@@ -10083,7 +10083,40 @@ raw. Today both come from `SCHOOL_NAME`/server code, but switching to
 from our domain.
 
 **Enforced by:** `backend/src/onboarding/invitation-email.template.spec.ts`
-(IFE-36 cases, including the every-parameter marker test).
+(IFE-36 cases, including the every-parameter marker test), and
+`backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts`
+(B60-R5 URL attribute breakout and name-escaping controls).
+
+### INV-SEC-120 — A buffered provider GET MUST have an absolute budget covering DNS through body completion
+
+**Applies to:** the shared pinned provider GET transport, its tenant gateway
+status-query callers, and the import worker's guarded download.
+
+**Normative:** A buffered GET MUST start its absolute deadline before resolving
+DNS and MUST settle no later than its declared timeout; a call with no declared
+timeout MUST use 10,000 ms. A caller MAY set an earlier deadline, never a later
+one. Periodic response bytes MUST NOT extend the budget. On expiry an existing
+request MUST be destroyed, and a DNS answer arriving after expiry MUST NOT open
+a socket. Completion or failure MUST clear the deadline timer. Destination
+vetting, pinned address selection, redirect refusal and body-size bounds remain
+mandatory independently of this budget (INV-SEC-081/098).
+
+**Falsified by:** an MTN/Airtel tenant gateway still pending or not destroyed at
+8,000 ms while sending a byte each second; DNS opening a socket after that
+deadline; an undeclared timeout allowing a call beyond 10,000 ms; or a timer
+left after a finite reply or refusal.
+
+**Why:** B60-R3 reproduced an inactivity-only timeout in both status-query
+siblings of the import worker. CTO-EGRESS-CONNTEST-BUDGET-001 assigns the
+declared timeout (or 10,000 ms when absent) as the absolute budget. Enforcing
+this at the shared GET boundary prevents the next caller from omitting it.
+
+**Enforced by:** `backend/src/finance/b60-review-provider-query-deadline.spec.ts`
+(real MTN/Airtel query paths), `backend/src/finance/provider-egress-budget.spec.ts`
+(exact declared/default deadline, DNS and late-socket refusal),
+`backend/src/common/provider-egress-deadline.helper.spec.ts` (all terminal-path
+timer cleanup), and `backend/src/queues/processors/import.processor.egress.spec.ts`
+(30-second import budget and destination-vetting preservation).
 
 ### INV-SEC-119 — A ceremony that checks a typed contact MUST use one canonical contact for every lookup, create and digest check
 

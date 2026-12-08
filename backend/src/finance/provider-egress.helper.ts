@@ -61,17 +61,73 @@ export async function vetProviderEgress(
   };
 }
 
-/** One pinned HTTPS GET; a 3xx answer is refused, never followed. */
+export class ProviderEgressTimeoutError extends Error {
+  constructor() {
+    super('Provider request timed out');
+    this.name = 'ProviderEgressTimeoutError';
+  }
+}
+
+type ProviderEgressInit = {
+  headers: Record<string, string>;
+  timeoutMs?: number;
+  deadlineMs?: number;
+  /** Body ceiling; defaults to the small provider-status bound. */
+  maxBytes?: number;
+};
+
+/**
+ * INV-SEC-120: one absolute budget includes DNS and the entire buffered body.
+ * Enforce it at the shared entry so an idle timeout cannot bypass the budget.
+ */
 export async function providerEgressGet(
   rawUrl: string,
-  init: {
-    headers: Record<string, string>;
-    timeoutMs: number;
-    /** Body ceiling; defaults to the small provider-status bound. */
-    maxBytes?: number;
-  },
+  init: ProviderEgressInit,
   resolver: WebhookResolver = systemWebhookResolver,
   transport: EgressTransport = httpsRequest,
+): Promise<Response> {
+  const timeoutMs = init.timeoutMs ?? 10000;
+  let request: EgressRequestLike | undefined;
+  let expired = false;
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => {
+        expired = true;
+        const error = new ProviderEgressTimeoutError();
+        reject(error);
+        request?.destroy(error);
+      },
+      Math.min(init.deadlineMs ?? timeoutMs, timeoutMs),
+    );
+    timer.unref();
+  });
+  try {
+    return await Promise.race([
+      bufferedProviderEgressGet(
+        rawUrl,
+        { ...init, timeoutMs },
+        resolver,
+        (options, onResponse) => {
+          // A late DNS answer must never open a socket after expiry.
+          if (expired) throw new ProviderEgressTimeoutError();
+          request = transport(options, onResponse);
+          return request;
+        },
+      ),
+      deadline,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** One pinned HTTPS GET; a 3xx answer is refused, never followed. */
+async function bufferedProviderEgressGet(
+  rawUrl: string,
+  init: ProviderEgressInit & { timeoutMs: number },
+  resolver: WebhookResolver,
+  transport: EgressTransport,
 ): Promise<Response> {
   const { url, agent } = await vetProviderEgress(rawUrl, resolver);
   const maxBytes = init.maxBytes ?? MAX_PROVIDER_BODY_BYTES;

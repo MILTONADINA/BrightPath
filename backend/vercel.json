@@ -1,11 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm ci --workspaces=false --include-workspace-root=false",
-  "buildCommand": "npx prisma generate && npm run build",
+  "buildCommand": "npx prisma generate && npm run build && node scripts/hosted-release-root.mjs verify release-root",
   "functions": {
     "api/index.js": {
       "maxDuration": 300,
-      "memory": 1024
+      "memory": 1024,
+      "includeFiles": "{dist/**,api/index.js,operation-catalogue.json,release-root/**,scripts/hosted-release-root.cjs,package.json,package-lock.json}"
     }
   },
   "crons": [

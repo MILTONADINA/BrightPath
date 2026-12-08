@@ -19,10 +19,10 @@ import type { Prisma } from '@prisma/client';
  * Neither OWNER-GRANT-001 nor OWNER-IDENTITY-001 names the ceremony, so this is
  * the conservative interim (NEEDS OWNER): a local/ops CLI only, never an HTTP
  * route. It writes ONE PLATFORM grant and its control-plane audit fact in one
- * transaction under the platform-grant advisory lock, and refuses once any
- * live platform operator exists (an operator whose profile is disabled or
- * inactive is not live). A second operator is granted through the API by a
- * live operator (issuePlatformGrant), never by this bootstrap.
+ * transaction under the platform-grant advisory lock. Any historical operator
+ * grant or bootstrap audit permanently closes this ceremony, including after
+ * revocation or profile disable (INV-AUTHZ-090). A second operator is granted
+ * through the API by a live operator (issuePlatformGrant), never by bootstrap.
  *
  * `granted_by` is the reserved nil principal: no human grantor exists for the
  * first operator, and access_grants refuses principal_id = granted_by.
@@ -38,6 +38,7 @@ export type BootstrapOutcome =
       ok: false;
       reason:
         | 'LIVE_OPERATOR_EXISTS'
+        | 'BOOTSTRAP_ALREADY_USED'
         | 'OPERATOR_READ_INCOMPLETE'
         | 'PRINCIPAL_NOT_FOUND'
         | 'PRINCIPAL_INACTIVE'
@@ -72,6 +73,24 @@ export async function bootstrapFirstPlatformOperator(
     // bootstrap stays closed.
     if (!operators.complete) {
       return { ok: false, reason: 'OPERATOR_READ_INCOMPLETE' } as const;
+    }
+    // INV-AUTHZ-090: an inactive/revoked operator or a prior hosted bootstrap
+    // must not reopen the local ceremony. The immutable audit also survives a
+    // missing grant row. This check shares the hosted CLI's advisory lock.
+    const priorGrant = await tx.access_grants.findFirst({
+      where: {
+        tenant_id: null,
+        scope_kind: 'PLATFORM',
+        role: 'platform_operator',
+      },
+      select: { id: true },
+    });
+    const priorBootstrap = await tx.control_plane_audit_facts.findFirst({
+      where: { action: 'access.platform_grant.bootstrapped' },
+      select: { id: true },
+    });
+    if (priorGrant || priorBootstrap) {
+      return { ok: false, reason: 'BOOTSTRAP_ALREADY_USED' } as const;
     }
     const principal = await tx.profiles.findUnique({
       where: { id: input.principalId },

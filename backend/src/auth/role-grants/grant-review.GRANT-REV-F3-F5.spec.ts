@@ -311,13 +311,15 @@ describe('GRANT-REV-F5 a live operator grants platform_operator to another activ
         ),
       ),
     ).toBe('ACCESS.GRANT.LAST_ADMINISTRATOR');
-    // When the only operator is disabled, the bootstrap may run.
+    // INV-AUTHZ-090: profile disable does not reopen the spent bootstrap.
     db.profiles.rows.find((p) => p.id === OPERATOR)!.status = 'disabled';
     const out = await bootstrapFirstPlatformOperator(root(db), {
       principalId: STAFF,
       reason: 'r',
     });
-    expect(out).toMatchObject({ ok: true, principalId: STAFF });
+    expect(out).toEqual({ ok: false, reason: 'BOOTSTRAP_ALREADY_USED' });
+    expect(db.access_grants.rows).toHaveLength(2);
+    expect(db.control_plane_audit_facts.rows).toHaveLength(0);
   });
 
   it('GRANT-REV-F5-6 bootstrap refuses an inactive target profile', async () => {

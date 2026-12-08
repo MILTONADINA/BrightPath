@@ -14936,6 +14936,77 @@ ci-local-gates receipt blocks Tier A.
 
 ## Enforcement debt
 
+### INV-AUTHZ-090 — The first hosted platform operator is a one-time protected deployment act, never a tenant grant or release exemption
+
+**Applies to:** `backend/scripts/bootstrap-hosted-operator.mjs`,
+`backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts` and
+`docs/deployment/HOSTED_BOOTSTRAP.md`.
+
+**Normative:** A hosted bootstrap MUST require production mode, an explicitly
+named database environment input whose host matches the protected deployment
+target, and a constant-time checked bootstrap secret supplied by
+environment-variable name, separate from the expected deployment secret. It MUST
+bind only the exact confirmed, non-anonymous, non-deleted, non-banned provider
+subject created by the deployer with public signups disabled. Contact equality
+MUST NOT select or merge a principal. The profile MUST have no tenant or school
+scope or existing roles. Under the shared PLATFORM grant advisory lock, any
+previous operator grant, regardless of status or profile liveness, or an
+immutable bootstrap audit fact MUST close bootstrap permanently. Profile
+creation, the fixed PLATFORM/platform_operator capability binding with MFA
+REQUIRED, and a redacted control-plane audit MUST commit atomically. Role, scope
+and operation inputs are forbidden. Every refusal is the same generic code;
+secrets and provider errors MUST NOT escape. The owner MUST delete the bootstrap
+secret after read-back. No HTTP route, release-control exemption, owner
+signature, tenant membership or enabled profile is created by this ceremony.
+
+**Falsified by:** a second bootstrap after disable/revoke, a wrong secret
+opening a connection, a tenant-bound profile promoted, an audit failure leaving
+a profile/grant, contact-based lookup, role injection, or a local bootstrap
+reopening a hosted installation.
+
+**Why:** NYP-03 had no production-capable profile/grant ceremony; a live-only
+absence check also reopened after the first operator became inactive.
+
+**Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs
+`scripts/hosted-operator-bootstrap.test.mjs`; backend Jest runs
+`backend/src/auth/role-grants/platform-operator-bootstrap.capped-read.spec.ts`.
+
+### INV-VERIFY-118 — Hosted release-root shipping MUST bind deterministic built bytes without asking automation to sign
+
+**Applies to:** `backend/vercel.json`, `backend/api/index.js`,
+`backend/scripts/hosted-release-root.cjs`,
+`backend/scripts/hosted-release-root.mjs` and
+`docs/deployment/HOSTED_BOOTSTRAP.md`.
+
+**Normative:** The hosted build MUST include the signed boot receipt, artifact
+manifest, boot policy, measured build provenance and explicit build allow-list.
+The unsigned provenance MUST measure compiled executable bytes, the serverless
+entry, shipping adapter, package inputs and complete operation catalogue. It
+MUST exclude the signature directory and volatile deployment metadata, so
+copying owner signatures cannot change the bytes they cover. A shipping check
+MUST reject missing inputs, changed bytes, changed allow-lists, missing
+independent pins/root public material and invalid signatures before deployment.
+The runtime MUST derive absolute bundle paths, verify the build projection and
+retain the independent protected root/pins; it MUST NOT trust a root key
+supplied by the bundle. Missing authority leaves the registered fail-closed
+response. Build admission does not activate a profile. Only an owner runs a
+show-then-SIGN ceremony; scripts produce payloads and assemble public envelopes,
+never sign. Practice signatures remain test-only and refused on Vercel. An
+unclassified cron or absent provisioning operation MUST remain an explicit
+finding, never an implied exemption or invented catalogue entry.
+
+**Falsified by:** changed compiled bytes shipping under old provenance, an
+absent signed input accepted by the build, a bundle authenticating its own root,
+an unbounded default allow-list, automatic signing, or a practice policy
+admitted on Vercel.
+
+**Why:** NYP-02/OPEN-14 had neither includeFiles nor a reproducible producer for
+the runtime build allow-list and provenance.
+
+**Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs
+`scripts/hosted-release-shipping.test.mjs` against the compiled production
+loader and HTTP boundary.
+
 Clauses marked `UNENFORCED` are found by detection agents each round rather than
 by a mechanical check. That is not a failure — some of these shapes are
 genuinely semantic — but the count is tracked and gate `[41]` refuses to let it

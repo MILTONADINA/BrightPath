@@ -353,6 +353,13 @@ Swagger for the operation, preload and conflict routes; update `docs/architectur
 
 ## Blueprint Reconciliation
 
+Hosted build delivery: `INV-VERIFY-118` binds unsigned build evidence,
+owner-signed public release-root files and the runtime allow-list through
+`docs/deployment/HOSTED_BOOTSTRAP.md`;
+`scripts/hosted-release-shipping.test.mjs` exercises the compiled production
+loader and registered HTTP refusal. Unmapped cron/control-plane/provisioning
+paths stay findings; delivery does not enable them.
+
 BLUEPRINT.md spans: section 1.5 (offline surface contract, lines 238-254), section 2.11 (offline datasets and operation queue, lines 575-588), section 14.2 and the BP-RELEASE-* parents, with candidates BP-CAND-0017, 0020, 0129, 0137, 0141, 0247, 0321, 0334, 0336, 0356, 0360, 0384, 0385, 0386 (all `ACCEPTED`). Operation- and manifest-related ADR text: ADR-007 sections 1-10.
 
 | # | BLUEPRINT.md says | PRODUCT_SPEC / decision / profile / code says | Resolution |

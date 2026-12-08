@@ -49,6 +49,8 @@ const REFUSALS: Record<
   Exclude<BootstrapOutcome, { ok: true }>['reason'],
   string
 > = {
+  BOOTSTRAP_ALREADY_USED:
+    'refused: an operator grant or bootstrap audit already exists; bootstrap is one-time',
   LIVE_OPERATOR_EXISTS:
     'refused: a live platform operator already exists; further operators are not a bootstrap',
   OPERATOR_READ_INCOMPLETE:

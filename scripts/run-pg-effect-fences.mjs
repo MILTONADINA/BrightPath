@@ -59,6 +59,67 @@ function required(binary, args, options = {}) {
   return result.stdout.trim();
 }
 
+export function isBootstrapConnectionFailure(result) {
+  // Only a failure that provably happened before any migration ran may be retried.
+  const out = `${result.stdout ?? ''}`;
+  if (out.includes('PG_FENCES_MIGRATION')) return false;
+  if (result.error) return result.error.code === 'EPIPE';
+  const err = `${result.stderr ?? ''}`;
+  return (
+    result.status !== 0 &&
+    /could not connect|connection to server|starting up|shutting down|the database system is|is not running|No such container/i.test(
+      err
+    ) &&
+    !/ERROR:/.test(err)
+  );
+}
+
+function tail(container) {
+  const logs = command('docker', ['logs', '--tail', '30', container]);
+  return `${logs.stdout ?? ''}${logs.stderr ?? ''}`.trim();
+}
+
+async function waitForServer(container, database, attempts = 120, delayMs = 500) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const check = spawnSync(
+      'docker',
+      [
+        'exec', container, 'psql', '-X', '-q', '-t', '-A', '-h', '127.0.0.1',
+        '-U', 'bp_fences', '-d', database, '-c', 'select 1',
+      ],
+      { cwd: root, env: safeEnv, encoding: 'utf8', timeout: 30_000 }
+    );
+    if (!check.error && check.status === 0 && check.stdout.trim() === '1') return;
+    await setTimeout(delayMs);
+  }
+  throw new Error(
+    `Owned PostgreSQL did not accept TCP connections within ${(attempts * delayMs) / 1000}s\n${tail(container)}`
+  );
+}
+
+async function replayChain(container, database, ddl, tries = 4) {
+  for (let attempt = 1; ; attempt += 1) {
+    const result = spawnSync(
+      'docker',
+      [
+        'exec', '-i', '--env', 'PGOPTIONS=-c client_min_messages=warning', container,
+        'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-h', '127.0.0.1',
+        '-U', 'bp_fences', '-d', database,
+      ],
+      { cwd: root, env: safeEnv, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 300_000, input: ddl }
+    );
+    if (!result.error && result.status === 0) return;
+    const detail = `${result.error?.message ?? ''}\n${result.stderr ?? ''}${result.stdout ?? ''}`;
+    if (attempt < tries && isBootstrapConnectionFailure(result)) {
+      console.log(`PG_FENCES_BOOTSTRAP_RETRY attempt=${attempt} reason=${(result.error?.code ?? 'connection').toString()}`);
+      await setTimeout(1000);
+      await waitForServer(container, database);
+      continue;
+    }
+    throw new Error(`schema replay failed (attempt ${attempt})\n${detail}\n${tail(container)}`);
+  }
+}
+
 function completeResult(status, report, requiredFloor = floor) {
   const cases = report.testResults?.flatMap((suite) => suite.assertionResults) ?? [];
   return (
@@ -124,6 +185,15 @@ if (process.argv[2] === '--selftest') {
     completeResult(0, { ...report, testResults: [{ assertionResults: [{ status: 'pending' }] }] }),
     false
   );
+  const epipe = Object.assign(new Error('spawnSync docker EPIPE'), { code: 'EPIPE' });
+  assert.equal(isBootstrapConnectionFailure({ error: epipe, stdout: '' }), true);
+  assert.equal(isBootstrapConnectionFailure({ error: epipe, stdout: '\\echo PG_FENCES_MIGRATION x' }), false);
+  assert.equal(
+    isBootstrapConnectionFailure({ status: 2, stdout: '', stderr: 'psql: error: connection to server failed: the database system is starting up' }),
+    true
+  );
+  assert.equal(isBootstrapConnectionFailure({ status: 3, stdout: '', stderr: 'ERROR: relation x missing' }), false);
+  assert.equal(isBootstrapConnectionFailure({ status: 3, stdout: 'PG_FENCES_MIGRATION a', stderr: 'the database system is' }), false);
   console.log(
     'PG_FENCES_SELFTEST PASS: complete results admitted; nonzero, short, skipped, todo, failed and missing cases refused; exit=0'
   );
@@ -179,24 +249,10 @@ if (process.argv[2] === '--selftest') {
     ]);
     assert.match(container, /^[a-f0-9]{64}$/);
     console.log(`PG_FENCES_OWNED_CONTAINER name=${name} id=${container}`);
-    let ready = false;
-    for (let attempt = 0; attempt < 60; attempt += 1) {
-      const check = command('docker', [
-        'exec',
-        container,
-        'pg_isready',
-        '-U',
-        'bp_fences',
-        '-d',
-        database,
-      ]);
-      if (check.status === 0) {
-        ready = true;
-        break;
-      }
-      await setTimeout(500);
-    }
-    assert.equal(ready, true, 'Owned PostgreSQL did not become ready');
+    // The postgres entrypoint runs a temporary init server (unix socket only), stops it,
+    // then starts the real one. A socket pg_isready passes during that first phase, so
+    // readiness is probed over TCP loopback inside the container with a real query.
+    await waitForServer(container, database);
     const binding = required('docker', ['port', container, '5432/tcp']);
     assert.match(binding, /^127\.0\.0\.1:\d+$/);
     const port = binding.split(':')[1];
@@ -216,26 +272,7 @@ if (process.argv[2] === '--selftest') {
           `\n\\echo PG_FENCES_MIGRATION ${file}\n${readFileSync(resolve(migrationDir, file), 'utf8')}`
       ),
     ].join('\n');
-    required(
-      'docker',
-      [
-        'exec',
-        '-i',
-        '--env',
-        'PGOPTIONS=-c client_min_messages=warning',
-        container,
-        'psql',
-        '-X',
-        '-q',
-        '-v',
-        'ON_ERROR_STOP=1',
-        '-U',
-        'bp_fences',
-        '-d',
-        database,
-      ],
-      { input: ddl }
-    );
+    await replayChain(container, database, ddl);
     console.log(
       `PG_FENCES_SCHEMA migrations=${migrations.length} bootstrap=r124_finance_postgres_writer_bootstrap.sql chain_sha256=${sha256(ddl)} replay_exit=0`
     );

@@ -105,6 +105,8 @@ function main() {
           'exec',
           id,
           'pg_isready',
+          '-h',
+          '127.0.0.1',
           '-U',
           'proof',
           '-d',

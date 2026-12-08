@@ -66,7 +66,7 @@ async function runDomain(domain, tables) {
       '--env',
       'POSTGRES_DB=bp_g34',
       '--health-cmd',
-      'pg_isready -U postgres -d bp_g34',
+      'pg_isready -h 127.0.0.1 -U postgres -d bp_g34',
       '--health-interval',
       '1s',
       '--health-timeout',

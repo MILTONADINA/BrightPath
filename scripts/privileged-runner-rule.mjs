@@ -15,8 +15,8 @@
 //     any form other than `secrets.GITHUB_TOKEN`: `secrets.X`, `secrets['X']`,
 //     `toJSON(secrets)`, a bare `secrets`, or a `secrets:` block / `secrets:
 //     inherit`
-//   - the job or workflow requests `permissions: id-token: write` (OIDC) or
-//     `write-all`
+//   - the effective job token requests any write permission (including OIDC)
+//     or `write-all`; a job mapping replaces the workflow permission mapping
 //   - the job is a reusable-workflow call (`uses:`) that is itself privileged by
 //     any rule above except the workflow-name rule: every job of the callee,
 //     transitively, is then privileged too. A remote callee cannot be inspected
@@ -57,10 +57,15 @@ function secretsIn(value, found = new Set()) {
   return [...found];
 }
 
-function oidcIn(permissions) {
-  if (typeof permissions === 'string') return permissions.toLowerCase() === 'write-all' ? 'write-all' : null;
-  if (permissions && typeof permissions === 'object' &&
-      String(permissions['id-token']).toLowerCase() === 'write') return 'id-token: write';
+function writePermissionIn(permissions) {
+  if (typeof permissions === 'string')
+    return permissions.toLowerCase() === 'write-all' ? 'write-all' : null;
+  if (permissions && typeof permissions === 'object') {
+    const entry = Object.entries(permissions).find(
+      ([, value]) => String(value).toLowerCase() === 'write'
+    );
+    if (entry) return `${entry[0]}: write`;
+  }
   return null;
 }
 
@@ -80,7 +85,7 @@ function walk(path, workflow, inherited, workflows, depth, errors, placements = 
   const privilegedTrigger = PRIVILEGED_TRIGGERS.find((trigger) => triggers.includes(trigger));
   const { jobs, ...header } = workflow ?? {};
   const headerSecrets = secretsIn(header);
-  const headerOidc = oidcIn(header.permissions);
+
   const entries = Object.entries(jobs ?? {}).filter(([, job]) => job && typeof job === 'object');
   // Reasons that follow the job's content, not the workflow's name.
   const carriedById = new Map();
@@ -95,8 +100,8 @@ function walk(path, workflow, inherited, workflows, depth, errors, placements = 
     if (privilegedTrigger) carried.push(`runs in a ${privilegedTrigger} workflow`);
     const names = [...new Set([...headerSecrets, ...secretsIn(job)])];
     if (names.length) carried.push(`references ${names[0]}`);
-    const oidc = headerOidc ?? oidcIn(job.permissions);
-    if (oidc) carried.push(`requests ${oidc} permissions`);
+    const writePermission = writePermissionIn('permissions' in job ? job.permissions : header.permissions);
+    if (writePermission) carried.push(`requests ${writePermission} permissions`);
     carriedById.set(id, carried);
   }
   // A job reading `needs.<id>.outputs` of a job whose `outputs:` expose a secret

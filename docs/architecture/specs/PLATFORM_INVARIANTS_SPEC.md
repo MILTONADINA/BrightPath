@@ -10346,9 +10346,15 @@ BP-IAC C001/C002 rules on the compose files, via
 for loopback binding of the monitoring and data services in
 `docker-compose.yml`, `docker-compose.production.yml` and
 `monitoring/docker-compose.yaml` (that test still admits the production `app`
-service on all interfaces). The `app` binding, the loopback rule for
-`deploy/selfhost/` compose files and the `no-new-privileges` rule are not yet
-mechanically checked.
+service on all interfaces). The `deploy/selfhost/` compose models (including
+staging/practice and all optional profiles) are additionally checked by
+`scripts/security-build-posture.py
+--network --selftest` through `deploy/selfhost/tests/regression.sh all` (gate
+`[71]`). That proof renders Compose without environment interpolation or
+env-file resolution, adapts both Caddy configurations with the pinned image,
+checks DB/edge isolation and proxy administration, and rejects hostile models.
+It is repository-only evidence, not a cloud firewall or live ingress proof.
+The `no-new-privileges` rule is not yet mechanically checked by this proof.
 
 ### INV-SEC-117 — Every string interpolated into a system email HTML body MUST be HTML-escaped, whatever its origin today
 
@@ -12455,14 +12461,16 @@ lives in a `deploy-*`, `backup-database`, `branch-protection-check` or
 `pr-spec-contract` workflow, reads `needs.<id>.outputs` of a job whose
 `outputs:` expose a secret, uses the `secrets` context other than `secrets.GITHUB_TOKEN` in any spelling
 (`secrets.X`, `secrets['X']`, `toJSON(secrets)`, a bare `secrets`, a `secrets:`
-block or `secrets: inherit`), or requests `id-token: write` or `write-all`
-permissions MUST declare `runs-on` as exactly
+block or `secrets: inherit`), or whose effective token requests any write
+permission (including `id-token: write`) or `write-all` MUST declare `runs-on` as exactly
 `ubuntu-latest` (GitHub-hosted `macos-latest` is also admitted); a reusable
 workflow call that is privileged by any rule other than the workflow name makes
 every job of the callee, transitively, privileged, and a remote callee is
 rejected; the source check
 rejects every other value, including `BP_LINUX_RUNNER` and matrix or expression
-values. Conversely, every non-privileged job that runs on `pull_request` MUST
+values. A job-level permission mapping replaces the workflow mapping, with
+omitted scopes denied; an empty job mapping grants no token permissions.
+Conversely, every non-privileged job that runs on `pull_request` MUST
 declare `runs-on` as exactly the `BP_LINUX_RUNNER` expression above, so free
 local runners serve it; only a job listed with its reason in
 `HOSTED_EXEMPTIONS` in `scripts/privileged-runner-rule.mjs` (a job the

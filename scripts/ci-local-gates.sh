@@ -2326,7 +2326,7 @@ node_test_floor 'cross-repo auth-ceremonies--auth-abuse-budget.ddl' \
   scripts/cross-repo-contracts/auth-ceremonies--auth-abuse-budget.ddl.test.mjs 1
 [ $? -ne 0 ] && fail=1
 node_test_floor 'LB-34 shared-NAT login rush script: host gate, seed key names, refusal classes (INV-SEC-093)' \
-  scripts/lb34-shared-nat-login-rush.test.mjs 27
+  scripts/lb34-shared-nat-login-rush.test.mjs 36
 [ $? -ne 0 ] && fail=1
 node_test_floor 'cross-repo domain-persistence--FR-016.decimal-string-contract' \
   scripts/cross-repo-contracts/domain-persistence--FR-016.decimal-string-contract.test.mjs 8

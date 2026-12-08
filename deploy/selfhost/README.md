@@ -129,7 +129,49 @@ global criterion APPLIES for the explicitly requested local exercise rows;
 these signed local overrides are not product approval or production evidence.
 Restart to load a new manifest: admission resolves once per Nest startup.
 
+## Release-restricted prerequisites (before bring-up)
+
+The base compose file runs `NODE_ENV=production`. Starting its containers does
+not install release authority or enable product routes. Before provisioning a
+release-restricted target, arrange the protected boot policy, boot-installation
+receipt and pins, artifact admission, and the target's owner-receipted `ENABLED`
+`PUBLICATION` baseline. Sign-in, refresh and logout depend on that baseline;
+other product operations additionally need their admitted cohort/profile. JWT
+signing keys and `AUTH_JWKS_VALIDATION=enforce` do not supply release authority.
+
+The read-only diagnostic, run from the repository root, is:
+
+    NODE_ENV=production node deploy/selfhost/production/release-authority-preflight.mjs
+
+It deliberately exits 1 even for a valid candidate: it cannot observe the
+running build or durably record installation. With no boot configuration it
+prints `RELEASE_AUTHORITY_DENIED:BOOT_POLICY_NOT_INSTALLED`. Do not treat it as
+a health check, signer or activation command.
+
+There is currently no unattended release-restricted product bring-up in this
+guide. The practice generator and overlay in `practice/README.md` can rehearse
+boot installation and refusals, not authorize an `ENABLED` baseline. The
+control-plane provider defaults to no operator session and no verified context
+(`backend/src/release-authority/release-authority-control.providers.ts`);
+neither optional source is registered. An owner receipt alone is therefore not
+an executable activation procedure. Resolve that missing ingress/context path
+and the target-specific owner activation prerequisite before claiming a
+working release-restricted portal. Never insert activation rows by SQL,
+weaken the guards, enable development captures or select `dual` to work around
+this boundary. See ADR-007 D-CP-2/D-CP-4 and
+`docs/evidence/release-restricted-stack-20261208.md` for the blocked rehearsal.
+
+Synthetic operator provisioning is another prerequisite for a from-zero
+release target: `seed.sh` skips the platform-grant bootstrap in production
+because the product CLI permits only development/test. The five seed passwords
+are not evidence that every seeded role can operate on a restricted target.
+The development seeding phase described by the practice guide must not be
+silently represented as an all-production-mode rehearsal.
+
 ## Bring-up [U]
+
+These steps start infrastructure; they do not satisfy the release-restricted
+prerequisites above or constitute a release/profile installation procedure.
 
 1. cd deploy/selfhost && ./generate-secrets.sh
 2. Edit .env: set API_EXTERNAL_URL, SUPABASE_PUBLIC_URL, SITE_URL, FRONTEND_URL, MARKETING_URL,

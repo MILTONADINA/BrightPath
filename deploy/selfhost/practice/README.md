@@ -39,6 +39,17 @@ own output, refused by a backend that is not marked).
 
 ## Sequence (one throwaway compose project of your own)
 
+Prerequisite: this sequence is a boot/refusal rehearsal, not an unattended
+release-restricted product stack. Step 1 explicitly uses a development seeding
+phase. Step 5 installs DISABLED stand-ins only; it does not enable sign-in.
+An owner-receipted ENABLED baseline and a working server-owned operator-session
+and verified-context ingress are required before production-mode sign-ins can
+be exercised. The current control provider installs neither source and resolves
+both to null. Stop before provisioning if the objective requires served product
+journeys and those prerequisites are unavailable; do not replace them with
+direct SQL activation or a test fixture's session authority. See the
+[release-restricted prerequisite finding](../../../docs/evidence/release-restricted-stack-20261208.md).
+
 1. Build the backend image from the tree under an own tag, and bring the stack
    up in its development seeding phase (base + `docker-compose.staging.yml` +
    your local overlay with your own origin, ports, certs and volumes); run

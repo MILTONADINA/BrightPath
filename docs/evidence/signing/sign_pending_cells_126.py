@@ -2,6 +2,7 @@
 """Owner-only receipt signing. Agents may run show, NEVER SIGN. No push/merge/API."""
 from __future__ import annotations
 
+import argparse
 import datetime
 import difflib
 import hashlib
@@ -13,10 +14,15 @@ from typing import Literal, overload
 
 sys.dont_write_bytecode = True
 from check_signing_inputs import ROOT, RECEIPT, pending_cells
+from signing_identity import require_owner_key, require_owner_signers, verified_owner
 
 BASE = "744c0648c6eae4f773729a9765290713aed15eec"
 OWNER = "Milton Adina"
 EMAIL = "MILTONADINA@users.noreply.github.com"
+OWNER_PRINCIPAL = "owner"
+# Historical fallback: accepted TRUST-R4 on dev, e66bf478190f6d722a7c077a9589ba638a8a7271.
+# Its SSH signature pins the same receipt key as TRUST-R2; not an ADR-007 runtime key.
+OWNER_FINGERPRINT = "SHA256:sYw5s4aqGAQ9TqFdgI6oCX8K8F978kICyJhTMHArGJQ"
 TRUST_R2 = "ad4df21bdafd9add104067bff70efc936832d2dd"
 BRANCH = "feature/owner-pending-cells-126-20261207"
 PR_TITLE = "docs(owner): accept 126 applicability obligations; no activation"
@@ -30,7 +36,7 @@ INPUTS = {
     "docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md": "004d69fb2fc01521e5abf1f35a575a68c4402debf1e877e936eea6e57f2f3d77",
     "docs/evidence/signing/check_signing_inputs.py": "b3e267cff9157040de03a1a37540a2166543b178b467fb1d52217979a2b949a0"
 }
-ENV = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+ENV = dict(os.environ, GIT_OPTIONAL_LOCKS="0", LC_ALL="C")
 
 
 def require(condition, message):
@@ -129,7 +135,7 @@ def preview(old, new, commit_message):
     print("Owner signing configuration: NOT INSPECTED in show; verified only by owner-run SIGN.")
 
 
-def sign(old, new, commit_message):
+def sign(old, new, commit_message, allowed):
     require(sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty(),
             "SIGN requires the owner's interactive Terminal (stdin, stdout and stderr)")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"),
@@ -158,8 +164,7 @@ def sign(old, new, commit_message):
             "user.signingkey must not contain symlink components")
     require(public_path.is_file(), "user.signingkey must name a regular public key file")
     key = str(public_path)
-    allowed = config("gpg.ssh.allowedSignersFile")
-    require(bool(allowed), "configure an owner-supplied allowed-signers file by path first")
+    require(bool(allowed), "supply the owner-supplied allowed-signers argument by path first")
     allowed_path = Path(allowed).expanduser()
     require(allowed_path.is_absolute() and not allowed_path.is_symlink()
             and allowed_path.resolve() == allowed_path and allowed_path.is_file(),
@@ -168,9 +173,11 @@ def sign(old, new, commit_message):
     require(git("var", "GIT_AUTHOR_IDENT").startswith(OWNER + " <" + EMAIL + "> ")
             and git("var", "GIT_COMMITTER_IDENT").startswith(OWNER + " <" + EMAIL + "> "),
             "environment overrides the owner author/committer identity")
-    # Git alone reads key/signers bytes. The agent must NEVER execute this mode.
+    # OpenSSH/Git alone read key/signers bytes. The agent must NEVER execute this mode.
+    require_owner_key(public_path, OWNER_FINGERPRINT)
+    require_owner_signers(allowed_path, OWNER_PRINCIPAL, OWNER_FINGERPRINT)
     result = git(*verify_config, "verify-commit", TRUST_R2, check=False)
-    require(result.returncode == 0 and 'Good "git" signature for owner' in result.stderr,
+    require(verified_owner(result, OWNER_PRINCIPAL, OWNER_FINGERPRINT),
             "owner-supplied allowed-signers file does not verify the historical TRUST-R2 receipt; refusing")
     require(input("Type ACCEPT 126 APPLIES to make only this signed receipt commit: ") == "ACCEPT 126 APPLIES",
             "owner did not confirm the exact disposition")
@@ -187,7 +194,7 @@ def sign(old, new, commit_message):
     git("-c", "gpg.format=ssh", "-c", "user.signingkey=" + key,
         "commit", "-S", "--file=-", input=commit_message)
     result = git(*verify_config, "verify-commit", "HEAD", check=False)
-    require(result.returncode == 0 and 'Good "git" signature for owner' in result.stderr,
+    require(verified_owner(result, OWNER_PRINCIPAL, OWNER_FINGERPRINT),
             "new commit verification failed; DO NOT PUSH")
     require(git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD") == RECEIPT,
             "commit includes unexpected paths; DO NOT PUSH")
@@ -200,17 +207,20 @@ def sign(old, new, commit_message):
 
 
 def main():
-    mode = sys.argv[1] if len(sys.argv) == 2 else "show" if len(sys.argv) == 1 else ""
-    require(mode in ("show", "SIGN"), "usage: python3 -B sign_pending_cells_126.py show|SIGN")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", nargs="?", choices=("show", "SIGN"), default="show")
+    parser.add_argument("--allowed-signers", help="absolute path the owner supplies; required for SIGN")
+    args = parser.parse_args()
+    require(args.mode == "show" or bool(args.allowed_signers), "SIGN requires --allowed-signers <absolute owner-supplied path>")
     old = checked_inputs()
     date = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     new = proposed(old, date)
     commit_message = message(INPUTS[RECEIPT], hashlib.sha256(new.encode()).hexdigest())
     preview(old, new, commit_message)
-    if mode == "show":
+    if args.mode == "show":
         print("SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network")
     else:
-        sign(old, new, commit_message)
+        sign(old, new, commit_message, args.allowed_signers)
 
 
 if __name__ == "__main__":

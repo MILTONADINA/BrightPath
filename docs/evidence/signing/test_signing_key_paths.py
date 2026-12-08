@@ -56,6 +56,7 @@ class PendingKeyPathTests(unittest.TestCase):
             if not condition:
                 raise RuntimeError(message)
         namespace = {"Path": Path, "require": require,
+                     "allowed": self.config.get("gpg.ssh.allowedSignersFile", ""),
                      "config": lambda name: self.config.get(name, "")}
         with contextlib.ExitStack() as stack:
             reads = [stack.enter_context(mock.patch.object(

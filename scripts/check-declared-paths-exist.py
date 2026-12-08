@@ -17,12 +17,19 @@ unreadable, malformed, empty, or HEAD cannot be listed, so the gate fails closed
 
 Usage: check-declared-paths-exist.py [--root DIR] | --selftest
 
+Runbook links (production concern #157). Every runbook path a tracked Markdown file under
+docs/ops/ names (a token containing 'RUNBOOKS/' and ending in '.md') MUST be a tracked file at
+HEAD. A token starting 'docs/' is root-relative; any other token is resolved against the
+directory of the file that names it. A broken link is printed with the naming file. Placeholder
+tokens (angle brackets, wildcards) do not match the pattern and are ignored.
+
 --selftest (INV-VERIFY-001) builds throwaway git repositories, one clean and several
 hostile, and fails unless each is classified as it must be; the gate runs it first.
 """
 import importlib
 import json
 import posixpath
+import re
 import shutil
 import subprocess
 import sys
@@ -42,6 +49,10 @@ RETIRED_PATHS = frozenset({
     'scripts/masterpiece/graph_generated.py',
     'scripts/masterpiece/graph_product_generated.py',
 })
+
+
+RUNBOOK_SCAN_PREFIX = 'docs/ops/'
+RUNBOOK_TOKEN = re.compile(r'[A-Za-z0-9_./-]*RUNBOOKS/[A-Za-z0-9_.-]+\.md')
 
 
 class GateError(Exception):
@@ -128,6 +139,24 @@ def declared(owner, entry, reads, writes):
         reads.append((owner, 'generated_contract.catalogue', entry['generated_contract']['catalogue']['path']))
 
 
+def runbook_link_problems(root, tracked):
+    """Return one problem line for each runbook path a docs/ops Markdown file names that is not tracked at HEAD."""
+    problems = []
+    for name in sorted(tracked):
+        if not (name.startswith(RUNBOOK_SCAN_PREFIX) and name.endswith('.md')):
+            continue
+        try:
+            text = head_blob(root, name).decode('utf-8')
+        except UnicodeDecodeError as error:
+            fail(f'unreadable runbook-link source {name} at HEAD: {error}')
+        for token in sorted(set(RUNBOOK_TOKEN.findall(text))):
+            target = posixpath.normpath(token if token.startswith('docs/')
+                                        else posixpath.join(posixpath.dirname(name), token))
+            if target not in tracked:
+                problems.append(f'{name} names runbook {token} (missing at HEAD: {target})')
+    return problems
+
+
 def check(root=REPO):
     """Return (problems, read_count, write_count, tasks, boundaries); raise GateError on unreadable input."""
     root = Path(root).resolve()
@@ -158,6 +187,7 @@ def check(root=REPO):
             problems.append(f'{owner} {field} {path} (names a directory at HEAD)')
         elif posixpath.dirname(path) and posixpath.dirname(path) not in directories:
             problems.append(f'{owner} {field} {path} (parent directory missing at HEAD)')
+    problems.extend(runbook_link_problems(root, tracked))
     return problems, len(reads), len(writes), len(tasks), len(boundaries)
 
 
@@ -166,7 +196,7 @@ def selftest():
     failures = []
     made = []
 
-    def build(reads, writes, tasks=True):
+    def build(reads, writes, tasks=True, extra=None):
         tmp = tempfile.mkdtemp(prefix='declared-paths-selftest-')
         made.append(tmp)
         git = ['git', '-c', 'user.name=selftest', '-c', 'user.email=selftest@example.invalid',
@@ -181,6 +211,9 @@ def selftest():
             'schema_version': 1, 'kind': 'PRODUCT_TASK_DECLARATIONS', 'tasks': [task] if tasks else []}))
         (Path(tmp) / BOUNDARIES).write_text(json.dumps({
             'schema_version': 1, 'kind': 'PRODUCT_TASK_BOUNDARIES', 'boundaries': [boundary]}))
+        for relative, text in (extra or {}).items():
+            (Path(tmp) / relative).parent.mkdir(parents=True, exist_ok=True)
+            (Path(tmp) / relative).write_text(text)
         subprocess.run(git + ['add', '-A'], check=True, capture_output=True)
         subprocess.run(git + ['commit', '-q', '-m', 'fixture'], check=True, capture_output=True)
         return tmp
@@ -201,6 +234,21 @@ def selftest():
         failures.append('a write path naming a directory is a problem')
     if not any('parent directory missing' in p for p in problems_for(clean[0], ['nodir/out.txt'])):
         failures.append('a write path with no HEAD parent is a problem')
+    def runbook_problems(extra):
+        return check(build(*clean, extra=extra))[0]
+
+    docs_ok = {'docs/ops/RUNBOOKS/A.md': '# a\n',
+               'docs/ops/INDEX.md': 'see `docs/ops/RUNBOOKS/A.md` and [a](RUNBOOKS/A.md#top) and `RUNBOOKS/A.md`\n'}
+    if runbook_problems(docs_ok):
+        failures.append('resolvable runbook links are clean')
+    if not any('names runbook' in p for p in runbook_problems({**docs_ok, 'docs/ops/INDEX.md': 'see `docs/ops/RUNBOOKS/GONE.md`\n'})):
+        failures.append('a root-relative runbook link to a missing file is a problem')
+    if not any('names runbook' in p for p in runbook_problems({**docs_ok, 'docs/ops/INDEX.md': '[x](RUNBOOKS/GONE.md)\n'})):
+        failures.append('a relative runbook link to a missing file is a problem')
+    if not any('names runbook' in p for p in runbook_problems({**docs_ok, 'docs/ops/INDEX.md': 'see `docs/ops/RUNBOOKS/a.md`\n'})):
+        failures.append('a runbook link differing only in letter case is a problem')
+    if runbook_problems({**docs_ok, 'docs/other/NOTE.md': 'see `docs/ops/RUNBOOKS/GONE.md`\n'}):
+        failures.append('a file outside docs/ops is not scanned for runbook links')
     try:
         check(build(clean[0], clean[1], tasks=False))
         failures.append('an empty task catalogue cannot pass')
@@ -219,7 +267,7 @@ def main(argv):
             print(f'check-declared-paths-exist: SELFTEST FAIL {name}')
         if failures:
             return 1
-        print('check-declared-paths-exist: SELFTEST PASS 7 hostile and clean repositories classified')
+        print('check-declared-paths-exist: SELFTEST PASS 12 hostile and clean repositories classified')
         return 0
     root = REPO
     if argv[:1] == ['--root'] and len(argv) == 2:

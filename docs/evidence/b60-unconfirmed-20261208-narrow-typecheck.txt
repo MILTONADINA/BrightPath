@@ -1,0 +1,7 @@
+backend/src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts(22,40): error TS2345: Argument of type '(options: object) => ReturnType<typeof nodemailer.createTransport>' is not assignable to parameter of type '(transporter?: string | TransportConfig | Transport<any, any> | undefined, defaults?: SendMailOptions | undefined) => Mail<any, any>'.
+  Types of parameters 'options' and 'transporter' are incompatible.
+    Type 'string | TransportConfig | Transport<any, any> | undefined' is not assignable to type 'object'.
+      Type 'undefined' is not assignable to type 'object'.
+backend/src/integrations/b60-unconfirmed-u3-smtp-dns-fallback.spec.ts(32,14): error TS2352: Conversion of type '{ verify: jest.Mock<any, any, any>; }' to type 'Mail<any, any>' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type '{ verify: Mock<any, any, any>; }' is missing the following properties from type 'Mail<any, any>': options, _defaults, meta, dkim, and 25 more.
+NARROW_TYPECHECK_EXIT=2

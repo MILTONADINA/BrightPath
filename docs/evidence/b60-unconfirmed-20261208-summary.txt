@@ -1,0 +1,17 @@
+U1 CONFIRMED: 1 secure-outcome regression(s) failed; 1 control(s) passed.
+U2 CONFIRMED: 1 secure-outcome regression(s) failed; 1 control(s) passed.
+U3 CONFIRMED: 2 secure-outcome regression(s) failed; 1 control(s) passed.
+U4 CONFIRMED: 4 secure-outcome regression(s) failed; 1 control(s) passed.
+U5 CONFIRMED: 2 secure-outcome regression(s) failed; 2 control(s) passed.
+REPRODUCERS: 10 failed, 6 passed, 16 total; JEST_EXIT=1 (intentionally red).
+controls: CONTROLS_EXIT=0
+narrow-typecheck-final: NARROW_TYPECHECK_EXIT=0
+lint-final: ESLINT_EXIT=0
+production-typecheck: PRODUCTION_TYPECHECK_EXIT=1
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command was killed with SIGTERM (Termination): tsc -p tsconfig.build.json --noEmit
+spec-traceability: SPEC_TRACEABILITY_EXIT=0
+tenancy: TENANCY_EXIT=0
+openapi-breaking: OPENAPI_BREAKING_EXIT=0
+openapi-response-schemas: OPENAPI_RESPONSE_SCHEMAS_EXIT=0
+openapi-freshness: OPENAPI_FRESHNESS_EXIT=1
+FAIL: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-u-1208/backend/node_modules/.bin/nest build --path ../docs/evidence/b60-unconfirmed-20261208-tmp/brightpath-openapi-freshness-gXR01w/tsconfig.build.json failed with exit null

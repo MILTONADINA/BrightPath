@@ -1,0 +1,6 @@
+scanned backend/src: 7864 files, 9234 tenant-scoped calls
+scanned apps/portal/src: 2207 files, 3 tenant-scoped calls
+scanned packages/shared/src: 16 files, 0 tenant-scoped calls
+scanned apps/flutter/lib: 787 files
+tenancy invariants: 537 findings (TENANCY-001=530, TENANCY-002=7); 210 current / 210 recorded identities; 11 sanctioned IDENTITY_LIFECYCLE decisions; 316 triaged BASELINE; 9237 tenant-scoped calls scanned
+TENANCY_EXIT=0

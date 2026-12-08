@@ -1,0 +1,2 @@
+FAIL: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-b60-u-1208/backend/node_modules/.bin/nest build --path ../docs/evidence/b60-unconfirmed-20261208-tmp/brightpath-openapi-freshness-gXR01w/tsconfig.build.json failed with exit null
+OPENAPI_FRESHNESS_EXIT=1

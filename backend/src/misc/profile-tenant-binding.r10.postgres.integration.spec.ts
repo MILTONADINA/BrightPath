@@ -322,6 +322,19 @@ describe('INV-TENANCY-027 R10 profile tenant boundary on PostgreSQL', () => {
     const token = 'a'.repeat(64);
     const contact = email();
     const invitationId = randomUUID();
+    // AUTH-004: acceptance reads the provider-confirmed address. The hermetic
+    // bootstrap's auth.users has only id, so give it the provider columns read.
+    await pool.query(
+      `ALTER TABLE auth.users
+         ADD COLUMN IF NOT EXISTS email text,
+         ADD COLUMN IF NOT EXISTS email_confirmed_at timestamptz,
+         ADD COLUMN IF NOT EXISTS deleted_at timestamptz,
+         ADD COLUMN IF NOT EXISTS banned_until timestamptz`,
+    );
+    await pool.query(
+      'UPDATE auth.users SET email = $2, email_confirmed_at = now() WHERE id = $1',
+      [id, contact],
+    );
     await prisma.identity_invitations.create({
       data: {
         id: invitationId,

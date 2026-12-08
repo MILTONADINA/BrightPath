@@ -30,6 +30,15 @@ describe(CONTROL, () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
 
+  it('sign-in title is a level-one heading without the splash screen', () => {
+    render(
+      <MemoryRouter>
+        <Auth />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument();
+  });
+
   it('BP-GLOBAL-AC-008 sign-in controls are named; refusal is textual, announced and focused', async () => {
     mocks.login.mockResolvedValue({ success: false, error: 'Authentication failed' });
     const user = userEvent.setup();

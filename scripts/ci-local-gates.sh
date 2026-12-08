@@ -206,7 +206,14 @@ if [ "${1:-}" = '--graph-proof-only' ]; then exit "$fail"; fi
 # available until execution reaches their declaration.
 node_test_floor() {
   _ntf_label="$1"; _ntf_file="$2"; _ntf_floor="$3"
-  _ntf_out=$(node --test --test-reporter=tap "$_ntf_file" 2>&1)
+  case "$_ntf_file" in
+    # This suite requires the owning runner's disposable PG17 checkpoint databases.
+    # The runner emits its TAP and rejects missing/failed/skipped tests itself;
+    # retain the same exit-status and measured-floor checks below as other suites.
+    scripts/migration-class.postgres.test.mjs)
+      _ntf_out=$(bash scripts/check-migration-replay.sh --postgres 2>&1) ;;
+    *) _ntf_out=$(node --test --test-reporter=tap "$_ntf_file" 2>&1) ;;
+  esac
   _ntf_status=$?
   _ntf_tests=$(printf '%s\n' "$_ntf_out" | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
   _ntf_pass=$(printf '%s\n' "$_ntf_out" | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
@@ -950,6 +957,12 @@ else
   printf '%s\n' "$MIGRATION_GATE_OUT"
 fi
 
+# Docker-free admission/result guards for the disposable PostgreSQL proof runners.
+node_test_floor 'BFF PostgreSQL auth-effects runner result guards' scripts/p100-pg-auth-effects-runner.test.mjs 14
+[ $? -ne 0 ] && fail=1
+node_test_floor 'G3.4 PostgreSQL target admission and proof summary' scripts/preflight-g3-4-postgres.test.mjs 3
+[ $? -ne 0 ] && fail=1
+
 python_test_floor() {
   _ptf_label="$1"; _ptf_floor="$2"; shift 2
   _ptf_out=$(PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "$@" 2>&1)
@@ -1167,6 +1180,9 @@ node scripts/check-outcome-claims.mjs --selftest \
 # FR-011 outcome-copy gate end.
 node_test_floor 'FR-011 declared outcome-copy corpus and hostile mutations' \
   scripts/check-outcome-claims.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'FR-011 parser, split-claim and declared-corpus regressions' \
+  scripts/check-outcome-claims-regressions.test.mjs 20
 [ $? -ne 0 ] && fail=1
 
 MARKETING_TYPECHECK_OUT=$(pnpm --filter marketing typecheck 2>&1)
@@ -2107,6 +2123,12 @@ node_test_floor 'migration replay fail-closed paths' scripts/check-migration-rep
 node_test_floor 'migration replay known lists' scripts/migration-replay-known-lists.test.mjs 5
 [ $? -ne 0 ] && fail=1
 node_test_floor 'PGlite whole-chain replay corpus floor' scripts/pglite-whole-chain-replay.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'isolated PostgreSQL migration replay admission and result guards' scripts/migration-replay-postgres.test.mjs 8
+[ $? -ne 0 ] && fail=1
+# INV-DATA-001/012: run the real migration-class suite through its owning PG17
+# runner, not bare node --test; unavailable Docker or any skipped case fails.
+node_test_floor 'real PostgreSQL migration classes and populated recovery' scripts/migration-class.postgres.test.mjs 9
 [ $? -ne 0 ] && fail=1
 # Then the real replay. Needs a running Docker daemon + backend deps. A dead daemon
 # exits 2 and FAILS the gate: an empty replay log must never read as green. Leaves

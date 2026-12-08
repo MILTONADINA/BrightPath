@@ -44,7 +44,7 @@ export function collectSources(root) {
     if (lstatSync(join(root, dir)).isSymbolicLink())
       throw new Error(`symlink source directory: ${dir}`);
     const entries = readdirSync(join(root, dir), { withFileTypes: true });
-    if (!entries.length) throw new Error(`empty agent directory: ${dir}`);
+    if (entries.length === 0) throw new Error(`empty agent directory: ${dir}`);
     for (const entry of entries) {
       if (!entry.isFile() || !entry.name.endsWith(dir.startsWith('.claude') ? '.md' : '.toml')) {
         throw new Error(`unreviewed agent declaration: ${dir}/${entry.name}`);

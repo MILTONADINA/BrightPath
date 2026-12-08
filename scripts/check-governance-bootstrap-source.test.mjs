@@ -34,6 +34,49 @@ test('the admitted source has a real unfiltered governance job', () => {
   assert.deepEqual(sourceProblems(current), []);
 });
 
+// INV-SEC-084 / INV-VERIFY-050: retain exact action identity, not just SHA shape.
+const REQUIRED_ACTION_PINS = [
+  ['actions/checkout', '11d5960a326750d5838078e36cf38b85af677262', 'v4'],
+  ['pnpm/action-setup', '73e46992e05b19abd31f2f3c20e0e7370d762115', 'v6'],
+  ['actions/setup-node', '949feb2413d6458794dcd2491c4babbbce0c15c1', 'v7'],
+];
+const pinnedGate = REQUIRED_ACTION_PINS.reduce((gate, [action, sha, version]) =>
+  gate.replace(`${action}@${version}\n`, `${action}@${sha} # ${version}\n`), current.gate);
+
+test('INV-SEC-084 every required setup action has its reviewed SHA and version comment', () => {
+  for (const [action, sha, version] of REQUIRED_ACTION_PINS) {
+    assert.ok(current.gate.includes(`- uses: ${action}@${sha} # ${version}\n`), action);
+  }
+});
+
+test('INV-VERIFY-050 admits the reviewed full-SHA setup steps', () => {
+  assert.deepEqual(sourceProblems({ ...current, gate: pinnedGate }), []);
+});
+
+test('INV-SEC-084 floating required setup references are refused individually', () => {
+  for (const [action, sha, version] of REQUIRED_ACTION_PINS) {
+    const gate = pinnedGate.replace(`${action}@${sha} # ${version}`, `${action}@${version}`);
+    assert.notEqual(gate, pinnedGate, `${action}: mutation must change the fixture`);
+    reject({ gate }, /source and proof commands/);
+  }
+});
+
+test('INV-VERIFY-050 short, substituted, lookalike and reordered setup pins are refused', () => {
+  for (const [action, sha] of REQUIRED_ACTION_PINS) {
+    for (const ref of [`${action}@${sha.slice(0, 7)}`, `${action}@${'0'.repeat(40)}`,
+      `unreviewed/${action.split('/')[1]}@${sha}`]) {
+      const gate = pinnedGate.replace(`${action}@${sha}`, ref);
+      assert.notEqual(gate, pinnedGate);
+      reject({ gate }, /source and proof commands/);
+    }
+  }
+  const checkout = `      - uses: actions/checkout@${REQUIRED_ACTION_PINS[0][1]} # v4\n`;
+  const pnpm = `      - uses: pnpm/action-setup@${REQUIRED_ACTION_PINS[1][1]} # v6\n`;
+  const gate = pinnedGate.replace(checkout + pnpm, pnpm + checkout);
+  assert.notEqual(gate, pinnedGate);
+  reject({ gate }, /source and proof commands/);
+});
+
 test('a path-filtered required job is refused', () => {
   reject({ gate: current.gate.replace('  pull_request:\n', '  pull_request:\n    paths: ["scripts/**"]\n') },
     /every pull request/);

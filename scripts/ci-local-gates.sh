@@ -1491,7 +1491,7 @@ hr; echo "[29] Portal CSP is singular, profile-driven, and not broadly widened (
 node scripts/check-portal-csp.mjs --selftest && node scripts/check-portal-csp.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal CSP single layer and profile-driven target (INV-SEC-002)' \
-  scripts/fr-010-portal-csp-single-layer.test.mjs 12
+  scripts/fr-010-portal-csp-single-layer.test.mjs 17
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal Vercel same-origin routing and header parity (INV-SEC-142)' \
   scripts/portal-vercel-routing.test.mjs 9

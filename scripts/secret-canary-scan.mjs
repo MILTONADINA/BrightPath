@@ -28,7 +28,21 @@
  */
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -52,7 +66,15 @@ const NAME_LINE = /^[ \t]*(?:export[ \t]+)?([A-Z][A-Z0-9_]*)[ \t]*=/gm;
  */
 export const CLIENT_SURFACES = {
   portal: {
-    command: (out) => [process.execPath, ['scripts/portal-production-build.mjs', '--outDir', path.join(out, 'portal'), '--emptyOutDir']],
+    command: (out) => [
+      process.execPath,
+      [
+        'scripts/portal-production-build.mjs',
+        '--outDir',
+        path.join(out, 'portal'),
+        '--emptyOutDir',
+      ],
+    ],
     artifact: (out) => path.join(out, 'portal'),
     min: 5,
     env: {
@@ -61,7 +83,7 @@ export const CLIENT_SURFACES = {
       NO_COLOR: '1',
       FORCE_COLOR: '0',
       VITE_API_URL: 'http://127.0.0.1:1/api/v1',
-      VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
+      VITE_SUPABASE_URL: 'http://127.0.0.1:1',
       VITE_SUPABASE_PUBLISHABLE_KEY: 'canary-build-publishable-placeholder',
       VITE_SUPABASE_PROJECT_ID: 'canary-build',
       VITE_ENABLE_ANALYTICS: 'false',
@@ -74,9 +96,67 @@ export const CLIENT_SURFACES = {
     command: () => ['pnpm', ['--filter', 'marketing', 'build']],
     artifact: () => path.join(ROOT, 'apps/marketing/.next'),
     min: 5,
-    env: { NEXT_TELEMETRY_DISABLED: '1', NODE_OPTIONS: '--max-old-space-size=4096', NO_COLOR: '1', FORCE_COLOR: '0' },
+    env: {
+      CI: 'true',
+      NODE_ENV: 'production',
+      NEXT_TELEMETRY_DISABLED: '1',
+      NODE_OPTIONS: '--max-old-space-size=4096',
+      NO_COLOR: '1',
+      FORCE_COLOR: '0',
+      NEXT_PUBLIC_API_URL: 'http://127.0.0.1:1/api/v1',
+      NEXT_PUBLIC_PORTAL_URL: 'http://127.0.0.1:8080',
+    },
   },
 };
+
+/** INV-SEC-066: project current build inputs, never credential files, into a
+ * fresh source tree. Vite/Next normally read .env files even with explicit env
+ * values. Only dependency directories are linked; source/config bytes are copied
+ * unchanged, including tracked local edits. The original checkout is untouched.
+ */
+export function prepareBuildSource(root, destination, files) {
+  if (!files) {
+    const listed = spawnSync(
+      'git',
+      [
+        'ls-files',
+        '-z',
+        '--cached',
+        '--others',
+        '--exclude-standard',
+        '--',
+        'apps/portal',
+        'apps/marketing',
+        'packages/shared',
+        'scripts',
+        'package.json',
+        'pnpm-lock.yaml',
+        'pnpm-workspace.yaml',
+        'tsconfig.json',
+        'vercel.json',
+      ],
+      { cwd: root, encoding: 'utf8' }
+    );
+    if (listed.status !== 0) throw new Error('could not enumerate build source paths');
+    files = listed.stdout.split('\0').filter(Boolean);
+  }
+  mkdirSync(destination, { recursive: false });
+  for (const rel of files) {
+    if (rel.split(/[\\/]/).some((part) => part.startsWith('.env'))) continue;
+    if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes('..'))
+      throw new Error('unsafe build source path');
+    const target = path.join(destination, rel);
+    mkdirSync(path.dirname(target), { recursive: true });
+    copyFileSync(path.join(root, rel), target);
+  }
+  for (const rel of ['', 'apps/portal', 'apps/marketing', 'packages/shared']) {
+    const dependencies = path.join(root, rel, 'node_modules');
+    if (!existsSync(dependencies)) continue;
+    mkdirSync(path.join(destination, rel), { recursive: true });
+    symlinkSync(dependencies, path.join(destination, rel, 'node_modules'), 'dir');
+  }
+  return destination;
+}
 
 export function encodings(value) {
   const b64 = Buffer.from(value, 'utf8').toString('base64').replace(/=+$/, '');
@@ -90,7 +170,9 @@ export function scanSamples(samples, canaries) {
   const leaks = [];
   usable.forEach((canary, index) => {
     const forms = encodings(canary);
-    for (const s of samples) if (forms.some((f) => s.content.includes(f))) leaks.push({ source: s.source, canary_index: index });
+    for (const s of samples)
+      if (forms.some((f) => s.content.includes(f)))
+        leaks.push({ source: s.source, canary_index: index });
   });
   return { pass: leaks.length === 0, scanned: samples.length, leaks };
 }
@@ -196,40 +278,71 @@ function buildAndScan(args) {
   for (const s of surfaces) if (!CLIENT_SURFACES[s]) throw new Error(`unknown surface ${s}`);
   const { names, missing } = serverSecretNames();
   if (missing.length) throw new Error(`removed secret-name source ${missing.join(', ')}`);
-  if (names.length < MIN_SECRET_NAMES) throw new Error(`only ${names.length} server-secret names (floor ${MIN_SECRET_NAMES})`);
+  if (names.length < MIN_SECRET_NAMES)
+    throw new Error(`only ${names.length} server-secret names (floor ${MIN_SECRET_NAMES})`);
   const canaryEnv = makeCanaries(names);
   const canaries = Object.values(canaryEnv);
   const absOut = path.resolve(out);
   mkdirSync(absOut, { recursive: true });
+  const source = prepareBuildSource(ROOT, path.join(absOut, 'source'));
+  console.log(
+    'secret-canary-scan: source projection excludes all .env paths; only dependencies are linked'
+  );
   let failed = false;
   for (const name of surfaces) {
     const surface = CLIENT_SURFACES[name];
     const [cmd, cmdArgs] = surface.command(absOut);
-    // Canaries override every inherited value, so a real server secret in the
-    // runner environment can never be what this build sees.
+    // Turbopack refuses dependencies symlinked outside a projected workspace.
+    // Next reads env files only in its app directory. Permit its normal build
+    // there ONLY after a filename-only refusal of every .env path (including
+    // examples); never inspect, rename or mask a credential file.
+    if (
+      name === 'marketing' &&
+      readdirSync(path.join(ROOT, 'apps/marketing')).some((entry) => entry.startsWith('.env'))
+    ) {
+      throw new Error('marketing .env path present; refusing to load credential files');
+    }
+    // No inherited application environment or credential file reaches a build.
     const r = spawnSync(cmd, cmdArgs, {
-      cwd: ROOT,
-      env: { ...process.env, ...surface.env, ...canaryEnv },
+      cwd: name === 'marketing' ? ROOT : source,
+      env: {
+        HOME: process.env.HOME,
+        PATH: process.env.PATH,
+        TMPDIR: process.env.TMPDIR,
+        ...surface.env,
+        ...canaryEnv,
+      },
       encoding: 'utf8',
       maxBuffer: 256 * 1024 * 1024,
     });
     const log = path.join(absOut, `${name}.build.log`);
     writeFileSync(log, `${r.stdout ?? ''}\n${r.stderr ?? ''}\n`);
     if (!`${r.stdout ?? ''}${r.stderr ?? ''}`.trim()) {
-      console.error(`secret-canary-scan: FAIL ${name} build produced an empty log; there is nothing to scan`);
+      console.error(
+        `secret-canary-scan: FAIL ${name} build produced an empty log; there is nothing to scan`
+      );
       failed = true;
       continue;
     }
     if (r.status !== 0) {
-      console.error(`secret-canary-scan: FAIL ${name} build exited ${r.status ?? r.signal} (log ${log}); a failed build proves nothing`);
+      console.error(
+        `secret-canary-scan: FAIL ${name} build exited ${r.status ?? r.signal} (log ${log}); a failed build proves nothing`
+      );
       failed = true;
       continue;
     }
     const artifact = surface.artifact(absOut);
-    const { samples, underscanned } = collectTargets([artifact, log], { [artifact]: surface.min, [log]: 1 });
-    for (const u of underscanned) console.error(`secret-canary-scan: FAIL ${name} removed or underscanned target ${u}`);
+    const { samples, underscanned } = collectTargets([artifact, log], {
+      [artifact]: surface.min,
+      [log]: 1,
+    });
+    for (const u of underscanned)
+      console.error(`secret-canary-scan: FAIL ${name} removed or underscanned target ${u}`);
     const v = scanSamples(samples, canaries);
-    for (const l of v.leaks) console.error(`secret-canary-scan: FAIL ${name} canary for ${names[l.canary_index]} found in ${l.source}`);
+    for (const l of v.leaks)
+      console.error(
+        `secret-canary-scan: FAIL ${name} canary for ${names[l.canary_index]} found in ${l.source}`
+      );
     if (underscanned.length || !v.pass) {
       failed = true;
       continue;
@@ -245,18 +358,26 @@ function scanFiles(args) {
     console.error('secret-canary-scan: FAIL --canaries <file> is required');
     process.exit(2);
   }
-  const canaries = readFileSync(args[at + 1], 'utf8').split('\n').map((l) => l.trim()).filter(Boolean);
+  const canaries = readFileSync(args[at + 1], 'utf8')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
   const targets = args.filter((_, i) => i !== at && i !== at + 1);
   if (targets.length === 0) {
     console.error('secret-canary-scan: FAIL no scan target given');
     process.exit(1);
   }
   const { samples, underscanned } = collectTargets(targets);
-  for (const u of underscanned) console.error(`secret-canary-scan: FAIL removed or underscanned target ${u}`);
+  for (const u of underscanned)
+    console.error(`secret-canary-scan: FAIL removed or underscanned target ${u}`);
   const r = scanSamples(samples, canaries);
   if (underscanned.length || !r.pass) {
-    if (!r.leaks.length) console.error(`secret-canary-scan: FAIL zero population or unusable canaries (files=${r.scanned}, canaries=${canaries.length})`);
-    for (const l of r.leaks) console.error(`secret-canary-scan: FAIL canary #${l.canary_index} found in ${l.source}`);
+    if (!r.leaks.length)
+      console.error(
+        `secret-canary-scan: FAIL zero population or unusable canaries (files=${r.scanned}, canaries=${canaries.length})`
+      );
+    for (const l of r.leaks)
+      console.error(`secret-canary-scan: FAIL canary #${l.canary_index} found in ${l.source}`);
     process.exit(1);
   }
   console.log(`secret-canary-scan: PASS files=${r.scanned} canaries=${canaries.length}`);
@@ -285,7 +406,10 @@ export function selftest() {
   const hex = Buffer.from(canary, 'utf8').toString('hex');
   const url = encodeURIComponent(canary);
   expect('the four planted forms are distinct', new Set([raw, b64, hex, url]).size === 4);
-  expect('the scan covers each planted form', [raw, b64, hex, url].every((f) => encodings(canary).includes(f)));
+  expect(
+    'the scan covers each planted form',
+    [raw, b64, hex, url].every((f) => encodings(canary).includes(f))
+  );
   const dir = mkdtempSync(path.join(tmpdir(), 'brightpath-canary-selftest-'));
   try {
     const put = (rel, body) => {
@@ -315,8 +439,14 @@ export function selftest() {
       expect(`a ${form} canary is detected`, leaked(path.join(dir, rel.split('/')[0])));
     }
     // Each form alone, without the raw value present, must still be caught.
-    expect('base64 fixture holds no raw form', !readFileSync(path.join(dir, 'b64/assets/chunk.js'), 'utf8').includes(raw));
-    expect('the second canary is detected by index', verdict(put('second/a.js', other)).leaks.some((l) => l.canary_index === 1));
+    expect(
+      'base64 fixture holds no raw form',
+      !readFileSync(path.join(dir, 'b64/assets/chunk.js'), 'utf8').includes(raw)
+    );
+    expect(
+      'the second canary is detected by index',
+      verdict(put('second/a.js', other)).leaks.some((l) => l.canary_index === 1)
+    );
     // Small chunk geometry: the hex form starts just before the first seam.
     const size = 4 * hex.length;
     const overlap = 2 * hex.length;
@@ -329,23 +459,73 @@ export function selftest() {
     put('clean/assets/index.js', 'export const label = "public";\n');
     put('clean/portal.build.log', 'vite v5 building for production... done\n');
     const clean = verdict(path.join(dir, 'clean'));
-    expect('a clean build output passes', clean.pass && clean.underscanned.length === 0 && clean.scanned === 2);
-    expect('a missing target is underscanned', verdict(path.join(dir, 'missing')).underscanned.length === 1);
+    expect(
+      'a clean build output passes',
+      clean.pass && clean.underscanned.length === 0 && clean.scanned === 2
+    );
+    expect(
+      'a missing target is underscanned',
+      verdict(path.join(dir, 'missing')).underscanned.length === 1
+    );
     mkdirSync(path.join(dir, 'empty'));
-    expect('an empty target is underscanned', verdict(path.join(dir, 'empty')).underscanned.length === 1);
+    expect(
+      'an empty target is underscanned',
+      verdict(path.join(dir, 'empty')).underscanned.length === 1
+    );
     const floor = collectTargets([path.join(dir, 'clean')], 5);
     expect('a target under its file floor is underscanned', floor.underscanned.length === 1);
     expect('a zero population never passes', !scanSamples([], [canary]).pass);
     expect('an empty canary list never passes', !verdict(path.join(dir, 'clean'), []).pass);
-    expect('a short canary never passes', !verdict(path.join(dir, 'clean'), [canary, 'short']).pass);
+    expect(
+      'a short canary never passes',
+      !verdict(path.join(dir, 'clean'), [canary, 'short']).pass
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  const names = secretNamesIn('SUPABASE_SERVICE_ROLE_KEY=\nDATABASE_URL=\nVITE_SUPABASE_URL=\nAPP_NAME=\n');
-  expect('server-secret names are recognised', names.has('SUPABASE_SERVICE_ROLE_KEY') && names.has('DATABASE_URL'));
-  expect('public-prefixed and plain names are not canaried', !names.has('VITE_SUPABASE_URL') && !names.has('APP_NAME'));
+  const names = secretNamesIn(
+    'SUPABASE_SERVICE_ROLE_KEY=\nDATABASE_URL=\nVITE_SUPABASE_URL=\nAPP_NAME=\n'
+  );
+  expect(
+    'server-secret names are recognised',
+    names.has('SUPABASE_SERVICE_ROLE_KEY') && names.has('DATABASE_URL')
+  );
+  expect(
+    'public-prefixed and plain names are not canaried',
+    !names.has('VITE_SUPABASE_URL') && !names.has('APP_NAME')
+  );
   const generated = Object.values(makeCanaries(['A_SECRET', 'B_SECRET']));
-  expect('generated canaries are distinct and long enough', new Set(generated).size === 2 && generated.every((c) => c.length >= MIN_CANARY_LENGTH));
+  expect(
+    'generated canaries are distinct and long enough',
+    new Set(generated).size === 2 && generated.every((c) => c.length >= MIN_CANARY_LENGTH)
+  );
+  // INV-SEC-066: production builds must not load the checkout's credential
+  // files. Exercise the source projection with a path-only hostile fixture;
+  // the forbidden file need not exist and must never be opened.
+  const source = mkdtempSync(path.join(tmpdir(), 'brightpath-build-source-test-'));
+  try {
+    writeFileSync(path.join(source, 'package.json'), '{"private":true}\n');
+    const destination = path.join(source, 'projection');
+    prepareBuildSource(source, destination, ['package.json', '.env.production']);
+    expect(
+      'build source preserves current manifest bytes',
+      readFileSync(path.join(destination, 'package.json'), 'utf8') === '{"private":true}\n'
+    );
+    expect(
+      'credential paths are excluded without opening them',
+      !existsSync(path.join(destination, '.env.production'))
+    );
+    expect(
+      'portal build uses only public synthetic inputs',
+      CLIENT_SURFACES.portal.env.VITE_SUPABASE_URL === 'http://127.0.0.1:1'
+    );
+    expect(
+      'marketing build uses only public synthetic inputs',
+      CLIENT_SURFACES.marketing.env.NEXT_PUBLIC_API_URL === 'http://127.0.0.1:1/api/v1'
+    );
+  } finally {
+    rmSync(source, { recursive: true, force: true });
+  }
   return failures;
 }
 
@@ -357,7 +537,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       for (const f of failures) console.error(`secret-canary-scan: SELFTEST FAIL ${f}`);
       process.exit(1);
     }
-    console.log('secret-canary-scan: SELFTEST PASS fixture canaries detected in every form; clean outputs pass');
+    console.log(
+      'secret-canary-scan: SELFTEST PASS fixture canaries detected in every form; clean outputs pass'
+    );
     process.exit(0);
   }
   try {

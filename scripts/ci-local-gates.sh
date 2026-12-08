@@ -2167,6 +2167,9 @@ node_test_floor 'privileged runner-placement rule zero-job floor and local-runne
 node_test_floor 'governance bootstrap source and required-context hostile cases' \
   scripts/check-governance-bootstrap-source.test.mjs 30
 [ $? -ne 0 ] && fail=1
+node_test_floor 'agent and runner permission inventory current with hostile declarations refused' \
+  scripts/agent-runner-permissions.test.mjs 11
+[ $? -ne 0 ] && fail=1
 node scripts/check-governance-bootstrap-source.mjs --selftest
 [ $? -ne 0 ] && fail=1
 node scripts/check-governance-bootstrap-source.mjs

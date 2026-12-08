@@ -137,7 +137,7 @@
     },
     {
       "path": "docs/ops/LOCAL_ACTIONS_RUNNER.md",
-      "sha256": "2b543219e7d94d1cf5343ed264ad6b9d2d84c9b6c9eb958bff7fa991ea540de6"
+      "sha256": "1ee6aab25beb616643026da49568f34819f381c7c649888b7932f88c99854cca"
     },
     {
       "path": "scripts/canonical-backend-verification.mjs",

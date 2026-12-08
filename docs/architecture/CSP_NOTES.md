@@ -16,13 +16,18 @@ rollout.
 
 | File | Role |
 |------|------|
-| repository-root `vercel.json` | **The only portal header layer.** The linked Vercel project (`bright-path`) serves this file. It carries every portal response header, both CSP headers included. |
-| `apps/portal/vercel.json` | Build settings only. It MUST define no header (gate `[29]`), so two layers can never intersect. |
+| repository-root `vercel.json` | **The only portal header layer.** Template for the generated effective Vercel configuration; carries every portal response header, both CSP headers included, unchanged by generation. |
+| `apps/portal/vercel.json` | Non-authoritative build/routing template. It MUST define no header (gate `[29]`), so two layers can never intersect. Do not repoint the project root here. |
 | `apps/portal/cloudflare/_headers` | Byte-for-byte copy of the root rules for the Cloudflare Pages host (INV-SEC-048 parity test). It is not a separate policy. |
 
 The checked-in files are inventory, not evidence. Release evidence comes from
 the deployed responses, captured and evaluated by
 `backend/src/common/security-content/header-policy.helper.ts` (FR-011).
+
+Generate the effective root configuration before invoking Vercel with
+`--local-config`; the routing token cannot be resolved by a build command.
+Follow `docs/deployment/DEPLOYMENT_GUIDE.md` section 5.2 and its failure checks
+(INV-SEC-142). Backend-origin changes do not require widening browser CSP.
 
 ## Profile-driven origins (O-79-2)
 

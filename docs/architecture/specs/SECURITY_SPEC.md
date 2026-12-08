@@ -161,7 +161,10 @@ The web portal target is cookie-authenticated under
 required** for every unsafe portal request. The browser sends only an opaque
 host-only session cookie, while the backend requires all of:
 
-- a same-origin `/api` route and exact allowed `Origin`;
+- a same-origin `/api` route and exact allowed `Origin` (ADR-005 decision 5,
+  `INV-SEC-142`: generate Vercel routing from deployment-day `BACKEND_ORIGIN`
+  before config ingestion, API before SPA, `/api/v1` preserved, canonical
+  header policy unchanged);
 - valid Fetch Metadata for the intended navigation/request class;
 - a session-bound, unpredictable CSRF value in a custom header;
 - an explicit non-wildcard credentialed-CORS policy; and

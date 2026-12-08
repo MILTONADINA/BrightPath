@@ -4,7 +4,11 @@
 
 ## API Architecture
 
-The frontend expects a REST API at `VITE_API_URL` (default: `/api`).
+The portal calls the same-origin `/api/v1` BFF (ADR-005). Deployment routing,
+not a browser environment variable, selects the upstream with deployment-day
+`BACKEND_ORIGIN`. Use `docs/deployment/DEPLOYMENT_GUIDE.md` sections 5.2/5.4;
+stop promotion if the same-origin JSON check fails. Endpoint sketches below
+are historical examples, not authority over the backend OpenAPI contract.
 
 **Client**: `@/lib/api/backendApi.ts` (axios wrapper)
 **Resources**: `@/lib/api/index.ts` (typed CRUD helpers)

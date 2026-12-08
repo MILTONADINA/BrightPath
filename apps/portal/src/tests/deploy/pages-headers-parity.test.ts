@@ -73,7 +73,9 @@ describe('INV-SEC-048 Pages _headers parity with the production vercel.json', ()
     for (const [path, entries] of expected) {
       const got = actual.get(path);
       expect(got, `missing rule ${path}`).toBeDefined();
-      expect([...(got ?? new Map()).entries()].sort(), `rule ${path}`).toEqual([...entries.entries()].sort());
+      expect([...(got ?? new Map()).entries()].sort(), `rule ${path}`).toEqual(
+        [...entries.entries()].sort()
+      );
     }
   });
 
@@ -98,13 +100,19 @@ describe('INV-SEC-048 Pages _headers parity with the production vercel.json', ()
   // matches", so a `/* /index.html 200` rule would serve index.html for /assets/*.
   // The equivalent on Pages is its built-in SPA fallback (no top-level 404.html).
   it('keeps the SPA fallback equivalent to the vercel.json rewrite without a catch-all _redirects rule', () => {
-    expect(vercel.rewrites).toEqual([{ source: '/(.*)', destination: '/index.html' }]);
+    expect(vercel.rewrites).toEqual([
+      { source: '/api/(.*)', destination: '${BACKEND_ORIGIN}/api/$1' },
+      { source: '/(.*)', destination: '/index.html' },
+    ]);
     expect(readdirSync(path.join(portalRoot, 'cloudflare'))).not.toContain('_redirects');
     expect(readdirSync(path.join(portalRoot, 'public'))).not.toContain('404.html');
   });
 
   it('copies exactly the routing files in cloudflare/ into dist', () => {
-    const script = readFileSync(path.resolve(portalRoot, '../../scripts/cloudflare-pages-assets.mjs'), 'utf8');
+    const script = readFileSync(
+      path.resolve(portalRoot, '../../scripts/cloudflare-pages-assets.mjs'),
+      'utf8'
+    );
     expect(readdirSync(path.join(portalRoot, 'cloudflare')).sort()).toEqual(['_headers']);
     expect(script).toContain("const FILES = ['_headers'];");
   });

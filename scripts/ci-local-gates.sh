@@ -1479,6 +1479,9 @@ node scripts/check-portal-csp.mjs --selftest && node scripts/check-portal-csp.mj
 node_test_floor 'portal CSP single layer and profile-driven target (INV-SEC-002)' \
   scripts/fr-010-portal-csp-single-layer.test.mjs 12
 [ $? -ne 0 ] && fail=1
+node_test_floor 'portal Vercel same-origin routing and header parity (INV-SEC-142)' \
+  scripts/portal-vercel-routing.test.mjs 9
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[30] Verification workflows are wired and fail closed."
 python3 scripts/test-verification-workflow-guards.py --selftest
@@ -1557,7 +1560,6 @@ PORTAL_SECURITY_BUILD_OUT=$(env \
   NODE_ENV=production \
   NO_COLOR=1 \
   FORCE_COLOR=0 \
-  VITE_API_URL=http://127.0.0.1:1/api/v1 \
   VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
   VITE_SUPABASE_URL=http://127.0.0.1:54321 \
   VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
@@ -1606,7 +1608,6 @@ else
       E2E_STUDENT_PASSWORD= \
       E2E_FINANCE_EMAIL= \
       E2E_FINANCE_PASSWORD= \
-      VITE_API_URL=http://127.0.0.1:1/api/v1 \
       VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
       VITE_SUPABASE_URL=http://127.0.0.1:54321 \
       VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \

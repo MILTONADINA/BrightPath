@@ -49,10 +49,10 @@ Business data goes through NestJS.
 ## Portal build [U]
 
 The portal is built on the Mac, like the images. The VM never builds it. Caddy serves the copy in
-deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. Build with the public origin baked in,
-so the SPA calls /api/v1 on the same origin:
+deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. The SPA always calls
+/api/v1 on the same origin; no backend origin is baked into the browser:
 
-  VITE_API_URL=/api/v1 pnpm --filter @brightpath/portal build
+  pnpm --filter @brightpath/portal build
   rsync -a --delete apps/portal/dist/ deploy/selfhost/portal-dist/
 
 The build takes no secret. The portal used to require VITE_STORAGE_ENCRYPTION_KEY and "encrypt" browser storage

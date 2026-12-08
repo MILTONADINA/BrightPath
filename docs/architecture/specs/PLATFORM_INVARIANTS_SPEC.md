@@ -8540,6 +8540,39 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 
 **Enforced by:** `apps/portal/src/tests/lib/inv-sec-078-no-cross-origin-api-url.test.ts` and `apps/portal/src/tests/components/pwa/OfflineIndicator.health.test.tsx` (mutation-proved: with the previous hook both fail).
 
+### INV-SEC-142 — Hosted portal routing MUST reach the same-origin BFF before the SPA fallback
+
+**Applies to:** portal Vercel templates, effective deployment configuration and
+active portal deployment instructions.
+
+**Normative:** `/api/(.*)` MUST precede the SPA fallback and forward to the
+operator-supplied `BACKEND_ORIGIN`, retaining `/api`, the captured path and query.
+The routing rule MUST NOT hard-code an upstream origin or use a public browser
+variable to select it. A checked-in JSON generator MUST resolve the origin
+before Vercel ingests configuration, fail on unset/malformed input without
+echoing it, and preserve existing build gates and the complete root header
+policy (INV-SEC-048 / INV-SEC-002). The origin is HTTPS without credentials,
+path, query or fragment; HTTP loopback is permitted for local proof. Routing
+MUST preserve BFF transport semantics: method, body, cookies, Origin, CSRF,
+response status and redirects. Deployment instructions MUST name the origin
+as a deployment-day input and MUST NOT prescribe an obsolete public API URL
+setting for the portal.
+
+**Falsified by:** generated routing serving `index.html` for an API call,
+dropping `/api`, changing a canonical header, accepting an invalid origin, or
+an active deployment instruction selecting a cross-origin browser backend.
+
+**Why:** ADR-005 decision 5 requires API-before-SPA routing. The previous
+SPA-only rewrite returned HTML for BFF calls and the guide prescribed a
+cross-origin browser URL. Build-time substitution cannot repair configuration
+already ingested by the provider. Local proofs do not establish live Vercel
+cookie/forwarding behavior or release approval.
+
+**Enforced by:** gate `[29]` of `scripts/ci-local-gates.sh` through
+`scripts/portal-vercel-routing.test.mjs` and
+`scripts/generate-portal-vercel-config.mjs`. Existing portal absence and Pages
+parity tests additionally enforce INV-SEC-078 and INV-SEC-048.
+
 ### INV-SEC-080 — The BFF login per-address ceiling MUST be the configured abuse budget, never a tighter generic throttle
 
 **Applies to:** `POST /auth/web-session/login` (`backend/src/auth/bff-web-session.controller.ts`), the release pre-gate per-address budget `ReleasePreGateThrottlerGuard` (`backend/src/common/guards/release-pregate-throttler.guard.ts`, configured by `RELEASE_PREGATE_LIMIT` / `RELEASE_PREGATE_TTL_MS`), the generic throttler tiers registered in `backend/src/app.module.ts` (`AppThrottlerGuard`, `THROTTLE_SHORT` / `THROTTLE_MEDIUM` / `THROTTLE_LONG`, listed once in `backend/src/common/guards/throttler-tiers.helper.ts`), and the durable password-login budgets in `backend/src/auth-ceremonies/password-login-budget.helper.ts` and `backend/src/common/session-custody/login-budget.helper.ts`.

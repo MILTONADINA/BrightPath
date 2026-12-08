@@ -4679,6 +4679,26 @@ release owner under this purpose to another live operator
 `20261208160100_30_access_grants_release_owner_role.sql`) and is never operator
 authority, nor the reverse.
 
+**Amendment (ADR-007 Amendment 4 ruling R1, CTO-RELEASE-CONTROL-RUNTIME-002):** a
+`PLATFORM_RELEASE_CONTROL` elevation MUST carry the idempotency key and evidence digest
+of exactly one control operation, supplied in the step-up request and stored on the row
+(`bound_idempotency_key`, `bound_evidence_digest`); every other purpose MUST carry none
+(database CHECK and immutability trigger in
+`20261208170000_42_session_elevations_release_control_binding.sql`). It MUST be spent at
+most once, in the same transaction as the control operation whose key and digest match
+(`consumeReleaseControlElevation`; a spent row is also revoked), and a rolled-back
+operation leaves it unspent. The operator-session source
+(`release-authority-operator-session.source.ts`) MUST read the binding from the row and
+nothing from the control request, keyed by the BFF web-session id only
+(`bffSessionIdOf`). It is falsified by a release-control elevation without a binding; a
+control operation succeeding with a step-up bound to another key or digest, an already
+spent step-up, or a bearer principal; two operations spending one step-up. It is proved by
+backend Jest `release-control-elevation.INV-AUTHZ-044.spec.ts`,
+`release-control-operator-session.repo-contract.test.ts` (PGlite),
+`release-owner-revocation.postgres.integration.spec.ts` (real PostgreSQL, run by
+`scripts/run-r124-finance-postgres-regression.sh`) and
+`supabase/migrations/tests/adr007_amendment4_release_control_storage.test.mjs`.
+
 **Falsified by:** a catalogue role whose only issuing route demands an elevation its
 grantor cannot obtain; a tenant-less session granted a tenant purpose, or a tenant session
 or a non-operator granted a platform purpose; a platform elevation admitting a tenant
@@ -15076,6 +15096,23 @@ This grant carries ingress accountability only; it is not an owner signature and
 no profile. The hosted CLI `backend/scripts/bootstrap-hosted-operator.mjs` does not yet
 write it (recorded gap, outside this change's write lanes).
 
+**Amendment (ADR-007 Amendment 4 ruling R2, CTO-RELEASE-CONTROL-RUNTIME-002):** a
+`platform_release_owner` grant MUST count only while the same principal holds a live
+platform-operator grant effective no later than it (`liveReleaseOwnerGrantRead`), so a
+reissued operator grant never revives ownership. It MUST be revocable only by a different
+current release owner under a `PLATFORM_RELEASE_CONTROL` step-up bound to that revocation,
+audited (`revokeReleaseOwnerGrant`); the revocation fact is append-only and permanent;
+self-revocation and the revocation of the last current release owner MUST be refused, by
+the helper and by the database guard
+(`20261208170100_30_release_owner_grant_revocation.sql`), both under the platform-grant
+advisory lock so two concurrent revocations of the last two owners cannot both commit.
+Recovery when no release owner remains is not provided (a separate owner-signed
+ceremony). It is falsified by a revoked or operator-reissued owner acting; a
+self-revocation or last-owner revocation committing; both of two concurrent mutual
+revocations committing. It is proved by `release-control-operator-session.repo-contract.test.ts`,
+`release-owner-revocation.postgres.integration.spec.ts`,
+`release-owner-grant.helper.spec.ts` and the storage migration test above.
+
 **Falsified by:** a second bootstrap after disable/revoke, a wrong secret
 opening a connection, a tenant-bound profile promoted, an audit failure leaving
 a profile/grant, contact-based lookup, role injection, or a local bootstrap
@@ -15108,7 +15145,7 @@ acceptance is ONLY the receipt file
 `backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt` holding exactly
 the bytes the owner-only SIGN mode of `scripts/sign-adr007-amendment-4.py`
 writes (naming the amendment's SHA-256
-`d93a33eb406abe031c1cff5fa0c489eb4b92fdcdb2a389a8f8348300da1396d6`), with a
+`5c7cf0edf980b9a5b787c682fba343d1ab148a3cf0e55eed2cf585e89d6e12df`), with a
 detached SSHSIG (`.sig`) over those bytes in namespace
 `brightpath-release-control-amendment`, ED25519 with SHA-512, by the key whose
 fingerprint is `SHA256:sYw5s4aqGAQ9TqFdgI6oCX8K8F978kICyJhTMHArGJQ`: the owner's

@@ -14,7 +14,14 @@ import {
  * The serializable admission transaction of `ReleaseAuthorityAdmissionStore`
  * (review F5/F9): replay first, then the admission body; a failure after an
  * admitted body is reconciled by replay only, never by re-admitting.
+ *
+ * ADR-007 Amendment 4 ruling R1: `consume` spends the operator's step-up
+ * bound to exactly this admission as the FIRST statement of the same
+ * transaction, before the replay read; an unspendable step-up refuses with
+ * nothing written, and a rollback leaves the step-up unspent.
  */
+export const STEP_UP_NOT_CONSUMED = 'OPERATOR_SESSION_REQUIRED';
+
 export async function runAdmission(
   prisma: PrismaService,
   ctx: AdmissionContext,
@@ -22,12 +29,15 @@ export async function runAdmission(
   intent: AdmissionIntent,
   action: 'ADMIT' | 'ADMIT_ARTIFACT',
   fn: (tx: Prisma.TransactionClient) => Promise<AdmissionOutcome>,
+  consume?: (tx: Prisma.TransactionClient) => Promise<boolean>,
 ): Promise<AdmissionOutcome> {
   let completed = false;
   const targetKey = deploymentTargetKey(ctx.target);
   try {
     return await prisma.$transaction(
       async (tx) => {
+        if (consume && !(await consume(tx)))
+          return { outcome: 'REFUSED', findings: [STEP_UP_NOT_CONSUMED] };
         const prior = await replayAdmission(
           tx,
           targetKey,

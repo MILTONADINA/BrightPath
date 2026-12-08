@@ -31,12 +31,44 @@ describe('ElevationCeremonyController', () => {
       expires_at: '2026-01-01T00:05:00.000Z',
     });
     expect(resolveCeremonyContext).toHaveBeenCalledWith({ d: 1 }, { r: 1 });
-    expect(elevate).toHaveBeenCalledWith(ctx, 'SECURITY_SETTINGS', {
-      password: 'pw',
-      factorRef: 'f',
-      code: '123456',
-    });
+    expect(elevate).toHaveBeenCalledWith(
+      ctx,
+      'SECURITY_SETTINGS',
+      { password: 'pw', factorRef: 'f', code: '123456' },
+      null,
+    );
     expect(res.set).toHaveBeenCalledWith(BFF_PRIVATE_HEADERS);
+  });
+
+  it('ruling R1: passes the bound operation of a release-control step-up through', async () => {
+    (resolveCeremonyContext as jest.Mock).mockResolvedValueOnce(ctx);
+    const elevate = jest
+      .fn()
+      .mockResolvedValue({ expiresAt: new Date('2026-01-01T00:05:00Z') });
+    const ctl = new ElevationCeremonyController({
+      context: { d: 1 },
+      elevation: { elevate },
+    } as never);
+    const key = `sha256:${'a'.repeat(64)}`;
+    const digest = `sha256:${'b'.repeat(64)}`;
+    await ctl.elevate(
+      {
+        purpose: 'PLATFORM_RELEASE_CONTROL',
+        password: 'pw',
+        factor_ref: 'f',
+        code: '123456',
+        idempotency_key: key,
+        evidence_digest: digest,
+      } as never,
+      { r: 1 } as never,
+      { set: jest.fn() } as never,
+    );
+    expect(elevate).toHaveBeenCalledWith(
+      ctx,
+      'PLATFORM_RELEASE_CONTROL',
+      { password: 'pw', factorRef: 'f', code: '123456' },
+      { idempotencyKey: key, evidenceDigest: digest },
+    );
   });
 
   it('denies without a runtime or a valid session context', async () => {

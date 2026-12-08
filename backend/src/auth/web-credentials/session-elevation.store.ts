@@ -9,12 +9,14 @@ import {
   elevationExpiry,
   evaluateElevation,
   proofMethodCreatesElevation,
+  releaseControlBindingRefusal,
   type ElevationDecision,
   type ElevationProofMethod,
   type ElevationPurpose,
   type ElevationRecord,
   type ElevationRequest,
   type ElevationScope,
+  type ReleaseControlBinding,
 } from './session-elevation.policy';
 
 type Tx = Prisma.TransactionClient;
@@ -32,6 +34,10 @@ export class SessionElevationStore {
    * ceremony for this exact scope and factor. Any other method is refused.
    * The previous active elevation for the same (session, purpose) is revoked
    * in the same transaction so at most one is active.
+   *
+   * ADR-007 Amendment 4 ruling R1: a PLATFORM_RELEASE_CONTROL elevation is
+   * stored with the idempotency key and evidence digest of the one control
+   * operation it authorizes; every other purpose is stored without one.
    */
   async grant(
     scope: ElevationScope,
@@ -39,9 +45,13 @@ export class SessionElevationStore {
     factor: { id: string; version: number },
     method: ElevationProofMethod,
     nowMs = Date.now(),
+    binding: ReleaseControlBinding | null = null,
   ): Promise<{ expiresAt: Date }> {
     if (!proofMethodCreatesElevation(method)) {
       throw new Error('Proof method cannot create server elevation');
+    }
+    if (releaseControlBindingRefusal(purpose, binding) !== null) {
+      throw new Error('Release-control elevation binding refused');
     }
     const now = new Date(nowMs);
     const expiresAt = elevationExpiry(nowMs, purpose);
@@ -68,6 +78,8 @@ export class SessionElevationStore {
           method,
           granted_at: now,
           expires_at: expiresAt,
+          bound_idempotency_key: binding?.idempotencyKey ?? null,
+          bound_evidence_digest: binding?.evidenceDigest ?? null,
         },
       });
     });
@@ -98,6 +110,8 @@ export class SessionElevationStore {
           user_id: request.userId,
           session_id: request.sessionId,
           purpose: request.purpose,
+          // A consumed release-control elevation is always revoked too
+          // (CHECK session_elevations_consumed_is_revoked), so it is never read.
           revoked_at: null,
         },
         orderBy: { granted_at: 'desc' },

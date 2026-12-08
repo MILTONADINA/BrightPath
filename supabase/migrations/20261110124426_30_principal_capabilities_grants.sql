@@ -17,7 +17,8 @@
 --   Revert first the later migrations that mention these objects
 --   (20261117200000_30_first_school_role_grants, 20261118120000_30_platform_grant_revocations,
 --   20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes,
---   20261208160100_30_access_grants_release_owner_role).
+--   20261208160100_30_access_grants_release_owner_role,
+--   20261208170100_30_release_owner_grant_revocation).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

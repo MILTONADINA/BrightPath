@@ -5,7 +5,9 @@ import {
   PLATFORM_ELEVATION_PURPOSES,
   RELEASE_CONTROL_ELEVATION_PURPOSE,
   purposeScopeMatches,
+  releaseControlBindingRefusal,
   type ElevationPurpose,
+  type ReleaseControlBinding,
 } from '../web-credentials/session-elevation.policy';
 import { CEREMONY_LIMITS, type BudgetPurpose } from './ceremony-catalogue';
 import type { CeremonyBudgetStore } from './ceremony-budget.store';
@@ -89,9 +91,16 @@ export class ElevationProofCeremony {
     ctx: CeremonyContext,
     purpose: ElevationPurpose,
     proof: { password: string; factorRef: string; code: string },
+    binding: ReleaseControlBinding | null = null,
   ): Promise<{ expiresAt: Date }> {
     if (!purposeScopeMatches(purpose, ctx.tenantId)) {
       this.deny('ELEVATION_SCOPE_MISMATCH');
+      throw elevationRequired();
+    }
+    // Ruling R1: a release-control step-up names its one operation; no other
+    // purpose may carry a binding.
+    if (releaseControlBindingRefusal(purpose, binding) !== null) {
+      this.deny('ELEVATION_BINDING_INVALID');
       throw elevationRequired();
     }
     if (
@@ -169,6 +178,7 @@ export class ElevationProofCeremony {
       { id: factor.providerFactorId, version: factor.factorVersion },
       ELEVATION_METHOD,
       this.now(),
+      binding,
     );
     if (PLATFORM_ELEVATION_PURPOSES.includes(purpose)) {
       // Platform scope has no tenant: control-plane audit (actor id + purpose only).
@@ -178,7 +188,14 @@ export class ElevationProofCeremony {
         resource_id: null,
         outcome_code: 'GRANTED',
         actor_id: ctx.userId,
-        details: { purpose },
+        // Ruling R1: what the operator approved is recorded with the grant.
+        details: binding
+          ? {
+              purpose,
+              idempotency_key: binding.idempotencyKey,
+              evidence_digest: binding.evidenceDigest,
+            }
+          : { purpose },
       });
     }
     this.deps.signals.emit({

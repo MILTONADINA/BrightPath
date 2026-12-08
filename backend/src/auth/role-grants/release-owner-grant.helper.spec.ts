@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 import {
   RELEASE_OWNER_ROLE,
   issueReleaseOwnerGrant,
+  releaseOwnerActBinding,
 } from './release-owner-grant.helper';
 import {
   livePlatformRoleGrantRead,
@@ -117,18 +118,51 @@ describe('release-owner grant (ADR-007 Amendment 4 OD-RUNTIME-2)', () => {
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
-  it('no fresh PLATFORM_RELEASE_CONTROL step-up: refused before any store', async () => {
+  it('no PLATFORM_RELEASE_CONTROL step-up bound to this issuance: refused, nothing written (ruling R1)', async () => {
     const db = world();
-    for (const stepUp of [
-      () => Promise.resolve(false),
-      () => Promise.reject(new Error('x')),
-    ])
-      expect(await issue(db, {}, stepUp)).toEqual({
-        ok: false,
-        reason: 'STEP_UP_REQUIRED',
-      });
-    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(await issue(db, {}, () => Promise.resolve(false))).toEqual({
+      ok: false,
+      reason: 'STEP_UP_REQUIRED',
+    });
+    // A failing spend fails the issuance transaction: nothing is written.
+    await expect(
+      issue(db, {}, () => Promise.reject(new Error('x'))),
+    ).rejects.toThrow('x');
     expect(db.access_grants.rows).toHaveLength(3);
+    expect(db.control_plane_audit_facts.rows).toHaveLength(0);
+  });
+
+  it('ruling R1: the spend is asked for exactly this issuance, inside its transaction', async () => {
+    const db = world();
+    const intentId = randomUUID();
+    const spend = jest.fn().mockResolvedValue(true);
+    await issue(db, { intentId }, spend);
+    expect(spend).toHaveBeenCalledTimes(1);
+    expect(spend.mock.calls[0][1]).toEqual(
+      releaseOwnerActBinding('issue', {
+        actorId: OPERATOR,
+        subject: SECOND,
+        reason: 'second release owner',
+        intentId,
+      }),
+    );
+    const other = releaseOwnerActBinding('issue', {
+      actorId: OPERATOR,
+      subject: SECOND,
+      reason: 'second release owner',
+      intentId: randomUUID(),
+    });
+    expect(other.idempotencyKey).not.toBe(
+      spend.mock.calls[0][1].idempotencyKey,
+    );
+    expect(
+      releaseOwnerActBinding('revoke', {
+        actorId: OPERATOR,
+        subject: SECOND,
+        reason: 'second release owner',
+        intentId,
+      }).idempotencyKey,
+    ).not.toBe(spend.mock.calls[0][1].idempotencyKey);
   });
 
   it('an operator without the release-owner grant cannot issue (no derivation from the operator role)', async () => {

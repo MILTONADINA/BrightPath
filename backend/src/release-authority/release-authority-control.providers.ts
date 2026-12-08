@@ -18,6 +18,8 @@ import {
   type ReleaseAuthorityBootSource,
 } from './release-authority-gate.helper';
 import { releaseControlRuntimeRefusal } from './release-control-runtime-admission.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { ReleaseControlOperatorSessionSource } from './release-authority-operator-session.source';
 
 /**
  * D-CP-2/D-CP-6: where a live, server-owned operator session and the verified
@@ -26,14 +28,14 @@ import { releaseControlRuntimeRefusal } from './release-control-runtime-admissio
  * switch. The adapter (`OperatorSessionControlAuthority`) is installed only
  * when BOTH sources below are registered in this module AND the runtime is a
  * verified practice runtime (release-control-runtime-admission.helper.ts;
- * production refuses until the owner signs ADR-007 Amendment 4). Only the control
- * context source is registered: it is derived from the verified boot
- * installation (release-authority-control-context.helper.ts). The operator
- * session source is NOT registered: the closed elevation-purpose catalogue has
- * no release-authority purpose and no accepted source maps the owner to a
- * session principal (owner decisions OD-RUNTIME-1/2 in
- * docs/evidence/release-control-runtime-20261208.md), so the default answers
- * "no session" and nothing widens.
+ * production refuses until the owner signs ADR-007 Amendment 4). The control
+ * context source is derived from the verified boot installation
+ * (release-authority-control-context.helper.ts). The operator session source
+ * is ReleaseControlOperatorSessionSource (ADR-007 Amendment 4 OD-RUNTIME-1/2,
+ * ruling R1): the server-side web session of a live platform operator holding
+ * a live release-owner grant and an unspent PLATFORM_RELEASE_CONTROL step-up
+ * bound to exactly the requested operation. A session alone still never
+ * widens: the store requires the root-signed owner receipt.
  */
 export const RELEASE_AUTHORITY_OPERATOR_SESSION_SOURCE = Symbol(
   'RELEASE_AUTHORITY_OPERATOR_SESSION_SOURCE',
@@ -80,6 +82,22 @@ export function uninstalledControlAuthority(): ControlAuthority {
   return {
     session: () => Promise.resolve(null),
     context: () => Promise.resolve<AdmissionContext | null>(null),
+    consume: () => Promise.resolve(false),
+  };
+}
+
+/**
+ * ADR-007 Amendment 4 (ruling R1): the one operator-session source, registered
+ * by the release-authority module beside the control providers. It is only
+ * consulted through the adapter, which runtimeControlAuthority installs only
+ * where releaseControlRuntimeRefusal answers null.
+ */
+export function releaseAuthorityOperatorSessionSourceProvider(): Provider {
+  return {
+    provide: RELEASE_AUTHORITY_OPERATOR_SESSION_SOURCE,
+    inject: [PrismaService],
+    useFactory: (prisma: PrismaService): OperatorSessionSource =>
+      new ReleaseControlOperatorSessionSource(prisma),
   };
 }
 

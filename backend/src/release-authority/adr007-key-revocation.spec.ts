@@ -575,7 +575,11 @@ describe('ADR007 D-CP-7 revoke-key ingress and durability', () => {
     const svc = new ReleaseAuthorityControlService(
       { admitArtifact: none, admitProfile: none },
       { transition: none, lookupIntent: none },
-      { session: async () => s, context: async () => ctx },
+      {
+        session: async () => s,
+        context: async () => ctx,
+        consume: async () => true,
+      },
       effects,
     );
     return { svc, effects };
@@ -587,7 +591,12 @@ describe('ADR007 D-CP-7 revoke-key ingress and durability', () => {
     expect(await svc.revokeKey('ref', bytes)).toEqual({
       outcome: 'UNAVAILABLE',
     });
-    expect(effects.revokeKey).toHaveBeenCalledWith(bytes, ctx, 'operator-1');
+    expect(effects.revokeKey).toHaveBeenCalledWith(
+      bytes,
+      ctx,
+      'operator-1',
+      expect.any(Function),
+    );
   });
 
   it.each([

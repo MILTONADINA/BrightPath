@@ -12,6 +12,7 @@ import {
   type PlatformGrantTx,
 } from './platform-grant-revoke.helper';
 import { roleGrantDigest, sha256 } from './role-grant-rules.helper';
+import type { ReleaseControlBinding } from '../web-credentials/session-elevation.policy';
 
 /**
  * ADR-007 Amendment 4 OD-RUNTIME-2 (INV-AUTHZ-090, INV-AUTHZ-110): the
@@ -25,6 +26,17 @@ import { roleGrantDigest, sha256 } from './role-grant-rules.helper';
  *  - an existing live release owner, under a fresh PLATFORM_RELEASE_CONTROL
  *    step-up, for another principal that already holds a live
  *    platform-operator grant (`issueReleaseOwnerGrant`), audited.
+ *
+ * Ruling R2 (CTO-RELEASE-CONTROL-RUNTIME-002): a different live release
+ * owner may revoke it (`revokeReleaseOwnerGrant`) under the same kind of
+ * step-up, audited; the revocation is a permanent, append-only fact on that
+ * grant row, self-revocation and revoking the last live release owner are
+ * refused, and the platform-grant lock (plus the database guard) serializes
+ * concurrent revocations. Recovery when no live release owner remains is NOT
+ * provided here: it needs a separate owner-signed ceremony.
+ *
+ * Ruling R1: each act spends a PLATFORM_RELEASE_CONTROL step-up bound to
+ * exactly that act (`releaseOwnerActBinding`), inside the act's transaction.
  *
  * Self-issue is refused. No role label, ceiling, delegation or boot receipt
  * `owner_ref` creates or implies it. It carries ingress accountability only:
@@ -141,11 +153,42 @@ export type ReleaseOwnerIssueOutcome =
     };
 
 /**
+ * Ruling R1: what a release-owner act's PLATFORM_RELEASE_CONTROL step-up must
+ * be bound to. The operator computes the same two values before stepping up.
+ */
+export function releaseOwnerActBinding(
+  act: 'issue' | 'revoke',
+  input: { actorId: string; subject: string; reason: string; intentId: string },
+): ReleaseControlBinding {
+  const operation = `control-plane:release-owner-grant.${act}`;
+  return {
+    idempotencyKey: `sha256:${sha256(
+      JSON.stringify([operation, input.actorId, input.intentId]),
+    )}`,
+    evidenceDigest: `sha256:${roleGrantDigest(operation, {
+      actor_id: input.actorId,
+      subject: input.subject,
+      reason: input.reason,
+    })}`,
+  };
+}
+
+/**
+ * Spends the actor's PLATFORM_RELEASE_CONTROL step-up bound to `binding`
+ * inside the act's transaction (ruling R1); true only when exactly one
+ * unspent, unexpired elevation of the actor's current web session matched.
+ */
+export type ReleaseControlStepUpSpend = (
+  tx: Prisma.TransactionClient,
+  binding: ReleaseControlBinding,
+) => Promise<boolean>;
+
+/**
  * An existing live release owner issues the grant to another live platform
- * operator. `freshReleaseControlStepUp` must answer the issuer's CURRENT
- * PLATFORM_RELEASE_CONTROL elevation on this request (the 5-minute window);
- * it is consulted before any store read. Idempotent by `intentId`: a replay
- * with the same content returns the same grant, different content conflicts.
+ * operator. `spendStepUp` must consume the issuer's PLATFORM_RELEASE_CONTROL
+ * elevation bound to exactly this issuance (ruling R1) in the same
+ * transaction, before any grant read. Idempotent by `intentId`: a replay with
+ * the same content returns the same grant, different content conflicts.
  */
 export async function issueReleaseOwnerGrant(
   prisma: PlatformGrantRoot,
@@ -156,7 +199,7 @@ export async function issueReleaseOwnerGrant(
     intentId: string;
     now?: Date;
   },
-  freshReleaseControlStepUp: () => Promise<boolean>,
+  spendStepUp: ReleaseControlStepUpSpend,
 ): Promise<ReleaseOwnerIssueOutcome> {
   if (
     !UUID.test(input.issuerId) ||
@@ -168,20 +211,21 @@ export async function issueReleaseOwnerGrant(
     return { ok: false, reason: 'INVALID_INPUT' };
   if (input.issuerId === input.principalId)
     return { ok: false, reason: 'SELF_ISSUE_REFUSED' };
-  let stepped = false;
-  try {
-    stepped = (await freshReleaseControlStepUp()) === true;
-  } catch {
-    stepped = false;
-  }
-  if (!stepped) return { ok: false, reason: 'STEP_UP_REQUIRED' };
   const digest = roleGrantDigest('release_owner_grant.issue', {
     principal_id: input.principalId,
     reason: input.reason,
   });
+  const binding = releaseOwnerActBinding('issue', {
+    actorId: input.issuerId,
+    subject: input.principalId,
+    reason: input.reason,
+    intentId: input.intentId,
+  });
   return prisma.$transaction(async (raw) => {
     const tx = raw as unknown as ReleaseOwnerTx;
     await lockPlatformGrants(tx);
+    if (!(await spendStepUp(raw, binding)))
+      return { ok: false, reason: 'STEP_UP_REQUIRED' } as const;
     const now = input.now ?? new Date();
     const prior = await tx.access_grants.findFirst({
       where: { tenant_id: null, intent_id: input.intentId },
@@ -243,5 +287,142 @@ export async function issueReleaseOwnerGrant(
       details: { reason_digest: sha256(input.reason) },
     });
     return { ok: true, grantId: grant.id, replayed: false } as const;
+  });
+}
+
+export type ReleaseOwnerRevokeOutcome =
+  | { ok: true; revocationId: string; replayed: boolean }
+  | {
+      ok: false;
+      reason:
+        | 'INVALID_INPUT'
+        | 'SELF_REVOCATION_REFUSED'
+        | 'STEP_UP_REQUIRED'
+        | 'REVOKER_NOT_RELEASE_OWNER'
+        | 'GRANT_NOT_FOUND'
+        | 'ALREADY_REVOKED'
+        | 'INTENT_CONFLICT'
+        | 'GRANT_READ_INCOMPLETE';
+    };
+
+/**
+ * Ruling R2: a DIFFERENT live release owner revokes one release-owner grant.
+ * Under the one platform-grant advisory lock, in one transaction: spend the
+ * revoker's step-up bound to exactly this revocation (ruling R1), re-read the
+ * revoker's live ownership, refuse self-revocation and the revocation of the
+ * last live release owner, then append the permanent revocation fact
+ * (platform_grant_revocations; the grant row is never rewritten), end the
+ * target's platform elevations and write the control-plane audit fact. The
+ * database guard repeats the self, revoker and last-owner checks under the
+ * same lock (20261208170100_30_release_owner_grant_revocation.sql).
+ */
+export async function revokeReleaseOwnerGrant(
+  prisma: PlatformGrantRoot,
+  input: {
+    revokerId: string;
+    grantId: string;
+    reason: string;
+    intentId: string;
+    now?: Date;
+  },
+  spendStepUp: ReleaseControlStepUpSpend,
+): Promise<ReleaseOwnerRevokeOutcome> {
+  if (
+    !UUID.test(input.revokerId) ||
+    !UUID.test(input.grantId) ||
+    !UUID.test(input.intentId) ||
+    typeof input.reason !== 'string' ||
+    input.reason.trim().length === 0 ||
+    input.reason.length > 500
+  )
+    return { ok: false, reason: 'INVALID_INPUT' };
+  const digest = roleGrantDigest('release_owner_grant.revoke', {
+    grant_id: input.grantId,
+    reason: input.reason,
+    revoked_by: input.revokerId,
+  });
+  const binding = releaseOwnerActBinding('revoke', {
+    actorId: input.revokerId,
+    subject: input.grantId,
+    reason: input.reason,
+    intentId: input.intentId,
+  });
+  return prisma.$transaction(async (raw) => {
+    const tx = raw as unknown as ReleaseOwnerTx;
+    await lockPlatformGrants(tx);
+    const prior = await tx.platform_grant_revocations.findFirst({
+      where: { intent_id: input.intentId },
+      select: { id: true, grant_id: true, request_digest: true },
+    });
+    if (prior)
+      return prior.grant_id === input.grantId && prior.request_digest === digest
+        ? ({ ok: true, revocationId: prior.id, replayed: true } as const)
+        : ({ ok: false, reason: 'INTENT_CONFLICT' } as const);
+    const grant = await tx.access_grants.findFirst({
+      where: {
+        id: input.grantId,
+        tenant_id: null,
+        organization_id: null,
+        scope_kind: 'PLATFORM',
+        role: RELEASE_OWNER_ROLE,
+      },
+      select: { id: true, principal_id: true },
+    });
+    if (!grant) return { ok: false, reason: 'GRANT_NOT_FOUND' } as const;
+    if (grant.principal_id === input.revokerId)
+      return { ok: false, reason: 'SELF_REVOCATION_REFUSED' } as const;
+    if (!(await spendStepUp(raw, binding)))
+      return { ok: false, reason: 'STEP_UP_REQUIRED' } as const;
+    const now = input.now ?? new Date();
+    const revoker = await liveReleaseOwnerGrantRead(tx, {
+      principalId: input.revokerId,
+      now,
+    });
+    const revokerOperator = await livePlatformRoleGrantRead(tx, {
+      principalId: input.revokerId,
+      now,
+    });
+    if (!revoker.complete || !revokerOperator.complete)
+      return { ok: false, reason: 'GRANT_READ_INCOMPLETE' } as const;
+    if (revoker.rows.length === 0 || revokerOperator.rows.length === 0)
+      return { ok: false, reason: 'REVOKER_NOT_RELEASE_OWNER' } as const;
+    const already = await tx.platform_grant_revocations.findFirst({
+      where: { grant_id: grant.id },
+      select: { id: true },
+    });
+    if (already) return { ok: false, reason: 'ALREADY_REVOKED' } as const;
+    // The last live release owner is never revoked: the revoker must be a
+    // live release owner other than the target, so one always remains. Under
+    // the lock, two owners revoking each other cannot both pass this check.
+    const fact = await tx.platform_grant_revocations.create({
+      data: {
+        grant_id: grant.id,
+        revoked_by: input.revokerId,
+        revoked_at: now,
+        intent_id: input.intentId,
+        request_digest: digest,
+        reason: input.reason,
+      },
+      select: { id: true },
+    });
+    // The revoked owner's release-control step-ups end in the same transaction.
+    await tx.session_elevations?.updateMany({
+      where: {
+        tenant_id: null,
+        user_id: grant.principal_id,
+        purpose: 'PLATFORM_RELEASE_CONTROL',
+        revoked_at: null,
+      },
+      data: { revoked_at: now },
+    });
+    await writeControlAudit(tx, {
+      action: 'access.release_owner_grant.revoked',
+      resource_type: 'access_grant',
+      resource_id: grant.id,
+      outcome_code: 'REVOKED',
+      actor_id: input.revokerId,
+      details: { reason_digest: sha256(input.reason) },
+    });
+    return { ok: true, revocationId: fact.id, replayed: false } as const;
   });
 }

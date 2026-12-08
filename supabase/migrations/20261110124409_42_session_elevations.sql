@@ -9,7 +9,8 @@
 --   altered.
 --   Reversal is a new migration that removes, in this order, the table session_elevations.
 --   Revert first the later migrations that mention these objects
---   (20261208160000_42_session_elevations_release_control_purpose,
+--   (20261208170000_42_session_elevations_release_control_binding,
+--   20261208160000_42_session_elevations_release_control_purpose,
 --   20261120150000_42_session_elevations_platform_scope).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.

@@ -13,6 +13,14 @@ OD-RUNTIME-1..5 recorded in `docs/evidence/release-control-runtime-20261208.md`
 `ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.draft.md`, is superseded by this
 text.
 
+Decision id CTO-RELEASE-CONTROL-RUNTIME-002 completes two of those answers
+before the text is signed: ruling R1 (an operation-bound, single-use step-up,
+under OD-RUNTIME-1) and ruling R2 (revocable release ownership, under
+OD-RUNTIME-2). The owner accepted the five answers on 2026-12-08; the CTO, who
+holds the owner's delegated design decisions, ruled R1 and R2 the same day, and
+they are part of the text the owner signs. The text is frozen from here: any
+later change is a new amendment.
+
 ADR-007's own status line still reads "Proposed". Its text is accepted through
 the owner's signed receipts
 `docs/product/owner-decisions/ADR007_TRUST_R2_RECEIPT.md` and
@@ -61,6 +69,31 @@ line of that accepted text.
 - `PLATFORM_ROLE_GRANT` and `PLATFORM_TENANT_LIFECYCLE` are not reused for
   release control, and `PLATFORM_RELEASE_CONTROL` satisfies no other route.
 
+**Operation-bound and single-use (ruling R1).** A `PLATFORM_RELEASE_CONTROL`
+step-up authorizes exactly one control operation, the one the operator approved:
+
+- The step-up request carries the idempotency key and the evidence digest of
+  that ONE operation (admit artifact, admit profile, transition, recovery,
+  lookup, and, once served, cohort change or key revocation; the issue or
+  revocation of a release-owner grant, below, binds its own key and digest the
+  same way). Both are required for this purpose and refused for every other
+  purpose.
+- The server stores both on the elevation row. They are immutable once
+  written.
+- The elevation is spent once: it is consumed in the same transaction as the
+  control operation whose key and digest match it, and a consumed elevation is
+  also revoked, so no reader honours it again. If that operation rolls back,
+  the step-up is not spent. A lookup writes nothing and spends its step-up in a
+  transaction of its own.
+- The operator-session source reads the binding from the server-side elevation
+  row and reads nothing from the control request. The control service compares
+  the request's key and digest with the session's, as before. A replayed or
+  substituted request therefore finds no matching unconsumed elevation and is
+  refused (`OPERATOR_SESSION_REQUIRED`) before any store.
+- The session is the server-side web session of the current authenticated
+  platform principal: the session id the BFF session intake issued, never a
+  bearer token's provider session id.
+
 **Extends.** ADR-007 D-CP-2 ("MFA step-up", no purpose named) and the accepted
 line that unsettled authentication details "remain blocked by the decision list
 below, not defaulted to an operator session". INV-AUTHZ-044 names exactly two
@@ -70,6 +103,10 @@ platform purposes; it is amended, insert-only, to name the third.
 `session_elevations_purpose_check` and
 `session_elevations_scope_matches_purpose` with `PLATFORM_RELEASE_CONTROL` as a
 platform (tenant-null) purpose. Every existing purpose keeps its current scope.
+A second additive migration adds the bound idempotency key, the bound evidence
+digest and the consumption time: a CHECK requires a well-formed binding exactly
+for this purpose and only a consumed row that is also revoked, and a row
+trigger keeps the binding immutable and a consumption final.
 
 ## OD-RUNTIME-2 — who the release owner is
 
@@ -87,12 +124,36 @@ dedicated, non-delegable grant: role `platform_release_owner`, scope PLATFORM,
   or derive it.
 - It is re-read at use time; revocation and profile liveness are honoured as for
   the platform-operator grant.
+- It counts only while the same principal also holds a live platform-operator
+  grant that took effect no later than the release-owner grant. So revoking or
+  ending the operator grant ends release ownership, and issuing the person a new
+  operator grant later never revives it (ruling R2).
 - It is never derived from a role label (RBAC.md: `platform_admin` does not
   "mint arbitrary release authority") or from the boot receipt's `owner_ref`,
   which "identifies the person; it does not authorize anything" (accepted
   ADR-007 text, boot receipt fields).
 - The release owner's session is still only ingress accountability (D-CP-2): the
   owner signature carries the authority.
+
+**Revocation (ruling R2).** Release ownership can be revoked and cannot be
+revived by accident.
+
+- A release-owner grant is revocable by a DIFFERENT live release owner, under a
+  `PLATFORM_RELEASE_CONTROL` step-up bound to that revocation, with a
+  control-plane audit fact. The revocation also ends the revoked owner's
+  unspent release-control step-ups.
+- Revocation is permanent for that grant row. The revocation fact is
+  append-only; reissuing the person's operator grant never revives it; a new
+  release-owner grant again requires a live release owner (above).
+- Self-revocation is refused, and the last live release owner cannot be
+  revoked by this operation: the revoker must be another current release owner.
+- Two concurrent revocations of the last two owners cannot both succeed. Both
+  the backend and the database guard take the platform-grant advisory lock
+  before the check, so the second finds its revoker already revoked and is
+  refused.
+- Recovery of release ownership when no live release owner remains is NOT
+  provided by this amendment. It needs a separate owner-signed ceremony (What
+  remains open for the owner, item 1).
 
 **Extends.**
 
@@ -116,7 +177,10 @@ dedicated, non-delegable grant: role `platform_release_owner`, scope PLATFORM,
 `access_grants_scope_shape` so that `platform_release_owner` exists, is
 PLATFORM-only, and is never delegable. Every existing row stays valid. A reader
 of the platform-operator grant never reads a release-owner row as operator
-authority, and the reverse.
+authority, and the reverse. A second additive migration lets the existing
+append-only platform-grant revocation fact name a release-owner grant, with the
+guard above (no self-revocation, the revoker another current release owner,
+under the platform-grant advisory lock).
 
 ## OD-RUNTIME-3 — origin of `observed_build` and `profile_contract`
 
@@ -203,3 +267,14 @@ class and server-derived scope.
    root public key and the boot-installation receipt per target; real target and
    cohort identities; the per-manifest `STAGED -> ENABLED` owner receipt
    (BR-17); running the first-operator bootstrap.
+
+## What remains open for the owner
+
+1. Recovery of release ownership when no live release owner remains (ruling
+   R2). This amendment provides none: it needs a separate owner-signed
+   ceremony. Until one exists, losing the last release owner (for example by
+   revoking that person's platform-operator grant) permanently stops every
+   release-control operation; the runtime fails closed.
+2. HTTP routes for issuing and revoking a release-owner grant. The server
+   operations exist (with the bound step-up above); serving them is a later
+   route addition with its own catalogue entries.

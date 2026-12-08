@@ -13,11 +13,16 @@ export interface ReleaseAuthorityDb {
   stop(): Promise<void>;
 }
 
-export async function startReleaseAuthorityDb(): Promise<ReleaseAuthorityDb> {
+export async function startReleaseAuthorityDb(
+  profile: 'release-authority' | 'release-control' = 'release-authority',
+): Promise<ReleaseAuthorityDb> {
   const child = spawn(
     process.execPath,
     [join(__dirname, 'release-authority-pglite.server.mjs')],
-    { stdio: ['pipe', 'pipe', 'inherit'] },
+    {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      env: { ...process.env, RELEASE_AUTHORITY_PGLITE_PROFILE: profile },
+    },
   );
   const port = await new Promise<number>((resolve, reject) => {
     let buffer = '';

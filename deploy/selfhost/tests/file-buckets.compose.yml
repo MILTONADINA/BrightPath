@@ -1,0 +1,69 @@
+# Disposable A7 proof only. Runtime credentials are generated in memory by the
+# runner, never loaded from .env or persisted. No application migrations run.
+services:
+  db:
+    image: supabase/postgres:17.6.1.136
+    mem_limit: 768m
+    shm_size: 128m
+    logging: { driver: none }
+    volumes:
+      - ../volumes/db/bp-selfhost-init.sql:/docker-entrypoint-initdb.d/init-scripts/99-aa-bp-selfhost.sql:ro
+      - ../volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - proof-db:/var/lib/postgresql/data
+      - proof-config:/etc/postgresql-custom
+    environment:
+      POSTGRES_PASSWORD: ${BP_BUCKET_PROOF_DB_PASSWORD:?runtime only}
+      POSTGRES_DB: postgres
+    command: [postgres, -c, config_file=/etc/postgresql/postgresql.conf, -c, log_min_messages=fatal]
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -h, localhost]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+  rest:
+    image: postgrest/postgrest:v14.18
+    mem_limit: 128m
+    logging: { driver: none }
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${BP_BUCKET_PROOF_DB_PASSWORD:?runtime only}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public,storage
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${BP_BUCKET_PROOF_JWT_SECRET:?runtime only}
+  storage:
+    image: supabase/storage-api:v1.89.12
+    mem_limit: 512m
+    logging: { driver: none }
+    depends_on:
+      db: { condition: service_healthy }
+      rest: { condition: service_started }
+    ports:
+      - target: 5000
+        published: '0'
+        host_ip: 127.0.0.1
+    volumes:
+      - proof-storage:/var/lib/storage
+    environment:
+      ANON_KEY: ${BP_BUCKET_PROOF_ANON_KEY:?runtime only}
+      SERVICE_KEY: ${BP_BUCKET_PROOF_SERVICE_KEY:?runtime only}
+      AUTH_JWT_SECRET: ${BP_BUCKET_PROOF_JWT_SECRET:?runtime only}
+      DATABASE_URL: postgres://supabase_storage_admin:${BP_BUCKET_PROOF_DB_PASSWORD:?runtime only}@db:5432/postgres
+      POSTGREST_URL: http://rest:3000
+      FILE_SIZE_LIMIT: '52428800'
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: a7-proof
+      REGION: local
+      GLOBAL_S3_BUCKET: a7-proof
+      ENABLE_IMAGE_TRANSFORMATION: 'false'
+    healthcheck:
+      test: [CMD, wget, --quiet, --spider, 'http://127.0.0.1:5000/status']
+      start_period: 10s
+      interval: 2s
+      timeout: 3s
+      retries: 60
+volumes:
+  proof-db:
+  proof-config:
+  proof-storage:

@@ -7769,6 +7769,47 @@ for the quarantine/staging buckets are Owner Actions receipts, described in
 the file-bucket provisioning runbook under docs/ops/RUNBOOKS; repository
 evidence alone is `FIXED_NOT_LIVE`.
 
+### INV-STORAGE-030 — Bucket provisioning MUST be idempotent, private and provider-probed
+
+**Applies to:** file lifecycle bucket catalogue, deployment and self-host rehearsal.
+
+**Normative:** Provision every bucket in the backend file catalogue through the
+supported Storage API, including the lifecycle quarantine bucket. Derive the
+absolute byte ceiling and exact, non-wildcard MIME union from backend policy;
+never include a denied MIME type. Every bucket MUST be private. A rerun MUST
+create only missing buckets, never overwrite existing objects or silently repair
+configuration drift. Any public/unclassified bucket in the provider inventory,
+missing required bucket after creation, wrong size or wrong MIME union MUST
+exit non-zero. Read back metadata before probing. For every required bucket,
+prove authenticated read of a newly created control object succeeds while its
+unauthenticated public URL is refused; prove signed uploads of a disallowed MIME
+type and an object exactly one byte over the ceiling are refused for those
+reasons, not for authentication/network failure. Remove and verify absence of
+all probe objects, including after failure; cleanup failure is fatal. Credentials
+MUST be supplied only through runtime environment, never persisted or logged;
+provider errors/capabilities MUST NOT leak into output. HTTP is allowed only on
+loopback; hosted endpoints require HTTPS and redirects are refused. The local
+proof MUST own an isolated throwaway Compose project with runtime-only generated
+credentials, project-scoped volumes and loopback ingress, run bootstrap twice
+against the pinned self-host Storage API and verify project teardown. This is
+transport/provisioning evidence, not file-operation activation or live evidence.
+
+**Falsified by:** a successful exit with a public, absent, mis-sized or MIME-drifted
+required bucket; a vacuous public-read check of nonexistent bytes; accepted
+disallowed/oversize bytes; an auth error counted as a limit refusal; leaked
+credentials; unremoved probe objects; or a rehearsal targeting an existing stack.
+
+**Why:** Readiness audit A7 found only a manual two-bucket procedure while the
+backend catalogue also names legacy, promoted and issued-document buckets and
+the quarantine bucket was missing from that catalogue.
+
+**Enforced by:** `deploy/selfhost/tests/file-bucket-bootstrap.test.mjs` and
+`scripts/run-file-bucket-bootstrap-proof.mjs` through gate `[71]` in
+`scripts/ci-local-gates.sh`.
+
+**Owner action:** deployed-target receipts remain owner actions in
+`docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md`.
+
 ### INV-STORAGE-009 — The portal MUST NOT persist business data in IndexedDB
 
 **Applies to:** `apps/portal/src/**` non-test source and the portal start-up code.

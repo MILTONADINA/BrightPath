@@ -6,7 +6,8 @@ import { DomainException, ErrorCode } from '../common/errors';
  * Every bucket the platform touches is private. `staging` is the only bucket a
  * client-held capability may write; `promoted` has no client write grant.
  */
-export type FileBucketRole = 'staging' | 'promoted' | 'issued' | 'legacy';
+export type FileBucketRole =
+  'staging' | 'quarantine' | 'promoted' | 'issued' | 'legacy';
 
 export interface FileBucketPolicy {
   readonly name: string;
@@ -16,6 +17,12 @@ export interface FileBucketPolicy {
 }
 
 export const FILE_BUCKET_POLICIES: readonly FileBucketPolicy[] = [
+  {
+    name: 'file-quarantine',
+    role: 'quarantine',
+    isPublic: false,
+    clientWritable: false,
+  },
   { name: 'uploads', role: 'legacy', isPublic: false, clientWritable: false },
   {
     name: 'shared-resources',

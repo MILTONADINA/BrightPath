@@ -1,4 +1,5 @@
 import type { ArgumentMetadata } from '@nestjs/common';
+import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
 import {
@@ -92,6 +93,7 @@ function setup(profileTenant: string | null) {
     access_grant_events: store.access_grant_events,
     organizations: store.organizations,
     $executeRaw: store.$executeRaw,
+    $queryRaw: confirmedEmailQuery(EMAIL),
     profiles,
     public_users: publicUsers,
   };

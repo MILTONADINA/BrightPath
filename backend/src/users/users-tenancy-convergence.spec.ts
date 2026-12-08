@@ -153,6 +153,8 @@ describe('school-scoped create is readable by its creator (INV-TENANCY-002)', ()
       auth_users: {
         findUnique: jest.fn().mockResolvedValue({ email: 'new@x.test' }),
       },
+      // INV-SEC-109: the provider confirmed the account's address.
+      $queryRaw: jest.fn().mockResolvedValue([{ email: 'new@x.test' }]),
       user_invitations_v2: {
         findFirst: jest.fn().mockResolvedValue({ id: 'inv-1' }),
       },

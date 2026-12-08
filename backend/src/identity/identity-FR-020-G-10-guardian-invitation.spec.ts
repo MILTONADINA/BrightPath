@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   ValidationPipe,
 } from '@nestjs/common';
+import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
 import type { ReleaseAdmissionSet } from '../release-authority/staging-boot-policy.loader';
@@ -496,6 +497,7 @@ describe('G-10 guardian acceptance binds one party', () => {
       tenant_restrictions: { findMany: jest.fn(async () => []) },
       entitlement_suspensions: { findMany: jest.fn(async () => []) },
       tenant_cancellations: { findFirst: jest.fn(async () => null) },
+      $queryRaw: confirmedEmailQuery(CONTACT),
       identity_invitations: {
         updateMany: jest.fn(async () => ({ count: 1 })),
       },

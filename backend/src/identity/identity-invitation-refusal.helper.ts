@@ -15,6 +15,7 @@ export const INVITATION_REFUSAL_REASONS = [
   'consumed',
   'replayed',
   'wrong_subject',
+  'unconfirmed_contact',
   'wrong_tenant',
   'inviter_narrowed',
   'unknown_token',

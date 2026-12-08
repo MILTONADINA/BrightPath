@@ -232,7 +232,16 @@ export function gap2World(now: Date = new Date()) {
     grade_current_projections: table(grades.projections, []),
     grade_versions: table(grades.grades, []),
     // Boot clock read and the session-elevation read (no elevation row).
-    $queryRaw: jest.fn(() => Promise.resolve([{ now: new Date() }])),
+    // AUTH-004: the accept transaction also reads the provider-confirmed
+    // address of the subject (auth.users, email_confirmed_at IS NOT NULL);
+    // every invitee here was made by the setup ceremony, which confirms it.
+    $queryRaw: jest.fn((sql: { sql?: string; values?: unknown[] }) => {
+      if (sql?.sql?.includes('auth.users')) {
+        const who = INVITEES.find((i) => sql.values?.includes(i.id));
+        return Promise.resolve(who ? [{ email: who.email }] : []);
+      }
+      return Promise.resolve([{ now: new Date() }]);
+    }),
   };
   // Like Prisma, a throw inside the callback rolls every table back.
   store.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => {

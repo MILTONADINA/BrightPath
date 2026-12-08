@@ -132,6 +132,13 @@ function world() {
   failing('audit_logs', db.audit_logs);
   const store: Record<string, unknown> = {
     ...db,
+    // The legitimate bootstrap invitee has confirmed this provider address.
+    $queryRaw: jest.fn((sql: { sql: string; values: unknown[] }) => {
+      expect(sql.sql).toMatch(/email_confirmed_at\s+IS\s+NOT\s+NULL/i);
+      return Promise.resolve(
+        sql.values.includes(OWNER) ? [{ email: OWNER_EMAIL }] : [],
+      );
+    }),
     tenants: failing('tenants', table([], [['slug']])),
     organizations: failing('organizations', db.organizations),
     schools: failing('schools', table([], [])),

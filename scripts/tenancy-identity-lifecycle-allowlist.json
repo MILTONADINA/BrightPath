@@ -90,7 +90,7 @@
       "clause": "INV-TENANCY-001",
       "reason": "Deprovision (DELETE /users/:id): archives the shared profile only when no grant remains anywhere, so a user removed from their only tenant keeps no live login; the route returns only { id, removed: true }, the same bytes either way.",
       "uniformResponseTest": "backend/src/users/users.service.spec.ts::answers with the same bytes whether or not a grant survives elsewhere",
-      "proof": "backend/src/users/users.service.spec.ts:637"
+      "proof": "backend/src/users/users.service.spec.ts:653"
     },
     {
       "identity": "TENANCY-001|backend/src/users/users-deprovision.helper.ts|user_roles.count|where:user_id",
@@ -98,7 +98,7 @@
       "clause": "INV-TENANCY-001",
       "reason": "Deprovision (DELETE /users/:id): counts every grant the identity holds to decide the global disable (archive, all-tenant session revoke, auth ban); that answer is never returned, logged for the actor, or written to the tenant audit trail.",
       "uniformResponseTest": "backend/src/users/users.service.spec.ts::answers with the same bytes whether or not a grant survives elsewhere",
-      "proof": "backend/src/users/users.service.spec.ts:637"
+      "proof": "backend/src/users/users.service.spec.ts:653"
     }
   ]
 }

@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   assuranceTxModels,
   authorityAwareQueryRaw,
+  rawSqlText,
 } from './users-assurance.spec-helper';
 
 describe('UsersService', () => {
@@ -154,7 +155,21 @@ describe('UsersService', () => {
   // create
   // =========================================================================
   describe('create', () => {
+    // INV-SEC-109: the provider-confirmed address read (auth.users) answers
+    // `confirmed`; every other raw query keeps the shared authority double.
+    const confirmed = { email: 'a@b.c' };
+    const authorityRaw = mockPrismaService.$queryRaw.getMockImplementation();
+    afterEach(() => {
+      if (authorityRaw)
+        mockPrismaService.$queryRaw.mockImplementation(authorityRaw);
+    });
     beforeEach(() => {
+      confirmed.email = 'a@b.c';
+      mockPrismaService.$queryRaw.mockImplementation((query: unknown) =>
+        rawSqlText(query).includes('auth.users')
+          ? Promise.resolve([{ email: confirmed.email }])
+          : authorityRaw?.(query),
+      );
       // Auth identity a@b.c with a pending invitation in tenant-1 (the default
       // admit path). Individual tests override the identity when they need to.
       mockPrismaService.auth_users.findUnique.mockResolvedValue({
@@ -175,6 +190,7 @@ describe('UsersService', () => {
       mockPrismaService.auth_users.findUnique.mockResolvedValue({
         email: 'new@example.com',
       });
+      confirmed.email = 'new@example.com';
       const created = { tenant_id: 'tenant-1', ...data };
       mockPrismaService.profiles.create.mockResolvedValue(created);
 

@@ -250,6 +250,7 @@ describe('F2 users create identity invitation check', () => {
   function prismaFor(authEmail: string) {
     return {
       auth_users: { findUnique: async () => ({ email: authEmail }) },
+      $queryRaw: jest.fn(() => Promise.resolve([{ email: authEmail }])),
       user_invitations_v2: table([invitation]),
     };
   }

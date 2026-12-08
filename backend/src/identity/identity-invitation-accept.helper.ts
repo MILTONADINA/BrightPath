@@ -1,5 +1,6 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
+import { readConfirmedProviderEmail } from '../auth/confirmed-provider-email.helper';
 import { operationDisabled } from './identity-requirement-gate';
 import {
   refuseInvitation,
@@ -37,7 +38,10 @@ export interface InvitationAcceptSession {
   subjectId: string;
   /** Tenant the session is bound to. */
   tenantId: string | null;
-  /** Verified email of the session subject, if the provider supplied one. */
+  /**
+   * The token's email claim: a hint only (AUTH-004). Acceptance re-reads the
+   * provider-confirmed address for the subject inside its transaction.
+   */
   verifiedEmail: string | null;
   now: Date;
 }
@@ -226,6 +230,13 @@ export async function acceptIdentityInvitation(
       if (!(await tenantAcceptsInvitations(tx, row.tenant_id, session.now))) {
         return { unavailable: true as const };
       }
+      // AUTH-004: the claim proves nothing about the mailbox. The provider's
+      // confirmed address for this subject must exist and match the contact.
+      const confirmed = await readConfirmedProviderEmail(tx, session.subjectId);
+      if (confirmed === null) return { unconfirmed: true as const };
+      if (digestInvitationContact(confirmed) !== row.intended_contact_digest) {
+        return { mismatch: true as const };
+      }
       const consumed = await tx.identity_invitations.updateMany({
         where: {
           id: row.id,
@@ -327,6 +338,8 @@ export async function acceptIdentityInvitation(
     });
   if ('wrongTenant' in outcome) return refuse('wrong_tenant');
   if ('unavailable' in outcome) return refuse('inviter_narrowed');
+  if ('unconfirmed' in outcome) return refuse('unconfirmed_contact');
+  if ('mismatch' in outcome) return refuse('wrong_subject');
   if ('guardianLost' in outcome) {
     // The relationship is gone (revoked/disputed/ended/superseded) or another
     // acceptance already bound the party: one generic refusal either way.

@@ -5051,6 +5051,50 @@ authorize interfering with higher-authority invitations.
 **Enforced by:** `backend/src/identity/identity-invitation-revoke.attack.W2-05a.spec.ts`.
 
 
+### INV-AUTHZ-053 — An address MUST count as the caller's verified identity only when the identity provider confirmed it for that subject
+
+**Applies to:** `backend/src/auth/confirmed-provider-email.helper.ts`
+(`readConfirmedProviderEmail`), `backend/src/identity/identity-invitation-accept.helper.ts`,
+`backend/src/identity/identity-invitations.controller.ts`,
+`backend/src/onboarding/onboarding-invitation-confirmed-email.helper.ts` and
+`onboarding-invitation-acceptance.service.ts` — feature 21 FR-019
+(BP-INVITATION-ACCEPT-001), feature 96 FR-009; attack plan finding F3 / case AUTH-004.
+
+**Normative:** The token `email` claim is a hint, never proof that the caller controls
+the mailbox: the provider admits an account for an address nobody confirmed when
+confirmations are off. Every effect that treats an address as verified identity (an
+invitation addressed to a contact) MUST, inside the effect's own transaction, read the
+provider's confirmed-at fact for the server-verified subject (`auth.users` row with
+`email_confirmed_at IS NOT NULL`, live and not banned, exactly one row) through
+`readConfirmedProviderEmail`, and MUST compare that confirmed address, not the claim,
+to the invited contact. No confirmed address, or one that differs, refuses with the one
+generic public refusal, writes nothing (no consumption, grant, mirror or acceptance
+audit) and leaves only the internal reason `unconfirmed_contact` (or `wrong_subject`
+for a confirmed different address). A new second path to the provider's confirmation
+fact is a violation.
+
+**Falsified by:** an invitation consumed or granted for a subject whose provider
+address is unconfirmed, absent or different while the token claim matches the invited
+contact; an acceptance that reads the claim in place of the confirmed fact; an
+unconfirmed-address refusal that is distinguishable from the other refusals in status,
+body or code; a read of the confirmed fact outside the accepting transaction.
+
+**Why:** holding the invitation link is, by design, proof of the invited mailbox:
+the web ceremony (`backend/src/auth/web-ceremonies/invitation-setup.helper.ts`)
+creates the subject already confirmed for the invited address, so this clause does
+not defend against a forwarded link. It defends against an existing account whose
+confirmed address differs from the invited one, or that was never confirmed: with
+`enable_confirmations = false` such an account can carry a token claim equal to the
+invitee's address without the provider ever confirming it, and accepting on that claim
+would bind the invitation to an account that does not hold the invited address.
+
+**Enforced by:**
+`backend/src/identity/identity-invitation-accept.confirmed-email.spec.ts` and
+`backend/src/onboarding/onboarding-invitation-acceptance.confirmed-email.spec.ts`
+(backend Jest, gate `[28]`). These behavioral checks exercise the shared provider
+query inside each acceptance transaction and reject unconfirmed or mismatching
+addresses even when the token claim matches. Claim hints remain permitted only
+as pre-filters; the transaction's confirmed-address check is authoritative.
 
 ## INV-CONTRACT — agreement between two surfaces
 
@@ -10889,6 +10933,33 @@ a homoglyph is refused before any lookup).
 
 **Enforced by:** `backend/src/auth/auth-067-mfa-population-census.spec.ts` (census over the `@Roles` of every role-granting and security-settings handler, expanded through every alias `normalizeRole` folds into each role).
 
+### INV-SEC-109 — Admin attach of an existing auth account MUST match the invitation on the provider-confirmed address only
+
+**Applies to:** `backend/src/users/users-create-identity.helper.ts`
+(`resolveCreateIdentityEmail`, reached from `UsersService.create`) — the
+INV-VERIFY-013 sweep of INV-AUTHZ-053 (attack plan finding F3 / AUTH-004).
+
+**Normative:** When an administrator attaches an existing auth account to a tenant,
+the account's address MAY satisfy a pending invitation (INV-TENANCY-027) only if the
+identity provider confirmed that address for that account. The confirmed address MUST
+be read through `readConfirmedProviderEmail` (the one path INV-AUTHZ-053 names), MUST
+equal the account's sign-in address after normalisation, and the check MUST run before
+any invitation is matched or any profile row is written. An unconfirmed, absent or
+differing confirmed address refuses with 400 and a message carrying no identifiers.
+
+**Falsified by:** a profile created for an auth account whose `email_confirmed_at` is
+null while a pending invitation for its unconfirmed address exists; an attach that
+compares `auth.users.email` to the invitation without the confirmed-at fact; a second
+read of the confirmation fact outside `readConfirmedProviderEmail`.
+
+**Why:** the F3 fix closed invitation acceptance, but admin attach matched
+`user_invitations_v2.email` against `auth.users.email` with no confirmation check, so an
+account that signed up with the invited address (confirmations off) and never confirmed
+it could be attached to the inviting tenant.
+
+**Enforced by:** `backend/src/users/users-create-identity.confirmed-email.attack.spec.ts`
+(mutation proof: removing the confirmed-address check fails the unconfirmed-account
+case).
 
 ## INV-VERIFY — the integrity of the checks themselves
 

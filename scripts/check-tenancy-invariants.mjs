@@ -560,7 +560,8 @@ export const IDENTITY_LIFECYCLE_CLAUSE = 'INV-TENANCY-001';
 // W2-01a: two provider-derived, deny-only provisioning collision reads reviewed
 // under INV-TENANCY-027; neither foreign row is returned or logged.
 export const ALLOWLIST_SIZE = 12;
-export const ALLOWLIST_SHA256 = '3370601b3a98601a89c8ab201497592ccaf243eebd38db95f6652d4e47d33fc5';
+// AUTH-004 (SEC-003): two uniform-response proof citations move 637 -> 653 only; re-measured.
+export const ALLOWLIST_SHA256 = '5ff1874e84f430b054052c2614d5027509f9142116427e5108ba14f246a0d8bd';
 const MIN_ALLOWLIST_REASON = 60;
 const IDENTITY_SHAPE = /^TENANCY-00[123]\|[^|]+\|...*$/;
 
@@ -749,7 +750,8 @@ export const TRIAGE_CLASSES = Object.freeze([
 // Batch 67: SEC-014 row removal merged with the W2-01a/R10 removals; size and
 // hash re-measured from the merged triage file.
 export const TRIAGE_SIZE = 299;
-export const TRIAGE_SHA256 = 'f689ea4f28c7f1d41ce6d0ceb5d514070132eff0309873140e4d88d1855e951b';
+// AUTH-004 (SEC-003): two invitation-acceptance citations move line numbers only; identities unchanged.
+export const TRIAGE_SHA256 = '88acc2a581922689f7c0d5c5691b911bcae4f80f0c8eb06244d2e0526ad761bc';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

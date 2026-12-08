@@ -5,7 +5,13 @@ import ts from 'typescript';
 import { expect } from 'vitest';
 import Papa from 'papaparse';
 import { format } from 'date-fns';
-import { buildCsv, encodeCsvCell, serializeCsvTemplate } from '@/lib/csv/serializeCsv';
+import {
+  buildCsv,
+  encodeCsvCell,
+  serializeCsvRows,
+  serializeCsvTemplate,
+} from '@/lib/csv/serializeCsv';
+import { buildAuditLogCsv } from '@/components/settings/audit-log-csv';
 import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
 import { createCsvBlob, type downloadCsv } from '@/lib/exports/portal-export';
 
@@ -80,6 +86,8 @@ export async function probeHandler(
       Date,
       format,
       buildCsv,
+      buildAuditLogCsv,
+      serializeCsvRows,
       createCsvBlob,
       downloadCsv: (...[input, , options]: Parameters<typeof downloadCsv>) =>
         downloads.push(createCsvBlob(input, options)),

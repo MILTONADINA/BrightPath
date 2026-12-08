@@ -3,6 +3,7 @@ import type { SessionElevationStore } from '../web-credentials/session-elevation
 import {
   ELEVATION_METHOD,
   PLATFORM_ELEVATION_PURPOSES,
+  RELEASE_CONTROL_ELEVATION_PURPOSE,
   purposeScopeMatches,
   type ElevationPurpose,
 } from '../web-credentials/session-elevation.policy';
@@ -36,6 +37,11 @@ export interface ElevationProofDeps {
     userId: string,
     nowMs: number,
   ) => Promise<boolean>;
+  /**
+   * ADR-007 Amendment 4: true when the principal holds a LIVE release-owner
+   * grant. Absent = no one may elevate for PLATFORM_RELEASE_CONTROL.
+   */
+  readonly releaseOwner?: (userId: string, nowMs: number) => Promise<boolean>;
   /** Platform-scope audit sink (control_plane_audit_facts: no tenant column). */
   readonly platformAudit?: (fact: ControlAuditFact) => Promise<void>;
   readonly now?: () => number;
@@ -48,6 +54,8 @@ const BUDGET: Record<ElevationPurpose, BudgetPurpose> = {
   // Shares the role-grant verification budget; the principal is tenant-less.
   PLATFORM_ROLE_GRANT: 'ELEVATE_ROLE_GRANT',
   PLATFORM_TENANT_LIFECYCLE: 'ELEVATE_TENANT_LIFECYCLE',
+  // Shares the role-grant verification budget; the principal is tenant-less.
+  PLATFORM_RELEASE_CONTROL: 'ELEVATE_ROLE_GRANT',
 };
 
 /**
@@ -91,6 +99,13 @@ export class ElevationProofCeremony {
       !(await this.deps.platformOperator?.(ctx.userId, this.now()))
     ) {
       this.deny('ELEVATION_NOT_OPERATOR');
+      throw elevationRequired();
+    }
+    if (
+      purpose === RELEASE_CONTROL_ELEVATION_PURPOSE &&
+      !(await this.deps.releaseOwner?.(ctx.userId, this.now()))
+    ) {
+      this.deny('ELEVATION_NOT_RELEASE_OWNER');
       throw elevationRequired();
     }
     const factor = (await this.deps.bindings.active(ctx.userId)).find(

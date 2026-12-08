@@ -4664,13 +4664,28 @@ platform_operator (bootstrap CLI, `platform-operator-bootstrap.helper.ts`) and
 school_administrator (above) are issued by a school administrator through
 `POST /access/role-grants`.
 
+**Amendment (ADR-007 Amendment 4 OD-RUNTIME-1/2, accepted by the owner 2026-12-08):**
+`PLATFORM_RELEASE_CONTROL` is a third platform purpose (`tenant_id` NULL, database
+CHECK in `20261208160000_42_session_elevations_release_control_purpose.sql`). It MUST be
+elevated and honoured only for a tenant-less session whose principal holds BOTH a live
+platform-operator grant AND a live `platform_release_owner` grant
+(`liveReleaseOwnerGrantRead`; with no release-owner lookup wired nobody may elevate),
+both re-read at USE time. It is fresh for 5 minutes
+(`RELEASE_CONTROL_ELEVATION_WINDOW_MS`), never the general 15, whatever the stored expiry
+says; it satisfies no other purpose and no other purpose satisfies it. The
+`platform_release_owner` role is issued only by the first-operator bootstrap or by a live
+release owner under this purpose to another live operator
+(`release-owner-grant.helper.ts`, INV-AUTHZ-090); it is non-delegable (database CHECK in
+`20261208160100_30_access_grants_release_owner_role.sql`) and is never operator
+authority, nor the reverse.
+
 **Falsified by:** a catalogue role whose only issuing route demands an elevation its
 grantor cannot obtain; a tenant-less session granted a tenant purpose, or a tenant session
 or a non-operator granted a platform purpose; a platform elevation admitting a tenant
 route or the reverse; a platform elevation skipping proof, budget, replay or expiry or
 surviving factor removal; an operator invitation into an unknown, restricted or foreign
 tenant or a leaf of another tenant, for a role other than school_administrator, for
-the operator themselves, or without aal2 / the platform elevation; a platform elevation honoured after the operator grant was revoked or expired; a label-only `platform_admin` reaching tenant lifecycle; an invitation accepted into a tenant restricted after issue.
+the operator themselves, or without aal2 / the platform elevation; a platform elevation honoured after the operator grant was revoked or expired; a label-only `platform_admin` reaching tenant lifecycle; an invitation accepted into a tenant restricted after issue; a `PLATFORM_RELEASE_CONTROL` elevation created or honoured without a live release-owner grant, honoured 5 minutes or more after it was granted, or satisfying another purpose; a release-owner grant issued to oneself, without a fresh release-control step-up, to a non-operator, delegable, or read as operator authority.
 
 **Why:** the operator is tenant-less, so "identity-scope sessions cannot hold elevation"
 made the platform routes unreachable on the portal (staging: `403
@@ -4686,7 +4701,12 @@ operator-grant check, the verifier or policy scope check, the budget mapping, th
 impersonation, aal2, operator-grant, tenant-live, lifecycle, leaf-school or self-contact
 check, or the fixed ceiling each fail one of them), plus
 `role-grants-tenantless.spec.ts`, `role-grants-elevation.spec.ts`,
-`role-grants-reauth-wiring.spec.ts` and `fr-009-elevation-enforced-on-routes.spec.ts`.
+`role-grants-reauth-wiring.spec.ts` and `fr-009-elevation-enforced-on-routes.spec.ts`;
+`backend/src/auth/web-credentials/release-control-elevation.INV-AUTHZ-044.spec.ts` and
+`backend/src/auth/role-grants/release-owner-grant.helper.spec.ts` (mutation proofs: the
+verifier's and the ceremony's release-owner check, the 5-minute window, self-issue, the
+issuer step-up, the non-delegable row and the role predicate of the release-owner read each
+fail one of them).
 
 ### INV-AUTHZ-054 — Search and batch-operation routes MUST be predicated on tenant AND school, in the query and on the rows returned
 
@@ -15045,17 +15065,28 @@ secrets and provider errors MUST NOT escape. The owner MUST delete the bootstrap
 secret after read-back. No HTTP route, release-control exemption, owner
 signature, tenant membership or enabled profile is created by this ceremony.
 
+**Amendment (ADR-007 Amendment 4 OD-RUNTIME-2, accepted by the owner 2026-12-08):** the
+local bootstrap (`platform-operator-bootstrap.helper.ts`) MUST also write, in the same
+transaction and under the same lock, the first `platform_release_owner` grant for the same
+principal (PLATFORM scope, delegable false, MFA REQUIRED, no parent, fixed operation list)
+and its own redacted control-plane audit fact (`access.release_owner_grant.bootstrapped`).
+This grant carries ingress accountability only; it is not an owner signature and enables
+no profile. The hosted CLI `backend/scripts/bootstrap-hosted-operator.mjs` does not yet
+write it (recorded gap, outside this change's write lanes).
+
 **Falsified by:** a second bootstrap after disable/revoke, a wrong secret
 opening a connection, a tenant-bound profile promoted, an audit failure leaving
 a profile/grant, contact-based lookup, role injection, or a local bootstrap
-reopening a hosted installation.
+reopening a hosted installation; a local bootstrap that commits the operator grant without the release-owner grant or its audit fact.
 
 **Why:** NYP-03 had no production-capable profile/grant ceremony; a live-only
 absence check also reopened after the first operator became inactive.
 
 **Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/hosted-operator-bootstrap.test.mjs`; backend Jest runs
-`backend/src/auth/role-grants/platform-operator-bootstrap.capped-read.spec.ts`.
+`backend/src/auth/role-grants/platform-operator-bootstrap.capped-read.spec.ts` and
+`backend/src/cli/bootstrap-platform-operator.BP-GRANT-BOOTSTRAP-001.spec.ts` (mutation
+proof: omitting the release-owner write fails it).
 
 ### INV-AUTHZ-110 — The release-control operator authority MUST install only in a verified practice runtime until the owner signs its amendment
 

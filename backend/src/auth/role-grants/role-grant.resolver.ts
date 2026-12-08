@@ -188,6 +188,27 @@ export async function livePlatformRoleGrantRead(
   client: RoleGrantClient,
   input: { principalId: string; now: Date },
 ): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
+  return livePlatformGrantReadFor(client, 'platform_operator', input);
+}
+
+/**
+ * ADR-007 Amendment 4 OD-RUNTIME-2: the principal's current release-owner
+ * grants (role platform_release_owner, PLATFORM scope), with the same window,
+ * status, revocation and profile-liveness rules as the operator read. A
+ * release-owner row is never read as operator authority, nor the reverse.
+ */
+export async function liveReleaseOwnerGrantRead(
+  client: RoleGrantClient,
+  input: { principalId: string; now: Date },
+): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
+  return livePlatformGrantReadFor(client, 'platform_release_owner', input);
+}
+
+async function livePlatformGrantReadFor(
+  client: RoleGrantClient,
+  role: 'platform_operator' | 'platform_release_owner',
+  input: { principalId: string; now: Date },
+): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
   if (!input.principalId) return { rows: [], complete: true };
   const read = await readLiveGrantPages({
     cap: LIVE_ROLE_GRANT_MAX,
@@ -197,7 +218,7 @@ export async function livePlatformRoleGrantRead(
           tenant_id: null,
           organization_id: null,
           scope_kind: 'PLATFORM',
-          role: 'platform_operator',
+          role,
           principal_id: input.principalId,
           ...currentWindow(input.now),
           ...afterId(after),

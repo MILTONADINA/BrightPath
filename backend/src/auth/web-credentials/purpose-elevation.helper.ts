@@ -8,6 +8,7 @@ import { elevationRequired } from '../web-ceremonies/ceremony-errors.helper';
 import type { MfaBindingStore } from '../web-ceremonies/mfa-binding.store';
 import {
   PLATFORM_ELEVATION_PURPOSES,
+  RELEASE_CONTROL_ELEVATION_PURPOSE,
   purposeScopeMatches,
   type ElevationPurpose,
 } from './session-elevation.policy';
@@ -25,6 +26,12 @@ export interface PurposeElevationDeps {
     userId: string,
     nowMs: number,
   ) => Promise<boolean>;
+  /**
+   * ADR-007 Amendment 4: re-read at USE time for PLATFORM_RELEASE_CONTROL.
+   * True only while the principal holds a live release-owner grant. Absent =
+   * a release-control elevation is never honoured.
+   */
+  readonly releaseOwner?: (userId: string, nowMs: number) => Promise<boolean>;
   readonly now?: () => number;
 }
 
@@ -54,6 +61,11 @@ export class PurposeElevationVerifier {
     if (
       PLATFORM_ELEVATION_PURPOSES.includes(purpose) &&
       !(await this.deps.platformOperator?.(ctx.userId, this.now()))
+    )
+      return false;
+    if (
+      purpose === RELEASE_CONTROL_ELEVATION_PURPOSE &&
+      !(await this.deps.releaseOwner?.(ctx.userId, this.now()))
     )
       return false;
     const actives = await this.deps.bindings.active(ctx.userId);

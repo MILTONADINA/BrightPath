@@ -44,7 +44,7 @@ export class SessionElevationStore {
       throw new Error('Proof method cannot create server elevation');
     }
     const now = new Date(nowMs);
-    const expiresAt = elevationExpiry(nowMs);
+    const expiresAt = elevationExpiry(nowMs, purpose);
     await this.prisma.$transaction(async (tx: Tx) => {
       await tx.session_elevations.updateMany({
         where: {

@@ -16,6 +16,8 @@ export const ELEVATION_PURPOSES = [
   'TENANT_LIFECYCLE',
   'PLATFORM_ROLE_GRANT',
   'PLATFORM_TENANT_LIFECYCLE',
+  // ADR-007 Amendment 4 OD-RUNTIME-1: release control only (one purpose, one power).
+  'PLATFORM_RELEASE_CONTROL',
 ] as const;
 export type ElevationPurpose = (typeof ELEVATION_PURPOSES)[number];
 
@@ -27,7 +29,16 @@ export type ElevationPurpose = (typeof ELEVATION_PURPOSES)[number];
 export const PLATFORM_ELEVATION_PURPOSES: readonly ElevationPurpose[] = [
   'PLATFORM_ROLE_GRANT',
   'PLATFORM_TENANT_LIFECYCLE',
+  'PLATFORM_RELEASE_CONTROL',
 ];
+
+/**
+ * ADR-007 Amendment 4 OD-RUNTIME-1: the release-control purpose additionally
+ * needs a LIVE release-owner grant (role platform_release_owner, grant store,
+ * re-read at use time) on top of the platform-operator grant.
+ */
+export const RELEASE_CONTROL_ELEVATION_PURPOSE: ElevationPurpose =
+  'PLATFORM_RELEASE_CONTROL';
 
 /** True when the purpose is platform scope and the tenant is null, or both are tenant scope. */
 export function purposeScopeMatches(
@@ -40,6 +51,16 @@ export function purposeScopeMatches(
 }
 
 export const ELEVATION_WINDOW_MS = 15 * 60 * 1000;
+
+/** ADR-007 Amendment 4 OD-RUNTIME-1: release control is fresh for 5 minutes only. */
+export const RELEASE_CONTROL_ELEVATION_WINDOW_MS = 5 * 60 * 1000;
+
+/** The freshness window of one purpose; never longer than ELEVATION_WINDOW_MS. */
+export function elevationWindowMs(purpose: string): number {
+  return purpose === RELEASE_CONTROL_ELEVATION_PURPOSE
+    ? RELEASE_CONTROL_ELEVATION_WINDOW_MS
+    : ELEVATION_WINDOW_MS;
+}
 
 /** The only proof method that may create server elevation. */
 export const ELEVATION_METHOD = 'PASSWORD_TOTP' as const;
@@ -132,10 +153,21 @@ export function evaluateElevation(
     return deny('FACTOR_CHANGED');
   if (nowMs < record.grantedAt.getTime()) return deny('NOT_YET_VALID');
   if (nowMs >= record.expiresAt.getTime()) return deny('EXPIRED');
+  // A stored expiry is never trusted beyond the purpose's own window.
+  if (nowMs >= record.grantedAt.getTime() + elevationWindowMs(record.purpose))
+    return deny('EXPIRED');
   return { elevated: true };
 }
 
-/** Expiry for a grant made at `grantedAtMs`; never longer than the window. */
-export function elevationExpiry(grantedAtMs: number): Date {
-  return new Date(grantedAtMs + ELEVATION_WINDOW_MS);
+/** Expiry for a grant made at `grantedAtMs`; never longer than the purpose's window. */
+export function elevationExpiry(
+  grantedAtMs: number,
+  purpose?: ElevationPurpose,
+): Date {
+  return new Date(
+    grantedAtMs +
+      (purpose === undefined
+        ? ELEVATION_WINDOW_MS
+        : elevationWindowMs(purpose)),
+  );
 }

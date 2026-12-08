@@ -32,7 +32,10 @@ import {
 } from './ceremony-signals.helper';
 import { ElevationProofCeremony } from './elevation-proof.helper';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
-import { livePlatformRoleGrants } from '../role-grants/role-grant.resolver';
+import {
+  livePlatformRoleGrants,
+  liveReleaseOwnerGrantRead,
+} from '../role-grants/role-grant.resolver';
 import { MfaBindingStore } from './mfa-binding.store';
 import { MfaCeremony } from './mfa-ceremony.helper';
 import { ProviderAttemptStore } from './provider-attempt.store';
@@ -124,6 +127,14 @@ export function createWebCeremoniesRuntime(
         now: new Date(nowMs),
       })
     ).length > 0;
+  // ADR-007 Amendment 4: PLATFORM_RELEASE_CONTROL also needs a live release-owner grant.
+  const releaseOwner = async (userId: string, nowMs: number) =>
+    (
+      await liveReleaseOwnerGrantRead(prisma, {
+        principalId: userId,
+        now: new Date(nowMs),
+      })
+    ).rows.length > 0;
   const bindings = new MfaBindingStore(prisma);
   // FR-013: link and budget values come from configuration; invalid = null,
   // and both stores then refuse every operation (fail closed).
@@ -166,12 +177,14 @@ export function createWebCeremoniesRuntime(
       elevations,
       signals,
       platformOperator,
+      releaseOwner,
       platformAudit: (fact) => writeControlAudit(prisma, fact),
     }),
     purposeElevation: new PurposeElevationVerifier({
       bindings,
       elevations,
       platformOperator,
+      releaseOwner,
     }),
     providerFlow: new ProviderCeremonyFlow({
       attempts: new ProviderAttemptStore(prisma),

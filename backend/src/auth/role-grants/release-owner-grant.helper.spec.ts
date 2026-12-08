@@ -1,0 +1,205 @@
+/**
+ * ADR-007 Amendment 4 OD-RUNTIME-2 (INV-AUTHZ-090, INV-AUTHZ-110): the
+ * dedicated, non-delegable release-owner grant. Issued only by an existing
+ * live release owner under a fresh PLATFORM_RELEASE_CONTROL step-up, to a
+ * live platform operator other than the issuer; audited; idempotent by intent.
+ * A release-owner row is never operator authority and an operator row is
+ * never release-owner authority.
+ */
+import { randomUUID } from 'node:crypto';
+import {
+  RELEASE_OWNER_ROLE,
+  issueReleaseOwnerGrant,
+} from './release-owner-grant.helper';
+import {
+  livePlatformRoleGrantRead,
+  liveReleaseOwnerGrantRead,
+} from './role-grant.resolver';
+import {
+  ADMIN_2,
+  NOW,
+  OPERATOR,
+  STAFF,
+  grantStoreFake,
+  seedGrant,
+  seedOperator,
+  type GrantStoreFake,
+} from './role-grants.spec-helper';
+import type { PlatformGrantRoot } from './platform-grant-revoke.helper';
+
+const SECOND = '3a000000-0000-4000-8000-00000000003a';
+const root = (db: GrantStoreFake) => db as unknown as PlatformGrantRoot;
+const stepped = () => Promise.resolve(true);
+
+function seedOwner(db: GrantStoreFake, principal = OPERATOR) {
+  return seedGrant(db, {
+    tenant_id: null,
+    organization_id: null,
+    scope_kind: 'PLATFORM',
+    role: RELEASE_OWNER_ROLE,
+    principal_id: principal,
+    granted_by: '00000000-0000-0000-0000-000000000000',
+    delegable: false,
+    mfa_condition: 'REQUIRED',
+  });
+}
+
+function world() {
+  const db = grantStoreFake();
+  seedOperator(db); // OPERATOR: live platform operator
+  seedOwner(db); // OPERATOR: live release owner (bootstrap)
+  seedOperator(db, { principal_id: SECOND }); // SECOND: operator only
+  return db;
+}
+
+const issue = (
+  db: GrantStoreFake,
+  over: Partial<Parameters<typeof issueReleaseOwnerGrant>[1]> = {},
+  stepUp = stepped,
+) =>
+  issueReleaseOwnerGrant(
+    root(db),
+    {
+      issuerId: OPERATOR,
+      principalId: SECOND,
+      reason: 'second release owner',
+      intentId: randomUUID(),
+      now: NOW,
+      ...over,
+    },
+    stepUp,
+  );
+
+describe('release-owner grant (ADR-007 Amendment 4 OD-RUNTIME-2)', () => {
+  it('a live release owner with a fresh step-up issues it to another live operator, audited', async () => {
+    const db = world();
+    const outcome = await issue(db);
+    expect(outcome).toMatchObject({ ok: true, replayed: false });
+    const row = db.access_grants.rows.at(-1);
+    expect(row).toMatchObject({
+      tenant_id: null,
+      organization_id: null,
+      scope_kind: 'PLATFORM',
+      role: RELEASE_OWNER_ROLE,
+      principal_id: SECOND,
+      granted_by: OPERATOR,
+      delegable: false,
+      mfa_condition: 'REQUIRED',
+      parent_grant_id: null,
+    });
+    expect(db.control_plane_audit_facts.rows).toEqual([
+      expect.objectContaining({
+        action: 'access.release_owner_grant.issued',
+        actor_id: OPERATOR,
+        outcome_code: 'ISSUED',
+      }),
+    ]);
+    const owner = await liveReleaseOwnerGrantRead(db as never, {
+      principalId: SECOND,
+      now: NOW,
+    });
+    expect(owner.rows).toHaveLength(1);
+  });
+
+  it('self-issue is refused before any read', async () => {
+    const db = world();
+    expect(await issue(db, { principalId: OPERATOR })).toEqual({
+      ok: false,
+      reason: 'SELF_ISSUE_REFUSED',
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('no fresh PLATFORM_RELEASE_CONTROL step-up: refused before any store', async () => {
+    const db = world();
+    for (const stepUp of [
+      () => Promise.resolve(false),
+      () => Promise.reject(new Error('x')),
+    ])
+      expect(await issue(db, {}, stepUp)).toEqual({
+        ok: false,
+        reason: 'STEP_UP_REQUIRED',
+      });
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(db.access_grants.rows).toHaveLength(3);
+  });
+
+  it('an operator without the release-owner grant cannot issue (no derivation from the operator role)', async () => {
+    const db = world();
+    expect(
+      await issue(db, { issuerId: SECOND, principalId: OPERATOR }),
+    ).toEqual({ ok: false, reason: 'ISSUER_NOT_RELEASE_OWNER' });
+    expect(db.control_plane_audit_facts.rows).toHaveLength(0);
+  });
+
+  it('the recipient must already be a live platform operator', async () => {
+    const db = world();
+    expect(await issue(db, { principalId: STAFF })).toEqual({
+      ok: false,
+      reason: 'PRINCIPAL_NOT_OPERATOR',
+    });
+  });
+
+  it('a revoked or expired release owner cannot issue', async () => {
+    const db = world();
+    const owner = db.access_grants.rows.find(
+      (r) => r.role === RELEASE_OWNER_ROLE,
+    );
+    if (owner) owner.status = 'REVOKED';
+    expect(await issue(db)).toEqual({
+      ok: false,
+      reason: 'ISSUER_NOT_RELEASE_OWNER',
+    });
+  });
+
+  it('idempotent by intent: same content replays, other content conflicts', async () => {
+    const db = world();
+    const intentId = randomUUID();
+    const first = await issue(db, { intentId });
+    const again = await issue(db, { intentId });
+    expect(again).toEqual({
+      ok: true,
+      grantId: first.ok ? first.grantId : '',
+      replayed: true,
+    });
+    expect(await issue(db, { intentId, reason: 'other' })).toEqual({
+      ok: false,
+      reason: 'INTENT_CONFLICT',
+    });
+    expect(
+      db.access_grants.rows.filter((r) => r.role === RELEASE_OWNER_ROLE),
+    ).toHaveLength(2);
+  });
+
+  it('a second live release-owner grant for the same principal is refused', async () => {
+    const db = world();
+    await issue(db);
+    expect(await issue(db)).toEqual({
+      ok: false,
+      reason: 'ALREADY_RELEASE_OWNER',
+    });
+  });
+
+  it('the two reads never cross: a release-owner row is not operator authority', async () => {
+    const db = grantStoreFake();
+    seedOwner(db, ADMIN_2);
+    db.profiles.rows.push({ id: ADMIN_2, tenant_id: null, status: 'active' });
+    expect(
+      (
+        await livePlatformRoleGrantRead(db as never, {
+          principalId: ADMIN_2,
+          now: NOW,
+        })
+      ).rows,
+    ).toHaveLength(0);
+    seedOperator(db, { principal_id: SECOND });
+    expect(
+      (
+        await liveReleaseOwnerGrantRead(db as never, {
+          principalId: SECOND,
+          now: NOW,
+        })
+      ).rows,
+    ).toHaveLength(0);
+  });
+});

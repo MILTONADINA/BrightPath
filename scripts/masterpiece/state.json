@@ -5695,8 +5695,8 @@
       "artifact": "backend/src/onboarding/onboarding-invitation-acceptance.service.ts:177 [35cef90d6] The role grant commits and acceptance returns success when the audit write fails (INV-CONC-002; existing spec pins it at acceptance.service.spec.ts:684-707). | pre-fix reproducing evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts fails: Expected: not {\"success\": true} | fixed by merged PR #478 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts",
-        "body_sha256": "8502409196ee2af5dc70b216bf109b249baa84e83fb18290cfb65fccb839a3de",
-        "revert_proof": "PR #478 body revert->fail->restore->pass evidence (Audit write swallows errors | 3 failed; Profile organization / name overwritten | 2 / 2 failed; Expiry predicate removed | 2 failed; Raw code stored | 3 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-integrity.spec.ts."
+        "body_sha256": "57fe93eda2029569a9c4b69d5c7b8f2737f58fc0dd152430a971f9694aed4cff",
+        "revert_proof": "PR #478 body revert->fail->restore->pass evidence (Audit write swallows errors | 3 failed; Profile organization / name overwritten | 2 / 2 failed; Expiry predicate removed | 2 failed; Raw code stored | 3 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-integrity.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L137 mutant: onboarding-invitation-acceptance.service.ts] Tests:       2 failed, 3 passed, 5 total; [L139 mutant: onboarding-invitation-acceptance.service.ts] Tests:       2 failed, 3 passed, 5 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
       },
       "owner_decision_id": null
     },
@@ -5709,8 +5709,8 @@
       "artifact": "pre-fix finding @ 35cef90d6: backend/src/onboarding/onboarding-invitation-acceptance.guard.ts:59 [35cef90d6] An owner invitation is redeemed after its inviter was demoted; there is no ceiling re-check at acceptance. Intent is an owner decision. | evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts:122 fails: Expected: false / Received: true | fixed by merged PR #514",
       "regression_test": {
         "path": "backend/src/onboarding/onboarding-invitation-inviter-ceiling.spec.ts",
-        "body_sha256": "6ba4d1861162a5ebc6b7b0a4cf6f030527f936b3a95095dd6d9e57db738850a2",
-        "revert_proof": "PR #514 (merged) revert->fail->restore->pass, re-run by the CTO: revert `onboarding-invitation-acceptance.service.ts` | 1 failed; revert `onboarding.service.ts` | 2 failed. Pinned spec: backend/src/onboarding/onboarding-invitation-inviter-ceiling.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-24-35.json): mutation backend/src/onboarding/onboarding-invitation-acceptance.service.ts; reverted: [L138 mutant] Tests:       1 failed, 1 passed, 2 total; restored 3x in fresh processes: [L138 pass1] Tests:       2 passed, 2 total."
+        "body_sha256": "df09dedef20cb27d45b46283cfd113414b0303b5158a5b1d73deff33e85f3105",
+        "revert_proof": "PR #514 (merged) revert->fail->restore->pass, re-run by the CTO: revert `onboarding-invitation-acceptance.service.ts` | 1 failed; revert `onboarding.service.ts` | 2 failed. Pinned spec: backend/src/onboarding/onboarding-invitation-inviter-ceiling.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-24-35.json): mutation backend/src/onboarding/onboarding-invitation-acceptance.service.ts; reverted: [L138 mutant] Tests:       1 failed, 1 passed, 2 total; restored 3x in fresh processes: [L138 pass1] Tests:       2 passed, 2 total. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L138 mutant: onboarding-invitation-acceptance.service.ts] Tests:       1 failed, 1 passed, 2 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
       },
       "owner_decision_id": null
     },
@@ -5723,8 +5723,8 @@
       "artifact": "backend/src/onboarding/onboarding-invitation-acceptance.service.ts:130 [35cef90d6] Accepting an invitation overwrites an existing same-tenant profile's full_name and organization_id (NEW-CLAUSE). | pre-fix reproducing evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts:142 fails: Expected: false / Received: true | fixed by merged PR #478 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts",
-        "body_sha256": "8502409196ee2af5dc70b216bf109b249baa84e83fb18290cfb65fccb839a3de",
-        "revert_proof": "PR #478 body revert->fail->restore->pass evidence (Audit write swallows errors | 3 failed; Profile organization / name overwritten | 2 / 2 failed; Expiry predicate removed | 2 failed; Raw code stored | 3 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-integrity.spec.ts."
+        "body_sha256": "57fe93eda2029569a9c4b69d5c7b8f2737f58fc0dd152430a971f9694aed4cff",
+        "revert_proof": "PR #478 body revert->fail->restore->pass evidence (Audit write swallows errors | 3 failed; Profile organization / name overwritten | 2 / 2 failed; Expiry predicate removed | 2 failed; Raw code stored | 3 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-integrity.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L137 mutant: onboarding-invitation-acceptance.service.ts] Tests:       2 failed, 3 passed, 5 total; [L139 mutant: onboarding-invitation-acceptance.service.ts] Tests:       2 failed, 3 passed, 5 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
       },
       "owner_decision_id": null
     },
@@ -5737,8 +5737,8 @@
       "artifact": "backend/src/onboarding/onboarding-invitation-acceptance.guard.ts:43 [35cef90d6] A tenant-wide owner grant is narrowed to a stale legacy school_id because reissue never clears it. Fails closed, so graded general, not tenant-isolation. | pre-fix reproducing evidence: backend/src/onboarding/onboarding-invitation-acceptance.repro.spec.ts:161 fails: Received: \"school-x\" | fixed by merged PR #484 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts",
-        "body_sha256": "05fbd5e684b0bb6465c3c4919b5c7259620040bca8a9140b700050f9f10651c4",
-        "revert_proof": "PR #484 body revert->fail->restore->pass evidence (Reissue no longer writes `school_id: null`. The applied schema dropped `user_invitations_v2.school_id`, so that write would have failed on every reissue.; Invitations page returns bare rows | 4 failed; try/catch re-added | 1 failed; `@IsIn` removed | 1 failed; Guard fallback reverted | 1 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts."
+        "body_sha256": "541312bc2c0b3337434a3eeccdac689a31448a394c7abb9d62e46866103c0fba",
+        "revert_proof": "PR #484 body revert->fail->restore->pass evidence (Reissue no longer writes `school_id: null`. The applied schema dropped `user_invitations_v2.school_id`, so that write would have failed on every reissue.; Invitations page returns bare rows | 4 failed; try/catch re-added | 1 failed; `@IsIn` removed | 1 failed; Guard fallback reverted | 1 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L140 mutant: onboarding-invitation-acceptance.guard.ts] Tests:       1 failed, 1 passed, 2 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
       },
       "owner_decision_id": null
     },
@@ -6329,8 +6329,8 @@
       "artifact": "pre-fix finding @ 91054e441: backend/src/users/users.service.ts:72 [91054e441] create() stores the admin-typed email, not the auth identity email. Invariant inferred from getProfile; owner to confirm. | evidence: users-convergence.repro.spec.ts:396 fails: 'expect(stored[0].email).toBe(auth.email);' (166: > 396 |) Expected \"real@x.test\" Received \"typed-by-admin@x.test\". getProfile copies authUser.email (users-profile.service.ts:39). | fixed by merged PR #510",
       "regression_test": {
         "path": "backend/src/users/users-identity-email-binding.spec.ts",
-        "body_sha256": "5fe6a8f1d757dd2391b57bd693cb33a6f301cff01691b63360b1c1805ea08c09",
-        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-identity-email-binding.spec.ts."
+        "body_sha256": "980ee9cb76c037bd28b6f710899ccd97d9baee8f892c996fd69d5e539f8b62f1",
+        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-identity-email-binding.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L184 mutant: users.service.ts] Tests:       1 failed, 5 passed, 6 total; [L185 mutant: users.service.ts] Tests:       1 failed, 5 passed, 6 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
       },
       "owner_decision_id": null
     },
@@ -6343,8 +6343,8 @@
       "artifact": "pre-fix finding @ 91054e441: backend/src/users/user-role-set-replacement.helper.ts:113 [91054e441] Account email change in the directory never reaches the auth identity used to log in. Invariant inferred; owner to confirm. | evidence: users-convergence.repro.spec.ts:459 fails: 'expect(auth.email).toBe(profile.email);' (183: > 459 |) Expected \"new@x.test\" Received \"old@x.test\". Line 113 writes profiles.email only. | fixed by merged PR #510",
       "regression_test": {
         "path": "backend/src/users/users-identity-email-binding.spec.ts",
-        "body_sha256": "5fe6a8f1d757dd2391b57bd693cb33a6f301cff01691b63360b1c1805ea08c09",
-        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-identity-email-binding.spec.ts."
+        "body_sha256": "980ee9cb76c037bd28b6f710899ccd97d9baee8f892c996fd69d5e539f8b62f1",
+        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-identity-email-binding.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L184 mutant: users.service.ts] Tests:       1 failed, 5 passed, 6 total; [L185 mutant: users.service.ts] Tests:       1 failed, 5 passed, 6 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
       },
       "owner_decision_id": null
     },
@@ -6377,8 +6377,8 @@
       "artifact": "pre-fix finding @ 91054e441: backend/src/users/users.service.ts:72 [91054e441] ADMIN can attach an existing unprofiled auth account to the tenant. Documented as intended; the unbound-email defect is covered by the entry above. Owner decision needed. | evidence: backend/src/users/dto/create-user.dto.ts:12-13 documents that the caller supplies an existing auth user UUID, so the UUID binding is the documented contract. Schema has no status for this; not adjudicated. | fixed by merged PR #510",
       "regression_test": {
         "path": "backend/src/users/users-attach-invitation-gate.spec.ts",
-        "body_sha256": "e8546aa526dbb154e34d0396fe88120b5a6ad8aeac594c417870e162dd25da9c",
-        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-attach-invitation-gate.spec.ts."
+        "body_sha256": "e1e38fb63c5cf0398000545cdcb8b84a3630cdde6c09e7ef6e045f0a45749e47",
+        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-attach-invitation-gate.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L188 mutant: users-create-identity.helper.ts] Tests:       6 failed, 1 passed, 7 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
       },
       "owner_decision_id": null
     },

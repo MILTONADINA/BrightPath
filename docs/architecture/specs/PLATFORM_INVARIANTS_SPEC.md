@@ -4703,10 +4703,12 @@ check, or the fixed ceiling each fail one of them), plus
 `role-grants-tenantless.spec.ts`, `role-grants-elevation.spec.ts`,
 `role-grants-reauth-wiring.spec.ts` and `fr-009-elevation-enforced-on-routes.spec.ts`;
 `backend/src/auth/web-credentials/release-control-elevation.INV-AUTHZ-044.spec.ts` and
-`backend/src/auth/role-grants/release-owner-grant.helper.spec.ts` (mutation proofs: the
-verifier's and the ceremony's release-owner check, the 5-minute window, self-issue, the
-issuer step-up, the non-delegable row and the role predicate of the release-owner read each
-fail one of them).
+`backend/src/auth/role-grants/release-owner-grant.helper.spec.ts` and
+`backend/src/auth/web-ceremonies/release-control-runtime-wiring.INV-AUTHZ-044.spec.ts`
+(mutation proofs: the verifier's and the ceremony's release-owner check, the 5-minute
+window, self-issue, the issuer step-up, the non-delegable row, the role predicate of the
+release-owner read, and the runtime's release-owner wiring (always true, unwired, or read
+from operator grants) each fail one of them).
 
 ### INV-AUTHZ-054 — Search and batch-operation routes MUST be predicated on tenant AND school, in the query and on the rows returned
 

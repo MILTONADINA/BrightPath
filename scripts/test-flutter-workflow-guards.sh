@@ -190,6 +190,20 @@ REJECT = [
      edit(APPROVAL, 'if data.get("status") != "approved":',
           'if data.get("status") not in ("approved", "pending"):'),
      r"check-native-release-approval\.sh: case 'pending status' exit 0"),
+    ("approval check does not resolve custody evidence",
+     edit(APPROVAL, 'if isinstance(adr, str) and re.fullmatch(r"ADR-[0-9]{3}", adr):',
+          'if False and isinstance(adr, str) and re.fullmatch(r"ADR-[0-9]{3}", adr):'),
+     r"check-native-release-approval\.sh: case 'missing ADR file' exit 0"),
+    ("approval check trusts the record over Proposed ADR status",
+     edit(APPROVAL, 're.match(r"Accepted(?:$|[\\s;,.:])", first_status(text))', 'True'),
+     r"check-native-release-approval\.sh: case 'Proposed ADR file' exit 0"),
+    ("approval check accepts an unrelated ADR without the custody marker",
+     edit(APPROVAL, 'CUSTODY_MARKER.search(text)', 'True'),
+     r"check-native-release-approval\.sh: case 'markerless ADR file' exit 0"),
+    ("approval check resolves the wrong ADR id",
+     edit(APPROVAL, 're.fullmatch(re.escape(adr) + r"-.+\\.md", path.name)',
+          're.fullmatch(r"ADR-[0-9]{3}-.+\\.md", path.name)'),
+     r"check-native-release-approval\.sh: case 'wrong ADR id in record' exit 0"),
     ("ref check accepts a tag off main history",
      edit(REF, '    echo "::error::Tag commit ${sha} is not an ancestor of origin/main; '
                'native releases publish only from reviewed main history."\n    exit 1\n',
@@ -252,7 +266,7 @@ def run_case(label, mutation, expect_pass, pattern=None):
 
 jobs = [(label, mutation, True, None) for label, mutation in ACCEPT]
 jobs += [(label, mutation, False, pattern) for label, mutation, pattern in REJECT]
-with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 2)) as pool:
+with concurrent.futures.ThreadPoolExecutor(max_workers=min(3, os.cpu_count() or 2)) as pool:
     results = list(pool.map(lambda job: (job[0], job[2], run_case(*job)), jobs))
 
 failures = 0
@@ -1303,8 +1317,15 @@ def record(drop: Optional[str] = None, **overrides) -> str:
 
 
 VALID = record()
+# SYNTHETIC positive custody evidence, never an owner approval or a live ADR edit.
+ADR_PATH = "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md"
+ADR_VALID = (
+    "# ADR-012: SYNTHETIC gate fixture, not release evidence\n\n"
+    "- **Status:** Accepted\n"
+    "- **Custody-Evidence:** INV-SEC-022\n"
+)
 APPROVAL_CASES = [
-    ("valid approved record", ("text", VALID), PROFILE, True),
+    ("synthetic valid approved record", ("text", VALID), PROFILE, True),
     ("missing file", ("missing", None), PROFILE, False),
     ("empty file", ("text", ""), PROFILE, False),
     ("partial record", ("text", '{"status": "approved"}'), PROFILE, False),
@@ -1335,6 +1356,9 @@ for label, (kind, payload), profile, should_pass in APPROVAL_CASES:
         tmp = Path(tmp_name)
         target = tmp / "docs/architecture/native-release-profile-approval.json"
         target.parent.mkdir(parents=True)
+        adr_target = tmp / ADR_PATH
+        adr_target.parent.mkdir()
+        adr_target.write_text(ADR_VALID, encoding="utf-8")
         if kind == "text":
             target.write_text(payload, encoding="utf-8")
         elif kind == "bytes":
@@ -1354,6 +1378,103 @@ for label, (kind, payload), profile, should_pass in APPROVAL_CASES:
             )
         if should_pass and "Native release profile approval present." not in result.stdout:
             failures.append(f"{APPROVAL}: valid record did not print the approval line")
+
+# O9: the record's claimed status is not evidence. Resolve the cited ADR id,
+# requiring Accepted status and the custody marker in the SAME regular file.
+ADR_CASES = [
+    ("synthetic Accepted custody ADR", "text", ADR_VALID, VALID, True, ""),
+    ("synthetic annotated Accepted status", "text",
+     ADR_VALID.replace("Accepted\n", "Accepted — synthetic owner fixture\n"), VALID, True, ""),
+    ("synthetic Status heading", "text",
+     ADR_VALID.replace("- **Status:** Accepted", "## Status\n\nAccepted"), VALID, True, ""),
+    ("synthetic plain marker", "text",
+     ADR_VALID.replace("- **Custody-Evidence:**", "Custody-Evidence:"), VALID, True, ""),
+    ("synthetic accepted ADR plus unsigned amendment", "amendment", ADR_VALID, VALID, True, ""),
+    ("missing ADR directory", "missing-dir", None, VALID, False, "custody ADR evidence is unreadable"),
+    ("missing ADR file", "missing", None, VALID, False, "no ADR file matches ADR-012"),
+    ("Proposed ADR file", "text", ADR_VALID.replace("Accepted", "Proposed"), VALID, False,
+     "must have Accepted status and the Custody-Evidence: INV-SEC-022 marker"),
+    ("markerless ADR file", "text", ADR_VALID.replace("- **Custody-Evidence:** INV-SEC-022\n", ""),
+     VALID, False, "must have Accepted status and the Custody-Evidence: INV-SEC-022 marker"),
+    ("wrong ADR id in record", "text", ADR_VALID, record(session_custody_adr="ADR-999"), False,
+     "no ADR file matches ADR-999"),
+    ("wrong ADR id in filename", "wrong-id", ADR_VALID, VALID, False, "no ADR file matches ADR-012"),
+    ("ADR id prefix collision", "prefix", ADR_VALID, VALID, False, "no ADR file matches ADR-012"),
+    ("empty ADR file", "text", "", VALID, False, "must have Accepted status"),
+    ("missing ADR status", "text", ADR_VALID.replace("- **Status:** Accepted\n", ""),
+     VALID, False, "must have Accepted status"),
+    ("lowercase ADR status", "text", ADR_VALID.replace("Accepted", "accepted"),
+     VALID, False, "must have Accepted status"),
+    ("Accepted prefix is not status", "text", ADR_VALID.replace("Accepted", "Acceptedly"),
+     VALID, False, "must have Accepted status"),
+    ("first ADR status wins", "text", "Status: Proposed\n" + ADR_VALID,
+     VALID, False, "must have Accepted status"),
+    ("wrong custody marker", "text", ADR_VALID.replace("INV-SEC-022", "INV-SEC-021"),
+     VALID, False, "must have Accepted status"),
+    ("custody marker mentioned only in prose", "text",
+     ADR_VALID.replace("- **Custody-Evidence:** INV-SEC-022", "Mentions Custody-Evidence: INV-SEC-022 in prose."),
+     VALID, False, "must have Accepted status"),
+    ("split status and custody marker", "split", ADR_VALID, VALID, False, "must have Accepted status"),
+    ("non-UTF-8 ADR file", "bytes", b"\xff", VALID, False, "custody ADR evidence is unreadable"),
+    ("symlinked ADR file", "symlink", ADR_VALID, VALID, False, "must be a regular file, not a symlink"),
+    ("directory in place of ADR file", "directory", None, VALID, False, "must be a regular file"),
+    ("symlinked ADR directory", "symlink-dir", ADR_VALID, VALID, False,
+     "ADR directory must not be symlinked"),
+    ("symlinked approval directory", "symlink-architecture", ADR_VALID, VALID, False,
+     "approval directory docs/architecture must not resolve outside the repository"),
+]
+for label, kind, payload, approval, should_pass, error in ADR_CASES:
+    with tempfile.TemporaryDirectory(prefix="nr-custody-adr-") as tmp_name:
+        tmp = Path(tmp_name)
+        architecture = tmp / "docs/architecture"
+        architecture.mkdir(parents=True)
+        if kind == "symlink-architecture":
+            architecture.rmdir()
+            outside = tmp / "elsewhere-architecture"
+            outside.mkdir()
+            architecture.symlink_to(outside, target_is_directory=True)
+        (architecture / "native-release-profile-approval.json").write_text(approval, encoding="utf-8")
+        adr_dir = architecture / "ADR"
+        if kind != "missing-dir":
+            adr_dir.mkdir()
+        adr_target = tmp / ADR_PATH
+        if kind in ("text", "amendment", "symlink-architecture"):
+            adr_target.write_text(payload, encoding="utf-8")
+        elif kind in ("wrong-id", "prefix"):
+            name = "ADR-999-CUSTODY.md" if kind == "wrong-id" else "ADR-0120-CUSTODY.md"
+            (adr_dir / name).write_text(payload, encoding="utf-8")
+        elif kind == "bytes":
+            adr_target.write_bytes(payload)
+        elif kind == "directory":
+            adr_target.mkdir()
+        elif kind == "symlink":
+            outside = tmp / "elsewhere.md"
+            outside.write_text(payload, encoding="utf-8")
+            adr_target.symlink_to(outside)
+        elif kind == "symlink-dir":
+            adr_dir.rmdir()
+            outside = tmp / "elsewhere-adr"
+            outside.mkdir()
+            adr_dir.symlink_to(outside, target_is_directory=True)
+            adr_target.write_text(payload, encoding="utf-8")
+        elif kind == "split":
+            adr_target.write_text(ADR_VALID.replace("- **Custody-Evidence:** INV-SEC-022\n", ""))
+            (adr_dir / "ADR-012-AMENDMENT.md").write_text(ADR_VALID.replace("Accepted", "Proposed"))
+        if kind == "amendment":
+            (adr_dir / "ADR-012-AMENDMENT.md").write_text("# SYNTHETIC unsigned amendment\n")
+        result = run_script(APPROVAL, [str(tmp)], tmp, {"NATIVE_RELEASE_PROFILE": PROFILE})
+        output = result.stdout + result.stderr
+        if (result.returncode == 0) != should_pass:
+            failures.append(
+                f"{APPROVAL}: case '{label}' exit {result.returncode}, expected "
+                f"{'0' if should_pass else 'non-zero'}"
+            )
+        elif should_pass and "Native release profile approval present." not in result.stdout:
+            failures.append(f"{APPROVAL}: case '{label}' did not print the approval line")
+        elif not should_pass and error not in output:
+            failures.append(f"{APPROVAL}: case '{label}' rejected for the wrong reason: {output.strip()}")
+        else:
+            print(f"ok: custody ADR {'accept SYNTHETIC' if should_pass else 'reject'}: {label} (exit {result.returncode})")
 
 # 3 and 4. Ref check: only main or a strict vX.Y.Z tag on main history may publish.
 with tempfile.TemporaryDirectory(prefix="nr-ref-") as tmp_name:
@@ -1411,6 +1532,7 @@ else:
 
 for failure in failures:
     print(f"FAIL: native-release gate: {failure}")
+print(f"native-release cases: {len(APPROVAL_CASES)} approval records, {len(ADR_CASES)} custody ADRs, {len(REF_CASES)} refs, {len(failures)} failures")
 raise SystemExit(1 if failures else 0)
 PY
 

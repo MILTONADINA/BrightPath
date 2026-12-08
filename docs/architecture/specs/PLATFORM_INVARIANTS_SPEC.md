@@ -13704,6 +13704,12 @@ has `status` exactly `approved`, `session_custody_adr_status` exactly `accepted`
 `session_custody_adr` of the form `ADR-NNN`, non-empty `approved_by` and `release_profile`
 strings without edge whitespace or control characters, a `release_profile` equal to
 `NATIVE_RELEASE_PROFILE`, and a `approval_date` (YYYY-MM-DD) from 2026-01-01 to today UTC.
+Under ADR-012 O9, the cited ADR id MUST also resolve to an existing regular UTF-8
+`docs/architecture/ADR/ADR-NNN-*.md` file with a first Status value beginning with
+`Accepted` (a complete word) and the `Custody-Evidence: INV-SEC-022` marker line
+in that same file, using the custody verifier's document vocabulary. Symlinked ADR
+files or directory components MUST be rejected. An unsigned amendment sharing the
+id does not supply evidence and does not invalidate an otherwise accepted custody ADR.
 
 **Falsified by:** a publishing job that does not `needs: release-guard`; a guard job that
 runs the approval check before the ref check, omits the full-history checkout, or has a
@@ -13711,7 +13717,9 @@ conditional or `continue-on-error` step; the ref script exiting 0 for a branch o
 `main`, for a tag off `origin/main` history, or for a tag that is not
 `vMAJOR.MINOR.PATCH` (for example `v01.0.0`, `v1.0`, `vfoo`, `v1.0.0-rc1`); the approval
 script exiting 0 for a missing, empty, partial, pending, duplicate-key, `NaN`, BOM,
-non-UTF-8, symlinked, directory or profile-mismatched file.
+non-UTF-8, symlinked, directory or profile-mismatched file; or accepting a record
+whose cited ADR file is missing, Proposed, markerless, unreadable, symlinked, or
+belongs to another id, including status and marker split across different files.
 
 **Why:** The release workflow built and signed production Android artifacts with no check
 that the native release profile had been approved, and a branch run via
@@ -13723,9 +13731,12 @@ that the native release profile had been approved, and a branch run via
 which checks the guard job's shape and `needs:` edges, runs the ref script against a
 temporary git repository (main, feature branch, tags on and off main history, malformed tags),
 and runs the approval script against a fixture matrix of valid and invalid records.
+Synthetic positive ADR fixtures are labelled; hostile custody-evidence fixtures
+and guard-removal mutations prove the ADR resolution, status, id and marker checks.
 
-**Limits:** The approval file records a human decision; the guard checks its shape, not
-the truth of the ADR it names. The ADR id is not resolved to an ADR file. The guard does not
+**Limits:** The approval file records a human decision; resolving its ADR id and checking
+document status and topic does not prove the ADR's implementation, threat model,
+owner signature, device evidence or other activation prerequisites. The guard does not
 stop a writer from editing the workflow on a branch: `workflow_dispatch` runs the
 branch's own workflow file, so the `refs/heads/main` check holds only for the reviewed
 version on main; branch protection and CODEOWNERS are the control for that path. The clause

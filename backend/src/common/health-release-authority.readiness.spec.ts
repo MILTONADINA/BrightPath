@@ -145,6 +145,7 @@ function world() {
   );
   const env: Record<string, string | undefined> = {
     NODE_ENV: 'production',
+    CRON_SECRET: 'disposable-readiness-cron-placeholder',
     BRIGHTPATH_SELF_HOSTED_INSTANCE_ID: 'test-instance-1',
     BRIGHTPATH_RELEASE_ENVIRONMENT: 'local-test',
     BRIGHTPATH_PRODUCTION_BOOT_POLICY_FILE: file(policyBytes),

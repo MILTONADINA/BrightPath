@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { timingSafeEqual } from 'crypto';
 import type { Request } from 'express';
+import { configuredCronSecret } from '../cron-authentication-health.helper';
 
 /**
  * Constant-time string equality. Compares byte buffers with timingSafeEqual so
@@ -37,7 +38,7 @@ export class CronSecretGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<Request>();
-    const secret = process.env.CRON_SECRET;
+    const secret = configuredCronSecret();
     if (!secret) {
       this.logger.error('CRON_SECRET is not configured; refusing request.');
       throw new UnauthorizedException('Cron endpoint is not configured');

@@ -8171,6 +8171,44 @@ against the per-work-package attestation and are not mechanically detected.
 
 ## INV-SEC — secrets, headers, guards
 
+### INV-SEC-144 — Production configuration MUST be discoverable and absent cron authentication MUST NOT look ready
+
+**Applies to:** backend production environment reads, cron routes and deployment documentation.
+
+**Normative:** Every literal environment name read by non-test backend source
+through `process.env`, environment helpers or ConfigService MUST appear by exact
+name in BOTH `backend/.env.production.example` and the backend settings tables
+in `docs/deployment/DEPLOYMENT_GUIDE.md`. The census includes optional names so
+an inferred required-name allowlist cannot conceal new configuration. Finite
+computed app-version and system-email families MUST expand from their source
+catalogues; owner-selected BFF key ids MUST have a documented naming contract.
+Examples MUST contain placeholders only; runtime environment files are not
+census inputs. Documentation MUST distinguish mandatory runtime inputs,
+conditional feature policy, provider metadata and local/test-only switches.
+Every scheduled path in `backend/vercel.json` MUST map to exactly one guarded
+GET handler. Every cron handler MUST refuse missing, blank, absent or incorrect
+credentials before work. A release-restricted runtime with no nonblank
+`CRON_SECRET` MUST return HTTP 503 from `/health/detailed`, with
+`checks.cron.status=down` and the names-only `CRON_SECRET_NOT_CONFIGURED`
+finding, even when database, cache and release authority are otherwise ready.
+Basic liveness remains available. This operational readiness failure does not
+replace boot validation of application encryption/session roots.
+
+**Falsified by:** removing a required name from either inventory and retaining
+a green census; a newly read literal name escaping the census; a scheduled
+path without CronSecretGuard; any cron business effect before successful
+authentication; or production detailed health returning healthy without the
+cron secret.
+
+**Why:** readiness audit A1 found that scheduled work refused authentication
+while the deployer's settings omitted its secret and health still looked ready.
+
+**Enforced by:** gate `[75]` — `scripts/check-production-env-census.mjs` and
+`scripts/check-production-env-census.test.mjs`, plus
+`backend/src/common/deployment-cron-readiness.spec.ts` and
+`backend/src/common/deployment-cron-routes.spec.ts` (also collected by the
+canonical backend suite in gate `[28]`).
+
 ### INV-SEC-001 — Migrations MUST NOT carry credentials or seed auth
 
 **Applies to:** supabase/migrations

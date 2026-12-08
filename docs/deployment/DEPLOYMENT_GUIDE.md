@@ -1,6 +1,8 @@
 # BrightPath — Production Deployment Guide
 
 > Last updated: 2026-12-08 (portal routing; other readiness gaps remain)
+> Configuration census and cron readiness updated: 2026-12-08 (audit A1).
+> Other deployment sections retain their own evidence; this is not a release approval.
 > Covers: NestJS backend (Vercel), React/Vite portal (Vercel), Next.js marketing site (Vercel)
 
 > **Release state:** no production profile is approved and ADR-007 remains
@@ -121,34 +123,100 @@ the repository verifier in Section 8.
 
 ### 4.2 Set environment variables
 
-In Vercel → backend project → **Settings → Environment Variables**, add every
-variable from `backend/.env.production.example`.
+In Vercel → backend project → **Settings → Environment Variables**, select the
+Production environment. Use Appendix A.1 as the settings table and
+`backend/.env.production.example` as the names-only placeholder inventory. Set
+the mandatory inputs, then only the conditional inputs authorized for the
+approved release profile. Do not bulk-import the example: test/staging/provider
+metadata slots are documented for completeness, not instructions to enable them.
 
-All secret variables must be set manually — Vercel will not pull them
-from the repo.
+All secret variables must be set manually — Vercel will not pull them from the
+repo.
 
-**Minimum required set to boot successfully:**
+Minimum application boot validation includes `DATABASE_URL`, `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, `ENCRYPTION_KEY`, `EVENT_FEED_CURSOR_SECRET` and
+`FRONTEND_URL`. Set `NODE_ENV=production`. This is NOT the full production
+readiness set: scheduled work additionally requires `CRON_SECRET`; BFF keys,
+lifetimes, auth budgets, signed release-authority installation, approved
+providers and native version policy are conditional prerequisites, listed in
+Appendix A.1. `EVENT_FEED_CURSOR_SECRET` is always independent and required;
+`SUPABASE_JWT_SECRET` is not its fallback. Production uses JWKS enforcement.
 
+### 4.2.1 Local census and cron proof (no accounts, network or secrets)
+
+From the repository root, with the prepared workspace dependencies installed:
+
+```bash
+node --test scripts/check-production-env-census.test.mjs
+node scripts/check-production-env-census.mjs
+cd backend
+export NODE_PATH="$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules"
+npx jest --runTestsByPath src/common/deployment-cron-readiness.spec.ts src/common/deployment-cron-routes.spec.ts --maxWorkers=2
+cd ..
 ```
-NODE_ENV=production
-DATABASE_URL=...
-SUPABASE_URL=...
-SUPABASE_SERVICE_ROLE_KEY=...
-SUPABASE_JWT_SECRET=...
-FRONTEND_URL=https://bright-path-ten.vercel.app
-ENCRYPTION_KEY=...
-APP_VERSION_ANDROID_CURRENT=...
-APP_VERSION_ANDROID_MINIMUM=...
-APP_VERSION_IOS_CURRENT=...
-APP_VERSION_IOS_MINIMUM=...
-APP_STORE_URL_ANDROID=...
-APP_STORE_URL_IOS=...
-```
 
-> **Generate ENCRYPTION_KEY:**
-> ```bash
-> openssl rand -hex 16
-> ```
+Expected: all census tests pass, the census prints `PASS: production env census`
+with the measured non-test source/name counts, and both Jest suites pass. The
+census reads source, the public example and the backend table only. It checks
+optional names too so a newly required variable cannot escape through an
+unreviewed required-name list. It expands finite app-version and email-purpose
+families from their source enums; per-key BFF names use the documented id rule.
+It never loads dotenv, prints values or contacts a provider. The HTTP tests use
+localhost, disposable credentials and replaced business work, not real jobs.
+
+If the census fails, add the exact reported name to BOTH inventories, classify
+its required/conditional/local scope and document the consuming policy. Do not
+delete the read, loosen a floor or copy any live value. If an HTTP test fails,
+stop promotion: restore authentication/readiness before retrying these commands.
+These checks run in local gate [75]; the canonical backend suite also collects
+the HTTP specs. The full suites are run by the integration orchestrator.
+
+### 4.2.2 Deployment-day cron configuration and check
+
+This step needs the owner's future Vercel project and approved backend origin;
+it is not part of the account-free local proof above.
+
+1. The owner creates an independent high-entropy cron credential in the approved
+   secret manager and pastes it into the backend project's Production
+   `CRON_SECRET` Sensitive variable. Do not place its value in shell arguments,
+   source, logs, screenshots or client/public-prefixed variables. Apply it to
+   the next governed deployment of the exact approved artifact; do not deploy
+   from an unreviewed branch. Vercel attaches the matching Bearer header to its
+   scheduled invocations.
+2. After that deployment, enter the non-secret origin and run this read-only
+   probe from the approved checkout:
+
+   ```bash
+   BACKEND_ORIGIN='https://REPLACE_WITH_APPROVED_BACKEND_HOST'
+   curl --silent --show-error --output - --write-out '\nHTTP %{http_code}\n' "$BACKEND_ORIGIN/api/v1/health/detailed"
+   ```
+
+   The standard API envelope carries the health body under `data`:
+   inspect `data.checks.cron` and `data.status`, not envelope `success`.
+   Expected for cron configuration: `checks.cron.status` is `up`. Missing or
+   blank configuration MUST yield HTTP 503 and `checks.cron` equal to
+   `{"status":"down","finding":"CRON_SECRET_NOT_CONFIGURED"}`. Basic `/health`
+   remains liveness only. Overall readiness is HTTP 200/`healthy` ONLY after
+   every other check, including release authority, is up. Until an approved
+   authority is installed, HTTP 503 is expected, never permission to launch. If
+   cron is down, correct the Production variable on the backend project, apply
+   through the governed deployment path and repeat this exact probe.
+
+3. Use Vercel → backend project → Cron Jobs/Logs to check every path against the
+   repository schedule. Print only paths locally with:
+
+   ```bash
+   node -e 'for (const job of require("./backend/vercel.json").crons) console.log(job.path)'
+   ```
+
+   Observe the next scheduled invocation for each path and check the recorded
+   status/outcome. No 401 is acceptable; 404/profile denial or 503 is also NOT
+   completed business work. Missing invocation: inspect the active schedule and
+   plan; 401: reconcile project/environment/credential and governed deployment;
+   other refusal/failure: resolve the named authority/dependency before launch.
+   Do not manually replay mutating jobs just to prove a key. Record timestamp,
+   path, invocation id and outcome only, never the bearer. Instant rollback does
+   not restore cron schedules (section 10).
 
 ### 4.3 First deploy
 
@@ -176,6 +244,8 @@ node scripts/verify-vercel-deployment.mjs \
 The basic health response proves liveness only. While no profile is approved,
 `GET /api/v1/health/detailed` MUST return `503` with `releaseAuthority: down`;
 neither a successful deploy nor basic liveness is release readiness.
+Missing production cron credentials independently report `checks.cron: down`
+and HTTP 503; a healthy database/cache cannot conceal stopped scheduled work.
 
 ---
 
@@ -472,7 +542,8 @@ curl -o /dev/null -s -w "%{http_code}" -L https://www.marketing-plum-sigma.verce
 - **Metrics:** Function invocations, error rate, and duration graphs in the
   project **Observability** tab
 - **Health checks:** Use external monitoring (Section 9.3) against
-  `/api/v1/health` — Vercel does not poll a health path itself
+  `/api/v1/health/detailed` for readiness and `/api/v1/health` for liveness —
+  Vercel does not poll a health path itself
 
 ### 9.2 Sentry (error tracking)
 
@@ -490,6 +561,7 @@ Add monitors for:
 | URL | Check interval | Alert |
 |-----|---------------|-------|
 | `https://brightpath-backend-delta.vercel.app/api/v1/health` | 1 min | Email + Slack |
+| `https://REPLACE_WITH_APPROVED_BACKEND_HOST/api/v1/health/detailed` | 1 min | Approved on-call channel; any non-200 blocks readiness, inspect `checks.cron` and `checks.releaseAuthority` |
 | `https://bright-path-ten.vercel.app` | 5 min | Email |
 | `https://marketing-plum-sigma.vercel.app` | 5 min | Email |
 
@@ -559,31 +631,64 @@ Use this checklist when setting up a new environment (staging, production).
 
 ### A.1 Backend (Vercel)
 
-| Variable | Required | Where to get it |
-|----------|----------|----------------|
-| `NODE_ENV` | Yes | Set to `production` |
-| `PORT` | No | Local long-lived server only; the Vercel adapter does not listen on a port |
-| `DATABASE_URL` | Yes | Supabase → Settings → Database → Connection string |
-| `SUPABASE_URL` | Yes | Supabase → Settings → API → URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase → Settings → API → service_role key |
-| `SUPABASE_JWT_SECRET` | No | Supabase → Settings → API → JWT Secret. Optional: enables legacy HS256 only; ES256/RS256 tokens verify via the `SUPABASE_URL` JWKS. Absent, `EVENT_FEED_CURSOR_SECRET` is required |
-| `EVENT_FEED_CURSOR_SECRET` | Only if `SUPABASE_JWT_SECRET` is unset | Random secret (`openssl rand -hex 32`) for event-feed cursor encryption; the JWT secret takes precedence when both are set |
-| `FRONTEND_URL` | Yes | `https://bright-path-ten.vercel.app` |
-| `ENCRYPTION_KEY` | Yes | `openssl rand -hex 16` |
-| `MEILISEARCH_HOST` | No | Meilisearch Cloud → Instance URL |
-| `MEILISEARCH_API_KEY` | No | Meilisearch Cloud → API Key |
-| `SMTP_HOST` | No | SMTP provider |
-| `SMTP_PORT` | No | `587` |
-| `SMTP_USER` | No | SMTP provider |
-| `SMTP_PASS` | No | SMTP provider |
-| `EMAIL_FROM` | No | `onboarding@resend.dev` |
-| `AFRICASTALKING_API_KEY` | No | Africa's Talking console |
-| `AFRICASTALKING_USERNAME` | No | Africa's Talking console |
-| `SWAGGER_EXPORT` | No | Never set on Vercel. Use `true` only through the local non-serving `npm run swagger:export` entry to regenerate `openapi.json`; it cannot enable deployed docs. |
-| `APP_VERSION_ANDROID_CURRENT` | No | Current Play Store version |
-| `APP_VERSION_ANDROID_MINIMUM` | No | Minimum supported version |
-| `APP_VERSION_IOS_CURRENT` | No | Current App Store version |
-| `APP_VERSION_IOS_MINIMUM` | No | Minimum supported version |
+All names below are backend inputs, not a list to enable wholesale. A commented
+`NAME=CHANGE_ME` slot is intentional for conditional/local inputs. Core required
+values and conditional profile policy are different from provider metadata.
+Never copy placeholder values or local/practice/staging switches to production.
+The census requires every name in BOTH this table and the public example; it
+never opens a runtime `.env` file or contacts a provider.
+
+| Variable(s) | Required / scope | Source and deployment action |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV` | Yes | Set to `production`; no development-mode fallback is acceptable. |
+| `DATABASE_URL` | Yes | Supabase transaction pooler URI; owner enters it as a backend Sensitive variable, never in a command log. |
+| `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL` | Yes | Supabase project API URL and backend-only service credential; the service role bypasses RLS. |
+| `ENCRYPTION_KEY` | Yes | Independent application HKDF root. Owner-generated high-entropy material; escrow under OPS-KEYS-001-CUSTODY. Never rotate without the approved versioned backfill/recovery procedure. |
+| `EVENT_FEED_CURSOR_SECRET` | Yes | Dedicated cursor root, always required by `backend/src/app-env-validation.ts`. Never fall back to the provider JWT secret. |
+| `CRON_SECRET` | Yes for readiness and scheduled work | Owner-generated high-entropy backend Sensitive variable. Vercel attaches it as a Bearer credential. Absent/blank: every cron refuses and detailed production health reports HTTP 503 with `CRON_SECRET_NOT_CONFIGURED`. See section 4.2.1. |
+| `API_PUBLIC_URL`, `FRONTEND_URL` | Runtime origins | Use the approved HTTPS portal origin and backend origin respectively; confirm same-origin portal `/api` routing separately (ADR-005). No host/domain is selected by this table. |
+| `AUTH_JWKS_VALIDATION`, `SUPABASE_JWT_SECRET` | Legacy only / enforce | Set the validation mode to `enforce` (also the default); production forbids `dual`. Omit the legacy shared secret on the JWKS-only path; it is never an application key root. See `backend/src/auth/jwks-validation-flag.helper.ts`. |
+| `BFF_CEREMONIES_ENABLED`, `BFF_SESSION_LIST_ENABLED`, `BFF_WEB_SESSION_ENABLED` | Approved portal journey | Default-off containment switches, not release authority. Portal launch needs the approved BFF journey; leaving it off is not a working portal. The session switch controls registration of cookie guard/routes, not just validation. |
+| `BFF_ENCRYPTION_KEY_V1`, `BFF_HANDLE_KEY_V1`, `BFF_SESSION_ACTIVE_KEY_ID`, `BFF_SESSION_KEYS`, `BFF_SUBJECT_REFERENCE_KEY` | When BFF enabled | Owner supplies 1–8 distinct key ids and two distinct 32-byte canonical unpadded base64url keys per id. Replace V1 by each uppercased listed id. Active id matches the list exactly. Subject-reference key is independent, canonical unpadded base64url, at least 32 bytes; absence refuses sign-in/refresh. Never paste key material into docs or shell arguments. |
+| `BFF_ABSOLUTE_TIMEOUT_SECONDS`, `BFF_CEREMONY_CLAIM_ATTEMPTS`, `BFF_CEREMONY_ISSUE_LIMIT`, `BFF_CEREMONY_ISSUE_WINDOW_SECONDS`, `BFF_IDLE_TIMEOUT_SECONDS`, `BFF_INVITATION_EXPIRY_SECONDS`, `BFF_LOGIN_ATTEMPT_SECONDS`, `BFF_PORTAL_ORIGIN`, `BFF_PROVIDER_TIMEOUT_MS`, `BFF_RECOVERY_LINK_SECONDS`, `BFF_REFRESH_ATTEMPT_SECONDS`, `BFF_SETUP_LINK_SECONDS`, `BFF_VERIFICATION_LIMIT`, `BFF_VERIFICATION_WINDOW_SECONDS` | When corresponding BFF workflow enabled | Owner-approved origins, positive lifetimes/budgets (seconds except the provider timeout in ms). Session idle >=60 seconds, absolute <=90 days and >=idle; no guessed policy values. See `backend/src/auth/bff-config.helper.ts`, `backend/src/auth/web-ceremonies/ceremony-limits.config.ts`, and `features/feature-34-session-custody.md`. |
+| `ADMIN_TEST_DATA_CLEANUP_ENABLED`, `AUTH_DEV_ROLE_ROUTE_ENABLED`, `BRIGHTPATH_RELEASE_PRACTICE_STACK`, `INVITATION_CAPTURE_ENABLED`, `INVITATION_CAPTURE_FILE`, `JEST_WORKER_ID`, `MAIL_SINK_ENABLED`, `SWAGGER_EXPORT` | Never enable on production | Local/test/export/practice controls only; leave unset on Vercel. A local SMTP sink or sandbox transport is not production email delivery. |
+| `AUTH_HOOK_SECRET` | When provider auth hook enabled | Owner configures matching provider and NestJS hook credentials through secure stores; missing hook credential refuses the hook. Do not test by copying an actual secret into curl arguments. |
+| `AUTH_BUDGET_ADDRESS_MEASUREMENT_ID`, `AUTH_CEREMONY_ADDRESS_LIMIT_PER_MINUTE`, `AUTH_CEREMONY_CLAIM_ATTEMPTS`, `AUTH_CEREMONY_GLOBAL_LIMIT`, `AUTH_CEREMONY_HASH_KEY`, `AUTH_CEREMONY_IDENTIFIER_LIMIT`, `AUTH_CEREMONY_IDENTIFIER_WINDOW_SECONDS`, `AUTH_CEREMONY_ISSUANCE_LIMIT`, `AUTH_CEREMONY_ISSUANCE_WINDOW_SECONDS`, `AUTH_CEREMONY_SOURCE_LIMIT`, `AUTH_CEREMONY_VERIFICATION_LIMIT`, `AUTH_CEREMONY_VERIFICATION_WINDOW_SECONDS`, `AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE`, `AUTH_LOGIN_GLOBAL_LIMIT_PER_MINUTE`, `AUTH_LOGIN_IDENTIFIER_LIMIT`, `AUTH_LOGIN_IDENTIFIER_WINDOW_SECONDS`, `AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT`, `AUTH_PASSWORD_LOGIN_GLOBAL_WINDOW_SECONDS`, `AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT`, `AUTH_PASSWORD_LOGIN_IDENTIFIER_WINDOW_SECONDS`, `AUTH_PASSWORD_LOGIN_SOURCE_LIMIT`, `AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS`, `AUTH_RECOVERY_LINK_TTL_SECONDS`, `AUTH_SETUP_LINK_TTL_SECONDS` | Approved auth workflow policy | Owner supplies independent hash root, positive limits, windows and lifetimes (seconds or per-minute as named), bound to approved security profile and measured address budget. See `backend/src/auth-ceremonies/ceremony-lifetimes.config.ts` and `backend/src/auth-ceremonies/password-login-budget.helper.ts`; absent required policy refuses dependent work. |
+| `MFA_BACKUP_CODE_HMAC_KEY`, `SECURITY_PROFILE_ID`, `SECURITY_PROFILE_VERSION`, `SUPPORT_ELEVATION_MAX_MINUTES` | Approved security workflow | Owner-approved profile identity/version, elevation lifetime and independent backup-code HMAC root. See `backend/src/common/session-custody/security-profile.helper.ts`, `backend/src/auth/security-principal-threat.helper.ts`, and `backend/src/security/mfa-backup-code-digest.helper.ts`. |
+| `EMAIL_FROM`, `EMAIL_TRANSPORT`, `MAIL_FROM`, `RESEND_API_KEY` | Conditional mail transport | Resend account API credential and verified sender for admitted email consumers. These do not activate a release. In particular `EMAIL_TRANSPORT=resend` selects a sandbox-only adapter and is forbidden in release-restricted runtimes; leave that selector unset on production. SMTP sink is local-only. Verify the approved production email adapter before launch; configuration alone is not delivery proof. |
+| `SYSTEM_EMAIL_APPROVED_ORIGINS`, `SYSTEM_EMAIL_ENABLED`, `SYSTEM_EMAIL_FINGERPRINT_KEY`, `SYSTEM_EMAIL_ISSUANCE_WINDOW_SECONDS`, `SYSTEM_EMAIL_MAX_ACCOUNT_SETUP_LINK`, `SYSTEM_EMAIL_MAX_ONBOARDING_VERIFICATION_CODE`, `SYSTEM_EMAIL_MAX_PASSWORD_RECOVERY_LINK`, `SYSTEM_EMAIL_MAX_PAYLOAD_BYTES`, `SYSTEM_EMAIL_MAX_SIGNUP_RESUME_LINK`, `SYSTEM_EMAIL_MAX_SIGNUP_VERIFICATION_CODE`, `SYSTEM_EMAIL_NAMESPACE`, `SYSTEM_EMAIL_PROVIDER_ACCOUNT`, `SYSTEM_EMAIL_SENDER`, `SYSTEM_EMAIL_TEMPLATE_VERSIONS` | When system email admitted | Owner-approved namespace, account, verified sender, HTTPS origin allowlist, template-version map, independent fingerprint key and positive window/payload/per-purpose ceilings. No defaults grant sending authority; missing policy denies initiation. See `backend/src/communication/email/system-email/system-email-config.helper.ts`. Production authority/provider admission remains a separate gate. |
+| `SMTP_HOST`, `SMTP_PASS`, `SMTP_PORT`, `SMTP_USER` | Conditional legacy SMTP consumer | Provider host/port/user/password only for the approved consumer; these names do not make the local-only system-email sink production-safe. Never use port 25/plain transport as a production default. |
+| `SENTRY_DSN` | Conditional backend monitoring | Backend-only Sentry DSN from the approved project. Absence disables that provider, not database liveness. Approval, minimisation/canary and delivery evidence remain mandatory; never use a browser public-prefix secret. |
+| `BRIGHTPATH_PRODUCTION_ARTIFACT_MANIFEST_FILE`, `BRIGHTPATH_PRODUCTION_BOOT_POLICY_DIGEST`, `BRIGHTPATH_PRODUCTION_BOOT_POLICY_FILE`, `BRIGHTPATH_PRODUCTION_BOOT_RECEIPT_DIGEST`, `BRIGHTPATH_PRODUCTION_BOOT_RECEIPT_FILE`, `BRIGHTPATH_PRODUCTION_BOOT_ROOT_KEY_ID`, `BRIGHTPATH_PRODUCTION_BOOT_ROOT_PUBLIC_KEY`, `BRIGHTPATH_PRODUCTION_BUILD_PROVENANCE_FILE` | Production authority installation | Public protected files/digests/root key identity and public verification key required by the production boot verifier. Paths must point at the exact bundled/readable protected artifacts; not private signing keys. See `backend/src/release-authority/production-boot-policy.loader.ts`. Hosted delivery rehearsal is a separate A3 deployment blocker; dummy paths do not activate authority. |
+| `BP_ARTIFACT_TREE_HASH`, `BP_CATALOGUE_DIGEST`, `BP_RELEASE_ENVIRONMENT`, `BRIGHTPATH_RELEASE_ENVIRONMENT`, `BRIGHTPATH_RELEASE_SHA`, `BRIGHTPATH_SELF_HOSTED_INSTANCE_ID` | Target/build identity as applicable | Bind approved build/environment identity to the exact target. The self-hosted instance id is not a Vercel setting. See `backend/src/release-authority/production-boot-probe.helper.ts`; do not invent target evidence. |
+| `RELEASE_BOOT_POLICY_FILE`, `RELEASE_BOOT_POLICY_SHA256`, `RELEASE_BUILD_ALLOWLIST_JSON`, `RELEASE_ENVIRONMENT_ID`, `RELEASE_PROFILE_MANIFEST_FILE` | Staging/build only, not a production bypass | Do not install staging-only authority settings on production. Build allowlist is an input to reviewed artifacts, not an environment grant of business authority. See production/staging boot loaders in `backend/src/release-authority/`. |
+| `CLIENT_SUPPORT_POLICY_DIGEST`, `CLIENT_SUPPORT_POLICY_PATH`, `CLIENT_SUPPORT_POLICY_PUBLIC_KEY_PATH`, `CLIENT_SUPPORT_POLICY_SIGNATURE_PATH`, `RELEASE_ARTIFACT_MANIFEST_DIGEST`, `RELEASE_ARTIFACT_MANIFEST_PATH` | Approved signed artifact/policy | Owner-reviewed manifests, detached signatures, public keys and digests; paths must be bundled and readable. See `backend/src/platform/platform-release-readiness.helper.ts` and client-support policy loader. Never point at arbitrary downloaded/owner-private signing material. |
+| `RELEASE_PREGATE_LIMIT`, `RELEASE_PREGATE_TTL_MS` | Release ingress budget | Approved positive request ceiling and TTL in ms; must cover the measured per-address login budget. See `backend/src/common/guards/login-address-ceiling.helper.ts`. |
+| `BP_API_REPLAY_RETENTION_MS`, `BP_API_REPLAY_WINDOW_MS`, `TRANSCRIPT_RETENTION_MS`, `TRANSCRIPT_RETRIEVAL_TTL_MS` | When replay/transcript workflow enabled | Owner/counsel-approved positive integer milliseconds; replay retention must exceed replay window. Unset policy refuses dependent work. See `backend/src/common/api-replay/api-replay-window.config.ts` and `backend/src/grades/transcript-ttl-config.helper.ts`; no retention period is invented here. |
+| `ENCRYPTION_LEGACY_PLAINTEXT_UNTIL`, `PURPOSE_KEY_LEGACY_DIGEST_UNTIL` | Only approved bounded migration window | Unset means closed. If authorized, supply the explicit ISO timestamp and expiry/closure proof; never create a permanent legacy fallback. |
+| `BP_FLAG_IDENTITY_CONTEXT_SELECTION`, `BP_FLAG_IDENTITY_RELATIONSHIPS` | Approved identity journey | Feature presentation/admission input only (`on` where the consuming helper requires it); never grants resource authority. See identity context-selection and learner-relationship helpers. |
+| `APP_STORE_URL_ANDROID`, `APP_STORE_URL_IOS`, `APP_STORE_URL_MACOS`, `APP_STORE_URL_UNKNOWN`, `APP_STORE_URL_WINDOWS`, `APP_VERSION_ANDROID_CURRENT`, `APP_VERSION_ANDROID_MINIMUM`, `APP_VERSION_IOS_CURRENT`, `APP_VERSION_IOS_MINIMUM`, `APP_VERSION_MACOS_CURRENT`, `APP_VERSION_MACOS_MINIMUM`, `APP_VERSION_UNKNOWN_CURRENT`, `APP_VERSION_UNKNOWN_MINIMUM`, `APP_VERSION_WINDOWS_CURRENT`, `APP_VERSION_WINDOWS_MINIMUM` | Native version-check contract | Android/iOS current and minimum strict MAJOR.MINOR.PATCH settings required in production for those checks; minimum <=current. Store URLs must be HTTPS; iOS needs a real numeric App Store listing. Other enumerated platform names are compatibility inputs, not authorization to ship desktop Flutter. See `backend/src/app-version/app-version.helpers.ts`. |
+| `VERCEL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_SHA`, `VERCEL_PREVIEW_SCOPE`, `VERCEL_PROJECT_ID` | Provider-populated metadata | Vercel supplies runtime/environment/project/preview scope and exact commit SHA. Do not manufacture production metadata or override it to bypass readiness. |
+| `BACKEND_INSTANCES`, `PG_MAX_CONNECTIONS`, `PG_POOL_ACQUIRE_TIMEOUT_MS`, `PG_POOL_IDLE_TIMEOUT_MS`, `PG_POOL_MAX`, `PG_RESERVED_CONNECTIONS` | Pool capacity tuning | Versioned capacity/connection budget and bounded acquire/idle timeout configuration; review `backend/src/prisma/pool-config.helper.ts` against the selected Supabase plan and serverless concurrency. No new capacity promise is made here. |
+| `JOB_DRAIN_BATCH`, `JOB_DRAIN_BUDGET_MS`, `JOB_DRAIN_MAX_WORK`, `WEBHOOK_DRAIN_BATCH`, `WEBHOOK_DRAIN_BUDGET_MS` | Optional bounded worker tuning | Batch/work/time limits (ms where named); defaults remain bounded. See job queue and webhook cron controllers/helpers. Configuring a worker does not admit its operation. |
+| `AIRTEL_CLIENT_ID`, `AIRTEL_CLIENT_SECRET`, `AIRTEL_ENVIRONMENT`, `MPESA_CALLBACK_URL`, `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_ENVIRONMENT`, `MPESA_PASSKEY`, `MPESA_SHORTCODE`, `MPESA_WEBHOOK_SECRET`, `MTN_API_KEY`, `MTN_API_USER`, `MTN_COLLECTION_SUBSCRIPTION_KEY`, `MTN_ENVIRONMENT`, `MTN_SUBSCRIPTION_KEY`, `MTN_TARGET_ENVIRONMENT`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY` | Only approved complete provider set | Provider-bound credentials and matching environment/account/callback configuration; never enable a provider by filling placeholders. M-Pesa webhook secret must be >=32 characters and callback activation remains owner-controlled. See `backend/src/financial/` and `backend/src/subscriptions/`; payment-provider activation is not established by this task. |
+| `AFRICASTALKING_API_KEY`, `AFRICASTALKING_SENDER_ID`, `AFRICASTALKING_USERNAME` | Only approved SMS scope | Provider API key, username and pre-registered sender id. Country/provider admission and delivery evidence required; absence must not be presented as delivered. |
+| `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | Only approved AI scope | Provider credentials; leave unset until release scope, privacy and cost controls admit the relevant AI workflow. |
+| `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_PROJECT_ID` | Only approved push scope | Project/service-account identity and private key through backend secret custody; native/provider delivery evidence is separate. |
+| `MEILISEARCH_API_KEY`, `MEILISEARCH_HOST` | Only approved search scope | Search endpoint and service credential; absent configuration is not working search. Keep search disabled/degraded until provisioned and admitted. |
+| `WEBAUTHN_ORIGIN`, `WEBAUTHN_RP_ID`, `WEBAUTHN_RP_NAME` | When passkeys admitted | Approved RP id/name and exact origin; owner supplies values that match the portal/provider ceremony, never copied historical domains. |
+| `SUPABASE_INTERNAL_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SUPABASE_URL` | Legacy/local backend consumers only | Documented because backend source still reads these names; not instructions to put service credentials in a browser or enable a direct client data plane. Prefer canonical backend Supabase names; the internal URL is local-stack-specific. |
+| `PORT`, `THROTTLE_LONG`, `THROTTLE_MEDIUM`, `THROTTLE_SHORT`, `TRUST_PROXY_HOPS` | Runtime topology/rate tuning | Port is local long-lived server only. Trust proxy hops and throttles require reviewed deployment topology/budgets; see backend app setup. Vercel adapter does not listen on PORT. |
+| `INTEGRATIONS_OAUTH_REDIRECT_URI`, `MARKETING_URL`, `SCHOOL_NAME` | Optional approved consumer | Additional approved HTTPS origin, provider callback, or display label as consumed by CORS/integration/report configuration; no historical hostname or school is selected by this example. |
+| `PAYROLL_APPROVAL_LIMIT_PER_HOUR`, `PAYROLL_APPROVED_PROFILE_REF`, `PAYROLL_DISCLOSURE_MIN_COHORT`, `PAYROLL_ENABLED`, `PAYROLL_EXPORT_ADMISSION_REF`, `PAYROLL_EXPORT_LIMIT_PER_HOUR`, `PAYROLL_INITIATION_LIMIT_PER_HOUR`, `PAYROLL_PROVIDER_ENVIRONMENT`, `PAYROLL_SANDBOX_EVIDENCE_KEY`, `PAYROLL_SEPARATION_OF_DUTIES` | Only approved payroll scope | Owner-approved payroll enablement, profile/export admission references, separation of duties, measured limits, cohort floor and sandbox evidence key. See `backend/src/staff/payroll/payroll-limits.ts` and payroll admission helpers; complete configuration never substitutes for release authority. |
+
+Additional provider and operational names:
+
+| Variable | Required / scope | Source and deployment action |
+| ---------- | ------------------ | ------------------------------ |
+| `SUPABASE_ANON_KEY` | Required when BFF enabled | Supabase project publishable/anon API key for the backend provider exchange; not a service-role credential. See `backend/src/auth/bff-web-session.runtime.ts`. |
+| `BRIGHTPATH_ALLOW_BOOTSTRAP_HOST` | Operator CLI only | Exact-host acknowledgement for a separately authorized non-local bootstrap; never a hosted runtime bypass. See `backend/src/cli/bootstrap-platform-operator.ts`. |
+| `npm_package_version` | Package-manager metadata | Optional local health version fallback. Vercel readiness still requires its exact commit SHA; do not manufacture it with a package label. |
 
 ### A.2 Web Portal (Vercel)
 

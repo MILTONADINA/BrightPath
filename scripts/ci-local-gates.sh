@@ -2536,6 +2536,16 @@ sc_scratch() { # sc_scratch <label>: prints a fresh scratch directory or nothing
 }
 
 hr; echo "[75] No secret-shaped variable carries a public build prefix (INV-SEC-065)."
+echo "     INV-SEC-144: backend environment reads are documented in BOTH deployment inventories;"
+echo "     every cron authenticates before work, and missing production cron auth is not healthy."
+node_test_floor 'production environment census' scripts/check-production-env-census.test.mjs 10
+[ $? -ne 0 ] && fail=1
+node scripts/check-production-env-census.mjs
+[ $? -ne 0 ] && fail=1
+( cd backend && ./node_modules/.bin/jest --runTestsByPath \
+  src/common/deployment-cron-readiness.spec.ts \
+  src/common/deployment-cron-routes.spec.ts --maxWorkers=2 )
+[ $? -ne 0 ] && fail=1
 echo "     FR-007: VITE_, NEXT_PUBLIC_ and EXPO_PUBLIC_ values are compiled into"
 echo "     browser bundles. Workflows, portal and marketing sources and the env"
 echo "     examples are scanned with a floor per root; a missing root or example"

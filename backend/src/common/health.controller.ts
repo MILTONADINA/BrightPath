@@ -18,6 +18,7 @@ import { measureReleaseAuthorityInstallation } from './health-release-authority.
 import { ReleaseAuthorityProbe } from './decorators/release-authority-probe.decorator';
 import { isReleaseRestrictedRuntime } from './guards/release-admission.guard';
 import { deploymentIdentity } from './health-deployment.helper';
+import { cronAuthenticationHealth } from './cron-authentication-health.helper';
 import {
   ProjectResponseOnto,
   ProjectedResponse,
@@ -77,6 +78,7 @@ export class HealthController {
     // it is not release-verifiable. Fail detailed readiness closed while the
     // basic liveness endpoint remains available for diagnosis.
     checks.artifact = { status: deployment.valid ? 'up' : 'down' };
+    checks.cron = cronAuthenticationHealth();
     // INV-AUTHZ-028 / RELEASE-AUTH-AC-005: containment reports what it
     // actually holds. The boot verifier re-measures the pinned policy, the
     // eight TCB components, the installation receipt, the build identity and

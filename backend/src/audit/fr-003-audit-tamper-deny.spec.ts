@@ -13,6 +13,7 @@ import {
 import { auditRow, inMemoryAuditPrisma } from './audit-search-fixture.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertCrossTenantReadAllowed,
@@ -32,6 +33,16 @@ const caller: BoundAuditSearchCaller = {
 };
 
 describe('FR-003 a tampered retained event is detected and read and export deny without leakage', () => {
+  const savedRoot = process.env.ENCRYPTION_KEY;
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'audit-integrity-test-root-0123456789abcdef';
+    resetPurposeKeysForTest();
+  });
+  afterAll(() => {
+    if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = savedRoot;
+    resetPurposeKeysForTest();
+  });
   const rows = Array.from({ length: 4 }, () =>
     auditRow({ changes: { secret: 'TAMPERED-PAYLOAD' } }),
   );

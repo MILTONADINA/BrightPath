@@ -4,7 +4,51 @@ import {
   AUDIT_SEARCH_SELECT,
   type AuditSearchScope,
 } from './audit-search.service';
-import { AUDIT_SEARCH_ORDER } from './audit-snapshot-query.helper';
+import {
+  AUDIT_SEARCH_ORDER,
+  scopeDigest,
+  snapshotNotFound,
+} from './audit-snapshot-query.helper';
+import {
+  toBoundPage,
+  snapshotExpired,
+} from '../common/page-consistency.helper';
+import {
+  signAuditSearchCursor,
+  invalidAuditSearchCursor,
+} from './audit-search-bound-cursor.helper';
+
+/** Scoped snapshot lookup; cursor replay never falls back to a first page. */
+export async function resolveAuditSearchSnapshot(
+  prisma: PrismaService,
+  scope: AuditSearchScope,
+  principalId: string,
+  query: { snapshot_id?: string; cursor?: string },
+) {
+  const snapshot = await prisma.audit_search_snapshots.findFirst({
+    where: {
+      id: query.snapshot_id,
+      principal_id: principalId,
+      tenant_id: scope.operator ? null : scope.tenantId,
+    },
+  });
+  if (!snapshot)
+    throw query.cursor ? invalidAuditSearchCursor() : snapshotNotFound();
+  if (snapshot.scope_digest !== scopeDigest(scope)) {
+    throw query.cursor ? invalidAuditSearchCursor() : snapshotExpired();
+  }
+  return snapshot;
+}
+
+/** Keep the shared page semantics, but never expose an unsigned continuation. */
+export function toAuditSearchPage<T extends { id: string }>(
+  ...args: Parameters<typeof toBoundPage<T>>
+) {
+  const page = toBoundPage(...args);
+  if (page.meta.nextCursor)
+    page.meta.nextCursor = signAuditSearchCursor(page.meta.nextCursor);
+  return page;
+}
 
 /**
  * One keyset page of audit metadata. `take: limit + 1` detects a next page;

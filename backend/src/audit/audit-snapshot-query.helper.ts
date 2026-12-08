@@ -31,12 +31,11 @@ const FILTER_KEYS: (keyof AuditSearchFilters)[] = [
 ];
 
 /** Canonical filters: only known keys, undefined dropped. */
-export function canonicalFilters(
-  input: AuditSearchFilters,
-): AuditSearchFilters {
+export function canonicalFilters(input: unknown): AuditSearchFilters {
   const out: Record<string, string> = {};
+  if (input === null || typeof input !== 'object') return out;
   for (const key of FILTER_KEYS) {
-    const value = input[key];
+    const value = (input as Record<string, unknown>)[key];
     if (typeof value === 'string' && value.length > 0) out[key] = value;
   }
   return out;

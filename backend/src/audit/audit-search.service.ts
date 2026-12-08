@@ -7,11 +7,8 @@ import {
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from './audit.service';
-import {
-  createdAtCursorArgs,
-  decodeCreatedAtCursor,
-  toCursorPage,
-} from '../common/keyset-pagination.helper';
+import { createdAtCursorArgs } from '../common/keyset-pagination.helper';
+import { auditSearchContinuation } from './audit-search-bound-cursor.helper';
 import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from './audit-search.constants';
 import {
   AUDIT_SEARCH_CONTROL_PLANE_OPERATION,
@@ -173,7 +170,7 @@ export class AuditSearchService {
       async () => buildAuditSearchWhere(await this.resolveScope(caller), query),
     );
     const limit = query.limit ?? 50;
-    const cursor = decodeCreatedAtCursor(query.after);
+    const continuation = auditSearchContinuation(caller, query, where);
 
     const [rows, total] = await Promise.all([
       this.prisma.audit_logs.findMany({
@@ -181,10 +178,10 @@ export class AuditSearchService {
         select: AUDIT_SEARCH_SELECT,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: limit + 1,
-        ...createdAtCursorArgs(cursor),
+        ...createdAtCursorArgs(continuation.cursor),
       }),
       this.prisma.audit_logs.count({ where }),
     ]);
-    return toCursorPage(rows, limit, total);
+    return continuation.toPage(rows, limit, total);
   }
 }

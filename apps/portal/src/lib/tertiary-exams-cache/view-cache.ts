@@ -22,7 +22,7 @@ import type {
   TertiaryViewPurgeEvent,
 } from '@/lib/api/tertiary-exams-results/types';
 
-const PREFIX = 'bp.tertiaryExamView.v1:';
+import { browserStore, browserPurge } from '@/lib/auth/durable-auth-storage';
 
 export interface TertiaryExamViewBinding {
   principalId: string;
@@ -69,28 +69,19 @@ export type TertiaryExamCacheReadResult =
     }
   | { status: 'uncached' | 'expired' | 'version_changed' | 'connected_only' | 'denied_binding' };
 
-function storage(): Storage | null {
-  try {
-    return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-}
-
-function keyFor(viewKey: TertiaryCacheableViewKey): string {
-  return `${PREFIX}${viewKey}`;
-}
-
 const SIGNED_URL_PATTERN =
   /(\/storage\/v1\/object\/sign\/|[?&](token|signature|sig|x-amz-signature|x-goog-signature|se|sp)=)/i;
 
 /** True when any string inside the payload looks like a private signed URL. */
 export function containsSignedUrl(value: unknown, depth = 0): boolean {
   if (depth > 12) return true; // refuse unexpectedly deep payloads
-  if (typeof value === 'string') return /^https?:\/\//i.test(value) && SIGNED_URL_PATTERN.test(value);
+  if (typeof value === 'string')
+    return /^https?:\/\//i.test(value) && SIGNED_URL_PATTERN.test(value);
   if (Array.isArray(value)) return value.some((v) => containsSignedUrl(v, depth + 1));
   if (value && typeof value === 'object') {
-    return Object.values(value as Record<string, unknown>).some((v) => containsSignedUrl(v, depth + 1));
+    return Object.values(value as Record<string, unknown>).some((v) =>
+      containsSignedUrl(v, depth + 1)
+    );
   }
   return false;
 }
@@ -124,7 +115,7 @@ export function cacheTertiaryExamView(args: {
   if (!binding.schoolId) return { stored: false, reason: 'NO_SCHOOL' };
   if (Date.parse(entry.expires_at) <= now.getTime()) return { stored: false, reason: 'EXPIRED' };
   if (containsSignedUrl(data)) return { stored: false, reason: 'SIGNED_URL' };
-  const store = storage();
+  const store = browserStore.examView(viewKey);
   if (!store) return { stored: false, reason: 'STORAGE_UNAVAILABLE' };
   const record: StoredEntry = {
     v: 1,
@@ -139,7 +130,7 @@ export function cacheTertiaryExamView(args: {
     data,
   };
   try {
-    store.setItem(keyFor(viewKey), JSON.stringify(record));
+    store.setItem(JSON.stringify(record));
   } catch {
     return { stored: false, reason: 'STORAGE_UNAVAILABLE' };
   }
@@ -168,12 +159,11 @@ export function readTertiaryExamView(args: {
 }): TertiaryExamCacheReadResult {
   const { binding, viewKey, manifest } = args;
   const now = args.now ?? new Date();
-  const store = storage();
+  const store = browserStore.examView(viewKey);
   if (!store) return { status: 'uncached' };
-  const key = keyFor(viewKey);
-  const entry = parse(store.getItem(key));
+  const entry = parse(store.getItem());
   if (!entry) {
-    store.removeItem(key);
+    store.removeItem();
     return { status: 'uncached' };
   }
   if (!sameBinding(entry, binding)) {
@@ -181,7 +171,7 @@ export function readTertiaryExamView(args: {
     return { status: 'denied_binding' };
   }
   if (Date.parse(entry.expiresAt) <= now.getTime()) {
-    store.removeItem(key);
+    store.removeItem();
     return { status: 'expired' };
   }
   if (manifest) {
@@ -191,11 +181,11 @@ export function readTertiaryExamView(args: {
     }
     const current = manifest.views.find((v) => v.view_key === viewKey);
     if (!current || current.mode !== 'cached') {
-      store.removeItem(key);
+      store.removeItem();
       return { status: 'connected_only' };
     }
     if (current.policy_version !== entry.policyVersion) {
-      store.removeItem(key);
+      store.removeItem();
       return { status: 'version_changed' };
     }
   }
@@ -214,16 +204,8 @@ let lastPurge: { event: TertiaryViewPurgeEvent; at: string } | null = null;
 
 /** Clear every cached tertiary exam view. Returns the number of entries removed. */
 export function purgeTertiaryExamViewCache(event: TertiaryViewPurgeEvent = 'logout'): number {
-  const store = storage();
   lastPurge = { event, at: new Date().toISOString() };
-  if (!store) return 0;
-  const keys: string[] = [];
-  for (let i = 0; i < store.length; i += 1) {
-    const k = store.key(i);
-    if (k && k.startsWith(PREFIX)) keys.push(k);
-  }
-  keys.forEach((k) => store.removeItem(k));
-  return keys.length;
+  return browserPurge.examViews();
 }
 
 export function lastTertiaryExamViewPurge() {

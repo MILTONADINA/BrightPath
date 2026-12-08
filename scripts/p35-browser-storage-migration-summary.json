@@ -1,0 +1,184 @@
+{
+  "semgrep_version": "1.188.0",
+  "source_sha256": {
+    "apps/portal/src/components/CookieConsent.tsx": "sha256:9193a764999616cfbc163ceafbd7acc3063860f1ec88ba02134204562585ac82",
+    "apps/portal/src/components/accessibility/HighContrastToggle.tsx": "sha256:1a4e7c442303cde65caabcd6ed4949424c67a388d018102652b13293ae0cd12c",
+    "apps/portal/src/components/dashboard/SetupChecklist.tsx": "sha256:061a1de92085404f71a8bd7cd3c9044e3f7ef83475be064214c6a02cd50ce5ce",
+    "apps/portal/src/components/gdpr/CookieConsent.tsx": "sha256:1270e2e4586844d20492b2f6ace06e9c52e7251a32d56e5e069a4c966fd01e4d",
+    "apps/portal/src/components/help/GuidedTour.tsx": "sha256:1abac49e37992ccfabe44bd8d4191503034466724c9b98e65b72bb1bc48d3aa8",
+    "apps/portal/src/components/import/bulk-import/useImportWizard/useBulkImportJob.ts": "sha256:d3570db0354cd7dd928b864773484b3037bfec36641d2eda9edad4c4dc474b1b",
+    "apps/portal/src/components/onboarding/ContinueSetupBanner.tsx": "sha256:6dc27b4ca57512a36a4011c9053954082466bc0759131c8a127a7c1c818909a5",
+    "apps/portal/src/components/onboarding/FeatureTour.tsx": "sha256:5c936bfaa8e381fc47a39ac4202b97abb439c407a19b444584d930ddd572b196",
+    "apps/portal/src/components/onboarding/TourProvider.tsx": "sha256:5ea8294f58b586c4cc091b528f1fb49e186857b7bce2c56b7d69918bf7ab43a7",
+    "apps/portal/src/components/onboarding/steps/user/PreferencesStep.tsx": "sha256:2c2f3276db1bcd2815f91a77cf9b3503201085753c6d40dcd11611361659aaa8",
+    "apps/portal/src/components/setup/EnvironmentSetupBanner.tsx": "sha256:5aa1d2233796e8aa6d7f0af0f8eccc1c083c4a7fe99500b3123f3843ab527caf",
+    "apps/portal/src/components/theme-provider.tsx": "sha256:10ef02b5ff65dda82cc09be6c3dffd42fcc68523001c5558463bafd7442c9876",
+    "apps/portal/src/contexts/auth-helpers.ts": "sha256:e80214c960bdceca3dad6c41645d6a80433939402b8bc65346f4208efa155ceb",
+    "apps/portal/src/contexts/useProfileManager.roles.ts": "sha256:7f334411aa64a20295f4acffd05bbacd035e03a72a730d41ac9089d47e4767b6",
+    "apps/portal/src/contexts/useSessionManager.ts": "sha256:73e22f5bc606a69a977919168e9a0baeb74a942f02e529016161b0ce3b459521",
+    "apps/portal/src/hooks/finance-query-state.ts": "sha256:085f30a34a54707a45326611990c556179fd32aa91fcb7204735f5cd7fc0e2e8",
+    "apps/portal/src/hooks/onboarding-state-helper.ts": "sha256:891a44769d7adf83c6729cbc67bfee65cd5f580f18af338497b44dd1d758326d",
+    "apps/portal/src/hooks/useAccessibility.ts": "sha256:ee0b2c590bebc8c516b5cb28002cc5b5baaf57645f8f373dc6b5b39093dc9e8b",
+    "apps/portal/src/hooks/useColorMode.ts": "sha256:3a5e7674f4314b481da619c73fb5dade12160d8d5f7777ac0a132221d996a6f4",
+    "apps/portal/src/lib/analytics/AnalyticsService.ts": "sha256:44da2361917b3fd9e437fd762723347093fbea7c051198f1d1acd8a35be941b2",
+    "apps/portal/src/lib/api/student-import.ts": "sha256:d3c02fdedc4246ef48b7c1d22774f79bced41d84daa6bf86515a631ecb47138e",
+    "apps/portal/src/lib/auth/impersonation.ts": "sha256:a96a04dacf101ed36e85f63c5e9e7c58d72167aa4bbc8b0afcca347692408312",
+    "apps/portal/src/lib/auth/securityAuditQueue.ts": "sha256:e4d1ddad6d737e1652769acd4ca75fa8c8fcb028c5c2ae9e75ecc626f253be4d",
+    "apps/portal/src/lib/bff/legacy-session-purge.ts": "sha256:2bc192562a739980f1a935ea462aa4ec3d69aef148babf642bcd54b8cb4a4968",
+    "apps/portal/src/lib/offline/offline-purge.ts": "sha256:cb01da8b4ded42374c5c7d8a08bb71a26830bebee632ebf1c745b190b49b707f",
+    "apps/portal/src/lib/offline/portal-offline-custody.ts": "sha256:d1fbcb1788b07396a6a8fbb72cfe3633f4e81697724bb609bf379ce13b70bb5d",
+    "apps/portal/src/lib/payments/stripe-refund-operation.ts": "sha256:2fb7c207dcf9beaba1ad94016c78982741214915a2821af09dd787b3d1a3668f",
+    "apps/portal/src/lib/tertiary-exams-cache/view-cache.ts": "sha256:2c74d482bc7187e117b2ac52bf4031e38196777de79eb4ee4a69df9bc66f95da",
+    "apps/portal/src/lib/utils/correlationId.ts": "sha256:bccdcebf034422bb092ddb53054d75024b9284dc4cf6c75d3113ea82f8ab4032",
+    "apps/portal/src/lib/web-session/custody-quarantine.ts": "sha256:2ceeeb9af51f05fecad8918308d3d563e81013eeb8060bd2635f4d858889bac1",
+    "apps/portal/src/lib/web-session/local-private-state.ts": "sha256:533b8b5bdcd0ffee81e4d1872bd63cb032c4b842f83c821bad68ac344f3818dd",
+    "apps/portal/src/lib/web-session/pending-logout.ts": "sha256:957e2eb6cc45f687e97eebee732fb2a68c8691b78418ee57fcd12ec06987cb42",
+    "apps/portal/src/pages/AccessibilitySettings.tsx": "sha256:6f3e9b187ddc1663d64ddec5e9f45ce2de8b235eb60c078dc504690a8ba03fc7",
+    "apps/portal/src/pages/attendance/configured/commit-intent-store.ts": "sha256:59cc7dc144a4ebea4066aa44ea473dbc4fcb894c4042f3399bd04b58717cba65",
+    "apps/portal/src/pages/employment/components/exit/resumeKeys.ts": "sha256:a9cb9c8cb774ea83f6f7bb26b52b61aae1c10755cd331325bcba965cf4ce2ecd",
+    "apps/portal/src/pages/students/roster-batch/roster-batch-session.ts": "sha256:febf1a4892c4d02afeb5165e397843ff5da4075a81e517e9d9bf2c059fc22503",
+    "apps/portal/src/utils/lazyWithRetry.tsx": "sha256:25cf7607a2832104831122e5c66f8219220be917596e2b69160fb0389f72075a",
+    ".claude/semgrep/brightpath-invariants.yml": "sha256:5b46dbbcee540f236a66d9890a94330c19e386256ddeeaecb2ff7a3a34ca95e4",
+    ".semgrep-baseline": "sha256:84a4eb7fabb52e1135842b15082d102f31baf6fd2ffb2e6cf583f9a80caceec4",
+    "scripts/semgrep-invariants-baseline.json": "sha256:2633185620fe6ad8b8a0993c44be29a6f19ae303da1aa542f179e1d503300c70",
+    "scripts/semgrep-errors-baseline.json": "sha256:68eec061d4b4c839314d4e7de87066b42839b33e6e6c01da9b0cd97e8fe1b61d",
+    "scripts/session-custody-store-scan.mjs": "sha256:3c01e03fa1ec4844dd4f87948e6acfdf6e26be070a1835e11fcfa9eecf1751bc",
+    "apps/portal/src/components/platform/SupportElevationBanner.helpers.ts": "sha256:d715063b15679939faf4c235be826737c2301457a3006fbd930d6bbd740f991e",
+    "apps/portal/src/integrations/supabase/client.ts": "sha256:bef2a49a21f33551aa75a5aefe5416a49bda8c3d0d87f57f9ed2b482aec8dc27",
+    "apps/portal/src/components/CookieConsentBanner.tsx": "sha256:0600ddad1597c155561ed3c7ec18106564c87dff14547de17fc7023a1ec27034",
+    "apps/portal/src/lib/auth/durable-auth-storage.ts": "sha256:69cdc39d0113a60f9e5c92f65c2713061304ea1ccef2955ae93d09076d784801",
+    "apps/portal/src/lib/auth/browser-store-keys.ts": "sha256:9f1aaf75a1b3c222e6cfef038d3c2bda8e0b4689333bf197ecb78f8dedcfecea",
+    "apps/portal/src/lib/auth/browser-store-purge.ts": "sha256:44aa6cbd55dee39212b9225237c630b7729a89dfeac4ba034e35652de836bfdc",
+    "apps/portal/src/lib/auth/browser-store-database-purge.ts": "sha256:00728d398cbb86e1519b8256d263b8275ad7285b4899c1e0e5c941b42e26463c",
+    "apps/portal/src/tests/lib/auth/browser-store-migration.test.ts": "sha256:575b0174c359d052f390e58ff6d9a96497047e7a6ec0454e36655d4679046558",
+    "apps/portal/src/tests/lib/auth/browser-store-preservation.test.ts": "sha256:82b845286e2641bd54637340fa8b52b256393788e8fd683b7677a093ecf56dda",
+    "scripts/p35-browser-storage-measurement.yml": "sha256:2be5ac00325b76d14ec14850a247218a077b6a7b18526b29783d4a7c6726b55a",
+    "scripts/session-custody-store-scan.test.mjs": "sha256:e6922ff57421fa7b40c2f8cbe830e6ffe1cf88c2baf21440cbcc3f01ff541198",
+    "scripts/p35-browser-store-probes.mjs": "sha256:37c8545784aa007b0fd79f6af55637cf594cda7c89f5325a21c5e1aaf688e99b",
+    "scripts/p35-browser-store-mutation.mjs": "sha256:379adbf076a95e55e568917e3efce7e067af9e99386f5e8d0b3fba18d429d5a7"
+  },
+  "raw_report_sha256": "sha256:65a69304e3ece1c822df7a98fba55cdd1a65d6a4fe979113a70256af71db264f",
+  "migrated_files": [
+    "apps/portal/src/components/CookieConsent.tsx",
+    "apps/portal/src/components/accessibility/HighContrastToggle.tsx",
+    "apps/portal/src/components/dashboard/SetupChecklist.tsx",
+    "apps/portal/src/components/gdpr/CookieConsent.tsx",
+    "apps/portal/src/components/help/GuidedTour.tsx",
+    "apps/portal/src/components/import/bulk-import/useImportWizard/useBulkImportJob.ts",
+    "apps/portal/src/components/onboarding/ContinueSetupBanner.tsx",
+    "apps/portal/src/components/onboarding/FeatureTour.tsx",
+    "apps/portal/src/components/onboarding/TourProvider.tsx",
+    "apps/portal/src/components/onboarding/steps/user/PreferencesStep.tsx",
+    "apps/portal/src/components/setup/EnvironmentSetupBanner.tsx",
+    "apps/portal/src/components/theme-provider.tsx",
+    "apps/portal/src/contexts/auth-helpers.ts",
+    "apps/portal/src/contexts/useProfileManager.roles.ts",
+    "apps/portal/src/contexts/useSessionManager.ts",
+    "apps/portal/src/hooks/finance-query-state.ts",
+    "apps/portal/src/hooks/onboarding-state-helper.ts",
+    "apps/portal/src/hooks/useAccessibility.ts",
+    "apps/portal/src/hooks/useColorMode.ts",
+    "apps/portal/src/lib/analytics/AnalyticsService.ts",
+    "apps/portal/src/lib/api/student-import.ts",
+    "apps/portal/src/lib/auth/impersonation.ts",
+    "apps/portal/src/lib/auth/securityAuditQueue.ts",
+    "apps/portal/src/lib/bff/legacy-session-purge.ts",
+    "apps/portal/src/lib/offline/offline-purge.ts",
+    "apps/portal/src/lib/offline/portal-offline-custody.ts",
+    "apps/portal/src/lib/payments/stripe-refund-operation.ts",
+    "apps/portal/src/lib/tertiary-exams-cache/view-cache.ts",
+    "apps/portal/src/lib/utils/correlationId.ts",
+    "apps/portal/src/lib/web-session/custody-quarantine.ts",
+    "apps/portal/src/lib/web-session/local-private-state.ts",
+    "apps/portal/src/lib/web-session/pending-logout.ts",
+    "apps/portal/src/pages/AccessibilitySettings.tsx",
+    "apps/portal/src/pages/attendance/configured/commit-intent-store.ts",
+    "apps/portal/src/pages/employment/components/exit/resumeKeys.ts",
+    "apps/portal/src/pages/students/roster-batch/roster-batch-session.ts",
+    "apps/portal/src/utils/lazyWithRetry.tsx"
+  ],
+  "residual_groups": {
+    "apps/portal/src/components/platform/SupportElevationBanner.helpers.ts": [
+      {
+        "line": 22,
+        "column": 12
+      },
+      {
+        "line": 29,
+        "column": 3
+      },
+      {
+        "line": 30,
+        "column": 3
+      },
+      {
+        "line": 32,
+        "column": 5
+      },
+      {
+        "line": 34,
+        "column": 3
+      },
+      {
+        "line": 36,
+        "column": 5
+      },
+      {
+        "line": 38,
+        "column": 5
+      },
+      {
+        "line": 46,
+        "column": 60
+      },
+      {
+        "line": 58,
+        "column": 18
+      },
+      {
+        "line": 61,
+        "column": 5
+      }
+    ],
+    "apps/portal/src/integrations/supabase/client.ts": [
+      {
+        "line": 25,
+        "column": 46
+      },
+      {
+        "line": 25,
+        "column": 79
+      },
+      {
+        "line": 33,
+        "column": 24
+      },
+      {
+        "line": 58,
+        "column": 9
+      },
+      {
+        "line": 68,
+        "column": 9
+      }
+    ]
+  },
+  "findings": 15,
+  "scanned_files": 4919,
+  "scan_errors": [],
+  "sink_rule_enabled": false,
+  "protected_inputs_unchanged": [
+    ".claude/semgrep/brightpath-invariants.yml",
+    ".semgrep-baseline",
+    "scripts/semgrep-invariants-baseline.json",
+    "scripts/semgrep-errors-baseline.json",
+    "scripts/session-custody-store-scan.mjs",
+    "apps/portal/src/components/platform/SupportElevationBanner.helpers.ts",
+    "apps/portal/src/integrations/supabase/client.ts"
+  ],
+  "support_finding": {
+    "key": "impersonation_token",
+    "value_shape": "SupportElevationStartResponse.token: string (data.token)",
+    "disposition": "left untouched and flagged; not an approved key"
+  }
+}

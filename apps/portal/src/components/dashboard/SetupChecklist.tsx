@@ -1,24 +1,23 @@
-import { useState, useEffect } from "react";
-import { onActivate } from "@/lib/a11y/activate";
-import { useNavigate } from "react-router-dom";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import Paper from "@mui/material/Paper";
-import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
-import LinearProgress from "@mui/material/LinearProgress";
-import Checkbox from "@mui/material/Checkbox";
-import CloseIcon from "@mui/icons-material/Close";
-import SchoolIcon from "@mui/icons-material/School";
-import GroupAddIcon from "@mui/icons-material/GroupAdd";
-import PersonAddIcon from "@mui/icons-material/PersonAdd";
-import PaymentIcon from "@mui/icons-material/Payment";
-import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import ExtensionIcon from "@mui/icons-material/Extension";
-import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
-import { isSetupDone, useSetupChecklistCompletion } from "./SetupChecklist-completion";
-
-const DISMISSED_KEY = "brightpath_setup_checklist_dismissed";
+import { useState, useEffect } from 'react';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
+import { onActivate } from '@/lib/a11y/activate';
+import { useNavigate } from 'react-router-dom';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import Paper from '@mui/material/Paper';
+import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import LinearProgress from '@mui/material/LinearProgress';
+import Checkbox from '@mui/material/Checkbox';
+import CloseIcon from '@mui/icons-material/Close';
+import SchoolIcon from '@mui/icons-material/School';
+import GroupAddIcon from '@mui/icons-material/GroupAdd';
+import PersonAddIcon from '@mui/icons-material/PersonAdd';
+import PaymentIcon from '@mui/icons-material/Payment';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import ExtensionIcon from '@mui/icons-material/Extension';
+import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
+import { isSetupDone, useSetupChecklistCompletion } from './SetupChecklist-completion';
 
 interface ChecklistItem {
   id: string;
@@ -31,45 +30,45 @@ interface ChecklistItem {
 
 const CHECKLIST_ITEMS: ChecklistItem[] = [
   {
-    id: "add_class",
-    label: "Add your first class",
-    description: "Create a class or grade section",
-    href: "/admin/classes",
+    id: 'add_class',
+    label: 'Add your first class',
+    description: 'Create a class or grade section',
+    href: '/admin/classes',
     icon: SchoolIcon,
   },
   {
-    id: "invite_teacher",
-    label: "Invite a teacher",
-    description: "Send an invite to your first staff member",
-    href: "/staff?action=invite",
+    id: 'invite_teacher',
+    label: 'Invite a teacher',
+    description: 'Send an invite to your first staff member',
+    href: '/staff?action=invite',
     icon: GroupAddIcon,
   },
   {
-    id: "add_students",
-    label: "Add students",
-    description: "Enroll students or import from CSV",
-    href: "/students?action=new",
+    id: 'add_students',
+    label: 'Add students',
+    description: 'Enroll students or import from CSV',
+    href: '/students?action=new',
     icon: PersonAddIcon,
   },
   {
-    id: "setup_fees",
-    label: "Set up fee collection",
-    description: "Configure fee structures and payment methods",
-    href: "/finance/fee-structures",
+    id: 'setup_fees',
+    label: 'Set up fee collection',
+    description: 'Configure fee structures and payment methods',
+    href: '/finance/fee-structures',
     icon: PaymentIcon,
   },
   {
-    id: "academic_year",
-    label: "Configure academic year",
-    description: "Set up terms, semesters, and calendar",
-    href: "/admin/academic-years",
+    id: 'academic_year',
+    label: 'Configure academic year',
+    description: 'Set up terms, semesters, and calendar',
+    href: '/admin/academic-years',
     icon: CalendarMonthIcon,
   },
   {
-    id: "integrations",
-    label: "Set up integrations",
-    description: "Connect SMS, payments, and other services",
-    href: "/admin/integrations",
+    id: 'integrations',
+    label: 'Set up integrations',
+    description: 'Connect SMS, payments, and other services',
+    href: '/admin/integrations',
     icon: ExtensionIcon,
     optional: true,
   },
@@ -83,8 +82,8 @@ export function SetupChecklist() {
   // Load state from localStorage
   useEffect(() => {
     try {
-      const dismissed = localStorage.getItem(DISMISSED_KEY);
-      if (dismissed === "true") {
+      const dismissed = browserStore.getItem('setupChecklistDismissed');
+      if (dismissed === 'true') {
         setIsDismissed(true);
       }
     } catch {
@@ -104,7 +103,7 @@ export function SetupChecklist() {
   const handleDismiss = () => {
     setIsDismissed(true);
     try {
-      localStorage.setItem(DISMISSED_KEY, "true");
+      browserStore.setItem('setupChecklistDismissed', 'true');
     } catch {
       // Ignore localStorage errors
     }
@@ -116,16 +115,16 @@ export function SetupChecklist() {
       sx={{
         p: { xs: 2, sm: 3 },
         borderRadius: 2,
-        border: "1px solid rgba(0,0,0,0.08)",
-        bgcolor: "background.paper",
+        border: '1px solid rgba(0,0,0,0.08)',
+        bgcolor: 'background.paper',
       }}
     >
       {/* Header */}
       <Box
         sx={{
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
           mb: 2,
         }}
       >
@@ -149,20 +148,20 @@ export function SetupChecklist() {
 
       {/* Progress Bar */}
       <LinearProgress
-        variant={totalCount > 0 ? "determinate" : "indeterminate"}
+        variant={totalCount > 0 ? 'determinate' : 'indeterminate'}
         value={progress}
         aria-label="Setup progress"
         sx={{
           mb: 2,
           height: 6,
           borderRadius: 3,
-          bgcolor: "grey.200",
-          "& .MuiLinearProgress-bar": { borderRadius: 3 },
+          bgcolor: 'grey.200',
+          '& .MuiLinearProgress-bar': { borderRadius: 3 },
         }}
       />
 
       {/* Checklist Items */}
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
         {CHECKLIST_ITEMS.map((item) => {
           const value = determine(item.id);
           const isCompleted = isSetupDone(value);
@@ -172,17 +171,26 @@ export function SetupChecklist() {
             <Box
               key={item.id}
               sx={{
-                display: "flex",
-                alignItems: "center",
+                display: 'flex',
+                alignItems: 'center',
                 gap: 1,
                 p: 1,
                 borderRadius: 1.5,
-                cursor: "pointer",
-                transition: "background-color 150ms",
-                "&:hover": { bgcolor: "action.hover" },
+                cursor: 'pointer',
+                transition: 'background-color 150ms',
+                '&:hover': { bgcolor: 'action.hover' },
                 opacity: isCompleted ? 0.6 : 1,
               }}
-              onClick={() => { void navigate(item.href); /* void: router navigation does not reject unhandled */ }} role="button" tabIndex={0} onKeyDown={onActivate(() => { void navigate(item.href); /* void: router navigation does not reject unhandled */ })} aria-label={isIndeterminate ? `${item.label} — status not yet verified` : item.label}>
+              onClick={() => {
+                void navigate(item.href); /* void: router navigation does not reject unhandled */
+              }}
+              role="button"
+              tabIndex={0}
+              onKeyDown={onActivate(() => {
+                void navigate(item.href); /* void: router navigation does not reject unhandled */
+              })}
+              aria-label={isIndeterminate ? `${item.label} — status not yet verified` : item.label}
+            >
               <Checkbox
                 checked={isCompleted}
                 disabled={isIndeterminate}
@@ -190,12 +198,14 @@ export function SetupChecklist() {
                 onClick={(e) => e.stopPropagation()}
                 size="small"
                 sx={{ p: 0.5 }}
-                inputProps={{ "aria-label": `Completion status of "${item.label}" (read-only, derived from live data)` }}
+                inputProps={{
+                  'aria-label': `Completion status of "${item.label}" (read-only, derived from live data)`,
+                }}
               />
               <Icon
                 sx={{
                   fontSize: 20,
-                  color: isCompleted ? "text.disabled" : "text.primary",
+                  color: isCompleted ? 'text.disabled' : 'text.primary',
                   flexShrink: 0,
                 }}
               />
@@ -204,8 +214,8 @@ export function SetupChecklist() {
                   variant="body2"
                   sx={{
                     fontWeight: 500,
-                    textDecoration: isCompleted ? "line-through" : "none",
-                    color: isCompleted ? "text.disabled" : "text.primary",
+                    textDecoration: isCompleted ? 'line-through' : 'none',
+                    color: isCompleted ? 'text.disabled' : 'text.primary',
                   }}
                 >
                   {item.label}
@@ -213,7 +223,7 @@ export function SetupChecklist() {
                     <Typography
                       component="span"
                       variant="caption"
-                      sx={{ ml: 0.5, color: "text.secondary", fontWeight: 400 }}
+                      sx={{ ml: 0.5, color: 'text.secondary', fontWeight: 400 }}
                     >
                       (optional)
                     </Typography>
@@ -222,7 +232,7 @@ export function SetupChecklist() {
                     <Typography
                       component="span"
                       variant="caption"
-                      sx={{ ml: 0.5, color: "text.secondary", fontWeight: 400 }}
+                      sx={{ ml: 0.5, color: 'text.secondary', fontWeight: 400 }}
                     >
                       (verifying…)
                     </Typography>
@@ -231,8 +241,8 @@ export function SetupChecklist() {
                 <Typography
                   variant="caption"
                   sx={{
-                    color: isCompleted ? "text.disabled" : "text.secondary",
-                    display: { xs: "none", sm: "block" },
+                    color: isCompleted ? 'text.disabled' : 'text.secondary',
+                    display: { xs: 'none', sm: 'block' },
                   }}
                 >
                   {item.description}
@@ -246,21 +256,25 @@ export function SetupChecklist() {
       {/* Footer actions */}
       <Box
         sx={{
-          display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
           gap: 1,
           mt: 2,
           pt: 2,
-          borderTop: "1px solid",
-          borderColor: "divider",
+          borderTop: '1px solid',
+          borderColor: 'divider',
         }}
       >
         <Button
           variant="outlined"
           size="small"
           startIcon={<AutoFixHighIcon />}
-          onClick={() => { void navigate("/onboarding/school-admin?guided=true"); /* void: router navigation does not reject unhandled */ }}
-          sx={{ textTransform: "none", fontWeight: 500, flex: 1 }}
+          onClick={() => {
+            void navigate(
+              '/onboarding/school-admin?guided=true'
+            ); /* void: router navigation does not reject unhandled */
+          }}
+          sx={{ textTransform: 'none', fontWeight: 500, flex: 1 }}
         >
           Guided Setup
         </Button>
@@ -269,8 +283,8 @@ export function SetupChecklist() {
           size="small"
           onClick={handleDismiss}
           sx={{
-            textTransform: "none",
-            color: "text.secondary",
+            textTransform: 'none',
+            color: 'text.secondary',
             fontWeight: 400,
           }}
         >

@@ -8,19 +8,10 @@
  * Only an opaque UUID is stored, never record data. The key is cleared on success.
  */
 import { newIntentId } from '../../employmentApi';
-
-const PREFIX = 'bp.employment.exit-item.';
-
-function store(): Storage | null {
-  try {
-    return typeof window !== 'undefined' ? window.sessionStorage : null;
-  } catch {
-    return null;
-  }
-}
+import { browserStore } from '@/lib/auth/durable-auth-storage';
 
 export function pendingKey(itemId: string): string | null {
-  return store()?.getItem(PREFIX + itemId) ?? null;
+  return browserStore.exitIntent(itemId)?.getItem() ?? null;
 }
 
 /** Returns the existing key for a resumed attempt, or records a new one. */
@@ -28,10 +19,10 @@ export function beginCompletion(itemId: string): string {
   const existing = pendingKey(itemId);
   if (existing) return existing;
   const key = newIntentId();
-  store()?.setItem(PREFIX + itemId, key);
+  browserStore.exitIntent(itemId)?.setItem(key);
   return key;
 }
 
 export function finishCompletion(itemId: string): void {
-  store()?.removeItem(PREFIX + itemId);
+  browserStore.exitIntent(itemId)?.removeItem();
 }

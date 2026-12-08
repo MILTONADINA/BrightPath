@@ -15,7 +15,9 @@
  * Changing either list is a release-profile change that needs its own
  * custody record, review and receipt; it is never a code-only edit.
  */
-import { purgeAllCacheStorage } from "../legacy-sw-cache-purge";
+import { purgeAllCacheStorage } from '../legacy-sw-cache-purge';
+import { browserStore, browserPurge } from '../auth/durable-auth-storage';
+import { custodyPhysicalKey } from '../auth/browser-store-keys';
 
 export interface PortalCustodyApproval {
   readonly workflowId: string;
@@ -36,7 +38,7 @@ export const PORTAL_CUSTODY_APPROVALS: readonly PortalCustodyApproval[] = Object
 /** Admitted PWA journeys (O-27-2: PWA subset not claimed in release 1). */
 export const PWA_ADMITTED_JOURNEYS: readonly PwaJourneyPartition[] = Object.freeze([]);
 
-export const CUSTODY_KEY_PREFIX = "bp-custody:";
+export const CUSTODY_KEY_PREFIX = 'bp-custody:';
 
 export interface DraftScope {
   readonly principalId: string;
@@ -46,8 +48,8 @@ export interface DraftScope {
 }
 
 export type DraftSaveResult =
-  | { saved: true; label: "Saved on this device only" }
-  | { saved: false; reason: "no_custody_approval" | "unbound_scope" | "storage_unavailable" };
+  | { saved: true; label: 'Saved on this device only' }
+  | { saved: false; reason: 'no_custody_approval' | 'unbound_scope' | 'storage_unavailable' };
 
 interface StoredDraft {
   principalId: string;
@@ -62,7 +64,7 @@ interface StoredDraft {
 function approvalFor(
   workflowId: string,
   dataClass: string,
-  approvals: readonly PortalCustodyApproval[],
+  approvals: readonly PortalCustodyApproval[]
 ): PortalCustodyApproval | undefined {
   return approvals.find((a) => a.workflowId === workflowId && a.dataClass === dataClass);
 }
@@ -71,27 +73,14 @@ function approvalFor(
 export function mayPersistLocally(
   workflowId: string,
   dataClass: string,
-  approvals: readonly PortalCustodyApproval[] = PORTAL_CUSTODY_APPROVALS,
+  approvals: readonly PortalCustodyApproval[] = PORTAL_CUSTODY_APPROVALS
 ): boolean {
   return approvalFor(workflowId, dataClass, approvals) !== undefined;
 }
 
 /** One key per workflow, principal, tenant and leaf school. */
 export function draftKey(scope: DraftScope): string {
-  return (
-    CUSTODY_KEY_PREFIX +
-    [scope.workflowId, scope.principalId, scope.tenantId, scope.organizationId]
-      .map(encodeURIComponent)
-      .join(":")
-  );
-}
-
-function storage(): Storage | undefined {
-  try {
-    return typeof localStorage === "undefined" ? undefined : localStorage;
-  } catch {
-    return undefined;
-  }
+  return custodyPhysicalKey(scope);
 }
 
 /**
@@ -103,24 +92,24 @@ export function saveApprovedDraft(
   dataClass: string,
   fields: Record<string, string>,
   now: number,
-  approvals: readonly PortalCustodyApproval[] = PORTAL_CUSTODY_APPROVALS,
+  approvals: readonly PortalCustodyApproval[] = PORTAL_CUSTODY_APPROVALS
 ): DraftSaveResult {
   if (!scope.principalId || !scope.tenantId || !scope.organizationId) {
-    return { saved: false, reason: "unbound_scope" };
+    return { saved: false, reason: 'unbound_scope' };
   }
   if (!approvalFor(scope.workflowId, dataClass, approvals)) {
-    return { saved: false, reason: "no_custody_approval" };
+    return { saved: false, reason: 'no_custody_approval' };
   }
-  const store = storage();
-  if (!store) return { saved: false, reason: "storage_unavailable" };
+  const store = browserStore.custodyDraft(scope);
+  if (!store) return { saved: false, reason: 'storage_unavailable' };
   const draft: StoredDraft = { ...scope, dataClass, savedAt: now, fields };
   try {
-    store.setItem(draftKey(scope), JSON.stringify(draft));
+    store.setItem(JSON.stringify(draft));
   } catch {
     // Quota exhausted: refuse before the UI says "saved" (Failure Modes).
-    return { saved: false, reason: "storage_unavailable" };
+    return { saved: false, reason: 'storage_unavailable' };
   }
-  return { saved: true, label: "Saved on this device only" };
+  return { saved: true, label: 'Saved on this device only' };
 }
 
 /**
@@ -132,12 +121,11 @@ export function readApprovedDraft(
   scope: DraftScope,
   dataClass: string,
   now: number,
-  approvals: readonly PortalCustodyApproval[] = PORTAL_CUSTODY_APPROVALS,
+  approvals: readonly PortalCustodyApproval[] = PORTAL_CUSTODY_APPROVALS
 ): Record<string, string> | null {
-  const store = storage();
+  const store = browserStore.custodyDraft(scope);
   if (!store) return null;
-  const key = draftKey(scope);
-  const raw = store.getItem(key);
+  const raw = store.getItem();
   if (raw === null) return null;
   const approval = approvalFor(scope.workflowId, dataClass, approvals);
   try {
@@ -152,13 +140,13 @@ export function readApprovedDraft(
   } catch {
     // A half-written or foreign value is never trusted.
   }
-  store.removeItem(key);
+  store.removeItem();
   return null;
 }
 
 /** FR-007: discard is local only; it sends nothing. */
 export function discardDraft(scope: DraftScope): void {
-  storage()?.removeItem(draftKey(scope));
+  browserStore.custodyDraft(scope)?.removeItem();
 }
 
 /**
@@ -167,49 +155,52 @@ export function discardDraft(scope: DraftScope): void {
  * when the same principal is still signed in). Returns the removed count.
  */
 export function purgeCustodyDrafts(
-  keep?: Pick<DraftScope, "principalId" | "tenantId" | "organizationId">,
-  approvals: readonly PortalCustodyApproval[] = PORTAL_CUSTODY_APPROVALS,
+  keep?: Pick<DraftScope, 'principalId' | 'tenantId' | 'organizationId'>,
+  approvals: readonly PortalCustodyApproval[] = PORTAL_CUSTODY_APPROVALS
 ): number {
-  const store = storage();
-  if (!store) return 0;
   const keepSuffix = keep
-    ? ":" + [keep.principalId, keep.tenantId, keep.organizationId].map(encodeURIComponent).join(":")
+    ? ':' + [keep.principalId, keep.tenantId, keep.organizationId].map(encodeURIComponent).join(':')
     : null;
-  let removed = 0;
-  for (let i = store.length - 1; i >= 0; i--) {
-    const key = store.key(i);
-    if (!key?.startsWith(CUSTODY_KEY_PREFIX)) continue;
-    const workflowId = decodeURIComponent(key.slice(CUSTODY_KEY_PREFIX.length).split(":")[0]);
+  return browserPurge.custodyDrafts((key) => {
+    const workflowId = decodeURIComponent(key.slice(CUSTODY_KEY_PREFIX.length).split(':')[0]);
     const stillApproved = approvals.some((a) => a.workflowId === workflowId);
-    if (keepSuffix && stillApproved && key.endsWith(keepSuffix)) continue;
-    store.removeItem(key);
-    removed++;
-  }
-  return removed;
+    return Boolean(keepSuffix && stillApproved && key.endsWith(keepSuffix));
+  });
 }
 
 /** FR-011: PWA mode is a profile switch; it is on only with an admitted journey. */
 export function pwaModeEnabled(
-  journeys: readonly PwaJourneyPartition[] = PWA_ADMITTED_JOURNEYS,
+  journeys: readonly PwaJourneyPartition[] = PWA_ADMITTED_JOURNEYS
 ): boolean {
   return journeys.length > 0;
 }
 
 /** FR-010: a URL with a signing, token or expiry parameter is a private signed URL. */
 export function isSignedPrivateUrl(url: string): boolean {
-  if (url.includes("/storage/v1/object/sign/")) return true;
-  const query = url.indexOf("?");
+  if (url.includes('/storage/v1/object/sign/')) return true;
+  const query = url.indexOf('?');
   if (query < 0) return false;
-  const signed = ["token", "signature", "sig", "x-amz-signature", "x-amz-credential", "x-goog-signature", "expires", "se", "sp", "sv"];
+  const signed = [
+    'token',
+    'signature',
+    'sig',
+    'x-amz-signature',
+    'x-amz-credential',
+    'x-goog-signature',
+    'expires',
+    'se',
+    'sp',
+    'sv',
+  ];
   return [...new URLSearchParams(url.slice(query + 1)).keys()].some((k) =>
-    signed.includes(k.toLowerCase()),
+    signed.includes(k.toLowerCase())
   );
 }
 
 /** FR-010: cache entries an admitted journey may not hold (all of them while PWA mode is off). */
 export function cacheInventoryViolations(
   urls: readonly string[],
-  journeys: readonly PwaJourneyPartition[] = PWA_ADMITTED_JOURNEYS,
+  journeys: readonly PwaJourneyPartition[] = PWA_ADMITTED_JOURNEYS
 ): string[] {
   const allowed = new Set(journeys.flatMap((j) => j.cacheResources));
   return urls.filter((u) => !pwaModeEnabled(journeys) || isSignedPrivateUrl(u) || !allowed.has(u));
@@ -221,17 +212,19 @@ export interface OfflineInventory {
 }
 
 interface BrowserHandles {
-  serviceWorker?: Pick<ServiceWorkerContainer, "getRegistrations"> | null;
+  serviceWorker?: Pick<ServiceWorkerContainer, 'getRegistrations'> | null;
   /** Cache Storage for the load purge: `undefined` means the browser's, `null` none. */
-  cacheStorage?: Pick<CacheStorage, "keys" | "delete"> | null;
+  cacheStorage?: Pick<CacheStorage, 'keys' | 'delete'> | null;
 }
 
 function handles(overrides: BrowserHandles = {}): BrowserHandles {
   const pick = <T>(override: T | null | undefined, fallback: () => T | undefined) =>
-    override === undefined ? safe(fallback) : override ?? undefined;
+    override === undefined ? safe(fallback) : (override ?? undefined);
   return {
     serviceWorker: pick(overrides.serviceWorker, () =>
-      typeof navigator !== "undefined" && "serviceWorker" in navigator ? navigator.serviceWorker : undefined,
+      typeof navigator !== 'undefined' && 'serviceWorker' in navigator
+        ? navigator.serviceWorker
+        : undefined
     ),
   };
 }
@@ -248,12 +241,7 @@ function safe<T>(read: () => T | undefined): T | undefined {
 export async function offlineInventory(overrides?: BrowserHandles): Promise<OfflineInventory> {
   const h = handles(overrides);
   const registrations = (await h.serviceWorker?.getRegistrations().catch(() => [])) ?? [];
-  const store = storage();
-  const custodyDraftKeys: string[] = [];
-  for (let i = 0; store && i < store.length; i++) {
-    const key = store.key(i);
-    if (key?.startsWith(CUSTODY_KEY_PREFIX)) custodyDraftKeys.push(key);
-  }
+  const custodyDraftKeys = browserPurge.custodyInventory();
   return {
     serviceWorkers: registrations.length,
     custodyDraftKeys,

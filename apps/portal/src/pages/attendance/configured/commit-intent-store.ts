@@ -6,28 +6,19 @@
  * no learner marks or other personal data are stored, only the intent UUID.
  */
 import { newIntentId } from '@/lib/api/attendance-configured';
-
-const PREFIX = 'bp.attendance.commit-intent.';
-
-function storage(): Storage | null {
-  try {
-    return typeof window !== 'undefined' ? window.sessionStorage : null;
-  } catch {
-    return null;
-  }
-}
+import { browserStore } from '@/lib/auth/durable-auth-storage';
 
 /** The intent for this session, creating and remembering one if none exists. */
 export function commitIntentFor(sessionId: string): string {
-  const store = storage();
-  const existing = store?.getItem(PREFIX + sessionId);
+  const store = browserStore.attendanceIntent(sessionId);
+  const existing = store?.getItem();
   if (existing) return existing;
   const intent = newIntentId();
-  store?.setItem(PREFIX + sessionId, intent);
+  store?.setItem(intent);
   return intent;
 }
 
 /** Forget the intent once the server has confirmed the commit. */
 export function clearCommitIntent(sessionId: string): void {
-  storage()?.removeItem(PREFIX + sessionId);
+  browserStore.attendanceIntent(sessionId)?.removeItem();
 }

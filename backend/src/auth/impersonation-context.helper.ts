@@ -89,6 +89,7 @@ export async function resolveEffectiveImpersonation(
   actorUserId: string,
   token: string,
   request?: Request,
+  webSessionId?: string,
 ): Promise<EffectiveImpersonationContext> {
   const sessionId = TOKEN_PATTERN.exec(token)?.[1];
   if (!sessionId)
@@ -114,6 +115,8 @@ export async function resolveEffectiveImpersonation(
     WHERE il.id = ${sessionId}::uuid
       AND il.admin_id = ${actorUserId}::uuid
       AND il.ended_at IS NULL
+      AND ((${webSessionId ?? null}::uuid IS NULL AND NOT il.web_only)
+        OR (il.web_only AND il.web_session_id = ${webSessionId ?? null}::uuid))
     LIMIT 1
   `;
   const row = rows[0];

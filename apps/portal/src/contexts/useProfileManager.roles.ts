@@ -1,8 +1,9 @@
-import { currentWebSessionPrincipal } from "@/lib/api/auth/web-session";
-import { prodConsole } from "@/lib/production-logger";
-import { invalidateSessionRoles, readSessionRoles } from "@/lib/auth/session-roles";
-import { normalizeRoles } from "./auth-utils";
-import type { UserRole } from "./auth-types";
+import { currentWebSessionPrincipal } from '@/lib/api/auth/web-session';
+import { browserPurge } from '@/lib/auth/durable-auth-storage';
+import { prodConsole } from '@/lib/production-logger';
+import { invalidateSessionRoles, readSessionRoles } from '@/lib/auth/session-roles';
+import { normalizeRoles } from './auth-utils';
+import type { UserRole } from './auth-types';
 
 interface RolesFetchOptions {
   bypassCache?: boolean;
@@ -20,18 +21,9 @@ interface RolesFetchResult {
 }
 
 /** Persisted keys written by earlier builds; never read, only removed. */
-const LEGACY_CACHE_PREFIX = "authContext_roles_";
-
 function purgeLegacyRoleCache(userId?: string): void {
   try {
-    if (userId) {
-      sessionStorage.removeItem(`${LEGACY_CACHE_PREFIX}${userId}`);
-      return;
-    }
-    for (let i = sessionStorage.length - 1; i >= 0; i--) {
-      const k = sessionStorage.key(i);
-      if (k?.startsWith(LEGACY_CACHE_PREFIX)) sessionStorage.removeItem(k);
-    }
+    browserPurge.roles(userId);
   } catch {
     /* sessionStorage unavailable — nothing persisted to purge */
   }
@@ -66,13 +58,13 @@ export function clearRolesCache(userId?: string): void {
 export async function fetchRolesWithRetry(
   userId: string,
   accessToken?: string,
-  options: RolesFetchOptions = {},
+  options: RolesFetchOptions = {}
 ): Promise<RolesFetchResult> {
   const sessionUserId = currentWebSessionPrincipal()?.userId ?? null;
   if (accessToken !== undefined || sessionUserId !== userId) {
     prodConsole.warn(
       '[AuthContext] No web session matching user; skipping role fetch to avoid cross-user cache poisoning:',
-      userId,
+      userId
     );
     return { data: [], error: null, authorityVersion: null, grantSchools: [] };
   }

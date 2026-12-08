@@ -10,7 +10,12 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    roles: [],
+    hasRole: () => false,
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -28,39 +33,79 @@ vi.mock('@/lib/auth/impersonation', () => ({
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
-  DialogContent: ({ children, ...props }: any) => <div data-testid="dialog-content" {...props}>{children}</div>,
+  Dialog: ({ children, open }: any) => (open ? <div data-testid="dialog">{children}</div> : null),
+  DialogContent: ({ children, ...props }: any) => (
+    <div data-testid="dialog-content" {...props}>
+      {children}
+    </div>
+  ),
   DialogHeader: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  DialogTitle: ({ children, ...props }: any) => <h2 data-testid="dialog-title" {...props}>{children}</h2>,
-  DialogDescription: ({ children, ...props }: any) => <p data-testid="dialog-desc" {...props}>{children}</p>,
-  DialogFooter: ({ children, ...props }: any) => <div data-testid="dialog-footer" {...props}>{children}</div>,
+  DialogTitle: ({ children, ...props }: any) => (
+    <h2 data-testid="dialog-title" {...props}>
+      {children}
+    </h2>
+  ),
+  DialogDescription: ({ children, ...props }: any) => (
+    <p data-testid="dialog-desc" {...props}>
+      {children}
+    </p>
+  ),
+  DialogFooter: ({ children, ...props }: any) => (
+    <div data-testid="dialog-footer" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, onClick, disabled, variant, ...props }: any) => (
-    <button onClick={onClick} disabled={disabled} data-variant={variant} {...props}>{children}</button>
+    <button onClick={onClick} disabled={disabled} data-variant={variant} {...props}>
+      {children}
+    </button>
   ),
 }));
 
 vi.mock('@/components/ui/input', () => ({
   Input: ({ id, value, disabled, ...props }: any) => (
-    <input id={id} value={value ?? ''} disabled={disabled} data-testid={`input-${id || 'field'}`} readOnly {...props} />
+    <input
+      id={id}
+      value={value ?? ''}
+      disabled={disabled}
+      data-testid={`input-${id || 'field'}`}
+      readOnly
+      {...props}
+    />
   ),
 }));
 
 vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, htmlFor, ...props }: any) => <label htmlFor={htmlFor} {...props}>{children}</label>,
+  Label: ({ children, htmlFor, ...props }: any) => (
+    <label htmlFor={htmlFor} {...props}>
+      {children}
+    </label>
+  ),
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
   Textarea: ({ id, value, onChange, placeholder, rows, ...props }: any) => (
-    <textarea id={id} value={value ?? ''} onChange={onChange} placeholder={placeholder} rows={rows}
-      data-testid={`textarea-${id}`} {...props} />
+    <textarea
+      id={id}
+      value={value ?? ''}
+      onChange={onChange}
+      placeholder={placeholder}
+      rows={rows}
+      data-testid={`textarea-${id}`}
+      {...props}
+    />
   ),
 }));
 
 vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
+  Alert: ({ children, ...props }: any) => (
+    <div data-testid="alert" {...props}>
+      {children}
+    </div>
+  ),
   AlertDescription: ({ children, ...props }: any) => <div {...props}>{children}</div>,
 }));
 
@@ -70,14 +115,20 @@ const supportApi = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: supportApi }));
 
 async function requestUnavailableSupport() {
-  fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'Investigate support request' } });
+  fireEvent.change(screen.getByLabelText(/Reason/), {
+    target: { value: 'Investigate support request' },
+  });
   fireEvent.click(screen.getByRole('button', { name: 'Start support access' }));
   return screen.findByRole('dialog', { name: 'Support access unavailable' });
 }
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 
 const defaultProps = {
   open: true,
@@ -90,7 +141,9 @@ const defaultProps = {
 describe('ImpersonateUserDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    supportApi.post.mockRejectedValue({ response: { data: { error: { code: 'RELEASE.OPERATION.DISABLED' } } } });
+    supportApi.post.mockRejectedValue({
+      response: { data: { error: { code: 'RELEASE.OPERATION.DISABLED' } } },
+    });
   });
   it('renders nothing when closed', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} open={false} />);
@@ -109,15 +162,23 @@ describe('ImpersonateUserDialog', () => {
 
   it('describes the supported-workflow boundary', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    expect(screen.getByText('Support access is time-limited, requires a reason and is audited. It ends automatically when the time runs out.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Support access is time-limited, requires a reason and is audited. It ends automatically when the time runs out.'
+      )
+    ).toBeInTheDocument();
   });
 
   it('announces a retryable start failure without starting impersonation', async () => {
     supportApi.post.mockRejectedValueOnce(new Error('failed'));
     wrap(<ImpersonateUserDialog {...defaultProps} />);
-    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'Support investigation' } });
+    fireEvent.change(screen.getByLabelText(/Reason/), {
+      target: { value: 'Support investigation' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Start support access' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Support access could not be started. Try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Support access could not be started. Try again.'
+    );
   });
 
   it('states that support access is unavailable after a typed release denial', async () => {
@@ -199,9 +260,13 @@ describe('ImpersonateUserDialog', () => {
     await requestUnavailableSupport();
     expect(onImpersonate).not.toHaveBeenCalled();
     expect(supportApi.post).toHaveBeenCalledExactlyOnceWith(
-      '/auth/impersonation/start',
-      { targetUserId: 'user-123', reason: 'Investigate support request', intent_id: expect.any(String) },
-      { headers: { 'Idempotency-Key': expect.any(String) } },
+      '/auth/web-session/support-elevation/start',
+      {
+        targetUserId: 'user-123',
+        reason: 'Investigate support request',
+        intent_id: expect.any(String),
+      },
+      { headers: { 'Idempotency-Key': expect.any(String) } }
     );
   });
 });

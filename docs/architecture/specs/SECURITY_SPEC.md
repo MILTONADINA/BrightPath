@@ -170,6 +170,13 @@ host-only session cookie, while the backend requires all of:
 - an explicit non-wildcard credentialed-CORS policy; and
 - rejection of ambiguous cookie-plus-Bearer credentials.
 
+SEC-039 / ADR-005 decision 8 and AUTH-WEB-AC-011 apply this custody rule to
+every web authentication flow: no authentication, session or support-elevation
+credential in browser-readable storage, response bodies or readable cookies.
+Support authority belongs to the durable BFF session, never a page-attached
+header. Non-credential display state cannot authorize a copied session. Native
+contracts remain separate and cannot redeem web-only elevation identifiers.
+
 The portal's current `localStorage`-persisted Supabase session is a documented
 non-conformance, not evidence that the API can remain JWT-only. The BFF may not
 be enabled until its CSRF, routing, rotation, revocation, and adversarial tests

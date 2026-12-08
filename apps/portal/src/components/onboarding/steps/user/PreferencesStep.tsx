@@ -1,17 +1,18 @@
-import { useState } from "react";
-import CircularProgress from "@mui/material/CircularProgress";
-import { useForm } from "react-hook-form";
-import { zodFormResolver } from "@/lib/forms/zodFormResolver";
-import { z } from "zod";
-import { updateNotificationPreferences } from "@/lib/api/notifications";
-import { upsertAccessibilityPreferences } from "@/lib/api/analytics";
-import { useToast } from "@/hooks/useToast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import type { OnboardingStepProps } from "@/types/onboarding";
-import { Box } from "@mui/material";
+import { useState } from 'react';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
+import CircularProgress from '@mui/material/CircularProgress';
+import { useForm } from 'react-hook-form';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
+import { z } from 'zod';
+import { updateNotificationPreferences } from '@/lib/api/notifications';
+import { upsertAccessibilityPreferences } from '@/lib/api/analytics';
+import { useToast } from '@/hooks/useToast';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import type { OnboardingStepProps } from '@/types/onboarding';
+import { Box } from '@mui/material';
 
 const preferencesSchema = z.object({
   emailNotifications: z.boolean(),
@@ -30,11 +31,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
 
-  const {
-    watch,
-    setValue,
-    handleSubmit,
-  } = useForm<PreferencesForm>({
+  const { watch, setValue, handleSubmit } = useForm<PreferencesForm>({
     resolver: zodFormResolver(preferencesSchema),
     defaultValues: {
       emailNotifications: true,
@@ -68,29 +65,36 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
       });
       await upsertAccessibilityPreferences({ reduce_motion: data.reducedMotion });
 
-      const stored = localStorage.getItem("accessibility-preferences");
+      const stored = browserStore.getItem('accessibilityPreferences');
       let existing: Record<string, unknown> = {};
       if (stored) {
-        try { existing = JSON.parse(stored) as Record<string, unknown>; }
-        catch { existing = {}; }
+        try {
+          existing = JSON.parse(stored) as Record<string, unknown>;
+        } catch {
+          existing = {};
+        }
       }
-      localStorage.setItem("accessibility-preferences", JSON.stringify({
-        ...existing,
-        reduce_motion: data.reducedMotion,
-      }));
-      document.documentElement.classList.toggle("reduced-motion", data.reducedMotion);
+      browserStore.setItem(
+        'accessibilityPreferences',
+        JSON.stringify({
+          ...existing,
+          reduce_motion: data.reducedMotion,
+        })
+      );
+      document.documentElement.classList.toggle('reduced-motion', data.reducedMotion);
 
       toast({
-        title: "Success",
-        description: "Preferences saved successfully",
+        title: 'Success',
+        description: 'Preferences saved successfully',
       });
 
       onNext();
     } catch (error: unknown) {
       toast({
-        title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to save preferences",
-        variant: "destructive",
+        title: 'Error',
+        description:
+          (error instanceof Error ? error.message : String(error)) || 'Failed to save preferences',
+        variant: 'destructive',
       });
     } finally {
       setIsSaving(false);
@@ -101,12 +105,16 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
     <Card sx={{ maxWidth: '2xl', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Notification Preferences</CardTitle>
-        <CardDescription>
-          Choose how you want to receive notifications
-        </CardDescription>
+        <CardDescription>Choose how you want to receive notifications</CardDescription>
       </CardHeader>
       <CardContent>
-        <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box
+          component="form"
+          onSubmit={(e) => {
+            void handleSubmit(onSubmit)(e);
+          }}
+          sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}
+        >
           <Card>
             <CardHeader>
               <CardTitle sx={{ fontSize: '1rem' }}>Notification Channels</CardTitle>
@@ -117,7 +125,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
                 <Switch
                   id="email"
                   checked={prefs.emailNotifications}
-                  onCheckedChange={(checked) => setValue("emailNotifications", checked)}
+                  onCheckedChange={(checked) => setValue('emailNotifications', checked)}
                 />
               </Box>
 
@@ -126,7 +134,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
                 <Switch
                   id="sms"
                   checked={prefs.smsNotifications}
-                  onCheckedChange={(checked) => setValue("smsNotifications", checked)}
+                  onCheckedChange={(checked) => setValue('smsNotifications', checked)}
                 />
               </Box>
 
@@ -135,7 +143,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
                 <Switch
                   id="whatsapp"
                   checked={prefs.whatsappNotifications}
-                  onCheckedChange={(checked) => setValue("whatsappNotifications", checked)}
+                  onCheckedChange={(checked) => setValue('whatsappNotifications', checked)}
                 />
               </Box>
 
@@ -144,7 +152,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
                 <Switch
                   id="push"
                   checked={prefs.pushNotifications}
-                  onCheckedChange={(checked) => setValue("pushNotifications", checked)}
+                  onCheckedChange={(checked) => setValue('pushNotifications', checked)}
                 />
               </Box>
             </CardContent>
@@ -165,7 +173,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
                 <Switch
                   id="grades"
                   checked={prefs.gradesNotifications}
-                  onCheckedChange={(checked) => setValue("gradesNotifications", checked)}
+                  onCheckedChange={(checked) => setValue('gradesNotifications', checked)}
                 />
               </Box>
 
@@ -179,7 +187,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
                 <Switch
                   id="attendance"
                   checked={prefs.attendanceNotifications}
-                  onCheckedChange={(checked) => setValue("attendanceNotifications", checked)}
+                  onCheckedChange={(checked) => setValue('attendanceNotifications', checked)}
                 />
               </Box>
 
@@ -193,7 +201,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
                 <Switch
                   id="fees"
                   checked={prefs.feeNotifications}
-                  onCheckedChange={(checked) => setValue("feeNotifications", checked)}
+                  onCheckedChange={(checked) => setValue('feeNotifications', checked)}
                 />
               </Box>
             </CardContent>
@@ -214,7 +222,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
                 <Switch
                   id="reducedMotion"
                   checked={prefs.reducedMotion}
-                  onCheckedChange={(checked) => setValue("reducedMotion", checked)}
+                  onCheckedChange={(checked) => setValue('reducedMotion', checked)}
                 />
               </Box>
             </CardContent>
@@ -222,11 +230,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
 
           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             {onSkip && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onSkip("Using defaults")}
-              >
+              <Button type="button" variant="outline" onClick={() => onSkip('Using defaults')}>
                 Skip for Now
               </Button>
             )}

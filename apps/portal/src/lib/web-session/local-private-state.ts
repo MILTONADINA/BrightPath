@@ -19,19 +19,23 @@
  * are locked under a new fence first. Device preferences that are not private
  * (colour mode, accessibility) are kept. Never throws.
  */
-import { isLegacyCredentialKey } from "@/lib/bff/legacy-session-purge";
-import { prodConsole } from "@/lib/production-logger";
-import { deleteLegacyOfflineDatabases, LEGACY_OFFLINE_STORAGE_PREFIXES } from "@/lib/offline/offline-purge";
-import { clearCsrfProof } from "./csrf-proof";
-import { purgeAllCacheStorage, unregisterLegacyServiceWorkers } from "@/lib/legacy-sw-cache-purge";
+import { isLegacyCredentialKey } from '@/lib/bff/legacy-session-purge';
+import { prodConsole } from '@/lib/production-logger';
+import { browserPurge } from '@/lib/auth/durable-auth-storage';
+import {
+  deleteLegacyOfflineDatabases,
+  LEGACY_OFFLINE_STORAGE_PREFIXES,
+} from '@/lib/offline/offline-purge';
+import { clearCsrfProof } from './csrf-proof';
+import { purgeAllCacheStorage, unregisterLegacyServiceWorkers } from '@/lib/legacy-sw-cache-purge';
 import {
   isCustodyIndexedDb,
   isCustodyStorageKey,
   quarantineCustodyStores,
   type CustodyQuarantineRecord,
-} from "./custody-quarantine";
+} from './custody-quarantine';
 
-export type PurgeReason = "logout" | "revoked" | "reauth" | "principal-changed" | "bff-boot";
+export type PurgeReason = 'logout' | 'revoked' | 'reauth' | 'principal-changed' | 'bff-boot';
 
 export interface PurgeOptions {
   reason: PurgeReason;
@@ -50,19 +54,19 @@ export interface PurgeReport {
 
 /** Exact app-owned keys. */
 const PRIVATE_KEYS = new Set([
-  "impersonation_token",
-  "impersonation_session_id",
-  "original_user_id",
-  "analytics_session_id",
-  "csrf_token",
+  'impersonation_token',
+  'impersonation_session_id',
+  'original_user_id',
+  'analytics_session_id',
+  'csrf_token',
 ]);
 
 /** App-owned key prefixes holding private or principal-bound state. */
 const PRIVATE_PREFIXES = [
-  "authContext_roles_",
-  "onboarding_draft_",
-  "session_",
-  "rate_limit_",
+  'authContext_roles_',
+  'onboarding_draft_',
+  'session_',
+  'rate_limit_',
   ...LEGACY_OFFLINE_STORAGE_PREFIXES,
 ];
 
@@ -77,19 +81,14 @@ export function isPrivateStorageKey(key: string): boolean {
   );
 }
 
-function sweepStorage(area: "localStorage" | "sessionStorage", removed: string[]): void {
-  const storage = area === "localStorage" ? localStorage : sessionStorage;
+function sweepStorage(area: 'localStorage' | 'sessionStorage', removed: string[]): void {
   try {
-    if (typeof storage === "undefined") return;
-    const doomed: string[] = [];
-    for (let i = 0; i < storage.length; i++) {
-      const key = storage.key(i);
-      if (key && isPrivateStorageKey(key) && !isCustodyStorageKey(area, key)) doomed.push(key);
-    }
-    for (const key of doomed) {
-      storage.removeItem(key);
-      removed.push(`${area}:${key}`);
-    }
+    browserPurge.privateEntries(
+      area,
+      isPrivateStorageKey,
+      (key) => isCustodyStorageKey(area, key),
+      removed
+    );
   } catch (error: unknown) {
     prodConsole.warn(`[web-session] ${area} purge failed`, error);
   }
@@ -98,19 +97,9 @@ function sweepStorage(area: "localStorage" | "sessionStorage", removed: string[]
 /** Remove only the legacy persisted provider session (BFF boot hygiene). */
 export function purgeLegacyProviderSession(): string[] {
   const removed: string[] = [];
-  for (const area of ["localStorage", "sessionStorage"] as const) {
-    const storage = area === "localStorage" ? localStorage : sessionStorage;
+  for (const area of ['localStorage', 'sessionStorage'] as const) {
     try {
-      if (typeof storage === "undefined") continue;
-      const doomed: string[] = [];
-      for (let i = 0; i < storage.length; i++) {
-        const key = storage.key(i);
-        if (key && LEGACY_PROVIDER_SESSION.test(key)) doomed.push(key);
-      }
-      for (const key of doomed) {
-        storage.removeItem(key);
-        removed.push(`${area}:${key}`);
-      }
+      browserPurge.providerEntries(area, removed);
     } catch {
       // Storage unavailable: nothing persisted there to remove.
     }
@@ -136,7 +125,7 @@ async function purgeCaches(deleted: string[]): Promise<void> {
 async function resolveQueryClient(explicit?: { clear(): void }): Promise<{ clear(): void } | null> {
   if (explicit) return explicit;
   try {
-    const { queryClient } = await import("@/lib/queryClient");
+    const { queryClient } = await import('@/lib/queryClient');
     return queryClient;
   } catch {
     return null;
@@ -154,16 +143,16 @@ export async function purgeLocalPrivateState(options: PurgeOptions): Promise<Pur
   try {
     report.quarantine = await quarantineCustodyStores(options.ownerUserId, options.reason);
   } catch (error: unknown) {
-    prodConsole.warn("[web-session] custody quarantine failed", error);
+    prodConsole.warn('[web-session] custody quarantine failed', error);
   }
   clearCsrfProof();
   try {
     (await resolveQueryClient(options.queryClient))?.clear();
   } catch (error: unknown) {
-    prodConsole.warn("[web-session] query cache purge failed", error);
+    prodConsole.warn('[web-session] query cache purge failed', error);
   }
-  sweepStorage("sessionStorage", report.removedKeys);
-  sweepStorage("localStorage", report.removedKeys);
+  sweepStorage('sessionStorage', report.removedKeys);
+  sweepStorage('localStorage', report.removedKeys);
   await purgeIndexedDb(report.deletedDatabases);
   await purgeCaches(report.deletedCaches);
   return report;

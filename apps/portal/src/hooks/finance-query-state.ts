@@ -1,12 +1,13 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState } from 'react';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
 import type {
   FetchNextPageOptions,
   InfiniteData,
   QueryClient,
   QueryKey,
   RefetchOptions,
-} from "@tanstack/react-query";
-import type { Profile, UserRole } from "@/contexts/auth-types";
+} from '@tanstack/react-query';
+import type { Profile, UserRole } from '@/contexts/auth-types';
 
 interface FinanceAuthorityInput {
   profile?: Profile | null;
@@ -25,9 +26,8 @@ export interface FinanceQueryAuthority {
 }
 
 function impersonationSessionId(): string | null {
-  if (typeof sessionStorage === "undefined") return null;
   try {
-    return sessionStorage.getItem("impersonation_session_id");
+    return browserStore.getItem('supportSessionId');
   } catch {
     return null;
   }
@@ -54,9 +54,9 @@ export function financeQueryAuthority({
 }
 
 function responseStatus(error: unknown): number | null {
-  if (typeof error !== "object" || error === null) return null;
+  if (typeof error !== 'object' || error === null) return null;
   const response = (error as { response?: { status?: unknown } }).response;
-  return typeof response?.status === "number" ? response.status : null;
+  return typeof response?.status === 'number' ? response.status : null;
 }
 
 export interface InfiniteFinanceFailure {
@@ -95,45 +95,43 @@ interface AuthoritativeFinancePage {
 export class FinanceSnapshotConflictError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "FinanceSnapshotConflictError";
+    this.name = 'FinanceSnapshotConflictError';
   }
 }
 
 /** Refuse false EOF and mixed totals/generations before pages become one list. */
 export function assertAuthoritativeFinancePages(
   pages: readonly AuthoritativeFinancePage[],
-  options: { generationBound?: boolean } = {},
+  options: { generationBound?: boolean } = {}
 ): void {
   const first = pages[0];
-  if (!first) throw new Error("Finance pagination returned no first page");
+  if (!first) throw new Error('Finance pagination returned no first page');
   const lastPage = pages[pages.length - 1]!;
   const total = first.meta.total;
   const generation = first.meta.generation;
   const snapshotChanged = pages.some(
     (page) =>
       page.meta.total !== total ||
-      (options.generationBound === true && page.meta.generation !== generation),
+      (options.generationBound === true && page.meta.generation !== generation)
   );
   if (snapshotChanged) {
-    throw new FinanceSnapshotConflictError(
-      "Finance pagination metadata changed between pages",
-    );
+    throw new FinanceSnapshotConflictError('Finance pagination metadata changed between pages');
   }
   const rowIds = new Set<string>();
   for (const page of pages) {
     if (page.meta.hasMore && page.data.length === 0) {
       throw new FinanceSnapshotConflictError(
-        "Finance pagination continuation did not contribute any rows",
+        'Finance pagination continuation did not contribute any rows'
       );
     }
     for (const row of page.data) {
       const id =
-        typeof row === "object" && row !== null && "id" in row
+        typeof row === 'object' && row !== null && 'id' in row
           ? (row as { id?: unknown }).id
           : null;
-      if (typeof id !== "string" || rowIds.has(id)) {
+      if (typeof id !== 'string' || rowIds.has(id)) {
         throw new FinanceSnapshotConflictError(
-          "Finance pagination repeated or omitted a row identity",
+          'Finance pagination repeated or omitted a row identity'
         );
       }
       rowIds.add(id);
@@ -142,19 +140,17 @@ export function assertAuthoritativeFinancePages(
   const loaded = pages.reduce((sum, page) => sum + page.data.length, 0);
   if (lastPage.meta.hasMore) {
     if (loaded >= total || !lastPage.meta.nextCursor) {
-      throw new Error("Finance pagination claimed an impossible continuation");
+      throw new Error('Finance pagination claimed an impossible continuation');
     }
     return;
   }
   if (loaded !== total || lastPage.meta.nextCursor !== null) {
-    throw new Error("Finance pagination ended before the authoritative total");
+    throw new Error('Finance pagination ended before the authoritative total');
   }
 }
 
-export function financeNextPageParam(
-  page: AuthoritativeFinancePage,
-): string | undefined {
-  return page.meta.hasMore ? page.meta.nextCursor ?? undefined : undefined;
+export function financeNextPageParam(page: AuthoritativeFinancePage): string | undefined {
+  return page.meta.hasMore ? (page.meta.nextCursor ?? undefined) : undefined;
 }
 
 interface FinanceInfiniteQuery<TPage extends AuthoritativeFinancePage> {
@@ -170,13 +166,11 @@ interface FinanceInfiniteQuery<TPage extends AuthoritativeFinancePage> {
  * Validate a newly assembled page set, then roll a malformed terminal page
  * back out of the cache while retaining its last authoritative prefix.
  */
-export function useAuthoritativeFinanceContinuation<
-  TPage extends AuthoritativeFinancePage,
->(
+export function useAuthoritativeFinanceContinuation<TPage extends AuthoritativeFinancePage>(
   query: FinanceInfiniteQuery<TPage>,
   queryClient: QueryClient,
   queryKey: QueryKey,
-  options: { generationBound?: boolean } = {},
+  options: { generationBound?: boolean } = {}
 ) {
   const keyHash = JSON.stringify(queryKey);
   const generationBound = options.generationBound;
@@ -185,38 +179,41 @@ export function useAuthoritativeFinanceContinuation<
     keyHash: string;
   } | null>(null);
 
-  const fetchNextPage = useCallback(async (fetchOptions?: FetchNextPageOptions) => {
-    const previous = query.data;
-    const result = await query.fetchNextPage(fetchOptions);
-    if (result.isFetchNextPageError || !result.data) return result;
-    try {
-      assertAuthoritativeFinancePages(result.data.pages, { generationBound });
-      setContractFailure(null);
-    } catch (error) {
-      queryClient.setQueryData(queryKey, previous);
-      setContractFailure({
-        error: error instanceof Error ? error : new Error(String(error)),
-        keyHash,
-      });
-    }
-    return result;
-  }, [generationBound, keyHash, query, queryClient, queryKey]);
+  const fetchNextPage = useCallback(
+    async (fetchOptions?: FetchNextPageOptions) => {
+      const previous = query.data;
+      const result = await query.fetchNextPage(fetchOptions);
+      if (result.isFetchNextPageError || !result.data) return result;
+      try {
+        assertAuthoritativeFinancePages(result.data.pages, { generationBound });
+        setContractFailure(null);
+      } catch (error) {
+        queryClient.setQueryData(queryKey, previous);
+        setContractFailure({
+          error: error instanceof Error ? error : new Error(String(error)),
+          keyHash,
+        });
+      }
+      return result;
+    },
+    [generationBound, keyHash, query, queryClient, queryKey]
+  );
 
-  const refetch = useCallback(async (refetchOptions?: RefetchOptions) => {
-    const result = await query.refetch(refetchOptions);
-    if (!result.isError) setContractFailure(null);
-    return result;
-  }, [query]);
+  const refetch = useCallback(
+    async (refetchOptions?: RefetchOptions) => {
+      const result = await query.refetch(refetchOptions);
+      if (!result.isError) setContractFailure(null);
+      return result;
+    },
+    [query]
+  );
 
   const restartFromFirstPage = useCallback(async () => {
     setContractFailure(null);
     await queryClient.resetQueries({ queryKey, exact: true });
   }, [queryClient, queryKey]);
 
-  const contractError =
-    contractFailure?.keyHash === keyHash
-      ? contractFailure.error
-      : null;
+  const contractError = contractFailure?.keyHash === keyHash ? contractFailure.error : null;
   return {
     contractError,
     fetchNextPage,

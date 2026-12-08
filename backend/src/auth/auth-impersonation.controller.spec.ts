@@ -95,6 +95,23 @@ describe('AuthImpersonationController', () => {
   });
 
   describe('write routes', () => {
+    it('SEC-039 refuses the credential-returning native contract for a browser cookie request', async () => {
+      await expect(
+        controller.startImpersonation(
+          {
+            user: { sub: 'admin-1', tenant_id: 'tenant-1' },
+            headers: { cookie: '__Host-bp_session=opaque-browser-handle' },
+          },
+          {
+            targetUserId: 'target-1',
+            reason: 'Ticket 39',
+            intent_id: '10000000-0000-4000-8000-000000000039',
+          },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(impersonation.startImpersonation).not.toHaveBeenCalled();
+    });
+
     it('startImpersonation forwards sub + tenant + dto', async () => {
       const dto = { targetUserId: 'target-1', reason: 'debug' };
       await controller.startImpersonation(req, dto);

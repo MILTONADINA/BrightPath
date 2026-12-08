@@ -3,9 +3,9 @@
  * Ensures correlationId flows through all mutating actions for audit logging
  */
 
-/**
- * Generate a correlation ID for tracking related operations
- */
+import { browserStore } from '@/lib/auth/durable-auth-storage';
+
+/** Generate a correlation ID for tracking related operations. */
 export function generateCorrelationId(): string {
   // SECURITY: Use crypto.randomUUID for correlation IDs to ensure uniqueness and security
   return `${Date.now()}-${crypto.randomUUID()}`;
@@ -18,14 +18,14 @@ export function getCorrelationId(): string {
   // Check if we're in a request context (e.g., from headers)
   if (typeof window !== 'undefined') {
     // In browser, check sessionStorage for existing correlation ID
-    const existing = sessionStorage.getItem('correlationId');
+    const existing = browserStore.getItem('correlationId');
     if (existing) {
       return existing;
     }
 
     // Generate new one and store it
     const newId = generateCorrelationId();
-    sessionStorage.setItem('correlationId', newId);
+    browserStore.setItem('correlationId', newId);
     return newId;
   }
 
@@ -38,7 +38,7 @@ export function getCorrelationId(): string {
  */
 export function setCorrelationId(id: string): void {
   if (typeof window !== 'undefined') {
-    sessionStorage.setItem('correlationId', id);
+    browserStore.setItem('correlationId', id);
   }
 }
 
@@ -47,7 +47,7 @@ export function setCorrelationId(id: string): void {
  */
 export function clearCorrelationId(): void {
   if (typeof window !== 'undefined') {
-    sessionStorage.removeItem('correlationId');
+    browserStore.removeItem('correlationId');
   }
 }
 
@@ -64,4 +64,3 @@ export function createMutationContext(operation: string, metadata?: Record<strin
     metadata: metadata || {},
   };
 }
-

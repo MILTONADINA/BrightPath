@@ -37,6 +37,7 @@ import {
   impersonationActorId as actorId,
   impersonationTenant,
   isGlobalPlatformAdmin,
+  assertNativeElevationRequest,
 } from './auth-impersonation-request.helper';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import * as R from './dto/auth-impersonation-response.dto';
@@ -100,6 +101,7 @@ export class AuthImpersonationController {
     @Request() req: RoleScopedRequest,
     @Body() data: StartImpersonationDto,
   ) {
+    assertNativeElevationRequest(req);
     return this.impersonation.startImpersonation(
       actorId(req),
       impersonationTenant(req),
@@ -116,7 +118,6 @@ export class AuthImpersonationController {
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async endImpersonation(
     @Request() req: RoleScopedRequest,
-    // auth-13: a malformed id is a 400, not a Postgres uuid error (500).
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @Body() _data: EndImpersonationDto,
   ) {

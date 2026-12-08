@@ -6,12 +6,13 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { purgeLegacyBrowserSession } from '@/lib/bff/legacy-session-purge';
 import { createMemoryAuthStorage } from '@/lib/bff/memory-auth-storage';
 import { createDisabledProviderClient } from '@/lib/auth/provider-sdk-disabled';
 
 const srcRoot = path.resolve(__dirname, '../..');
+afterEach(() => vi.unstubAllGlobals());
 const rel = (f: string) => path.relative(srcRoot, f).split(path.sep).join('/');
 const isTest = (f: string) => /\.(test|spec)\.[jt]sx?$/.test(f) || f.startsWith('tests/');
 
@@ -35,12 +36,7 @@ const appFiles = walk(srcRoot)
  */
 const GENERATED_PROVIDER_CLIENT = 'integrations/supabase/client.ts';
 const PERSISTED_SESSION_ALLOWLIST = [GENERATED_PROVIDER_CLIENT];
-const TOKEN_STORAGE_ALLOWLIST = [
-  // Support-elevation token for platform staff impersonation, not a provider
-  // session token; transitional until moved server-side. The writer
-  // (storeSupportElevation) moved verbatim out of the banner component module.
-  'components/platform/SupportElevationBanner.helpers.ts',
-];
+const TOKEN_STORAGE_ALLOWLIST: string[] = [];
 
 describe('BP-BLUEPRINT-0381-BFF-001 FR-004 no direct Supabase business call from the browser', () => {
   it('BP-BLUEPRINT-0381-BFF-001 FR-004 no portal source calls supabase from/rpc/functions/storage/channel', () => {
@@ -54,7 +50,7 @@ describe('BP-BLUEPRINT-0381-BFF-001 FR-004 no direct Supabase business call from
       appFiles
         .filter((f) => persists.test(f.code) && f.file !== 'integrations/supabase/types.ts')
         .map((f) => f.file)
-        .sort(),
+        .sort()
     ).toEqual(PERSISTED_SESSION_ALLOWLIST);
   });
 
@@ -67,7 +63,9 @@ describe('BP-BLUEPRINT-0381-BFF-001 FR-004 no direct Supabase business call from
 
   it('BP-BLUEPRINT-0381-BFF-001 FR-004 the live provider stand-in throws on every business surface and the auth options persist nothing', async () => {
     // The global test setup mocks this module; load the real one.
-    const { browserAuthOptions } = await vi.importActual<typeof import('@/lib/auth/supabase-client')>('@/lib/auth/supabase-client');
+    const { browserAuthOptions } = await vi.importActual<
+      typeof import('@/lib/auth/supabase-client')
+    >('@/lib/auth/supabase-client');
     const client = createDisabledProviderClient<Record<string, unknown>>();
     for (const member of ['from', 'rpc', 'functions', 'storage', 'channel', 'auth'])
       expect(() => client[member]).toThrow('Provider SDK is disabled');
@@ -89,7 +87,7 @@ describe('BP-BLUEPRINT-0381-BFF-001 FR-007 no session or provider token in brows
       .filter(
         (f) =>
           (tokenKey.test(f.code) || cacheWrite.test(f.code)) &&
-          !PERSISTED_SESSION_ALLOWLIST.includes(f.file),
+          !PERSISTED_SESSION_ALLOWLIST.includes(f.file)
       )
       .map((f) => f.file);
     expect(offenders).toEqual([]);
@@ -100,7 +98,7 @@ describe('BP-BLUEPRINT-0381-BFF-001 FR-007 no session or provider token in brows
     expect(
       appFiles
         .filter((f) => tokenWrite.test(f.code) && f.file !== GENERATED_PROVIDER_CLIENT)
-        .map((f) => f.file),
+        .map((f) => f.file)
     ).toEqual(TOKEN_STORAGE_ALLOWLIST);
   });
 
@@ -124,7 +122,9 @@ describe('BP-BLUEPRINT-0381-BFF-001 FR-007 no session or provider token in brows
     session.setItem('supabase.auth.token', 'canary-provider-token');
     session.setItem('impersonation_token', 'canary-provider-token');
     local.setItem('theme', 'dark');
-    expect(purgeLegacyBrowserSession({ local, session })).toBe(3);
+    vi.stubGlobal('localStorage', local);
+    vi.stubGlobal('sessionStorage', session);
+    expect(purgeLegacyBrowserSession()).toBe(3);
     expect(local.length + session.length).toBe(1);
     expect(local.getItem('theme')).toBe('dark');
   });

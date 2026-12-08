@@ -20,6 +20,10 @@ interface Catalogue {
   operations: { id: string }[];
 }
 
+function referencesSupportElevationTable(source: string): boolean {
+  return /\bsupport_elevations\b/.test(source);
+}
+
 /** Every non-test TypeScript source under `dir`. */
 function tsSources(dir: string, found: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -38,6 +42,23 @@ function tsSources(dir: string, found: string[] = []): string[] {
 }
 
 describe('FR-014 exceptional support access is disabled and has no product operation (LB-06-F09)', () => {
+  it.each([
+    'SELECT * FROM public.support_elevations',
+    'INSERT INTO "support_elevations" VALUES (...)',
+    'db.support_elevations.findMany()',
+    'db["support_elevations"].create({ data })',
+  ])('detects an exceptional-elevation table reference: %s', (source) => {
+    expect(referencesSupportElevationTable(source)).toBe(true);
+  });
+
+  it('does not mistake the BFF impersonation-log cleanup function for the exceptional-elevation table', () => {
+    expect(
+      referencesSupportElevationTable(
+        'SELECT public.bff_close_support_elevations(session, actor, false)',
+      ),
+    ).toBe(false);
+  });
+
   it('BP-SUPPORT-EXCEPTIONAL-ACCESS-001 FR-014: the row is compiled disabled', () => {
     expect(SUPPORT_ELEVATION_ENABLED).toBe(false);
   });
@@ -84,7 +105,7 @@ describe('FR-014 exceptional support access is disabled and has no product opera
     // in the backend is the shipped migration. A new writer would have to
     // appear here first.
     const referencing = tsSources(resolve(__dirname, '..')).filter((file) =>
-      readFileSync(file, 'utf8').includes('support_elevations'),
+      referencesSupportElevationTable(readFileSync(file, 'utf8')),
     );
     expect(referencing).toEqual([]);
 

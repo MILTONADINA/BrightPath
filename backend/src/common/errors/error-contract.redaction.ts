@@ -7,6 +7,10 @@
 import { randomUUID } from 'node:crypto';
 import type { ErrorRegistryEntry } from './error-contract.registry';
 import {
+  redactClientSupportDetails,
+  redactValidationIssues,
+} from './error-contract-structured-details';
+import {
   RunAnchoredPattern,
   charClass,
   wordBoundary,
@@ -100,6 +104,20 @@ export function redactDetails(
   for (const key of entry.details) {
     if (!(key in details)) continue;
     const raw = details[key];
+    if (key === 'fields' && entry.code.startsWith('VALIDATION.')) {
+      const safe = redactValidationIssues(raw, redactSafeMessage);
+      if (safe !== undefined) out[key] = safe;
+      continue;
+    }
+    if (key === 'safe_details') {
+      const safe = redactClientSupportDetails(
+        entry.code,
+        raw,
+        redactSafeMessage,
+      );
+      if (safe !== undefined) out[key] = safe;
+      continue;
+    }
     if (CALLER_SCOPED_DETAIL_KEYS.has(key)) {
       out[key] = raw;
       continue;

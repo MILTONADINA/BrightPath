@@ -6,6 +6,7 @@ import {
   ThrottlerStorage,
   InjectThrottlerOptions,
   InjectThrottlerStorage,
+  type ThrottlerLimitDetail,
 } from '@nestjs/throttler';
 import { hasValidatedBffPrincipal } from '../../auth/bff-request-intake.guard';
 import { resolveAuthenticatedUserId } from './subscription-tenant-resolver';
@@ -43,6 +44,21 @@ export class AppThrottlerGuard extends ThrottlerGuard {
       return Promise.resolve(true);
     }
     return super.canActivate(context);
+  }
+
+  protected override async throwThrottlingException(
+    context: ExecutionContext,
+    detail: ThrottlerLimitDetail,
+  ): Promise<void> {
+    // SEC-029: named-tier headers are retained; standard clients need the
+    // unsuffixed delay from this verdict's remaining block, in seconds.
+    const { res } = this.getRequestResponse(context);
+    this.setResponseHeader(
+      res,
+      'Retry-After',
+      Math.ceil(detail.timeToBlockExpire),
+    );
+    return super.throwThrottlingException(context, detail);
   }
 
   protected async getTracker(req: Record<string, unknown>): Promise<string> {

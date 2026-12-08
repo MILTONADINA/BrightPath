@@ -25,6 +25,7 @@
  * live in error-contract-v1-rows.ts and join this one registry below.
  */
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
+import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
 import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
@@ -253,6 +254,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     disclosure: 'opaque',
   }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
+  ...AUTH_SIBLING_ERROR_ROWS,
 ]);
 
 /**
@@ -262,6 +264,9 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
 export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
   Object.freeze({
     UNAUTHORIZED: ErrorCode.AUTH_SESSION_EXPIRED,
+    FORBIDDEN: ErrorCode.OPERATION_NOT_PERMITTED,
+    BAD_REQUEST: ErrorCode.VALIDATION_FAILED,
+    PAYLOAD_TOO_LARGE: ErrorCode.SECURITY_PAYLOAD_TOO_LARGE,
     [ErrorCode.AUTH_TOKEN_EXPIRED]: ErrorCode.AUTH_SESSION_EXPIRED,
     [ErrorCode.AUTH_TOKEN_INVALID]: ErrorCode.AUTH_SESSION_EXPIRED,
     NOT_FOUND: ErrorCode.RESOURCE_NOT_FOUND,

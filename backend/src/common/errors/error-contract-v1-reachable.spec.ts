@@ -277,25 +277,20 @@ const FIRST_SCHOOL_PORTAL_V1_WORKING_LABELS_PENDING_LB11: readonly string[] = [
 /**
  * Traced V1 codes whose current details an allowlist cannot carry, so
  * registering them would drop details a client or contract test reads:
- * VALIDATION.FIELD_REQUIRED / FIELD_INVALID carry the feature-53 pipe's typed
- * `fields` issue objects (redactDetails keeps primitives only), and
+ * SEC-028 now projects the feature-53 pipe's typed field issues and the
+ * client-support safe_details object. The remaining shapes are pending:
  * common/response-format.spec.ts asserts GRADE.LOCKED passes a `lockedBy`
  * detail no source emits. The EXCHANGE.* refusals carry typed `corrections`
  * issue objects (exchangeRefusal / importRefusal) that the portal's
- * toExchangeProblem() reads, and CLIENT.VERSION.UNSUPPORTED carries a
- * `safe_details` object (ClientVersionInterceptor). They stay unregistered
- * until that is decided.
+ * toExchangeProblem() reads. They stay unregistered until that is decided.
  */
 const FIRST_SCHOOL_PORTAL_V1_PENDING_DETAIL_SHAPE: readonly string[] = [
-  'CLIENT.VERSION.UNSUPPORTED',
   'EXCHANGE.CONNECTION.NOT_ADMITTED',
   'EXCHANGE.IDENTIFIER_MAPPING.NOT_EFFECTIVE',
   'EXCHANGE.IDENTITY.AMBIGUOUS',
   'EXCHANGE.IDENTITY.MAPPING_REQUIRED',
   'EXCHANGE.SCHEMA.VERSION_EXPIRED',
   'GRADE.LOCKED',
-  'VALIDATION.FIELD_INVALID',
-  'VALIDATION.FIELD_REQUIRED',
 ];
 
 const REQ = 'BP-ERROR-CONTRACT-001';
@@ -314,6 +309,9 @@ describe(`${REQ} FIRST_SCHOOL_PORTAL_V1 reachable codes`, () => {
       ...FIRST_SCHOOL_PORTAL_V1_REACHABLE_CODES,
       ...FIRST_SCHOOL_PORTAL_V1_WORKING_LABELS_PENDING_LB11,
       ...FIRST_SCHOOL_PORTAL_V1_PENDING_DETAIL_SHAPE,
+      'CLIENT.VERSION.UNSUPPORTED',
+      'VALIDATION.FIELD_INVALID',
+      'VALIDATION.FIELD_REQUIRED',
     ];
     expect(all.filter((code) => !ENUM_VALUES.has(code))).toEqual([]);
     expect(new Set(all).size).toBe(all.length);
@@ -356,6 +354,15 @@ describe(`${REQ} FIRST_SCHOOL_PORTAL_V1 reachable codes`, () => {
   it(`${REQ} FR-003: codes pending a detail-shape decision are still unregistered`, () => {
     for (const code of FIRST_SCHOOL_PORTAL_V1_PENDING_DETAIL_SHAPE) {
       expect(registryEntryFor(code)).toBeNull();
+    }
+  });
+  it(`${REQ} SEC-028: typed validation and client-support codes are now registered`, () => {
+    for (const code of [
+      'CLIENT.VERSION.UNSUPPORTED',
+      'VALIDATION.FIELD_INVALID',
+      'VALIDATION.FIELD_REQUIRED',
+    ]) {
+      expect(registryEntryFor(code)).not.toBeNull();
     }
   });
 });

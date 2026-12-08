@@ -6,7 +6,8 @@
  *
  * The decision table is the guard's who-is-allowed contract; it must hold
  * identically before and after the code change. The code assertions are the
- * part that fails when the guard falls back to the unregistered FORBIDDEN.
+ * part that fails when the guard changes its public OPERATION.NOT_PERMITTED code.
+ * Legacy FORBIDDEN refusals now bind to the same registered entry.
  */
 import { ForbiddenException, HttpException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -220,7 +221,7 @@ describe('BP-ERROR-CONTRACT-001: a RolesGuard role refusal carries a registered 
     const entry = registryEntryFor(ErrorCode.OPERATION_NOT_PERMITTED);
     expect(entry).not.toBeNull();
     expect(entry?.status).toBe(403);
-    expect(registryEntryFor('FORBIDDEN')).toBeNull();
+    expect(registryEntryFor('FORBIDDEN')).toBe(entry);
   });
 
   it.each(refused.map((row) => [row.name, row] as const))(

@@ -38,15 +38,14 @@
  * `details` lists the keys the code's throw sites pass literally (every site,
  * since registration filters them all); redaction still runs on every value
  * (FR-003) and keeps primitives only. A code whose details are not literal
- * keeps none (fail closed). VALIDATION.FIELD_REQUIRED/FIELD_INVALID (typed
- * `fields` issue objects of the feature-53 pipe) and GRADE.LOCKED stay
- * unregistered: an allowlist cannot carry their current details honestly.
+ * keeps none (fail closed). SEC-028 adds the feature-53 typed `fields`
+ * projection in redactDetails; GRADE.LOCKED remains pending its detail shape.
  * For the same reason the provider-data-exchange refusals (typed
  * `corrections` issue objects that toExchangeProblem() reads:
  * EXCHANGE.CONNECTION.NOT_ADMITTED, EXCHANGE.SCHEMA.VERSION_EXPIRED,
  * EXCHANGE.IDENTITY.AMBIGUOUS / MAPPING_REQUIRED,
- * EXCHANGE.IDENTIFIER_MAPPING.NOT_EFFECTIVE) and CLIENT.VERSION.UNSUPPORTED
- * (a `safe_details` object) stay unregistered. Codes and keys come from the throw-site sweep
+ * EXCHANGE.IDENTIFIER_MAPPING.NOT_EFFECTIVE) stay unregistered. Client-version
+ * safe_details now has its own bounded projection. Codes and keys come from the throw-site sweep
  * that error-contract-v1-detail-sweep.spec.ts encodes.
  *
  * SCREAMING_SNAKE codes are LB-11 working labels and cannot be rows here: the
@@ -144,6 +143,15 @@ function v1(
 export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
   Object.freeze([
     // validation
+    v1(ErrorCode.VALIDATION_FIELD_REQUIRED, 'validation', ['fields']),
+    v1(ErrorCode.VALIDATION_FIELD_INVALID, 'validation', ['fields']),
+    v1(ErrorCode.VALIDATION_FIELD_UNKNOWN, 'validation', ['fields']),
+    v1(ErrorCode.VALIDATION_FIELD_AUTHORITY_REJECTED, 'validation', ['fields']),
+    v1(ErrorCode.VALIDATION_COLLECTION_TOO_LARGE, 'validation', ['fields']),
+    v1(ErrorCode.VALIDATION_COMBINATION_INVALID, 'validation', ['fields']),
+    v1(ErrorCode.AUTH_SESSION_LIST_REASON_REQUIRED, 'validation'),
+    v1(ErrorCode.AUTH_SESSION_INTENT_REQUIRED, 'validation'),
+    v1(ErrorCode.AUTH_SESSION_CURSOR_INVALID, 'validation'),
     v1(ErrorCode.ATTENDANCE_DATE_INVALID, 'validation', [
       'date',
       'tenantToday',
@@ -166,6 +174,7 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.SYNC_TENANT_CONTEXT_MISMATCH, 'sign_in'),
     v1(ErrorCode.SYNC_USER_CONTEXT_MISMATCH, 'sign_in'),
     // not_found
+    v1(ErrorCode.AUTH_SESSION_REF_NOT_FOUND, 'not_found'),
     v1(ErrorCode.ACADEMIC_POLICY_NOT_FOUND, 'not_found'),
     v1(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'not_found'),
     v1(ErrorCode.ENROLMENT_BATCH_NOT_FOUND, 'not_found'),
@@ -200,7 +209,11 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.AUTH_MFA_BUDGET_EXHAUSTED, 'rate_limit'),
     v1(ErrorCode.IDENTITY_CONTACT_CHANGE_BUDGET, 'rate_limit'),
     v1(ErrorCode.IDENTITY_INVITATION_QUOTA, 'rate_limit'),
-    // update_app: none yet; CLIENT.VERSION.UNSUPPORTED is unregistered (above).
+    // SEC-028: preserve the reviewed client-support policy's typed safe details.
+    v1(ErrorCode.CLIENT_VERSION_UNSUPPORTED, 'update_app', [
+      'retryable',
+      'safe_details',
+    ]),
     // indeterminate
     v1(ErrorCode.ENROLMENT_BATCH_OUTCOME_UNKNOWN, 'indeterminate'),
     v1(ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE, 'indeterminate', [
@@ -213,6 +226,9 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.AUDIT_WRITE_FAILED, 'internal'),
     v1(ErrorCode.SECURITY_DECRYPTION_FAILED, 'internal'),
     // fail_safe
+    v1(ErrorCode.AUTH_SESSION_SCOPE_REQUIRED, 'fail_safe'),
+    v1(ErrorCode.AUTH_SESSION_REVOCATION_UNAVAILABLE, 'fail_safe'),
+    v1(ErrorCode.SECURITY_PAYLOAD_TOO_LARGE, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_CAPABILITY_NOT_GRANTED, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_POLICY_CONFLICT, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_POLICY_NOT_SIGNED, 'fail_safe'),

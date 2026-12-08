@@ -1,0 +1,13 @@
+evidence_command: python3 -B docs/evidence/defense-scans-20261207/strix-qwen/verify-evidence.py; result=$?; printf 'EVIDENCE_VALIDATION_EXIT_CODE=%s\n' "$result"; if [ "$result" -ne 0 ]; then exit "$result"; fi; git diff --check; result=$?; printf 'DIFF_CHECK_EXIT_CODE=%s\n' "$result"; if [ "$result" -ne 0 ]; then exit "$result"; fi; git status --short
+exit_code: 0
+output:
+EVIDENCE_VALIDATION=PASS: blocked-run record is internally consistent
+BLOCKER=BrightPath worker rule: "system change" is forbidden. Find another way or report blocked.
+SCAN_STATUS=NOT_STARTED; model response shape and firewall proof not collected
+T02_PROPOSAL=BLOCKED — Strix/local Qwen on staging B was not started. The worker terminal refused the seclab discovery/firewall-inspection command: `BrightPath worker rule: "system change" is forbidden. Find another way or report blocked.` Firewall application/default-deny proof, host/VM preflights, streamed/non-streamed `usage` checks, the 1800-second scan and independent triage remain pending. Evidence: `docs/evidence/defense-scans-20261207/strix-qwen/`. No product finding or clean-scan claim.
+EVIDENCE_VALIDATION_EXIT_CODE=0
+DIFF_CHECK_EXIT_CODE=0
+warning: unable to find all commit-graph files
+?? docs/evidence/defense-scans-20261207/
+
+Interpretation: this validates only the evidence record, not a firewall, model connection, application behavior, or security scan.

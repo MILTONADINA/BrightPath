@@ -1,0 +1,10 @@
+npm notice run backend@0.0.1 npx
+npm notice run 'jest' --runTestsByPath src/auth/roles-guard-registered-code.spec.ts src/common/guards/release-pregate-shared-nat.spec.ts src/common/guards/release-pregate-throttler.cov.spec.ts src/common/errors/error-contract-unregistered.ratchet.spec.ts --maxWorkers=3 --json --outputFile=../docs/evidence/defense-scans-20261207/strix-qwen/r2/green.json
+[Nest] 64936  - 12/07/2026, 10:35:40 PM    WARN [ReleasePreGateThrottlerGuard] release_pregate_config_invalid{keys=RELEASE_PREGATE_LIMIT} using documented defaults
+
+Test Suites: 4 passed, 4 total
+Tests:       32 passed, 32 total
+Snapshots:   0 total
+Time:        3.84 s
+Ran all test suites within paths "src/auth/roles-guard-registered-code.spec.ts", "src/common/guards/release-pregate-shared-nat.spec.ts", "src/common/guards/release-pregate-throttler.cov.spec.ts", "src/common/errors/error-contract-unregistered.ratchet.spec.ts".
+Test results written to: ../docs/evidence/defense-scans-20261207/strix-qwen/r2/green.json

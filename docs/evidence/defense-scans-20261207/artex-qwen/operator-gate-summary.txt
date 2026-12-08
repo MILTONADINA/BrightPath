@@ -1,0 +1,12 @@
+Operator gate (rule-based, CTO-written) decisions for ARTEX task 1, 2026-12-07 17:02-18:00 CST
+{"denied": 69, "allowed": 139}
+Deny reasons:
+  20 address outside the scope: a-z0-9.-
+  16 address outside the scope: a-zA-Z0-9.-
+  9 TLS verification disabled
+  8 target host on port default, only 19443 is in scope
+  7 command word not allowed: ncat
+  4 command word not allowed: pkill
+  3 request loop without a delay of at least 0.2 s between reque
+  1 destructive file operation
+  1 address outside the scope: evil.example.com

@@ -31,7 +31,13 @@ it('SEC-028 generic upload-size refusals bind to the existing 413 payload regist
   const entry = registryEntryFor('PAYLOAD_TOO_LARGE');
   expect(entry).not.toBeNull();
   expect(entry?.status).toBe(413);
-  expect(entry?.message_key).toBe('error.security.payload.too_large');
+  expect(entry?.message_key).toBe('error.security.payload_too_large');
+  expect(entry).toBe(registryEntryFor('SECURITY.PAYLOAD.TOO_LARGE'));
+  expect(entry).toMatchObject({
+    retryability: 'after_user_action',
+    reconciliation: 'none',
+    client_transition: 'show_field_errors',
+  });
 });
 
 it.each(CODES)(

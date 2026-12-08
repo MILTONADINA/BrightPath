@@ -253,6 +253,30 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     client_transition: 'retry_later',
     disclosure: 'opaque',
   }),
+  entry({
+    code: ErrorCode.SECURITY_PAYLOAD_TOO_LARGE,
+    status: ERROR_STATUS_MAP[ErrorCode.SECURITY_PAYLOAD_TOO_LARGE],
+    meaning:
+      "The request body exceeds this operation's size limit; reduce it before resubmitting",
+    message_key: 'error.security.payload_too_large',
+    details: [],
+    retryability: 'after_user_action',
+    reconciliation: 'none',
+    client_transition: 'show_field_errors',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.SECURITY_CONTENT_TYPE_UNSUPPORTED,
+    status: ERROR_STATUS_MAP[ErrorCode.SECURITY_CONTENT_TYPE_UNSUPPORTED],
+    meaning:
+      'The request body uses an unsupported media type or encoding; correct it before resubmitting',
+    message_key: 'error.security.content_type_unsupported',
+    details: [],
+    retryability: 'after_user_action',
+    reconciliation: 'none',
+    client_transition: 'show_field_errors',
+    disclosure: 'opaque',
+  }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
 ]);

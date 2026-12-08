@@ -228,7 +228,6 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     // fail_safe
     v1(ErrorCode.AUTH_SESSION_SCOPE_REQUIRED, 'fail_safe'),
     v1(ErrorCode.AUTH_SESSION_REVOCATION_UNAVAILABLE, 'fail_safe'),
-    v1(ErrorCode.SECURITY_PAYLOAD_TOO_LARGE, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_CAPABILITY_NOT_GRANTED, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_POLICY_CONFLICT, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_POLICY_NOT_SIGNED, 'fail_safe'),

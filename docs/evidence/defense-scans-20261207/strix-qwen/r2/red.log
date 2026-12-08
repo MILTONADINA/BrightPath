@@ -1,0 +1,96 @@
+npm notice run backend@0.0.1 npx
+npm notice run 'jest' --runTestsByPath src/auth/roles-guard-registered-code.spec.ts src/common/guards/release-pregate-shared-nat.spec.ts src/common/guards/release-pregate-throttler.cov.spec.ts src/common/errors/error-contract-unregistered.ratchet.spec.ts --maxWorkers=3 --json --outputFile=/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend/../docs/evidence/defense-scans-20261207/strix-qwen/r2/red.json
+[Nest] 55850  - 12/07/2026, 10:33:18 PM    WARN [ReleasePreGateThrottlerGuard] release_pregate_config_invalid{keys=RELEASE_PREGATE_LIMIT} using documented defaults
+FAIL src/common/guards/release-pregate-throttler.cov.spec.ts
+  ● ReleasePreGateThrottlerGuard coverage gaps › throttles a blocked client and warns on an invalid budget configuration
+
+    expect(received).rejects.toBeInstanceOf(expected)
+
+    Expected constructor: ThrottlerException
+    Received constructor: TypeError
+
+      60 |     await expect(
+      61 |       guard.canActivate(ctx({ method: 'POST', path: '/x' })),
+    > 62 |     ).rejects.toBeInstanceOf(ThrottlerException);
+         |               ^
+      63 |     expect(increment.mock.calls[0][0]).toBe('release-pregate:unknown');
+      64 |   });
+      65 | });
+
+      at Object.toBeInstanceOf (../../node_modules/.pnpm/expect@30.5.2/node_modules/expect/build/index.js:2155:20)
+      at Object.<anonymous> (common/guards/release-pregate-throttler.cov.spec.ts:62:15)
+
+FAIL src/common/guards/release-pregate-shared-nat.spec.ts
+  ● G3.5 ReleasePreGateThrottlerGuard address normalization › G3.5 hosts inside one IPv6 /64 share one pre-gate budget
+
+    TypeError: context.switchToHttp(...).getResponse is not a function
+
+      74 |       context
+      75 |         .switchToHttp()
+    > 76 |         .getResponse<Response>()
+         |          ^
+      77 |         .setHeader(
+      78 |           'Retry-After',
+      79 |           String(
+
+      at ReleasePreGateThrottlerGuard.canActivate (common/guards/release-pregate-throttler.guard.ts:76:10)
+      at admitted (common/guards/release-pregate-shared-nat.spec.ts:33:12)
+      at Object.<anonymous> (common/guards/release-pregate-shared-nat.spec.ts:55:7)
+
+  ● G3.5 ReleasePreGateThrottlerGuard address normalization › G3.5 an IPv4-mapped IPv6 address shares the IPv4 budget
+
+    TypeError: context.switchToHttp(...).getResponse is not a function
+
+      74 |       context
+      75 |         .switchToHttp()
+    > 76 |         .getResponse<Response>()
+         |          ^
+      77 |         .setHeader(
+      78 |           'Retry-After',
+      79 |           String(
+
+      at ReleasePreGateThrottlerGuard.canActivate (common/guards/release-pregate-throttler.guard.ts:76:10)
+      at admitted (common/guards/release-pregate-shared-nat.spec.ts:33:12)
+      at Object.<anonymous> (common/guards/release-pregate-shared-nat.spec.ts:65:7)
+
+FAIL src/common/errors/error-contract-unregistered.ratchet.spec.ts
+  ● BP-ERROR-CONTRACT-001 unregistered-code ratchet › the baseline is not stale: registering codes lowers it in the same change
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1096
+    Received: 1130
+
+      29 |
+      30 |   it('the baseline is not stale: registering codes lowers it in the same change', () => {
+    > 31 |     expect(BASELINE.unregistered_error_codes).toBe(unregistered.length);
+         |                                               ^
+      32 |   });
+      33 | });
+      34 |
+
+      at Object.<anonymous> (common/errors/error-contract-unregistered.ratchet.spec.ts:31:47)
+
+FAIL src/auth/roles-guard-registered-code.spec.ts
+  ● BP-ERROR-CONTRACT-001: a RolesGuard role refusal carries a registered code › the code it answers is registered as a 403 capability refusal
+
+    expect(received).toBeNull()
+
+    Received: {"client_transition": "unavailable", "code": "OPERATION.NOT_PERMITTED", "details": ["capability", "conversationId", "failed", "messageId", "missing", "operation", "path", "reasonClasses", "bed_number"], "disclosure": "opaque", "meaning": "OPERATION.NOT_PERMITTED (FIRST_SCHOOL_PORTAL_V1, fail_safe binding)", "message_key": "error.operation.not_permitted", "reconciliation": "read_status_by_intent", "retryability": "never", "status": 403}
+
+      221 |     expect(entry).not.toBeNull();
+      222 |     expect(entry?.status).toBe(403);
+    > 223 |     expect(registryEntryFor('FORBIDDEN')).toBeNull();
+          |                                           ^
+      224 |   });
+      225 |
+      226 |   it.each(refused.map((row) => [row.name, row] as const))(
+
+      at Object.<anonymous> (auth/roles-guard-registered-code.spec.ts:223:43)
+
+Test Suites: 4 failed, 4 total
+Tests:       5 failed, 27 passed, 32 total
+Snapshots:   0 total
+Time:        3.719 s
+Ran all test suites within paths "src/auth/roles-guard-registered-code.spec.ts", "src/common/guards/release-pregate-shared-nat.spec.ts", "src/common/guards/release-pregate-throttler.cov.spec.ts", "src/common/errors/error-contract-unregistered.ratchet.spec.ts".
+Test results written to: ../docs/evidence/defense-scans-20261207/strix-qwen/r2/red.json

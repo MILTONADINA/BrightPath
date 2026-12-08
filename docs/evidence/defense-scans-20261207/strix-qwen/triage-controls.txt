@@ -1,0 +1,11 @@
+PASS src/auth/bff-http-policy.helper.spec.ts
+PASS src/common/guards/app-throttler.guard.spec.ts
+PASS src/common/guards/release-pregate-throttler.guard.spec.ts
+PASS src/auth/bff-web-session.http.spec.ts
+
+Test Suites: 4 passed, 4 total
+Tests:       138 passed, 138 total
+Snapshots:   0 total
+Time:        2.846 s
+Ran all test suites within paths "src/auth/bff-http-policy.helper.spec.ts", "src/auth/bff-web-session.http.spec.ts", "src/common/guards/app-throttler.guard.spec.ts", "src/common/guards/release-pregate-throttler.guard.spec.ts".
+Test results written to: ../docs/evidence/defense-scans-20261207/strix-qwen/triage-controls.json

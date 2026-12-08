@@ -935,7 +935,8 @@ is true or that the handling shows the user a failure (see `INV-TRUTH-009`).
 ### INV-TRUTH-028 — A public product claim MUST be supported by the release profile
 
 **Applies to:** marketing site pages: visible and accessible copy, the page
-title and page metadata
+title and page metadata; the declared FR-011 portal, release and school-facing
+copy corpus in `docs/evidence/outcome-copy-scope.json`
 
 **Normative:** Public marketing copy and page metadata MUST NOT present a
 payment or communication provider, a price, plan, free tier or trial, a
@@ -950,6 +951,24 @@ privacy and terms pages are legal texts that MUST be reconciled by the
 qualified legal owner (`OWNER-LEGAL-001`); until that decision they are neutral
 placeholders that MUST be `noindex` and absent from the sitemap. The mechanical
 check reads them, which is not an approval of their content.
+
+For feature 97 FR-011 (`OWNER-OUTCOME-001`, `O-97-1`), release, marketing,
+portal and school-facing copy MUST make no unsupported outcome, efficacy,
+adoption, value or time-saving claim. Gate `[21]` MUST execute the shared
+outcome vocabulary over every declared corpus, after its hostile `--selftest`.
+Every corpus has an independent positive file floor; a missing, empty,
+unparseable or underscanned corpus MUST fail. Portal scope follows local static
+and lazy module imports from its entry point and separately scans locale JSON
+and declared static files; reconnecting legacy copy brings it into the scan.
+The profile's single exact absence sentence for `BP-PILOT-OUTCOME-001`, with
+whitespace folded, is its only permitted mention; a changed or duplicate
+mention MUST fail, and the rest of the profile is still scanned.
+The owner MUST confirm the complete release/school-facing corpus (including
+external material) and review written school consent for every school reference
+or testimonial before whole-row FR-011 credit. A clean mechanical scan grants
+neither consent nor claim permission. Runtime/API content, images, computed
+text, non-English claims and vocabulary-avoiding wording remain review duties;
+they MUST NOT be represented as mechanically proved.
 
 **Falsified by:** while no approved profile enables the claim, gate `[21]`
 detects on any checked page or in its metadata: a named payment or
@@ -997,6 +1016,30 @@ every DOM text node, every meta content value, JSON-LD, and the alt,
 aria-label, title and placeholder attributes. The gate's floors (26 contract
 and 20 browser tests) and its exact-title check fail when a case is skipped,
 renamed or deleted. Wording outside the vocabulary passes this gate.
+
+The same gate also runs `node scripts/check-outcome-claims.mjs --selftest`
+before `node scripts/check-outcome-claims.mjs`, plus the floored Node tests in
+`scripts/check-outcome-claims.test.mjs`. The FR-011 vocabulary includes
+"improves outcomes", "saves five hours", "reduce administrative workload",
+"proven efficacy", "time-saving", "delivers measurable value", "adopted by"
+and "schools trust BrightPath". It distinguishes operational capacity counts,
+record-saving actions (including "Save time zone"), explicit "not proven"
+status and price discounts from benefit/adoption assertions; marketing's
+existing stricter pricing, assurance and count rules remain unchanged. The
+scanner reads source literals, accessible attributes, joined static JSX and
+concatenations, JSON and document text without executing application modules.
+Markdown/MDX also retains its raw text and quoted accessible HTML attributes
+while scanning conservative inline-normalized views: emphasis, strong,
+strikethrough, code spans, link/image labels, embedded HTML and static JSX
+string fragments cannot hide a closed-vocabulary claim by splitting a word.
+Both joined-inline and spaced-block views are required. Location-specific
+regressions cover the declared privacy, terms and Play Store Markdown corpora.
+Its tests seed hostile claims and malformed/missing inputs. The gate `[84]`
+repo-contract test in
+`backend/src/common/canonical-controls-fr-011-fr-014.repo-contract.test.ts`
+executes the actual gate `[21]` fragment and requires both selftest and corpus
+output; removing the scanner invocation MUST fail that wiring proof. Its
+running FR-011 title retains `NOT_PROVEN` for owner corpus/consent obligations.
 
 ### INV-TRUTH-033 — A teacher dashboard's required count MUST use the marking enrolment window
 

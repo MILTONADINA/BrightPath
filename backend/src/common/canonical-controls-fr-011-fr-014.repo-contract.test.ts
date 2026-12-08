@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import {
   GLOBAL_AC_CELLS,
@@ -23,9 +24,9 @@ import {
  *
  * FR-011: the controlled V1 release makes no outcome claim and the profile
  * mentions the hypothesis only to record its absence. The rest of FR-011 is the
- * claim scope of release, marketing and school-facing copy, which has no
- * executable scan in the repository (the feature spec records that as OPEN
- * under OWNER-OUTCOME-001), so the row stays NOT_PROVEN.
+ * claim scope of release, marketing and school-facing copy is scanned by gate
+ * [21]. Owner confirmation of that corpus and school written-consent review
+ * remain separate, unproven obligations; green code cannot close the row.
  *
  * Both files are governed repository inputs, so this lives in a
  * *.repo-contract.test.ts run on the host by gate [84] (INV-VERIFY-097).
@@ -137,7 +138,7 @@ describe('feature 97 canonical controls register row', () => {
     expect(labels[8]).toBe('Decision rule');
   });
 
-  it('BP-PILOT-OUTCOME-001 FR-011 NOT_PROVEN (no executable claim scan exists: the release/marketing/school-facing copy scope is OPEN under OWNER-OUTCOME-001, so the V1 no-outcome-claim obligation is owner copy review, not backend behaviour): the release profile mentions the hypothesis only to record its absence and makes no claim', () => {
+  it('BP-PILOT-OUTCOME-001 FR-011 NOT_PROVEN (owner confirmation of the complete release/school-facing corpus and written-consent review are absent): the release profile mentions the hypothesis only to record its absence and makes no claim', () => {
     const mentions = extractProfileMentions(read(GOVERNED.profile));
     // The single permitted prose sentence, and only that one.
     expect(mentions).toHaveLength(1);
@@ -148,4 +149,41 @@ describe('feature 97 canonical controls register row', () => {
       /efficacy|time[- ]saving|adoption|attendance rate|improv(ed|es)|saves/i,
     );
   });
+
+  it('BP-PILOT-OUTCOME-001 FR-011: gate [21] executes both the hostile selftest and the declared corpus scan; removing the scanner invocation fails this proof', () => {
+    const gate = read('scripts/ci-local-gates.sh');
+    const start = '# FR-011 outcome-copy gate begin (INV-TRUTH-028 / O-97-1).';
+    const end = '# FR-011 outcome-copy gate end.';
+    expect(gate.split(start)).toHaveLength(2);
+    expect(gate.split(end)).toHaveLength(2);
+    const fragment = gate.slice(gate.indexOf(start), gate.indexOf(end));
+    // Run the actual checked-in gate commands, not a string-presence proxy.
+    const run = spawnSync('bash', ['-c', `fail=0\n${fragment}\nexit "$fail"`], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      timeout: 120_000,
+    });
+    expect({ status: run.status, stderr: run.stderr }).toEqual({
+      status: 0,
+      stderr: '',
+    });
+    expect(run.stdout).toMatch(
+      /PASS outcome-claims selftest: 9 hostile claims rejected/,
+    );
+    expect(run.stdout).toContain('outcome-claims corpus portal-modules:');
+    expect(run.stdout).toContain(
+      'outcome-claims corpus portal-privacy: 1 files',
+    );
+    expect(run.stdout).toContain('outcome-claims corpus portal-terms: 1 files');
+    expect(run.stdout).toContain(
+      'outcome-claims corpus play-store-release-notes: 1 files',
+    );
+    expect(run.stdout).toContain(
+      'outcome-claims corpus release-profile: 1 files',
+    );
+    expect(run.stdout).toContain(
+      'outcome-claims corpus school-guides: 4 files',
+    );
+    expect(run.stdout).toMatch(/PASS outcome-claims: 15 corpora;/);
+  }, 150_000);
 });

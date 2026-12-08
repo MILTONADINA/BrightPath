@@ -1,0 +1,463 @@
+FAIL src/common/guards/rate-limit-retry.SEC-029.http.spec.ts
+  ● SEC-029 throttled HTTP retry contract › [SEC-029][EXPECTED-FAIL] the exhausted short tier supplies plain Retry-After
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  2
+    + Received  + 11
+
+    - ObjectContaining {
+    -   "retry-after": StringMatching /^[1-9]\d*$/,
+    + Object {
+    +   "cache-control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+    +   "connection": "close",
+    +   "content-length": "518",
+    +   "content-type": "application/json; charset=utf-8",
+    +   "date": "Tue, 08 Dec 2026 00:37:08 GMT",
+    +   "etag": "W/\"206-A/1jMKAkLp7PWgw7st32BSc0cJ0\"",
+    +   "retry-after-short": "60",
+    +   "x-content-type-options": "nosniff",
+    +   "x-powered-by": "Express",
+    +   "x-request-id": "b6e5bb7e-56b4-4874-b88c-be1e3663b1eb",
+      }
+
+      71 |   expect(res.body.error.code).toBe('TOO_MANY_REQUESTS');
+      72 |   expect(res.body.error.retryability).toBe('after_retry_after');
+    > 73 |   expect(res.headers).toEqual(
+         |                       ^
+      74 |     expect.objectContaining({
+      75 |       'retry-after': expect.stringMatching(/^[1-9]\d*$/),
+      76 |     }),
+
+      at assertRetryContract (common/guards/rate-limit-retry.SEC-029.http.spec.ts:73:23)
+      at common/guards/rate-limit-retry.SEC-029.http.spec.ts:110:7
+
+  ● SEC-029 throttled HTTP retry contract › [SEC-029][EXPECTED-FAIL] the exhausted medium tier supplies plain Retry-After
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  2
+    + Received  + 14
+
+    - ObjectContaining {
+    -   "retry-after": StringMatching /^[1-9]\d*$/,
+    + Object {
+    +   "cache-control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+    +   "connection": "close",
+    +   "content-length": "518",
+    +   "content-type": "application/json; charset=utf-8",
+    +   "date": "Tue, 08 Dec 2026 00:37:08 GMT",
+    +   "etag": "W/\"206-VWPFZPoGjNwWncMd2cLrxgCMut0\"",
+    +   "retry-after-medium": "60",
+    +   "x-content-type-options": "nosniff",
+    +   "x-powered-by": "Express",
+    +   "x-ratelimit-limit-short": "5",
+    +   "x-ratelimit-remaining-short": "4",
+    +   "x-ratelimit-reset-short": "60",
+    +   "x-request-id": "9a332fbb-ad59-44a3-8cf6-d92c49a10fc6",
+      }
+
+      71 |   expect(res.body.error.code).toBe('TOO_MANY_REQUESTS');
+      72 |   expect(res.body.error.retryability).toBe('after_retry_after');
+    > 73 |   expect(res.headers).toEqual(
+         |                       ^
+      74 |     expect.objectContaining({
+      75 |       'retry-after': expect.stringMatching(/^[1-9]\d*$/),
+      76 |     }),
+
+      at assertRetryContract (common/guards/rate-limit-retry.SEC-029.http.spec.ts:73:23)
+      at common/guards/rate-limit-retry.SEC-029.http.spec.ts:110:7
+
+  ● SEC-029 throttled HTTP retry contract › [SEC-029][EXPECTED-FAIL] the exhausted long tier supplies plain Retry-After
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  2
+    + Received  + 17
+
+    - ObjectContaining {
+    -   "retry-after": StringMatching /^[1-9]\d*$/,
+    + Object {
+    +   "cache-control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+    +   "connection": "close",
+    +   "content-length": "518",
+    +   "content-type": "application/json; charset=utf-8",
+    +   "date": "Tue, 08 Dec 2026 00:37:08 GMT",
+    +   "etag": "W/\"206-rrmoxi9i+pxDWoyJMO0udXDK1yM\"",
+    +   "retry-after-long": "60",
+    +   "x-content-type-options": "nosniff",
+    +   "x-powered-by": "Express",
+    +   "x-ratelimit-limit-medium": "30",
+    +   "x-ratelimit-limit-short": "5",
+    +   "x-ratelimit-remaining-medium": "29",
+    +   "x-ratelimit-remaining-short": "4",
+    +   "x-ratelimit-reset-medium": "60",
+    +   "x-ratelimit-reset-short": "60",
+    +   "x-request-id": "bd94a535-2c90-4df7-bd4f-e5f8a91f88d2",
+      }
+
+      71 |   expect(res.body.error.code).toBe('TOO_MANY_REQUESTS');
+      72 |   expect(res.body.error.retryability).toBe('after_retry_after');
+    > 73 |   expect(res.headers).toEqual(
+         |                       ^
+      74 |     expect.objectContaining({
+      75 |       'retry-after': expect.stringMatching(/^[1-9]\d*$/),
+      76 |     }),
+
+      at assertRetryContract (common/guards/rate-limit-retry.SEC-029.http.spec.ts:73:23)
+      at common/guards/rate-limit-retry.SEC-029.http.spec.ts:110:7
+
+  ● SEC-029 throttled HTTP retry contract › [SEC-029][EXPECTED-FAIL] release pre-gate exhaustion supplies plain Retry-After
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  2
+    + Received  + 10
+
+    - ObjectContaining {
+    -   "retry-after": StringMatching /^[1-9]\d*$/,
+    + Object {
+    +   "cache-control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+    +   "connection": "close",
+    +   "content-length": "518",
+    +   "content-type": "application/json; charset=utf-8",
+    +   "date": "Tue, 08 Dec 2026 00:37:08 GMT",
+    +   "etag": "W/\"206-8Q1HjWMHyrc+EyAs4sol+zgh+OA\"",
+    +   "x-content-type-options": "nosniff",
+    +   "x-powered-by": "Express",
+    +   "x-request-id": "2edec854-3b16-4f05-a5fe-faef02e1fee2",
+      }
+
+      71 |   expect(res.body.error.code).toBe('TOO_MANY_REQUESTS');
+      72 |   expect(res.body.error.retryability).toBe('after_retry_after');
+    > 73 |   expect(res.headers).toEqual(
+         |                       ^
+      74 |     expect.objectContaining({
+      75 |       'retry-after': expect.stringMatching(/^[1-9]\d*$/),
+      76 |     }),
+
+      at assertRetryContract (common/guards/rate-limit-retry.SEC-029.http.spec.ts:73:23)
+      at Object.<anonymous> (common/guards/rate-limit-retry.SEC-029.http.spec.ts:123:5)
+
+  ● SEC-029 throttled HTTP retry contract › SEC-029 short derives changing whole-second delays from the remaining block
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "138"
+    Received: undefined
+
+      137 |         const res = await request(app.getHttpServer() as Parameters<typeof request>[0]).get(PATH);
+      138 |         expect(res.status).toBe(429);
+    > 139 |         expect(res.headers['retry-after']).toBe(expected);
+          |                                            ^
+      140 |         expect(res.body.error.retryability).toBe('after_retry_after');
+      141 |       }
+      142 |     },
+
+      at common/guards/rate-limit-retry.SEC-029.http.spec.ts:139:44
+
+  ● SEC-029 throttled HTTP retry contract › SEC-029 medium derives changing whole-second delays from the remaining block
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "138"
+    Received: undefined
+
+      137 |         const res = await request(app.getHttpServer() as Parameters<typeof request>[0]).get(PATH);
+      138 |         expect(res.status).toBe(429);
+    > 139 |         expect(res.headers['retry-after']).toBe(expected);
+          |                                            ^
+      140 |         expect(res.body.error.retryability).toBe('after_retry_after');
+      141 |       }
+      142 |     },
+
+      at common/guards/rate-limit-retry.SEC-029.http.spec.ts:139:44
+
+  ● SEC-029 throttled HTTP retry contract › SEC-029 long derives changing whole-second delays from the remaining block
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "138"
+    Received: undefined
+
+      137 |         const res = await request(app.getHttpServer() as Parameters<typeof request>[0]).get(PATH);
+      138 |         expect(res.status).toBe(429);
+    > 139 |         expect(res.headers['retry-after']).toBe(expected);
+          |                                            ^
+      140 |         expect(res.body.error.retryability).toBe('after_retry_after');
+      141 |       }
+      142 |     },
+
+      at common/guards/rate-limit-retry.SEC-029.http.spec.ts:139:44
+
+  ● SEC-029 throttled HTTP retry contract › SEC-029 release-pregate derives changing whole-second delays from the remaining block
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "138"
+    Received: undefined
+
+      137 |         const res = await request(app.getHttpServer() as Parameters<typeof request>[0]).get(PATH);
+      138 |         expect(res.status).toBe(429);
+    > 139 |         expect(res.headers['retry-after']).toBe(expected);
+          |                                            ^
+      140 |         expect(res.body.error.retryability).toBe('after_retry_after');
+      141 |       }
+      142 |     },
+
+      at common/guards/rate-limit-retry.SEC-029.http.spec.ts:139:44
+
+FAIL src/auth/bff-error-catalogue.SEC-028.http.spec.ts
+  ● SEC-028 BFF refusal error-catalogue regression › [SEC-028][EXPECTED-FAIL] missing Fetch Metadata stays forbidden but carries a registered error
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      61 |     const body = res.body as { error: { code: string; message_key: string } };
+      62 |     const entry = registryEntryFor(body.error.code);
+    > 63 |     expect(entry).not.toBeNull();
+         |                       ^
+      64 |     expect(entry?.status).toBe(res.status);
+      65 |     expect(body.error.message_key).toBe(entry?.message_key);
+      66 |   });
+
+      at Object.<anonymous> (auth/bff-error-catalogue.SEC-028.http.spec.ts:63:23)
+
+  ● SEC-028 BFF refusal error-catalogue regression › SEC-028 validation keeps value-free typed fields for {}
+
+    expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "error.unregistered"
+
+      75 |     expect(res.status).toBe(400);
+      76 |     expect(res.body.error.code).toBe(code);
+    > 77 |     expect(res.body.error.message_key).not.toBe('error.unregistered');
+         |                                            ^
+      78 |     expect(res.body.error.details.fields).toEqual(expect.arrayContaining([
+      79 |       expect.objectContaining({ path: expect.any(String), code: expect.any(String), constraint: expect.any(String) }),
+      80 |     ]));
+
+      at auth/bff-error-catalogue.SEC-028.http.spec.ts:77:44
+
+  ● SEC-028 BFF refusal error-catalogue regression › SEC-028 validation keeps value-free typed fields for { email: 'staff@school.example', password: 'p', extra: true }
+
+    expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "error.unregistered"
+
+      75 |     expect(res.status).toBe(400);
+      76 |     expect(res.body.error.code).toBe(code);
+    > 77 |     expect(res.body.error.message_key).not.toBe('error.unregistered');
+         |                                            ^
+      78 |     expect(res.body.error.details.fields).toEqual(expect.arrayContaining([
+      79 |       expect.objectContaining({ path: expect.any(String), code: expect.any(String), constraint: expect.any(String) }),
+      80 |     ]));
+
+      at auth/bff-error-catalogue.SEC-028.http.spec.ts:77:44
+
+  ● SEC-028 BFF refusal error-catalogue regression › SEC-028 validation keeps value-free typed fields for { email: 'staff@school.example', password: 'p', role: 'ADMIN' }
+
+    expect(received).not.toBe(expected) // Object.is equality
+
+    Expected: not "error.unregistered"
+
+      75 |     expect(res.status).toBe(400);
+      76 |     expect(res.body.error.code).toBe(code);
+    > 77 |     expect(res.body.error.message_key).not.toBe('error.unregistered');
+         |                                            ^
+      78 |     expect(res.body.error.details.fields).toEqual(expect.arrayContaining([
+      79 |       expect.objectContaining({ path: expect.any(String), code: expect.any(String), constraint: expect.any(String) }),
+      80 |     ]));
+
+      at auth/bff-error-catalogue.SEC-028.http.spec.ts:77:44
+
+  ● SEC-028 BFF refusal error-catalogue regression › [SEC-028][EXPECTED-FAIL] credential-less valid browser validation also carries a registered error
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+       95 |     const body = res.body as { error: { code: string; message_key: string } };
+       96 |     const entry = registryEntryFor(body.error.code);
+    >  97 |     expect(entry).not.toBeNull();
+          |                       ^
+       98 |     expect(entry?.status).toBe(res.status);
+       99 |     expect(body.error.message_key).toBe(entry?.message_key);
+      100 |   });
+
+      at Object.<anonymous> (auth/bff-error-catalogue.SEC-028.http.spec.ts:97:23)
+
+FAIL src/auth/bff-error-reachability.SEC-028.spec.ts (8.891 s)
+  ● SEC-028 BFF reachable domain errors › every domain code in the BFF route/global-policy import closure is registered
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -   1
+    + Received  + 126
+
+    - Array []
+    + Array [
+    +   Array [
+    +     "VALIDATION.FIELD_REQUIRED",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:59",
+    +       "common/validation/validation-failure.ts:75",
+    +       "common/validation/validation-failure.ts:101",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.FIELD_INVALID",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:62",
+    +       "common/validation/brightpath-validation.pipe.ts:103",
+    +       "common/validation/validation-failure.ts:76",
+    +       "common/validation/validation-failure.ts:102",
+    +     ],
+    +   ],
+    +   Array [
+    +     "RESOURCE.ALREADY_EXISTS",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:121",
+    +     ],
+    +   ],
+    +   Array [
+    +     "STUDENT.NOT_FOUND",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:122",
+    +     ],
+    +   ],
+    +   Array [
+    +     "STUDENT.ALREADY_EXISTS",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:123",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.ROLE.INSUFFICIENT",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:127",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.TENANT.MISMATCH",
+    +     Array [
+    +       "common/ux/ux-error-recovery.helper.ts:128",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.REF_NOT_FOUND",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:103",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.SCOPE_REQUIRED",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:106",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.LIST_REASON_REQUIRED",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:110",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.INTENT_REQUIRED",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:113",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.CURSOR_INVALID",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:117",
+    +     ],
+    +   ],
+    +   Array [
+    +     "AUTH.SESSION.REVOCATION_UNAVAILABLE",
+    +     Array [
+    +       "auth/web-native-credentials.helper.ts:121",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.FIELD.UNKNOWN",
+    +     Array [
+    +       "common/validation/brightpath-validation.pipe.ts:110",
+    +       "common/validation/validation-failure.ts:74",
+    +       "common/validation/validation-failure.ts:91",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.FIELD.AUTHORITY_REJECTED",
+    +     Array [
+    +       "common/validation/validation-failure.ts:71",
+    +       "common/validation/validation-failure.ts:90",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.COLLECTION.TOO_LARGE",
+    +     Array [
+    +       "common/validation/validation-failure.ts:72",
+    +       "common/validation/validation-failure.ts:96",
+    +     ],
+    +   ],
+    +   Array [
+    +     "VALIDATION.COMBINATION.INVALID",
+    +     Array [
+    +       "common/validation/validation-failure.ts:73",
+    +       "common/validation/validation-failure.ts:99",
+    +     ],
+    +   ],
+    +   Array [
+    +     "SECURITY.PAYLOAD.TOO_LARGE",
+    +     Array [
+    +       "common/security-content/body-cap.middleware.ts:62",
+    +     ],
+    +   ],
+    +   Array [
+    +     "CLIENT.VERSION.UNSUPPORTED",
+    +     Array [
+    +       "common/interceptors/client-version.interceptor.ts:94",
+    +     ],
+    +   ],
+    + ]
+
+      14 |       return errorContractFields(code, entry?.status ?? 500, 'sweep-request-id').message_key === 'error.unregistered';
+      15 |     });
+    > 16 |     expect(unresolved).toEqual([]);
+         |                        ^
+      17 |   });
+      18 | });
+      19 |
+
+      at Object.<anonymous> (auth/bff-error-reachability.SEC-028.spec.ts:16:24)
+
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD_INVALID status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=RESOURCE.ALREADY_EXISTS status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=STUDENT.NOT_FOUND status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=STUDENT.ALREADY_EXISTS status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.ROLE.INSUFFICIENT status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.TENANT.MISMATCH status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.REF_NOT_FOUND status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.SCOPE_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.LIST_REASON_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.INTENT_REQUIRED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.CURSOR_INVALID status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=AUTH.SESSION.REVOCATION_UNAVAILABLE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD.UNKNOWN status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.FIELD.AUTHORITY_REJECTED status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.COLLECTION.TOO_LARGE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=VALIDATION.COMBINATION.INVALID status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=SECURITY.PAYLOAD.TOO_LARGE status=500 correlation_id=sweep-request-id[39m
+[33m[Nest] 89984  - [39m12/07/2026, 6:37:17 PM [33m   WARN[39m [38;5;3m[ErrorContract] [39m[33mregistry_unknown_code code=CLIENT.VERSION.UNSUPPORTED status=500 correlation_id=sweep-request-id[39m
+Test Suites: 3 failed, 3 total
+Tests:       14 failed, 2 passed, 16 total
+Snapshots:   0 total
+Time:        11.009 s
+Ran all test suites within paths "src/auth/bff-error-reachability.SEC-028.spec.ts", "src/auth/bff-error-catalogue.SEC-028.http.spec.ts", "src/common/guards/rate-limit-retry.SEC-029.http.spec.ts".
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --maxWorkers=2 --no-cache --runTestsByPath src/auth/bff-error-reachability.SEC-028.spec.ts src/auth/bff-error-catalogue.SEC-028.http.spec.ts src/common/guards/rate-limit-retry.SEC-029.http.spec.ts

@@ -1,0 +1,2 @@
+PASS: backend/openapi.json exactly matches a fresh deterministic export
+R2_OPENAPI_FRESHNESS_RETRY: exit=0

@@ -35,6 +35,7 @@ import {
   uniqueViolation,
 } from './principal-capabilities.spec-helper';
 import * as storeModule from './principal-grant.store';
+import { echoingCreationFixture } from '../common/provisioning-receipt.spec-helper';
 
 jest.mock('./session-tracking.helper', () => ({
   revokeAllUserSessions: jest.fn().mockResolvedValue({ count: 1 }),
@@ -313,6 +314,7 @@ describe('feature 30 grant issue and revoke rows', () => {
       security_audit_events: {
         create: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'held-claim' }),
       },
       user_roles: {
         findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
@@ -335,12 +337,14 @@ describe('feature 30 grant issue and revoke rows', () => {
     prisma.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
       work(prisma),
     );
+    const inviteUserByEmail = jest
+      .fn()
+      .mockResolvedValue({ data: { user: { id: 'u9' } }, error: null });
     const supabase = {
       auth: {
         admin: {
-          inviteUserByEmail: jest
-            .fn()
-            .mockResolvedValue({ data: { user: { id: 'u9' } }, error: null }),
+          createUser: echoingCreationFixture(inviteUserByEmail),
+          inviteUserByEmail,
           deleteUser: jest.fn(),
         },
       },

@@ -1,0 +1,6 @@
+COMMAND: adb -s DRGGAM2872506159 get-state; adb -s DRGGAM2872506159 shell 'for p in ro.product.model ro.build.version.release ro.build.version.sdk ro.product.cpu.abi ro.board.platform ro.hardware ro.hardware.keystore ro.hardware.gatekeeper ro.boot.strongbox; do printf "%s=" "$p"; getprop "$p"; done; toybox grep MemTotal /proc/meminfo; toybox grep -E "Hardware|Processor|processor" /proc/cpuinfo; df -k /data; printf "STRONGBOX_FEATURE="; pm has-feature android.hardware.strongbox_keystore; printf "HARDWARE_KEYSTORE_FEATURE="; pm has-feature android.hardware.hardware_keystore; printf "BRIGHTPATH_PACKAGES_BEGIN\n"; pm list packages school.brightpath.brightpath; printf "BRIGHTPATH_PACKAGES_END\n"'; adb -s DRGGAM2872506159 reverse --list
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+error: device 'DRGGAM2872506159' not found
+adb: device 'DRGGAM2872506159' not found
+error: device 'DRGGAM2872506159' not found
+RESULT: r4-t2-01-device-facts exit_code=1

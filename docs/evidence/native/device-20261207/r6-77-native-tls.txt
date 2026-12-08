@@ -1,0 +1,29 @@
+COMMAND: FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/native_transport_trust_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter
+OWNED_PID: 39283
+NORMALIZATION: trailing horizontal whitespace removed; exact pre-normalization bytes are archived in r6-output-whitespace-originals.json.
+00:00 +0: loading /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/integration_test/native_transport_trust_test.dart
+Running Gradle task 'assembleDebug'...
+WARNING: Your Android app project: app located at: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/android/app/build.gradle.kts
+applies the Kotlin Gradle Plugin, which will cause build failures in future versions of Flutter.
+Please migrate your app to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers
+
+WARNING: Your app uses the following plugins that apply Kotlin Gradle Plugin (KGP): package_info_plus, workmanager_android
+Future versions of Flutter will fail to build if your app uses plugins that apply KGP.
+
+Please check the changelogs of these plugins and upgrade to a version that supports Built-in Kotlin.
+If no such version exists, report the issue to the plugin. If necessary, here is a guide on filing
+an issue against a plugin: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers#report-incompatible-kotlin-gradle-plugin-usage-to-plugin-authors
+
+If you are a plugin author, please migrate your plugin to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors
+Running Gradle task 'assembleDebug'...                            120.4s
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...           7.6s
+00:00 +0: journey: BP-BLUEPRINT-0426-AC-001: A normally invalid certificate fails with a typed unavailable outcome and pinning stays disabled invalid chain
+00:00 +0 ~1: journey: BP-BLUEPRINT-0426-AC-001: A normally invalid certificate fails with a typed unavailable outcome and pinning stays disabled wrong hostname
+00:00 +0 ~2: journey: BP-BLUEPRINT-0426-AC-001: A normally invalid certificate fails with a typed unavailable outcome and pinning stays disabled expired certificate
+00:00 +0 ~3: journey: BP-BLUEPRINT-0426-AC-001: A normally invalid certificate fails with a typed unavailable outcome and pinning stays disabled pinning is disabled in this build
+00:01 +1 ~3: (tearDownAll)
+00:01 +1 ~3: All tests passed!
+
+RESULT: r6-77-native-tls exit_code=0 timed_out=false

@@ -1,0 +1,21 @@
+COMMAND: FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter test integration_test/attendance_flow_test.dart -d DRGGAM2872506159 --reporter=expanded --no-uninstall --dart-define=SUPABASE_URL=https://bp-staging-b.localhost:19443 --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key --dart-define=API_BASE_URL=https://bp-staging-b.localhost:19443/api/v1
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter
+OWNED_PID: 97349
+NORMALIZATION: trailing horizontal whitespace removed; exact pre-normalization bytes are archived in r6-output-whitespace-originals.json.
+00:00 +0: loading /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/integration_test/attendance_flow_test.dart
+Running Gradle task 'assembleDebug'...
+WARNING: Your Android app project: app located at: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/android/app/build.gradle.kts
+applies the Kotlin Gradle Plugin, which will cause build failures in future versions of Flutter.
+Please migrate your app to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers
+
+WARNING: Your app uses the following plugins that apply Kotlin Gradle Plugin (KGP): package_info_plus, workmanager_android
+Future versions of Flutter will fail to build if your app uses plugins that apply KGP.
+
+Please check the changelogs of these plugins and upgrade to a version that supports Built-in Kotlin.
+If no such version exists, report the issue to the plugin. If necessary, here is a guide on filing
+an issue against a plugin: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers#report-incompatible-kotlin-gradle-plugin-usage-to-plugin-authors
+
+If you are a plugin author, please migrate your plugin to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors
+No tests ran.
+
+RESULT: r6-40-attendance-flow exit_code=124 timed_out=true

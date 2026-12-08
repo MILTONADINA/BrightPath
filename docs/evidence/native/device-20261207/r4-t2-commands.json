@@ -1,0 +1,44 @@
+{
+  "r4-t2-00-source": {
+    "command": "git rev-parse HEAD && git branch --show-current && git status --short && git log -3 --oneline",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "00d4c1c4ebffb2ccbd3ff60fa53a3c62873c8127\ndocs/device-android-nokia-20261207\nwarning: unable to find all commit-graph files\nwarning: unable to find all commit-graph files\n00d4c1c4eb docs(native): replace stale Nokia scope blocker with reproduced SDK exit 250 and cleanup proof\nef62a9afbd docs(native): record Nokia gate scope blocker with read-only device proof\n744c0648c6 Merge pull request #860 from MILTONADINA/fix/batch60-security-20261206",
+    "exit_code": 0,
+    "error": null
+  },
+  "r4-t2-01-device-facts": {
+    "command": "adb -s DRGGAM2872506159 get-state; adb -s DRGGAM2872506159 shell 'for p in ro.product.model ro.build.version.release ro.build.version.sdk ro.product.cpu.abi ro.board.platform ro.hardware ro.hardware.keystore ro.hardware.gatekeeper ro.boot.strongbox; do printf \"%s=\" \"$p\"; getprop \"$p\"; done; toybox grep MemTotal /proc/meminfo; toybox grep -E \"Hardware|Processor|processor\" /proc/cpuinfo; df -k /data; printf \"STRONGBOX_FEATURE=\"; pm has-feature android.hardware.strongbox_keystore; printf \"HARDWARE_KEYSTORE_FEATURE=\"; pm has-feature android.hardware.hardware_keystore; printf \"BRIGHTPATH_PACKAGES_BEGIN\\n\"; pm list packages school.brightpath.brightpath; printf \"BRIGHTPATH_PACKAGES_END\\n\"'; adb -s DRGGAM2872506159 reverse --list",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "error: device 'DRGGAM2872506159' not found\nadb: device 'DRGGAM2872506159' not found\nerror: device 'DRGGAM2872506159' not found",
+    "exit_code": 1,
+    "error": null
+  },
+  "r4-t2-03-sdk": {
+    "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter --version",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "Flutter 3.44.2 \u2022 channel [user-branch] \u2022 unknown source\nFramework \u2022 revision c9a6c48423 (6 months ago) \u2022 2026-06-10 15:52:41 -0700\nEngine \u2022 hash 04efd7c093d4e9281d5526ebcad6ecc60ba8badf (revision 77e2e94772) (5 months ago) \u2022 2026-06-10 19:59:06.000Z\nTools \u2022 Dart 3.12.2 \u2022 DevTools 2.57.0",
+    "exit_code": 0,
+    "error": null
+  },
+  "r4-t2-02-device-state-retry": {
+    "command": "adb -s DRGGAM2872506159 get-state",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "error: device 'DRGGAM2872506159' not found",
+    "exit_code": 1,
+    "error": null
+  },
+  "r4-t2-11-product-scope": {
+    "command": "git diff --exit-code 744c0648c6eae4f773729a9765290713aed15eec -- apps/flutter packages/dart-sdk backend/openapi.json && git diff --cached --exit-code -- apps/flutter packages/dart-sdk",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "warning: unable to find all commit-graph files\nwarning: unable to find all commit-graph files",
+    "exit_code": 0,
+    "error": null
+  },
+  "r4-t2-90-final-device-state": {
+    "command": "adb -s DRGGAM2872506159 get-state",
+    "cwd": "/Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207",
+    "output": "error: device 'DRGGAM2872506159' not found",
+    "exit_code": 1,
+    "error": null
+  }
+}

@@ -1,0 +1,6 @@
+COMMAND: date '+%Y-%m-%dT%H:%M:%S%z %Z'
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 15115
+2026-12-08T04:06:33-0600 CST
+
+RESULT: r6-94-end-clock exit_code=0 timed_out=false

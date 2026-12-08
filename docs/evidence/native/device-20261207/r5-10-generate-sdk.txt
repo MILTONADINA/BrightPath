@@ -1,0 +1,11 @@
+COMMAND: FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/dart run build_runner build
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/packages/dart-sdk
+OWNED_PID: 40490
+  0s built_value_generator:built_value on 5659 inputs; lib/brightpath_api.dart
+  0s built_value_generator:built_value on 5659 inputs: 1 skipped; lib/src/api.dart
+  0s built_value_generator:built_value on 5659 inputs: 5659 skipped
+  0s source_gen:combining_builder on 5659 inputs; lib/brightpath_api.dart
+  0s source_gen:combining_builder on 5659 inputs: 5659 skipped
+  Built with build_runner/aot in 9s; wrote 0 outputs.
+
+RESULT: r5-10-generate-sdk exit_code=0 timed_out=false

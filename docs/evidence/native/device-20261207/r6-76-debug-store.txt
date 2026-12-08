@@ -1,0 +1,27 @@
+COMMAND: python3 /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/docs/evidence/native/device-20261207/r6-store-inspect.py
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 16691
+QUERY: adb -s DRGGAM2872506159 exec-out run-as school.brightpath.brightpath cat app_flutter/brightpath.sqlite
+QUERY_EXIT_CODE: 0
+STORE_FILE: app_flutter/brightpath.sqlite bytes=176128 sqlite_header=false
+QUERY: sqlite3 -readonly /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/build/r6-store-inspection/brightpath.sqlite 'SELECT count(*) FROM sqlite_master;'
+(empty stdout)
+Parse error in 3rd command line argument: file is not a database (26)
+QUERY_EXIT_CODE: 1
+QUERY: adb -s DRGGAM2872506159 exec-out run-as school.brightpath.brightpath cat app_flutter/brightpath.sqlite-wal
+QUERY_EXIT_CODE: 0
+STORE_FILE: app_flutter/brightpath.sqlite-wal bytes=66 sqlite_header=false
+QUERY: sqlite3 -readonly /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/build/r6-store-inspection/brightpath.sqlite-wal 'SELECT count(*) FROM sqlite_master;'
+(empty stdout)
+Parse error in 3rd command line argument: file is not a database (26)
+QUERY_EXIT_CODE: 1
+QUERY: adb -s DRGGAM2872506159 exec-out run-as school.brightpath.brightpath cat app_flutter/brightpath.sqlite-shm
+QUERY_EXIT_CODE: 0
+STORE_FILE: app_flutter/brightpath.sqlite-shm bytes=66 sqlite_header=false
+QUERY: sqlite3 -readonly /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/build/r6-store-inspection/brightpath.sqlite-shm 'SELECT count(*) FROM sqlite_master;'
+(empty stdout)
+Parse error in 3rd command line argument: file is not a database (26)
+QUERY_EXIT_CODE: 1
+STORE_INSPECTION: inspected=3 unavailable=0; debug subset only, not ADR-011 device 9 closure
+
+RESULT: r6-76-debug-store exit_code=0 timed_out=false

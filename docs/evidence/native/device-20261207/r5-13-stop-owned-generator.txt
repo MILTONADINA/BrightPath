@@ -1,0 +1,6 @@
+COMMAND: kill -TERM 42380
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 47983
+kill: 42380: No such process
+
+RESULT: r5-13-stop-owned-generator exit_code=1 timed_out=false

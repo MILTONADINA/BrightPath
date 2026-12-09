@@ -1,5 +1,5 @@
 /**
- * Child process of the FR-009 tests: builds the counselor route entry or the
+ * Child process of the FR-009 tests: builds counselor/student/both route entries or the
  * entire real portal index.html/main.tsx graph with Rollup in the given mode
  * (no config file, no env files) and
  * prints one JSON line per chunk: its file name, size and the marker patterns
@@ -8,7 +8,7 @@
  * student-sdk compiles and executes both real student counseling wrappers with
  * a counting transport double. It cannot contact a backend/provider.
  * This is an isolated build proof, not a deployment/provenance receipt.
- * usage: node counseling-bundle.build.mjs <mode> '<json regex sources>' [counselor|portal|student-sdk]
+ * usage: node counseling-bundle.build.mjs <mode> '<json regex sources>' [counselor|student|both|portal|student-sdk]
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +20,16 @@ const PORTAL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const ENTRY = '\0release-entry';
 const [mode, markerJson, scope = 'counselor'] = process.argv.slice(2);
 const markers = JSON.parse(markerJson).map((source) => new RegExp(source, 'i'));
+const entries = {
+  counselor:
+    'import { counselorRoutes } from "@/routes/counselor.routes";\nglobalThis.__routes = counselorRoutes;',
+  student:
+    'import { studentRoutes } from "@/routes/student.routes";\nglobalThis.__routes = studentRoutes;',
+  both: 'import { counselorRoutes } from "@/routes/counselor.routes";\nimport { studentRoutes } from "@/routes/student.routes";\nglobalThis.__routes = [...counselorRoutes, ...studentRoutes];',
+};
+if (!['portal', 'student-sdk'].includes(scope) && !Object.hasOwn(entries, scope)) {
+  throw new Error(`Unknown route scope: ${scope}`);
+}
 const sdkProbe = scope === 'student-sdk';
 const TRANSPORT = '\0probe-transport';
 const sdkEntry = `
@@ -52,7 +62,7 @@ const result = await build({
           : id === ENTRY
             ? sdkProbe
               ? sdkEntry
-              : 'import { counselorRoutes } from "@/routes/counselor.routes";\nglobalThis.__routes = counselorRoutes;'
+              : entries[scope]
             : null,
     },
   ],
@@ -83,7 +93,9 @@ for (const chunk of outputs.flatMap((o) => o.output).filter((o) => o.type === 'c
       file: chunk.fileName,
       size: chunk.code.length,
       hits: markers.filter((m) => m.test(chunk.code)).map((m) => m.source),
-      modules: Object.keys(chunk.modules).map((id) => path.relative(PORTAL_ROOT, id)),
+      modules: Object.keys(chunk.modules).map((id) =>
+        path.relative(PORTAL_ROOT, id).split(path.sep).join('/')
+      ),
     })}\n`
   );
 }

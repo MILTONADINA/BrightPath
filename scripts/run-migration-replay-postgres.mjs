@@ -76,6 +76,7 @@ async function run() {
     'backend/prisma/schema.prisma',
     'supabase/seed.sql',
     'supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql',
+    'supabase/migrations/tests/fixtures/postgres_migration_replay_ledger_bootstrap.sql',
   ].map((name) => [name, hash(readFileSync(`${ROOT}/${name}`))]);
   console.log(
     `SOURCE: HEAD=${revision.stdout.trim()} migration_manifest_sha256=${hash(JSON.stringify(manifest(files)))} proof_inputs_sha256=${hash(JSON.stringify(inputs))}`

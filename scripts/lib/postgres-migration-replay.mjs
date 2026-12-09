@@ -103,10 +103,12 @@ export async function bootstrap(db) {
       'utf8'
     )
   );
-  await db.query(`CREATE SCHEMA bp_replay;
-    CREATE TABLE bp_replay.ledger (ordinal integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-      name text NOT NULL UNIQUE, checksum text NOT NULL);
-    SET client_min_messages=warning;`);
+  await db.query(
+    readFileSync(
+      join(MIGRATIONS, 'tests/fixtures/postgres_migration_replay_ledger_bootstrap.sql'),
+      'utf8'
+    )
+  );
 }
 
 export function validateVersion(version) {

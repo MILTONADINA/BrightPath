@@ -256,10 +256,16 @@ export async function buildApp(world: World): Promise<INestApplication> {
     world.budgetCharges &&
     new PasswordLoginBudget(
       {
-        charge: (_config, charges) => {
-          world.budgetCharges?.push(charges);
-          return Promise.resolve(true);
+        chargeOrdered: (_config, charges) => {
+          world.budgetCharges?.push([...charges]);
+          return Promise.resolve({
+            allowed: true,
+            retryAfterSeconds: null,
+            refusedAt: null,
+            tickets: [],
+          });
         },
+        release: () => Promise.resolve(),
       },
       loadPasswordLoginBudgetConfig({
         AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT: '5',
@@ -284,7 +290,10 @@ export async function buildApp(world: World): Promise<INestApplication> {
       { provide: PrismaService, useValue: { $queryRaw: jest.fn() } },
       {
         provide: AbuseBudgetService,
-        useValue: { reserve: () => Promise.resolve({ allowed: true }) },
+        useValue: {
+          reserve: () => Promise.resolve({ allowed: true }),
+          release: () => Promise.resolve(),
+        },
       },
     ],
   })

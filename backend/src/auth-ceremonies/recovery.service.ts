@@ -94,7 +94,13 @@ export class RecoveryService {
     await this.issueAndSend(config, 'setup', subjectUserId, normalized, ctx);
   }
 
-  /** Per-identifier+purpose, coarse per-source and global ceilings; counters only. */
+  /**
+   * Narrow to wide, stopping at the first exhausted budget (INV-SEC-123): the
+   * strict budget is per (identifier, source) so an anonymous third party
+   * cannot exhaust a victim's recovery from other addresses; the
+   * identifier-only ceiling across all sources bounds mail to one mailbox;
+   * then the coarse per-source and global ceilings. Counters only.
+   */
   private async chargeIssuance(
     config: CeremonyConfig,
     purpose: CeremonyPurpose,
@@ -104,8 +110,8 @@ export class RecoveryService {
     const w = config.issuanceWindowSeconds;
     const allowed = await this.budgets.charge(config, [
       {
-        scope: `${purpose}:account`,
-        subject: mailbox,
+        scope: `${purpose}:pair`,
+        subject: `${mailbox}\u0000${source}`,
         limit: config.issuanceLimit,
         windowSeconds: w,
       },
@@ -113,6 +119,12 @@ export class RecoveryService {
         scope: `${purpose}:source`,
         subject: source,
         limit: config.sourceLimit,
+        windowSeconds: w,
+      },
+      {
+        scope: `${purpose}:account`,
+        subject: mailbox,
+        limit: config.issuanceLimit,
         windowSeconds: w,
       },
       {

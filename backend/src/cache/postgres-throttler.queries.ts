@@ -77,6 +77,19 @@ export function incrementRateLimit(
   `);
 }
 
+/** Gives one hit back to its window; the count never goes below zero. */
+export async function releaseRateLimit(
+  prisma: PrismaService,
+  identifier: string,
+  windowStart: number,
+): Promise<void> {
+  await prisma.$executeRaw(Prisma.sql`
+    UPDATE public.rate_limit
+    SET count = GREATEST(count - 1, 0)
+    WHERE identifier = ${identifier} AND window_start = ${windowStart}
+  `);
+}
+
 const THROTTLER_TABLES = ['rate_limit', 'idempotency_keys'] as const;
 type ThrottlerTable = (typeof THROTTLER_TABLES)[number];
 const REAP_BATCH = 5000;

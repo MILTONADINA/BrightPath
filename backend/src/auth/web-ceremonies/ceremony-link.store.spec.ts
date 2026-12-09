@@ -34,6 +34,7 @@ function build() {
   const links = {
     count: jest.fn().mockResolvedValue(0),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    findMany: jest.fn().mockResolvedValue([]),
     create: jest.fn().mockResolvedValue({ id: 'new-link' }),
     findUnique: jest.fn(),
   };
@@ -50,7 +51,7 @@ function build() {
 
 describe('CeremonyLinkStore', () => {
   describe('issue', () => {
-    it('serialises per account+purpose, retires the live link and stores only a digest', async () => {
+    it('serialises per account+purpose, retires no live link below the bound and stores only a digest', async () => {
       const t = build();
       const r = await t.store.issue(
         'u1',
@@ -73,20 +74,87 @@ describe('CeremonyLinkStore', () => {
           created_at: { gte: new Date(NOW - LIMITS.issueWindowMs) },
         },
       });
-      expect(t.links.updateMany).toHaveBeenCalledWith({
-        where: {
-          user_id: 'u1',
-          purpose: 'RECOVERY',
-          consumed_at: null,
-          invalidated_at: null,
-        },
-        data: { invalidated_at: new Date(NOW) },
-      });
+      // CTO-LOGIN-BUDGET-001 / feature 42 FR-013 (changed expectation): a new
+      // request no longer retires every live link of the account.
+      expect(t.links.updateMany).not.toHaveBeenCalled();
       const data = t.links.create.mock.calls[0][0].data;
       expect(data.user_id).toBe('u1');
       expect(data.origin).toBe('https://app.example');
       expect(data.expires_at).toEqual(new Date(NOW + LIMITS.recoveryLinkMs));
       expect(JSON.stringify(data)).not.toContain(r!.token);
+    });
+
+    it('a request from another client never retires a live, unexpired link while under the live bound', async () => {
+      const t = build();
+      t.links.findMany.mockResolvedValue([{ id: 'owner-link' }]);
+      await t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW, '203.0.113.9');
+      expect(t.links.updateMany).not.toHaveBeenCalled();
+      expect(t.links.create).toHaveBeenCalledTimes(1);
+      expect(t.links.findMany.mock.calls[0][0].where).toMatchObject({
+        consumed_at: null,
+        invalidated_at: null,
+        expires_at: { gt: new Date(NOW) },
+      });
+    });
+
+    it('retires only the oldest links beyond the live bound (issue limit)', async () => {
+      const t = build();
+      t.links.findMany.mockResolvedValue([
+        { id: 'a' },
+        { id: 'b' },
+        { id: 'c' },
+      ]);
+      await t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW);
+      expect(t.links.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['a'] } },
+        data: { invalidated_at: new Date(NOW) },
+      });
+    });
+
+    describe('keyed (account, source) budget', () => {
+      const keyed = () => {
+        const t = build();
+        const charge = jest.fn().mockResolvedValue(true);
+        const store = new CeremonyLinkStore(t.db as never, LIMITS, {
+          budgets: { charge },
+          config: { hashKey: Buffer.alloc(32, 1) },
+        });
+        return { ...t, store, charge };
+      };
+
+      it('charges the (account, source) pair first, then the account-wide limit, which is exactly the feature-42 issue limit', async () => {
+        const t = keyed();
+        await t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW, '203.0.113.9');
+        const charges = t.charge.mock.calls[0][1];
+        expect(charges.map((c: { scope: string }) => c.scope)).toEqual([
+          'link-issue:pair:RECOVERY',
+          'link-issue:account:RECOVERY',
+        ]);
+        expect(charges[0].limit).toBe(LIMITS.issueLimit);
+        expect(charges[1].limit).toBe(LIMITS.issueLimit);
+        expect(JSON.stringify(charges)).not.toContain('203.0.113.9\u0000x');
+      });
+
+      it('one source that spent its pair allowance cannot create a link, while another source still can', async () => {
+        const t = keyed();
+        t.charge.mockResolvedValueOnce(false);
+        await expect(
+          t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW, '203.0.113.9'),
+        ).resolves.toBeNull();
+        expect(t.links.create).not.toHaveBeenCalled();
+        await expect(
+          t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW, '198.51.100.20'),
+        ).resolves.not.toBeNull();
+      });
+
+      it('without a source (administrator invitation) the strict account-wide limit applies', async () => {
+        const t = keyed();
+        t.links.count.mockResolvedValue(LIMITS.issueLimit);
+        await expect(
+          t.store.issue('u1', 'ACCOUNT_SETUP', 'o', NOW),
+        ).resolves.toBeNull();
+        expect(t.charge).not.toHaveBeenCalled();
+      });
     });
 
     it('returns null without creating when the issue budget is spent', async () => {
@@ -105,6 +173,46 @@ describe('CeremonyLinkStore', () => {
       await expect(
         t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW),
       ).rejects.not.toThrow(/pg down/);
+    });
+  });
+
+  describe('complete', () => {
+    it('consuming one link ends every other live link of the account and purpose', async () => {
+      const t = build();
+      t.links.findUnique.mockResolvedValue({
+        user_id: 'u1',
+        purpose: 'RECOVERY',
+      });
+      await expect(t.store.complete('l1', 'intent-1', NOW)).resolves.toBe(true);
+      expect(t.links.updateMany).toHaveBeenLastCalledWith({
+        where: {
+          user_id: 'u1',
+          purpose: 'RECOVERY',
+          id: { not: 'l1' },
+          consumed_at: null,
+          invalidated_at: null,
+        },
+        data: { invalidated_at: new Date(NOW) },
+      });
+    });
+
+    it('a lost race retires nothing', async () => {
+      const t = build();
+      t.links.updateMany.mockResolvedValue({ count: 0 });
+      await expect(t.store.complete('l1', 'intent-1', NOW)).resolves.toBe(
+        false,
+      );
+      expect(t.links.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('a store failure while retiring siblings is the generic unavailable outcome', async () => {
+      const t = build();
+      t.links.findUnique.mockRejectedValue(new Error('pg down'));
+      await expect(
+        t.store.complete('l1', 'intent-1', NOW),
+      ).rejects.toMatchObject({
+        code: 'AUTH.CEREMONY.UNAVAILABLE',
+      });
     });
   });
 

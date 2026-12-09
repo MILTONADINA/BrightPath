@@ -24,6 +24,15 @@ export const BUDGET_NOW = 1_800_000_000_000;
 export function budgetCounterStore() {
   let counters = new Map<string, number>();
   const prisma = {
+    // Give-back twin of AbuseBudgetService.release (floored at zero).
+    $executeRaw: (sql: { values: unknown[] }) => {
+      const [cost, key, start] = sql.values as [number, string, Date];
+      const id = `${key}|${start.getTime()}`;
+      if (counters.has(id)) {
+        counters.set(id, Math.max((counters.get(id) ?? 0) - cost, 0));
+      }
+      return Promise.resolve(1);
+    },
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
       const snapshot = new Map(counters);
       const tx = {

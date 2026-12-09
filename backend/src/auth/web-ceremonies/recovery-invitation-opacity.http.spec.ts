@@ -249,7 +249,9 @@ describe('Security-uniform recovery/invitation HTTP opacity (INV-SEC-020 INV-SEC
       expect(h.provider.setPassword).toHaveBeenCalledWith(USER, PASSWORD);
       expect(h.revokeAll).toHaveBeenCalledTimes(2);
       expect(h.revokeBearerSessions).toHaveBeenCalledTimes(2);
-      expect(h.elapsed()).toBe(75);
+      // 75 + 40: completing a link now also reads it (5) and retires the
+      // account's other live links (35); see CeremonyLinkStore.retireSiblings.
+      expect(h.elapsed()).toBe(115);
     } finally {
       await app.close();
     }

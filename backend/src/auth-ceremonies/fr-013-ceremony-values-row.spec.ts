@@ -101,8 +101,11 @@ function services(env: Record<string, string>) {
   };
 }
 
+// CTO-LOGIN-BUDGET-001 (changed expectation): the configured per-account
+// allowance is the strict (account, source) budget, scope `<purpose>:pair`;
+// `<purpose>:account` is now the looser all-sources ceiling above it.
 const accountCharges = (b: RecordingBudgets, purpose: string) =>
-  b.charges.filter((c) => c.scope === `${purpose}:account`);
+  b.charges.filter((c) => c.scope === `${purpose}:pair`);
 
 /** AUTH-CEREMONY-LIFETIMES values as the deployment configures them. */
 const BFF_APPROVED_ENV: Record<string, string> = {
@@ -151,6 +154,7 @@ function bffRuntime(limitsEnv: Record<string, string>, recentIssues = 0) {
   const links = {
     count: jest.fn().mockResolvedValue(recentIssues),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    findMany: jest.fn().mockResolvedValue([]),
     create: jest.fn().mockResolvedValue({ id: 'link-1' }),
     findUnique: jest.fn(),
   };

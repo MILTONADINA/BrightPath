@@ -3,6 +3,8 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import { linkPurpose, type LinkCeremony } from './ceremony-catalogue';
 import { ceremonyDigest, createCeremonyToken } from './ceremony-digest.helper';
 import { ceremonyUnavailable } from './ceremony-errors.helper';
+import { AuthAbuseBudgetService } from '../../auth-ceremonies/auth-abuse-budget.service';
+import { CEREMONY_HASH_KEY_VARIABLE } from '../../auth-ceremonies/ceremony-lifetimes.config';
 import {
   linkLifetimeMs,
   type WebCeremonyLimits,
@@ -41,10 +43,34 @@ export type LinkClaim =
  * every operation refuses before touching the database. Only the token digest
  * is stored.
  */
+/** Keyed, durable (account, source) and account-wide issue budgets. */
+export interface LinkIssuePairBudget {
+  readonly budgets: Pick<AuthAbuseBudgetService, 'charge'>;
+  readonly config: { readonly hashKey: Buffer };
+}
+
+/**
+ * The keyed (account, source) issue budget, or null when
+ * AUTH_CEREMONY_HASH_KEY is absent or too short (the strict account-wide
+ * limit then applies unchanged). The key is read once; never logged.
+ */
+export function linkIssueBudget(
+  prisma: PrismaService,
+  env: Readonly<Record<string, string | undefined>>,
+): LinkIssuePairBudget | null {
+  const raw = env[CEREMONY_HASH_KEY_VARIABLE];
+  if (raw === undefined || !/^[A-Za-z0-9_-]+$/.test(raw)) return null;
+  const hashKey = Buffer.from(raw, 'base64url');
+  return hashKey.length >= 32
+    ? { budgets: new AuthAbuseBudgetService(prisma), config: { hashKey } }
+    : null;
+}
+
 export class CeremonyLinkStore {
   constructor(
     private readonly db: Db,
     private readonly configured: WebCeremonyLimits | null,
+    private readonly pair: LinkIssuePairBudget | null = null,
   ) {}
 
   private get limits(): WebCeremonyLimits {
@@ -56,15 +82,53 @@ export class CeremonyLinkStore {
     return ceremonyDigest(`link:${linkPurpose(ceremony)}`, token);
   }
 
+  /**
+   * INV-SEC-123 (round 1b AE-01) and feature 42 (issue limit 3 per 3600 s per
+   * account and purpose): the account-wide limit is EXACTLY the approved
+   * issue limit, never a multiple. The (account, requesting source) budget,
+   * when a keyed budget is configured, is a sub-limit inside it, so one
+   * address cannot spend more than its own share. Even if an outsider uses
+   * the whole account allowance, every mail went to the owner's mailbox, a
+   * request never retires a live link the owner was already sent, and any of
+   * the live links works (below). Without the keyed budget (no
+   * AUTH_CEREMONY_HASH_KEY) or without a source (administrator invitations)
+   * only the account-wide limit applies.
+   */
+  private async admitIssue(
+    userId: string,
+    purpose: string,
+    source: string | undefined,
+  ): Promise<boolean> {
+    if (!this.pair || !source) return true;
+    const { issueLimit, issueWindowMs } = this.limits;
+    const windowSeconds = Math.max(1, Math.round(issueWindowMs / 1000));
+    return this.pair.budgets.charge(this.pair.config, [
+      {
+        scope: `link-issue:pair:${purpose}`,
+        subject: `${userId}\u0000${source}`,
+        limit: issueLimit,
+        windowSeconds,
+      },
+      {
+        scope: `link-issue:account:${purpose}`,
+        subject: userId,
+        limit: issueLimit,
+        windowSeconds,
+      },
+    ]);
+  }
+
   /** Returns the plaintext token once, or null when the issue budget is spent. */
   async issue(
     userId: string,
     ceremony: LinkCeremony,
     origin: string,
     nowMs: number,
+    source?: string,
   ): Promise<{ token: string; linkId: string } | null> {
     const limits = this.limits;
     const purpose = linkPurpose(ceremony);
+    if (!(await this.admitIssue(userId, purpose, source))) return null;
     const now = new Date(nowMs);
     const token = createCeremonyToken();
     try {
@@ -82,16 +146,28 @@ export class CeremonyLinkStore {
           },
         });
         if (recent >= limits.issueLimit) return null;
-        // One live link per account and purpose: a new link retires the old.
-        await tx.bff_ceremony_links.updateMany({
+        // A new request never retires a live, unexpired link the owner was
+        // sent (feature 42 FR-013 gives no one-live-link rule, only the issue
+        // limit): at most `issueLimit` links stay live, and only the oldest
+        // beyond that bound is retired.
+        const live = await tx.bff_ceremony_links.findMany({
           where: {
             user_id: userId,
             purpose,
             consumed_at: null,
             invalidated_at: null,
+            expires_at: { gt: now },
           },
-          data: { invalidated_at: now },
+          orderBy: { created_at: 'asc' },
+          select: { id: true },
         });
+        const excess = live.length - (limits.issueLimit - 1);
+        if (excess > 0) {
+          await tx.bff_ceremony_links.updateMany({
+            where: { id: { in: live.slice(0, excess).map((l) => l.id) } },
+            data: { invalidated_at: now },
+          });
+        }
         const row = await tx.bff_ceremony_links.create({
           data: {
             user_id: userId,
@@ -190,7 +266,7 @@ export class CeremonyLinkStore {
     intentId: string,
     nowMs: number,
   ): Promise<boolean> {
-    return this.cas(() =>
+    const won = await this.cas(() =>
       this.db.bff_ceremony_links.updateMany({
         where: {
           id: linkId,
@@ -201,6 +277,35 @@ export class CeremonyLinkStore {
         data: { consumed_at: new Date(nowMs), completed_intent_id: intentId },
       }),
     );
+    if (won) await this.retireSiblings(linkId, nowMs);
+    return won;
+  }
+
+  /**
+   * Several links can now be live at once (a third party's request no longer
+   * retires the owner's), so completing one ends every other live link of the
+   * account and purpose: an older mailed link cannot reset the password again.
+   */
+  private async retireSiblings(linkId: string, nowMs: number): Promise<void> {
+    try {
+      const row = await this.db.bff_ceremony_links.findUnique({
+        where: { id: linkId },
+        select: { user_id: true, purpose: true },
+      });
+      if (!row) return;
+      await this.db.bff_ceremony_links.updateMany({
+        where: {
+          user_id: row.user_id,
+          purpose: row.purpose,
+          id: { not: linkId },
+          consumed_at: null,
+          invalidated_at: null,
+        },
+        data: { invalidated_at: new Date(nowMs) },
+      });
+    } catch {
+      throw ceremonyUnavailable();
+    }
   }
 
   /** Invalidate after the last permitted failed claim or an attack signal. */

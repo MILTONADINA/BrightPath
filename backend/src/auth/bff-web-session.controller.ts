@@ -10,6 +10,7 @@ import {
   Res,
   UseFilters,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiNoContentResponse,
@@ -22,6 +23,7 @@ import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import { AbuseBudget } from '../common/abuse-budget/abuse-budget.decorator';
+import { LoginBudgetReleaseInterceptor } from '../common/session-custody/login-budget-release.interceptor';
 import { AUTH_LOGIN_BUDGET } from '../common/abuse-budget/abuse-budget-routes.helper';
 import { BffPreprincipalUnavailableFilter } from './bff-preprincipal-unavailable.filter';
 import { BffRoute } from './bff-route-mode.decorator';
@@ -83,6 +85,7 @@ export class BffWebSessionController {
   // The durable budgets below own identifier, address (60/60 s) and global.
   @SkipThrottle({ short: true, medium: true, long: true })
   @UseGuards(PasswordLoginBudgetGuard)
+  @UseInterceptors(LoginBudgetReleaseInterceptor)
   @AbuseBudget(AUTH_LOGIN_BUDGET)
   @ApiOperation({
     summary: 'Portal password login; sets the opaque session cookie',

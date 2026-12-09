@@ -50,3 +50,27 @@ export function throttlerTiers(
     },
   ];
 }
+
+/**
+ * INV-SEC-124 / round 1b AE-02: the per-route tiers above meter one principal
+ * per ROUTE HANDLER, so a session reading N routes could make 120 x N requests
+ * a minute. This is the ceiling on ONE verified principal across every route
+ * (per-route tiers stay as the tighter bucket). 600 per minute is five times
+ * the per-route `long` tier: ordinary dashboards and list paging stay far
+ * below it, a scripted harvest across routes does not.
+ */
+export const PRINCIPAL_AGGREGATE_DEFAULT = Object.freeze({
+  limit: 600,
+  ttl: 60_000,
+});
+
+export function principalAggregateBudget(
+  env: Readonly<Record<string, string | undefined>>,
+): { limit: number; ttl: number } {
+  return {
+    limit:
+      Number(env.THROTTLE_PRINCIPAL_AGGREGATE) ||
+      PRINCIPAL_AGGREGATE_DEFAULT.limit,
+    ttl: PRINCIPAL_AGGREGATE_DEFAULT.ttl,
+  };
+}

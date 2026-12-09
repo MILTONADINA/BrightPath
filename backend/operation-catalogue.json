@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:1ab3771d1dbb7f630e9f96ab4cdd36fdff9275082006dae8021bfa503ba9357f",
+  "digest": "sha256:3297183b04ff6052c99b332db1579bc0921ed26ba29a5641712c3a49a883a3e3",
   "count": 3317,
   "unclassified_count": 67,
   "operations": [
@@ -18824,7 +18824,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/teacher/teacher-analytics.controller.ts"
+      "source": "backend/src/teacher/teacher-parents.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/teacher/profile",

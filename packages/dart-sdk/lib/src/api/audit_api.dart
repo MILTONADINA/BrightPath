@@ -966,8 +966,8 @@ class AuditApi {
   /// * [schoolId] - School to search. Required for school administrators when they hold more than one school; must be a school they hold a role in. Ignored for the platform operator.
   /// * [tenantId] - Tenant to search. Platform operator only; ignored for school administrators.
   /// * [limit] - Page size (1-100, default 25)
-  /// * [cursor] - Opaque cursor from meta.nextCursor. Bound to the caller, tenant, query and snapshot; any other use answers PAGE.CURSOR.INVALID.
-  /// * [snapshotId] - Snapshot to page through (from POST /audit/search/snapshots). With a snapshot, the snapshot filters apply and query filters are ignored.
+  /// * [cursor] - Authenticated cursor from meta.nextCursor. Bound to GET /audit/search, normalized filters, caller, tenant, school scope, mode, snapshot and expiry. Tampering or replay elsewhere answers PAGE.CURSOR.INVALID (400); restart unsigned legacy traversals.
+  /// * [snapshotId] - Snapshot to page through (from POST /audit/search/snapshots). Stored snapshot filters select the cohort; supplied query filters do not change it but are bound to the continuation and must remain unchanged.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request

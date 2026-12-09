@@ -88,10 +88,12 @@ class TeacherApi {
     return _response;
   }
 
-  /// List all parents across teacher classes
+  /// List parents across teacher classes, one page
   ///
   ///
   /// Parameters:
+  /// * [limit] - Guardians per page.
+  /// * [after] - Cursor: the id of the last guardian of the previous page. A page shorter than `limit` is the last one.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -102,6 +104,8 @@ class TeacherApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> teacherAnalyticsControllerGetAllParents({
+    num? limit = 100,
+    String? after,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -122,9 +126,25 @@ class TeacherApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(num),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,

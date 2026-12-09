@@ -235,6 +235,12 @@ test('every current migration semantic suite is pinned at the current file and t
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
   assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1227/);
+  assert.equal(files.length, 188);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=188/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1053/);
+  assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
+  assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1088/);
   for (const file of files) {
     assert.ok(
       migrationRunner.includes(`supabase/migrations/tests/${file}`),
@@ -923,4 +929,5 @@ test('payment reversal DB binding and money-lock reproducers stay wired into the
   assert.match(ledgerSource, /BP-PAYMENT-REVERSAL-001/);
   assert.match(bindingSource, /BP-PAYMENT-REVERSAL-001/);
   assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1176/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1053/);
 });

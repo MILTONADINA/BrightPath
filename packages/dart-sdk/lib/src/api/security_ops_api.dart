@@ -116,12 +116,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FacilityWorkOrdersControllerCreate201Response,
-                  ),
-                )
-                as FacilityWorkOrdersControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FacilityWorkOrdersControllerCreate201Response,
+              ),
+            ) as FacilityWorkOrdersControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -222,12 +221,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FacilityWorkOrdersControllerCreate201Response,
-                  ),
-                )
-                as FacilityWorkOrdersControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FacilityWorkOrdersControllerCreate201Response,
+              ),
+            ) as FacilityWorkOrdersControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -321,12 +319,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FacilityWorkOrdersControllerCreate201Response,
-                  ),
-                )
-                as FacilityWorkOrdersControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FacilityWorkOrdersControllerCreate201Response,
+              ),
+            ) as FacilityWorkOrdersControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -406,12 +403,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FacilityWorkOrdersControllerCreate201Response,
-                  ),
-                )
-                as FacilityWorkOrdersControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FacilityWorkOrdersControllerCreate201Response,
+              ),
+            ) as FacilityWorkOrdersControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -504,12 +500,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FacilityWorkOrdersControllerList200Response,
-                  ),
-                )
-                as FacilityWorkOrdersControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FacilityWorkOrdersControllerList200Response,
+              ),
+            ) as FacilityWorkOrdersControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -615,12 +610,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SecurityIncidentRecordsControllerAppend201Response,
-                  ),
-                )
-                as SecurityIncidentRecordsControllerAppend201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityIncidentRecordsControllerAppend201Response,
+              ),
+            ) as SecurityIncidentRecordsControllerAppend201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -721,12 +715,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SecurityIncidentRecordsControllerChangeActor201Response,
-                  ),
-                )
-                as SecurityIncidentRecordsControllerChangeActor201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityIncidentRecordsControllerChangeActor201Response,
+              ),
+            ) as SecurityIncidentRecordsControllerChangeActor201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -806,12 +799,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SecurityIncidentRecordsControllerRead200Response,
-                  ),
-                )
-                as SecurityIncidentRecordsControllerRead200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityIncidentRecordsControllerRead200Response,
+              ),
+            ) as SecurityIncidentRecordsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -917,12 +909,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SecurityOperationsControllerRegister201Response,
-                  ),
-                )
-                as SecurityOperationsControllerRegister201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOperationsControllerRegister201Response,
+              ),
+            ) as SecurityOperationsControllerRegister201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1023,12 +1014,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SecurityOperationsControllerRegister201Response,
-                  ),
-                )
-                as SecurityOperationsControllerRegister201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOperationsControllerRegister201Response,
+              ),
+            ) as SecurityOperationsControllerRegister201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1121,12 +1111,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SecurityOperationsControllerList200Response,
-                  ),
-                )
-                as SecurityOperationsControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOperationsControllerList200Response,
+              ),
+            ) as SecurityOperationsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1220,12 +1209,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SecurityOperationsControllerRegister201Response,
-                  ),
-                )
-                as SecurityOperationsControllerRegister201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOperationsControllerRegister201Response,
+              ),
+            ) as SecurityOperationsControllerRegister201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1608,12 +1596,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SecurityRoundObservationsControllerGet200Response,
-                  ),
-                )
-                as SecurityRoundObservationsControllerGet200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityRoundObservationsControllerGet200Response,
+              ),
+            ) as SecurityRoundObservationsControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1706,12 +1693,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SecurityRoundObservationsControllerListOwn200Response,
-                  ),
-                )
-                as SecurityRoundObservationsControllerListOwn200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityRoundObservationsControllerListOwn200Response,
+              ),
+            ) as SecurityRoundObservationsControllerListOwn200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1817,12 +1803,11 @@ class SecurityOpsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SecurityRoundObservationsControllerRecord201Response,
-                  ),
-                )
-                as SecurityRoundObservationsControllerRecord201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityRoundObservationsControllerRecord201Response,
+              ),
+            ) as SecurityRoundObservationsControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -108,26 +108,26 @@ class _$UniversityResearchReviewCorrectionPageViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(UniversityResearchReviewCorrectionView),
-                    ]),
-                  )
-                  as BuiltList<UniversityResearchReviewCorrectionView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(UniversityResearchReviewCorrectionView),
+            ]),
+          ) as BuiltList<UniversityResearchReviewCorrectionView>;
           result.items.replace(valueDes);
           break;
         case r'limit':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.limit = valueDes;
           break;
         case r'offset':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.offset = valueDes;
           break;
         default:

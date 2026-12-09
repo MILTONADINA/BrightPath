@@ -96,21 +96,17 @@ class _$EmploymentComplaintRoutingViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'event':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(EmploymentComplaintEventView),
-                  )
-                  as EmploymentComplaintEventView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EmploymentComplaintEventView),
+          ) as EmploymentComplaintEventView;
           result.event.replace(valueDes);
           break;
         case r'notices':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(EmploymentCaseNoticesView),
-                  )
-                  as EmploymentCaseNoticesView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EmploymentCaseNoticesView),
+          ) as EmploymentCaseNoticesView;
           result.notices.replace(valueDes);
           break;
         default:

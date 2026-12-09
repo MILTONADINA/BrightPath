@@ -109,33 +109,27 @@ class _$DurableProcessReadBoundaryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DurableProcessReadBoundaryDtoKindEnum,
-                    ),
-                  )
-                  as DurableProcessReadBoundaryDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              DurableProcessReadBoundaryDtoKindEnum,
+            ),
+          ) as DurableProcessReadBoundaryDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.at = valueDes;
           break;
         case r'chunk_bytes':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.chunkBytes = valueDes;
           break;

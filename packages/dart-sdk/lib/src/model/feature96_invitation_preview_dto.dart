@@ -86,12 +86,10 @@ class _$Feature96InvitationPreviewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'token':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.token = valueDes;
           break;
         default:

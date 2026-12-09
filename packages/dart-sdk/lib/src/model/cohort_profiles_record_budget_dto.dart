@@ -234,140 +234,112 @@ class _$CohortProfilesRecordBudgetDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'profile_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.profileKey = valueDes;
           break;
         case r'metric':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesRecordBudgetDtoMetricEnum,
-                    ),
-                  )
-                  as CohortProfilesRecordBudgetDtoMetricEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CohortProfilesRecordBudgetDtoMetricEnum,
+            ),
+          ) as CohortProfilesRecordBudgetDtoMetricEnum;
           result.metric = valueDes;
           break;
         case r'device':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesBudgetDeviceDto,
-                    ),
-                  )
-                  as CohortProfilesBudgetDeviceDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CohortProfilesBudgetDeviceDto),
+          ) as CohortProfilesBudgetDeviceDto;
           result.device.replace(valueDes);
           break;
         case r'network':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesBudgetNetworkDto,
-                    ),
-                  )
-                  as CohortProfilesBudgetNetworkDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CohortProfilesBudgetNetworkDto),
+          ) as CohortProfilesBudgetNetworkDto;
           result.network.replace(valueDes);
           break;
         case r'power_condition':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.powerCondition = valueDes;
           break;
         case r'storage_condition':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.storageCondition = valueDes;
           break;
         case r'percentile':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.percentile = valueDes;
           break;
         case r'sample_size':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.sampleSize = valueDes;
           break;
         case r'window_start':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.windowStart = valueDes;
           break;
         case r'window_end':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.windowEnd = valueDes;
           break;
         case r'value':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.value = valueDes;
           break;
         case r'unit':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesRecordBudgetDtoUnitEnum,
-                    ),
-                  )
-                  as CohortProfilesRecordBudgetDtoUnitEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CohortProfilesRecordBudgetDtoUnitEnum,
+            ),
+          ) as CohortProfilesRecordBudgetDtoUnitEnum;
           result.unit = valueDes;
           break;
         case r'owner':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.owner = valueDes;
           break;
         case r'evidence_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.evidenceRef = valueDes;
           break;
         default:

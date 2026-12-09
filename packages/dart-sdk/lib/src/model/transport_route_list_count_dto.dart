@@ -83,9 +83,10 @@ class _$TransportRouteListCountDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'transport_assignments':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.transportAssignments = valueDes;
           break;
         default:

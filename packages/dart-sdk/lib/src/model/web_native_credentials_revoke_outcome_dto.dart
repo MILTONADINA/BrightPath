@@ -97,23 +97,17 @@ class _$WebNativeCredentialsRevokeOutcomeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WebNativeCredentialsRevokeStatus,
-                    ),
-                  )
-                  as WebNativeCredentialsRevokeStatus;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(WebNativeCredentialsRevokeStatus),
+          ) as WebNativeCredentialsRevokeStatus;
           result.status = valueDes;
           break;
         case r'current_included':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.currentIncluded = valueDes;
           break;
         default:

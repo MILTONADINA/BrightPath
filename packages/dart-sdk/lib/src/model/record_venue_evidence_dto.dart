@@ -124,50 +124,40 @@ class _$RecordVenueEvidenceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'evidence_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordVenueEvidenceDtoEvidenceKindEnum,
-                    ),
-                  )
-                  as RecordVenueEvidenceDtoEvidenceKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordVenueEvidenceDtoEvidenceKindEnum,
+            ),
+          ) as RecordVenueEvidenceDtoEvidenceKindEnum;
           result.evidenceKind = valueDes;
           break;
         case r'evidence_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.evidenceRef = valueDes;
           break;
         case r'valid_from':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.validFrom = valueDes;
           break;
         case r'valid_until':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.validUntil = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         default:

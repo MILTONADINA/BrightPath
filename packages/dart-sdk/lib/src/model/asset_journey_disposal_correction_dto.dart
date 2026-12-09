@@ -151,68 +151,54 @@ class _$AssetJourneyDisposalCorrectionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organizationId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.organizationId = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'classification':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AssetJourneyDisposalCorrectionDtoClassificationEnum,
-                    ),
-                  )
-                  as AssetJourneyDisposalCorrectionDtoClassificationEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AssetJourneyDisposalCorrectionDtoClassificationEnum,
+            ),
+          ) as AssetJourneyDisposalCorrectionDtoClassificationEnum;
           result.classification = valueDes;
           break;
         case r'valueAmount':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.valueAmount = valueDes;
           break;
         case r'valueCurrency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.valueCurrency = valueDes;
           break;
         case r'accountingRef':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.accountingRef = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reason = valueDes;
           break;
         default:

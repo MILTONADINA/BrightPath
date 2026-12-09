@@ -96,12 +96,11 @@ class LMSOfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsOfflineClaimsControllerClaims200Response,
-                  ),
-                )
-                as LmsOfflineClaimsControllerClaims200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsOfflineClaimsControllerClaims200Response,
+              ),
+            ) as LmsOfflineClaimsControllerClaims200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -203,12 +202,11 @@ class LMSOfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsOfflineContentControllerOfflinePackage200Response,
-                  ),
-                )
-                as LmsOfflineContentControllerOfflinePackage200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsOfflineContentControllerOfflinePackage200Response,
+              ),
+            ) as LmsOfflineContentControllerOfflinePackage200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -318,12 +316,11 @@ class LMSOfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsOfflineContentControllerPrint200Response,
-                  ),
-                )
-                as LmsOfflineContentControllerPrint200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsOfflineContentControllerPrint200Response,
+              ),
+            ) as LmsOfflineContentControllerPrint200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -428,12 +425,11 @@ class LMSOfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsOfflineContentControllerRepresentations200Response,
-                  ),
-                )
-                as LmsOfflineContentControllerRepresentations200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsOfflineContentControllerRepresentations200Response,
+              ),
+            ) as LmsOfflineContentControllerRepresentations200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -532,12 +528,11 @@ class LMSOfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsOfflineExperienceControllerAuthorize200Response,
-                  ),
-                )
-                as LmsOfflineExperienceControllerAuthorize200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsOfflineExperienceControllerAuthorize200Response,
+              ),
+            ) as LmsOfflineExperienceControllerAuthorize200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -647,12 +642,11 @@ class LMSOfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsOfflineExperienceControllerRenew200Response,
-                  ),
-                )
-                as LmsOfflineExperienceControllerRenew200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsOfflineExperienceControllerRenew200Response,
+              ),
+            ) as LmsOfflineExperienceControllerRenew200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -762,12 +756,11 @@ class LMSOfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsOfflineExperienceControllerRenew200Response,
-                  ),
-                )
-                as LmsOfflineExperienceControllerRenew200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsOfflineExperienceControllerRenew200Response,
+              ),
+            ) as LmsOfflineExperienceControllerRenew200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -874,12 +867,11 @@ class LMSOfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsOfflineManifestControllerList200Response,
-                  ),
-                )
-                as LmsOfflineManifestControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsOfflineManifestControllerList200Response,
+              ),
+            ) as LmsOfflineManifestControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -977,12 +969,9 @@ class LMSOfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    OfflineControllerCreate201Response,
-                  ),
-                )
-                as OfflineControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(OfflineControllerCreate201Response),
+            ) as OfflineControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1087,12 +1076,9 @@ class LMSOfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsOfflinePackDownloadResultDto,
-                  ),
-                )
-                as LmsOfflinePackDownloadResultDto;
+              rawResponse,
+              specifiedType: const FullType(LmsOfflinePackDownloadResultDto),
+            ) as LmsOfflinePackDownloadResultDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1262,12 +1248,9 @@ class LMSOfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    OfflineControllerList200Response,
-                  ),
-                )
-                as OfflineControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(OfflineControllerList200Response),
+            ) as OfflineControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

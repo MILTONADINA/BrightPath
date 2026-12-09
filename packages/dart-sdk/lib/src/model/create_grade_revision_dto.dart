@@ -140,56 +140,45 @@ class _$CreateGradeRevisionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'action':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateGradeRevisionDtoActionEnum,
-                    ),
-                  )
-                  as CreateGradeRevisionDtoActionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateGradeRevisionDtoActionEnum),
+          ) as CreateGradeRevisionDtoActionEnum;
           result.action = valueDes;
           break;
         case r'client_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.clientKey = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reason = valueDes;
           break;
         case r'marks_obtained':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.marksObtained = valueDes;
           break;
         case r'letter_grade':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.letterGrade = valueDes;
           break;
         case r'remarks':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.remarks = valueDes;
           break;
         default:

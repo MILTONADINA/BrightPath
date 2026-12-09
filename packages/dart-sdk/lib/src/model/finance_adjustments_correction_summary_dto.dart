@@ -157,79 +157,63 @@ class _$FinanceAdjustmentsCorrectionSummaryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'source_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.sourceId = valueDes;
           break;
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FinanceAdjustmentsCorrectionSummaryDtoKindEnum,
-                    ),
-                  )
-                  as FinanceAdjustmentsCorrectionSummaryDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              FinanceAdjustmentsCorrectionSummaryDtoKindEnum,
+            ),
+          ) as FinanceAdjustmentsCorrectionSummaryDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'money':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FinanceAdjustmentsMoneyDto),
-                  )
-                  as FinanceAdjustmentsMoneyDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FinanceAdjustmentsMoneyDto),
+          ) as FinanceAdjustmentsMoneyDto;
           result.money.replace(valueDes);
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FinanceAdjustmentsCorrectionSummaryDtoStateEnum,
-                    ),
-                  )
-                  as FinanceAdjustmentsCorrectionSummaryDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              FinanceAdjustmentsCorrectionSummaryDtoStateEnum,
+            ),
+          ) as FinanceAdjustmentsCorrectionSummaryDtoStateEnum;
           result.state = valueDes;
           break;
         case r'prepared_by':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.preparedBy = valueDes;
           break;
         case r'caller_is_preparer':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.callerIsPreparer = valueDes;
           break;
         case r'created_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.createdAt = valueDes;
           break;
         default:

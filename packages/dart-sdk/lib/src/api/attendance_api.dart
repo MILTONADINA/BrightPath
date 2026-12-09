@@ -130,12 +130,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendanceCommitReadControllerCommitted200Response,
-                  ),
-                )
-                as AttendanceCommitReadControllerCommitted200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceCommitReadControllerCommitted200Response,
+              ),
+            ) as AttendanceCommitReadControllerCommitted200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -241,12 +240,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendanceConfiguredCommitControllerCommit201Response,
-                  ),
-                )
-                as AttendanceConfiguredCommitControllerCommit201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceConfiguredCommitControllerCommit201Response,
+              ),
+            ) as AttendanceConfiguredCommitControllerCommit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -326,12 +324,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendanceConfiguredSessionControllerOpen201Response,
-                  ),
-                )
-                as AttendanceConfiguredSessionControllerOpen201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceConfiguredSessionControllerOpen201Response,
+              ),
+            ) as AttendanceConfiguredSessionControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -431,12 +428,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendanceConfiguredSessionControllerList200Response,
-                  ),
-                )
-                as AttendanceConfiguredSessionControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceConfiguredSessionControllerList200Response,
+              ),
+            ) as AttendanceConfiguredSessionControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -530,12 +526,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendanceConfiguredSessionControllerOpen201Response,
-                  ),
-                )
-                as AttendanceConfiguredSessionControllerOpen201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceConfiguredSessionControllerOpen201Response,
+              ),
+            ) as AttendanceConfiguredSessionControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -640,12 +635,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendanceConfiguredSessionControllerRoster200Response,
-                  ),
-                )
-                as AttendanceConfiguredSessionControllerRoster200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceConfiguredSessionControllerRoster200Response,
+              ),
+            ) as AttendanceConfiguredSessionControllerRoster200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1006,12 +1000,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendanceControllerRemoveRecord200Response,
-                  ),
-                )
-                as AttendanceControllerRemoveRecord200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceControllerRemoveRecord200Response,
+              ),
+            ) as AttendanceControllerRemoveRecord200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1112,12 +1105,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendanceControllerUpdateRecord200Response,
-                  ),
-                )
-                as AttendanceControllerUpdateRecord200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceControllerUpdateRecord200Response,
+              ),
+            ) as AttendanceControllerUpdateRecord200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1218,12 +1210,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendanceCorrectionControllerCorrect201Response,
-                  ),
-                )
-                as AttendanceCorrectionControllerCorrect201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceCorrectionControllerCorrect201Response,
+              ),
+            ) as AttendanceCorrectionControllerCorrect201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1324,12 +1315,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    MarkableAttendanceClassesResponseDto,
-                  ),
-                )
-                as MarkableAttendanceClassesResponseDto;
+              rawResponse,
+              specifiedType: const FullType(
+                MarkableAttendanceClassesResponseDto,
+              ),
+            ) as MarkableAttendanceClassesResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1423,12 +1413,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendancePolicyControllerCreateDraft201Response,
-                  ),
-                )
-                as AttendancePolicyControllerCreateDraft201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendancePolicyControllerCreateDraft201Response,
+              ),
+            ) as AttendancePolicyControllerCreateDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1501,12 +1490,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendancePolicyControllerCreateDraft201Response,
-                  ),
-                )
-                as AttendancePolicyControllerCreateDraft201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendancePolicyControllerCreateDraft201Response,
+              ),
+            ) as AttendancePolicyControllerCreateDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1599,12 +1587,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendancePolicyControllerList200Response,
-                  ),
-                )
-                as AttendancePolicyControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendancePolicyControllerList200Response,
+              ),
+            ) as AttendancePolicyControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1705,12 +1692,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendancePolicyControllerCreateDraft201Response,
-                  ),
-                )
-                as AttendancePolicyControllerCreateDraft201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendancePolicyControllerCreateDraft201Response,
+              ),
+            ) as AttendancePolicyControllerCreateDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1966,12 +1952,11 @@ class AttendanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AttendanceSessionsControllerListSessions200Response,
-                  ),
-                )
-                as AttendanceSessionsControllerListSessions200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AttendanceSessionsControllerListSessions200Response,
+              ),
+            ) as AttendanceSessionsControllerListSessions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

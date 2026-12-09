@@ -115,38 +115,33 @@ class _$LmsMaterialVersionsPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LmsMaterialVersionDto),
-                    ]),
-                  )
-                  as BuiltList<LmsMaterialVersionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LmsMaterialVersionDto),
+            ]),
+          ) as BuiltList<LmsMaterialVersionDto>;
           result.data.replace(valueDes);
           break;
         case r'limit':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.limit = valueDes;
           break;
         case r'hasMore':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.hasMore = valueDes;
           break;
         case r'nextCursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

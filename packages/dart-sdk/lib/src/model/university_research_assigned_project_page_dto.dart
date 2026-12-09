@@ -110,29 +110,26 @@ class _$UniversityResearchAssignedProjectPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(UniversityResearchAssignedProjectViewDto),
-                    ]),
-                  )
-                  as BuiltList<UniversityResearchAssignedProjectViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(UniversityResearchAssignedProjectViewDto),
+            ]),
+          ) as BuiltList<UniversityResearchAssignedProjectViewDto>;
           result.items.replace(valueDes);
           break;
         case r'limit':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.limit = valueDes;
           break;
         case r'next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

@@ -101,23 +101,19 @@ class _$PaginatedConversationsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ConversationResponseDto),
-                    ]),
-                  )
-                  as BuiltList<ConversationResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ConversationResponseDto),
+            ]),
+          ) as BuiltList<ConversationResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ConversationPageMetaDto),
-                  )
-                  as ConversationPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ConversationPageMetaDto),
+          ) as ConversationPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -79,12 +79,10 @@ class _$UpdateConsentsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'consents':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ConsentPreferencesDto),
-                  )
-                  as ConsentPreferencesDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ConsentPreferencesDto),
+          ) as ConsentPreferencesDto;
           result.consents.replace(valueDes);
           break;
         default:

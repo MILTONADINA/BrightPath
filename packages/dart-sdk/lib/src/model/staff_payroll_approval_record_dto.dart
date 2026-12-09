@@ -155,76 +155,63 @@ class _$StaffPayrollApprovalRecordDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'runId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.runId = valueDes;
           break;
         case r'runVersion':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.runVersion = valueDes;
           break;
         case r'approverId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.approverId = valueDes;
           break;
         case r'cohortDigest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.cohortDigest = valueDes;
           break;
         case r'calculationDigest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.calculationDigest = valueDes;
           break;
         case r'approvedAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.approvedAt = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      StaffPayrollApprovalRecordDtoStatusEnum,
-                    ),
-                  )
-                  as StaffPayrollApprovalRecordDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              StaffPayrollApprovalRecordDtoStatusEnum,
+            ),
+          ) as StaffPayrollApprovalRecordDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'invalidatedReason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      StaffPayrollApprovalRecordDtoInvalidatedReasonEnum,
-                    ),
-                  )
-                  as StaffPayrollApprovalRecordDtoInvalidatedReasonEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              StaffPayrollApprovalRecordDtoInvalidatedReasonEnum,
+            ),
+          ) as StaffPayrollApprovalRecordDtoInvalidatedReasonEnum?;
           if (valueDes == null) continue;
           result.invalidatedReason = valueDes;
           break;

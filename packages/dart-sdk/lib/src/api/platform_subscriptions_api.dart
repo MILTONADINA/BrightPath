@@ -107,12 +107,11 @@ class PlatformSubscriptionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SaasOperatorQueueControllerCollectionIntents200Response,
-                  ),
-                )
-                as SaasOperatorQueueControllerCollectionIntents200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SaasOperatorQueueControllerCollectionIntents200Response,
+              ),
+            ) as SaasOperatorQueueControllerCollectionIntents200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -213,12 +212,11 @@ class PlatformSubscriptionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SaasOperatorQueueControllerReactivationEligibility200Response,
-                  ),
-                )
-                as SaasOperatorQueueControllerReactivationEligibility200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SaasOperatorQueueControllerReactivationEligibility200Response,
+              ),
+            ) as SaasOperatorQueueControllerReactivationEligibility200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -321,12 +319,11 @@ class PlatformSubscriptionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SaasOperatorQueueControllerRenewalsDue200Response,
-                  ),
-                )
-                as SaasOperatorQueueControllerRenewalsDue200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SaasOperatorQueueControllerRenewalsDue200Response,
+              ),
+            ) as SaasOperatorQueueControllerRenewalsDue200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -426,12 +423,11 @@ class PlatformSubscriptionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SaasRenewalPlatformControllerListTerms200Response,
-                  ),
-                )
-                as SaasRenewalPlatformControllerListTerms200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SaasRenewalPlatformControllerListTerms200Response,
+              ),
+            ) as SaasRenewalPlatformControllerListTerms200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -482,28 +478,27 @@ class PlatformSubscriptionsApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path =
-        r'/api/v1/platform/subscriptions/{id}/collection-intents/{intentId}/reconciliation'
-            .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            )
-            .replaceAll(
-              '{'
-              r'intentId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                intentId,
-                const FullType(String),
-              ).toString(),
-            );
+    final _path = r'/api/v1/platform/subscriptions/{id}/collection-intents/{intentId}/reconciliation'
+        .replaceAll(
+          '{'
+          r'id'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            id,
+            const FullType(String),
+          ).toString(),
+        )
+        .replaceAll(
+          '{'
+          r'intentId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            intentId,
+            const FullType(String),
+          ).toString(),
+        );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -550,12 +545,11 @@ class PlatformSubscriptionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SaasRenewalPlatformControllerReconcile201Response,
-                  ),
-                )
-                as SaasRenewalPlatformControllerReconcile201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SaasRenewalPlatformControllerReconcile201Response,
+              ),
+            ) as SaasRenewalPlatformControllerReconcile201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -656,12 +650,11 @@ class PlatformSubscriptionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SaasRenewalPlatformControllerRenew201Response,
-                  ),
-                )
-                as SaasRenewalPlatformControllerRenew201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SaasRenewalPlatformControllerRenew201Response,
+              ),
+            ) as SaasRenewalPlatformControllerRenew201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -767,12 +760,11 @@ class PlatformSubscriptionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SaasStandingPlatformControllerEnterPastDue201Response,
-                  ),
-                )
-                as SaasStandingPlatformControllerEnterPastDue201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SaasStandingPlatformControllerEnterPastDue201Response,
+              ),
+            ) as SaasStandingPlatformControllerEnterPastDue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -873,12 +865,11 @@ class PlatformSubscriptionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SaasStandingPlatformControllerEnterPastDue201Response,
-                  ),
-                )
-                as SaasStandingPlatformControllerEnterPastDue201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SaasStandingPlatformControllerEnterPastDue201Response,
+              ),
+            ) as SaasStandingPlatformControllerEnterPastDue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -984,12 +975,11 @@ class PlatformSubscriptionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SaasStandingPlatformControllerReactivate201Response,
-                  ),
-                )
-                as SaasStandingPlatformControllerReactivate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SaasStandingPlatformControllerReactivate201Response,
+              ),
+            ) as SaasStandingPlatformControllerReactivate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -154,68 +154,54 @@ class _$CreateEmploymentTransitionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'transition_type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateEmploymentTransitionDtoTransitionTypeEnum,
-                    ),
-                  )
-                  as CreateEmploymentTransitionDtoTransitionTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CreateEmploymentTransitionDtoTransitionTypeEnum,
+            ),
+          ) as CreateEmploymentTransitionDtoTransitionTypeEnum;
           result.transitionType = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'effective_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.effectiveDate = valueDes;
           break;
         case r'jurisdiction':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.jurisdiction = valueDes;
           break;
         case r'evidence_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.evidenceRef = valueDes;
           break;
         case r'verified_intent':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.verifiedIntent = valueDes;
           break;
         case r'verified_by':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.verifiedBy = valueDes;
           break;
         default:

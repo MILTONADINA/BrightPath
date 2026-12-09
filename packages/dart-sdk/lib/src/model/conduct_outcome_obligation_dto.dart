@@ -141,68 +141,54 @@ class _$ConductOutcomeObligationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'obligation_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.obligationId = valueDes;
           break;
         case r'outcome_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.outcomeId = valueDes;
           break;
         case r'obligation_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ConductOutcomeObligationDtoObligationKindEnum,
-                    ),
-                  )
-                  as ConductOutcomeObligationDtoObligationKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ConductOutcomeObligationDtoObligationKindEnum,
+            ),
+          ) as ConductOutcomeObligationDtoObligationKindEnum;
           result.obligationKind = valueDes;
           break;
         case r'linked_record_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.linkedRecordId = valueDes;
           break;
         case r'approved_by':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.approvedBy = valueDes;
           break;
         case r'created_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.createdAt = valueDes;
           break;
         case r'replayed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.replayed = valueDes;
           break;
         default:

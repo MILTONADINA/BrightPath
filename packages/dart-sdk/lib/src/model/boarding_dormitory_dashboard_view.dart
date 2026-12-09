@@ -123,52 +123,38 @@ class _$BoardingDormitoryDashboardViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'dormitory_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.dormitoryId = valueDes;
           break;
         case r'name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.name = valueDes;
           break;
         case r'notice':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.notice = valueDes;
           break;
         case r'counts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      BoardingDormitoryDashboardCountsView,
-                    ),
-                  )
-                  as BoardingDormitoryDashboardCountsView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BoardingDormitoryDashboardCountsView),
+          ) as BoardingDormitoryDashboardCountsView;
           result.counts.replace(valueDes);
           break;
         case r'physical_state_counts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      BoardingPhysicalStateCountsView,
-                    ),
-                  )
-                  as BoardingPhysicalStateCountsView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BoardingPhysicalStateCountsView),
+          ) as BoardingPhysicalStateCountsView;
           result.physicalStateCounts.replace(valueDes);
           break;
         default:

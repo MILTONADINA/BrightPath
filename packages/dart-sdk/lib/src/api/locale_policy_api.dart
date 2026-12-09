@@ -113,12 +113,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicyLevelStructureControllerCreate201Response,
-                  ),
-                )
-                as LocalePolicyLevelStructureControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicyLevelStructureControllerCreate201Response,
+              ),
+            ) as LocalePolicyLevelStructureControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -209,12 +208,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicyLevelStructureControllerCreate201Response,
-                  ),
-                )
-                as LocalePolicyLevelStructureControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicyLevelStructureControllerCreate201Response,
+              ),
+            ) as LocalePolicyLevelStructureControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -298,12 +296,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicyLevelStructureControllerInForce200Response,
-                  ),
-                )
-                as LocalePolicyLevelStructureControllerInForce200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicyLevelStructureControllerInForce200Response,
+              ),
+            ) as LocalePolicyLevelStructureControllerInForce200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -403,12 +400,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicyLevelStructureControllerList200Response,
-                  ),
-                )
-                as LocalePolicyLevelStructureControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicyLevelStructureControllerList200Response,
+              ),
+            ) as LocalePolicyLevelStructureControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -538,12 +534,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicyLevelStructureControllerCreate201Response,
-                  ),
-                )
-                as LocalePolicyLevelStructureControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicyLevelStructureControllerCreate201Response,
+              ),
+            ) as LocalePolicyLevelStructureControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -667,12 +662,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicyRightsControllerRead200Response,
-                  ),
-                )
-                as LocalePolicyRightsControllerRead200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicyRightsControllerRead200Response,
+              ),
+            ) as LocalePolicyRightsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -801,12 +795,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicyRightsControllerRead200Response,
-                  ),
-                )
-                as LocalePolicyRightsControllerRead200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicyRightsControllerRead200Response,
+              ),
+            ) as LocalePolicyRightsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -908,12 +901,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicyRightsControllerOpen202Response,
-                  ),
-                )
-                as LocalePolicyRightsControllerOpen202Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicyRightsControllerOpen202Response,
+              ),
+            ) as LocalePolicyRightsControllerOpen202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1004,12 +996,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicyRightsControllerRead200Response,
-                  ),
-                )
-                as LocalePolicyRightsControllerRead200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicyRightsControllerRead200Response,
+              ),
+            ) as LocalePolicyRightsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1093,12 +1084,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicySettingsControllerView200Response,
-                  ),
-                )
-                as LocalePolicySettingsControllerView200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicySettingsControllerView200Response,
+              ),
+            ) as LocalePolicySettingsControllerView200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1222,12 +1212,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicySubjectControllerCreate201Response,
-                  ),
-                )
-                as LocalePolicySubjectControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicySubjectControllerCreate201Response,
+              ),
+            ) as LocalePolicySubjectControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1329,12 +1318,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicySubjectControllerCreate201Response,
-                  ),
-                )
-                as LocalePolicySubjectControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicySubjectControllerCreate201Response,
+              ),
+            ) as LocalePolicySubjectControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1425,12 +1413,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicySubjectControllerCreate201Response,
-                  ),
-                )
-                as LocalePolicySubjectControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicySubjectControllerCreate201Response,
+              ),
+            ) as LocalePolicySubjectControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1538,12 +1525,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicySubjectControllerList200Response,
-                  ),
-                )
-                as LocalePolicySubjectControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicySubjectControllerList200Response,
+              ),
+            ) as LocalePolicySubjectControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1672,12 +1658,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicySubjectControllerCreate201Response,
-                  ),
-                )
-                as LocalePolicySubjectControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicySubjectControllerCreate201Response,
+              ),
+            ) as LocalePolicySubjectControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1777,12 +1762,11 @@ class LocalePolicyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LocalePolicySubjectInForceControllerInForce200Response,
-                  ),
-                )
-                as LocalePolicySubjectInForceControllerInForce200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicySubjectInForceControllerInForce200Response,
+              ),
+            ) as LocalePolicySubjectInForceControllerInForce200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

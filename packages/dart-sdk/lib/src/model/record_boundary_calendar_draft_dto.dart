@@ -108,32 +108,26 @@ class _$RecordBoundaryCalendarDraftDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'academic_year_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.academicYearId = valueDes;
           break;
         case r'terms':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(RecordBoundaryCalendarTermDto),
-                    ]),
-                  )
-                  as BuiltList<RecordBoundaryCalendarTermDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(RecordBoundaryCalendarTermDto),
+            ]),
+          ) as BuiltList<RecordBoundaryCalendarTermDto>;
           result.terms.replace(valueDes);
           break;
         default:

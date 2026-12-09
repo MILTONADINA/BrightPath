@@ -183,101 +183,80 @@ class _$ControlTransitionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'request_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.requestId = valueDes;
           break;
         case r'actor_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.actorRef = valueDes;
           break;
         case r'target_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.targetKey = valueDes;
           break;
         case r'manifest_digest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.manifestDigest = valueDes;
           break;
         case r'from':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ControlTransitionDtoFromEnum),
-                  )
-                  as ControlTransitionDtoFromEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ControlTransitionDtoFromEnum),
+          ) as ControlTransitionDtoFromEnum;
           result.from = valueDes;
           break;
         case r'to':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ControlTransitionDtoToEnum),
-                  )
-                  as ControlTransitionDtoToEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ControlTransitionDtoToEnum),
+          ) as ControlTransitionDtoToEnum;
           result.to = valueDes;
           break;
         case r'expected_row_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.expectedRowVersion = valueDes;
           break;
         case r'owner_receipt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.ownerReceipt = valueDes;
           break;
         case r'anti_rollback_receipt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.antiRollbackReceipt = valueDes;
           break;
         case r'owner_act':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ControlTransitionDtoOwnerActEnum,
-                    ),
-                  )
-                  as ControlTransitionDtoOwnerActEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ControlTransitionDtoOwnerActEnum),
+          ) as ControlTransitionDtoOwnerActEnum;
           result.ownerAct = valueDes;
           break;
         default:

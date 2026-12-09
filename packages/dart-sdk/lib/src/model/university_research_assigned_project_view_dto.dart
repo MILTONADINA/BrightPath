@@ -160,76 +160,63 @@ class _$UniversityResearchAssignedProjectViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'title':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.title = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.status = valueDes;
           break;
         case r'proposal_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.proposalVersion = valueDes;
           break;
         case r'programme_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.programmeId = valueDes;
           break;
         case r'relationship_role':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum,
-                    ),
-                  )
-                  as UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum,
+            ),
+          ) as UniversityResearchAssignedProjectViewDtoRelationshipRoleEnum;
           result.relationshipRole = valueDes;
           break;
         case r'proposal_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(Date),
-                  )
-                  as Date?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(Date),
+          ) as Date?;
           if (valueDes == null) continue;
           result.proposalDate = valueDes;
           break;
         case r'submission_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(Date),
-                  )
-                  as Date?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(Date),
+          ) as Date?;
           if (valueDes == null) continue;
           result.submissionDate = valueDes;
           break;

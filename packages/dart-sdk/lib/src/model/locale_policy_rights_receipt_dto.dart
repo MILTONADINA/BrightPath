@@ -96,23 +96,19 @@ class _$LocalePolicyRightsReceiptDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LocalePolicyRightsReceiptDtoStatusEnum,
-                    ),
-                  )
-                  as LocalePolicyRightsReceiptDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LocalePolicyRightsReceiptDtoStatusEnum,
+            ),
+          ) as LocalePolicyRightsReceiptDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'message':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.message = valueDes;
           break;
         default:

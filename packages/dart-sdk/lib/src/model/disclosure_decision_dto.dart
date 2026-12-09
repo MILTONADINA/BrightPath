@@ -103,32 +103,24 @@ class _$DisclosureDecisionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DisclosureDecisionDtoStateEnum,
-                    ),
-                  )
-                  as DisclosureDecisionDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DisclosureDecisionDtoStateEnum),
+          ) as DisclosureDecisionDtoStateEnum;
           result.state = valueDes;
           break;
         case r'decided_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.decidedAt = valueDes;
           break;

@@ -178,99 +178,82 @@ class _$EnrolmentBatchSummaryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'batch_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.batchId = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'organization_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.organizationId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      EnrolmentBatchSummaryDtoStateEnum,
-                    ),
-                  )
-                  as EnrolmentBatchSummaryDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EnrolmentBatchSummaryDtoStateEnum),
+          ) as EnrolmentBatchSummaryDtoStateEnum;
           result.state = valueDes;
           break;
         case r'total_items':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.totalItems = valueDes;
           break;
         case r'next_item_index':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.nextItemIndex = valueDes;
           break;
         case r'counts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      Feature96LearnerBatchCountsDto,
-                    ),
-                  )
-                  as Feature96LearnerBatchCountsDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Feature96LearnerBatchCountsDto),
+          ) as Feature96LearnerBatchCountsDto;
           result.counts.replace(valueDes);
           break;
         case r'contract_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.contractVersion = valueDes;
           break;
         case r'operation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      EnrolmentBatchSummaryDtoOperationEnum,
-                    ),
-                  )
-                  as EnrolmentBatchSummaryDtoOperationEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              EnrolmentBatchSummaryDtoOperationEnum,
+            ),
+          ) as EnrolmentBatchSummaryDtoOperationEnum;
           result.operation = valueDes;
           break;
         case r'cohort_version_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.cohortVersionId = valueDes;
           break;
         case r'effective_from':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(Date),
-                  )
-                  as Date;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Date),
+          ) as Date;
           result.effectiveFrom = valueDes;
           break;
         default:

@@ -92,21 +92,17 @@ class _$StudentListGuardianLinkDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'guardians':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(StudentListGuardianRefDto),
-                  )
-                  as StudentListGuardianRefDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(StudentListGuardianRefDto),
+          ) as StudentListGuardianRefDto;
           result.guardians.replace(valueDes);
           break;
         default:

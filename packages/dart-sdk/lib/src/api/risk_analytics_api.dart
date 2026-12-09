@@ -229,12 +229,11 @@ class RiskAnalyticsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AnalyticsRiskControllerListAlerts200Response,
-                  ),
-                )
-                as AnalyticsRiskControllerListAlerts200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsRiskControllerListAlerts200Response,
+              ),
+            ) as AnalyticsRiskControllerListAlerts200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

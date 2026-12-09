@@ -144,59 +144,47 @@ class _$SendConversationMessageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'conversation_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.conversationId = valueDes;
           break;
         case r'clientMessageId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.clientMessageId = valueDes;
           break;
         case r'content':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.content = valueDes;
           break;
         case r'message_type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SendConversationMessageDtoMessageTypeEnum,
-                    ),
-                  )
-                  as SendConversationMessageDtoMessageTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SendConversationMessageDtoMessageTypeEnum,
+            ),
+          ) as SendConversationMessageDtoMessageTypeEnum;
           result.messageType = valueDes;
           break;
         case r'attachment_url':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.attachmentUrl = valueDes;
           break;
         case r'attachment_file_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.attachmentFileId = valueDes;
           break;
         default:

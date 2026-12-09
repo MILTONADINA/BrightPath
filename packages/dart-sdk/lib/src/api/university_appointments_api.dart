@@ -105,12 +105,11 @@ class UniversityAppointmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    UniversityAppointmentsControllerRecord200Response,
-                  ),
-                )
-                as UniversityAppointmentsControllerRecord200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityAppointmentsControllerRecord200Response,
+              ),
+            ) as UniversityAppointmentsControllerRecord200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -226,12 +225,11 @@ class UniversityAppointmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    UniversityAppointmentsControllerList200Response,
-                  ),
-                )
-                as UniversityAppointmentsControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityAppointmentsControllerList200Response,
+              ),
+            ) as UniversityAppointmentsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -331,12 +329,11 @@ class UniversityAppointmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    UniversityAppointmentsControllerRecord200Response,
-                  ),
-                )
-                as UniversityAppointmentsControllerRecord200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityAppointmentsControllerRecord200Response,
+              ),
+            ) as UniversityAppointmentsControllerRecord200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

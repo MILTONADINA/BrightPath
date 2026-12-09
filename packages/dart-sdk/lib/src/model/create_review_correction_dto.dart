@@ -105,34 +105,24 @@ class _$CreateReviewCorrectionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateReviewCorrectionDtoKindEnum,
-                    ),
-                  )
-                  as CreateReviewCorrectionDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateReviewCorrectionDtoKindEnum),
+          ) as CreateReviewCorrectionDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'reasons':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.reasons.replace(valueDes);
           break;
         default:

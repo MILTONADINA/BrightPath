@@ -126,46 +126,38 @@ class _$AcademicPublicationReviewQueuePageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'policy':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AcademicPublicationReviewPolicyDto,
-                    ),
-                  )
-                  as AcademicPublicationReviewPolicyDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AcademicPublicationReviewPolicyDto,
+            ),
+          ) as AcademicPublicationReviewPolicyDto?;
           if (valueDes == null) continue;
           result.policy.replace(valueDes);
           break;
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AcademicPublicationReviewQueueItemDto),
-                    ]),
-                  )
-                  as BuiltList<AcademicPublicationReviewQueueItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AcademicPublicationReviewQueueItemDto),
+            ]),
+          ) as BuiltList<AcademicPublicationReviewQueueItemDto>;
           result.items.replace(valueDes);
           break;
         case r'pagination':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AcademicPublicationReviewQueuePageDtoPaginationEnum,
-                    ),
-                  )
-                  as AcademicPublicationReviewQueuePageDtoPaginationEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AcademicPublicationReviewQueuePageDtoPaginationEnum,
+            ),
+          ) as AcademicPublicationReviewQueuePageDtoPaginationEnum;
           result.pagination = valueDes;
           break;
         case r'next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

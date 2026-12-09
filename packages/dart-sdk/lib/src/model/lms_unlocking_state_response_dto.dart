@@ -122,44 +122,35 @@ class _$LmsUnlockingStateResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'course_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.courseId = valueDes;
           break;
         case r'graph_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.graphVersion = valueDes;
           break;
         case r'modules':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LmsUnlockingModuleUnlockResponseDto),
-                    ]),
-                  )
-                  as BuiltList<LmsUnlockingModuleUnlockResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LmsUnlockingModuleUnlockResponseDto),
+            ]),
+          ) as BuiltList<LmsUnlockingModuleUnlockResponseDto>;
           result.modules.replace(valueDes);
           break;
         case r'viewer_capabilities':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(
-                        LmsUnlockingStateResponseDtoViewerCapabilitiesEnum,
-                      ),
-                    ]),
-                  )
-                  as BuiltList<
-                    LmsUnlockingStateResponseDtoViewerCapabilitiesEnum
-                  >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LmsUnlockingStateResponseDtoViewerCapabilitiesEnum),
+            ]),
+          ) as BuiltList<LmsUnlockingStateResponseDtoViewerCapabilitiesEnum>;
           result.viewerCapabilities.replace(valueDes);
           break;
         default:

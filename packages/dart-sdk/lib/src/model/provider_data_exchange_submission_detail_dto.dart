@@ -233,143 +233,119 @@ class _$ProviderDataExchangeSubmissionDetailDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'connection':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.connection = valueDes;
           break;
         case r'schema_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.schemaVersion = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.purpose = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ProviderDataExchangeSubmissionDetailDtoStatusEnum,
-                    ),
-                  )
-                  as ProviderDataExchangeSubmissionDetailDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ProviderDataExchangeSubmissionDetailDtoStatusEnum,
+            ),
+          ) as ProviderDataExchangeSubmissionDetailDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'refusal_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.refusalCode = valueDes;
           break;
         case r'corrections':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ProviderDataExchangeSubmissionCorrectionViewDto),
-                    ]),
-                  )
-                  as BuiltList<ProviderDataExchangeSubmissionCorrectionViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ProviderDataExchangeSubmissionCorrectionViewDto),
+            ]),
+          ) as BuiltList<ProviderDataExchangeSubmissionCorrectionViewDto>;
           result.corrections.replace(valueDes);
           break;
         case r'record_count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.recordCount = valueDes;
           break;
         case r'accepted_count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.acceptedCount = valueDes;
           break;
         case r'is_partial':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.isPartial = valueDes;
           break;
         case r'corrects_submission_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.correctsSubmissionId = valueDes;
           break;
         case r'latest_receipt_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum,
-                    ),
-                  )
-                  as ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum,
+            ),
+          ) as ProviderDataExchangeSubmissionDetailDtoLatestReceiptKindEnum?;
           if (valueDes == null) continue;
           result.latestReceiptKind = valueDes;
           break;
         case r'receipts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ProviderDataExchangeReceiptViewDto),
-                    ]),
-                  )
-                  as BuiltList<ProviderDataExchangeReceiptViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ProviderDataExchangeReceiptViewDto),
+            ]),
+          ) as BuiltList<ProviderDataExchangeReceiptViewDto>;
           result.receipts.replace(valueDes);
           break;
         case r'created_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.createdAt = valueDes;
           break;
         default:

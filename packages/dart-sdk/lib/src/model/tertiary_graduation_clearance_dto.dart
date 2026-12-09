@@ -169,89 +169,74 @@ class _$TertiaryGraduationClearanceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'learner_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.learnerRef = valueDes;
           break;
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryGraduationClearanceDtoKindEnum,
-                    ),
-                  )
-                  as TertiaryGraduationClearanceDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TertiaryGraduationClearanceDtoKindEnum,
+            ),
+          ) as TertiaryGraduationClearanceDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryGraduationClearanceDtoStatusEnum,
-                    ),
-                  )
-                  as TertiaryGraduationClearanceDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TertiaryGraduationClearanceDtoStatusEnum,
+            ),
+          ) as TertiaryGraduationClearanceDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'version_no':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.versionNo = valueDes;
           break;
         case r'supersedes_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.supersedesId = valueDes;
           break;
         case r'superseded_by_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.supersededById = valueDes;
           break;
         case r'recorded_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.recordedAt = valueDes;
           break;
         case r'restriction':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      TertiaryGraduationRestrictionDto,
-                    ),
-                  )
-                  as TertiaryGraduationRestrictionDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              TertiaryGraduationRestrictionDto,
+            ),
+          ) as TertiaryGraduationRestrictionDto?;
           if (valueDes == null) continue;
           result.restriction.replace(valueDes);
           break;

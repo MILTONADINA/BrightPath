@@ -221,151 +221,117 @@ class _$WorkflowAdmissionViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'organization_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.organizationId = valueDes;
           break;
         case r'subject_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WorkflowAdmissionViewDtoSubjectKindEnum,
-                    ),
-                  )
-                  as WorkflowAdmissionViewDtoSubjectKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              WorkflowAdmissionViewDtoSubjectKindEnum,
+            ),
+          ) as WorkflowAdmissionViewDtoSubjectKindEnum;
           result.subjectKind = valueDes;
           break;
         case r'declaration_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.declarationId = valueDes;
           break;
         case r'owning_requirement_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.owningRequirementId = valueDes;
           break;
         case r'verdict':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WorkflowAdmissionViewDtoVerdictEnum,
-                    ),
-                  )
-                  as WorkflowAdmissionViewDtoVerdictEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(WorkflowAdmissionViewDtoVerdictEnum),
+          ) as WorkflowAdmissionViewDtoVerdictEnum;
           result.verdict = valueDes;
           break;
         case r'missing_owning_row':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.missingOwningRow = valueDes;
           break;
         case r'unapproved_elements':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(WorkflowUnapprovedElementDto),
-                    ]),
-                  )
-                  as BuiltList<WorkflowUnapprovedElementDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(WorkflowUnapprovedElementDto),
+            ]),
+          ) as BuiltList<WorkflowUnapprovedElementDto>;
           result.unapprovedElements.replace(valueDes);
           break;
         case r'reachable':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.reachable = valueDes;
           break;
         case r'reachability_reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WorkflowAdmissionViewDtoReachabilityReasonEnum,
-                    ),
-                  )
-                  as WorkflowAdmissionViewDtoReachabilityReasonEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              WorkflowAdmissionViewDtoReachabilityReasonEnum,
+            ),
+          ) as WorkflowAdmissionViewDtoReachabilityReasonEnum;
           result.reachabilityReason = valueDes;
           break;
         case r'enabled_in_profiles':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.enabledInProfiles.replace(valueDes);
           break;
         case r'signed_decision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WorkflowAdmissionViewDtoSignedDecisionEnum,
-                    ),
-                  )
-                  as WorkflowAdmissionViewDtoSignedDecisionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              WorkflowAdmissionViewDtoSignedDecisionEnum,
+            ),
+          ) as WorkflowAdmissionViewDtoSignedDecisionEnum;
           result.signedDecision = valueDes;
           break;
         case r'contract_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.contractVersion = valueDes;
           break;
         case r'contract_digest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.contractDigest = valueDes;
           break;
         case r'created_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.createdAt = valueDes;
           break;
         default:

@@ -96,19 +96,18 @@ class _$UniversityExamReportSourceVersionViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'watermark':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.watermark = valueDes;
           break;
         case r'suppression_policy_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.suppressionPolicyVersion = valueDes;
           break;
         default:

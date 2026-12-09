@@ -119,40 +119,35 @@ class _$TimetableVersionSaveEntriesDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'base_revision':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.baseRevision = valueDes;
           break;
         case r'mode':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TimetableVersionSaveEntriesDtoModeEnum,
-                    ),
-                  )
-                  as TimetableVersionSaveEntriesDtoModeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TimetableVersionSaveEntriesDtoModeEnum,
+            ),
+          ) as TimetableVersionSaveEntriesDtoModeEnum;
           result.mode = valueDes;
           break;
         case r'slots':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TimetableVersionSlotDto),
-                    ]),
-                  )
-                  as BuiltList<TimetableVersionSlotDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TimetableVersionSlotDto),
+            ]),
+          ) as BuiltList<TimetableVersionSlotDto>;
           result.slots.replace(valueDes);
           break;
         default:

@@ -129,47 +129,40 @@ class _$LmsAssignmentJourneyRecordResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'score':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.score = valueDes;
           break;
         case r'feedback':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.feedback = valueDes;
           break;
         case r'action':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsAssignmentJourneyRecordResultDtoActionEnum,
-                    ),
-                  )
-                  as LmsAssignmentJourneyRecordResultDtoActionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsAssignmentJourneyRecordResultDtoActionEnum,
+            ),
+          ) as LmsAssignmentJourneyRecordResultDtoActionEnum;
           result.action = valueDes;
           break;
         case r'baseResultVersion':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.baseResultVersion = valueDes;
           break;
         default:

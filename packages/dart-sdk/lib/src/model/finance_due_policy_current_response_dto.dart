@@ -88,14 +88,10 @@ class _$FinanceDuePolicyCurrentResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'policy':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      FinanceDuePolicyResponseDto,
-                    ),
-                  )
-                  as FinanceDuePolicyResponseDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(FinanceDuePolicyResponseDto),
+          ) as FinanceDuePolicyResponseDto?;
           if (valueDes == null) continue;
           result.policy.replace(valueDes);
           break;

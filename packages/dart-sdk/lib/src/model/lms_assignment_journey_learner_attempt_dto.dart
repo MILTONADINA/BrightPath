@@ -153,71 +153,60 @@ class _$LmsAssignmentJourneyLearnerAttemptDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'attemptId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.attemptId = valueDes;
           break;
         case r'attemptNo':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.attemptNo = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsAssignmentJourneyLearnerAttemptDtoStateEnum,
-                    ),
-                  )
-                  as LmsAssignmentJourneyLearnerAttemptDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsAssignmentJourneyLearnerAttemptDtoStateEnum,
+            ),
+          ) as LmsAssignmentJourneyLearnerAttemptDtoStateEnum;
           result.state = valueDes;
           break;
         case r'submitted':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.submitted = valueDes;
           break;
         case r'lateness':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum,
-                    ),
-                  )
-                  as LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum,
+            ),
+          ) as LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum?;
           if (valueDes == null) continue;
           result.lateness = valueDes;
           break;
         case r'receiptAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.receiptAt = valueDes;
           break;
         case r'files':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LmsAssignmentJourneyGraderAttemptFileDto),
-                    ]),
-                  )
-                  as BuiltList<LmsAssignmentJourneyGraderAttemptFileDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LmsAssignmentJourneyGraderAttemptFileDto),
+            ]),
+          ) as BuiltList<LmsAssignmentJourneyGraderAttemptFileDto>;
           result.files.replace(valueDes);
           break;
         default:

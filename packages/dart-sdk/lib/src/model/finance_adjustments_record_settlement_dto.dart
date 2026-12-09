@@ -207,117 +207,93 @@ class _$FinanceAdjustmentsRecordSettlementDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FinanceAdjustmentsRecordSettlementDtoKindEnum,
-                    ),
-                  )
-                  as FinanceAdjustmentsRecordSettlementDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              FinanceAdjustmentsRecordSettlementDtoKindEnum,
+            ),
+          ) as FinanceAdjustmentsRecordSettlementDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'reference_namespace':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum,
-                    ),
-                  )
-                  as FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum,
+            ),
+          ) as FinanceAdjustmentsRecordSettlementDtoReferenceNamespaceEnum;
           result.referenceNamespace = valueDes;
           break;
         case r'reference':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reference = valueDes;
           break;
         case r'student_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.studentId = valueDes;
           break;
         case r'payer_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.payerRef = valueDes;
           break;
         case r'captured_on':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.capturedOn = valueDes;
           break;
         case r'amount':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.amount = valueDes;
           break;
         case r'currency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FinanceAdjustmentsRecordSettlementDtoCurrencyEnum,
-                    ),
-                  )
-                  as FinanceAdjustmentsRecordSettlementDtoCurrencyEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              FinanceAdjustmentsRecordSettlementDtoCurrencyEnum,
+            ),
+          ) as FinanceAdjustmentsRecordSettlementDtoCurrencyEnum;
           result.currency = valueDes;
           break;
         case r'custody_evidence_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.custodyEvidenceRef = valueDes;
           break;
         case r'custody_holder_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.custodyHolderId = valueDes;
           break;
         case r'proposed_obligation_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.proposedObligationId = valueDes;
           break;
         default:

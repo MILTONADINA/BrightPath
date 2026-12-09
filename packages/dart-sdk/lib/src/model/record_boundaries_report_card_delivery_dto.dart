@@ -118,42 +118,34 @@ class _$RecordBoundariesReportCardDeliveryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'channel':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.channel = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordBoundariesReportCardDeliveryDtoStateEnum,
-                    ),
-                  )
-                  as RecordBoundariesReportCardDeliveryDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordBoundariesReportCardDeliveryDtoStateEnum,
+            ),
+          ) as RecordBoundariesReportCardDeliveryDtoStateEnum;
           result.state = valueDes;
           break;
         case r'failure_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.failureCode = valueDes;
           break;
         case r'recorded_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.recordedAt = valueDes;
           break;
         default:

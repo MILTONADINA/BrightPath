@@ -109,29 +109,26 @@ class _$NativeOfflineJourneysRegistryPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'envelope_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.envelopeVersion = valueDes;
           break;
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(NativeOfflineJourneysRegistryEntryDto),
-                    ]),
-                  )
-                  as BuiltList<NativeOfflineJourneysRegistryEntryDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(NativeOfflineJourneysRegistryEntryDto),
+            ]),
+          ) as BuiltList<NativeOfflineJourneysRegistryEntryDto>;
           result.items.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

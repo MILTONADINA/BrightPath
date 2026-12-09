@@ -4,7 +4,9 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/transcript_term_year_not_applicable.dart';
+
 import 'dart:core';
+
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 import 'package:one_of/one_of.dart';
@@ -79,9 +81,10 @@ class _$TranscriptMinimizedTermResponseDtoYearSerializer
       FullType(TranscriptTermYearNotApplicable),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf =
-        serializers.deserialize(oneOfDataSrc, specifiedType: targetType)
-            as OneOf;
+    result.oneOf = serializers.deserialize(
+      oneOfDataSrc,
+      specifiedType: targetType,
+    ) as OneOf;
     return result.build();
   }
 }

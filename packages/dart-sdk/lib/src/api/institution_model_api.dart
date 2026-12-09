@@ -96,12 +96,11 @@ class InstitutionModelApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionModelControllerOutcomeAccess200Response,
-                  ),
-                )
-                as InstitutionModelControllerOutcomeAccess200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelControllerOutcomeAccess200Response,
+              ),
+            ) as InstitutionModelControllerOutcomeAccess200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -190,12 +189,11 @@ class InstitutionModelApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionModelControllerRecordApproval201Response,
-                  ),
-                )
-                as InstitutionModelControllerRecordApproval201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelControllerRecordApproval201Response,
+              ),
+            ) as InstitutionModelControllerRecordApproval201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -284,12 +282,11 @@ class InstitutionModelApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionModelControllerRecordClaim201Response,
-                  ),
-                )
-                as InstitutionModelControllerRecordClaim201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelControllerRecordClaim201Response,
+              ),
+            ) as InstitutionModelControllerRecordClaim201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -380,12 +377,11 @@ class InstitutionModelApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionModelControllerReplayClaims200Response,
-                  ),
-                )
-                as InstitutionModelControllerReplayClaims200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelControllerReplayClaims200Response,
+              ),
+            ) as InstitutionModelControllerReplayClaims200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -486,12 +482,11 @@ class InstitutionModelApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionModelMessagingControllerQueue201Response,
-                  ),
-                )
-                as InstitutionModelMessagingControllerQueue201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelMessagingControllerQueue201Response,
+              ),
+            ) as InstitutionModelMessagingControllerQueue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -580,12 +575,11 @@ class InstitutionModelApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionModelMessagingControllerQueue201Response,
-                  ),
-                )
-                as InstitutionModelMessagingControllerQueue201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelMessagingControllerQueue201Response,
+              ),
+            ) as InstitutionModelMessagingControllerQueue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -674,12 +668,11 @@ class InstitutionModelApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionModelMessagingControllerSetConsent201Response,
-                  ),
-                )
-                as InstitutionModelMessagingControllerSetConsent201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelMessagingControllerSetConsent201Response,
+              ),
+            ) as InstitutionModelMessagingControllerSetConsent201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

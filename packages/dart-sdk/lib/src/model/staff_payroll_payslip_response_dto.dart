@@ -153,76 +153,63 @@ class _$StaffPayrollPayslipResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      StaffPayrollPayslipResponseDtoKindEnum,
-                    ),
-                  )
-                  as StaffPayrollPayslipResponseDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              StaffPayrollPayslipResponseDtoKindEnum,
+            ),
+          ) as StaffPayrollPayslipResponseDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'employeeId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.employeeId = valueDes;
           break;
         case r'runId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.runId = valueDes;
           break;
         case r'runVersion':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.runVersion = valueDes;
           break;
         case r'currency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.currency = valueDes;
           break;
         case r'calculationDigest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.calculationDigest = valueDes;
           break;
         case r'lines':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(StaffPayrollPayslipLineDto),
-                    ]),
-                  )
-                  as BuiltList<StaffPayrollPayslipLineDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(StaffPayrollPayslipLineDto),
+            ]),
+          ) as BuiltList<StaffPayrollPayslipLineDto>;
           result.lines.replace(valueDes);
           break;
         case r'contentDigest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.contentDigest = valueDes;
           break;
         default:

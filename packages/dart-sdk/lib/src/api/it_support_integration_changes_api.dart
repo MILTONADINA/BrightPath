@@ -110,12 +110,11 @@ class ITSupportIntegrationChangesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IctIntegrationChangesControllerPropose201Response,
-                  ),
-                )
-                as IctIntegrationChangesControllerPropose201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IctIntegrationChangesControllerPropose201Response,
+              ),
+            ) as IctIntegrationChangesControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -208,12 +207,11 @@ class ITSupportIntegrationChangesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IctIntegrationChangesControllerList200Response,
-                  ),
-                )
-                as IctIntegrationChangesControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IctIntegrationChangesControllerList200Response,
+              ),
+            ) as IctIntegrationChangesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -312,12 +310,11 @@ class ITSupportIntegrationChangesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IctIntegrationChangesControllerPropose201Response,
-                  ),
-                )
-                as IctIntegrationChangesControllerPropose201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IctIntegrationChangesControllerPropose201Response,
+              ),
+            ) as IctIntegrationChangesControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -428,12 +425,11 @@ class ITSupportIntegrationChangesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IctIntegrationChangesControllerPropose201Response,
-                  ),
-                )
-                as IctIntegrationChangesControllerPropose201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IctIntegrationChangesControllerPropose201Response,
+              ),
+            ) as IctIntegrationChangesControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

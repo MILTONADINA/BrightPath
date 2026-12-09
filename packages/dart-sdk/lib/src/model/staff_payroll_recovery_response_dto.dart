@@ -98,23 +98,19 @@ class _$StaffPayrollRecoveryResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'runId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.runId = valueDes;
           break;
         case r'instructions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(StaffPayrollRecoveryInstructionDto),
-                    ]),
-                  )
-                  as BuiltList<StaffPayrollRecoveryInstructionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(StaffPayrollRecoveryInstructionDto),
+            ]),
+          ) as BuiltList<StaffPayrollRecoveryInstructionDto>;
           result.instructions.replace(valueDes);
           break;
         default:

@@ -128,47 +128,40 @@ class _$TenantIsolationAuditSnapshotDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'scope_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TenantIsolationAuditSnapshotDtoScopeKindEnum,
-                    ),
-                  )
-                  as TenantIsolationAuditSnapshotDtoScopeKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TenantIsolationAuditSnapshotDtoScopeKindEnum,
+            ),
+          ) as TenantIsolationAuditSnapshotDtoScopeKindEnum;
           result.scopeKind = valueDes;
           break;
         case r'as_of':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.asOf = valueDes;
           break;
         case r'expires_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.expiresAt = valueDes;
           break;
         case r'cohort_count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.cohortCount = valueDes;
           break;
         default:

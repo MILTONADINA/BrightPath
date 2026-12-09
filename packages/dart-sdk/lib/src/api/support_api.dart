@@ -98,12 +98,11 @@ class SupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SupportHandoffsControllerCreate201Response,
-                  ),
-                )
-                as SupportHandoffsControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SupportHandoffsControllerCreate201Response,
+              ),
+            ) as SupportHandoffsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -211,12 +210,11 @@ class SupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SupportHandoffsControllerList200Response,
-                  ),
-                )
-                as SupportHandoffsControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SupportHandoffsControllerList200Response,
+              ),
+            ) as SupportHandoffsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -323,12 +321,11 @@ class SupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SupportHandoffsControllerCreate201Response,
-                  ),
-                )
-                as SupportHandoffsControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SupportHandoffsControllerCreate201Response,
+              ),
+            ) as SupportHandoffsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

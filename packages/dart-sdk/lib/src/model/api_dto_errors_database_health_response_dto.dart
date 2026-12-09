@@ -129,54 +129,42 @@ class _$ApiDtoErrorsDatabaseHealthResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'isHealthy':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.isHealthy = valueDes;
           break;
         case r'connectivity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum,
-                    ),
-                  )
-                  as ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum,
+            ),
+          ) as ApiDtoErrorsDatabaseHealthResponseDtoConnectivityEnum;
           result.connectivity = valueDes;
           break;
         case r'functions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ApiDtoErrorsDatabaseFunctionHealthDto),
-                    ]),
-                  )
-                  as BuiltList<ApiDtoErrorsDatabaseFunctionHealthDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ApiDtoErrorsDatabaseFunctionHealthDto),
+            ]),
+          ) as BuiltList<ApiDtoErrorsDatabaseFunctionHealthDto>;
           result.functions.replace(valueDes);
           break;
         case r'performance':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ApiDtoErrorsDatabasePerformanceDto,
-                    ),
-                  )
-                  as ApiDtoErrorsDatabasePerformanceDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ApiDtoErrorsDatabasePerformanceDto),
+          ) as ApiDtoErrorsDatabasePerformanceDto;
           result.performance.replace(valueDes);
           break;
         case r'lastChecked':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.lastChecked = valueDes;
           break;
         default:

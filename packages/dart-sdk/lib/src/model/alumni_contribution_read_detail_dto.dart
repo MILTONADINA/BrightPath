@@ -211,125 +211,99 @@ class _$AlumniContributionReadDetailDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'family':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniContributionReadDetailDtoFamilyEnum,
-                    ),
-                  )
-                  as AlumniContributionReadDetailDtoFamilyEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniContributionReadDetailDtoFamilyEnum,
+            ),
+          ) as AlumniContributionReadDetailDtoFamilyEnum;
           result.family = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniContributionReadDetailDtoStateEnum,
-                    ),
-                  )
-                  as AlumniContributionReadDetailDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniContributionReadDetailDtoStateEnum,
+            ),
+          ) as AlumniContributionReadDetailDtoStateEnum;
           result.state = valueDes;
           break;
         case r'alumni_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.alumniId = valueDes;
           break;
         case r'relationship_version_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.relationshipVersionId = valueDes;
           break;
         case r'finance_settlement_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.financeSettlementId = valueDes;
           break;
         case r'instants':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniContributionInstantsDto,
-                    ),
-                  )
-                  as AlumniContributionInstantsDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AlumniContributionInstantsDto),
+          ) as AlumniContributionInstantsDto;
           result.instants.replace(valueDes);
           break;
         case r'restricted_allocation_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.restrictedAllocationId = valueDes;
           break;
         case r'acceptance_versions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AlumniContributionAcceptanceVersionDto),
-                    ]),
-                  )
-                  as BuiltList<AlumniContributionAcceptanceVersionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AlumniContributionAcceptanceVersionDto),
+            ]),
+          ) as BuiltList<AlumniContributionAcceptanceVersionDto>;
           result.acceptanceVersions.replace(valueDes);
           break;
         case r'acceptance_versions_truncated':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.acceptanceVersionsTruncated = valueDes;
           break;
         case r'custody_completion':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AlumniContributionCustodyCompletionDto,
-                    ),
-                  )
-                  as AlumniContributionCustodyCompletionDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AlumniContributionCustodyCompletionDto,
+            ),
+          ) as AlumniContributionCustodyCompletionDto?;
           if (valueDes == null) continue;
           result.custodyCompletion.replace(valueDes);
           break;
         case r'approved_valuation_policy_version_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.approvedValuationPolicyVersionId = valueDes;
           break;

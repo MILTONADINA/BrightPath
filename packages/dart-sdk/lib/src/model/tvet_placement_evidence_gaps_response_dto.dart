@@ -139,59 +139,50 @@ class _$TvetPlacementEvidenceGapsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'placement_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.placementId = valueDes;
           break;
         case r'required':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.required_ = valueDes;
           break;
         case r'evaluated_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.evaluatedAt = valueDes;
           break;
         case r'blocking_count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.blockingCount = valueDes;
           break;
         case r'versions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType(int),
-                    ]),
-                  )
-                  as BuiltMap<String, int>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType(int),
+            ]),
+          ) as BuiltMap<String, int>;
           result.versions.replace(valueDes);
           break;
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TvetPlacementEvidenceItemDto),
-                    ]),
-                  )
-                  as BuiltList<TvetPlacementEvidenceItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TvetPlacementEvidenceItemDto),
+            ]),
+          ) as BuiltList<TvetPlacementEvidenceItemDto>;
           result.items.replace(valueDes);
           break;
         default:

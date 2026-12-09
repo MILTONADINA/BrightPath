@@ -102,30 +102,24 @@ class _$PayrollCorrectionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intentId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(PayrollCorrectionDtoKindEnum),
-                  )
-                  as PayrollCorrectionDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PayrollCorrectionDtoKindEnum),
+          ) as PayrollCorrectionDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'deltaNet':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.deltaNet = valueDes;
           break;
         default:

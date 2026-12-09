@@ -114,41 +114,31 @@ class _$EmploymentCaseRoleAssignDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'principal_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.principalId = valueDes;
           break;
         case r'role':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      EmploymentCaseRoleAssignDtoRoleEnum,
-                    ),
-                  )
-                  as EmploymentCaseRoleAssignDtoRoleEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EmploymentCaseRoleAssignDtoRoleEnum),
+          ) as EmploymentCaseRoleAssignDtoRoleEnum;
           result.role = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reason = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         default:

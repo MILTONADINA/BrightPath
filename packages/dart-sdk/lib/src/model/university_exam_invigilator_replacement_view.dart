@@ -96,25 +96,19 @@ class _$UniversityExamInvigilatorReplacementViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'replaced':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityExamInvigilatorTransitionView,
-                    ),
-                  )
-                  as UniversityExamInvigilatorTransitionView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityExamInvigilatorTransitionView,
+            ),
+          ) as UniversityExamInvigilatorTransitionView;
           result.replaced.replace(valueDes);
           break;
         case r'replacement':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityExamInvigilatorView,
-                    ),
-                  )
-                  as UniversityExamInvigilatorView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UniversityExamInvigilatorView),
+          ) as UniversityExamInvigilatorView;
           result.replacement.replace(valueDes);
           break;
         default:

@@ -95,23 +95,19 @@ class _$IctCustodyEventPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(IctCustodyEventViewDto),
-                    ]),
-                  )
-                  as BuiltList<IctCustodyEventViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(IctCustodyEventViewDto),
+            ]),
+          ) as BuiltList<IctCustodyEventViewDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(IctDevicePageMetaDto),
-                  )
-                  as IctDevicePageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(IctDevicePageMetaDto),
+          ) as IctDevicePageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

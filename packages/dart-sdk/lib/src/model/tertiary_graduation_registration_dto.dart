@@ -149,72 +149,58 @@ class _$TertiaryGraduationRegistrationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'ceremony_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.ceremonyId = valueDes;
           break;
         case r'award_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.awardId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryGraduationRegistrationDtoStateEnum,
-                    ),
-                  )
-                  as TertiaryGraduationRegistrationDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TertiaryGraduationRegistrationDtoStateEnum,
+            ),
+          ) as TertiaryGraduationRegistrationDtoStateEnum;
           result.state = valueDes;
           break;
         case r'created_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.createdAt = valueDes;
           break;
         case r'events':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryGraduationRegistrationEventDto),
-                    ]),
-                  )
-                  as BuiltList<TertiaryGraduationRegistrationEventDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryGraduationRegistrationEventDto),
+            ]),
+          ) as BuiltList<TertiaryGraduationRegistrationEventDto>;
           result.events.replace(valueDes);
           break;
         case r'attendance':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryGraduationAttendanceVersionDto),
-                    ]),
-                  )
-                  as BuiltList<TertiaryGraduationAttendanceVersionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryGraduationAttendanceVersionDto),
+            ]),
+          ) as BuiltList<TertiaryGraduationAttendanceVersionDto>;
           result.attendance.replace(valueDes);
           break;
         default:

@@ -111,41 +111,31 @@ class _$CohortProfilesClaimCellDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'dimension':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.dimension = valueDes;
           break;
         case r'subject':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.subject = valueDes;
           break;
         case r'label':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.label = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesClaimCellDtoStatusEnum,
-                    ),
-                  )
-                  as CohortProfilesClaimCellDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CohortProfilesClaimCellDtoStatusEnum),
+          ) as CohortProfilesClaimCellDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

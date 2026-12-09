@@ -123,58 +123,38 @@ class _$SyncDatasetPreloadCollectionsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'students':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.students.replace(valueDes);
           break;
         case r'classes':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.classes.replace(valueDes);
           break;
         case r'subjects':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.subjects.replace(valueDes);
           break;
         case r'attendance':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.attendance.replace(valueDes);
           break;
         case r'messages':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.messages.replace(valueDes);
           break;
         default:

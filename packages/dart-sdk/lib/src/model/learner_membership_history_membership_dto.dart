@@ -173,93 +173,75 @@ class _$LearnerMembershipHistoryMembershipDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'cohort_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.cohortId = valueDes;
           break;
         case r'period_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.periodId = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipHistoryMembershipDtoStatusEnum,
-                    ),
-                  )
-                  as LearnerMembershipHistoryMembershipDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipHistoryMembershipDtoStatusEnum,
+            ),
+          ) as LearnerMembershipHistoryMembershipDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'closed_reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LearnerMembershipHistoryMembershipDtoClosedReasonEnum,
-                    ),
-                  )
-                  as LearnerMembershipHistoryMembershipDtoClosedReasonEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              LearnerMembershipHistoryMembershipDtoClosedReasonEnum,
+            ),
+          ) as LearnerMembershipHistoryMembershipDtoClosedReasonEnum?;
           if (valueDes == null) continue;
           result.closedReason = valueDes;
           break;
         case r'effective_from':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.effectiveFrom = valueDes;
           break;
         case r'effective_to':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.effectiveTo = valueDes;
           break;
         case r'prior_membership_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.priorMembershipId = valueDes;
           break;
         case r'origin':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipHistoryMembershipDtoOriginEnum,
-                    ),
-                  )
-                  as LearnerMembershipHistoryMembershipDtoOriginEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipHistoryMembershipDtoOriginEnum,
+            ),
+          ) as LearnerMembershipHistoryMembershipDtoOriginEnum;
           result.origin = valueDes;
           break;
         default:

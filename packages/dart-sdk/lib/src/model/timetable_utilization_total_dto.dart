@@ -103,24 +103,24 @@ class _$TimetableUtilizationTotalDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'resource_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.resourceKind = valueDes;
           break;
         case r'resources':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.resources = valueDes;
           break;
         case r'reserved_minutes':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.reservedMinutes = valueDes;
           break;
         default:

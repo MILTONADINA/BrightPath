@@ -125,52 +125,40 @@ class _$ProviderCustodyCountryGatewayDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'provider':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.provider = valueDes;
           break;
         case r'name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.name = valueDes;
           break;
         case r'is_active':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.isActive = valueDes;
           break;
         case r'custody_status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ProviderCustodyCountryGatewayDtoCustodyStatusEnum,
-                    ),
-                  )
-                  as ProviderCustodyCountryGatewayDtoCustodyStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ProviderCustodyCountryGatewayDtoCustodyStatusEnum,
+            ),
+          ) as ProviderCustodyCountryGatewayDtoCustodyStatusEnum;
           result.custodyStatus = valueDes;
           break;
         case r'advertised_operations':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.advertisedOperations.replace(valueDes);
           break;
         default:

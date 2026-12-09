@@ -136,59 +136,47 @@ class _$PrivacyRightsExportCapabilityDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'capability_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.capabilityId = valueDes;
           break;
         case r'case_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.caseId = valueDes;
           break;
         case r'token':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.token = valueDes;
           break;
         case r'expires_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.expiresAt = valueDes;
           break;
         case r'delivery':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrivacyRightsExportCapabilityDtoDeliveryEnum,
-                    ),
-                  )
-                  as PrivacyRightsExportCapabilityDtoDeliveryEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PrivacyRightsExportCapabilityDtoDeliveryEnum,
+            ),
+          ) as PrivacyRightsExportCapabilityDtoDeliveryEnum;
           result.delivery = valueDes;
           break;
         case r'notice_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.noticeKey = valueDes;
           break;
         default:

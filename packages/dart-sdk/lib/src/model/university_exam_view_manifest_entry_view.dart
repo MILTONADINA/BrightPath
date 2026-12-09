@@ -146,65 +146,53 @@ class _$UniversityExamViewManifestEntryViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'view_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityExamViewManifestEntryViewViewKeyEnum,
-                    ),
-                  )
-                  as UniversityExamViewManifestEntryViewViewKeyEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityExamViewManifestEntryViewViewKeyEnum,
+            ),
+          ) as UniversityExamViewManifestEntryViewViewKeyEnum;
           result.viewKey = valueDes;
           break;
         case r'mode':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityExamViewManifestEntryViewModeEnum,
-                    ),
-                  )
-                  as UniversityExamViewManifestEntryViewModeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityExamViewManifestEntryViewModeEnum,
+            ),
+          ) as UniversityExamViewManifestEntryViewModeEnum;
           result.mode = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityExamViewManifestEntryViewReasonEnum,
-                    ),
-                  )
-                  as UniversityExamViewManifestEntryViewReasonEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityExamViewManifestEntryViewReasonEnum,
+            ),
+          ) as UniversityExamViewManifestEntryViewReasonEnum;
           result.reason = valueDes;
           break;
         case r'policy_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.policyVersion = valueDes;
           break;
         case r'max_stale_seconds':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.maxStaleSeconds = valueDes;
           break;
         case r'expires_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.expiresAt = valueDes;
           break;

@@ -154,12 +154,11 @@ class AlumniDirectoryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniDirectoryMentorshipControllerCount200Response,
-                  ),
-                )
-                as AlumniDirectoryMentorshipControllerCount200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniDirectoryMentorshipControllerCount200Response,
+              ),
+            ) as AlumniDirectoryMentorshipControllerCount200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -321,12 +320,11 @@ class AlumniDirectoryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniDirectoryMentorshipControllerLookup200Response,
-                  ),
-                )
-                as AlumniDirectoryMentorshipControllerLookup200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniDirectoryMentorshipControllerLookup200Response,
+              ),
+            ) as AlumniDirectoryMentorshipControllerLookup200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -481,12 +479,11 @@ class AlumniDirectoryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniDirectoryMentorshipControllerSearch200Response,
-                  ),
-                )
-                as AlumniDirectoryMentorshipControllerSearch200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniDirectoryMentorshipControllerSearch200Response,
+              ),
+            ) as AlumniDirectoryMentorshipControllerSearch200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

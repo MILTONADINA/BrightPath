@@ -93,21 +93,17 @@ class _$RecordIncidentResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'incident':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(IncidentReportDto),
-                  )
-                  as IncidentReportDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(IncidentReportDto),
+          ) as IncidentReportDto;
           result.incident.replace(valueDes);
           break;
         case r'duplicate':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.duplicate = valueDes;
           break;
         default:

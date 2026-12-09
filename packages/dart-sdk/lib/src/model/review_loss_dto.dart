@@ -89,21 +89,17 @@ class _$ReviewLossDtoSerializer implements PrimitiveSerializer<ReviewLossDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'decision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ReviewLossDtoDecisionEnum),
-                  )
-                  as ReviewLossDtoDecisionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ReviewLossDtoDecisionEnum),
+          ) as ReviewLossDtoDecisionEnum;
           result.decision = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         default:

@@ -120,42 +120,34 @@ class _$AssetStockModelCustodyHistoryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'asset_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.assetId = valueDes;
           break;
         case r'legal_owner_organization_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.legalOwnerOrganizationId = valueDes;
           break;
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AssetStockModelCustodyEventDto),
-                    ]),
-                  )
-                  as BuiltList<AssetStockModelCustodyEventDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AssetStockModelCustodyEventDto),
+            ]),
+          ) as BuiltList<AssetStockModelCustodyEventDto>;
           result.items.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

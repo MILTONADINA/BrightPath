@@ -107,32 +107,26 @@ class _$ConductOfflineDraftItemResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'valid':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.valid = valueDes;
           break;
         case r'issues':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ConductOfflineDraftItemResultDtoIssuesEnum),
-                    ]),
-                  )
-                  as BuiltList<ConductOfflineDraftItemResultDtoIssuesEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ConductOfflineDraftItemResultDtoIssuesEnum),
+            ]),
+          ) as BuiltList<ConductOfflineDraftItemResultDtoIssuesEnum>;
           result.issues.replace(valueDes);
           break;
         default:

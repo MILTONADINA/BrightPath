@@ -113,34 +113,28 @@ class _$TertiaryRegistrationCourseOutcomeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'offering_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.offeringId = valueDes;
           break;
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryRegistrationCourseOutcomeDtoOutcomeEnum,
-                    ),
-                  )
-                  as TertiaryRegistrationCourseOutcomeDtoOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TertiaryRegistrationCourseOutcomeDtoOutcomeEnum,
+            ),
+          ) as TertiaryRegistrationCourseOutcomeDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      TertiaryRegistrationCourseOutcomeDtoReasonEnum,
-                    ),
-                  )
-                  as TertiaryRegistrationCourseOutcomeDtoReasonEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              TertiaryRegistrationCourseOutcomeDtoReasonEnum,
+            ),
+          ) as TertiaryRegistrationCourseOutcomeDtoReasonEnum?;
           if (valueDes == null) continue;
           result.reason = valueDes;
           break;

@@ -146,49 +146,49 @@ class _$AlumniMentorshipReportMeasureResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniMentorshipReportMeasureResponseDtoKindEnum,
-                    ),
-                  )
-                  as AlumniMentorshipReportMeasureResponseDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniMentorshipReportMeasureResponseDtoKindEnum,
+            ),
+          ) as AlumniMentorshipReportMeasureResponseDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniMentorshipReportMeasureResponseDtoStatusEnum,
-                    ),
-                  )
-                  as AlumniMentorshipReportMeasureResponseDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniMentorshipReportMeasureResponseDtoStatusEnum,
+            ),
+          ) as AlumniMentorshipReportMeasureResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'observed':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.observed = valueDes;
           break;
         case r'denominator':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.denominator = valueDes;
           break;
         case r'missing':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.missing = valueDes;
           break;
         case r'completeness':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.completeness = valueDes;
           break;
         default:

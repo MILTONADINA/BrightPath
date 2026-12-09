@@ -311,192 +311,150 @@ class _$InitializeOrgDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'setupType':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      InitializeOrgDtoSetupTypeEnum,
-                    ),
-                  )
-                  as InitializeOrgDtoSetupTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(InitializeOrgDtoSetupTypeEnum),
+          ) as InitializeOrgDtoSetupTypeEnum;
           result.setupType = valueDes;
           break;
         case r'orgName':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.orgName = valueDes;
           break;
         case r'slug':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.slug = valueDes;
           break;
         case r'countryPresetId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.countryPresetId = valueDes;
           break;
         case r'currency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.currency = valueDes;
           break;
         case r'timezone':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.timezone = valueDes;
           break;
         case r'locale':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.locale = valueDes;
           break;
         case r'address':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.address = valueDes;
           break;
         case r'city':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.city = valueDes;
           break;
         case r'postalCode':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.postalCode = valueDes;
           break;
         case r'phone':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.phone = valueDes;
           break;
         case r'email':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.email = valueDes;
           break;
         case r'website':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.website = valueDes;
           break;
         case r'curriculum':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.curriculum = valueDes;
           break;
         case r'schoolType':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.schoolType = valueDes;
           break;
         case r'institutionLevel':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      InitializeOrgDtoInstitutionLevelEnum,
-                    ),
-                  )
-                  as InitializeOrgDtoInstitutionLevelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(InitializeOrgDtoInstitutionLevelEnum),
+          ) as InitializeOrgDtoInstitutionLevelEnum;
           result.institutionLevel = valueDes;
           break;
         case r'boardingType':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      InitializeOrgDtoBoardingTypeEnum,
-                    ),
-                  )
-                  as InitializeOrgDtoBoardingTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(InitializeOrgDtoBoardingTypeEnum),
+          ) as InitializeOrgDtoBoardingTypeEnum;
           result.boardingType = valueDes;
           break;
         case r'gender':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(InitializeOrgDtoGenderEnum),
-                  )
-                  as InitializeOrgDtoGenderEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(InitializeOrgDtoGenderEnum),
+          ) as InitializeOrgDtoGenderEnum;
           result.gender = valueDes;
           break;
         case r'capacity':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.capacity = valueDes;
           break;
         case r'principalName':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.principalName = valueDes;
           break;
         case r'establishedYear':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.establishedYear = valueDes;
           break;
         default:

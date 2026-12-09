@@ -84,14 +84,12 @@ class _$AuthCeremoniesOAuthStartDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'provider':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AuthCeremoniesOAuthStartDtoProviderEnum,
-                    ),
-                  )
-                  as AuthCeremoniesOAuthStartDtoProviderEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AuthCeremoniesOAuthStartDtoProviderEnum,
+            ),
+          ) as AuthCeremoniesOAuthStartDtoProviderEnum;
           result.provider = valueDes;
           break;
         default:

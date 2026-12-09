@@ -97,25 +97,21 @@ class _$ParticipationContestReviewViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ParticipationContestReviewViewStateEnum,
-                    ),
-                  )
-                  as ParticipationContestReviewViewStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ParticipationContestReviewViewStateEnum,
+            ),
+          ) as ParticipationContestReviewViewStateEnum;
           result.state = valueDes;
           break;
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ParticipationContestReviewViewOutcomeEnum,
-                    ),
-                  )
-                  as ParticipationContestReviewViewOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ParticipationContestReviewViewOutcomeEnum,
+            ),
+          ) as ParticipationContestReviewViewOutcomeEnum;
           result.outcome = valueDes;
           break;
         default:

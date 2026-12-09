@@ -100,30 +100,24 @@ class _$GuardianCustodyLinkDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'relationship':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.relationship = valueDes;
           break;
         case r'can_pickup':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.canPickup = valueDes;
           break;
         case r'custody_rights_recorded':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.custodyRightsRecorded = valueDes;
           break;
         default:

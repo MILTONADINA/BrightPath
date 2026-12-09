@@ -150,79 +150,67 @@ class _$ApiProviderObservabilityOperationVerdictDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'operation_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.operationId = valueDes;
           break;
         case r'acceptance':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum,
-                    ),
-                  )
-                  as ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum,
+            ),
+          ) as ApiProviderObservabilityOperationVerdictDtoAcceptanceEnum;
           result.acceptance = valueDes;
           break;
         case r'completion':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ApiProviderObservabilityOperationVerdictDtoCompletionEnum,
-                    ),
-                  )
-                  as ApiProviderObservabilityOperationVerdictDtoCompletionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ApiProviderObservabilityOperationVerdictDtoCompletionEnum,
+            ),
+          ) as ApiProviderObservabilityOperationVerdictDtoCompletionEnum;
           result.completion = valueDes;
           break;
         case r'links':
           final valueDes =
               serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType(
-                        ApiProviderObservabilityOperationVerdictDtoLinksEnum,
-                      ),
-                    ]),
-                  )
-                  as BuiltMap<
-                    String,
-                    ApiProviderObservabilityOperationVerdictDtoLinksEnum
-                  >;
+                value,
+                specifiedType: const FullType(BuiltMap, [
+                  FullType(String),
+                  FullType(
+                    ApiProviderObservabilityOperationVerdictDtoLinksEnum,
+                  ),
+                ]),
+              ) as BuiltMap<
+                String,
+                ApiProviderObservabilityOperationVerdictDtoLinksEnum
+              >;
           result.links.replace(valueDes);
           break;
         case r'evidence':
           final valueDes =
               serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType(
-                        ApiProviderObservabilityOperationVerdictDtoEvidenceEnum,
-                      ),
-                    ]),
-                  )
-                  as BuiltMap<
-                    String,
-                    ApiProviderObservabilityOperationVerdictDtoEvidenceEnum
-                  >;
+                value,
+                specifiedType: const FullType(BuiltMap, [
+                  FullType(String),
+                  FullType(
+                    ApiProviderObservabilityOperationVerdictDtoEvidenceEnum,
+                  ),
+                ]),
+              ) as BuiltMap<
+                String,
+                ApiProviderObservabilityOperationVerdictDtoEvidenceEnum
+              >;
           result.evidence.replace(valueDes);
           break;
         case r'reasons':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.reasons.replace(valueDes);
           break;
         default:

@@ -104,12 +104,11 @@ class HealthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiDtoErrorsContractControllerReport200Response,
-                  ),
-                )
-                as ApiDtoErrorsContractControllerReport200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiDtoErrorsContractControllerReport200Response,
+              ),
+            ) as ApiDtoErrorsContractControllerReport200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -182,12 +181,11 @@ class HealthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    HealthAdminChecksControllerCheckIntegrations200Response,
-                  ),
-                )
-                as HealthAdminChecksControllerCheckIntegrations200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                HealthAdminChecksControllerCheckIntegrations200Response,
+              ),
+            ) as HealthAdminChecksControllerCheckIntegrations200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -260,12 +258,11 @@ class HealthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    HealthAdminChecksControllerCheckSecurity200Response,
-                  ),
-                )
-                as HealthAdminChecksControllerCheckSecurity200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                HealthAdminChecksControllerCheckSecurity200Response,
+              ),
+            ) as HealthAdminChecksControllerCheckSecurity200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -338,12 +335,11 @@ class HealthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    HealthAdminControllerCheckDataIntegrity200Response,
-                  ),
-                )
-                as HealthAdminControllerCheckDataIntegrity200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                HealthAdminControllerCheckDataIntegrity200Response,
+              ),
+            ) as HealthAdminControllerCheckDataIntegrity200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -416,12 +412,11 @@ class HealthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    HealthAdminControllerCheckPerformance200Response,
-                  ),
-                )
-                as HealthAdminControllerCheckPerformance200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                HealthAdminControllerCheckPerformance200Response,
+              ),
+            ) as HealthAdminControllerCheckPerformance200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -494,12 +489,11 @@ class HealthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    HealthAdminControllerCheckRlsPolicies200Response,
-                  ),
-                )
-                as HealthAdminControllerCheckRlsPolicies200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                HealthAdminControllerCheckRlsPolicies200Response,
+              ),
+            ) as HealthAdminControllerCheckRlsPolicies200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -572,12 +566,11 @@ class HealthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    HealthControllerGetDatabaseConnectivity200Response,
-                  ),
-                )
-                as HealthControllerGetDatabaseConnectivity200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                HealthControllerGetDatabaseConnectivity200Response,
+              ),
+            ) as HealthControllerGetDatabaseConnectivity200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -650,12 +643,11 @@ class HealthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    HealthControllerGetDatabaseHealth200Response,
-                  ),
-                )
-                as HealthControllerGetDatabaseHealth200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                HealthControllerGetDatabaseHealth200Response,
+              ),
+            ) as HealthControllerGetDatabaseHealth200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -763,12 +755,11 @@ class HealthApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    HealthControllerGetHealth200Response,
-                  ),
-                )
-                as HealthControllerGetHealth200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                HealthControllerGetHealth200Response,
+              ),
+            ) as HealthControllerGetHealth200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -214,12 +214,11 @@ class UsersApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    UsersAdminControllerFindAll200Response,
-                  ),
-                )
-                as UsersAdminControllerFindAll200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                UsersAdminControllerFindAll200Response,
+              ),
+            ) as UsersAdminControllerFindAll200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

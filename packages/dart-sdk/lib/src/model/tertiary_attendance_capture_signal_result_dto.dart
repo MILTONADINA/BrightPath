@@ -176,94 +176,74 @@ class _$TertiaryAttendanceCaptureSignalResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'signal_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.signalId = valueDes;
           break;
         case r'session_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.sessionId = valueDes;
           break;
         case r'learner_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.learnerId = valueDes;
           break;
         case r'method':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryAttendanceCaptureSignalResultDtoMethodEnum,
-                    ),
-                  )
-                  as TertiaryAttendanceCaptureSignalResultDtoMethodEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TertiaryAttendanceCaptureSignalResultDtoMethodEnum,
+            ),
+          ) as TertiaryAttendanceCaptureSignalResultDtoMethodEnum;
           result.method = valueDes;
           break;
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum,
-                    ),
-                  )
-                  as TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum,
+            ),
+          ) as TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'rejection_reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.rejectionReason = valueDes;
           break;
         case r'decision_written':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.decisionWritten = valueDes;
           break;
         case r'learner_decision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum,
-                    ),
-                  )
-                  as TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum,
+            ),
+          ) as TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum?;
           if (valueDes == null) continue;
           result.learnerDecision = valueDes;
           break;
         case r'capture_time':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryAttendanceCaptureTimeDto,
-                    ),
-                  )
-                  as TertiaryAttendanceCaptureTimeDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TertiaryAttendanceCaptureTimeDto),
+          ) as TertiaryAttendanceCaptureTimeDto;
           result.captureTime.replace(valueDes);
           break;
         default:

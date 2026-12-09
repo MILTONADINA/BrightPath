@@ -97,12 +97,11 @@ class AlumniOnboardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniOnboardingEventsContributionControllerAccept200Response,
-                  ),
-                )
-                as AlumniOnboardingEventsContributionControllerAccept200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniOnboardingEventsContributionControllerAccept200Response,
+              ),
+            ) as AlumniOnboardingEventsContributionControllerAccept200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -198,12 +197,11 @@ class AlumniOnboardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniOnboardingEventsContributionControllerIssue201Response,
-                  ),
-                )
-                as AlumniOnboardingEventsContributionControllerIssue201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniOnboardingEventsContributionControllerIssue201Response,
+              ),
+            ) as AlumniOnboardingEventsContributionControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -313,12 +311,11 @@ class AlumniOnboardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniOnboardingEventsContributionControllerPutField200Response,
-                  ),
-                )
-                as AlumniOnboardingEventsContributionControllerPutField200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniOnboardingEventsContributionControllerPutField200Response,
+              ),
+            ) as AlumniOnboardingEventsContributionControllerPutField200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

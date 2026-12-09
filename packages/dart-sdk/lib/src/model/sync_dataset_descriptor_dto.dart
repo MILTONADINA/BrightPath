@@ -204,125 +204,101 @@ class _$SyncDatasetDescriptorDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'dataset_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.datasetId = valueDes;
           break;
         case r'schema_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.schemaVersion = valueDes;
           break;
         case r'source_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.sourceVersion = valueDes;
           break;
         case r'observed_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.observedAt = valueDes;
           break;
         case r'completeness':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SyncDatasetDescriptorDtoCompletenessEnum,
-                    ),
-                  )
-                  as SyncDatasetDescriptorDtoCompletenessEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SyncDatasetDescriptorDtoCompletenessEnum,
+            ),
+          ) as SyncDatasetDescriptorDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
         case r'page_count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.pageCount = valueDes;
           break;
         case r'truncated_collections':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.truncatedCollections.replace(valueDes);
           break;
         case r'expires_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.expiresAt = valueDes;
           break;
         case r'capacity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(SyncDatasetCapacityDto),
-                  )
-                  as SyncDatasetCapacityDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SyncDatasetCapacityDto),
+          ) as SyncDatasetCapacityDto;
           result.capacity.replace(valueDes);
           break;
         case r'revocation_policy':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.revocationPolicy = valueDes;
           break;
         case r'lease':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(SyncDatasetLeaseSummaryDto),
-                  )
-                  as SyncDatasetLeaseSummaryDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SyncDatasetLeaseSummaryDto),
+          ) as SyncDatasetLeaseSummaryDto;
           result.lease.replace(valueDes);
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SyncDatasetDescriptorDtoStatusEnum,
-                    ),
-                  )
-                  as SyncDatasetDescriptorDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SyncDatasetDescriptorDtoStatusEnum),
+          ) as SyncDatasetDescriptorDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'reasons':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(SyncDatasetDescriptorDtoReasonsEnum),
-                    ]),
-                  )
-                  as BuiltList<SyncDatasetDescriptorDtoReasonsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(SyncDatasetDescriptorDtoReasonsEnum),
+            ]),
+          ) as BuiltList<SyncDatasetDescriptorDtoReasonsEnum>;
           result.reasons.replace(valueDes);
           break;
         default:

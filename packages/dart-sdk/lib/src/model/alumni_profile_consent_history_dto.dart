@@ -151,91 +151,61 @@ class _$AlumniProfileConsentHistoryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'identity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniProfileConsentIdentityVersionDto,
-                    ),
-                  )
-                  as AlumniProfileConsentIdentityVersionDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniProfileConsentIdentityVersionDto,
+            ),
+          ) as AlumniProfileConsentIdentityVersionDto;
           result.identity.replace(valueDes);
           break;
         case r'awards':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.awards.replace(valueDes);
           break;
         case r'contacts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.contacts.replace(valueDes);
           break;
         case r'visibility':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.visibility.replace(valueDes);
           break;
         case r'purpose_grants':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.purposeGrants.replace(valueDes);
           break;
         case r'directory':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.directory.replace(valueDes);
           break;
         case r'free_text':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.freeText.replace(valueDes);
           break;
         case r'external_profiles':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.externalProfiles.replace(valueDes);
           break;
         default:

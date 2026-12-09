@@ -95,23 +95,17 @@ class _$TypedOfflineEnvelopeVersionsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'dataset_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.datasetVersion = valueDes;
           break;
         case r'operation_versions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.operationVersions.replace(valueDes);
           break;
         default:

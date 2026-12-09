@@ -89,14 +89,12 @@ class _$CommPreferenceListResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CommPreferenceResponseDto),
-                    ]),
-                  )
-                  as BuiltList<CommPreferenceResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CommPreferenceResponseDto),
+            ]),
+          ) as BuiltList<CommPreferenceResponseDto>;
           result.items.replace(valueDes);
           break;
         default:

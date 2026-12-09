@@ -98,12 +98,11 @@ class AccessAdministrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PrincipalAccessControllerCheck200Response,
-                  ),
-                )
-                as PrincipalAccessControllerCheck200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalAccessControllerCheck200Response,
+              ),
+            ) as PrincipalAccessControllerCheck200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -198,12 +197,11 @@ class AccessAdministrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PrincipalAccessControllerCompose201Response,
-                  ),
-                )
-                as PrincipalAccessControllerCompose201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalAccessControllerCompose201Response,
+              ),
+            ) as PrincipalAccessControllerCompose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -287,12 +285,11 @@ class AccessAdministrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PrincipalAccessControllerComposerOptions200Response,
-                  ),
-                )
-                as PrincipalAccessControllerComposerOptions200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalAccessControllerComposerOptions200Response,
+              ),
+            ) as PrincipalAccessControllerComposerOptions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -400,12 +397,11 @@ class AccessAdministrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PrincipalAccessControllerListExits200Response,
-                  ),
-                )
-                as PrincipalAccessControllerListExits200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalAccessControllerListExits200Response,
+              ),
+            ) as PrincipalAccessControllerListExits200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -496,12 +492,11 @@ class AccessAdministrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PrincipalAccessControllerReadExit200Response,
-                  ),
-                )
-                as PrincipalAccessControllerReadExit200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalAccessControllerReadExit200Response,
+              ),
+            ) as PrincipalAccessControllerReadExit200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -596,12 +591,11 @@ class AccessAdministrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    PrincipalAccessControllerScheduleExit201Response,
-                  ),
-                )
-                as PrincipalAccessControllerScheduleExit201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                PrincipalAccessControllerScheduleExit201Response,
+              ),
+            ) as PrincipalAccessControllerScheduleExit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

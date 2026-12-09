@@ -108,12 +108,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApplicationIntakeControllerSubmit202Response,
-                  ),
-                )
-                as ApplicationIntakeControllerSubmit202Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApplicationIntakeControllerSubmit202Response,
+              ),
+            ) as ApplicationIntakeControllerSubmit202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -207,12 +206,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IdentityLinkControllerLink200Response,
-                  ),
-                )
-                as IdentityLinkControllerLink200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IdentityLinkControllerLink200Response,
+              ),
+            ) as IdentityLinkControllerLink200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -313,12 +311,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IdentityLinkControllerLink200Response,
-                  ),
-                )
-                as IdentityLinkControllerLink200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IdentityLinkControllerLink200Response,
+              ),
+            ) as IdentityLinkControllerLink200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -412,12 +409,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IdentityLinkControllerLink200Response,
-                  ),
-                )
-                as IdentityLinkControllerLink200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IdentityLinkControllerLink200Response,
+              ),
+            ) as IdentityLinkControllerLink200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -511,12 +507,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    MfaCeremonyControllerChallenge200Response,
-                  ),
-                )
-                as MfaCeremonyControllerChallenge200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                MfaCeremonyControllerChallenge200Response,
+              ),
+            ) as MfaCeremonyControllerChallenge200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -610,12 +605,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    MfaCeremonyControllerEnrol200Response,
-                  ),
-                )
-                as MfaCeremonyControllerEnrol200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                MfaCeremonyControllerEnrol200Response,
+              ),
+            ) as MfaCeremonyControllerEnrol200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -688,12 +682,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    MfaCeremonyControllerFactors200Response,
-                  ),
-                )
-                as MfaCeremonyControllerFactors200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                MfaCeremonyControllerFactors200Response,
+              ),
+            ) as MfaCeremonyControllerFactors200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -787,12 +780,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    MfaCeremonyControllerChallenge200Response,
-                  ),
-                )
-                as MfaCeremonyControllerChallenge200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                MfaCeremonyControllerChallenge200Response,
+              ),
+            ) as MfaCeremonyControllerChallenge200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -886,12 +878,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    MfaCeremonyControllerChallenge200Response,
-                  ),
-                )
-                as MfaCeremonyControllerChallenge200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                MfaCeremonyControllerChallenge200Response,
+              ),
+            ) as MfaCeremonyControllerChallenge200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1102,12 +1093,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RecoveryControllerCompleteRecovery200Response,
-                  ),
-                )
-                as RecoveryControllerCompleteRecovery200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RecoveryControllerCompleteRecovery200Response,
+              ),
+            ) as RecoveryControllerCompleteRecovery200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1196,12 +1186,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RecoveryControllerCompleteRecovery200Response,
-                  ),
-                )
-                as RecoveryControllerCompleteRecovery200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RecoveryControllerCompleteRecovery200Response,
+              ),
+            ) as RecoveryControllerCompleteRecovery200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1290,12 +1279,11 @@ class AuthCeremoniesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RecoveryControllerRequest202Response,
-                  ),
-                )
-                as RecoveryControllerRequest202Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RecoveryControllerRequest202Response,
+              ),
+            ) as RecoveryControllerRequest202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

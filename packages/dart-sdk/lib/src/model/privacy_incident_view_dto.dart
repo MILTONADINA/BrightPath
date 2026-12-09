@@ -172,100 +172,79 @@ class _$PrivacyIncidentViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.version = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrivacyIncidentViewDtoStateEnum,
-                    ),
-                  )
-                  as PrivacyIncidentViewDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PrivacyIncidentViewDtoStateEnum),
+          ) as PrivacyIncidentViewDtoStateEnum;
           result.state = valueDes;
           break;
         case r'suspectedOrConfirmed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrivacyIncidentViewDtoSuspectedOrConfirmedEnum,
-                    ),
-                  )
-                  as PrivacyIncidentViewDtoSuspectedOrConfirmedEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PrivacyIncidentViewDtoSuspectedOrConfirmedEnum,
+            ),
+          ) as PrivacyIncidentViewDtoSuspectedOrConfirmedEnum;
           result.suspectedOrConfirmed = valueDes;
           break;
         case r'scopeUncertain':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.scopeUncertain = valueDes;
           break;
         case r'deadlineBasis':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.deadlineBasis = valueDes;
           break;
         case r'deadlineState':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrivacyIncidentViewDtoDeadlineStateEnum,
-                    ),
-                  )
-                  as PrivacyIncidentViewDtoDeadlineStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PrivacyIncidentViewDtoDeadlineStateEnum,
+            ),
+          ) as PrivacyIncidentViewDtoDeadlineStateEnum;
           result.deadlineState = valueDes;
           break;
         case r'unresolvedItems':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PrivacyIncidentViewDtoUnresolvedItemsEnum),
-                    ]),
-                  )
-                  as BuiltList<PrivacyIncidentViewDtoUnresolvedItemsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PrivacyIncidentViewDtoUnresolvedItemsEnum),
+            ]),
+          ) as BuiltList<PrivacyIncidentViewDtoUnresolvedItemsEnum>;
           result.unresolvedItems.replace(valueDes);
           break;
         case r'open':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.open = valueDes;
           break;
         case r'routeTo':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrivacyIncidentViewDtoRouteToEnum,
-                    ),
-                  )
-                  as PrivacyIncidentViewDtoRouteToEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PrivacyIncidentViewDtoRouteToEnum),
+          ) as PrivacyIncidentViewDtoRouteToEnum;
           result.routeTo = valueDes;
           break;
         default:

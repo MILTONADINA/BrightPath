@@ -96,23 +96,19 @@ class _$ConfiguredSessionPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ConfiguredSessionViewDto),
-                    ]),
-                  )
-                  as BuiltList<ConfiguredSessionViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ConfiguredSessionViewDto),
+            ]),
+          ) as BuiltList<ConfiguredSessionViewDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(PageMetaDto),
-                  )
-                  as PageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PageMetaDto),
+          ) as PageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

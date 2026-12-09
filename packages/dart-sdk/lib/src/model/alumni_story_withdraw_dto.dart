@@ -92,23 +92,17 @@ class _$AlumniStoryWithdrawDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniStoryWithdrawDtoKindEnum,
-                    ),
-                  )
-                  as AlumniStoryWithdrawDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AlumniStoryWithdrawDtoKindEnum),
+          ) as AlumniStoryWithdrawDtoKindEnum;
           result.kind = valueDes;
           break;
         default:

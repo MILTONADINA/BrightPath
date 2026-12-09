@@ -107,32 +107,26 @@ class _$RecordBoundaryReceiptDeliverDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'recipient_guardian_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.recipientGuardianId = valueDes;
           break;
         case r'channel':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordBoundaryReceiptDeliverDtoChannelEnum,
-                    ),
-                  )
-                  as RecordBoundaryReceiptDeliverDtoChannelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordBoundaryReceiptDeliverDtoChannelEnum,
+            ),
+          ) as RecordBoundaryReceiptDeliverDtoChannelEnum;
           result.channel = valueDes;
           break;
         default:

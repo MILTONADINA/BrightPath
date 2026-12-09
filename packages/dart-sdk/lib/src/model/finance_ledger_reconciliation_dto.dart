@@ -99,23 +99,19 @@ class _$FinanceLedgerReconciliationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'currencies':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(FinanceLedgerCurrencyTotalsDto),
-                    ]),
-                  )
-                  as BuiltList<FinanceLedgerCurrencyTotalsDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(FinanceLedgerCurrencyTotalsDto),
+            ]),
+          ) as BuiltList<FinanceLedgerCurrencyTotalsDto>;
           result.currencies.replace(valueDes);
           break;
         case r'complete':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.complete = valueDes;
           break;
         default:

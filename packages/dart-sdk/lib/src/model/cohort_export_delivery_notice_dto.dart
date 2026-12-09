@@ -124,50 +124,40 @@ class _$CohortExportDeliveryNoticeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'export_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.exportId = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortExportDeliveryNoticeDtoPurposeEnum,
-                    ),
-                  )
-                  as CohortExportDeliveryNoticeDtoPurposeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CohortExportDeliveryNoticeDtoPurposeEnum,
+            ),
+          ) as CohortExportDeliveryNoticeDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'capability_expires_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.capabilityExpiresAt = valueDes;
           break;
         case r'expiry_statement':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.expiryStatement = valueDes;
           break;
         case r'irreversibility_notice_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.irreversibilityNoticeKey = valueDes;
           break;
         default:

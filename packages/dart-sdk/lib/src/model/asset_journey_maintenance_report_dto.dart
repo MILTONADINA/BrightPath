@@ -99,23 +99,19 @@ class _$AssetJourneyMaintenanceReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AssetJourneyOutOfServiceRowDto),
-                    ]),
-                  )
-                  as BuiltList<AssetJourneyOutOfServiceRowDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AssetJourneyOutOfServiceRowDto),
+            ]),
+          ) as BuiltList<AssetJourneyOutOfServiceRowDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AssetJourneyCustodyMetaDto),
-                  )
-                  as AssetJourneyCustodyMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetJourneyCustodyMetaDto),
+          ) as AssetJourneyCustodyMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -128,54 +128,44 @@ class _$OfflineBoundariesManifestDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'profile_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.profileId = valueDes;
           break;
         case r'surface':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      OfflineBoundariesManifestDtoSurfaceEnum,
-                    ),
-                  )
-                  as OfflineBoundariesManifestDtoSurfaceEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              OfflineBoundariesManifestDtoSurfaceEnum,
+            ),
+          ) as OfflineBoundariesManifestDtoSurfaceEnum;
           result.surface = valueDes;
           break;
         case r'pwa_mode':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      OfflineBoundariesManifestDtoPwaModeEnum,
-                    ),
-                  )
-                  as OfflineBoundariesManifestDtoPwaModeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              OfflineBoundariesManifestDtoPwaModeEnum,
+            ),
+          ) as OfflineBoundariesManifestDtoPwaModeEnum;
           result.pwaMode = valueDes;
           break;
         case r'retains_nothing':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.retainsNothing = valueDes;
           break;
         case r'journeys':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(OfflineBoundariesJourneyDto),
-                    ]),
-                  )
-                  as BuiltList<OfflineBoundariesJourneyDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(OfflineBoundariesJourneyDto),
+            ]),
+          ) as BuiltList<OfflineBoundariesJourneyDto>;
           result.journeys.replace(valueDes);
           break;
         default:

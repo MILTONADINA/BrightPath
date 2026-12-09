@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'dart:typed_data';
+
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/file_issuance_document_request_dto.dart';
 import 'package:brightpath_api/src/model/file_issuance_school_scope_dto.dart';
@@ -100,12 +101,11 @@ class IssuedDocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IssuedDocumentsControllerRequest200Response,
-                  ),
-                )
-                as IssuedDocumentsControllerRequest200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IssuedDocumentsControllerRequest200Response,
+              ),
+            ) as IssuedDocumentsControllerRequest200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -206,12 +206,11 @@ class IssuedDocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IssuedDocumentsControllerRequest200Response,
-                  ),
-                )
-                as IssuedDocumentsControllerRequest200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IssuedDocumentsControllerRequest200Response,
+              ),
+            ) as IssuedDocumentsControllerRequest200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -305,12 +304,11 @@ class IssuedDocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IssuedDocumentsControllerRequest200Response,
-                  ),
-                )
-                as IssuedDocumentsControllerRequest200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IssuedDocumentsControllerRequest200Response,
+              ),
+            ) as IssuedDocumentsControllerRequest200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -489,12 +487,11 @@ class IssuedDocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IssuedDocumentsControllerRequest200Response,
-                  ),
-                )
-                as IssuedDocumentsControllerRequest200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IssuedDocumentsControllerRequest200Response,
+              ),
+            ) as IssuedDocumentsControllerRequest200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -602,12 +599,11 @@ class IssuedDocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IssuedDocumentsReadControllerList200Response,
-                  ),
-                )
-                as IssuedDocumentsReadControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IssuedDocumentsReadControllerList200Response,
+              ),
+            ) as IssuedDocumentsReadControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -91,21 +91,17 @@ class _$NativeRevocationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'sessionId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.sessionId = valueDes;
           break;
         case r'capability':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.capability = valueDes;
           break;
         default:

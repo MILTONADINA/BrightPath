@@ -106,32 +106,26 @@ class _$WithdrawCollectionPolicyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'collection_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WithdrawCollectionPolicyDtoCollectionCodeEnum,
-                    ),
-                  )
-                  as WithdrawCollectionPolicyDtoCollectionCodeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              WithdrawCollectionPolicyDtoCollectionCodeEnum,
+            ),
+          ) as WithdrawCollectionPolicyDtoCollectionCodeEnum;
           result.collectionCode = valueDes;
           break;
         case r'policy_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.policyRef = valueDes;
           break;
         default:

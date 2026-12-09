@@ -99,23 +99,19 @@ class _$LearnerMembershipEvidenceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'snapshot_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.snapshotRef = valueDes;
           break;
         case r'components':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LearnerMembershipEvidenceComponentDto),
-                    ]),
-                  )
-                  as BuiltList<LearnerMembershipEvidenceComponentDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LearnerMembershipEvidenceComponentDto),
+            ]),
+          ) as BuiltList<LearnerMembershipEvidenceComponentDto>;
           result.components.replace(valueDes);
           break;
         default:

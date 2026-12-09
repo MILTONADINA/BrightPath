@@ -103,30 +103,24 @@ class _$SurfaceContractsReleaseProvenanceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'sourceTreeHash':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.sourceTreeHash = valueDes;
           break;
         case r'builder':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.builder = valueDes;
           break;
         case r'receiptRef':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.receiptRef = valueDes;
           break;
         default:

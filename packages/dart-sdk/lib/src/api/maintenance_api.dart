@@ -113,12 +113,11 @@ class MaintenanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    MaintenanceRequestsControllerComplete201Response,
-                  ),
-                )
-                as MaintenanceRequestsControllerComplete201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                MaintenanceRequestsControllerComplete201Response,
+              ),
+            ) as MaintenanceRequestsControllerComplete201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -455,12 +454,11 @@ class MaintenanceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    MaintenanceRequestsControllerComplete201Response,
-                  ),
-                )
-                as MaintenanceRequestsControllerComplete201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                MaintenanceRequestsControllerComplete201Response,
+              ),
+            ) as MaintenanceRequestsControllerComplete201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

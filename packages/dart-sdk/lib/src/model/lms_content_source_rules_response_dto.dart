@@ -89,14 +89,12 @@ class _$LmsContentSourceRulesResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'rules':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LmsContentSourceRuleDto),
-                    ]),
-                  )
-                  as BuiltList<LmsContentSourceRuleDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LmsContentSourceRuleDto),
+            ]),
+          ) as BuiltList<LmsContentSourceRuleDto>;
           result.rules.replace(valueDes);
           break;
         default:

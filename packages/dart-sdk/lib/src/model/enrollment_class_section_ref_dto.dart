@@ -106,32 +106,24 @@ class _$EnrollmentClassSectionRefDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.name = valueDes;
           break;
         case r'grade_levels':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      EnrollmentGradeLevelRefDto,
-                    ),
-                  )
-                  as EnrollmentGradeLevelRefDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(EnrollmentGradeLevelRefDto),
+          ) as EnrollmentGradeLevelRefDto?;
           if (valueDes == null) continue;
           result.gradeLevels.replace(valueDes);
           break;

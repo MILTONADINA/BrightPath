@@ -213,129 +213,101 @@ class _$LearnerMembershipTransferDetailDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'direction':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipTransferDetailDtoDirectionEnum,
-                    ),
-                  )
-                  as LearnerMembershipTransferDetailDtoDirectionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipTransferDetailDtoDirectionEnum,
+            ),
+          ) as LearnerMembershipTransferDetailDtoDirectionEnum;
           result.direction = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipTransferDetailDtoStateEnum,
-                    ),
-                  )
-                  as LearnerMembershipTransferDetailDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipTransferDetailDtoStateEnum,
+            ),
+          ) as LearnerMembershipTransferDetailDtoStateEnum;
           result.state = valueDes;
           break;
         case r'completed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.completed = valueDes;
           break;
         case r'failed_stage':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LearnerMembershipTransferDetailDtoFailedStageEnum,
-                    ),
-                  )
-                  as LearnerMembershipTransferDetailDtoFailedStageEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              LearnerMembershipTransferDetailDtoFailedStageEnum,
+            ),
+          ) as LearnerMembershipTransferDetailDtoFailedStageEnum?;
           if (valueDes == null) continue;
           result.failedStage = valueDes;
           break;
         case r'next_stages':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(
-                        LearnerMembershipTransferDetailDtoNextStagesEnum,
-                      ),
-                    ]),
-                  )
-                  as BuiltList<
-                    LearnerMembershipTransferDetailDtoNextStagesEnum
-                  >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LearnerMembershipTransferDetailDtoNextStagesEnum),
+            ]),
+          ) as BuiltList<LearnerMembershipTransferDetailDtoNextStagesEnum>;
           result.nextStages.replace(valueDes);
           break;
         case r'destination_access':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipTransferDetailDtoDestinationAccessEnum,
-                    ),
-                  )
-                  as LearnerMembershipTransferDetailDtoDestinationAccessEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipTransferDetailDtoDestinationAccessEnum,
+            ),
+          ) as LearnerMembershipTransferDetailDtoDestinationAccessEnum;
           result.destinationAccess = valueDes;
           break;
         case r'learner_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.learnerId = valueDes;
           break;
         case r'counterpart_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.counterpartRef = valueDes;
           break;
         case r'created_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.createdAt = valueDes;
           break;
         case r'stages':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LearnerMembershipTransferStageDto),
-                    ]),
-                  )
-                  as BuiltList<LearnerMembershipTransferStageDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LearnerMembershipTransferStageDto),
+            ]),
+          ) as BuiltList<LearnerMembershipTransferStageDto>;
           result.stages.replace(valueDes);
           break;
         case r'stages_complete':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.stagesComplete = valueDes;
           break;
         default:

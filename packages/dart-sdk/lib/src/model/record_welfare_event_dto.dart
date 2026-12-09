@@ -114,41 +114,31 @@ class _$RecordWelfareEventDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'learner_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.learnerId = valueDes;
           break;
         case r'category':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordWelfareEventDtoCategoryEnum,
-                    ),
-                  )
-                  as RecordWelfareEventDtoCategoryEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RecordWelfareEventDtoCategoryEnum),
+          ) as RecordWelfareEventDtoCategoryEnum;
           result.category = valueDes;
           break;
         case r'detail':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.detail = valueDes;
           break;
         default:

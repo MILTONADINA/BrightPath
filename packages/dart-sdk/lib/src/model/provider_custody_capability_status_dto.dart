@@ -168,90 +168,72 @@ class _$ProviderCustodyCapabilityStatusDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'catalogue_operation_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.catalogueOperationId = valueDes;
           break;
         case r'provider':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.provider = valueDes;
           break;
         case r'country':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.country = valueDes;
           break;
         case r'currency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.currency = valueDes;
           break;
         case r'environment':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ProviderCustodyCapabilityStatusDtoEnvironmentEnum,
-                    ),
-                  )
-                  as ProviderCustodyCapabilityStatusDtoEnvironmentEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ProviderCustodyCapabilityStatusDtoEnvironmentEnum,
+            ),
+          ) as ProviderCustodyCapabilityStatusDtoEnvironmentEnum;
           result.environment = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ProviderCustodyCapabilityStatusDtoStatusEnum,
-                    ),
-                  )
-                  as ProviderCustodyCapabilityStatusDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ProviderCustodyCapabilityStatusDtoStatusEnum,
+            ),
+          ) as ProviderCustodyCapabilityStatusDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'new_effects_admitted':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.newEffectsAdmitted = valueDes;
           break;
         case r'denial_reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.denialReason = valueDes;
           break;
         case r'reconciliation_admitted':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.reconciliationAdmitted = valueDes;
           break;
         default:

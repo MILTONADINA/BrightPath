@@ -99,23 +99,19 @@ class _$UserDirectoryPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(UserDirectoryEntryDto),
-                    ]),
-                  )
-                  as BuiltList<UserDirectoryEntryDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(UserDirectoryEntryDto),
+            ]),
+          ) as BuiltList<UserDirectoryEntryDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(UserDirectoryPageMetaDto),
-                  )
-                  as UserDirectoryPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UserDirectoryPageMetaDto),
+          ) as UserDirectoryPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

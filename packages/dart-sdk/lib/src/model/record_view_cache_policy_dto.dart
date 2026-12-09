@@ -133,50 +133,45 @@ class _$RecordViewCachePolicyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'view_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordViewCachePolicyDtoViewKeyEnum,
-                    ),
-                  )
-                  as RecordViewCachePolicyDtoViewKeyEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RecordViewCachePolicyDtoViewKeyEnum),
+          ) as RecordViewCachePolicyDtoViewKeyEnum;
           result.viewKey = valueDes;
           break;
         case r'expected_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.expectedVersion = valueDes;
           break;
         case r'cache_enabled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.cacheEnabled = valueDes;
           break;
         case r'max_stale_seconds':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.maxStaleSeconds = valueDes;
           break;
         case r'max_exposure_seconds':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.maxExposureSeconds = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         default:

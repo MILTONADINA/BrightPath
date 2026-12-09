@@ -497,7 +497,7 @@ sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-inva
 node scripts/check-direct-db-calls.mjs --selftest \
   && node scripts/check-direct-db-calls.mjs
 [ $? -ne 0 ] && fail=1
-node --test scripts/agent-tool-config.test.mjs
+node_test_floor 'agent configuration rejection and preservation' scripts/agent-tool-config.test.mjs 27
 [ $? -ne 0 ] && fail=1
 node --test scripts/check-portal-csv-encoding.test.mjs \
   && node scripts/check-portal-csv-encoding.mjs
@@ -2377,6 +2377,8 @@ node_test_floor 'migration review mutation proof' scripts/fixtures/migration-rev
 # the one-statement budget charge read from the shipped store source. It needs the root PGlite
 # dependency, which the workflow-guard-tests job does not install, so it is registered here.
 node_test_floor 'system-email budgets on PGlite' scripts/system-email-budgets.pglite.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'FR-023 reference queue privacy on PGlite' scripts/comm-dispatch-queue-privacy.pglite.test.mjs 2
 [ $? -ne 0 ] && fail=1
 node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 21
 [ $? -ne 0 ] && fail=1

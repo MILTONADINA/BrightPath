@@ -110,36 +110,28 @@ class _$LearnerMembershipHandoverPacketDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'fields':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.fields.replace(valueDes);
           break;
         case r'values':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(BuiltMap, [
-                      FullType(String),
-                      FullType.nullable(String),
-                    ]),
-                  )
-                  as BuiltMap<String, String?>?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltMap, [
+              FullType(String),
+              FullType.nullable(String),
+            ]),
+          ) as BuiltMap<String, String?>?;
           if (valueDes == null) continue;
           result.values.replace(valueDes);
           break;
         case r'expires_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.expiresAt = valueDes;
           break;
         default:

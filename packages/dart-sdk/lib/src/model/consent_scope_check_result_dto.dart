@@ -97,23 +97,19 @@ class _$ConsentScopeCheckResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'valid':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.valid = valueDes;
           break;
         case r'code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      ConsentScopeCheckResultDtoCodeEnum,
-                    ),
-                  )
-                  as ConsentScopeCheckResultDtoCodeEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              ConsentScopeCheckResultDtoCodeEnum,
+            ),
+          ) as ConsentScopeCheckResultDtoCodeEnum?;
           if (valueDes == null) continue;
           result.code = valueDes;
           break;

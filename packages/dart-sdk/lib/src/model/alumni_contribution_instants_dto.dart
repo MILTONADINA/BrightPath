@@ -142,62 +142,52 @@ class _$AlumniContributionInstantsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'offer_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AlumniContributionInstantDto,
-                    ),
-                  )
-                  as AlumniContributionInstantDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AlumniContributionInstantDto,
+            ),
+          ) as AlumniContributionInstantDto?;
           if (valueDes == null) continue;
           result.offerAt.replace(valueDes);
           break;
         case r'receipt_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AlumniContributionInstantDto,
-                    ),
-                  )
-                  as AlumniContributionInstantDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AlumniContributionInstantDto,
+            ),
+          ) as AlumniContributionInstantDto?;
           if (valueDes == null) continue;
           result.receiptAt.replace(valueDes);
           break;
         case r'acceptance_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AlumniContributionInstantDto,
-                    ),
-                  )
-                  as AlumniContributionInstantDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AlumniContributionInstantDto,
+            ),
+          ) as AlumniContributionInstantDto?;
           if (valueDes == null) continue;
           result.acceptanceAt.replace(valueDes);
           break;
         case r'allocation_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AlumniContributionInstantDto,
-                    ),
-                  )
-                  as AlumniContributionInstantDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AlumniContributionInstantDto,
+            ),
+          ) as AlumniContributionInstantDto?;
           if (valueDes == null) continue;
           result.allocationAt.replace(valueDes);
           break;
         case r'service_completed_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AlumniContributionInstantDto,
-                    ),
-                  )
-                  as AlumniContributionInstantDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AlumniContributionInstantDto,
+            ),
+          ) as AlumniContributionInstantDto?;
           if (valueDes == null) continue;
           result.serviceCompletedAt.replace(valueDes);
           break;

@@ -135,61 +135,47 @@ class _$AdmissionsLeadFollowUpDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'organization_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.organizationId = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.purpose = valueDes;
           break;
         case r'channel':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AdmissionsLeadFollowUpDtoChannelEnum,
-                    ),
-                  )
-                  as AdmissionsLeadFollowUpDtoChannelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AdmissionsLeadFollowUpDtoChannelEnum),
+          ) as AdmissionsLeadFollowUpDtoChannelEnum;
           result.channel = valueDes;
           break;
         case r'disposition':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AdmissionsLeadFollowUpDtoDispositionEnum,
-                    ),
-                  )
-                  as AdmissionsLeadFollowUpDtoDispositionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AdmissionsLeadFollowUpDtoDispositionEnum,
+            ),
+          ) as AdmissionsLeadFollowUpDtoDispositionEnum;
           result.disposition = valueDes;
           break;
         case r'assigned_owner_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.assignedOwnerId = valueDes;
           break;
         default:

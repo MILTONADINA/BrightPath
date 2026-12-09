@@ -127,41 +127,33 @@ class _$TranscriptMinimizedDocumentFieldsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'learner_name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.learnerName = valueDes;
           break;
         case r'student_number':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.studentNumber = valueDes;
           break;
         case r'courses':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TranscriptMinimizedTermResponseDto),
-                    ]),
-                  )
-                  as BuiltList<TranscriptMinimizedTermResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TranscriptMinimizedTermResponseDto),
+            ]),
+          ) as BuiltList<TranscriptMinimizedTermResponseDto>;
           result.courses.replace(valueDes);
           break;
         case r'issue_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.issueDate = valueDes;
           break;
         default:

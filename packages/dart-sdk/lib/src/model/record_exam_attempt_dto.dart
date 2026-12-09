@@ -103,32 +103,24 @@ class _$RecordExamAttemptDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'attempt_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordExamAttemptDtoAttemptKindEnum,
-                    ),
-                  )
-                  as RecordExamAttemptDtoAttemptKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RecordExamAttemptDtoAttemptKindEnum),
+          ) as RecordExamAttemptDtoAttemptKindEnum;
           result.attemptKind = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reason = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         default:

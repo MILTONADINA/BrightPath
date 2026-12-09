@@ -182,105 +182,83 @@ class _$CreateStudentWithProfileDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'p_full_name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.pFullName = valueDes;
           break;
         case r'p_date_of_birth':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.pDateOfBirth = valueDes;
           break;
         case r'p_gender':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateStudentWithProfileDtoPGenderEnum,
-                    ),
-                  )
-                  as CreateStudentWithProfileDtoPGenderEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CreateStudentWithProfileDtoPGenderEnum,
+            ),
+          ) as CreateStudentWithProfileDtoPGenderEnum;
           result.pGender = valueDes;
           break;
         case r'p_admission_number':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.pAdmissionNumber = valueDes;
           break;
         case r'p_admission_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.pAdmissionDate = valueDes;
           break;
         case r'p_guardian_name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.pGuardianName = valueDes;
           break;
         case r'p_guardian_phone':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.pGuardianPhone = valueDes;
           break;
         case r'p_guardian_email':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.pGuardianEmail = valueDes;
           break;
         case r'p_guardian_relationship':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.pGuardianRelationship = valueDes;
           break;
         case r'p_guardian_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.pGuardianId = valueDes;
           break;
         case r'p_medical_info':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.pMedicalInfo = valueDes;
           break;

@@ -101,12 +101,11 @@ class ReleaseControlApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CohortProfileReleaseControlControllerAdmit201Response,
-                  ),
-                )
-                as CohortProfileReleaseControlControllerAdmit201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CohortProfileReleaseControlControllerAdmit201Response,
+              ),
+            ) as CohortProfileReleaseControlControllerAdmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -199,12 +198,11 @@ class ReleaseControlApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CohortProfileReleaseControlControllerCohorts200Response,
-                  ),
-                )
-                as CohortProfileReleaseControlControllerCohorts200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CohortProfileReleaseControlControllerCohorts200Response,
+              ),
+            ) as CohortProfileReleaseControlControllerCohorts200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -297,12 +295,11 @@ class ReleaseControlApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CohortProfileReleaseControlControllerManifests200Response,
-                  ),
-                )
-                as CohortProfileReleaseControlControllerManifests200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CohortProfileReleaseControlControllerManifests200Response,
+              ),
+            ) as CohortProfileReleaseControlControllerManifests200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -403,12 +400,11 @@ class ReleaseControlApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CohortProfileReleaseControlControllerTransition201Response,
-                  ),
-                )
-                as CohortProfileReleaseControlControllerTransition201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CohortProfileReleaseControlControllerTransition201Response,
+              ),
+            ) as CohortProfileReleaseControlControllerTransition201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -507,12 +503,11 @@ class ReleaseControlApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseControlControllerAdmit200Response,
-                  ),
-                )
-                as ReleaseControlControllerAdmit200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseControlControllerAdmit200Response,
+              ),
+            ) as ReleaseControlControllerAdmit200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -611,12 +606,11 @@ class ReleaseControlApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseControlControllerAdmit200Response,
-                  ),
-                )
-                as ReleaseControlControllerAdmit200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseControlControllerAdmit200Response,
+              ),
+            ) as ReleaseControlControllerAdmit200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -716,12 +710,11 @@ class ReleaseControlApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseControlControllerEmergencyDisable200Response,
-                  ),
-                )
-                as ReleaseControlControllerEmergencyDisable200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseControlControllerEmergencyDisable200Response,
+              ),
+            ) as ReleaseControlControllerEmergencyDisable200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -819,12 +812,11 @@ class ReleaseControlApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseControlControllerListReceipts200Response,
-                  ),
-                )
-                as ReleaseControlControllerListReceipts200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseControlControllerListReceipts200Response,
+              ),
+            ) as ReleaseControlControllerListReceipts200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -923,12 +915,11 @@ class ReleaseControlApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseControlControllerAdmit200Response,
-                  ),
-                )
-                as ReleaseControlControllerAdmit200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseControlControllerAdmit200Response,
+              ),
+            ) as ReleaseControlControllerAdmit200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

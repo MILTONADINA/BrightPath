@@ -1121,7 +1121,10 @@ import 'package:brightpath_api/src/model/collection_rate_analytics_response_dto.
 import 'package:brightpath_api/src/model/comm_create_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_create_broadcast_dto.dart';
 import 'package:brightpath_api/src/model/comm_create_message_dto.dart';
+import 'package:brightpath_api/src/model/comm_dispatch_accept_controller_accept200_response.dart';
+import 'package:brightpath_api/src/model/comm_dispatch_dto.dart';
 import 'package:brightpath_api/src/model/comm_dispatch_recipient_state_dto.dart';
+import 'package:brightpath_api/src/model/comm_dispatch_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_dispatch_state_controller_read200_response.dart';
 import 'package:brightpath_api/src/model/comm_dispatch_state_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_emergency_acknowledge_dto.dart';
@@ -6317,7 +6320,10 @@ part 'serializers.g.dart';
   CommCreateAnnouncementDto,
   CommCreateBroadcastDto,
   CommCreateMessageDto,
+  CommDispatchAcceptControllerAccept200Response,
+  CommDispatchDto,
   CommDispatchRecipientStateDto,
+  CommDispatchResponseDto,
   CommDispatchStateControllerRead200Response,
   CommDispatchStateResponseDto,
   CommEmergencyAcknowledgeDto,

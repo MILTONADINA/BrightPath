@@ -97,23 +97,19 @@ class _$PayrollRunPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PayrollRunListItemResponseDto),
-                    ]),
-                  )
-                  as BuiltList<PayrollRunListItemResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PayrollRunListItemResponseDto),
+            ]),
+          ) as BuiltList<PayrollRunListItemResponseDto>;
           result.items.replace(valueDes);
           break;
         case r'nextCursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

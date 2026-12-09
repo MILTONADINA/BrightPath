@@ -146,12 +146,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetAccountingPolicyControllerPublish201Response,
-                  ),
-                )
-                as AssetAccountingPolicyControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetAccountingPolicyControllerPublish201Response,
+              ),
+            ) as AssetAccountingPolicyControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -394,12 +393,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetCategoriesControllerGetCategoryPolicyStatus200Response,
-                  ),
-                )
-                as AssetCategoriesControllerGetCategoryPolicyStatus200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetCategoriesControllerGetCategoryPolicyStatus200Response,
+              ),
+            ) as AssetCategoriesControllerGetCategoryPolicyStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -568,12 +566,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetCustodyControllerHandover201Response,
-                  ),
-                )
-                as AssetCustodyControllerHandover201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetCustodyControllerHandover201Response,
+              ),
+            ) as AssetCustodyControllerHandover201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -673,12 +670,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetEvidenceControllerAcquisitions200Response,
-                  ),
-                )
-                as AssetEvidenceControllerAcquisitions200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetEvidenceControllerAcquisitions200Response,
+              ),
+            ) as AssetEvidenceControllerAcquisitions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -784,12 +780,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetEvidenceControllerAppendCondition201Response,
-                  ),
-                )
-                as AssetEvidenceControllerAppendCondition201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetEvidenceControllerAppendCondition201Response,
+              ),
+            ) as AssetEvidenceControllerAppendCondition201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -889,12 +884,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetEvidenceControllerConditionHistory200Response,
-                  ),
-                )
-                as AssetEvidenceControllerConditionHistory200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetEvidenceControllerConditionHistory200Response,
+              ),
+            ) as AssetEvidenceControllerConditionHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1258,12 +1252,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetMaintenanceControllerMaintenance200Response,
-                  ),
-                )
-                as AssetMaintenanceControllerMaintenance200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetMaintenanceControllerMaintenance200Response,
+              ),
+            ) as AssetMaintenanceControllerMaintenance200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1369,12 +1362,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetOwnershipControllerApprove201Response,
-                  ),
-                )
-                as AssetOwnershipControllerApprove201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetOwnershipControllerApprove201Response,
+              ),
+            ) as AssetOwnershipControllerApprove201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1468,12 +1460,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetOwnershipControllerRequest201Response,
-                  ),
-                )
-                as AssetOwnershipControllerRequest201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetOwnershipControllerRequest201Response,
+              ),
+            ) as AssetOwnershipControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1579,12 +1570,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetPolicyVersionsControllerDeclareApproval201Response,
-                  ),
-                )
-                as AssetPolicyVersionsControllerDeclareApproval201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetPolicyVersionsControllerDeclareApproval201Response,
+              ),
+            ) as AssetPolicyVersionsControllerDeclareApproval201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1697,12 +1687,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetPolicyVersionsControllerListApprovals200Response,
-                  ),
-                )
-                as AssetPolicyVersionsControllerListApprovals200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetPolicyVersionsControllerListApprovals200Response,
+              ),
+            ) as AssetPolicyVersionsControllerListApprovals200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1810,12 +1799,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetPolicyVersionsControllerListVersions200Response,
-                  ),
-                )
-                as AssetPolicyVersionsControllerListVersions200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetPolicyVersionsControllerListVersions200Response,
+              ),
+            ) as AssetPolicyVersionsControllerListVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1916,12 +1904,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetPolicyVersionsControllerPublishVersion201Response,
-                  ),
-                )
-                as AssetPolicyVersionsControllerPublishVersion201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetPolicyVersionsControllerPublishVersion201Response,
+              ),
+            ) as AssetPolicyVersionsControllerPublishVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2027,12 +2014,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockCountsControllerCorrectVariance201Response,
-                  ),
-                )
-                as AssetStockCountsControllerCorrectVariance201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockCountsControllerCorrectVariance201Response,
+              ),
+            ) as AssetStockCountsControllerCorrectVariance201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2126,12 +2112,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockCountsControllerRecordCount201Response,
-                  ),
-                )
-                as AssetStockCountsControllerRecordCount201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockCountsControllerRecordCount201Response,
+              ),
+            ) as AssetStockCountsControllerRecordCount201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2225,12 +2210,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockLedgerControllerAppendMovement201Response,
-                  ),
-                )
-                as AssetStockLedgerControllerAppendMovement201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockLedgerControllerAppendMovement201Response,
+              ),
+            ) as AssetStockLedgerControllerAppendMovement201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2324,12 +2308,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockLedgerControllerApplyReservation201Response,
-                  ),
-                )
-                as AssetStockLedgerControllerApplyReservation201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockLedgerControllerApplyReservation201Response,
+              ),
+            ) as AssetStockLedgerControllerApplyReservation201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2430,12 +2413,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockLedgerControllerClassifyItem200Response,
-                  ),
-                )
-                as AssetStockLedgerControllerClassifyItem200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockLedgerControllerClassifyItem200Response,
+              ),
+            ) as AssetStockLedgerControllerClassifyItem200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2515,12 +2497,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockLedgerControllerGetBalance200Response,
-                  ),
-                )
-                as AssetStockLedgerControllerGetBalance200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockLedgerControllerGetBalance200Response,
+              ),
+            ) as AssetStockLedgerControllerGetBalance200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2620,12 +2601,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockModelControllerCustodyHistory200Response,
-                  ),
-                )
-                as AssetStockModelControllerCustodyHistory200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockModelControllerCustodyHistory200Response,
+              ),
+            ) as AssetStockModelControllerCustodyHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2705,12 +2685,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockModelControllerHandover200Response,
-                  ),
-                )
-                as AssetStockModelControllerHandover200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockModelControllerHandover200Response,
+              ),
+            ) as AssetStockModelControllerHandover200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2811,12 +2790,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockModelControllerRecordOutcome201Response,
-                  ),
-                )
-                as AssetStockModelControllerRecordOutcome201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockModelControllerRecordOutcome201Response,
+              ),
+            ) as AssetStockModelControllerRecordOutcome201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2925,12 +2903,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockModelControllerRegister200Response,
-                  ),
-                )
-                as AssetStockModelControllerRegister200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockModelControllerRegister200Response,
+              ),
+            ) as AssetStockModelControllerRegister200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3017,12 +2994,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockModelControllerValuation200Response,
-                  ),
-                )
-                as AssetStockModelControllerValuation200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockModelControllerValuation200Response,
+              ),
+            ) as AssetStockModelControllerValuation200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3122,12 +3098,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockModelLedgerControllerCounts200Response,
-                  ),
-                )
-                as AssetStockModelLedgerControllerCounts200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockModelLedgerControllerCounts200Response,
+              ),
+            ) as AssetStockModelLedgerControllerCounts200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3227,12 +3202,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockModelLedgerControllerMovements200Response,
-                  ),
-                )
-                as AssetStockModelLedgerControllerMovements200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockModelLedgerControllerMovements200Response,
+              ),
+            ) as AssetStockModelLedgerControllerMovements200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3332,12 +3306,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockModelLedgerControllerReservations200Response,
-                  ),
-                )
-                as AssetStockModelLedgerControllerReservations200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockModelLedgerControllerReservations200Response,
+              ),
+            ) as AssetStockModelLedgerControllerReservations200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3437,12 +3410,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockModelLedgerControllerVariances200Response,
-                  ),
-                )
-                as AssetStockModelLedgerControllerVariances200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockModelLedgerControllerVariances200Response,
+              ),
+            ) as AssetStockModelLedgerControllerVariances200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3515,12 +3487,11 @@ class AssetsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssetStockReconciliationControllerReconcile200Response,
-                  ),
-                )
-                as AssetStockReconciliationControllerReconcile200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockReconciliationControllerReconcile200Response,
+              ),
+            ) as AssetStockReconciliationControllerReconcile200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -122,45 +122,37 @@ class _$Feature90ActivationEvidenceReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      Feature90ActivationEvidenceReportDtoStatusEnum,
-                    ),
-                  )
-                  as Feature90ActivationEvidenceReportDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              Feature90ActivationEvidenceReportDtoStatusEnum,
+            ),
+          ) as Feature90ActivationEvidenceReportDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'issuance_enabled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.issuanceEnabled = valueDes;
           break;
         case r'blocking':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(Feature90ActivationEvidenceCaseDto),
-                    ]),
-                  )
-                  as BuiltList<Feature90ActivationEvidenceCaseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(Feature90ActivationEvidenceCaseDto),
+            ]),
+          ) as BuiltList<Feature90ActivationEvidenceCaseDto>;
           result.blocking.replace(valueDes);
           break;
         case r'cases':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(Feature90ActivationEvidenceCaseDto),
-                    ]),
-                  )
-                  as BuiltList<Feature90ActivationEvidenceCaseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(Feature90ActivationEvidenceCaseDto),
+            ]),
+          ) as BuiltList<Feature90ActivationEvidenceCaseDto>;
           result.cases.replace(valueDes);
           break;
         default:

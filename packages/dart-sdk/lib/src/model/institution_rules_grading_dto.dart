@@ -99,24 +99,20 @@ class _$InstitutionRulesGradingDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'scale_name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.scaleName = valueDes;
           break;
         case r'bands':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(BuiltList, [
-                      FullType(InstitutionRulesGradeBandDto),
-                    ]),
-                  )
-                  as BuiltList<InstitutionRulesGradeBandDto>?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(BuiltList, [
+              FullType(InstitutionRulesGradeBandDto),
+            ]),
+          ) as BuiltList<InstitutionRulesGradeBandDto>?;
           if (valueDes == null) continue;
           result.bands.replace(valueDes);
           break;

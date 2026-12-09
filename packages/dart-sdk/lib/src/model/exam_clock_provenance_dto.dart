@@ -123,52 +123,40 @@ class _$ExamClockProvenanceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'registered_instant':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.registeredInstant = valueDes;
           break;
         case r'registered_local_time':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.registeredLocalTime = valueDes;
           break;
         case r'clock_timezone':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.clockTimezone = valueDes;
           break;
         case r'calendar_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ExamClockProvenanceDtoCalendarIdEnum,
-                    ),
-                  )
-                  as ExamClockProvenanceDtoCalendarIdEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ExamClockProvenanceDtoCalendarIdEnum),
+          ) as ExamClockProvenanceDtoCalendarIdEnum;
           result.calendarId = valueDes;
           break;
         case r'clock_source':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ExamClockProvenanceDtoClockSourceEnum,
-                    ),
-                  )
-                  as ExamClockProvenanceDtoClockSourceEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ExamClockProvenanceDtoClockSourceEnum,
+            ),
+          ) as ExamClockProvenanceDtoClockSourceEnum;
           result.clockSource = valueDes;
           break;
         default:

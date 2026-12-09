@@ -89,14 +89,10 @@ class _$SaasLifecycleStandingResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'subscription':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      SaasLifecycleStandingDto,
-                    ),
-                  )
-                  as SaasLifecycleStandingDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(SaasLifecycleStandingDto),
+          ) as SaasLifecycleStandingDto?;
           if (valueDes == null) continue;
           result.subscription.replace(valueDes);
           break;

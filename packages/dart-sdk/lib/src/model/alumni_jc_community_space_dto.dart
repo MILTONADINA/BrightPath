@@ -102,32 +102,24 @@ class _$AlumniJcCommunitySpaceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'space':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniJcCommunitySpaceDtoSpaceEnum,
-                    ),
-                  )
-                  as AlumniJcCommunitySpaceDtoSpaceEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AlumniJcCommunitySpaceDtoSpaceEnum),
+          ) as AlumniJcCommunitySpaceDtoSpaceEnum;
           result.space = valueDes;
           break;
         case r'available':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.available = valueDes;
           break;
         case r'moderated_service_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.moderatedServiceRef = valueDes;
           break;
         default:

@@ -100,23 +100,19 @@ class _$InstitutionModelTaxonomyPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(InstitutionModelTaxonomyVersionResponseDto),
-                    ]),
-                  )
-                  as BuiltList<InstitutionModelTaxonomyVersionResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(InstitutionModelTaxonomyVersionResponseDto),
+            ]),
+          ) as BuiltList<InstitutionModelTaxonomyVersionResponseDto>;
           result.items.replace(valueDes);
           break;
         case r'next_before_version_no':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.nextBeforeVersionNo = valueDes;
           break;

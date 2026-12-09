@@ -112,12 +112,11 @@ class LMSQuizzesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizAttemptsControllerAllocate201Response,
-                  ),
-                )
-                as LmsQuizAttemptsControllerAllocate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizAttemptsControllerAllocate201Response,
+              ),
+            ) as LmsQuizAttemptsControllerAllocate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -197,12 +196,11 @@ class LMSQuizzesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizAttemptsControllerGet200Response,
-                  ),
-                )
-                as LmsQuizAttemptsControllerGet200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizAttemptsControllerGet200Response,
+              ),
+            ) as LmsQuizAttemptsControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -328,12 +326,11 @@ class LMSQuizzesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizAttemptsControllerSave200Response,
-                  ),
-                )
-                as LmsQuizAttemptsControllerSave200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizAttemptsControllerSave200Response,
+              ),
+            ) as LmsQuizAttemptsControllerSave200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -441,12 +438,11 @@ class LMSQuizzesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizKeysControllerRead200Response,
-                  ),
-                )
-                as LmsQuizKeysControllerRead200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizKeysControllerRead200Response,
+              ),
+            ) as LmsQuizKeysControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -564,12 +560,11 @@ class LMSQuizzesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizKeysControllerWrite200Response,
-                  ),
-                )
-                as LmsQuizKeysControllerWrite200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizKeysControllerWrite200Response,
+              ),
+            ) as LmsQuizKeysControllerWrite200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -670,12 +665,11 @@ class LMSQuizzesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizModelControllerAddQuestion201Response,
-                  ),
-                )
-                as LmsQuizModelControllerAddQuestion201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizModelControllerAddQuestion201Response,
+              ),
+            ) as LmsQuizModelControllerAddQuestion201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -776,12 +770,11 @@ class LMSQuizzesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizModelControllerBindPolicy200Response,
-                  ),
-                )
-                as LmsQuizModelControllerBindPolicy200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizModelControllerBindPolicy200Response,
+              ),
+            ) as LmsQuizModelControllerBindPolicy200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -875,12 +868,11 @@ class LMSQuizzesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizModelControllerCreate201Response,
-                  ),
-                )
-                as LmsQuizModelControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizModelControllerCreate201Response,
+              ),
+            ) as LmsQuizModelControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -981,12 +973,11 @@ class LMSQuizzesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizModelControllerReorder200Response,
-                  ),
-                )
-                as LmsQuizModelControllerReorder200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizModelControllerReorder200Response,
+              ),
+            ) as LmsQuizModelControllerReorder200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1087,12 +1078,11 @@ class LMSQuizzesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizModelControllerCreate201Response,
-                  ),
-                )
-                as LmsQuizModelControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizModelControllerCreate201Response,
+              ),
+            ) as LmsQuizModelControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

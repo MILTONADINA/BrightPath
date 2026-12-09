@@ -128,47 +128,40 @@ class _$AlumniContributionAcceptanceVersionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'version_no':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.versionNo = valueDes;
           break;
         case r'valuation_policy_version_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.valuationPolicyVersionId = valueDes;
           break;
         case r'custody_outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum,
-                    ),
-                  )
-                  as AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum,
+            ),
+          ) as AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum;
           result.custodyOutcome = valueDes;
           break;
         case r'accepted_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.acceptedAt = valueDes;
           break;
         case r'corrects_version_no':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.correctsVersionNo = valueDes;
           break;

@@ -177,101 +177,82 @@ class _$AdmissionsDecisionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'application_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.applicationId = valueDes;
           break;
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AdmissionsDecisionResponseDtoOutcomeEnum,
-                    ),
-                  )
-                  as AdmissionsDecisionResponseDtoOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AdmissionsDecisionResponseDtoOutcomeEnum,
+            ),
+          ) as AdmissionsDecisionResponseDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'reasons':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.reasons.replace(valueDes);
           break;
         case r'decision_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.decisionVersion = valueDes;
           break;
         case r'notice_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AdmissionsDecisionResponseDtoNoticeStateEnum,
-                    ),
-                  )
-                  as AdmissionsDecisionResponseDtoNoticeStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AdmissionsDecisionResponseDtoNoticeStateEnum,
+            ),
+          ) as AdmissionsDecisionResponseDtoNoticeStateEnum;
           result.noticeState = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'created_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.createdAt = valueDes;
           break;
         case r'score_evidence':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AdmissionsDecisionScoreEvidenceViewDto,
-                    ),
-                  )
-                  as AdmissionsDecisionScoreEvidenceViewDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AdmissionsDecisionScoreEvidenceViewDto,
+            ),
+          ) as AdmissionsDecisionScoreEvidenceViewDto?;
           if (valueDes == null) continue;
           result.scoreEvidence.replace(valueDes);
           break;
         case r'candidate_warning':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AdmissionsDecisionCandidateWarningDto,
-                    ),
-                  )
-                  as AdmissionsDecisionCandidateWarningDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AdmissionsDecisionCandidateWarningDto,
+            ),
+          ) as AdmissionsDecisionCandidateWarningDto;
           result.candidateWarning.replace(valueDes);
           break;
         default:

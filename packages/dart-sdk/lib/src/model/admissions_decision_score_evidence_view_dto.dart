@@ -116,35 +116,33 @@ class _$AdmissionsDecisionScoreEvidenceViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'label':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AdmissionsDecisionScoreEvidenceViewDtoLabelEnum,
-                    ),
-                  )
-                  as AdmissionsDecisionScoreEvidenceViewDtoLabelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AdmissionsDecisionScoreEvidenceViewDtoLabelEnum,
+            ),
+          ) as AdmissionsDecisionScoreEvidenceViewDtoLabelEnum;
           result.label = valueDes;
           break;
         case r'value':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.value = valueDes;
           break;
         case r'scale_max':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.scaleMax = valueDes;
           break;
         case r'source_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.sourceRef = valueDes;
           break;
         default:

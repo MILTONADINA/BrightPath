@@ -198,107 +198,87 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'recipient_user_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.recipientUserId = valueDes;
           break;
         case r'channel':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordBoundariesMessageRecipientOperationDtoChannelEnum,
-                    ),
-                  )
-                  as RecordBoundariesMessageRecipientOperationDtoChannelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordBoundariesMessageRecipientOperationDtoChannelEnum,
+            ),
+          ) as RecordBoundariesMessageRecipientOperationDtoChannelEnum;
           result.channel = valueDes;
           break;
         case r'authorization_outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum,
-                    ),
-                  )
-                  as RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum,
+            ),
+          ) as RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum;
           result.authorizationOutcome = valueDes;
           break;
         case r'dispatch_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum,
-                    ),
-                  )
-                  as RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum,
+            ),
+          ) as RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum;
           result.dispatchState = valueDes;
           break;
         case r'withheld_reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum,
-                    ),
-                  )
-                  as RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum,
+            ),
+          ) as RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum?;
           if (valueDes == null) continue;
           result.withheldReason = valueDes;
           break;
         case r'dispatched_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.dispatchedAt = valueDes;
           break;
         case r'provider_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordBoundariesMessageRecipientOperationDtoProviderStateEnum,
-                    ),
-                  )
-                  as RecordBoundariesMessageRecipientOperationDtoProviderStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordBoundariesMessageRecipientOperationDtoProviderStateEnum,
+            ),
+          ) as RecordBoundariesMessageRecipientOperationDtoProviderStateEnum;
           result.providerState = valueDes;
           break;
         case r'read_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordBoundariesMessageRecipientOperationDtoReadStateEnum,
-                    ),
-                  )
-                  as RecordBoundariesMessageRecipientOperationDtoReadStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordBoundariesMessageRecipientOperationDtoReadStateEnum,
+            ),
+          ) as RecordBoundariesMessageRecipientOperationDtoReadStateEnum;
           result.readState = valueDes;
           break;
         case r'read_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.readAt = valueDes;
           break;

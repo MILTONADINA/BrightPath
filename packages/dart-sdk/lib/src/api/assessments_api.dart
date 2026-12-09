@@ -550,12 +550,11 @@ class AssessmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AssessmentsReadControllerGetStatistics200Response,
-                  ),
-                )
-                as AssessmentsReadControllerGetStatistics200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AssessmentsReadControllerGetStatistics200Response,
+              ),
+            ) as AssessmentsReadControllerGetStatistics200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

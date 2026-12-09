@@ -108,32 +108,26 @@ class _$DurableProcessAuditDivergenceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DurableProcessAuditDivergenceDtoKindEnum,
-                    ),
-                  )
-                  as DurableProcessAuditDivergenceDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              DurableProcessAuditDivergenceDtoKindEnum,
+            ),
+          ) as DurableProcessAuditDivergenceDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'sequence':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.sequence = valueDes;
           break;
         case r'audit_event_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.auditEventId = valueDes;
           break;

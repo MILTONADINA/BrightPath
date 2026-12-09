@@ -85,12 +85,10 @@ class _$RecipientLinkDispatchableResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'dispatchable':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.dispatchable = valueDes;
           break;
         default:

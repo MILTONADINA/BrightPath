@@ -97,23 +97,19 @@ class _$AuthCeremoniesLinkCompletedDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AuthCeremoniesLinkCompletedDtoStatusEnum,
-                    ),
-                  )
-                  as AuthCeremoniesLinkCompletedDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AuthCeremoniesLinkCompletedDtoStatusEnum,
+            ),
+          ) as AuthCeremoniesLinkCompletedDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'reauthentication_required':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.reauthenticationRequired = valueDes;
           break;
         default:

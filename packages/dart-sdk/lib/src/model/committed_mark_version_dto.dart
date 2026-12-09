@@ -129,51 +129,44 @@ class _$CommittedMarkVersionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'learner_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.learnerId = valueDes;
           break;
         case r'committed_status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CommittedMarkVersionDtoCommittedStatusEnum,
-                    ),
-                  )
-                  as CommittedMarkVersionDtoCommittedStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CommittedMarkVersionDtoCommittedStatusEnum,
+            ),
+          ) as CommittedMarkVersionDtoCommittedStatusEnum;
           result.committedStatus = valueDes;
           break;
         case r'current_status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CommittedMarkVersionDtoCurrentStatusEnum,
-                    ),
-                  )
-                  as CommittedMarkVersionDtoCurrentStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CommittedMarkVersionDtoCurrentStatusEnum,
+            ),
+          ) as CommittedMarkVersionDtoCurrentStatusEnum;
           result.currentStatus = valueDes;
           break;
         case r'version_no':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.versionNo = valueDes;
           break;
         case r'versions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CommittedMarkHistoryEntryDto),
-                    ]),
-                  )
-                  as BuiltList<CommittedMarkHistoryEntryDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CommittedMarkHistoryEntryDto),
+            ]),
+          ) as BuiltList<CommittedMarkHistoryEntryDto>;
           result.versions.replace(valueDes);
           break;
         default:

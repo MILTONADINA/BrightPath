@@ -96,18 +96,17 @@ class _$AdmissionsEvidenceUploadCapabilityDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'upload_url':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.uploadUrl = valueDes;
           break;
         case r'expires_in':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.expiresIn = valueDes;
           break;
         default:

@@ -112,35 +112,29 @@ class _$ApiProviderObservabilityCallbackAckDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'received':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.received = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ApiProviderObservabilityCallbackAckDtoStateEnum,
-                    ),
-                  )
-                  as ApiProviderObservabilityCallbackAckDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ApiProviderObservabilityCallbackAckDtoStateEnum,
+            ),
+          ) as ApiProviderObservabilityCallbackAckDtoStateEnum;
           result.state = valueDes;
           break;
         case r'result':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType.nullable(JsonObject),
-                    ]),
-                  )
-                  as BuiltMap<String, JsonObject?>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType.nullable(JsonObject),
+            ]),
+          ) as BuiltMap<String, JsonObject?>;
           result.result.replace(valueDes);
           break;
         default:

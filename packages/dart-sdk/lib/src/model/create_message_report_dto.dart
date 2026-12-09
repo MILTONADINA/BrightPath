@@ -123,52 +123,38 @@ class _$CreateMessageReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'conversation_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.conversationId = valueDes;
           break;
         case r'message_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.messageId = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateMessageReportDtoPurposeEnum,
-                    ),
-                  )
-                  as CreateMessageReportDtoPurposeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateMessageReportDtoPurposeEnum),
+          ) as CreateMessageReportDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'reason_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateMessageReportDtoReasonCodeEnum,
-                    ),
-                  )
-                  as CreateMessageReportDtoReasonCodeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateMessageReportDtoReasonCodeEnum),
+          ) as CreateMessageReportDtoReasonCodeEnum;
           result.reasonCode = valueDes;
           break;
         default:

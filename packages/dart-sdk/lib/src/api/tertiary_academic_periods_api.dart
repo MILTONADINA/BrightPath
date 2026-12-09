@@ -92,12 +92,11 @@ class TertiaryAcademicPeriodsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryAcademicPeriodControllerCreateVersion200Response,
-                  ),
-                )
-                as TertiaryAcademicPeriodControllerCreateVersion200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryAcademicPeriodControllerCreateVersion200Response,
+              ),
+            ) as TertiaryAcademicPeriodControllerCreateVersion200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -197,12 +196,11 @@ class TertiaryAcademicPeriodsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryAcademicPeriodControllerEffectiveOn200Response,
-                  ),
-                )
-                as TertiaryAcademicPeriodControllerEffectiveOn200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryAcademicPeriodControllerEffectiveOn200Response,
+              ),
+            ) as TertiaryAcademicPeriodControllerEffectiveOn200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -302,12 +300,11 @@ class TertiaryAcademicPeriodsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryAcademicPeriodControllerListVersions200Response,
-                  ),
-                )
-                as TertiaryAcademicPeriodControllerListVersions200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryAcademicPeriodControllerListVersions200Response,
+              ),
+            ) as TertiaryAcademicPeriodControllerListVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -139,58 +139,49 @@ class _$AlumniProfileConsentVisibilityDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'expected_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.expectedVersion = valueDes;
           break;
         case r'audience':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniProfileConsentVisibilityDtoAudienceEnum,
-                    ),
-                  )
-                  as AlumniProfileConsentVisibilityDtoAudienceEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniProfileConsentVisibilityDtoAudienceEnum,
+            ),
+          ) as AlumniProfileConsentVisibilityDtoAudienceEnum;
           result.audience = valueDes;
           break;
         case r'window_start':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.windowStart = valueDes;
           break;
         case r'window_end':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.windowEnd = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniProfileConsentVisibilityDtoPurposeEnum,
-                    ),
-                  )
-                  as AlumniProfileConsentVisibilityDtoPurposeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniProfileConsentVisibilityDtoPurposeEnum,
+            ),
+          ) as AlumniProfileConsentVisibilityDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         default:

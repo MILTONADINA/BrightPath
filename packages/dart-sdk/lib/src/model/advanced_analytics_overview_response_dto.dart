@@ -109,32 +109,26 @@ class _$AdvancedAnalyticsOverviewResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'scope':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AdvancedOverviewScopeDto),
-                  )
-                  as AdvancedOverviewScopeDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AdvancedOverviewScopeDto),
+          ) as AdvancedOverviewScopeDto;
           result.scope.replace(valueDes);
           break;
         case r'overview':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AdvancedOverviewFiguresDto),
-                  )
-                  as AdvancedOverviewFiguresDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AdvancedOverviewFiguresDto),
+          ) as AdvancedOverviewFiguresDto;
           result.overview.replace(valueDes);
           break;
         case r'studentRankings':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AdvancedStudentRankingDto),
-                    ]),
-                  )
-                  as BuiltList<AdvancedStudentRankingDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AdvancedStudentRankingDto),
+            ]),
+          ) as BuiltList<AdvancedStudentRankingDto>;
           result.studentRankings.replace(valueDes);
           break;
         default:

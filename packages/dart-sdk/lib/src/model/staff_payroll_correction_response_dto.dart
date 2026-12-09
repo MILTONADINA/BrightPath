@@ -105,32 +105,24 @@ class _$StaffPayrollCorrectionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      StaffPayrollCorrectionVersionDto,
-                    ),
-                  )
-                  as StaffPayrollCorrectionVersionDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(StaffPayrollCorrectionVersionDto),
+          ) as StaffPayrollCorrectionVersionDto;
           result.version.replace(valueDes);
           break;
         case r'replay':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.replay = valueDes;
           break;
         case r'headroom':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(StaffPayrollHeadroomDto),
-                  )
-                  as StaffPayrollHeadroomDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(StaffPayrollHeadroomDto),
+          ) as StaffPayrollHeadroomDto;
           result.headroom.replace(valueDes);
           break;
         default:

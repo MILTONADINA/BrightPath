@@ -108,34 +108,26 @@ class _$CommModerationRemedyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CommModerationRemedyDtoKindEnum,
-                    ),
-                  )
-                  as CommModerationRemedyDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CommModerationRemedyDtoKindEnum),
+          ) as CommModerationRemedyDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'target_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.targetRef = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      CommModerationRemedyDtoPurposeEnum,
-                    ),
-                  )
-                  as CommModerationRemedyDtoPurposeEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              CommModerationRemedyDtoPurposeEnum,
+            ),
+          ) as CommModerationRemedyDtoPurposeEnum?;
           if (valueDes == null) continue;
           result.purpose = valueDes;
           break;

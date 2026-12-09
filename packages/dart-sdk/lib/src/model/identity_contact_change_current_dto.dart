@@ -91,14 +91,12 @@ class _$IdentityContactChangeCurrentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'item':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      IdentityContactChangeViewDto,
-                    ),
-                  )
-                  as IdentityContactChangeViewDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              IdentityContactChangeViewDto,
+            ),
+          ) as IdentityContactChangeViewDto?;
           if (valueDes == null) continue;
           result.item.replace(valueDes);
           break;

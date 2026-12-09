@@ -99,23 +99,19 @@ class _$ConductOfflineDraftValidationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'results':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ConductOfflineDraftItemResultDto),
-                    ]),
-                  )
-                  as BuiltList<ConductOfflineDraftItemResultDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ConductOfflineDraftItemResultDto),
+            ]),
+          ) as BuiltList<ConductOfflineDraftItemResultDto>;
           result.results.replace(valueDes);
           break;
         case r'submitted':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.submitted = valueDes;
           break;
         default:

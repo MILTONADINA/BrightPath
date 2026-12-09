@@ -113,12 +113,11 @@ class ICTSupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ItSupportControllerCreateTicket201Response,
-                  ),
-                )
-                as ItSupportControllerCreateTicket201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ItSupportControllerCreateTicket201Response,
+              ),
+            ) as ItSupportControllerCreateTicket201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -228,12 +227,11 @@ class ICTSupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ItSupportControllerCreateTicket201Response,
-                  ),
-                )
-                as ItSupportControllerCreateTicket201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ItSupportControllerCreateTicket201Response,
+              ),
+            ) as ItSupportControllerCreateTicket201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -332,12 +330,11 @@ class ICTSupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ItSupportControllerCreateTicket201Response,
-                  ),
-                )
-                as ItSupportControllerCreateTicket201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ItSupportControllerCreateTicket201Response,
+              ),
+            ) as ItSupportControllerCreateTicket201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -410,12 +407,11 @@ class ICTSupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ItSupportControllerGetCapabilities200Response,
-                  ),
-                )
-                as ItSupportControllerGetCapabilities200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ItSupportControllerGetCapabilities200Response,
+              ),
+            ) as ItSupportControllerGetCapabilities200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -488,12 +484,11 @@ class ICTSupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ItSupportControllerGetStats200Response,
-                  ),
-                )
-                as ItSupportControllerGetStats200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ItSupportControllerGetStats200Response,
+              ),
+            ) as ItSupportControllerGetStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -577,12 +572,11 @@ class ICTSupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ItSupportControllerGetTicket200Response,
-                  ),
-                )
-                as ItSupportControllerGetTicket200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ItSupportControllerGetTicket200Response,
+              ),
+            ) as ItSupportControllerGetTicket200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -675,12 +669,11 @@ class ICTSupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ItSupportControllerListTickets200Response,
-                  ),
-                )
-                as ItSupportControllerListTickets200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ItSupportControllerListTickets200Response,
+              ),
+            ) as ItSupportControllerListTickets200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

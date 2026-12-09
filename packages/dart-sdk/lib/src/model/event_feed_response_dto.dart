@@ -121,47 +121,40 @@ class _$EventFeedResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'events':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(EventFeedItemDto),
-                    ]),
-                  )
-                  as BuiltList<EventFeedItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(EventFeedItemDto),
+            ]),
+          ) as BuiltList<EventFeedItemDto>;
           result.events.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.nextCursor = valueDes;
           break;
         case r'has_more':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.hasMore = valueDes;
           break;
         case r'resync_required':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.resyncRequired = valueDes;
           break;
         case r'retry_after_ms':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.retryAfterMs = valueDes;
           break;
         default:

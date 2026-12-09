@@ -98,24 +98,20 @@ class _$SyncDatasetCapacityDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'max_rows':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType(int),
-                    ]),
-                  )
-                  as BuiltMap<String, int>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType(int),
+            ]),
+          ) as BuiltMap<String, int>;
           result.maxRows.replace(valueDes);
           break;
         case r'max_bytes':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.maxBytes = valueDes;
           break;

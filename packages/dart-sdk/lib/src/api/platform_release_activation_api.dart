@@ -81,12 +81,11 @@ class PlatformReleaseActivationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseActivationControllerGetProfile200Response,
-                  ),
-                )
-                as ReleaseActivationControllerGetProfile200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseActivationControllerGetProfile200Response,
+              ),
+            ) as ReleaseActivationControllerGetProfile200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -198,12 +197,11 @@ class PlatformReleaseActivationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseActivationControllerTransition200Response,
-                  ),
-                )
-                as ReleaseActivationControllerTransition200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseActivationControllerTransition200Response,
+              ),
+            ) as ReleaseActivationControllerTransition200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

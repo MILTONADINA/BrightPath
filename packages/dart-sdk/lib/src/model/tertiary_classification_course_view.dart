@@ -117,41 +117,33 @@ class _$TertiaryClassificationCourseViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'course_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.courseRef = valueDes;
           break;
         case r'treatment':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.treatment = valueDes;
           break;
         case r'counted':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.counted = valueDes;
           break;
         case r'attempts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryClassificationAttemptView),
-                    ]),
-                  )
-                  as BuiltList<TertiaryClassificationAttemptView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryClassificationAttemptView),
+            ]),
+          ) as BuiltList<TertiaryClassificationAttemptView>;
           result.attempts.replace(valueDes);
           break;
         default:

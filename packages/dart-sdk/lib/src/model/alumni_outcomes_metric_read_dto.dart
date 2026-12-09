@@ -160,82 +160,66 @@ class _$AlumniOutcomesMetricReadDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'as_of':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.asOf = valueDes;
           break;
         case r'completeness':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniOutcomesMetricReadDtoCompletenessEnum,
-                    ),
-                  )
-                  as AlumniOutcomesMetricReadDtoCompletenessEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniOutcomesMetricReadDtoCompletenessEnum,
+            ),
+          ) as AlumniOutcomesMetricReadDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
         case r'suppressed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.suppressed = valueDes;
           break;
         case r'missing_elements':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AlumniOutcomesMetricReadDtoMissingElementsEnum),
-                    ]),
-                  )
-                  as BuiltList<AlumniOutcomesMetricReadDtoMissingElementsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AlumniOutcomesMetricReadDtoMissingElementsEnum),
+            ]),
+          ) as BuiltList<AlumniOutcomesMetricReadDtoMissingElementsEnum>;
           result.missingElements.replace(valueDes);
           break;
         case r'numerator':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.numerator = valueDes;
           break;
         case r'denominator':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.denominator = valueDes;
           break;
         case r'nonresponse_count':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.nonresponseCount = valueDes;
           break;

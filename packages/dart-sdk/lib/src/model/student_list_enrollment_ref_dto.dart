@@ -103,31 +103,25 @@ class _$StudentListEnrollmentRefDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'term_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.termId = valueDes;
           break;
         case r'class_sections':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(StudentListSectionRefDto),
-                  )
-                  as StudentListSectionRefDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(StudentListSectionRefDto),
+          ) as StudentListSectionRefDto;
           result.classSections.replace(valueDes);
           break;
         default:

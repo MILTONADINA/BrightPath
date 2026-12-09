@@ -106,32 +106,26 @@ class _$RecordSubscriptionPaymentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'amount':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.amount = valueDes;
           break;
         case r'method':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordSubscriptionPaymentDtoMethodEnum,
-                    ),
-                  )
-                  as RecordSubscriptionPaymentDtoMethodEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordSubscriptionPaymentDtoMethodEnum,
+            ),
+          ) as RecordSubscriptionPaymentDtoMethodEnum;
           result.method = valueDes;
           break;
         case r'transactionId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.transactionId = valueDes;
           break;
         default:

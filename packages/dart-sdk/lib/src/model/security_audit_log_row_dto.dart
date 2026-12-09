@@ -112,43 +112,35 @@ class _$SecurityAuditLogRowDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'assertion_class':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SecurityAuditLogRowDtoAssertionClassEnum,
-                    ),
-                  )
-                  as SecurityAuditLogRowDtoAssertionClassEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SecurityAuditLogRowDtoAssertionClassEnum,
+            ),
+          ) as SecurityAuditLogRowDtoAssertionClassEnum;
           result.assertionClass = valueDes;
           break;
         case r'evidence_label':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SecurityAuditLogRowDtoEvidenceLabelEnum,
-                    ),
-                  )
-                  as SecurityAuditLogRowDtoEvidenceLabelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SecurityAuditLogRowDtoEvidenceLabelEnum,
+            ),
+          ) as SecurityAuditLogRowDtoEvidenceLabelEnum;
           result.evidenceLabel = valueDes;
           break;
         case r'client_asserted':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.clientAsserted = valueDes;
           break;
         default:

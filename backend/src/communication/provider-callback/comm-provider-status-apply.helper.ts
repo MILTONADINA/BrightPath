@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { syncRecipientOperation } from '../outbox/comm-recipient-operation-sync.helper';
 import { parseProviderCost } from '../cross-cutting/comm-channel-cost.helper';
 import type { CommProviderCallbackOutcome } from '../dto/comm-provider-callback.dto';
 import type { VerifiedProviderStatus } from './comm-provider-status-verifier';
@@ -44,6 +45,7 @@ interface MatchedRow {
   provider_reference: string | null;
   reserved_segments: number;
   cost_minor: Prisma.Decimal | null;
+  recipient_operation_id?: string | null;
 }
 
 function lookupWhere(
@@ -107,6 +109,7 @@ export async function applyVerifiedProviderStatus(
             provider_reference: true,
             reserved_segments: true,
             cost_minor: true,
+            recipient_operation_id: true,
           },
           take: 2,
         })
@@ -160,6 +163,13 @@ export async function applyVerifiedProviderStatus(
       },
     });
     if (moved.count !== 1) throw new ProviderStatusCasLost();
+    await syncRecipientOperation(tx, row, {
+      state: decision.toState,
+      now,
+      providerReference,
+      ...(cost ? { cost } : {}),
+      reason: RESOLVED_BY_STATUS,
+    });
 
     if (decision.recordsAcceptance && providerReference) {
       await tx.communication_provider_acceptances.createMany({

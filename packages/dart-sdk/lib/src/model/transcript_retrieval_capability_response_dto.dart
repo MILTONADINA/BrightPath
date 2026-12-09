@@ -121,42 +121,34 @@ class _$TranscriptRetrievalCapabilityResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'replayed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.replayed = valueDes;
           break;
         case r'capability':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.capability = valueDes;
           break;
         case r'expires_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.expiresAt = valueDes;
           break;
         case r'email_notice':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TranscriptRetrievalEmailNoticeResponseDto,
-                    ),
-                  )
-                  as TranscriptRetrievalEmailNoticeResponseDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TranscriptRetrievalEmailNoticeResponseDto,
+            ),
+          ) as TranscriptRetrievalEmailNoticeResponseDto;
           result.emailNotice.replace(valueDes);
           break;
         default:

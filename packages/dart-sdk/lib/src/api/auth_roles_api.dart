@@ -97,12 +97,11 @@ class AuthRolesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RolesContextsControllerCreateRoleContext201Response,
-                  ),
-                )
-                as RolesContextsControllerCreateRoleContext201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RolesContextsControllerCreateRoleContext201Response,
+              ),
+            ) as RolesContextsControllerCreateRoleContext201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -182,10 +181,9 @@ class AuthRolesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(ApiDtoErrorsSuccessResponseDto),
-                )
-                as ApiDtoErrorsSuccessResponseDto;
+              rawResponse,
+              specifiedType: const FullType(ApiDtoErrorsSuccessResponseDto),
+            ) as ApiDtoErrorsSuccessResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -278,12 +276,11 @@ class AuthRolesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RolesContextsControllerGetAllContexts200Response,
-                  ),
-                )
-                as RolesContextsControllerGetAllContexts200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RolesContextsControllerGetAllContexts200Response,
+              ),
+            ) as RolesContextsControllerGetAllContexts200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -384,12 +381,11 @@ class AuthRolesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RolesContextsControllerCreateRoleContext201Response,
-                  ),
-                )
-                as RolesContextsControllerCreateRoleContext201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RolesContextsControllerCreateRoleContext201Response,
+              ),
+            ) as RolesContextsControllerCreateRoleContext201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -473,12 +469,11 @@ class AuthRolesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RolesControllerGetEffectiveRoles200Response,
-                  ),
-                )
-                as RolesControllerGetEffectiveRoles200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RolesControllerGetEffectiveRoles200Response,
+              ),
+            ) as RolesControllerGetEffectiveRoles200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -562,12 +557,11 @@ class AuthRolesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RolesControllerGetEffectiveRoles200Response,
-                  ),
-                )
-                as RolesControllerGetEffectiveRoles200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RolesControllerGetEffectiveRoles200Response,
+              ),
+            ) as RolesControllerGetEffectiveRoles200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -661,12 +655,11 @@ class AuthRolesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RolesPermissionsControllerCheckPermission201Response,
-                  ),
-                )
-                as RolesPermissionsControllerCheckPermission201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RolesPermissionsControllerCheckPermission201Response,
+              ),
+            ) as RolesPermissionsControllerCheckPermission201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -750,12 +743,11 @@ class AuthRolesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RolesPermissionsControllerGetIdentityByUsername200Response,
-                  ),
-                )
-                as RolesPermissionsControllerGetIdentityByUsername200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RolesPermissionsControllerGetIdentityByUsername200Response,
+              ),
+            ) as RolesPermissionsControllerGetIdentityByUsername200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -839,12 +831,11 @@ class AuthRolesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RolesPermissionsControllerGetIdentityByUsername200Response,
-                  ),
-                )
-                as RolesPermissionsControllerGetIdentityByUsername200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RolesPermissionsControllerGetIdentityByUsername200Response,
+              ),
+            ) as RolesPermissionsControllerGetIdentityByUsername200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

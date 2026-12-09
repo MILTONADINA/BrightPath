@@ -96,23 +96,19 @@ class _$EnrollmentListResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(EnrollmentListItemResponseDto),
-                    ]),
-                  )
-                  as BuiltList<EnrollmentListItemResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(EnrollmentListItemResponseDto),
+            ]),
+          ) as BuiltList<EnrollmentListItemResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(EnrollmentListMetaDto),
-                  )
-                  as EnrollmentListMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EnrollmentListMetaDto),
+          ) as EnrollmentListMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

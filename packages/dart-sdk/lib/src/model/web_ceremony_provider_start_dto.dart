@@ -94,23 +94,19 @@ class _$WebCeremonyProviderStartDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'ceremony':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WebCeremonyProviderStartDtoCeremonyEnum,
-                    ),
-                  )
-                  as WebCeremonyProviderStartDtoCeremonyEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              WebCeremonyProviderStartDtoCeremonyEnum,
+            ),
+          ) as WebCeremonyProviderStartDtoCeremonyEnum;
           result.ceremony = valueDes;
           break;
         case r'redirect':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.redirect = valueDes;
           break;
         default:

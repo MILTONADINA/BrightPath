@@ -103,25 +103,21 @@ class _$PlacementResultProjectionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PlacementResultProjectionResponseDtoStateEnum,
-                    ),
-                  )
-                  as PlacementResultProjectionResponseDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PlacementResultProjectionResponseDtoStateEnum,
+            ),
+          ) as PlacementResultProjectionResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'result':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      PlacementResultVersionResponseDto,
-                    ),
-                  )
-                  as PlacementResultVersionResponseDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              PlacementResultVersionResponseDto,
+            ),
+          ) as PlacementResultVersionResponseDto?;
           if (valueDes == null) continue;
           result.result.replace(valueDes);
           break;

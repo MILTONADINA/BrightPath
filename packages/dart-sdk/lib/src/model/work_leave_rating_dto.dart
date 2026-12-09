@@ -86,21 +86,17 @@ class _$WorkLeaveRatingDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'criterion_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.criterionCode = valueDes;
           break;
         case r'rating':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.rating = valueDes;
           break;
         default:

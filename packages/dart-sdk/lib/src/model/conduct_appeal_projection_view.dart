@@ -125,53 +125,41 @@ class _$ConductAppealProjectionViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'appeal_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.appealId = valueDes;
           break;
         case r'decided':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.decided = valueDes;
           break;
         case r'findingStatus':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ConductAppealProjectionViewFindingStatusEnum,
-                    ),
-                  )
-                  as ConductAppealProjectionViewFindingStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ConductAppealProjectionViewFindingStatusEnum,
+            ),
+          ) as ConductAppealProjectionViewFindingStatusEnum;
           result.findingStatus = valueDes;
           break;
         case r'correctedByAppealId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.correctedByAppealId = valueDes;
           break;
         case r'historyDecisionIds':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.historyDecisionIds.replace(valueDes);
           break;
         default:

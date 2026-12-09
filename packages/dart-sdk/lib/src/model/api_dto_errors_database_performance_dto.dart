@@ -95,15 +95,17 @@ class _$ApiDtoErrorsDatabasePerformanceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'averageResponseTime':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.averageResponseTime = valueDes;
           break;
         case r'slowQueries':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.slowQueries = valueDes;
           break;
         default:

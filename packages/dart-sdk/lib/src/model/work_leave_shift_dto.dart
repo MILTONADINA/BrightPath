@@ -96,27 +96,24 @@ class _$WorkLeaveShiftDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'day_of_week':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.dayOfWeek = valueDes;
           break;
         case r'starts_local':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.startsLocal = valueDes;
           break;
         case r'ends_local':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.endsLocal = valueDes;
           break;
         default:

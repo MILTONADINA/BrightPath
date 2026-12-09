@@ -84,14 +84,10 @@ class _$ProcessRequisitionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ProcessRequisitionDtoStatusEnum,
-                    ),
-                  )
-                  as ProcessRequisitionDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ProcessRequisitionDtoStatusEnum),
+          ) as ProcessRequisitionDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

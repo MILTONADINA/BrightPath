@@ -125,47 +125,39 @@ class _$RecruitmentConversionSideEffectsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'roleGrants':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecruitmentConversionSideEffectsDtoRoleGrantsEnum,
-                    ),
-                  )
-                  as RecruitmentConversionSideEffectsDtoRoleGrantsEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecruitmentConversionSideEffectsDtoRoleGrantsEnum,
+            ),
+          ) as RecruitmentConversionSideEffectsDtoRoleGrantsEnum;
           result.roleGrants = valueDes;
           break;
         case r'sessions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecruitmentConversionSideEffectsDtoSessionsEnum,
-                    ),
-                  )
-                  as RecruitmentConversionSideEffectsDtoSessionsEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecruitmentConversionSideEffectsDtoSessionsEnum,
+            ),
+          ) as RecruitmentConversionSideEffectsDtoSessionsEnum;
           result.sessions = valueDes;
           break;
         case r'accounts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecruitmentConversionSideEffectsDtoAccountsEnum,
-                    ),
-                  )
-                  as RecruitmentConversionSideEffectsDtoAccountsEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecruitmentConversionSideEffectsDtoAccountsEnum,
+            ),
+          ) as RecruitmentConversionSideEffectsDtoAccountsEnum;
           result.accounts = valueDes;
           break;
         case r'payees':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecruitmentConversionSideEffectsDtoPayeesEnum,
-                    ),
-                  )
-                  as RecruitmentConversionSideEffectsDtoPayeesEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecruitmentConversionSideEffectsDtoPayeesEnum,
+            ),
+          ) as RecruitmentConversionSideEffectsDtoPayeesEnum;
           result.payees = valueDes;
           break;
         default:

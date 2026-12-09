@@ -94,23 +94,17 @@ class _$ResearchReviewExaminerDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'examinerRef':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.examinerRef = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ResearchReviewExaminerDtoPurposeEnum,
-                    ),
-                  )
-                  as ResearchReviewExaminerDtoPurposeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ResearchReviewExaminerDtoPurposeEnum),
+          ) as ResearchReviewExaminerDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         default:

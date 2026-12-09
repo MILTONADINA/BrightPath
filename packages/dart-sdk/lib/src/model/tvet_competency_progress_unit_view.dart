@@ -135,62 +135,48 @@ class _$TvetCompetencyProgressUnitViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'unitKey':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.unitKey = valueDes;
           break;
         case r'unitVersionId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.unitVersionId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TvetCompetencyProgressUnitViewStateEnum,
-                    ),
-                  )
-                  as TvetCompetencyProgressUnitViewStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TvetCompetencyProgressUnitViewStateEnum,
+            ),
+          ) as TvetCompetencyProgressUnitViewStateEnum;
           result.state = valueDes;
           break;
         case r'result':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.result = valueDes;
           break;
         case r'competent':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.competent = valueDes;
           break;
         case r'derivation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TvetCompetencyUnitDerivationView,
-                    ),
-                  )
-                  as TvetCompetencyUnitDerivationView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TvetCompetencyUnitDerivationView),
+          ) as TvetCompetencyUnitDerivationView;
           result.derivation.replace(valueDes);
           break;
         default:

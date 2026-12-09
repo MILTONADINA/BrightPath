@@ -95,21 +95,17 @@ class _$UniversityTertiaryCalendarPublicationViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'calendarPublished':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.calendarPublished = valueDes;
           break;
         case r'resultsPublished':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.resultsPublished = valueDes;
           break;
         default:

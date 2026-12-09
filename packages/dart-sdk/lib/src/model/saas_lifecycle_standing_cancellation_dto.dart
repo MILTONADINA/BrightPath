@@ -108,32 +108,26 @@ class _$SaasLifecycleStandingCancellationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'effective_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.effectiveAt = valueDes;
           break;
         case r'billing_consequences':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      SaasLifecycleBillingConsequencesDto,
-                    ),
-                  )
-                  as SaasLifecycleBillingConsequencesDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              SaasLifecycleBillingConsequencesDto,
+            ),
+          ) as SaasLifecycleBillingConsequencesDto?;
           if (valueDes == null) continue;
           result.billingConsequences.replace(valueDes);
           break;

@@ -107,32 +107,26 @@ class _$CountryProfileNameValidationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'valid':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.valid = valueDes;
           break;
         case r'preserved':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.preserved = valueDes;
           break;
         case r'reasons':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CountryProfileReasonDto),
-                    ]),
-                  )
-                  as BuiltList<CountryProfileReasonDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CountryProfileReasonDto),
+            ]),
+          ) as BuiltList<CountryProfileReasonDto>;
           result.reasons.replace(valueDes);
           break;
         default:

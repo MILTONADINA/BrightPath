@@ -122,44 +122,36 @@ class _$PrincipalCapabilitiesExitWorkItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrincipalCapabilitiesExitWorkItemDtoKindEnum,
-                    ),
-                  )
-                  as PrincipalCapabilitiesExitWorkItemDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PrincipalCapabilitiesExitWorkItemDtoKindEnum,
+            ),
+          ) as PrincipalCapabilitiesExitWorkItemDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrincipalCapabilitiesExitWorkItemDtoStateEnum,
-                    ),
-                  )
-                  as PrincipalCapabilitiesExitWorkItemDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PrincipalCapabilitiesExitWorkItemDtoStateEnum,
+            ),
+          ) as PrincipalCapabilitiesExitWorkItemDtoStateEnum;
           result.state = valueDes;
           break;
         case r'detail':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.detail = valueDes;
           break;
         case r'updated_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.updatedAt = valueDes;
           break;
         default:

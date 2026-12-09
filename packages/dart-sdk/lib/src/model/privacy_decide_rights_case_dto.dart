@@ -133,51 +133,44 @@ class _$PrivacyDecideRightsCaseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'expected_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.expectedVersion = valueDes;
           break;
         case r'decision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrivacyDecideRightsCaseDtoDecisionEnum,
-                    ),
-                  )
-                  as PrivacyDecideRightsCaseDtoDecisionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PrivacyDecideRightsCaseDtoDecisionEnum,
+            ),
+          ) as PrivacyDecideRightsCaseDtoDecisionEnum;
           result.decision = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reason = valueDes;
           break;
         case r'stores':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PrivacyDecideRightsCaseDtoStoresEnum),
-                    ]),
-                  )
-                  as BuiltList<PrivacyDecideRightsCaseDtoStoresEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PrivacyDecideRightsCaseDtoStoresEnum),
+            ]),
+          ) as BuiltList<PrivacyDecideRightsCaseDtoStoresEnum>;
           result.stores.replace(valueDes);
           break;
         case r'holds':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PrivacyErasureHoldDto),
-                    ]),
-                  )
-                  as BuiltList<PrivacyErasureHoldDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PrivacyErasureHoldDto),
+            ]),
+          ) as BuiltList<PrivacyErasureHoldDto>;
           result.holds.replace(valueDes);
           break;
         default:

@@ -99,12 +99,11 @@ class CohortProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    OpsSignalsControllerApprove201Response,
-                  ),
-                )
-                as OpsSignalsControllerApprove201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                OpsSignalsControllerApprove201Response,
+              ),
+            ) as OpsSignalsControllerApprove201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -188,12 +187,11 @@ class CohortProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    OpsSignalsControllerRead200Response,
-                  ),
-                )
-                as OpsSignalsControllerRead200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                OpsSignalsControllerRead200Response,
+              ),
+            ) as OpsSignalsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -287,12 +285,11 @@ class CohortProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProfileClaimsControllerCheck200Response,
-                  ),
-                )
-                as ProfileClaimsControllerCheck200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProfileClaimsControllerCheck200Response,
+              ),
+            ) as ProfileClaimsControllerCheck200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -365,12 +362,11 @@ class CohortProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProfileClaimsControllerRead200Response,
-                  ),
-                )
-                as ProfileClaimsControllerRead200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProfileClaimsControllerRead200Response,
+              ),
+            ) as ProfileClaimsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -475,12 +471,11 @@ class CohortProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProfileEvidenceControllerAdmitLocale201Response,
-                  ),
-                )
-                as ProfileEvidenceControllerAdmitLocale201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProfileEvidenceControllerAdmitLocale201Response,
+              ),
+            ) as ProfileEvidenceControllerAdmitLocale201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -574,12 +569,11 @@ class CohortProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProfileEvidenceControllerRecordBudget201Response,
-                  ),
-                )
-                as ProfileEvidenceControllerRecordBudget201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProfileEvidenceControllerRecordBudget201Response,
+              ),
+            ) as ProfileEvidenceControllerRecordBudget201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

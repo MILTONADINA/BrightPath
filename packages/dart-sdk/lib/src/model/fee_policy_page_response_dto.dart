@@ -96,23 +96,19 @@ class _$FeePolicyPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(FeePolicyVersionResponseDto),
-                    ]),
-                  )
-                  as BuiltList<FeePolicyVersionResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(FeePolicyVersionResponseDto),
+            ]),
+          ) as BuiltList<FeePolicyVersionResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FeePolicyPageMetaResponseDto),
-                  )
-                  as FeePolicyPageMetaResponseDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FeePolicyPageMetaResponseDto),
+          ) as FeePolicyPageMetaResponseDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -85,14 +85,12 @@ class _$SecurityAuditLogPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(SecurityAuditLogRowDto),
-                    ]),
-                  )
-                  as BuiltList<SecurityAuditLogRowDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(SecurityAuditLogRowDto),
+            ]),
+          ) as BuiltList<SecurityAuditLogRowDto>;
           result.data.replace(valueDes);
           break;
         default:

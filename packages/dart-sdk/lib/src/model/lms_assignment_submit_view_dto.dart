@@ -119,46 +119,34 @@ class _$LmsAssignmentSubmitViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'attempt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(LmsAssignmentAttemptViewDto),
-                  )
-                  as LmsAssignmentAttemptViewDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LmsAssignmentAttemptViewDto),
+          ) as LmsAssignmentAttemptViewDto;
           result.attempt.replace(valueDes);
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsAssignmentAttemptVersionViewDto,
-                    ),
-                  )
-                  as LmsAssignmentAttemptVersionViewDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LmsAssignmentAttemptVersionViewDto),
+          ) as LmsAssignmentAttemptVersionViewDto;
           result.version.replace(valueDes);
           break;
         case r'receipt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LmsAssignmentReceiptViewDto,
-                    ),
-                  )
-                  as LmsAssignmentReceiptViewDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(LmsAssignmentReceiptViewDto),
+          ) as LmsAssignmentReceiptViewDto?;
           if (valueDes == null) continue;
           result.receipt.replace(valueDes);
           break;
         case r'lateness':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LmsAssignmentLatenessViewDto,
-                    ),
-                  )
-                  as LmsAssignmentLatenessViewDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              LmsAssignmentLatenessViewDto,
+            ),
+          ) as LmsAssignmentLatenessViewDto?;
           if (valueDes == null) continue;
           result.lateness.replace(valueDes);
           break;

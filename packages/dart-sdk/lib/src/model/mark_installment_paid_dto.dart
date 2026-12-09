@@ -84,14 +84,10 @@ class _$MarkInstallmentPaidDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      MarkInstallmentPaidDtoStatusEnum,
-                    ),
-                  )
-                  as MarkInstallmentPaidDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(MarkInstallmentPaidDtoStatusEnum),
+          ) as MarkInstallmentPaidDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

@@ -97,15 +97,17 @@ class _$StaffPayrollInstructionsCreatedResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'created':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.created = valueDes;
           break;
         case r'instructions':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.instructions = valueDes;
           break;
         default:

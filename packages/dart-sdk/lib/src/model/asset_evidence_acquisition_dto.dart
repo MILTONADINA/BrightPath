@@ -197,121 +197,95 @@ class _$AssetEvidenceAcquisitionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'asset_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.assetId = valueDes;
           break;
         case r'organization_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.organizationId = valueDes;
           break;
         case r'acquisition_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.acquisitionRef = valueDes;
           break;
         case r'acquired_on':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.acquiredOn = valueDes;
           break;
         case r'supplier':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.supplier = valueDes;
           break;
         case r'purchase':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AssetEvidenceMoneyDto),
-                  )
-                  as AssetEvidenceMoneyDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetEvidenceMoneyDto),
+          ) as AssetEvidenceMoneyDto;
           result.purchase.replace(valueDes);
           break;
         case r'warranty_expiry':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.warrantyExpiry = valueDes;
           break;
         case r'evidence':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AssetEvidenceFileRefDto,
-                    ),
-                  )
-                  as AssetEvidenceFileRefDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(AssetEvidenceFileRefDto),
+          ) as AssetEvidenceFileRefDto?;
           if (valueDes == null) continue;
           result.evidence.replace(valueDes);
           break;
         case r'source':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AssetEvidenceAcquisitionDtoSource_Enum,
-                    ),
-                  )
-                  as AssetEvidenceAcquisitionDtoSource_Enum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AssetEvidenceAcquisitionDtoSource_Enum,
+            ),
+          ) as AssetEvidenceAcquisitionDtoSource_Enum;
           result.source_ = valueDes;
           break;
         case r'created_by':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.createdBy = valueDes;
           break;
         case r'created_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.createdAt = valueDes;
           break;
         default:

@@ -95,21 +95,17 @@ class _$AuthCeremoniesMfaEnrolmentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'factor_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.factorId = valueDes;
           break;
         case r'otpauth_uri':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.otpauthUri = valueDes;
           break;
         default:

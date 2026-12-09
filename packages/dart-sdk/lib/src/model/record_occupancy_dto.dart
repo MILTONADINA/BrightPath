@@ -120,50 +120,38 @@ class _$RecordOccupancyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'learner_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.learnerId = valueDes;
           break;
         case r'location':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.location = valueDes;
           break;
         case r'physical_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordOccupancyDtoPhysicalStateEnum,
-                    ),
-                  )
-                  as RecordOccupancyDtoPhysicalStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RecordOccupancyDtoPhysicalStateEnum),
+          ) as RecordOccupancyDtoPhysicalStateEnum;
           result.physicalState = valueDes;
           break;
         case r'observed_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.observedAt = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         default:

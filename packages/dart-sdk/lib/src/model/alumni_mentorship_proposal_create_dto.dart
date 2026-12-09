@@ -94,21 +94,17 @@ class _$AlumniMentorshipProposalCreateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'request_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.requestId = valueDes;
           break;
         case r'offer_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.offerId = valueDes;
           break;
         default:

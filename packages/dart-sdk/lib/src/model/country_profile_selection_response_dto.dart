@@ -100,26 +100,18 @@ class _$CountryProfileSelectionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'selection':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      CountryProfileSelectionDto,
-                    ),
-                  )
-                  as CountryProfileSelectionDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(CountryProfileSelectionDto),
+          ) as CountryProfileSelectionDto?;
           if (valueDes == null) continue;
           result.selection.replace(valueDes);
           break;
         case r'profile':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      CountryProfileSummaryDto,
-                    ),
-                  )
-                  as CountryProfileSummaryDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(CountryProfileSummaryDto),
+          ) as CountryProfileSummaryDto?;
           if (valueDes == null) continue;
           result.profile.replace(valueDes);
           break;

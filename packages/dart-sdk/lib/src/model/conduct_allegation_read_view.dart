@@ -109,36 +109,28 @@ class _$ConductAllegationReadViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'view':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ConductAllegationPartitionView,
-                    ),
-                  )
-                  as ConductAllegationPartitionView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ConductAllegationPartitionView),
+          ) as ConductAllegationPartitionView;
           result.view.replace(valueDes);
           break;
         case r'granted_partitions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ConductAllegationReadViewGrantedPartitionsEnum),
-                    ]),
-                  )
-                  as BuiltList<ConductAllegationReadViewGrantedPartitionsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ConductAllegationReadViewGrantedPartitionsEnum),
+            ]),
+          ) as BuiltList<ConductAllegationReadViewGrantedPartitionsEnum>;
           result.grantedPartitions.replace(valueDes);
           break;
         case r'denied_partitions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ConductAllegationReadViewDeniedPartitionsEnum),
-                    ]),
-                  )
-                  as BuiltList<ConductAllegationReadViewDeniedPartitionsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ConductAllegationReadViewDeniedPartitionsEnum),
+            ]),
+          ) as BuiltList<ConductAllegationReadViewDeniedPartitionsEnum>;
           result.deniedPartitions.replace(valueDes);
           break;
         default:

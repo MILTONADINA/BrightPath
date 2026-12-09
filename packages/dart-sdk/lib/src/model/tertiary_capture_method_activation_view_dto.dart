@@ -129,56 +129,42 @@ class _$TertiaryCaptureMethodActivationViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'method':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.method = valueDes;
           break;
         case r'activatable':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.activatable = valueDes;
           break;
         case r'missing':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(
-                        TertiaryCaptureMethodActivationViewDtoMissingEnum,
-                      ),
-                    ]),
-                  )
-                  as BuiltList<
-                    TertiaryCaptureMethodActivationViewDtoMissingEnum
-                  >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryCaptureMethodActivationViewDtoMissingEnum),
+            ]),
+          ) as BuiltList<TertiaryCaptureMethodActivationViewDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;
         case r'stale':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryCaptureMethodActivationViewDtoStaleEnum),
-                    ]),
-                  )
-                  as BuiltList<TertiaryCaptureMethodActivationViewDtoStaleEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryCaptureMethodActivationViewDtoStaleEnum),
+            ]),
+          ) as BuiltList<TertiaryCaptureMethodActivationViewDtoStaleEnum>;
           result.stale.replace(valueDes);
           break;
         case r'accessible_path_preserved':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.accessiblePathPreserved = valueDes;
           break;
         default:

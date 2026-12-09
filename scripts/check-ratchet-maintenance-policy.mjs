@@ -165,10 +165,6 @@ const REGISTRY = Object.freeze({
     delegate: 'scripts/shrink-only-ratchet-cli.mjs',
     modes: ['--update'],
   },
-  'scripts/run-agent-tool-config-mutations.mjs': {
-    strategy: 'native', modes: ['--baseline', '--r5-baseline', '--r6-baseline'],
-    proof: 'scripts/agent-tool-config.test.mjs',
-  },
   'scripts/scan-capped-result-completeness.mjs': {
     strategy: 'proposal', modes: [],
     proposalModes: ['--print-baseline'], proposalProof: PROPOSAL_PROOF,

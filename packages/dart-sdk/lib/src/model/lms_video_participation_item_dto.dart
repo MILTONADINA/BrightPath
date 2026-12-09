@@ -128,52 +128,42 @@ class _$LmsVideoParticipationItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'participant_user_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.participantUserId = valueDes;
           break;
         case r'event_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsVideoParticipationItemDtoEventKindEnum,
-                    ),
-                  )
-                  as LmsVideoParticipationItemDtoEventKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsVideoParticipationItemDtoEventKindEnum,
+            ),
+          ) as LmsVideoParticipationItemDtoEventKindEnum;
           result.eventKind = valueDes;
           break;
         case r'occurred_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.occurredAt = valueDes;
           break;
         case r'correlation_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsVideoParticipationItemDtoCorrelationStateEnum,
-                    ),
-                  )
-                  as LmsVideoParticipationItemDtoCorrelationStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsVideoParticipationItemDtoCorrelationStateEnum,
+            ),
+          ) as LmsVideoParticipationItemDtoCorrelationStateEnum;
           result.correlationState = valueDes;
           break;
         default:

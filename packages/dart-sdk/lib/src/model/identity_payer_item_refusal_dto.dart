@@ -93,23 +93,19 @@ class _$IdentityPayerItemRefusalDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'invoice_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.invoiceId = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      IdentityPayerItemRefusalDtoReasonEnum,
-                    ),
-                  )
-                  as IdentityPayerItemRefusalDtoReasonEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              IdentityPayerItemRefusalDtoReasonEnum,
+            ),
+          ) as IdentityPayerItemRefusalDtoReasonEnum;
           result.reason = valueDes;
           break;
         default:

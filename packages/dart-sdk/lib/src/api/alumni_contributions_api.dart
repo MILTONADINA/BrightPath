@@ -107,12 +107,11 @@ class AlumniContributionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniServiceContributionsControllerAccept200Response,
-                  ),
-                )
-                as AlumniServiceContributionsControllerAccept200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniServiceContributionsControllerAccept200Response,
+              ),
+            ) as AlumniServiceContributionsControllerAccept200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -219,12 +218,11 @@ class AlumniContributionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniServiceContributionsControllerComplete200Response,
-                  ),
-                )
-                as AlumniServiceContributionsControllerComplete200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniServiceContributionsControllerComplete200Response,
+              ),
+            ) as AlumniServiceContributionsControllerComplete200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -331,12 +329,11 @@ class AlumniContributionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniServiceContributionsControllerSchedule200Response,
-                  ),
-                )
-                as AlumniServiceContributionsControllerSchedule200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniServiceContributionsControllerSchedule200Response,
+              ),
+            ) as AlumniServiceContributionsControllerSchedule200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

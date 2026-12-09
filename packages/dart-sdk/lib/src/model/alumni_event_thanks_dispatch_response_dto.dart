@@ -118,41 +118,33 @@ class _$AlumniEventThanksDispatchResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'thanks_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.thanksId = valueDes;
           break;
         case r'dispatch_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.dispatchId = valueDes;
           break;
         case r'delivery_identity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.deliveryIdentity = valueDes;
           break;
         case r'delivery_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniEventThanksDispatchResponseDtoDeliveryStateEnum,
-                    ),
-                  )
-                  as AlumniEventThanksDispatchResponseDtoDeliveryStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniEventThanksDispatchResponseDtoDeliveryStateEnum,
+            ),
+          ) as AlumniEventThanksDispatchResponseDtoDeliveryStateEnum;
           result.deliveryState = valueDes;
           break;
         default:

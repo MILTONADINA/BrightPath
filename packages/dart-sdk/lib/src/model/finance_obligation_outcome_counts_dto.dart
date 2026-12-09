@@ -103,21 +103,24 @@ class _$FinanceObligationOutcomeCountsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'pending':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.pending = valueDes;
           break;
         case r'issued':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.issued = valueDes;
           break;
         case r'refused':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.refused = valueDes;
           break;
         default:

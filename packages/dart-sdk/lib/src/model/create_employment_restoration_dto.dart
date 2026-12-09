@@ -100,23 +100,19 @@ class _$CreateEmploymentRestorationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'remedies':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CreateEmploymentRestorationDtoRemediesEnum),
-                    ]),
-                  )
-                  as BuiltList<CreateEmploymentRestorationDtoRemediesEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CreateEmploymentRestorationDtoRemediesEnum),
+            ]),
+          ) as BuiltList<CreateEmploymentRestorationDtoRemediesEnum>;
           result.remedies.replace(valueDes);
           break;
         default:

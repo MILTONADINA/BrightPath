@@ -92,18 +92,17 @@ class _$GpaRuleCurrentResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'version_no':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.versionNo = valueDes;
           break;
         case r'treatments':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(GpaRuleTreatmentsResponseDto),
-                  )
-                  as GpaRuleTreatmentsResponseDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(GpaRuleTreatmentsResponseDto),
+          ) as GpaRuleTreatmentsResponseDto;
           result.treatments.replace(valueDes);
           break;
         default:

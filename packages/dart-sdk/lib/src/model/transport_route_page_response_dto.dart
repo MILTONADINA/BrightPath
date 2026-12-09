@@ -99,23 +99,19 @@ class _$TransportRoutePageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TransportRouteListItemDto),
-                    ]),
-                  )
-                  as BuiltList<TransportRouteListItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TransportRouteListItemDto),
+            ]),
+          ) as BuiltList<TransportRouteListItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(TransportRoutePageMetaDto),
-                  )
-                  as TransportRoutePageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TransportRoutePageMetaDto),
+          ) as TransportRoutePageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

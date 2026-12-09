@@ -122,47 +122,38 @@ class _$SyncRepairAdvisoryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'idempotency_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.idempotencyKey = valueDes;
           break;
         case r'repair_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SyncRepairAdvisoryDtoRepairKindEnum,
-                    ),
-                  )
-                  as SyncRepairAdvisoryDtoRepairKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SyncRepairAdvisoryDtoRepairKindEnum),
+          ) as SyncRepairAdvisoryDtoRepairKindEnum;
           result.repairKind = valueDes;
           break;
         case r'unsynced_count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.unsyncedCount = valueDes;
           break;
         case r'disclosed_rpo':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.disclosedRpo = valueDes;
           break;
         default:

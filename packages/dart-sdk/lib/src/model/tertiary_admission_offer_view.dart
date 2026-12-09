@@ -157,81 +157,65 @@ class _$TertiaryAdmissionOfferViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'case_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.caseId = valueDes;
           break;
         case r'case_status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryAdmissionOfferViewCaseStatusEnum,
-                    ),
-                  )
-                  as TertiaryAdmissionOfferViewCaseStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TertiaryAdmissionOfferViewCaseStatusEnum,
+            ),
+          ) as TertiaryAdmissionOfferViewCaseStatusEnum;
           result.caseStatus = valueDes;
           break;
         case r'current':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(TertiaryOfferVersionView),
-                  )
-                  as TertiaryOfferVersionView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TertiaryOfferVersionView),
+          ) as TertiaryOfferVersionView;
           result.current.replace(valueDes);
           break;
         case r'expired':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.expired = valueDes;
           break;
         case r'school_timezone':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.schoolTimezone = valueDes;
           break;
         case r'server_now':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.serverNow = valueDes;
           break;
         case r'versions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryOfferVersionView),
-                    ]),
-                  )
-                  as BuiltList<TertiaryOfferVersionView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryOfferVersionView),
+            ]),
+          ) as BuiltList<TertiaryOfferVersionView>;
           result.versions.replace(valueDes);
           break;
         case r'responses':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryOfferResponseHistoryItemView),
-                    ]),
-                  )
-                  as BuiltList<TertiaryOfferResponseHistoryItemView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryOfferResponseHistoryItemView),
+            ]),
+          ) as BuiltList<TertiaryOfferResponseHistoryItemView>;
           result.responses.replace(valueDes);
           break;
         default:

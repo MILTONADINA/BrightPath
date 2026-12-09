@@ -131,52 +131,42 @@ class _$ProviderDataExchangeRecordReceiptDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ProviderDataExchangeRecordReceiptDtoKindEnum,
-                    ),
-                  )
-                  as ProviderDataExchangeRecordReceiptDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ProviderDataExchangeRecordReceiptDtoKindEnum,
+            ),
+          ) as ProviderDataExchangeRecordReceiptDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'external_reference':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.externalReference = valueDes;
           break;
         case r'corrections':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ProviderDataExchangeCorrectionDto),
-                    ]),
-                  )
-                  as BuiltList<ProviderDataExchangeCorrectionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ProviderDataExchangeCorrectionDto),
+            ]),
+          ) as BuiltList<ProviderDataExchangeCorrectionDto>;
           result.corrections.replace(valueDes);
           break;
         case r'received_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.receivedAt = valueDes;
           break;
         default:

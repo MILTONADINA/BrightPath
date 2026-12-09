@@ -181,100 +181,81 @@ class _$TertiaryRegistrationCommitResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryRegistrationCommitResponseDtoStatusEnum,
-                    ),
-                  )
-                  as TertiaryRegistrationCommitResponseDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TertiaryRegistrationCommitResponseDtoStatusEnum,
+            ),
+          ) as TertiaryRegistrationCommitResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'aggregate_status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryRegistrationCommitResponseDtoAggregateStatusEnum,
-                    ),
-                  )
-                  as TertiaryRegistrationCommitResponseDtoAggregateStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TertiaryRegistrationCommitResponseDtoAggregateStatusEnum,
+            ),
+          ) as TertiaryRegistrationCommitResponseDtoAggregateStatusEnum;
           result.aggregateStatus = valueDes;
           break;
         case r'aggregate_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.aggregateId = valueDes;
           break;
         case r'organization_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.organizationId = valueDes;
           break;
         case r'base_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.baseVersion = valueDes;
           break;
         case r'all_or_none':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.allOrNone = valueDes;
           break;
         case r'complete':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.complete = valueDes;
           break;
         case r'reservations':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryRegistrationReservationDto),
-                    ]),
-                  )
-                  as BuiltList<TertiaryRegistrationReservationDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryRegistrationReservationDto),
+            ]),
+          ) as BuiltList<TertiaryRegistrationReservationDto>;
           result.reservations.replace(valueDes);
           break;
         case r'course_outcomes':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryRegistrationCourseOutcomeDto),
-                    ]),
-                  )
-                  as BuiltList<TertiaryRegistrationCourseOutcomeDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryRegistrationCourseOutcomeDto),
+            ]),
+          ) as BuiltList<TertiaryRegistrationCourseOutcomeDto>;
           result.courseOutcomes.replace(valueDes);
           break;
         case r'fee':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryRegistrationFeeOutcomeDto,
-                    ),
-                  )
-                  as TertiaryRegistrationFeeOutcomeDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TertiaryRegistrationFeeOutcomeDto),
+          ) as TertiaryRegistrationFeeOutcomeDto;
           result.fee.replace(valueDes);
           break;
         default:

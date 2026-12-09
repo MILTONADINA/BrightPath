@@ -425,12 +425,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingCaseNotesControllerAppendNote201Response,
-                  ),
-                )
-                as CounselingCaseNotesControllerAppendNote201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingCaseNotesControllerAppendNote201Response,
+              ),
+            ) as CounselingCaseNotesControllerAppendNote201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -534,12 +533,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingCaseNotesControllerListNotes200Response,
-                  ),
-                )
-                as CounselingCaseNotesControllerListNotes200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingCaseNotesControllerListNotes200Response,
+              ),
+            ) as CounselingCaseNotesControllerListNotes200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -623,12 +621,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingCasesControllerOpenCase201Response,
-                  ),
-                )
-                as CounselingCasesControllerOpenCase201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingCasesControllerOpenCase201Response,
+              ),
+            ) as CounselingCasesControllerOpenCase201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -730,12 +727,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingCasesControllerOpenCase201Response,
-                  ),
-                )
-                as CounselingCasesControllerOpenCase201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingCasesControllerOpenCase201Response,
+              ),
+            ) as CounselingCasesControllerOpenCase201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -837,12 +833,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingCasesControllerReassign201Response,
-                  ),
-                )
-                as CounselingCasesControllerReassign201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingCasesControllerReassign201Response,
+              ),
+            ) as CounselingCasesControllerReassign201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1165,12 +1160,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingDisclosuresControllerDecideDisclosure200Response,
-                  ),
-                )
-                as CounselingDisclosuresControllerDecideDisclosure200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingDisclosuresControllerDecideDisclosure200Response,
+              ),
+            ) as CounselingDisclosuresControllerDecideDisclosure200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1275,12 +1269,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingDisclosuresControllerRequestDisclosure201Response,
-                  ),
-                )
-                as CounselingDisclosuresControllerRequestDisclosure201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingDisclosuresControllerRequestDisclosure201Response,
+              ),
+            ) as CounselingDisclosuresControllerRequestDisclosure201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1378,12 +1371,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingDisclosuresReceivedControllerListReceived200Response,
-                  ),
-                )
-                as CounselingDisclosuresReceivedControllerListReceived200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingDisclosuresReceivedControllerListReceived200Response,
+              ),
+            ) as CounselingDisclosuresReceivedControllerListReceived200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1479,12 +1471,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingPolicyControllerCreateDraft201Response,
-                  ),
-                )
-                as CounselingPolicyControllerCreateDraft201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingPolicyControllerCreateDraft201Response,
+              ),
+            ) as CounselingPolicyControllerCreateDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1590,12 +1581,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingPolicyControllerPublishDraft201Response,
-                  ),
-                )
-                as CounselingPolicyControllerPublishDraft201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingPolicyControllerPublishDraft201Response,
+              ),
+            ) as CounselingPolicyControllerPublishDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1899,12 +1889,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingReferralsControllerCreateReferral201Response,
-                  ),
-                )
-                as CounselingReferralsControllerCreateReferral201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingReferralsControllerCreateReferral201Response,
+              ),
+            ) as CounselingReferralsControllerCreateReferral201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1997,12 +1986,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingReferralsControllerListMine200Response,
-                  ),
-                )
-                as CounselingReferralsControllerListMine200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingReferralsControllerListMine200Response,
+              ),
+            ) as CounselingReferralsControllerListMine200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2107,12 +2095,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingSafeguardingControllerListHolds200Response,
-                  ),
-                )
-                as CounselingSafeguardingControllerListHolds200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSafeguardingControllerListHolds200Response,
+              ),
+            ) as CounselingSafeguardingControllerListHolds200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2215,12 +2202,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingSafeguardingControllerPlaceHold201Response,
-                  ),
-                )
-                as CounselingSafeguardingControllerPlaceHold201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSafeguardingControllerPlaceHold201Response,
+              ),
+            ) as CounselingSafeguardingControllerPlaceHold201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2336,12 +2322,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingSafeguardingControllerPlaceHold201Response,
-                  ),
-                )
-                as CounselingSafeguardingControllerPlaceHold201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSafeguardingControllerPlaceHold201Response,
+              ),
+            ) as CounselingSafeguardingControllerPlaceHold201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2444,12 +2429,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingSafetyActionControllerRecord201Response,
-                  ),
-                )
-                as CounselingSafetyActionControllerRecord201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSafetyActionControllerRecord201Response,
+              ),
+            ) as CounselingSafetyActionControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2555,12 +2539,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingSupportPlanControllerShare201Response,
-                  ),
-                )
-                as CounselingSupportPlanControllerShare201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSupportPlanControllerShare201Response,
+              ),
+            ) as CounselingSupportPlanControllerShare201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2665,12 +2648,11 @@ class CounselingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CounselingSupportPlanControllerUpsertPlan200Response,
-                  ),
-                )
-                as CounselingSupportPlanControllerUpsertPlan200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CounselingSupportPlanControllerUpsertPlan200Response,
+              ),
+            ) as CounselingSupportPlanControllerUpsertPlan200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2718,28 +2700,27 @@ class CounselingApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path =
-        r'/api/v1/counseling/cases/{caseId}/support-plan/actions/{actionId}/share'
-            .replaceAll(
-              '{'
-              r'caseId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                caseId,
-                const FullType(String),
-              ).toString(),
-            )
-            .replaceAll(
-              '{'
-              r'actionId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                actionId,
-                const FullType(String),
-              ).toString(),
-            );
+    final _path = r'/api/v1/counseling/cases/{caseId}/support-plan/actions/{actionId}/share'
+        .replaceAll(
+          '{'
+          r'caseId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            caseId,
+            const FullType(String),
+          ).toString(),
+        )
+        .replaceAll(
+          '{'
+          r'actionId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            actionId,
+            const FullType(String),
+          ).toString(),
+        );
     final _options = Options(
       method: r'DELETE',
       headers: <String, dynamic>{...?headers},

@@ -1023,7 +1023,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table comm_recipient_relationships.",
-        "Revert first the later migrations that mention these objects (20261110124326_comm_outbox).",
+        "Revert first the later migrations that mention these objects (20261206220000_comm_dispatch_reference_contract, 20261206210000_comm_dispatch_messages, 20261110124326_comm_outbox).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -1662,7 +1662,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table comm_outbox.",
-        "Revert first the later migrations that mention these objects (20261110124516_09_comm_moderation_emergency_dispatch, 20261110124551_09_comm_moderation_enforcement_evidence_expiry).",
+        "Revert first the later migrations that mention these objects (20261110124516_09_comm_moderation_emergency_dispatch, 20261110124551_09_comm_moderation_enforcement_evidence_expiry, 20261206210000_comm_dispatch_messages, 20261208053000_comm_dispatch_reference_queue_privacy).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2901,7 +2901,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "No later migration mentions these objects.",
+        "Revert first, newest first, the later migrations that depend on these objects (20261206210000_comm_dispatch_messages).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove index comm_moderation_restrictions_message_idx, remove index comm_moderation_restrictions_send_idx, remove index comm_message_reports_tenant_created_idx, remove index comm_evidence_holds_due_idx, remove column comm_outbox.message_id (its values are lost).",
         "Then it removes the table comm_evidence_hold_expiries.",

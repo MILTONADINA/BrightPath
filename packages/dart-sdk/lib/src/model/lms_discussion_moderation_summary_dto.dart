@@ -128,52 +128,42 @@ class _$LmsDiscussionModerationSummaryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'transition_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.transitionId = valueDes;
           break;
         case r'operation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsDiscussionModerationSummaryDtoOperationEnum,
-                    ),
-                  )
-                  as LmsDiscussionModerationSummaryDtoOperationEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsDiscussionModerationSummaryDtoOperationEnum,
+            ),
+          ) as LmsDiscussionModerationSummaryDtoOperationEnum;
           result.operation = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsDiscussionModerationSummaryDtoStateEnum,
-                    ),
-                  )
-                  as LmsDiscussionModerationSummaryDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsDiscussionModerationSummaryDtoStateEnum,
+            ),
+          ) as LmsDiscussionModerationSummaryDtoStateEnum;
           result.state = valueDes;
           break;
         case r'appealable':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.appealable = valueDes;
           break;
         case r'recorded_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.recordedAt = valueDes;
           break;
         default:

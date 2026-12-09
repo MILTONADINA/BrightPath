@@ -99,23 +99,19 @@ class _$AdmissionsApplicationQueuePageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AdmissionsApplicationQueueItemDto),
-                    ]),
-                  )
-                  as BuiltList<AdmissionsApplicationQueueItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AdmissionsApplicationQueueItemDto),
+            ]),
+          ) as BuiltList<AdmissionsApplicationQueueItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AdmissionsPageMetaDto),
-                  )
-                  as AdmissionsPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AdmissionsPageMetaDto),
+          ) as AdmissionsPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

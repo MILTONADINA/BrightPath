@@ -110,12 +110,11 @@ class FilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FileLifecycleControllerReacquire200Response,
-                  ),
-                )
-                as FileLifecycleControllerReacquire200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FileLifecycleControllerReacquire200Response,
+              ),
+            ) as FileLifecycleControllerReacquire200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -200,12 +199,11 @@ class FilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FileLifecycleControllerReject200Response,
-                  ),
-                )
-                as FileLifecycleControllerReject200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FileLifecycleControllerReject200Response,
+              ),
+            ) as FileLifecycleControllerReject200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -307,12 +305,11 @@ class FilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FilesControllerConfirmUpload201Response,
-                  ),
-                )
-                as FilesControllerConfirmUpload201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FilesControllerConfirmUpload201Response,
+              ),
+            ) as FilesControllerConfirmUpload201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -414,12 +411,11 @@ class FilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FilesControllerRequestUploadUrl200Response,
-                  ),
-                )
-                as FilesControllerRequestUploadUrl200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FilesControllerRequestUploadUrl200Response,
+              ),
+            ) as FilesControllerRequestUploadUrl200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -560,12 +556,11 @@ class FilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FilesManagementControllerGetFile200Response,
-                  ),
-                )
-                as FilesManagementControllerGetFile200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FilesManagementControllerGetFile200Response,
+              ),
+            ) as FilesManagementControllerGetFile200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -671,12 +666,11 @@ class FilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FilesUsageControllerAttach201Response,
-                  ),
-                )
-                as FilesUsageControllerAttach201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FilesUsageControllerAttach201Response,
+              ),
+            ) as FilesUsageControllerAttach201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -783,12 +777,11 @@ class FilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FilesManagementControllerGetFile200Response,
-                  ),
-                )
-                as FilesManagementControllerGetFile200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FilesManagementControllerGetFile200Response,
+              ),
+            ) as FilesManagementControllerGetFile200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

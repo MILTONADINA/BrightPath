@@ -96,25 +96,17 @@ class _$RecordBoundaryStatementExportRowsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'invoices':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.invoices.replace(valueDes);
           break;
         case r'payments':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.payments.replace(valueDes);
           break;
         default:

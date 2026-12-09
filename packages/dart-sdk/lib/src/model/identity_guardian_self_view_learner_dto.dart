@@ -109,32 +109,26 @@ class _$IdentityGuardianSelfViewLearnerDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'learner_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.learnerId = valueDes;
           break;
         case r'organization_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.organizationId = valueDes;
           break;
         case r'purposes':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(IdentityGuardianSelfViewLearnerDtoPurposesEnum),
-                    ]),
-                  )
-                  as BuiltList<IdentityGuardianSelfViewLearnerDtoPurposesEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(IdentityGuardianSelfViewLearnerDtoPurposesEnum),
+            ]),
+          ) as BuiltList<IdentityGuardianSelfViewLearnerDtoPurposesEnum>;
           result.purposes.replace(valueDes);
           break;
         default:

@@ -86,14 +86,12 @@ class _$LmsCapabilitiesResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'capabilities':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LmsCapabilitiesResponseDtoCapabilitiesEnum),
-                    ]),
-                  )
-                  as BuiltList<LmsCapabilitiesResponseDtoCapabilitiesEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LmsCapabilitiesResponseDtoCapabilitiesEnum),
+            ]),
+          ) as BuiltList<LmsCapabilitiesResponseDtoCapabilitiesEnum>;
           result.capabilities.replace(valueDes);
           break;
         default:

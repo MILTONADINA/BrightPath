@@ -179,96 +179,77 @@ class _$SyncOperationRecordDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'operation_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SyncOperationRecordDtoOperationIdEnum,
-                    ),
-                  )
-                  as SyncOperationRecordDtoOperationIdEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SyncOperationRecordDtoOperationIdEnum,
+            ),
+          ) as SyncOperationRecordDtoOperationIdEnum;
           result.operationId = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'idempotency_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.idempotencyKey = valueDes;
           break;
         case r'semantic_digest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.semanticDigest = valueDes;
           break;
         case r'sequence':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.sequence = valueDes;
           break;
         case r'dependencies':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.dependencies.replace(valueDes);
           break;
         case r'record_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.recordId = valueDes;
           break;
         case r'base_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.baseVersion = valueDes;
           break;
         case r'payload':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(SyncPushRecordDto),
-                  )
-                  as SyncPushRecordDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SyncPushRecordDto),
+          ) as SyncPushRecordDto;
           result.payload.replace(valueDes);
           break;
         case r'captured_authority':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      SyncOperationAuthorityTupleDto,
-                    ),
-                  )
-                  as SyncOperationAuthorityTupleDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              SyncOperationAuthorityTupleDto,
+            ),
+          ) as SyncOperationAuthorityTupleDto?;
           if (valueDes == null) continue;
           result.capturedAuthority.replace(valueDes);
           break;

@@ -293,180 +293,153 @@ class _$WorkflowJobsCreateScheduleVersionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'base_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.baseVersion = valueDes;
           break;
         case r'timezone':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.timezone = valueDes;
           break;
         case r'calendar_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.calendarRef = valueDes;
           break;
         case r'local_times':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.localTimes.replace(valueDes);
           break;
         case r'weekdays':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [FullType(num)]),
-                  )
-                  as BuiltList<num>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(num)]),
+          ) as BuiltList<num>;
           result.weekdays.replace(valueDes);
           break;
         case r'gap_rule':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WorkflowJobsCreateScheduleVersionDtoGapRuleEnum,
-                    ),
-                  )
-                  as WorkflowJobsCreateScheduleVersionDtoGapRuleEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              WorkflowJobsCreateScheduleVersionDtoGapRuleEnum,
+            ),
+          ) as WorkflowJobsCreateScheduleVersionDtoGapRuleEnum;
           result.gapRule = valueDes;
           break;
         case r'repeated_hour_rule':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum,
-                    ),
-                  )
-                  as WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum,
+            ),
+          ) as WorkflowJobsCreateScheduleVersionDtoRepeatedHourRuleEnum;
           result.repeatedHourRule = valueDes;
           break;
         case r'misfire_rule':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum,
-                    ),
-                  )
-                  as WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum,
+            ),
+          ) as WorkflowJobsCreateScheduleVersionDtoMisfireRuleEnum;
           result.misfireRule = valueDes;
           break;
         case r'misfire_grace_seconds':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.misfireGraceSeconds = valueDes;
           break;
         case r'overlap_rule':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum,
-                    ),
-                  )
-                  as WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum,
+            ),
+          ) as WorkflowJobsCreateScheduleVersionDtoOverlapRuleEnum;
           result.overlapRule = valueDes;
           break;
         case r'max_work':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.maxWork = valueDes;
           break;
         case r'fairness_rule':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum,
-                    ),
-                  )
-                  as WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum,
+            ),
+          ) as WorkflowJobsCreateScheduleVersionDtoFairnessRuleEnum;
           result.fairnessRule = valueDes;
           break;
         case r'tenant_share_percent':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.tenantSharePercent = valueDes;
           break;
         case r'starvation_bound_seconds':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.starvationBoundSeconds = valueDes;
           break;
         case r'target_queue':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.targetQueue = valueDes;
           break;
         case r'target_job_name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.targetJobName = valueDes;
           break;
         case r'enabled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.enabled = valueDes;
           break;
         case r'effective_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.effectiveAt = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reason = valueDes;
           break;
         default:

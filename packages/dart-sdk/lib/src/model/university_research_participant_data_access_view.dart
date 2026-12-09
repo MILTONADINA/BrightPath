@@ -112,34 +112,28 @@ class _$UniversityResearchParticipantDataAccessViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'project_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.projectId = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityResearchParticipantDataAccessViewPurposeEnum,
-                    ),
-                  )
-                  as UniversityResearchParticipantDataAccessViewPurposeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityResearchParticipantDataAccessViewPurposeEnum,
+            ),
+          ) as UniversityResearchParticipantDataAccessViewPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'access':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityResearchParticipantDataAccessViewAccessEnum,
-                    ),
-                  )
-                  as UniversityResearchParticipantDataAccessViewAccessEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityResearchParticipantDataAccessViewAccessEnum,
+            ),
+          ) as UniversityResearchParticipantDataAccessViewAccessEnum;
           result.access = valueDes;
           break;
         default:

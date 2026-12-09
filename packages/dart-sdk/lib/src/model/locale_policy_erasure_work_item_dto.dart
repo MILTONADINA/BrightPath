@@ -147,69 +147,58 @@ class _$LocalePolicyErasureWorkItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'copy_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LocalePolicyErasureWorkItemDtoCopyKindEnum,
-                    ),
-                  )
-                  as LocalePolicyErasureWorkItemDtoCopyKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LocalePolicyErasureWorkItemDtoCopyKindEnum,
+            ),
+          ) as LocalePolicyErasureWorkItemDtoCopyKindEnum;
           result.copyKind = valueDes;
           break;
         case r'copy_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.copyRef = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LocalePolicyErasureWorkItemDtoStateEnum,
-                    ),
-                  )
-                  as LocalePolicyErasureWorkItemDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LocalePolicyErasureWorkItemDtoStateEnum,
+            ),
+          ) as LocalePolicyErasureWorkItemDtoStateEnum;
           result.state = valueDes;
           break;
         case r'exception_ground':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.exceptionGround = valueDes;
           break;
         case r'failure_class':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.failureClass = valueDes;
           break;
         case r'attempts':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.attempts = valueDes;
           break;
         default:

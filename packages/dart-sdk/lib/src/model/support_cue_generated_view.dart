@@ -92,23 +92,17 @@ class _$SupportCueGeneratedViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'cueId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.cueId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SupportCueGeneratedViewStateEnum,
-                    ),
-                  )
-                  as SupportCueGeneratedViewStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SupportCueGeneratedViewStateEnum),
+          ) as SupportCueGeneratedViewStateEnum;
           result.state = valueDes;
           break;
         default:

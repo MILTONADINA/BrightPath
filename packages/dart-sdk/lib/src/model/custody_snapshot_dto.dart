@@ -100,29 +100,26 @@ class _$CustodySnapshotDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'custody_snapshot_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.custodySnapshotRef = valueDes;
           break;
         case r'guardian_count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.guardianCount = valueDes;
           break;
         case r'guardian_links':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(GuardianCustodyLinkDto),
-                    ]),
-                  )
-                  as BuiltList<GuardianCustodyLinkDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(GuardianCustodyLinkDto),
+            ]),
+          ) as BuiltList<GuardianCustodyLinkDto>;
           result.guardianLinks.replace(valueDes);
           break;
         default:

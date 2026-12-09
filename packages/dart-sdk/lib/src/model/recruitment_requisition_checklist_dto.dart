@@ -125,49 +125,40 @@ class _$RecruitmentRequisitionChecklistDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'requisition_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.requisitionId = valueDes;
           break;
         case r'revision':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.revision = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecruitmentRequisitionChecklistDtoStatusEnum,
-                    ),
-                  )
-                  as RecruitmentRequisitionChecklistDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecruitmentRequisitionChecklistDtoStatusEnum,
+            ),
+          ) as RecruitmentRequisitionChecklistDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'missing':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.missing.replace(valueDes);
           break;
         case r'complete':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.complete = valueDes;
           break;
         default:

@@ -85,14 +85,10 @@ class _$LmsOfflineQuizPackageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'manifest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsOfflineQuizPackageDtoManifest,
-                    ),
-                  )
-                  as LmsOfflineQuizPackageDtoManifest;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LmsOfflineQuizPackageDtoManifest),
+          ) as LmsOfflineQuizPackageDtoManifest;
           result.manifest.replace(valueDes);
           break;
         default:

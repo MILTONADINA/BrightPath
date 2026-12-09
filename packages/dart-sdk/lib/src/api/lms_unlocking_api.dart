@@ -102,12 +102,11 @@ class LMSUnlockingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsUnlockingControllerOverride201Response,
-                  ),
-                )
-                as LmsUnlockingControllerOverride201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsUnlockingControllerOverride201Response,
+              ),
+            ) as LmsUnlockingControllerOverride201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -208,12 +207,11 @@ class LMSUnlockingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsUnlockingControllerSaveGraph200Response,
-                  ),
-                )
-                as LmsUnlockingControllerSaveGraph200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsUnlockingControllerSaveGraph200Response,
+              ),
+            ) as LmsUnlockingControllerSaveGraph200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -304,12 +302,11 @@ class LMSUnlockingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsUnlockingControllerState200Response,
-                  ),
-                )
-                as LmsUnlockingControllerState200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsUnlockingControllerState200Response,
+              ),
+            ) as LmsUnlockingControllerState200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -432,12 +429,11 @@ class LMSUnlockingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsUnlockingReadControllerOverrides200Response,
-                  ),
-                )
-                as LmsUnlockingReadControllerOverrides200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsUnlockingReadControllerOverrides200Response,
+              ),
+            ) as LmsUnlockingReadControllerOverrides200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -528,12 +524,11 @@ class LMSUnlockingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsUnlockingReadControllerPrerequisites200Response,
-                  ),
-                )
-                as LmsUnlockingReadControllerPrerequisites200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsUnlockingReadControllerPrerequisites200Response,
+              ),
+            ) as LmsUnlockingReadControllerPrerequisites200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

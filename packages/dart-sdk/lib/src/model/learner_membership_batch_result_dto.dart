@@ -131,56 +131,44 @@ class _$LearnerMembershipBatchResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipBatchResultDtoStatusEnum,
-                    ),
-                  )
-                  as LearnerMembershipBatchResultDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipBatchResultDtoStatusEnum,
+            ),
+          ) as LearnerMembershipBatchResultDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LearnerMembershipBatchItemResultDto),
-                    ]),
-                  )
-                  as BuiltList<LearnerMembershipBatchItemResultDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LearnerMembershipBatchItemResultDto),
+            ]),
+          ) as BuiltList<LearnerMembershipBatchItemResultDto>;
           result.items.replace(valueDes);
           break;
         case r'counts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipBatchCountsDto,
-                    ),
-                  )
-                  as LearnerMembershipBatchCountsDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LearnerMembershipBatchCountsDto),
+          ) as LearnerMembershipBatchCountsDto;
           result.counts.replace(valueDes);
           break;
         case r'invoices_created':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipBatchResultDtoInvoicesCreatedEnum,
-                    ),
-                  )
-                  as LearnerMembershipBatchResultDtoInvoicesCreatedEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipBatchResultDtoInvoicesCreatedEnum,
+            ),
+          ) as LearnerMembershipBatchResultDtoInvoicesCreatedEnum;
           result.invoicesCreated = valueDes;
           break;
         default:

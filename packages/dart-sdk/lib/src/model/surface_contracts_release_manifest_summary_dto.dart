@@ -141,61 +141,49 @@ class _$SurfaceContractsReleaseManifestSummaryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'environment':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.environment = valueDes;
           break;
         case r'treeHash':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.treeHash = valueDes;
           break;
         case r'catalogueDigest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.catalogueDigest = valueDes;
           break;
         case r'manifestDigest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.manifestDigest = valueDes;
           break;
         case r'signatureState':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum,
-                    ),
-                  )
-                  as SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum,
+            ),
+          ) as SurfaceContractsReleaseManifestSummaryDtoSignatureStateEnum;
           result.signatureState = valueDes;
           break;
         case r'admission':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum,
-                    ),
-                  )
-                  as SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum,
+            ),
+          ) as SurfaceContractsReleaseManifestSummaryDtoAdmissionEnum;
           result.admission = valueDes;
           break;
         default:

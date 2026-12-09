@@ -99,23 +99,19 @@ class _$CohortProfilesCheckClaimsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'profile_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.profileKey = valueDes;
           break;
         case r'blocks':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CohortProfilesClaimTextBlockDto),
-                    ]),
-                  )
-                  as BuiltList<CohortProfilesClaimTextBlockDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CohortProfilesClaimTextBlockDto),
+            ]),
+          ) as BuiltList<CohortProfilesClaimTextBlockDto>;
           result.blocks.replace(valueDes);
           break;
         default:

@@ -124,52 +124,38 @@ class _$ReserveAllocationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'resource_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ReserveAllocationDtoResourceKindEnum,
-                    ),
-                  )
-                  as ReserveAllocationDtoResourceKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ReserveAllocationDtoResourceKindEnum),
+          ) as ReserveAllocationDtoResourceKindEnum;
           result.resourceKind = valueDes;
           break;
         case r'resource_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.resourceId = valueDes;
           break;
         case r'borrower_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.borrowerId = valueDes;
           break;
         case r'borrower_type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ReserveAllocationDtoBorrowerTypeEnum,
-                    ),
-                  )
-                  as ReserveAllocationDtoBorrowerTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ReserveAllocationDtoBorrowerTypeEnum),
+          ) as ReserveAllocationDtoBorrowerTypeEnum;
           result.borrowerType = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         default:

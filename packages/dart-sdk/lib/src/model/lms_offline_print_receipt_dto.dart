@@ -122,50 +122,38 @@ class _$LmsOfflinePrintReceiptDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'material_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.materialId = valueDes;
           break;
         case r'print_policy_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.printPolicyRef = valueDes;
           break;
         case r'includes_private_data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.includesPrivateData = valueDes;
           break;
         case r'format':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsOfflinePrintReceiptDtoFormatEnum,
-                    ),
-                  )
-                  as LmsOfflinePrintReceiptDtoFormatEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LmsOfflinePrintReceiptDtoFormatEnum),
+          ) as LmsOfflinePrintReceiptDtoFormatEnum;
           result.format = valueDes;
           break;
         case r'text_alternative_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.textAlternativeRef = valueDes;
           break;

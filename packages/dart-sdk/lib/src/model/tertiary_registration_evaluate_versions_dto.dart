@@ -103,21 +103,24 @@ class _$TertiaryRegistrationEvaluateVersionsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'catalogue':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.catalogue = valueDes;
           break;
         case r'achievement':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.achievement = valueDes;
           break;
         case r'timetable':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.timetable = valueDes;
           break;
         default:

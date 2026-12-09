@@ -100,12 +100,11 @@ class PlatformJobSchedulesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    WorkflowFilesOfflineJobsControllerCreateVersion201Response,
-                  ),
-                )
-                as WorkflowFilesOfflineJobsControllerCreateVersion201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                WorkflowFilesOfflineJobsControllerCreateVersion201Response,
+              ),
+            ) as WorkflowFilesOfflineJobsControllerCreateVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -206,12 +205,11 @@ class PlatformJobSchedulesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    WorkflowFilesOfflineJobsControllerCreateVersion201Response,
-                  ),
-                )
-                as WorkflowFilesOfflineJobsControllerCreateVersion201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                WorkflowFilesOfflineJobsControllerCreateVersion201Response,
+              ),
+            ) as WorkflowFilesOfflineJobsControllerCreateVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -304,12 +302,11 @@ class PlatformJobSchedulesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    WorkflowFilesOfflineJobsControllerList200Response,
-                  ),
-                )
-                as WorkflowFilesOfflineJobsControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                WorkflowFilesOfflineJobsControllerList200Response,
+              ),
+            ) as WorkflowFilesOfflineJobsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -132,56 +132,46 @@ class _$SurfaceContractsSystemHealthResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'database':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SurfaceContractsSystemHealthResponseDtoDatabaseEnum,
-                    ),
-                  )
-                  as SurfaceContractsSystemHealthResponseDtoDatabaseEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SurfaceContractsSystemHealthResponseDtoDatabaseEnum,
+            ),
+          ) as SurfaceContractsSystemHealthResponseDtoDatabaseEnum;
           result.database = valueDes;
           break;
         case r'storage':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SurfaceContractsSystemHealthResponseDtoStorageEnum,
-                    ),
-                  )
-                  as SurfaceContractsSystemHealthResponseDtoStorageEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SurfaceContractsSystemHealthResponseDtoStorageEnum,
+            ),
+          ) as SurfaceContractsSystemHealthResponseDtoStorageEnum;
           result.storage = valueDes;
           break;
         case r'functions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SurfaceContractsSystemHealthResponseDtoFunctionsEnum,
-                    ),
-                  )
-                  as SurfaceContractsSystemHealthResponseDtoFunctionsEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SurfaceContractsSystemHealthResponseDtoFunctionsEnum,
+            ),
+          ) as SurfaceContractsSystemHealthResponseDtoFunctionsEnum;
           result.functions = valueDes;
           break;
         case r'release':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SurfaceContractsReleaseHealthIdentityDto,
-                    ),
-                  )
-                  as SurfaceContractsReleaseHealthIdentityDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SurfaceContractsReleaseHealthIdentityDto,
+            ),
+          ) as SurfaceContractsReleaseHealthIdentityDto;
           result.release.replace(valueDes);
           break;
         case r'lastChecked':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.lastChecked = valueDes;
           break;
         default:

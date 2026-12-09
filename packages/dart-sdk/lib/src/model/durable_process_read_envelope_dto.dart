@@ -177,102 +177,83 @@ class _$DurableProcessReadEnvelopeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'mode':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DurableProcessReadEnvelopeDtoModeEnum,
-                    ),
-                  )
-                  as DurableProcessReadEnvelopeDtoModeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              DurableProcessReadEnvelopeDtoModeEnum,
+            ),
+          ) as DurableProcessReadEnvelopeDtoModeEnum;
           result.mode = valueDes;
           break;
         case r'object_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.objectId = valueDes;
           break;
         case r'object_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.objectVersion = valueDes;
           break;
         case r'variant':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DurableProcessReadEnvelopeDtoVariantEnum,
-                    ),
-                  )
-                  as DurableProcessReadEnvelopeDtoVariantEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              DurableProcessReadEnvelopeDtoVariantEnum,
+            ),
+          ) as DurableProcessReadEnvelopeDtoVariantEnum;
           result.variant = valueDes;
           break;
         case r'bytes':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.bytes = valueDes;
           break;
         case r'content_type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.contentType = valueDes;
           break;
         case r'capability':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      DurableProcessReadCapabilityDto,
-                    ),
-                  )
-                  as DurableProcessReadCapabilityDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              DurableProcessReadCapabilityDto,
+            ),
+          ) as DurableProcessReadCapabilityDto?;
           if (valueDes == null) continue;
           result.capability.replace(valueDes);
           break;
         case r'chunk_count':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.chunkCount = valueDes;
           break;
         case r'next_check':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DurableProcessReadBoundaryDto,
-                    ),
-                  )
-                  as DurableProcessReadBoundaryDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DurableProcessReadBoundaryDto),
+          ) as DurableProcessReadBoundaryDto;
           result.nextCheck.replace(valueDes);
           break;
         case r'residual_exposure':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DurableProcessReadResidualExposureDto,
-                    ),
-                  )
-                  as DurableProcessReadResidualExposureDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              DurableProcessReadResidualExposureDto,
+            ),
+          ) as DurableProcessReadResidualExposureDto;
           result.residualExposure.replace(valueDes);
           break;
         default:

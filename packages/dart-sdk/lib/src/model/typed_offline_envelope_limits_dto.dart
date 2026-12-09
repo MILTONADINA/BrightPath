@@ -94,15 +94,17 @@ class _$TypedOfflineEnvelopeLimitsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'max_items':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.maxItems = valueDes;
           break;
         case r'max_bytes':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.maxBytes = valueDes;
           break;
         default:

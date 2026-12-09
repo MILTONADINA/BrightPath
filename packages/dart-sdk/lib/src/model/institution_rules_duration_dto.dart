@@ -100,24 +100,20 @@ class _$InstitutionRulesDurationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'value':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.value = valueDes;
           break;
         case r'unit':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      InstitutionRulesDurationDtoUnitEnum,
-                    ),
-                  )
-                  as InstitutionRulesDurationDtoUnitEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              InstitutionRulesDurationDtoUnitEnum,
+            ),
+          ) as InstitutionRulesDurationDtoUnitEnum?;
           if (valueDes == null) continue;
           result.unit = valueDes;
           break;

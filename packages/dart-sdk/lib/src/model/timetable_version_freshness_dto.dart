@@ -154,73 +154,59 @@ class _$TimetableVersionFreshnessDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TimetableVersionFreshnessDtoStateEnum,
-                    ),
-                  )
-                  as TimetableVersionFreshnessDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TimetableVersionFreshnessDtoStateEnum,
+            ),
+          ) as TimetableVersionFreshnessDtoStateEnum;
           result.state = valueDes;
           break;
         case r'observed_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.observedAt = valueDes;
           break;
         case r'published_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.publishedAt = valueDes;
           break;
         case r'custody_minutes':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.custodyMinutes = valueDes;
           break;
         case r'custody_expires_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.custodyExpiresAt = valueDes;
           break;
         case r'cache_expired':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.cacheExpired = valueDes;
           break;
         case r'withdrawal':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      TimetableVersionWithdrawalNoticeDto,
-                    ),
-                  )
-                  as TimetableVersionWithdrawalNoticeDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              TimetableVersionWithdrawalNoticeDto,
+            ),
+          ) as TimetableVersionWithdrawalNoticeDto?;
           if (valueDes == null) continue;
           result.withdrawal.replace(valueDes);
           break;

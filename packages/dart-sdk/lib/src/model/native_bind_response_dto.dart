@@ -101,30 +101,24 @@ class _$NativeBindResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'sessionId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.sessionId = valueDes;
           break;
         case r'revocationCapability':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.revocationCapability = valueDes;
           break;
         case r'captureLease':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(NativeCaptureLeaseDto),
-                  )
-                  as NativeCaptureLeaseDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(NativeCaptureLeaseDto),
+          ) as NativeCaptureLeaseDto;
           result.captureLease.replace(valueDes);
           break;
         default:

@@ -99,23 +99,19 @@ class _$LocalePolicyLevelStructureInForceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'on_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.onDate = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LocalePolicyLevelStructureDto,
-                    ),
-                  )
-                  as LocalePolicyLevelStructureDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              LocalePolicyLevelStructureDto,
+            ),
+          ) as LocalePolicyLevelStructureDto?;
           if (valueDes == null) continue;
           result.version.replace(valueDes);
           break;

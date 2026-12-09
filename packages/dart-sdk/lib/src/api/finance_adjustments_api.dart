@@ -97,12 +97,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinanceCorrectionsControllerGet200Response,
-                  ),
-                )
-                as FinanceCorrectionsControllerGet200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceCorrectionsControllerGet200Response,
+              ),
+            ) as FinanceCorrectionsControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -203,12 +202,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinanceCorrectionsControllerList200Response,
-                  ),
-                )
-                as FinanceCorrectionsControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceCorrectionsControllerList200Response,
+              ),
+            ) as FinanceCorrectionsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -308,12 +306,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinanceLedgerReportsControllerGenerate201Response,
-                  ),
-                )
-                as FinanceLedgerReportsControllerGenerate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceLedgerReportsControllerGenerate201Response,
+              ),
+            ) as FinanceLedgerReportsControllerGenerate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -393,12 +390,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinanceLedgerReportsControllerRetrieve200Response,
-                  ),
-                )
-                as FinanceLedgerReportsControllerRetrieve200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceLedgerReportsControllerRetrieve200Response,
+              ),
+            ) as FinanceLedgerReportsControllerRetrieve200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -504,12 +500,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinanceLedgerReportsControllerGenerate201Response,
-                  ),
-                )
-                as FinanceLedgerReportsControllerGenerate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceLedgerReportsControllerGenerate201Response,
+              ),
+            ) as FinanceLedgerReportsControllerGenerate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -637,12 +632,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinanceLedgerReportsControllerView200Response,
-                  ),
-                )
-                as FinanceLedgerReportsControllerView200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinanceLedgerReportsControllerView200Response,
+              ),
+            ) as FinanceLedgerReportsControllerView200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -749,12 +743,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePlanReferralsControllerCreate201Response,
-                  ),
-                )
-                as FinancePlanReferralsControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePlanReferralsControllerCreate201Response,
+              ),
+            ) as FinancePlanReferralsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -834,12 +827,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePlanReferralsControllerRead200Response,
-                  ),
-                )
-                as FinancePlanReferralsControllerRead200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePlanReferralsControllerRead200Response,
+              ),
+            ) as FinancePlanReferralsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -945,12 +937,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePlanReferralsControllerCreate201Response,
-                  ),
-                )
-                as FinancePlanReferralsControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePlanReferralsControllerCreate201Response,
+              ),
+            ) as FinancePlanReferralsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1056,12 +1047,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePoliciesControllerPropose201Response,
-                  ),
-                )
-                as FinancePoliciesControllerPropose201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePoliciesControllerPropose201Response,
+              ),
+            ) as FinancePoliciesControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1167,12 +1157,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePoliciesControllerPrepareApproval201Response,
-                  ),
-                )
-                as FinancePoliciesControllerPrepareApproval201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePoliciesControllerPrepareApproval201Response,
+              ),
+            ) as FinancePoliciesControllerPrepareApproval201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1284,12 +1273,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePoliciesControllerPropose201Response,
-                  ),
-                )
-                as FinancePoliciesControllerPropose201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePoliciesControllerPropose201Response,
+              ),
+            ) as FinancePoliciesControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1389,12 +1377,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePoliciesControllerPrepareApproval201Response,
-                  ),
-                )
-                as FinancePoliciesControllerPrepareApproval201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePoliciesControllerPrepareApproval201Response,
+              ),
+            ) as FinancePoliciesControllerPrepareApproval201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1494,12 +1481,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePoliciesControllerPrepareCollection201Response,
-                  ),
-                )
-                as FinancePoliciesControllerPrepareCollection201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePoliciesControllerPrepareCollection201Response,
+              ),
+            ) as FinancePoliciesControllerPrepareCollection201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1598,12 +1584,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePoliciesControllerPropose201Response,
-                  ),
-                )
-                as FinancePoliciesControllerPropose201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePoliciesControllerPropose201Response,
+              ),
+            ) as FinancePoliciesControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1715,12 +1700,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePoliciesControllerPropose201Response,
-                  ),
-                )
-                as FinancePoliciesControllerPropose201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePoliciesControllerPropose201Response,
+              ),
+            ) as FinancePoliciesControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1827,12 +1811,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePaymentsExtraControllerUpdatePayment200Response,
-                  ),
-                )
-                as FinancePaymentsExtraControllerUpdatePayment200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePaymentsExtraControllerUpdatePayment200Response,
+              ),
+            ) as FinancePaymentsExtraControllerUpdatePayment200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1912,12 +1895,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePaymentsControllerCreatePayment201Response,
-                  ),
-                )
-                as FinancePaymentsControllerCreatePayment201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePaymentsControllerCreatePayment201Response,
+              ),
+            ) as FinancePaymentsControllerCreatePayment201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2017,12 +1999,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePaymentsExtraControllerUpdatePayment200Response,
-                  ),
-                )
-                as FinancePaymentsExtraControllerUpdatePayment200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePaymentsExtraControllerUpdatePayment200Response,
+              ),
+            ) as FinancePaymentsExtraControllerUpdatePayment200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2122,12 +2103,11 @@ class FinanceAdjustmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    FinancePaymentsControllerCreatePayment201Response,
-                  ),
-                )
-                as FinancePaymentsControllerCreatePayment201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                FinancePaymentsControllerCreatePayment201Response,
+              ),
+            ) as FinancePaymentsControllerCreatePayment201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

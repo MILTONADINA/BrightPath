@@ -100,23 +100,19 @@ class _$SaasLifecycleBillingConsequencesDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'currencies':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(SaasLifecycleCurrencyConsequenceDto),
-                    ]),
-                  )
-                  as BuiltList<SaasLifecycleCurrencyConsequenceDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(SaasLifecycleCurrencyConsequenceDto),
+            ]),
+          ) as BuiltList<SaasLifecycleCurrencyConsequenceDto>;
           result.currencies.replace(valueDes);
           break;
         case r'refund_row':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.refundRow = valueDes;
           break;
         default:

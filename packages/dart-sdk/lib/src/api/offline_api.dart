@@ -82,12 +82,11 @@ class OfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    OfflineBoundariesControllerManifest200Response,
-                  ),
-                )
-                as OfflineBoundariesControllerManifest200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                OfflineBoundariesControllerManifest200Response,
+              ),
+            ) as OfflineBoundariesControllerManifest200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -171,12 +170,11 @@ class OfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    OfflinePreloadDatasetControllerDescribeDataset200Response,
-                  ),
-                )
-                as OfflinePreloadDatasetControllerDescribeDataset200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                OfflinePreloadDatasetControllerDescribeDataset200Response,
+              ),
+            ) as OfflinePreloadDatasetControllerDescribeDataset200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -269,12 +267,11 @@ class OfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    OfflineRecoveryControllerAdmissions200Response,
-                  ),
-                )
-                as OfflineRecoveryControllerAdmissions200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                OfflineRecoveryControllerAdmissions200Response,
+              ),
+            ) as OfflineRecoveryControllerAdmissions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -347,12 +344,11 @@ class OfflineApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    OfflineRecoveryControllerBoundary200Response,
-                  ),
-                )
-                as OfflineRecoveryControllerBoundary200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                OfflineRecoveryControllerBoundary200Response,
+              ),
+            ) as OfflineRecoveryControllerBoundary200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

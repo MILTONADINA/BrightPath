@@ -96,9 +96,10 @@ class _$UniversityExamReportViewRowsInnerSerializer
       FullType(UniversityExamGradingVersionReportRow),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf =
-        serializers.deserialize(oneOfDataSrc, specifiedType: targetType)
-            as OneOf;
+    result.oneOf = serializers.deserialize(
+      oneOfDataSrc,
+      specifiedType: targetType,
+    ) as OneOf;
     return result.build();
   }
 }

@@ -112,27 +112,31 @@ class _$FullPlatformCoverageCountsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'unmapped_required_outcome':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.unmappedRequiredOutcome = valueDes;
           break;
         case r'missing_country_institution_evidence':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.missingCountryInstitutionEvidence = valueDes;
           break;
         case r'required_cells':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.requiredCells = valueDes;
           break;
         case r'evidenced_cells':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.evidencedCells = valueDes;
           break;
         default:

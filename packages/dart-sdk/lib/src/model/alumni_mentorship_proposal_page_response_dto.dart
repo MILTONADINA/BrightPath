@@ -100,23 +100,19 @@ class _$AlumniMentorshipProposalPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AlumniMentorshipProposalResponseDto),
-                    ]),
-                  )
-                  as BuiltList<AlumniMentorshipProposalResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AlumniMentorshipProposalResponseDto),
+            ]),
+          ) as BuiltList<AlumniMentorshipProposalResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'nextCursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

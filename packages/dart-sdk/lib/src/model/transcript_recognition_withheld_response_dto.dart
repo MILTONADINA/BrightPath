@@ -98,23 +98,19 @@ class _$TranscriptRecognitionWithheldResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'award_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.awardCode = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TranscriptRecognitionWithheldResponseDtoReasonEnum,
-                    ),
-                  )
-                  as TranscriptRecognitionWithheldResponseDtoReasonEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TranscriptRecognitionWithheldResponseDtoReasonEnum,
+            ),
+          ) as TranscriptRecognitionWithheldResponseDtoReasonEnum;
           result.reason = valueDes;
           break;
         default:

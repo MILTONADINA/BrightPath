@@ -135,55 +135,45 @@ class _$SurfaceContractsReleaseHealthIdentityDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'artifactTreeHash':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.artifactTreeHash = valueDes;
           break;
         case r'catalogueDigest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.catalogueDigest = valueDes;
           break;
         case r'manifestDigest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.manifestDigest = valueDes;
           break;
         case r'readiness':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SurfaceContractsReleaseHealthIdentityDtoReadinessEnum,
-                    ),
-                  )
-                  as SurfaceContractsReleaseHealthIdentityDtoReadinessEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SurfaceContractsReleaseHealthIdentityDtoReadinessEnum,
+            ),
+          ) as SurfaceContractsReleaseHealthIdentityDtoReadinessEnum;
           result.readiness = valueDes;
           break;
         case r'releaseAuthority':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum,
-                    ),
-                  )
-                  as SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum,
+            ),
+          ) as SurfaceContractsReleaseHealthIdentityDtoReleaseAuthorityEnum;
           result.releaseAuthority = valueDes;
           break;
         default:

@@ -489,12 +489,11 @@ class AcademicApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicCoursesControllerFindAllCourses200Response,
-                  ),
-                )
-                as AcademicCoursesControllerFindAllCourses200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCoursesControllerFindAllCourses200Response,
+              ),
+            ) as AcademicCoursesControllerFindAllCourses200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1530,12 +1529,11 @@ class AcademicApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicTermsControllerFindAllTerms200Response,
-                  ),
-                )
-                as AcademicTermsControllerFindAllTerms200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicTermsControllerFindAllTerms200Response,
+              ),
+            ) as AcademicTermsControllerFindAllTerms200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1876,12 +1874,11 @@ class AcademicApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CourseMaterialsControllerByClass200Response,
-                  ),
-                )
-                as CourseMaterialsControllerByClass200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CourseMaterialsControllerByClass200Response,
+              ),
+            ) as CourseMaterialsControllerByClass200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1982,12 +1979,11 @@ class AcademicApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CourseMaterialsControllerByCourses200Response,
-                  ),
-                )
-                as CourseMaterialsControllerByCourses200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CourseMaterialsControllerByCourses200Response,
+              ),
+            ) as CourseMaterialsControllerByCourses200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2291,12 +2287,11 @@ class AcademicApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProgramEnrollmentsControllerFindAll200Response,
-                  ),
-                )
-                as ProgramEnrollmentsControllerFindAll200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProgramEnrollmentsControllerFindAll200Response,
+              ),
+            ) as ProgramEnrollmentsControllerFindAll200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2532,12 +2527,11 @@ class AcademicApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ResearchProjectsControllerFindAll200Response,
-                  ),
-                )
-                as ResearchProjectsControllerFindAll200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ResearchProjectsControllerFindAll200Response,
+              ),
+            ) as ResearchProjectsControllerFindAll200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

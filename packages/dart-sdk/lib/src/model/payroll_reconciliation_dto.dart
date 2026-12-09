@@ -123,50 +123,38 @@ class _$PayrollReconciliationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'reconciliationId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reconciliationId = valueDes;
           break;
         case r'runId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.runId = valueDes;
           break;
         case r'instructionId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.instructionId = valueDes;
           break;
         case r'providerEvidenceId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.providerEvidenceId = valueDes;
           break;
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PayrollReconciliationDtoOutcomeEnum,
-                    ),
-                  )
-                  as PayrollReconciliationDtoOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PayrollReconciliationDtoOutcomeEnum),
+          ) as PayrollReconciliationDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         default:

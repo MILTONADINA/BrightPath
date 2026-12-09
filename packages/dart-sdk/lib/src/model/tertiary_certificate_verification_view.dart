@@ -123,43 +123,35 @@ class _$TertiaryCertificateVerificationViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'result':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryCertificateVerificationViewResultEnum,
-                    ),
-                  )
-                  as TertiaryCertificateVerificationViewResultEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TertiaryCertificateVerificationViewResultEnum,
+            ),
+          ) as TertiaryCertificateVerificationViewResultEnum;
           result.result = valueDes;
           break;
         case r'issuer_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.issuerRef = valueDes;
           break;
         case r'award_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.awardDate = valueDes;
           break;
         case r'award_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.awardVersion = valueDes;
           break;

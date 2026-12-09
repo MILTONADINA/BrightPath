@@ -138,55 +138,45 @@ class _$ProviderDataExchangeImportRecordDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'match_basis':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ProviderDataExchangeImportRecordDtoMatchBasisEnum,
-                    ),
-                  )
-                  as ProviderDataExchangeImportRecordDtoMatchBasisEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ProviderDataExchangeImportRecordDtoMatchBasisEnum,
+            ),
+          ) as ProviderDataExchangeImportRecordDtoMatchBasisEnum;
           result.matchBasis = valueDes;
           break;
         case r'external_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.externalId = valueDes;
           break;
         case r'subject_reference':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.subjectReference = valueDes;
           break;
         case r'record_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.recordDate = valueDes;
           break;
         case r'values':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType.nullable(JsonObject),
-                    ]),
-                  )
-                  as BuiltMap<String, JsonObject?>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType.nullable(JsonObject),
+            ]),
+          ) as BuiltMap<String, JsonObject?>;
           result.values.replace(valueDes);
           break;
         default:

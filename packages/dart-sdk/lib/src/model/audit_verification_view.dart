@@ -144,59 +144,46 @@ class _$AuditVerificationViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AuditVerificationViewStatusEnum,
-                    ),
-                  )
-                  as AuditVerificationViewStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AuditVerificationViewStatusEnum),
+          ) as AuditVerificationViewStatusEnum;
           result.status = valueDes;
           break;
         case r'fact_count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.factCount = valueDes;
           break;
         case r'head_hash':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.headHash = valueDes;
           break;
         case r'break_class':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AuditVerificationViewBreakClassEnum,
-                    ),
-                  )
-                  as AuditVerificationViewBreakClassEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AuditVerificationViewBreakClassEnum),
+          ) as AuditVerificationViewBreakClassEnum;
           result.breakClass = valueDes;
           break;
         case r'sequence':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.sequence = valueDes;
           break;
         case r'index':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.index = valueDes;
           break;

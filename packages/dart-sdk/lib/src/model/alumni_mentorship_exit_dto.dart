@@ -102,34 +102,26 @@ class _$AlumniMentorshipExitDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'mode':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniMentorshipExitDtoModeEnum,
-                    ),
-                  )
-                  as AlumniMentorshipExitDtoModeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AlumniMentorshipExitDtoModeEnum),
+          ) as AlumniMentorshipExitDtoModeEnum;
           result.mode = valueDes;
           break;
         case r'reason_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniMentorshipExitDtoReasonCodeEnum,
-                    ),
-                  )
-                  as AlumniMentorshipExitDtoReasonCodeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniMentorshipExitDtoReasonCodeEnum,
+            ),
+          ) as AlumniMentorshipExitDtoReasonCodeEnum;
           result.reasonCode = valueDes;
           break;
         default:

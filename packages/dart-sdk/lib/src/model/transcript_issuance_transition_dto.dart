@@ -96,23 +96,19 @@ class _$TranscriptIssuanceTransitionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TranscriptIssuanceTransitionDtoStateEnum,
-                    ),
-                  )
-                  as TranscriptIssuanceTransitionDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TranscriptIssuanceTransitionDtoStateEnum,
+            ),
+          ) as TranscriptIssuanceTransitionDtoStateEnum;
           result.state = valueDes;
           break;
         case r'at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.at = valueDes;
           break;
         default:

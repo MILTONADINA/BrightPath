@@ -51,7 +51,14 @@ export class TimetableVersionExceptionService {
           tenantId,
           scope,
         );
-        const replay = await exceptionByIntent(this.prisma, tenantId, org, dto);
+        const replay = await exceptionByIntent(
+          this.prisma,
+          actorId,
+          tenantId,
+          org,
+          draftId,
+          dto,
+        );
         if (replay) return replay;
         const draft = await this.prisma.timetable_versions.findFirst({
           where: {

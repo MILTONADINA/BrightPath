@@ -95,21 +95,17 @@ class _$DurableProcessReadResidualExposureDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'non_recallable':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.nonRecallable = valueDes;
           break;
         case r'statement':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.statement = valueDes;
           break;
         default:

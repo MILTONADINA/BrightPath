@@ -129,55 +129,45 @@ class _$LmsForumTopicStateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'forum_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.forumId = valueDes;
           break;
         case r'current_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.currentVersion = valueDes;
           break;
         case r'pin_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsForumTopicStateDtoPinStateEnum,
-                    ),
-                  )
-                  as LmsForumTopicStateDtoPinStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LmsForumTopicStateDtoPinStateEnum),
+          ) as LmsForumTopicStateDtoPinStateEnum;
           result.pinState = valueDes;
           break;
         case r'lock_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsForumTopicStateDtoLockStateEnum,
-                    ),
-                  )
-                  as LmsForumTopicStateDtoLockStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LmsForumTopicStateDtoLockStateEnum),
+          ) as LmsForumTopicStateDtoLockStateEnum;
           result.lockState = valueDes;
           break;
         case r'state_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.stateVersion = valueDes;
           break;
         default:

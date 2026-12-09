@@ -132,50 +132,43 @@ class _$PlacementResultAppealResolveDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'base_result_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.baseResultVersion = valueDes;
           break;
         case r'decision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PlacementResultAppealResolveDtoDecisionEnum,
-                    ),
-                  )
-                  as PlacementResultAppealResolveDtoDecisionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PlacementResultAppealResolveDtoDecisionEnum,
+            ),
+          ) as PlacementResultAppealResolveDtoDecisionEnum;
           result.decision = valueDes;
           break;
         case r'outcome_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      PlacementResultAppealResolveDtoOutcomeKindEnum,
-                    ),
-                  )
-                  as PlacementResultAppealResolveDtoOutcomeKindEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              PlacementResultAppealResolveDtoOutcomeKindEnum,
+            ),
+          ) as PlacementResultAppealResolveDtoOutcomeKindEnum?;
           if (valueDes == null) continue;
           result.outcomeKind = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reason = valueDes;
           break;
         default:

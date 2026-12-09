@@ -98,23 +98,19 @@ class _$RecruitmentApplicationPacketCheckDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecruitmentApplicationPacketCheckDtoKindEnum,
-                    ),
-                  )
-                  as RecruitmentApplicationPacketCheckDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecruitmentApplicationPacketCheckDtoKindEnum,
+            ),
+          ) as RecruitmentApplicationPacketCheckDtoKindEnum;
           result.kind = valueDes;
           break;
         default:

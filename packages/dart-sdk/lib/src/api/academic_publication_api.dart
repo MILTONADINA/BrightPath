@@ -123,12 +123,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationAppealsControllerFile201Response,
-                  ),
-                )
-                as AcademicPublicationAppealsControllerFile201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationAppealsControllerFile201Response,
+              ),
+            ) as AcademicPublicationAppealsControllerFile201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -236,12 +235,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationAppealsControllerFile201Response,
-                  ),
-                )
-                as AcademicPublicationAppealsControllerFile201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationAppealsControllerFile201Response,
+              ),
+            ) as AcademicPublicationAppealsControllerFile201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -290,18 +288,17 @@ class AcademicPublicationApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path =
-        r'/api/v1/academic-publication/attendance/sessions/{sessionId}/bulk-mark'
-            .replaceAll(
-              '{'
-              r'sessionId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                sessionId,
-                const FullType(String),
-              ).toString(),
-            );
+    final _path = r'/api/v1/academic-publication/attendance/sessions/{sessionId}/bulk-mark'
+        .replaceAll(
+          '{'
+          r'sessionId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            sessionId,
+            const FullType(String),
+          ).toString(),
+        );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -371,18 +368,17 @@ class AcademicPublicationApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path =
-        r'/api/v1/academic-publication/grades/drafts/{assessmentId}/bulk-transform'
-            .replaceAll(
-              '{'
-              r'assessmentId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                assessmentId,
-                const FullType(String),
-              ).toString(),
-            );
+    final _path = r'/api/v1/academic-publication/grades/drafts/{assessmentId}/bulk-transform'
+        .replaceAll(
+          '{'
+          r'assessmentId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            assessmentId,
+            const FullType(String),
+          ).toString(),
+        );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -429,12 +425,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationGradesControllerSubmit201Response,
-                  ),
-                )
-                as AcademicPublicationGradesControllerSubmit201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationGradesControllerSubmit201Response,
+              ),
+            ) as AcademicPublicationGradesControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -484,18 +479,17 @@ class AcademicPublicationApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path =
-        r'/api/v1/academic-publication/grades/drafts/{assessmentId}/bulk-transform/preview'
-            .replaceAll(
-              '{'
-              r'assessmentId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                assessmentId,
-                const FullType(String),
-              ).toString(),
-            );
+    final _path = r'/api/v1/academic-publication/grades/drafts/{assessmentId}/bulk-transform/preview'
+        .replaceAll(
+          '{'
+          r'assessmentId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            assessmentId,
+            const FullType(String),
+          ).toString(),
+        );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -542,12 +536,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationBulkControllerPreview201Response,
-                  ),
-                )
-                as AcademicPublicationBulkControllerPreview201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationBulkControllerPreview201Response,
+              ),
+            ) as AcademicPublicationBulkControllerPreview201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -633,12 +626,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationGradesControllerDraftCohort200Response,
-                  ),
-                )
-                as AcademicPublicationGradesControllerDraftCohort200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationGradesControllerDraftCohort200Response,
+              ),
+            ) as AcademicPublicationGradesControllerDraftCohort200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -758,12 +750,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationGradesControllerSaveDraft200Response,
-                  ),
-                )
-                as AcademicPublicationGradesControllerSaveDraft200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationGradesControllerSaveDraft200Response,
+              ),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -858,12 +849,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationGradesControllerSubmit201Response,
-                  ),
-                )
-                as AcademicPublicationGradesControllerSubmit201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationGradesControllerSubmit201Response,
+              ),
+            ) as AcademicPublicationGradesControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -958,12 +948,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationPolicyControllerDraft201Response,
-                  ),
-                )
-                as AcademicPublicationPolicyControllerDraft201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationPolicyControllerDraft201Response,
+              ),
+            ) as AcademicPublicationPolicyControllerDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1048,12 +1037,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationPolicyControllerDraft201Response,
-                  ),
-                )
-                as AcademicPublicationPolicyControllerDraft201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationPolicyControllerDraft201Response,
+              ),
+            ) as AcademicPublicationPolicyControllerDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1126,12 +1114,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationPolicyControllerTemplate200Response,
-                  ),
-                )
-                as AcademicPublicationPolicyControllerTemplate200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationPolicyControllerTemplate200Response,
+              ),
+            ) as AcademicPublicationPolicyControllerTemplate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1238,12 +1225,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationGradesControllerSaveDraft200Response,
-                  ),
-                )
-                as AcademicPublicationGradesControllerSaveDraft200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationGradesControllerSaveDraft200Response,
+              ),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1350,12 +1336,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationGradesControllerSaveDraft200Response,
-                  ),
-                )
-                as AcademicPublicationGradesControllerSaveDraft200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationGradesControllerSaveDraft200Response,
+              ),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1462,12 +1447,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationGradesControllerSaveDraft200Response,
-                  ),
-                )
-                as AcademicPublicationGradesControllerSaveDraft200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationGradesControllerSaveDraft200Response,
+              ),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1579,12 +1563,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationReadsControllerHistory200Response,
-                  ),
-                )
-                as AcademicPublicationReadsControllerHistory200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationReadsControllerHistory200Response,
+              ),
+            ) as AcademicPublicationReadsControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1684,12 +1667,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationReadsControllerListPublished200Response,
-                  ),
-                )
-                as AcademicPublicationReadsControllerListPublished200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationReadsControllerListPublished200Response,
+              ),
+            ) as AcademicPublicationReadsControllerListPublished200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1789,12 +1771,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationReadsControllerListReviewQueue200Response,
-                  ),
-                )
-                as AcademicPublicationReadsControllerListReviewQueue200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationReadsControllerListReviewQueue200Response,
+              ),
+            ) as AcademicPublicationReadsControllerListReviewQueue200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1903,12 +1884,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationGradesControllerSaveDraft200Response,
-                  ),
-                )
-                as AcademicPublicationGradesControllerSaveDraft200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationGradesControllerSaveDraft200Response,
+              ),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2015,12 +1995,11 @@ class AcademicPublicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicPublicationGradesControllerSaveDraft200Response,
-                  ),
-                )
-                as AcademicPublicationGradesControllerSaveDraft200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicPublicationGradesControllerSaveDraft200Response,
+              ),
+            ) as AcademicPublicationGradesControllerSaveDraft200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -107,32 +107,26 @@ class _$StaffWorkLeaveCaptureChannelDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'channel':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      StaffWorkLeaveCaptureChannelDtoChannelEnum,
-                    ),
-                  )
-                  as StaffWorkLeaveCaptureChannelDtoChannelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              StaffWorkLeaveCaptureChannelDtoChannelEnum,
+            ),
+          ) as StaffWorkLeaveCaptureChannelDtoChannelEnum;
           result.channel = valueDes;
           break;
         case r'enabled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.enabled = valueDes;
           break;
         case r'requires':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.requires = valueDes;
           break;

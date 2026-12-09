@@ -106,32 +106,24 @@ class _$StaffPayrollCalculateResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'run':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(StaffPayrollRunSummaryDto),
-                  )
-                  as StaffPayrollRunSummaryDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(StaffPayrollRunSummaryDto),
+          ) as StaffPayrollRunSummaryDto;
           result.run.replace(valueDes);
           break;
         case r'result':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      StaffPayrollCalculationResultDto,
-                    ),
-                  )
-                  as StaffPayrollCalculationResultDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(StaffPayrollCalculationResultDto),
+          ) as StaffPayrollCalculationResultDto;
           result.result.replace(valueDes);
           break;
         case r'effects':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(StaffPayrollNonEffectsDto),
-                  )
-                  as StaffPayrollNonEffectsDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(StaffPayrollNonEffectsDto),
+          ) as StaffPayrollNonEffectsDto;
           result.effects.replace(valueDes);
           break;
         default:

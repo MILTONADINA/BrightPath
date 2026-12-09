@@ -126,50 +126,41 @@ class _$PreloadDatasetPolicyViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'dataset_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.datasetId = valueDes;
           break;
         case r'schema_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.schemaVersion = valueDes;
           break;
         case r'max_age_hours':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.maxAgeHours = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PreloadDatasetPolicyViewStatusEnum,
-                    ),
-                  )
-                  as PreloadDatasetPolicyViewStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PreloadDatasetPolicyViewStatusEnum),
+          ) as PreloadDatasetPolicyViewStatusEnum;
           result.status = valueDes;
           break;
         case r'reasons':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PreloadDatasetPolicyViewReasonsEnum),
-                    ]),
-                  )
-                  as BuiltList<PreloadDatasetPolicyViewReasonsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PreloadDatasetPolicyViewReasonsEnum),
+            ]),
+          ) as BuiltList<PreloadDatasetPolicyViewReasonsEnum>;
           result.reasons.replace(valueDes);
           break;
         default:

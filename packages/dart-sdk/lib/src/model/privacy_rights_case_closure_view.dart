@@ -117,43 +117,35 @@ class _$PrivacyRightsCaseClosureViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'case_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.caseId = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrivacyRightsCaseClosureViewStatusEnum,
-                    ),
-                  )
-                  as PrivacyRightsCaseClosureViewStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PrivacyRightsCaseClosureViewStatusEnum,
+            ),
+          ) as PrivacyRightsCaseClosureViewStatusEnum;
           result.status = valueDes;
           break;
         case r'closed_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.closedAt = valueDes;
           break;
         case r'copies':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PrivacyClosureCopyView),
-                    ]),
-                  )
-                  as BuiltList<PrivacyClosureCopyView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PrivacyClosureCopyView),
+            ]),
+          ) as BuiltList<PrivacyClosureCopyView>;
           result.copies.replace(valueDes);
           break;
         default:

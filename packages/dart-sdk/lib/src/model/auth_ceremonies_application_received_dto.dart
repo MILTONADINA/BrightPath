@@ -96,21 +96,17 @@ class _$AuthCeremoniesApplicationReceivedDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'received':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.received = valueDes;
           break;
         case r'reference':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reference = valueDes;
           break;
         default:

@@ -157,12 +157,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductAppealControllerFileAppeal201Response,
-                  ),
-                )
-                as ConductAppealControllerFileAppeal201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerFileAppeal201Response,
+              ),
+            ) as ConductAppealControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -242,12 +241,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductAllegationReadControllerReadAllegation200Response,
-                  ),
-                )
-                as ConductAllegationReadControllerReadAllegation200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAllegationReadControllerReadAllegation200Response,
+              ),
+            ) as ConductAllegationReadControllerReadAllegation200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -327,12 +325,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductAppealControllerAppealProjection200Response,
-                  ),
-                )
-                as ConductAppealControllerAppealProjection200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerAppealProjection200Response,
+              ),
+            ) as ConductAppealControllerAppealProjection200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -426,12 +423,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductAppealControllerCreatePolicy201Response,
-                  ),
-                )
-                as ConductAppealControllerCreatePolicy201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerCreatePolicy201Response,
+              ),
+            ) as ConductAppealControllerCreatePolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -529,12 +525,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductAppealControllerDecideAppeal201Response,
-                  ),
-                )
-                as ConductAppealControllerDecideAppeal201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerDecideAppeal201Response,
+              ),
+            ) as ConductAppealControllerDecideAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -635,12 +630,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductAppealControllerFileAppeal201Response,
-                  ),
-                )
-                as ConductAppealControllerFileAppeal201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerFileAppeal201Response,
+              ),
+            ) as ConductAppealControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -739,12 +733,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductCaseFactControllerListFacts200Response,
-                  ),
-                )
-                as ConductCaseFactControllerListFacts200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductCaseFactControllerListFacts200Response,
+              ),
+            ) as ConductCaseFactControllerListFacts200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -845,12 +838,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductCaseFactControllerRecordFact201Response,
-                  ),
-                )
-                as ConductCaseFactControllerRecordFact201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductCaseFactControllerRecordFact201Response,
+              ),
+            ) as ConductCaseFactControllerRecordFact201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -943,12 +935,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductCaseListControllerListCases200Response,
-                  ),
-                )
-                as ConductCaseListControllerListCases200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductCaseListControllerListCases200Response,
+              ),
+            ) as ConductCaseListControllerListCases200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1042,12 +1033,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductAppealControllerFileAppeal201Response,
-                  ),
-                )
-                as ConductAppealControllerFileAppeal201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerFileAppeal201Response,
+              ),
+            ) as ConductAppealControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1153,12 +1143,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductDecisionSupportControllerPropose201Response,
-                  ),
-                )
-                as ConductDecisionSupportControllerPropose201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductDecisionSupportControllerPropose201Response,
+              ),
+            ) as ConductDecisionSupportControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1259,12 +1248,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductEvidenceCustodyControllerAppendCustody201Response,
-                  ),
-                )
-                as ConductEvidenceCustodyControllerAppendCustody201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductEvidenceCustodyControllerAppendCustody201Response,
+              ),
+            ) as ConductEvidenceCustodyControllerAppendCustody201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1344,12 +1332,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductEvidenceCustodyControllerCustody200Response,
-                  ),
-                )
-                as ConductEvidenceCustodyControllerCustody200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductEvidenceCustodyControllerCustody200Response,
+              ),
+            ) as ConductEvidenceCustodyControllerCustody200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1440,12 +1427,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductEvidenceCustodyControllerDisclose200Response,
-                  ),
-                )
-                as ConductEvidenceCustodyControllerDisclose200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductEvidenceCustodyControllerDisclose200Response,
+              ),
+            ) as ConductEvidenceCustodyControllerDisclose200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1546,12 +1532,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductEvidenceCustodyControllerRegister201Response,
-                  ),
-                )
-                as ConductEvidenceCustodyControllerRegister201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductEvidenceCustodyControllerRegister201Response,
+              ),
+            ) as ConductEvidenceCustodyControllerRegister201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1631,12 +1616,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductFairProcessReadControllerReadFairProcess200Response,
-                  ),
-                )
-                as ConductFairProcessReadControllerReadFairProcess200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductFairProcessReadControllerReadFairProcess200Response,
+              ),
+            ) as ConductFairProcessReadControllerReadFairProcess200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1737,12 +1721,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductHearingReceiptControllerRecordReceipt201Response,
-                  ),
-                )
-                as ConductHearingReceiptControllerRecordReceipt201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductHearingReceiptControllerRecordReceipt201Response,
+              ),
+            ) as ConductHearingReceiptControllerRecordReceipt201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1836,12 +1819,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductIntakeControllerRecordAllegation201Response,
-                  ),
-                )
-                as ConductIntakeControllerRecordAllegation201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductIntakeControllerRecordAllegation201Response,
+              ),
+            ) as ConductIntakeControllerRecordAllegation201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1947,12 +1929,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductAppealControllerFileAppeal201Response,
-                  ),
-                )
-                as ConductAppealControllerFileAppeal201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerFileAppeal201Response,
+              ),
+            ) as ConductAppealControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2063,12 +2044,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductMeasureReviewControllerReview201Response,
-                  ),
-                )
-                as ConductMeasureReviewControllerReview201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductMeasureReviewControllerReview201Response,
+              ),
+            ) as ConductMeasureReviewControllerReview201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2162,12 +2142,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductOfflineDraftControllerValidate200Response,
-                  ),
-                )
-                as ConductOfflineDraftControllerValidate200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductOfflineDraftControllerValidate200Response,
+              ),
+            ) as ConductOfflineDraftControllerValidate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2274,12 +2253,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductOutcomeObligationControllerLinkObligation201Response,
-                  ),
-                )
-                as ConductOutcomeObligationControllerLinkObligation201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductOutcomeObligationControllerLinkObligation201Response,
+              ),
+            ) as ConductOutcomeObligationControllerLinkObligation201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2354,12 +2332,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductProtectiveMeasureControllerListForIncident200Response,
-                  ),
-                )
-                as ConductProtectiveMeasureControllerListForIncident200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductProtectiveMeasureControllerListForIncident200Response,
+              ),
+            ) as ConductProtectiveMeasureControllerListForIncident200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2458,12 +2435,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductProtectiveMeasureControllerListForIncident200Response,
-                  ),
-                )
-                as ConductProtectiveMeasureControllerListForIncident200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductProtectiveMeasureControllerListForIncident200Response,
+              ),
+            ) as ConductProtectiveMeasureControllerListForIncident200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2571,12 +2547,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductProtectiveMeasureControllerRecord201Response,
-                  ),
-                )
-                as ConductProtectiveMeasureControllerRecord201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductProtectiveMeasureControllerRecord201Response,
+              ),
+            ) as ConductProtectiveMeasureControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2677,12 +2652,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductRestorationControllerRecordRestoration201Response,
-                  ),
-                )
-                as ConductRestorationControllerRecordRestoration201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductRestorationControllerRecordRestoration201Response,
+              ),
+            ) as ConductRestorationControllerRecordRestoration201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2762,12 +2736,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductRestorationControllerRestorationStatus200Response,
-                  ),
-                )
-                as ConductRestorationControllerRestorationStatus200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductRestorationControllerRestorationStatus200Response,
+              ),
+            ) as ConductRestorationControllerRestorationStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2917,12 +2890,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductRetentionControllerLearnerStatus200Response,
-                  ),
-                )
-                as ConductRetentionControllerLearnerStatus200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductRetentionControllerLearnerStatus200Response,
+              ),
+            ) as ConductRetentionControllerLearnerStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3023,12 +2995,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductRetentionControllerPlaceHold201Response,
-                  ),
-                )
-                as ConductRetentionControllerPlaceHold201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductRetentionControllerPlaceHold201Response,
+              ),
+            ) as ConductRetentionControllerPlaceHold201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3136,12 +3107,11 @@ class DisciplinaryApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ConductWitnessStatementControllerListWitnessStatements200Response,
-                  ),
-                )
-                as ConductWitnessStatementControllerListWitnessStatements200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ConductWitnessStatementControllerListWitnessStatements200Response,
+              ),
+            ) as ConductWitnessStatementControllerListWitnessStatements200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

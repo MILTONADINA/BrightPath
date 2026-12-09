@@ -116,40 +116,31 @@ class _$ControlIntentResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ControlIntentResponseDtoOutcomeEnum,
-                    ),
-                  )
-                  as ControlIntentResponseDtoOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ControlIntentResponseDtoOutcomeEnum),
+          ) as ControlIntentResponseDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'effect_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.effectId = valueDes;
           break;
         case r'generation':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.generation = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ControlIntentResponseDtoStateEnum,
-                    ),
-                  )
-                  as ControlIntentResponseDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ControlIntentResponseDtoStateEnum),
+          ) as ControlIntentResponseDtoStateEnum;
           result.state = valueDes;
           break;
         default:

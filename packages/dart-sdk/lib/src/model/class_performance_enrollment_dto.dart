@@ -104,30 +104,24 @@ class _$ClassPerformanceEnrollmentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'student_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.studentId = valueDes;
           break;
         case r'students':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ClassPerformanceStudentDto),
-                  )
-                  as ClassPerformanceStudentDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ClassPerformanceStudentDto),
+          ) as ClassPerformanceStudentDto;
           result.students.replace(valueDes);
           break;
         default:

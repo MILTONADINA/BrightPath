@@ -101,12 +101,11 @@ class PlatformApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TenantPlatformLifecycleControllerArchive200Response,
-                  ),
-                )
-                as TenantPlatformLifecycleControllerArchive200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TenantPlatformLifecycleControllerArchive200Response,
+              ),
+            ) as TenantPlatformLifecycleControllerArchive200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -201,12 +200,11 @@ class PlatformApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TenantPlatformLifecycleControllerProvision201Response,
-                  ),
-                )
-                as TenantPlatformLifecycleControllerProvision201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TenantPlatformLifecycleControllerProvision201Response,
+              ),
+            ) as TenantPlatformLifecycleControllerProvision201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -308,12 +306,11 @@ class PlatformApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TenantPlatformLifecycleControllerArchive200Response,
-                  ),
-                )
-                as TenantPlatformLifecycleControllerArchive200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TenantPlatformLifecycleControllerArchive200Response,
+              ),
+            ) as TenantPlatformLifecycleControllerArchive200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -397,12 +394,11 @@ class PlatformApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TenantPlatformLifecycleControllerProvision201Response,
-                  ),
-                )
-                as TenantPlatformLifecycleControllerProvision201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TenantPlatformLifecycleControllerProvision201Response,
+              ),
+            ) as TenantPlatformLifecycleControllerProvision201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

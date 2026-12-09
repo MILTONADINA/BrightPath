@@ -98,23 +98,19 @@ class _$FinanceAdjustmentsRenegotiatePlanDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'installments':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(FinanceAdjustmentsPlanInstallmentDto),
-                    ]),
-                  )
-                  as BuiltList<FinanceAdjustmentsPlanInstallmentDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(FinanceAdjustmentsPlanInstallmentDto),
+            ]),
+          ) as BuiltList<FinanceAdjustmentsPlanInstallmentDto>;
           result.installments.replace(valueDes);
           break;
         default:

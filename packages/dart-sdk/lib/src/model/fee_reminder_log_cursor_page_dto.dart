@@ -96,23 +96,19 @@ class _$FeeReminderLogCursorPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(FeeReminderLogCursorItemDto),
-                    ]),
-                  )
-                  as BuiltList<FeeReminderLogCursorItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(FeeReminderLogCursorItemDto),
+            ]),
+          ) as BuiltList<FeeReminderLogCursorItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FinanceCursorPageMetaDto),
-                  )
-                  as FinanceCursorPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FinanceCursorPageMetaDto),
+          ) as FinanceCursorPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -91,21 +91,17 @@ class _$TvetCompetencyProvenanceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'source':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.source_ = valueDes;
           break;
         case r'reference':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reference = valueDes;
           break;
         default:

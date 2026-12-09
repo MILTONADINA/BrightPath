@@ -137,54 +137,44 @@ class _$LearnerMembershipBatchItemResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'decision_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.decisionId = valueDes;
           break;
         case r'item_intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.itemIntentId = valueDes;
           break;
         case r'effect_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.effectId = valueDes;
           break;
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LearnerMembershipBatchItemResultDtoOutcomeEnum,
-                    ),
-                  )
-                  as LearnerMembershipBatchItemResultDtoOutcomeEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              LearnerMembershipBatchItemResultDtoOutcomeEnum,
+            ),
+          ) as LearnerMembershipBatchItemResultDtoOutcomeEnum?;
           if (valueDes == null) continue;
           result.outcome = valueDes;
           break;
         case r'outcome_reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LearnerMembershipBatchItemResultDtoOutcomeReasonEnum,
-                    ),
-                  )
-                  as LearnerMembershipBatchItemResultDtoOutcomeReasonEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              LearnerMembershipBatchItemResultDtoOutcomeReasonEnum,
+            ),
+          ) as LearnerMembershipBatchItemResultDtoOutcomeReasonEnum?;
           if (valueDes == null) continue;
           result.outcomeReason = valueDes;
           break;

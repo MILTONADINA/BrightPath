@@ -106,32 +106,26 @@ class _$RouteVersionsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(RoutePublicationDto),
-                    ]),
-                  )
-                  as BuiltList<RoutePublicationDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(RoutePublicationDto),
+            ]),
+          ) as BuiltList<RoutePublicationDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(RouteVersionsMetaDto),
-                  )
-                  as RouteVersionsMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RouteVersionsMetaDto),
+          ) as RouteVersionsMetaDto;
           result.meta.replace(valueDes);
           break;
         case r'draft':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(RouteDraftDto),
-                  )
-                  as RouteDraftDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RouteDraftDto),
+          ) as RouteDraftDto;
           result.draft.replace(valueDes);
           break;
         default:

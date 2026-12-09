@@ -88,18 +88,17 @@ class _$StopOrderItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'stopId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.stopId = valueDes;
           break;
         case r'order':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.order = valueDes;
           break;
         default:

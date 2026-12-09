@@ -204,124 +204,99 @@ class _$SaasLifecycleStandingDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.status = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.version = valueDes;
           break;
         case r'timezone':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.timezone = valueDes;
           break;
         case r'current_period_start':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.currentPeriodStart = valueDes;
           break;
         case r'current_period_end':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.currentPeriodEnd = valueDes;
           break;
         case r'current_term':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      SaasLifecycleTermViewDto,
-                    ),
-                  )
-                  as SaasLifecycleTermViewDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(SaasLifecycleTermViewDto),
+          ) as SaasLifecycleTermViewDto?;
           if (valueDes == null) continue;
           result.currentTerm.replace(valueDes);
           break;
         case r'policy_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.policyVersion = valueDes;
           break;
         case r'notices':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(SaasLifecycleStandingNoticeDto),
-                    ]),
-                  )
-                  as BuiltList<SaasLifecycleStandingNoticeDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(SaasLifecycleStandingNoticeDto),
+            ]),
+          ) as BuiltList<SaasLifecycleStandingNoticeDto>;
           result.notices.replace(valueDes);
           break;
         case r'payment':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      SaasLifecycleStandingPaymentDto,
-                    ),
-                  )
-                  as SaasLifecycleStandingPaymentDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              SaasLifecycleStandingPaymentDto,
+            ),
+          ) as SaasLifecycleStandingPaymentDto?;
           if (valueDes == null) continue;
           result.payment.replace(valueDes);
           break;
         case r'cancellation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      SaasLifecycleStandingCancellationDto,
-                    ),
-                  )
-                  as SaasLifecycleStandingCancellationDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              SaasLifecycleStandingCancellationDto,
+            ),
+          ) as SaasLifecycleStandingCancellationDto?;
           if (valueDes == null) continue;
           result.cancellation.replace(valueDes);
           break;
         case r'admitted_operations':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.admittedOperations.replace(valueDes);
           break;
         default:

@@ -131,58 +131,44 @@ class _$AssetJourneyValuationReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'cohort':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AssetJourneyValuationCohortDto,
-                    ),
-                  )
-                  as AssetJourneyValuationCohortDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetJourneyValuationCohortDto),
+          ) as AssetJourneyValuationCohortDto;
           result.cohort.replace(valueDes);
           break;
         case r'valuationStatus':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AssetJourneyValuationReportDtoValuationStatusEnum,
-                    ),
-                  )
-                  as AssetJourneyValuationReportDtoValuationStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AssetJourneyValuationReportDtoValuationStatusEnum,
+            ),
+          ) as AssetJourneyValuationReportDtoValuationStatusEnum;
           result.valuationStatus = valueDes;
           break;
         case r'basis':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AssetJourneyValuationReportDtoBasisEnum,
-                    ),
-                  )
-                  as AssetJourneyValuationReportDtoBasisEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AssetJourneyValuationReportDtoBasisEnum,
+            ),
+          ) as AssetJourneyValuationReportDtoBasisEnum;
           result.basis = valueDes;
           break;
         case r'partitions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AssetJourneyCurrencyPartitionDto),
-                    ]),
-                  )
-                  as BuiltList<AssetJourneyCurrencyPartitionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AssetJourneyCurrencyPartitionDto),
+            ]),
+          ) as BuiltList<AssetJourneyCurrencyPartitionDto>;
           result.partitions.replace(valueDes);
           break;
         case r'completeness':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AssetJourneyValuationCompletenessDto,
-                    ),
-                  )
-                  as AssetJourneyValuationCompletenessDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetJourneyValuationCompletenessDto),
+          ) as AssetJourneyValuationCompletenessDto;
           result.completeness.replace(valueDes);
           break;
         default:

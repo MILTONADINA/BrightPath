@@ -96,23 +96,19 @@ class _$CommittedMarkVersionPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CommittedMarkVersionDto),
-                    ]),
-                  )
-                  as BuiltList<CommittedMarkVersionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CommittedMarkVersionDto),
+            ]),
+          ) as BuiltList<CommittedMarkVersionDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(PageMetaDto),
-                  )
-                  as PageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PageMetaDto),
+          ) as PageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

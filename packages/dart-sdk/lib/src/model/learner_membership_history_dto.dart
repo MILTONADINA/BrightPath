@@ -148,73 +148,59 @@ class _$LearnerMembershipHistoryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'memberships':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LearnerMembershipHistoryMembershipDto),
-                    ]),
-                  )
-                  as BuiltList<LearnerMembershipHistoryMembershipDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LearnerMembershipHistoryMembershipDto),
+            ]),
+          ) as BuiltList<LearnerMembershipHistoryMembershipDto>;
           result.memberships.replace(valueDes);
           break;
         case r'memberships_complete':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.membershipsComplete = valueDes;
           break;
         case r'decisions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LearnerMembershipDecisionViewDto),
-                    ]),
-                  )
-                  as BuiltList<LearnerMembershipDecisionViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LearnerMembershipDecisionViewDto),
+            ]),
+          ) as BuiltList<LearnerMembershipDecisionViewDto>;
           result.decisions.replace(valueDes);
           break;
         case r'corrections':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LearnerMembershipCorrectionViewDto),
-                    ]),
-                  )
-                  as BuiltList<LearnerMembershipCorrectionViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LearnerMembershipCorrectionViewDto),
+            ]),
+          ) as BuiltList<LearnerMembershipCorrectionViewDto>;
           result.corrections.replace(valueDes);
           break;
         case r'corrections_complete':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.correctionsComplete = valueDes;
           break;
         case r'next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
         case r'complete':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.complete = valueDes;
           break;
         default:

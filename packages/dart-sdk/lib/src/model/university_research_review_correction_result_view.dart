@@ -108,32 +108,26 @@ class _$UniversityResearchReviewCorrectionResultViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'correction':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityResearchReviewCorrectionView,
-                    ),
-                  )
-                  as UniversityResearchReviewCorrectionView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityResearchReviewCorrectionView,
+            ),
+          ) as UniversityResearchReviewCorrectionView;
           result.correction.replace(valueDes);
           break;
         case r'original_decision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.originalDecision = valueDes;
           break;
         case r'implies_collection':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.impliesCollection = valueDes;
           break;
         default:

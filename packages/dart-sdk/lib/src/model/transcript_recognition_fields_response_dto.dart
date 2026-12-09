@@ -118,43 +118,33 @@ class _$TranscriptRecognitionFieldsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'published':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.published.replace(valueDes);
           break;
         case r'withheld':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TranscriptRecognitionWithheldResponseDto),
-                    ]),
-                  )
-                  as BuiltList<TranscriptRecognitionWithheldResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TranscriptRecognitionWithheldResponseDto),
+            ]),
+          ) as BuiltList<TranscriptRecognitionWithheldResponseDto>;
           result.withheld.replace(valueDes);
           break;
         case r'issuer_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.issuerId = valueDes;
           break;
         case r'schema_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.schemaVersion = valueDes;
           break;

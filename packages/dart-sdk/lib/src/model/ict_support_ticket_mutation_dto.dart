@@ -106,32 +106,26 @@ class _$IctSupportTicketMutationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'ticket':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(IctSupportTicketDto),
-                  )
-                  as IctSupportTicketDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(IctSupportTicketDto),
+          ) as IctSupportTicketDto;
           result.ticket.replace(valueDes);
           break;
         case r'notices':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(IctSupportContentNoticeDto),
-                    ]),
-                  )
-                  as BuiltList<IctSupportContentNoticeDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(IctSupportContentNoticeDto),
+            ]),
+          ) as BuiltList<IctSupportContentNoticeDto>;
           result.notices.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.replayed = valueDes;
           break;
         default:

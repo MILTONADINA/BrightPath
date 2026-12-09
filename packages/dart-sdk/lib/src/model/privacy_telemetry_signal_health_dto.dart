@@ -136,63 +136,47 @@ class _$PrivacyTelemetrySignalHealthDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'signal':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.signal = valueDes;
           break;
         case r'journey':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.journey = valueDes;
           break;
         case r'inventory':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrivacyTelemetrySignalHealthDtoInventoryEnum,
-                    ),
-                  )
-                  as PrivacyTelemetrySignalHealthDtoInventoryEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PrivacyTelemetrySignalHealthDtoInventoryEnum,
+            ),
+          ) as PrivacyTelemetrySignalHealthDtoInventoryEnum;
           result.inventory = valueDes;
           break;
         case r'missingFields':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.missingFields.replace(valueDes);
           break;
         case r'health':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrivacyTelemetrySignalHealthStateDto,
-                    ),
-                  )
-                  as PrivacyTelemetrySignalHealthStateDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PrivacyTelemetrySignalHealthStateDto),
+          ) as PrivacyTelemetrySignalHealthStateDto;
           result.health.replace(valueDes);
           break;
         case r'slo':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(PrivacyTelemetrySignalSloDto),
-                  )
-                  as PrivacyTelemetrySignalSloDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PrivacyTelemetrySignalSloDto),
+          ) as PrivacyTelemetrySignalSloDto;
           result.slo.replace(valueDes);
           break;
         default:

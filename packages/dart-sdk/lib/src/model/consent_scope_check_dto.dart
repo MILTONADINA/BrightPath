@@ -101,32 +101,24 @@ class _$ConsentScopeCheckDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'operation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.operation = valueDes;
           break;
         case r'subject_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ConsentScopeCheckDtoSubjectKindEnum,
-                    ),
-                  )
-                  as ConsentScopeCheckDtoSubjectKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ConsentScopeCheckDtoSubjectKindEnum),
+          ) as ConsentScopeCheckDtoSubjectKindEnum;
           result.subjectKind = valueDes;
           break;
         case r'subject_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.subjectRef = valueDes;
           break;
         default:

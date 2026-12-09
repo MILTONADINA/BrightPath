@@ -99,23 +99,19 @@ class _$TenantIsolationAuditSearchResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TenantIsolationAuditFactDto),
-                    ]),
-                  )
-                  as BuiltList<TenantIsolationAuditFactDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TenantIsolationAuditFactDto),
+            ]),
+          ) as BuiltList<TenantIsolationAuditFactDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(TenantIsolationPageMetaDto),
-                  )
-                  as TenantIsolationPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TenantIsolationPageMetaDto),
+          ) as TenantIsolationPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

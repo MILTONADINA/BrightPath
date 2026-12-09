@@ -121,12 +121,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicAssignmentVersionControllerPublish201Response,
-                  ),
-                )
-                as AcademicAssignmentVersionControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicAssignmentVersionControllerPublish201Response,
+              ),
+            ) as AcademicAssignmentVersionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -211,12 +210,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicAssignmentVersionControllerHistory200Response,
-                  ),
-                )
-                as AcademicAssignmentVersionControllerHistory200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicAssignmentVersionControllerHistory200Response,
+              ),
+            ) as AcademicAssignmentVersionControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -317,12 +315,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicAssignmentVersionControllerList200Response,
-                  ),
-                )
-                as AcademicAssignmentVersionControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicAssignmentVersionControllerList200Response,
+              ),
+            ) as AcademicAssignmentVersionControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -417,12 +414,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicAssignmentVersionControllerPublish201Response,
-                  ),
-                )
-                as AcademicAssignmentVersionControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicAssignmentVersionControllerPublish201Response,
+              ),
+            ) as AcademicAssignmentVersionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -529,12 +525,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicAssignmentVersionControllerPublish201Response,
-                  ),
-                )
-                as AcademicAssignmentVersionControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicAssignmentVersionControllerPublish201Response,
+              ),
+            ) as AcademicAssignmentVersionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -628,12 +623,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicCalendarVersionControllerCreateDraft201Response,
-                  ),
-                )
-                as AcademicCalendarVersionControllerCreateDraft201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCalendarVersionControllerCreateDraft201Response,
+              ),
+            ) as AcademicCalendarVersionControllerCreateDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -733,12 +727,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicCalendarVersionControllerList200Response,
-                  ),
-                )
-                as AcademicCalendarVersionControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCalendarVersionControllerList200Response,
+              ),
+            ) as AcademicCalendarVersionControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -839,12 +832,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicCalendarVersionControllerCreateDraft201Response,
-                  ),
-                )
-                as AcademicCalendarVersionControllerCreateDraft201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCalendarVersionControllerCreateDraft201Response,
+              ),
+            ) as AcademicCalendarVersionControllerCreateDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -924,12 +916,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicCalendarVersionControllerValidation200Response,
-                  ),
-                )
-                as AcademicCalendarVersionControllerValidation200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCalendarVersionControllerValidation200Response,
+              ),
+            ) as AcademicCalendarVersionControllerValidation200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1013,12 +1004,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicCohortVersionControllerHistory200Response,
-                  ),
-                )
-                as AcademicCohortVersionControllerHistory200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCohortVersionControllerHistory200Response,
+              ),
+            ) as AcademicCohortVersionControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1119,12 +1109,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicCohortVersionControllerList200Response,
-                  ),
-                )
-                as AcademicCohortVersionControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCohortVersionControllerList200Response,
+              ),
+            ) as AcademicCohortVersionControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1218,12 +1207,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicCohortVersionControllerPublish201Response,
-                  ),
-                )
-                as AcademicCohortVersionControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCohortVersionControllerPublish201Response,
+              ),
+            ) as AcademicCohortVersionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1328,12 +1316,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicCohortVersionControllerPublish201Response,
-                  ),
-                )
-                as AcademicCohortVersionControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCohortVersionControllerPublish201Response,
+              ),
+            ) as AcademicCohortVersionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1418,12 +1405,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicResourceVersionControllerHistory200Response,
-                  ),
-                )
-                as AcademicResourceVersionControllerHistory200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicResourceVersionControllerHistory200Response,
+              ),
+            ) as AcademicResourceVersionControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1516,12 +1502,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicResourceVersionControllerList200Response,
-                  ),
-                )
-                as AcademicResourceVersionControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicResourceVersionControllerList200Response,
+              ),
+            ) as AcademicResourceVersionControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1615,12 +1600,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicResourceVersionControllerPublish201Response,
-                  ),
-                )
-                as AcademicResourceVersionControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicResourceVersionControllerPublish201Response,
+              ),
+            ) as AcademicResourceVersionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1727,12 +1711,11 @@ class AcademicVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AcademicResourceVersionControllerPublish201Response,
-                  ),
-                )
-                as AcademicResourceVersionControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicResourceVersionControllerPublish201Response,
+              ),
+            ) as AcademicResourceVersionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

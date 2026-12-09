@@ -117,38 +117,33 @@ class _$AlumniContributionCustodyCompletionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'acceptance_version_no':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.acceptanceVersionNo = valueDes;
           break;
         case r'evidence_reference':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.evidenceReference = valueDes;
           break;
         case r'custody_outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum,
-                    ),
-                  )
-                  as AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum,
+            ),
+          ) as AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum;
           result.custodyOutcome = valueDes;
           break;
         case r'completed_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.completedAt = valueDes;
           break;
         default:

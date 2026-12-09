@@ -138,64 +138,50 @@ class _$RecordTranscriptLabelDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'scope':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordTranscriptLabelDtoScopeEnum,
-                    ),
-                  )
-                  as RecordTranscriptLabelDtoScopeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RecordTranscriptLabelDtoScopeEnum),
+          ) as RecordTranscriptLabelDtoScopeEnum;
           result.scope = valueDes;
           break;
         case r'authenticity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordTranscriptLabelDtoAuthenticityEnum,
-                    ),
-                  )
-                  as RecordTranscriptLabelDtoAuthenticityEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordTranscriptLabelDtoAuthenticityEnum,
+            ),
+          ) as RecordTranscriptLabelDtoAuthenticityEnum;
           result.authenticity = valueDes;
           break;
         case r'as_of':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.asOf = valueDes;
           break;
         case r'completeness_rule_satisfied':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.completenessRuleSatisfied = valueDes;
           break;
         case r'results':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TranscriptLabelResultDto),
-                    ]),
-                  )
-                  as BuiltList<TranscriptLabelResultDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TranscriptLabelResultDto),
+            ]),
+          ) as BuiltList<TranscriptLabelResultDto>;
           result.results.replace(valueDes);
           break;
         default:

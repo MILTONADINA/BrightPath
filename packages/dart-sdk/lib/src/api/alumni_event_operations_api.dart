@@ -109,12 +109,11 @@ class AlumniEventOperationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniEventFeedbackControllerSubmit201Response,
-                  ),
-                )
-                as AlumniEventFeedbackControllerSubmit201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniEventFeedbackControllerSubmit201Response,
+              ),
+            ) as AlumniEventFeedbackControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -220,12 +219,11 @@ class AlumniEventOperationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniEventMediaControllerDraft201Response,
-                  ),
-                )
-                as AlumniEventMediaControllerDraft201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniEventMediaControllerDraft201Response,
+              ),
+            ) as AlumniEventMediaControllerDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -348,12 +346,11 @@ class AlumniEventOperationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniEventMediaControllerDraft201Response,
-                  ),
-                )
-                as AlumniEventMediaControllerDraft201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniEventMediaControllerDraft201Response,
+              ),
+            ) as AlumniEventMediaControllerDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -459,12 +456,11 @@ class AlumniEventOperationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniEventThanksControllerCompose201Response,
-                  ),
-                )
-                as AlumniEventThanksControllerCompose201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniEventThanksControllerCompose201Response,
+              ),
+            ) as AlumniEventThanksControllerCompose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -587,12 +583,11 @@ class AlumniEventOperationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AlumniEventThanksControllerDispatch200Response,
-                  ),
-                )
-                as AlumniEventThanksControllerDispatch200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniEventThanksControllerDispatch200Response,
+              ),
+            ) as AlumniEventThanksControllerDispatch200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

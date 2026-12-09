@@ -125,47 +125,40 @@ class _$TranscriptIssuerKeyVersionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'issuer_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.issuerId = valueDes;
           break;
         case r'key_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.keyVersion = valueDes;
           break;
         case r'algorithm':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.algorithm = valueDes;
           break;
         case r'public_key_pem':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.publicKeyPem = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TranscriptIssuerKeyVersionResponseDtoStateEnum,
-                    ),
-                  )
-                  as TranscriptIssuerKeyVersionResponseDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TranscriptIssuerKeyVersionResponseDtoStateEnum,
+            ),
+          ) as TranscriptIssuerKeyVersionResponseDtoStateEnum;
           result.state = valueDes;
           break;
         default:

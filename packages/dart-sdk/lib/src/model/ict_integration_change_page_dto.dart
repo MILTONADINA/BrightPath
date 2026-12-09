@@ -96,25 +96,19 @@ class _$IctIntegrationChangePageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(IctIntegrationChangeResponseDto),
-                    ]),
-                  )
-                  as BuiltList<IctIntegrationChangeResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(IctIntegrationChangeResponseDto),
+            ]),
+          ) as BuiltList<IctIntegrationChangeResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      IctIntegrationChangePageMetaDto,
-                    ),
-                  )
-                  as IctIntegrationChangePageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(IctIntegrationChangePageMetaDto),
+          ) as IctIntegrationChangePageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

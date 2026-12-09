@@ -96,23 +96,19 @@ class _$PrivacyRightsCasePageViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PrivacyRightsCaseViewDto),
-                    ]),
-                  )
-                  as BuiltList<PrivacyRightsCaseViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PrivacyRightsCaseViewDto),
+            ]),
+          ) as BuiltList<PrivacyRightsCaseViewDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(PrivacyIdCursorPageMetaView),
-                  )
-                  as PrivacyIdCursorPageMetaView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PrivacyIdCursorPageMetaView),
+          ) as PrivacyIdCursorPageMetaView;
           result.meta.replace(valueDes);
           break;
         default:

@@ -407,7 +407,139 @@ function enrolmentBatchEntry(
   };
 }
 
+/**
+ * Versioned timetable (BP-TIMETABLE-*, BP-BLUEPRINT-0514|0515|0516). One entry
+ * per controller binding; the requirement is the one the controller's capability
+ * maps to (TIMETABLE_CATALOGUE_OPERATION_ID). Acceptance ids are copied from
+ * docs/product/PRODUCT_REQUIREMENT_REGISTER.csv. release-catalogue-timetable-versions.spec.ts
+ * reads each binding from the controller and fails on any drift.
+ */
+const TIMETABLE_DRAFT_ACCEPTANCE: readonly string[] = [
+  'BP-TIMETABLE-DRAFT-AC-001',
+  'BP-BLUEPRINT-0173-R02-AC-001',
+  'BP-BLUEPRINT-0513-R01-AC-001',
+];
+const TIMETABLE_PUBLISH_ACCEPTANCE: readonly string[] = [
+  'BP-TIMETABLE-PUBLISH-AC-001',
+  'BP-BLUEPRINT-0173-R03-AC-001',
+  'BP-BLUEPRINT-0513-R02-AC-001',
+];
+const TIMETABLE_VIEW_ACCEPTANCE: readonly string[] = [
+  'BP-TIMETABLE-VIEW-AC-001',
+  'BP-BLUEPRINT-0322-R01-AC-001',
+  'BP-BLUEPRINT-0513-R03-AC-001',
+];
+const TIMETABLE_WITHDRAW_ACCEPTANCE: readonly string[] = [
+  'BP-TIMETABLE-WITHDRAW-AC-001',
+  'BP-BLUEPRINT-0173-R04-AC-001',
+  'BP-BLUEPRINT-0513-R04-AC-001',
+];
+
+interface TimetableVersionSpec {
+  id: string;
+  binding: string;
+  requirement_id: string;
+  acceptance_ids: readonly string[];
+  effect: CatalogueEntry['effect_class'];
+  bound?: number;
+  throttled?: boolean;
+  purpose: string;
+  resource_scope: string;
+  duty_separation: string;
+  projection: string;
+  recovery_path: string;
+}
+
+function timetableVersionEntry(spec: TimetableVersionSpec): CatalogueEntry {
+  const intent = spec.effect !== 'NONE';
+  return {
+    catalogue_operation_id: spec.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: spec.binding,
+    client_versions: [],
+    requirement_id: spec.requirement_id,
+    acceptance_ids: spec.acceptance_ids,
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: spec.effect,
+    ...(spec.bound === undefined ? {} : { effect_bound: spec.bound }),
+    idempotency: intent ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'timetable-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+      ...(intent ? ['intent-idempotency'] : []),
+      ...(spec.throttled ? ['timetable-mutation-throttle'] : []),
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: spec.recovery_path,
+    purpose: spec.purpose,
+    resource_scope: spec.resource_scope,
+    duty_separation: spec.duty_separation,
+    projection: spec.projection,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${spec.id}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  // Feature 09 FR-023: registered but absent from FIRST_SCHOOL_PORTAL_V1 (O-09-1).
+  {
+    catalogue_operation_id: 'communication.dispatch.accept',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/communication/dispatches',
+    client_versions: [],
+    requirement_id: 'BP-COMMS-PROVIDER-CHANNEL-001',
+    acceptance_ids: [
+      'BP-BLUEPRINT-0301-R02-AC-001',
+      'BP-BLUEPRINT-0478-R04-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_COMMUNICATION_RECORD',
+    effect_class: 'BOUNDED_GRAPH',
+    effect_bound: 500,
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'communication.dispatch',
+      'current-relationship-resource-purpose',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [
+      DENIAL_SIGNAL,
+      'comm_dispatch_state_total',
+      'comm_outbox_oldest_age_seconds',
+    ],
+    recovery_path:
+      'same-intent replay; lease/CAS; authenticated reconciliation only after a possible provider effect',
+    purpose:
+      'dispatch an already-authorized conversation message to its backend-held purpose-specific audience',
+    resource_scope:
+      'one sender-bound audience at one tenant and leaf school; current conversation participants and recipient relationships only',
+    duty_separation:
+      'ordinary dispatch grants no moderation or emergency authority; grants deny all until independently admitted',
+    projection:
+      'opaque message and operation references; aggregate counts, never excluded recipient identities',
+    effect_time_revalidation: [
+      'RELATIONSHIP',
+      'ENTITLEMENT',
+      'PROFILE',
+      'PROVIDER_GATE',
+    ],
+    semantic_digest:
+      'sem.v2:communication.dispatch.accept:message_ref:audience_ref',
+  },
   // ------------------------------------------------------------ HEALTH (FR-012)
   {
     catalogue_operation_id: 'meta.health.liveness',
@@ -3220,6 +3352,192 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     'POST /api/v1/enrolment-batches/:batchId/cancel',
     'ZERO_OR_ONE',
   ),
+  // Versioned timetable (BP-TIMETABLE-DRAFT|PUBLISH|VIEW|WITHDRAW-001 and the
+  // policy, exception and utilization rows). POST drafts/:id/validate writes
+  // the validation report without an intent_id. PUT drafts/:id/entries accepts
+  // an intent_id but does not bind it durably: replaying a committed save with
+  // the original base_revision returns TIMETABLE.VERSION_CONFLICT. Both stay
+  // unmapped until their effect/replay contracts are implemented and proved.
+  timetableVersionEntry({
+    id: 'timetable.draft.create',
+    binding: 'POST /api/v1/timetables/drafts',
+    requirement_id: 'BP-TIMETABLE-DRAFT-001',
+    acceptance_ids: TIMETABLE_DRAFT_ACCEPTANCE,
+    effect: 'ZERO_OR_ONE',
+    purpose:
+      'create one school-local draft version, separate from the published timetable',
+    resource_scope:
+      'one draft per intent at the granted leaf school and period',
+    duty_separation:
+      'drafting never publishes; publish needs the separate PUBLISH capability',
+    projection: 'draft header and its last validation report only',
+    recovery_path:
+      'resume the same intent_id; the create is idempotent by intent_id (controller contract)',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.draft.read',
+    binding: 'GET /api/v1/timetables/drafts/:id',
+    requirement_id: 'BP-TIMETABLE-DRAFT-001',
+    acceptance_ids: TIMETABLE_DRAFT_ACCEPTANCE,
+    effect: 'NONE',
+    purpose: 'read one draft with its last validation report',
+    resource_scope: 'one draft at the granted leaf school',
+    duty_separation: 'read-only; cannot validate, save or publish',
+    projection: 'draft header and its last validation report only',
+    recovery_path: 'stateless read; re-request',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.version.list',
+    binding: 'GET /api/v1/timetables/versions',
+    requirement_id: 'BP-TIMETABLE-DRAFT-001',
+    acceptance_ids: TIMETABLE_DRAFT_ACCEPTANCE,
+    effect: 'NONE',
+    purpose: 'keyset-paged version headers (25 by default, 100 at most)',
+    resource_scope: 'tenant and leaf school predicates on every query',
+    duty_separation: 'read-only',
+    projection: 'version headers',
+    recovery_path: 'stateless read; re-request the next cursor page',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.version.exceptions_read',
+    binding: 'GET /api/v1/timetables/versions/:id/exceptions',
+    requirement_id: 'BP-TIMETABLE-DRAFT-001',
+    acceptance_ids: TIMETABLE_DRAFT_ACCEPTANCE,
+    effect: 'NONE',
+    purpose: 'keyset-paged clash exception records of one version',
+    resource_scope: 'one version at the granted leaf school',
+    duty_separation:
+      'read-only; recording an exception needs the EXCEPTION capability',
+    projection: 'exception records',
+    recovery_path: 'stateless read; re-request the next cursor page',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.draft.publish',
+    binding: 'POST /api/v1/timetables/drafts/:id/publish',
+    requirement_id: 'BP-TIMETABLE-PUBLISH-001',
+    acceptance_ids: TIMETABLE_PUBLISH_ACCEPTANCE,
+    effect: 'ZERO_OR_ONE',
+    throttled: true,
+    purpose:
+      'publish one validated draft and move the current pointer atomically (one database function)',
+    resource_scope: 'one draft at one leaf school, guarded by base_version',
+    duty_separation:
+      'only PUBLISH holders publish; the DRAFT capability alone cannot',
+    projection: 'published version with provenance',
+    recovery_path:
+      'resume the same intent_id; the draft is re-validated and a stale base or policy is refused with TIMETABLE.VERSION_CONFLICT or TIMETABLE.POLICY_STALE',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.version.deliveries_read',
+    binding: 'GET /api/v1/timetables/versions/:id/deliveries',
+    requirement_id: 'BP-TIMETABLE-PUBLISH-001',
+    acceptance_ids: TIMETABLE_PUBLISH_ACCEPTANCE,
+    effect: 'NONE',
+    purpose:
+      'per-recipient delivery states of one published version (100 per page at most)',
+    resource_scope: 'one published version at the granted leaf school',
+    duty_separation: 'read-only',
+    projection: 'cursor page of delivery states',
+    recovery_path: 'stateless read; re-request the next cursor page',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.version.current_read',
+    binding: 'GET /api/v1/timetables/current',
+    requirement_id: 'BP-TIMETABLE-VIEW-001',
+    acceptance_ids: TIMETABLE_VIEW_ACCEPTANCE,
+    effect: 'NONE',
+    purpose: 'the one currently published version with its freshness',
+    resource_scope:
+      'the granted leaf school; a foreign or revoked request reads as not found',
+    duty_separation: 'read-only; never returns a draft',
+    projection:
+      'version id, school timezone, observation time, freshness and slots with nullable names',
+    recovery_path:
+      'stateless read; a missing published version is TIMETABLE.NO_PUBLISHED_VERSION',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.version.student_projection_read',
+    binding: 'GET /api/v1/timetables/student/:studentId/projection',
+    requirement_id: 'BP-TIMETABLE-VIEW-001',
+    acceptance_ids: TIMETABLE_VIEW_ACCEPTANCE,
+    effect: 'NONE',
+    purpose:
+      'one learner projection of one period from registrations or cohort',
+    resource_scope: 'one student and period at the granted leaf school',
+    duty_separation: 'read-only; cannot save, publish or withdraw',
+    projection: 'slots, retained flag and reviewable version conflicts',
+    recovery_path: 'stateless read; re-request',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.version.withdraw',
+    binding: 'POST /api/v1/timetables/versions/:id/withdraw',
+    requirement_id: 'BP-TIMETABLE-WITHDRAW-001',
+    acceptance_ids: TIMETABLE_WITHDRAW_ACCEPTANCE,
+    effect: 'ZERO_OR_ONE',
+    throttled: true,
+    purpose:
+      'record one immutable withdrawal fact at an effective time with notice, keeping the draft',
+    resource_scope: 'one published version at one leaf school',
+    duty_separation:
+      'withdrawal cannot publish or supersede; that needs PUBLISH',
+    projection: 'withdrawal fact; the draft is retained',
+    recovery_path:
+      'resume the same intent_id; a version that is not published is refused with TIMETABLE.NOT_PUBLISHED',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.policy.create',
+    binding: 'POST /api/v1/timetables/policies',
+    requirement_id: 'BP-BLUEPRINT-0514-001',
+    acceptance_ids: ['BP-BLUEPRINT-0514-AC-001'],
+    effect: 'ZERO_OR_ONE',
+    purpose:
+      'append one timetable policy version (slot limits and notice rules)',
+    resource_scope: 'the granted leaf school; versions are append-only',
+    duty_separation: 'POLICY holders only; policy is not a publication',
+    projection: 'appended policy version',
+    recovery_path:
+      'resume the same intent_id; the create is idempotent by intent_id and versions are append-only',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.policy.current_read',
+    binding: 'GET /api/v1/timetables/policies/current',
+    requirement_id: 'BP-BLUEPRINT-0514-001',
+    acceptance_ids: ['BP-BLUEPRINT-0514-AC-001'],
+    effect: 'NONE',
+    purpose: 'the current timetable policy version of the granted leaf school',
+    resource_scope: 'one leaf school',
+    duty_separation: 'read-only',
+    projection: 'current policy version',
+    recovery_path:
+      'stateless read; a missing policy is TIMETABLE.POLICY_NOT_CONFIGURED',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.version.exception_record',
+    binding: 'POST /api/v1/timetables/versions/:id/exceptions',
+    requirement_id: 'BP-BLUEPRINT-0515-001',
+    acceptance_ids: ['BP-BLUEPRINT-0515-AC-001'],
+    effect: 'ZERO_OR_ONE',
+    throttled: true,
+    purpose: 'record one reasoned clash exception on one version',
+    resource_scope: 'one version at one leaf school',
+    duty_separation: 'records an exception only; cannot publish',
+    projection: 'recorded exception',
+    recovery_path:
+      'resume the same intent_id; the record is idempotent by intent_id (controller contract)',
+  }),
+  timetableVersionEntry({
+    id: 'timetable.utilization.read',
+    binding: 'GET /api/v1/timetables/utilization',
+    requirement_id: 'BP-BLUEPRINT-0516-001',
+    acceptance_ids: ['BP-BLUEPRINT-0516-AC-001'],
+    effect: 'NONE',
+    purpose:
+      'utilization report with scope, interval, source versions and a completeness flag',
+    resource_scope: 'one period at the granted leaf school',
+    duty_separation: 'read-only',
+    projection: 'report; complete only when no source is omitted or stale',
+    recovery_path: 'stateless read; re-request',
+  }),
 ];
 
 /**

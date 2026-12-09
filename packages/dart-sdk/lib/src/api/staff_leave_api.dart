@@ -98,12 +98,11 @@ class StaffLeaveApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    WorkLeaveLeaveRequestsControllerAppeal201Response,
-                  ),
-                )
-                as WorkLeaveLeaveRequestsControllerAppeal201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveLeaveRequestsControllerAppeal201Response,
+              ),
+            ) as WorkLeaveLeaveRequestsControllerAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -183,12 +182,11 @@ class StaffLeaveApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    WorkLeaveLeaveRequestsControllerEvidence200Response,
-                  ),
-                )
-                as WorkLeaveLeaveRequestsControllerEvidence200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveLeaveRequestsControllerEvidence200Response,
+              ),
+            ) as WorkLeaveLeaveRequestsControllerEvidence200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

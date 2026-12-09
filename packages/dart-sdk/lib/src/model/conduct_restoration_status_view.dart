@@ -122,45 +122,37 @@ class _$ConductRestorationStatusViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'appeal_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.appealId = valueDes;
           break;
         case r'decision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      ConductRestorationDecisionView,
-                    ),
-                  )
-                  as ConductRestorationDecisionView?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              ConductRestorationDecisionView,
+            ),
+          ) as ConductRestorationDecisionView?;
           if (valueDes == null) continue;
           result.decision.replace(valueDes);
           break;
         case r'restoration':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      ConductRestorationRecordedView,
-                    ),
-                  )
-                  as ConductRestorationRecordedView?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              ConductRestorationRecordedView,
+            ),
+          ) as ConductRestorationRecordedView?;
           if (valueDes == null) continue;
           result.restoration.replace(valueDes);
           break;
         case r'restoration_pending':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.restorationPending = valueDes;
           break;
         default:

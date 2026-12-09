@@ -101,25 +101,21 @@ class _$MaintenanceCompletionFindingsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'parts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(MaintenanceCompletionPartDto),
-                    ]),
-                  )
-                  as BuiltList<MaintenanceCompletionPartDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(MaintenanceCompletionPartDto),
+            ]),
+          ) as BuiltList<MaintenanceCompletionPartDto>;
           result.parts.replace(valueDes);
           break;
         case r'meterReadings':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(MaintenanceMeterReadingDto),
-                    ]),
-                  )
-                  as BuiltList<MaintenanceMeterReadingDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(MaintenanceMeterReadingDto),
+            ]),
+          ) as BuiltList<MaintenanceMeterReadingDto>;
           result.meterReadings.replace(valueDes);
           break;
         default:

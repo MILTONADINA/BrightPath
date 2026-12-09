@@ -183,97 +183,79 @@ class _$TvetPlacementEvidenceItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'subject_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TvetPlacementEvidenceItemDtoSubjectKindEnum,
-                    ),
-                  )
-                  as TvetPlacementEvidenceItemDtoSubjectKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TvetPlacementEvidenceItemDtoSubjectKindEnum,
+            ),
+          ) as TvetPlacementEvidenceItemDtoSubjectKindEnum;
           result.subjectKind = valueDes;
           break;
         case r'evidence_class':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TvetPlacementEvidenceItemDtoEvidenceClassEnum,
-                    ),
-                  )
-                  as TvetPlacementEvidenceItemDtoEvidenceClassEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TvetPlacementEvidenceItemDtoEvidenceClassEnum,
+            ),
+          ) as TvetPlacementEvidenceItemDtoEvidenceClassEnum;
           result.evidenceClass = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TvetPlacementEvidenceItemDtoStatusEnum,
-                    ),
-                  )
-                  as TvetPlacementEvidenceItemDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TvetPlacementEvidenceItemDtoStatusEnum,
+            ),
+          ) as TvetPlacementEvidenceItemDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'gap_reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      TvetPlacementEvidenceItemDtoGapReasonEnum,
-                    ),
-                  )
-                  as TvetPlacementEvidenceItemDtoGapReasonEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              TvetPlacementEvidenceItemDtoGapReasonEnum,
+            ),
+          ) as TvetPlacementEvidenceItemDtoGapReasonEnum?;
           if (valueDes == null) continue;
           result.gapReason = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.version = valueDes;
           break;
         case r'owner_user_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.ownerUserId = valueDes;
           break;
         case r'owner_role':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.ownerRole = valueDes;
           break;
         case r'valid_from':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.validFrom = valueDes;
           break;
         case r'valid_until':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.validUntil = valueDes;
           break;

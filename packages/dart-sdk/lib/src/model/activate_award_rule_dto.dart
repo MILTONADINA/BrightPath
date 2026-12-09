@@ -162,96 +162,66 @@ class _$ActivateAwardRuleDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'award_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.awardCode = valueDes;
           break;
         case r'eligibility':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ActivateAwardRuleDtoEligibilityEnum,
-                    ),
-                  )
-                  as ActivateAwardRuleDtoEligibilityEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ActivateAwardRuleDtoEligibilityEnum),
+          ) as ActivateAwardRuleDtoEligibilityEnum;
           result.eligibility = valueDes;
           break;
         case r'exclusions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ActivateAwardRuleDtoExclusionsEnum,
-                    ),
-                  )
-                  as ActivateAwardRuleDtoExclusionsEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ActivateAwardRuleDtoExclusionsEnum),
+          ) as ActivateAwardRuleDtoExclusionsEnum;
           result.exclusions = valueDes;
           break;
         case r'ties':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ActivateAwardRuleDtoTiesEnum),
-                  )
-                  as ActivateAwardRuleDtoTiesEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ActivateAwardRuleDtoTiesEnum),
+          ) as ActivateAwardRuleDtoTiesEnum;
           result.ties = valueDes;
           break;
         case r'correction':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ActivateAwardRuleDtoCorrectionEnum,
-                    ),
-                  )
-                  as ActivateAwardRuleDtoCorrectionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ActivateAwardRuleDtoCorrectionEnum),
+          ) as ActivateAwardRuleDtoCorrectionEnum;
           result.correction = valueDes;
           break;
         case r'consent':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ActivateAwardRuleDtoConsentEnum,
-                    ),
-                  )
-                  as ActivateAwardRuleDtoConsentEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ActivateAwardRuleDtoConsentEnum),
+          ) as ActivateAwardRuleDtoConsentEnum;
           result.consent = valueDes;
           break;
         case r'audience':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ActivateAwardRuleDtoAudienceEnum,
-                    ),
-                  )
-                  as ActivateAwardRuleDtoAudienceEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ActivateAwardRuleDtoAudienceEnum),
+          ) as ActivateAwardRuleDtoAudienceEnum;
           result.audience = valueDes;
           break;
         case r'publication':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ActivateAwardRuleDtoPublicationEnum,
-                    ),
-                  )
-                  as ActivateAwardRuleDtoPublicationEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ActivateAwardRuleDtoPublicationEnum),
+          ) as ActivateAwardRuleDtoPublicationEnum;
           result.publication = valueDes;
           break;
         default:

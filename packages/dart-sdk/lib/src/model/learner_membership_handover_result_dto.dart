@@ -224,141 +224,109 @@ class _$LearnerMembershipHandoverResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'direction':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipHandoverResultDtoDirectionEnum,
-                    ),
-                  )
-                  as LearnerMembershipHandoverResultDtoDirectionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipHandoverResultDtoDirectionEnum,
+            ),
+          ) as LearnerMembershipHandoverResultDtoDirectionEnum;
           result.direction = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipHandoverResultDtoStateEnum,
-                    ),
-                  )
-                  as LearnerMembershipHandoverResultDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipHandoverResultDtoStateEnum,
+            ),
+          ) as LearnerMembershipHandoverResultDtoStateEnum;
           result.state = valueDes;
           break;
         case r'completed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.completed = valueDes;
           break;
         case r'failed_stage':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LearnerMembershipHandoverResultDtoFailedStageEnum,
-                    ),
-                  )
-                  as LearnerMembershipHandoverResultDtoFailedStageEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              LearnerMembershipHandoverResultDtoFailedStageEnum,
+            ),
+          ) as LearnerMembershipHandoverResultDtoFailedStageEnum?;
           if (valueDes == null) continue;
           result.failedStage = valueDes;
           break;
         case r'next_stages':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(
-                        LearnerMembershipHandoverResultDtoNextStagesEnum,
-                      ),
-                    ]),
-                  )
-                  as BuiltList<
-                    LearnerMembershipHandoverResultDtoNextStagesEnum
-                  >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LearnerMembershipHandoverResultDtoNextStagesEnum),
+            ]),
+          ) as BuiltList<LearnerMembershipHandoverResultDtoNextStagesEnum>;
           result.nextStages.replace(valueDes);
           break;
         case r'destination_access':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipHandoverResultDtoDestinationAccessEnum,
-                    ),
-                  )
-                  as LearnerMembershipHandoverResultDtoDestinationAccessEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipHandoverResultDtoDestinationAccessEnum,
+            ),
+          ) as LearnerMembershipHandoverResultDtoDestinationAccessEnum;
           result.destinationAccess = valueDes;
           break;
         case r'learner_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.learnerId = valueDes;
           break;
         case r'counterpart_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.counterpartRef = valueDes;
           break;
         case r'created_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.createdAt = valueDes;
           break;
         case r'packet':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipHandoverPacketDto,
-                    ),
-                  )
-                  as LearnerMembershipHandoverPacketDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LearnerMembershipHandoverPacketDto),
+          ) as LearnerMembershipHandoverPacketDto;
           result.packet.replace(valueDes);
           break;
         case r'delivery':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LearnerMembershipHandoverDeliveryDto,
-                    ),
-                  )
-                  as LearnerMembershipHandoverDeliveryDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              LearnerMembershipHandoverDeliveryDto,
+            ),
+          ) as LearnerMembershipHandoverDeliveryDto?;
           if (valueDes == null) continue;
           result.delivery.replace(valueDes);
           break;
         case r'irreversible_download_warning':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.irreversibleDownloadWarning = valueDes;
           break;
         default:

@@ -176,95 +176,74 @@ class _$InstitutionRulesCurriculumVersionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.organizationId = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'base_version_no':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.baseVersionNo = valueDes;
           break;
         case r'source_document_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.sourceDocumentRef = valueDes;
           break;
         case r'duration':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      InstitutionRulesDurationDto,
-                    ),
-                  )
-                  as InstitutionRulesDurationDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(InstitutionRulesDurationDto),
+          ) as InstitutionRulesDurationDto?;
           if (valueDes == null) continue;
           result.duration.replace(valueDes);
           break;
         case r'credit':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      InstitutionRulesCreditDto,
-                    ),
-                  )
-                  as InstitutionRulesCreditDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(InstitutionRulesCreditDto),
+          ) as InstitutionRulesCreditDto?;
           if (valueDes == null) continue;
           result.credit.replace(valueDes);
           break;
         case r'grading':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      InstitutionRulesGradingDto,
-                    ),
-                  )
-                  as InstitutionRulesGradingDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(InstitutionRulesGradingDto),
+          ) as InstitutionRulesGradingDto?;
           if (valueDes == null) continue;
           result.grading.replace(valueDes);
           break;
         case r'practical':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      InstitutionRulesPracticalDto,
-                    ),
-                  )
-                  as InstitutionRulesPracticalDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              InstitutionRulesPracticalDto,
+            ),
+          ) as InstitutionRulesPracticalDto?;
           if (valueDes == null) continue;
           result.practical.replace(valueDes);
           break;
         case r'attachment':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      InstitutionRulesAttachmentDto,
-                    ),
-                  )
-                  as InstitutionRulesAttachmentDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              InstitutionRulesAttachmentDto,
+            ),
+          ) as InstitutionRulesAttachmentDto?;
           if (valueDes == null) continue;
           result.attachment.replace(valueDes);
           break;

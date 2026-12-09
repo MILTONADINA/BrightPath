@@ -93,12 +93,11 @@ class OnboardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InvitationPreviewBodyControllerPreview200Response,
-                  ),
-                )
-                as InvitationPreviewBodyControllerPreview200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InvitationPreviewBodyControllerPreview200Response,
+              ),
+            ) as InvitationPreviewBodyControllerPreview200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -204,12 +203,11 @@ class OnboardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InvitationReissueControllerReissue200Response,
-                  ),
-                )
-                as InvitationReissueControllerReissue200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InvitationReissueControllerReissue200Response,
+              ),
+            ) as InvitationReissueControllerReissue200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -310,12 +308,11 @@ class OnboardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InvitationRevokeControllerRevoke200Response,
-                  ),
-                )
-                as InvitationRevokeControllerRevoke200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InvitationRevokeControllerRevoke200Response,
+              ),
+            ) as InvitationRevokeControllerRevoke200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -468,12 +465,11 @@ class OnboardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InvitationsControllerList200Response,
-                  ),
-                )
-                as InvitationsControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InvitationsControllerList200Response,
+              ),
+            ) as InvitationsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -663,12 +659,11 @@ class OnboardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    OnboardingControllerGetOnboardingState200Response,
-                  ),
-                )
-                as OnboardingControllerGetOnboardingState200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                OnboardingControllerGetOnboardingState200Response,
+              ),
+            ) as OnboardingControllerGetOnboardingState200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -761,12 +756,11 @@ class OnboardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    OnboardingControllerGetOnboardingState200Response,
-                  ),
-                )
-                as OnboardingControllerGetOnboardingState200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                OnboardingControllerGetOnboardingState200Response,
+              ),
+            ) as OnboardingControllerGetOnboardingState200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

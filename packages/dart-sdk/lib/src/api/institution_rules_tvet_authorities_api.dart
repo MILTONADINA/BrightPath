@@ -110,12 +110,11 @@ class InstitutionRulesTVETAuthoritiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionRulesAccreditorsControllerAppendRegulator201Response,
-                  ),
-                )
-                as InstitutionRulesAccreditorsControllerAppendRegulator201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionRulesAccreditorsControllerAppendRegulator201Response,
+              ),
+            ) as InstitutionRulesAccreditorsControllerAppendRegulator201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -232,12 +231,11 @@ class InstitutionRulesTVETAuthoritiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionRulesAccreditorsControllerAppendVocabulary201Response,
-                  ),
-                )
-                as InstitutionRulesAccreditorsControllerAppendVocabulary201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionRulesAccreditorsControllerAppendVocabulary201Response,
+              ),
+            ) as InstitutionRulesAccreditorsControllerAppendVocabulary201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -342,12 +340,11 @@ class InstitutionRulesTVETAuthoritiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionRulesAccreditorsControllerListVocabulary200Response,
-                  ),
-                )
-                as InstitutionRulesAccreditorsControllerListVocabulary200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionRulesAccreditorsControllerListVocabulary200Response,
+              ),
+            ) as InstitutionRulesAccreditorsControllerListVocabulary200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -452,12 +449,11 @@ class InstitutionRulesTVETAuthoritiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionRulesAccreditorsControllerListRegulators200Response,
-                  ),
-                )
-                as InstitutionRulesAccreditorsControllerListRegulators200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionRulesAccreditorsControllerListRegulators200Response,
+              ),
+            ) as InstitutionRulesAccreditorsControllerListRegulators200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -574,12 +570,11 @@ class InstitutionRulesTVETAuthoritiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionRulesAccreditorsControllerListVocabulary200Response,
-                  ),
-                )
-                as InstitutionRulesAccreditorsControllerListVocabulary200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionRulesAccreditorsControllerListVocabulary200Response,
+              ),
+            ) as InstitutionRulesAccreditorsControllerListVocabulary200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

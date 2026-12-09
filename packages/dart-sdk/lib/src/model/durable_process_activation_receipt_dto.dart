@@ -160,84 +160,66 @@ class _$DurableProcessActivationReceiptDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'receipt_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.receiptId = valueDes;
           break;
         case r'from_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DurableProcessActivationReceiptDtoFromStateEnum,
-                    ),
-                  )
-                  as DurableProcessActivationReceiptDtoFromStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              DurableProcessActivationReceiptDtoFromStateEnum,
+            ),
+          ) as DurableProcessActivationReceiptDtoFromStateEnum;
           result.fromState = valueDes;
           break;
         case r'to_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DurableProcessActivationReceiptDtoToStateEnum,
-                    ),
-                  )
-                  as DurableProcessActivationReceiptDtoToStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              DurableProcessActivationReceiptDtoToStateEnum,
+            ),
+          ) as DurableProcessActivationReceiptDtoToStateEnum;
           result.toState = valueDes;
           break;
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DurableProcessActivationReceiptDtoOutcomeEnum,
-                    ),
-                  )
-                  as DurableProcessActivationReceiptDtoOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              DurableProcessActivationReceiptDtoOutcomeEnum,
+            ),
+          ) as DurableProcessActivationReceiptDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'failure_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.failureCode = valueDes;
           break;
         case r'signers':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.signers.replace(valueDes);
           break;
         case r'receipt_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.receiptRef = valueDes;
           break;
         case r'committed_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.committedAt = valueDes;
           break;
         default:

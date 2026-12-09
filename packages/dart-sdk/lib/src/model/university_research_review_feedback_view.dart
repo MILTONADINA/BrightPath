@@ -117,43 +117,33 @@ class _$UniversityResearchReviewFeedbackViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'review':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(UniversityResearchReviewView),
-                  )
-                  as UniversityResearchReviewView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UniversityResearchReviewView),
+          ) as UniversityResearchReviewView;
           result.review.replace(valueDes);
           break;
         case r'audience':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityResearchReviewFeedbackViewAudienceEnum,
-                    ),
-                  )
-                  as UniversityResearchReviewFeedbackViewAudienceEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityResearchReviewFeedbackViewAudienceEnum,
+            ),
+          ) as UniversityResearchReviewFeedbackViewAudienceEnum;
           result.audience = valueDes;
           break;
         case r'reasons':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.reasons.replace(valueDes);
           break;
         case r'appeal_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.appealState = valueDes;
           break;
         default:

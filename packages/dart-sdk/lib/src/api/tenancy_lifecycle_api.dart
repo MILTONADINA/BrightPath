@@ -129,12 +129,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CommercialOfferControllerCreate201Response,
-                  ),
-                )
-                as CommercialOfferControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CommercialOfferControllerCreate201Response,
+              ),
+            ) as CommercialOfferControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -228,12 +227,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CommercialOfferControllerCreate201Response,
-                  ),
-                )
-                as CommercialOfferControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CommercialOfferControllerCreate201Response,
+              ),
+            ) as CommercialOfferControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -326,12 +324,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    CommercialOfferControllerList200Response,
-                  ),
-                )
-                as CommercialOfferControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                CommercialOfferControllerList200Response,
+              ),
+            ) as CommercialOfferControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -438,12 +435,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    DeletionPlanControllerCreate201Response,
-                  ),
-                )
-                as DeletionPlanControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                DeletionPlanControllerCreate201Response,
+              ),
+            ) as DeletionPlanControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -563,12 +559,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    DeletionPlanControllerCreate201Response,
-                  ),
-                )
-                as DeletionPlanControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                DeletionPlanControllerCreate201Response,
+              ),
+            ) as DeletionPlanControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -665,12 +660,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    DeletionPlanControllerCreate201Response,
-                  ),
-                )
-                as DeletionPlanControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                DeletionPlanControllerCreate201Response,
+              ),
+            ) as DeletionPlanControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -789,12 +783,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    DomainClaimControllerRequest201Response,
-                  ),
-                )
-                as DomainClaimControllerRequest201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                DomainClaimControllerRequest201Response,
+              ),
+            ) as DomainClaimControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -901,12 +894,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    DomainClaimControllerRequest201Response,
-                  ),
-                )
-                as DomainClaimControllerRequest201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                DomainClaimControllerRequest201Response,
+              ),
+            ) as DomainClaimControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1025,12 +1017,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    DomainClaimControllerRequest201Response,
-                  ),
-                )
-                as DomainClaimControllerRequest201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                DomainClaimControllerRequest201Response,
+              ),
+            ) as DomainClaimControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1149,12 +1140,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    DomainClaimControllerRequest201Response,
-                  ),
-                )
-                as DomainClaimControllerRequest201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                DomainClaimControllerRequest201Response,
+              ),
+            ) as DomainClaimControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1208,38 +1198,37 @@ class TenancyLifecycleApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path =
-        r'/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions/{suspensionId}/lift'
-            .replaceAll(
-              '{'
-              r'tenantId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                tenantId,
-                const FullType(String),
-              ).toString(),
-            )
-            .replaceAll(
-              '{'
-              r'subscriptionId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                subscriptionId,
-                const FullType(String),
-              ).toString(),
-            )
-            .replaceAll(
-              '{'
-              r'suspensionId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                suspensionId,
-                const FullType(String),
-              ).toString(),
-            );
+    final _path = r'/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions/{suspensionId}/lift'
+        .replaceAll(
+          '{'
+          r'tenantId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            tenantId,
+            const FullType(String),
+          ).toString(),
+        )
+        .replaceAll(
+          '{'
+          r'subscriptionId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            subscriptionId,
+            const FullType(String),
+          ).toString(),
+        )
+        .replaceAll(
+          '{'
+          r'suspensionId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            suspensionId,
+            const FullType(String),
+          ).toString(),
+        );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -1286,12 +1275,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    EntitlementSuspensionControllerSuspend201Response,
-                  ),
-                )
-                as EntitlementSuspensionControllerSuspend201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                EntitlementSuspensionControllerSuspend201Response,
+              ),
+            ) as EntitlementSuspensionControllerSuspend201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1343,28 +1331,27 @@ class TenancyLifecycleApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path =
-        r'/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions'
-            .replaceAll(
-              '{'
-              r'tenantId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                tenantId,
-                const FullType(String),
-              ).toString(),
-            )
-            .replaceAll(
-              '{'
-              r'subscriptionId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                subscriptionId,
-                const FullType(String),
-              ).toString(),
-            );
+    final _path = r'/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions'
+        .replaceAll(
+          '{'
+          r'tenantId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            tenantId,
+            const FullType(String),
+          ).toString(),
+        )
+        .replaceAll(
+          '{'
+          r'subscriptionId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            subscriptionId,
+            const FullType(String),
+          ).toString(),
+        );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -1411,12 +1398,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    EntitlementSuspensionControllerSuspend201Response,
-                  ),
-                )
-                as EntitlementSuspensionControllerSuspend201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                EntitlementSuspensionControllerSuspend201Response,
+              ),
+            ) as EntitlementSuspensionControllerSuspend201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1520,12 +1506,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LifecycleTimelineControllerList200Response,
-                  ),
-                )
-                as LifecycleTimelineControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LifecycleTimelineControllerList200Response,
+              ),
+            ) as LifecycleTimelineControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1645,12 +1630,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SlugClaimControllerReserve201Response,
-                  ),
-                )
-                as SlugClaimControllerReserve201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SlugClaimControllerReserve201Response,
+              ),
+            ) as SlugClaimControllerReserve201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1770,12 +1754,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SlugClaimControllerReserve201Response,
-                  ),
-                )
-                as SlugClaimControllerReserve201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SlugClaimControllerReserve201Response,
+              ),
+            ) as SlugClaimControllerReserve201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1880,12 +1863,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SlugClaimControllerReserve201Response,
-                  ),
-                )
-                as SlugClaimControllerReserve201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SlugClaimControllerReserve201Response,
+              ),
+            ) as SlugClaimControllerReserve201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1991,12 +1973,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TenantCancellationControllerCancel201Response,
-                  ),
-                )
-                as TenantCancellationControllerCancel201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TenantCancellationControllerCancel201Response,
+              ),
+            ) as TenantCancellationControllerCancel201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2116,12 +2097,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TenantRestrictionControllerRestrict201Response,
-                  ),
-                )
-                as TenantRestrictionControllerRestrict201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TenantRestrictionControllerRestrict201Response,
+              ),
+            ) as TenantRestrictionControllerRestrict201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2228,12 +2208,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TenantRestrictionControllerRestrict201Response,
-                  ),
-                )
-                as TenantRestrictionControllerRestrict201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TenantRestrictionControllerRestrict201Response,
+              ),
+            ) as TenantRestrictionControllerRestrict201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2339,12 +2318,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TenantSubscriptionTermsControllerActivate201Response,
-                  ),
-                )
-                as TenantSubscriptionTermsControllerActivate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TenantSubscriptionTermsControllerActivate201Response,
+              ),
+            ) as TenantSubscriptionTermsControllerActivate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2444,12 +2422,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TenantSubscriptionTermsControllerActivationChoices200Response,
-                  ),
-                )
-                as TenantSubscriptionTermsControllerActivationChoices200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TenantSubscriptionTermsControllerActivationChoices200Response,
+              ),
+            ) as TenantSubscriptionTermsControllerActivationChoices200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2556,12 +2533,11 @@ class TenancyLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TenantSubscriptionTermsControllerStartTrial201Response,
-                  ),
-                )
-                as TenantSubscriptionTermsControllerStartTrial201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TenantSubscriptionTermsControllerStartTrial201Response,
+              ),
+            ) as TenantSubscriptionTermsControllerStartTrial201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

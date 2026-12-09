@@ -15364,6 +15364,35 @@ either path is audited `UPDATE`; a new row stays `CREATE`; a mixed or duplicate-
 batch is audited row by row; createOrRestore reports `UPDATE` for a restored tombstone
 and `CREATE` for a new row).
 
+### INV-DATA-033 — Reference dispatch queues MUST NOT duplicate accepted message content
+
+**Applies to:** backend communication reference dispatch acceptance, outbox
+rechecks and provider effects, and the forward comm_outbox schema migration.
+
+**Normative:** A reference-dispatch outbox row naming a recipient operation MUST
+store NULL in its body column and MUST NOT retain message content elsewhere in
+its queue payload. The database MUST reject content-bearing reference inserts
+and updates. The forward migration MUST remove duplicate queue content while
+preserving the accepted message snapshot. At send time, rechecks MUST resolve
+that snapshot by message ID, tenant, school, sender, purpose and accepted state;
+budget checks and the provider effect MUST use the resolved content without
+persisting it back to the queue. Legacy raw-SMS rows retain their separate
+non-null body contract. In-memory concurrency evidence MUST NOT be represented
+as real-PostgreSQL durability or separate-process worker-death evidence.
+
+**Falsified by:** a reference queue insert or update retaining a message body;
+a worker sending content from a mismatched accepted snapshot or using a queued
+body instead; a forward migration removing accepted content or legacy SMS bodies;
+or fixture-only evidence closing the real-database durability acceptance rows.
+
+**Why:** The independent FR-023 verifier reproduced private message content in
+comm_outbox despite the reference-only acceptance contract. Keeping one scoped
+accepted snapshot avoids duplicate private content and preserves revalidation.
+
+**Enforced by:** `backend/src/communication/outbox/comm-dispatch-reference.fr-023.spec.ts`
+and gate [73] in `scripts/ci-local-gates.sh`, which runs
+`scripts/comm-dispatch-queue-privacy.pglite.test.mjs` with floor 2.
+
 ### INV-SEC-058 — A forced-password-change acknowledgement MUST write the credential only while a change is pending
 
 **Applies to:** backend

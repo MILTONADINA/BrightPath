@@ -237,147 +237,120 @@ class _$AdmissionsApplicationReadModelDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'organization_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.organizationId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AdmissionsApplicationReadModelDtoStateEnum,
-                    ),
-                  )
-                  as AdmissionsApplicationReadModelDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AdmissionsApplicationReadModelDtoStateEnum,
+            ),
+          ) as AdmissionsApplicationReadModelDtoStateEnum;
           result.state = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.version = valueDes;
           break;
         case r'display_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AdmissionsApplicationReadModelDtoDisplayStateEnum,
-                    ),
-                  )
-                  as AdmissionsApplicationReadModelDtoDisplayStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AdmissionsApplicationReadModelDtoDisplayStateEnum,
+            ),
+          ) as AdmissionsApplicationReadModelDtoDisplayStateEnum;
           result.displayState = valueDes;
           break;
         case r'evidence_changed_since_review':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(bool),
-                  )
-                  as bool?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
           if (valueDes == null) continue;
           result.evidenceChangedSinceReview = valueDes;
           break;
         case r'created_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.createdAt = valueDes;
           break;
         case r'updated_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.updatedAt = valueDes;
           break;
         case r'latest_review':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AdmissionsReviewSummaryDto,
-                    ),
-                  )
-                  as AdmissionsReviewSummaryDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(AdmissionsReviewSummaryDto),
+          ) as AdmissionsReviewSummaryDto?;
           if (valueDes == null) continue;
           result.latestReview.replace(valueDes);
           break;
         case r'decision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AdmissionsDecisionSummaryDto,
-                    ),
-                  )
-                  as AdmissionsDecisionSummaryDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AdmissionsDecisionSummaryDto,
+            ),
+          ) as AdmissionsDecisionSummaryDto?;
           if (valueDes == null) continue;
           result.decision.replace(valueDes);
           break;
         case r'current_offer':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AdmissionsOfferHistoryItemDto,
-                    ),
-                  )
-                  as AdmissionsOfferHistoryItemDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AdmissionsOfferHistoryItemDto,
+            ),
+          ) as AdmissionsOfferHistoryItemDto?;
           if (valueDes == null) continue;
           result.currentOffer.replace(valueDes);
           break;
         case r'offer_history':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AdmissionsOfferHistoryItemDto),
-                    ]),
-                  )
-                  as BuiltList<AdmissionsOfferHistoryItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AdmissionsOfferHistoryItemDto),
+            ]),
+          ) as BuiltList<AdmissionsOfferHistoryItemDto>;
           result.offerHistory.replace(valueDes);
           break;
         case r'capacity_reservation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AdmissionsCapacityReservationSummaryDto,
-                    ),
-                  )
-                  as AdmissionsCapacityReservationSummaryDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AdmissionsCapacityReservationSummaryDto,
+            ),
+          ) as AdmissionsCapacityReservationSummaryDto?;
           if (valueDes == null) continue;
           result.capacityReservation.replace(valueDes);
           break;
         case r'offer_response':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AdmissionsOfferResponseSummaryDto,
-                    ),
-                  )
-                  as AdmissionsOfferResponseSummaryDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AdmissionsOfferResponseSummaryDto,
+            ),
+          ) as AdmissionsOfferResponseSummaryDto?;
           if (valueDes == null) continue;
           result.offerResponse.replace(valueDes);
           break;

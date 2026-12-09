@@ -89,14 +89,12 @@ class _$StaffWorkLeaveTermsPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(StaffWorkLeaveTermVersionDto),
-                    ]),
-                  )
-                  as BuiltList<StaffWorkLeaveTermVersionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(StaffWorkLeaveTermVersionDto),
+            ]),
+          ) as BuiltList<StaffWorkLeaveTermVersionDto>;
           result.items.replace(valueDes);
           break;
         default:

@@ -117,44 +117,32 @@ class _$NativeOfflineJourneysErrorEnvelopeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'success':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.success = valueDes;
           break;
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(JsonObject),
-                  )
-                  as JsonObject?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(JsonObject),
+          ) as JsonObject?;
           if (valueDes == null) continue;
           result.data = valueDes;
           break;
         case r'error':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      NativeOfflineJourneysErrorBodyDto,
-                    ),
-                  )
-                  as NativeOfflineJourneysErrorBodyDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(NativeOfflineJourneysErrorBodyDto),
+          ) as NativeOfflineJourneysErrorBodyDto;
           result.error.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      NativeOfflineJourneysErrorMetaDto,
-                    ),
-                  )
-                  as NativeOfflineJourneysErrorMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(NativeOfflineJourneysErrorMetaDto),
+          ) as NativeOfflineJourneysErrorMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

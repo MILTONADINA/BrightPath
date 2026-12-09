@@ -113,36 +113,28 @@ class _$ClassifyRegistrationCoverageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'approved':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ClassifyRegistrationCoverageDtoApprovedEnum),
-                    ]),
-                  )
-                  as BuiltList<ClassifyRegistrationCoverageDtoApprovedEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ClassifyRegistrationCoverageDtoApprovedEnum),
+            ]),
+          ) as BuiltList<ClassifyRegistrationCoverageDtoApprovedEnum>;
           result.approved.replace(valueDes);
           break;
         case r'claims':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ClassifyRegistrationCoverageDtoClaimsEnum),
-                    ]),
-                  )
-                  as BuiltList<ClassifyRegistrationCoverageDtoClaimsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ClassifyRegistrationCoverageDtoClaimsEnum),
+            ]),
+          ) as BuiltList<ClassifyRegistrationCoverageDtoClaimsEnum>;
           result.claims.replace(valueDes);
           break;
         case r'mappings':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RegistrationCoverageMappingsDto,
-                    ),
-                  )
-                  as RegistrationCoverageMappingsDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RegistrationCoverageMappingsDto),
+          ) as RegistrationCoverageMappingsDto;
           result.mappings.replace(valueDes);
           break;
         default:

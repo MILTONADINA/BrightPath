@@ -146,71 +146,53 @@ class _$FinanceAdjustmentsCurrencyGroupDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'currency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.currency = valueDes;
           break;
         case r'settled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FinanceAdjustmentsMoneyDto),
-                  )
-                  as FinanceAdjustmentsMoneyDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FinanceAdjustmentsMoneyDto),
+          ) as FinanceAdjustmentsMoneyDto;
           result.settled.replace(valueDes);
           break;
         case r'approved_adjustments':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FinanceAdjustmentsMoneyDto),
-                  )
-                  as FinanceAdjustmentsMoneyDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FinanceAdjustmentsMoneyDto),
+          ) as FinanceAdjustmentsMoneyDto;
           result.approvedAdjustments.replace(valueDes);
           break;
         case r'net_settled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FinanceAdjustmentsMoneyDto),
-                  )
-                  as FinanceAdjustmentsMoneyDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FinanceAdjustmentsMoneyDto),
+          ) as FinanceAdjustmentsMoneyDto;
           result.netSettled.replace(valueDes);
           break;
         case r'pending_adjustments':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FinanceAdjustmentsMoneyDto),
-                  )
-                  as FinanceAdjustmentsMoneyDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FinanceAdjustmentsMoneyDto),
+          ) as FinanceAdjustmentsMoneyDto;
           result.pendingAdjustments.replace(valueDes);
           break;
         case r'disputed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      FinanceAdjustmentsMoneyDto,
-                    ),
-                  )
-                  as FinanceAdjustmentsMoneyDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(FinanceAdjustmentsMoneyDto),
+          ) as FinanceAdjustmentsMoneyDto?;
           if (valueDes == null) continue;
           result.disputed.replace(valueDes);
           break;
         case r'indeterminate':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      FinanceAdjustmentsMoneyDto,
-                    ),
-                  )
-                  as FinanceAdjustmentsMoneyDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(FinanceAdjustmentsMoneyDto),
+          ) as FinanceAdjustmentsMoneyDto?;
           if (valueDes == null) continue;
           result.indeterminate.replace(valueDes);
           break;

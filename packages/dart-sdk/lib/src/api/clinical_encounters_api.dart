@@ -92,12 +92,11 @@ class ClinicalEncountersApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ClinicalConsentPolicyControllerPublish201Response,
-                  ),
-                )
-                as ClinicalConsentPolicyControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalConsentPolicyControllerPublish201Response,
+              ),
+            ) as ClinicalConsentPolicyControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -198,12 +197,11 @@ class ClinicalEncountersApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ClinicalEncountersControllerCorrect201Response,
-                  ),
-                )
-                as ClinicalEncountersControllerCorrect201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalEncountersControllerCorrect201Response,
+              ),
+            ) as ClinicalEncountersControllerCorrect201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

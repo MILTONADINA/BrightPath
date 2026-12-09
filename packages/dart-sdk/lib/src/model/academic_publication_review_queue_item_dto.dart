@@ -120,44 +120,34 @@ class _$AcademicPublicationReviewQueueItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'learner_name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.learnerName = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AcademicPublicationReviewVersionDto,
-                    ),
-                  )
-                  as AcademicPublicationReviewVersionDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AcademicPublicationReviewVersionDto),
+          ) as AcademicPublicationReviewVersionDto;
           result.version.replace(valueDes);
           break;
         case r'actor_is_preparer':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.actorIsPreparer = valueDes;
           break;
         case r'reviews':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AcademicPublicationReviewRecordDto),
-                    ]),
-                  )
-                  as BuiltList<AcademicPublicationReviewRecordDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AcademicPublicationReviewRecordDto),
+            ]),
+          ) as BuiltList<AcademicPublicationReviewRecordDto>;
           result.reviews.replace(valueDes);
           break;
         default:

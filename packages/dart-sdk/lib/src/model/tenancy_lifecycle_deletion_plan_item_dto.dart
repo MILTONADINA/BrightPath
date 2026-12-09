@@ -164,80 +164,67 @@ class _$TenancyLifecycleDeletionPlanItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'data_class':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.dataClass = valueDes;
           break;
         case r'store':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TenancyLifecycleDeletionPlanItemDtoStoreEnum,
-                    ),
-                  )
-                  as TenancyLifecycleDeletionPlanItemDtoStoreEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TenancyLifecycleDeletionPlanItemDtoStoreEnum,
+            ),
+          ) as TenancyLifecycleDeletionPlanItemDtoStoreEnum;
           result.store = valueDes;
           break;
         case r'planned_action':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum,
-                    ),
-                  )
-                  as TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum,
+            ),
+          ) as TenancyLifecycleDeletionPlanItemDtoPlannedActionEnum;
           result.plannedAction = valueDes;
           break;
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TenancyLifecycleDeletionPlanItemDtoOutcomeEnum,
-                    ),
-                  )
-                  as TenancyLifecycleDeletionPlanItemDtoOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TenancyLifecycleDeletionPlanItemDtoOutcomeEnum,
+            ),
+          ) as TenancyLifecycleDeletionPlanItemDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'hold_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.holdRef = valueDes;
           break;
         case r'irreversible_omission':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.irreversibleOmission = valueDes;
           break;
         case r'attempts':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.attempts = valueDes;
           break;
         default:

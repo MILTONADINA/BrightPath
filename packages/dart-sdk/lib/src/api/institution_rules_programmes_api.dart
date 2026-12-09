@@ -117,12 +117,11 @@ class InstitutionRulesProgrammesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionRulesProgrammesControllerAppendCertification201Response,
-                  ),
-                )
-                as InstitutionRulesProgrammesControllerAppendCertification201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionRulesProgrammesControllerAppendCertification201Response,
+              ),
+            ) as InstitutionRulesProgrammesControllerAppendCertification201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -239,12 +238,11 @@ class InstitutionRulesProgrammesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionRulesProgrammesControllerAppendCurriculum201Response,
-                  ),
-                )
-                as InstitutionRulesProgrammesControllerAppendCurriculum201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionRulesProgrammesControllerAppendCurriculum201Response,
+              ),
+            ) as InstitutionRulesProgrammesControllerAppendCurriculum201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -361,12 +359,11 @@ class InstitutionRulesProgrammesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionRulesProgrammesControllerListCertification200Response,
-                  ),
-                )
-                as InstitutionRulesProgrammesControllerListCertification200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionRulesProgrammesControllerListCertification200Response,
+              ),
+            ) as InstitutionRulesProgrammesControllerListCertification200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -483,12 +480,11 @@ class InstitutionRulesProgrammesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    InstitutionRulesProgrammesControllerListCurriculum200Response,
-                  ),
-                )
-                as InstitutionRulesProgrammesControllerListCurriculum200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionRulesProgrammesControllerListCurriculum200Response,
+              ),
+            ) as InstitutionRulesProgrammesControllerListCurriculum200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -603,12 +599,11 @@ class InstitutionRulesProgrammesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TvetCertificationDecisionControllerRecord201Response,
-                  ),
-                )
-                as TvetCertificationDecisionControllerRecord201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TvetCertificationDecisionControllerRecord201Response,
+              ),
+            ) as TvetCertificationDecisionControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

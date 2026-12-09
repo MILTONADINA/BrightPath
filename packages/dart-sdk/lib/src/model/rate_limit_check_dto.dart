@@ -103,27 +103,24 @@ class _$RateLimitCheckDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'tenantId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.tenantId = valueDes;
           break;
         case r'requestedCount':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.requestedCount = valueDes;
           break;
         case r'config':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(RateLimitConfigDto),
-                  )
-                  as RateLimitConfigDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RateLimitConfigDto),
+          ) as RateLimitConfigDto;
           result.config.replace(valueDes);
           break;
         default:

@@ -106,32 +106,24 @@ class _$SaasLifecycleRenewalResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'term':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(SaasLifecycleTermViewDto),
-                  )
-                  as SaasLifecycleTermViewDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SaasLifecycleTermViewDto),
+          ) as SaasLifecycleTermViewDto;
           result.term.replace(valueDes);
           break;
         case r'collection_intent':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SaasLifecycleCollectionIntentViewDto,
-                    ),
-                  )
-                  as SaasLifecycleCollectionIntentViewDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SaasLifecycleCollectionIntentViewDto),
+          ) as SaasLifecycleCollectionIntentViewDto;
           result.collectionIntent.replace(valueDes);
           break;
         case r'converged':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.converged = valueDes;
           break;
         default:

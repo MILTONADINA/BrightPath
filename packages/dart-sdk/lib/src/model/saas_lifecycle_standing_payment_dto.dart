@@ -108,32 +108,26 @@ class _$SaasLifecycleStandingPaymentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SaasLifecycleStandingPaymentDtoStatusEnum,
-                    ),
-                  )
-                  as SaasLifecycleStandingPaymentDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SaasLifecycleStandingPaymentDtoStatusEnum,
+            ),
+          ) as SaasLifecycleStandingPaymentDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'indeterminate':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.indeterminate = valueDes;
           break;
         case r'next_check_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.nextCheckAt = valueDes;
           break;

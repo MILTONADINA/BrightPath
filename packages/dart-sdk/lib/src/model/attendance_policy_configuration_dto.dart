@@ -111,31 +111,28 @@ class _$AttendancePolicyConfigurationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'sessions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PolicySessionDto),
-                    ]),
-                  )
-                  as BuiltList<PolicySessionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PolicySessionDto),
+            ]),
+          ) as BuiltList<PolicySessionDto>;
           result.sessions.replace(valueDes);
           break;
         case r'statuses':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AttendancePolicyConfigurationDtoStatusesEnum),
-                    ]),
-                  )
-                  as BuiltList<AttendancePolicyConfigurationDtoStatusesEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AttendancePolicyConfigurationDtoStatusesEnum),
+            ]),
+          ) as BuiltList<AttendancePolicyConfigurationDtoStatusesEnum>;
           result.statuses.replace(valueDes);
           break;
         case r'correction_window_days':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.correctionWindowDays = valueDes;
           break;
         default:

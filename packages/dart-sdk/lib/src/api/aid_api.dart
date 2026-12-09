@@ -111,12 +111,9 @@ class AidApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AidControllerPublish201Response,
-                  ),
-                )
-                as AidControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(AidControllerPublish201Response),
+            ) as AidControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -222,12 +219,9 @@ class AidApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AidControllerPublish201Response,
-                  ),
-                )
-                as AidControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(AidControllerPublish201Response),
+            ) as AidControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -325,12 +319,9 @@ class AidApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AidControllerPublish201Response,
-                  ),
-                )
-                as AidControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(AidControllerPublish201Response),
+            ) as AidControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -429,12 +420,9 @@ class AidApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AidControllerPublish201Response,
-                  ),
-                )
-                as AidControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(AidControllerPublish201Response),
+            ) as AidControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -532,12 +520,9 @@ class AidApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AidControllerPublish201Response,
-                  ),
-                )
-                as AidControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(AidControllerPublish201Response),
+            ) as AidControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -635,12 +620,9 @@ class AidApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AidControllerPublish201Response,
-                  ),
-                )
-                as AidControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(AidControllerPublish201Response),
+            ) as AidControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -746,12 +728,9 @@ class AidApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AidControllerPublish201Response,
-                  ),
-                )
-                as AidControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(AidControllerPublish201Response),
+            ) as AidControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -849,12 +828,9 @@ class AidApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AidControllerPublish201Response,
-                  ),
-                )
-                as AidControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(AidControllerPublish201Response),
+            ) as AidControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -955,12 +931,11 @@ class AidApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AidSponsorCreditsControllerList200Response,
-                  ),
-                )
-                as AidSponsorCreditsControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AidSponsorCreditsControllerList200Response,
+              ),
+            ) as AidSponsorCreditsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

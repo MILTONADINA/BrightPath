@@ -118,49 +118,40 @@ class _$RouteDraftDtoSerializer implements PrimitiveSerializer<RouteDraftDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'routeId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.routeId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(RouteDraftDtoStateEnum),
-                  )
-                  as RouteDraftDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RouteDraftDtoStateEnum),
+          ) as RouteDraftDtoStateEnum;
           result.state = valueDes;
           break;
         case r'stops':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(MinimumStopDto),
-                    ]),
-                  )
-                  as BuiltList<MinimumStopDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(MinimumStopDto),
+            ]),
+          ) as BuiltList<MinimumStopDto>;
           result.stops.replace(valueDes);
           break;
         case r'learners':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.learners.replace(valueDes);
           break;
         case r'ridersEnrolled':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.ridersEnrolled = valueDes;
           break;
         default:

@@ -103,32 +103,24 @@ class _$ResearchAuthorityFamilyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'family':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ResearchAuthorityFamilyDtoFamilyEnum,
-                    ),
-                  )
-                  as ResearchAuthorityFamilyDtoFamilyEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ResearchAuthorityFamilyDtoFamilyEnum),
+          ) as ResearchAuthorityFamilyDtoFamilyEnum;
           result.family = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.status = valueDes;
           break;
         case r'active':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.active = valueDes;
           break;
         default:

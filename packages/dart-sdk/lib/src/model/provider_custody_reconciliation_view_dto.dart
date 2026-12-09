@@ -98,23 +98,19 @@ class _$ProviderCustodyReconciliationViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'provider':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.provider = valueDes;
           break;
         case r'capabilities':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ProviderCustodyCapabilityStatusDto),
-                    ]),
-                  )
-                  as BuiltList<ProviderCustodyCapabilityStatusDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ProviderCustodyCapabilityStatusDto),
+            ]),
+          ) as BuiltList<ProviderCustodyCapabilityStatusDto>;
           result.capabilities.replace(valueDes);
           break;
         default:

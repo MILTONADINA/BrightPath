@@ -94,23 +94,17 @@ class _$PreviewAssessmentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PreviewAssessmentDtoStatusEnum,
-                    ),
-                  )
-                  as PreviewAssessmentDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PreviewAssessmentDtoStatusEnum),
+          ) as PreviewAssessmentDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'score':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.score = valueDes;
           break;
         default:

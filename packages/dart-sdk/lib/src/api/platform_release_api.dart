@@ -88,12 +88,11 @@ class PlatformReleaseApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseOperationsControllerList200Response,
-                  ),
-                )
-                as ReleaseOperationsControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseOperationsControllerList200Response,
+              ),
+            ) as ReleaseOperationsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

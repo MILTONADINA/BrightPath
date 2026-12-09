@@ -94,15 +94,17 @@ class _$AssetStockModelCompletenessDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'returned':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.returned = valueDes;
           break;
         case r'total':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.total = valueDes;
           break;
         default:

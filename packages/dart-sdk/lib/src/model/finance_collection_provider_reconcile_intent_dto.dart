@@ -179,90 +179,75 @@ class _$FinanceCollectionProviderReconcileIntentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'effect_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.effectId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FinanceCollectionProviderReconcileIntentDtoStateEnum,
-                    ),
-                  )
-                  as FinanceCollectionProviderReconcileIntentDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              FinanceCollectionProviderReconcileIntentDtoStateEnum,
+            ),
+          ) as FinanceCollectionProviderReconcileIntentDtoStateEnum;
           result.state = valueDes;
           break;
         case r'reserved':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FinanceCollectionProviderReconcileMoneyDto,
-                    ),
-                  )
-                  as FinanceCollectionProviderReconcileMoneyDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              FinanceCollectionProviderReconcileMoneyDto,
+            ),
+          ) as FinanceCollectionProviderReconcileMoneyDto;
           result.reserved.replace(valueDes);
           break;
         case r'ledger_settlement_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.ledgerSettlementId = valueDes;
           break;
         case r'evidence_conflict':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      FinanceCollectionProviderReconcileIntentDtoEvidenceConflictEnum,
-                    ),
-                  )
-                  as FinanceCollectionProviderReconcileIntentDtoEvidenceConflictEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              FinanceCollectionProviderReconcileIntentDtoEvidenceConflictEnum,
+            ),
+          ) as FinanceCollectionProviderReconcileIntentDtoEvidenceConflictEnum?;
           if (valueDes == null) continue;
           result.evidenceConflict = valueDes;
           break;
         case r'created_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.createdAt = valueDes;
           break;
         case r'last_checked_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.lastCheckedAt = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.version = valueDes;
           break;
         default:

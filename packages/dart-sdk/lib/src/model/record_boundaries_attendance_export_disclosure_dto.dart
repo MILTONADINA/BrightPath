@@ -89,12 +89,10 @@ class _$RecordBoundariesAttendanceExportDisclosureDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'recall_claimed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.recallClaimed = valueDes;
           break;
         default:

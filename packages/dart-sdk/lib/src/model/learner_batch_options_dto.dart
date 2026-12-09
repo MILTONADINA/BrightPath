@@ -117,43 +117,35 @@ class _$LearnerBatchOptionsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'academic_years':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LearnerBatchAcademicYearOptionDto),
-                    ]),
-                  )
-                  as BuiltList<LearnerBatchAcademicYearOptionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LearnerBatchAcademicYearOptionDto),
+            ]),
+          ) as BuiltList<LearnerBatchAcademicYearOptionDto>;
           result.academicYears.replace(valueDes);
           break;
         case r'class_sections':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LearnerBatchClassSectionOptionDto),
-                    ]),
-                  )
-                  as BuiltList<LearnerBatchClassSectionOptionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LearnerBatchClassSectionOptionDto),
+            ]),
+          ) as BuiltList<LearnerBatchClassSectionOptionDto>;
           result.classSections.replace(valueDes);
           break;
         case r'academic_years_truncated':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.academicYearsTruncated = valueDes;
           break;
         case r'class_sections_next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.classSectionsNextCursor = valueDes;
           break;

@@ -113,43 +113,33 @@ class _$StaffWorkLeaveDayDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(Date),
-                  )
-                  as Date;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Date),
+          ) as Date;
           result.date = valueDes;
           break;
         case r'scheduled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.scheduled = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      StaffWorkLeaveDayDtoStateEnum,
-                    ),
-                  )
-                  as StaffWorkLeaveDayDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(StaffWorkLeaveDayDtoStateEnum),
+          ) as StaffWorkLeaveDayDtoStateEnum;
           result.state = valueDes;
           break;
         case r'observations':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(StaffWorkLeaveTimeObservationResponseDto),
-                    ]),
-                  )
-                  as BuiltList<StaffWorkLeaveTimeObservationResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(StaffWorkLeaveTimeObservationResponseDto),
+            ]),
+          ) as BuiltList<StaffWorkLeaveTimeObservationResponseDto>;
           result.observations.replace(valueDes);
           break;
         default:

@@ -98,23 +98,19 @@ class _$LmsAnalyticsSupportCueReviewResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsAnalyticsSupportCueReviewResultDtoStateEnum,
-                    ),
-                  )
-                  as LmsAnalyticsSupportCueReviewResultDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsAnalyticsSupportCueReviewResultDtoStateEnum,
+            ),
+          ) as LmsAnalyticsSupportCueReviewResultDtoStateEnum;
           result.state = valueDes;
           break;
         case r'reviewedAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.reviewedAt = valueDes;
           break;
         default:

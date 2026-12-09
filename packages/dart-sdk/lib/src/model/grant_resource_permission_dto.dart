@@ -119,41 +119,33 @@ class _$GrantResourcePermissionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'resource_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.resourceId = valueDes;
           break;
         case r'access_level':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      GrantResourcePermissionDtoAccessLevelEnum,
-                    ),
-                  )
-                  as GrantResourcePermissionDtoAccessLevelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              GrantResourcePermissionDtoAccessLevelEnum,
+            ),
+          ) as GrantResourcePermissionDtoAccessLevelEnum;
           result.accessLevel = valueDes;
           break;
         case r'user_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.userId = valueDes;
           break;
         case r'expires_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.expiresAt = valueDes;
           break;
         default:

@@ -116,36 +116,32 @@ class _$AssetJourneyScanResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'result':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AssetJourneyScanResultDtoResultEnum,
-                    ),
-                  )
-                  as AssetJourneyScanResultDtoResultEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetJourneyScanResultDtoResultEnum),
+          ) as AssetJourneyScanResultDtoResultEnum;
           result.result = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.reason = valueDes;
           break;
         case r'currentVersion':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.currentVersion = valueDes;
           break;
         case r'deviceSequence':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.deviceSequence = valueDes;
           break;
         default:

@@ -87,21 +87,17 @@ class _$CommitMarkDtoSerializer implements PrimitiveSerializer<CommitMarkDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'learner_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.learnerId = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(CommitMarkDtoStatusEnum),
-                  )
-                  as CommitMarkDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CommitMarkDtoStatusEnum),
+          ) as CommitMarkDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

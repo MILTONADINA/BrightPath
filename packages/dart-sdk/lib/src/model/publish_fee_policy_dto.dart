@@ -81,9 +81,10 @@ class _$PublishFeePolicyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'expected_revision':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.expectedRevision = valueDes;
           break;
         default:

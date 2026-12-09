@@ -96,23 +96,19 @@ class _$EmploymentSafeguardingStatusDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      EmploymentSafeguardingStatusDtoStatusEnum,
-                    ),
-                  )
-                  as EmploymentSafeguardingStatusDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              EmploymentSafeguardingStatusDtoStatusEnum,
+            ),
+          ) as EmploymentSafeguardingStatusDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

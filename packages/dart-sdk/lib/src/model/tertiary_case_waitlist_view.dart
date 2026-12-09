@@ -113,41 +113,33 @@ class _$TertiaryCaseWaitlistViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'case_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.caseId = valueDes;
           break;
         case r'positions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryWaitlistPositionItemView),
-                    ]),
-                  )
-                  as BuiltList<TertiaryWaitlistPositionItemView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryWaitlistPositionItemView),
+            ]),
+          ) as BuiltList<TertiaryWaitlistPositionItemView>;
           result.positions.replace(valueDes);
           break;
         case r'school_timezone':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.schoolTimezone = valueDes;
           break;
         case r'server_now':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.serverNow = valueDes;
           break;
         default:

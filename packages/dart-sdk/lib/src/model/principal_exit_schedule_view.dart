@@ -107,33 +107,27 @@ class _$PrincipalExitScheduleViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'fence':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(PrincipalExitFenceRowView),
-                  )
-                  as PrincipalExitFenceRowView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PrincipalExitFenceRowView),
+          ) as PrincipalExitFenceRowView;
           result.fence.replace(valueDes);
           break;
         case r'due':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.due = valueDes;
           break;
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltMap<String, String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType(String),
+            ]),
+          ) as BuiltMap<String, String>;
           result.items.replace(valueDes);
           break;
         default:

@@ -108,32 +108,26 @@ class _$CohortExportRetrievalRequestDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortExportRetrievalRequestDtoPurposeEnum,
-                    ),
-                  )
-                  as CohortExportRetrievalRequestDtoPurposeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CohortExportRetrievalRequestDtoPurposeEnum,
+            ),
+          ) as CohortExportRetrievalRequestDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'expected_digest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.expectedDigest = valueDes;
           break;
         default:

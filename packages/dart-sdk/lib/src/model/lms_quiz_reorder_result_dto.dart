@@ -95,25 +95,17 @@ class _$LmsQuizReorderResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsQuizReorderResultDtoStatusEnum,
-                    ),
-                  )
-                  as LmsQuizReorderResultDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LmsQuizReorderResultDtoStatusEnum),
+          ) as LmsQuizReorderResultDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LmsQuizVersionViewDto,
-                    ),
-                  )
-                  as LmsQuizVersionViewDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(LmsQuizVersionViewDto),
+          ) as LmsQuizVersionViewDto?;
           if (valueDes == null) continue;
           result.version.replace(valueDes);
           break;

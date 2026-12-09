@@ -100,23 +100,19 @@ class _$SaasLifecycleCollectionIntentsPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(SaasLifecycleCollectionIntentRowDto),
-                    ]),
-                  )
-                  as BuiltList<SaasLifecycleCollectionIntentRowDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(SaasLifecycleCollectionIntentRowDto),
+            ]),
+          ) as BuiltList<SaasLifecycleCollectionIntentRowDto>;
           result.data.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

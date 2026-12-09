@@ -138,61 +138,49 @@ class _$RecordBoundaryReceiptDeliveryResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'receipt_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.receiptId = valueDes;
           break;
         case r'recipient_guardian_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.recipientGuardianId = valueDes;
           break;
         case r'channel':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordBoundaryReceiptDeliveryResponseDtoChannelEnum,
-                    ),
-                  )
-                  as RecordBoundaryReceiptDeliveryResponseDtoChannelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordBoundaryReceiptDeliveryResponseDtoChannelEnum,
+            ),
+          ) as RecordBoundaryReceiptDeliveryResponseDtoChannelEnum;
           result.channel = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      RecordBoundaryReceiptDeliveryResponseDtoStateEnum,
-                    ),
-                  )
-                  as RecordBoundaryReceiptDeliveryResponseDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              RecordBoundaryReceiptDeliveryResponseDtoStateEnum,
+            ),
+          ) as RecordBoundaryReceiptDeliveryResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'requested_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.requestedAt = valueDes;
           break;
         default:

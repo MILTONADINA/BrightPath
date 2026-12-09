@@ -99,12 +99,11 @@ class ClinicalApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ClinicalControllerCreate201Response,
-                  ),
-                )
-                as ClinicalControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalControllerCreate201Response,
+              ),
+            ) as ClinicalControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -212,12 +211,11 @@ class ClinicalApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ClinicalControllerListEncounters200Response,
-                  ),
-                )
-                as ClinicalControllerListEncounters200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalControllerListEncounters200Response,
+              ),
+            ) as ClinicalControllerListEncounters200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -325,12 +323,11 @@ class ClinicalApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ClinicalControllerListMedicationOrders200Response,
-                  ),
-                )
-                as ClinicalControllerListMedicationOrders200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalControllerListMedicationOrders200Response,
+              ),
+            ) as ClinicalControllerListMedicationOrders200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -422,12 +419,11 @@ class ClinicalApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ClinicalDetailControllerReadEncounter200Response,
-                  ),
-                )
-                as ClinicalDetailControllerReadEncounter200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalDetailControllerReadEncounter200Response,
+              ),
+            ) as ClinicalDetailControllerReadEncounter200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -519,12 +515,11 @@ class ClinicalApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ClinicalDetailControllerReadMedicationOrder200Response,
-                  ),
-                )
-                as ClinicalDetailControllerReadMedicationOrder200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalDetailControllerReadMedicationOrder200Response,
+              ),
+            ) as ClinicalDetailControllerReadMedicationOrder200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

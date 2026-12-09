@@ -105,32 +105,26 @@ class _$AlumniMentorshipComplaintDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'category':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniMentorshipComplaintDtoCategoryEnum,
-                    ),
-                  )
-                  as AlumniMentorshipComplaintDtoCategoryEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniMentorshipComplaintDtoCategoryEnum,
+            ),
+          ) as AlumniMentorshipComplaintDtoCategoryEnum;
           result.category = valueDes;
           break;
         case r'summary':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.summary = valueDes;
           break;
         default:

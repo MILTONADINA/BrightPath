@@ -140,55 +140,49 @@ class _$UniversityTertiaryOfferingBrowseViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityTertiaryOfferingBrowseViewStateEnum,
-                    ),
-                  )
-                  as UniversityTertiaryOfferingBrowseViewStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityTertiaryOfferingBrowseViewStateEnum,
+            ),
+          ) as UniversityTertiaryOfferingBrowseViewStateEnum;
           result.state = valueDes;
           break;
         case r'rows':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(UniversityTertiaryOfferingBrowseRowView),
-                    ]),
-                  )
-                  as BuiltList<UniversityTertiaryOfferingBrowseRowView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(UniversityTertiaryOfferingBrowseRowView),
+            ]),
+          ) as BuiltList<UniversityTertiaryOfferingBrowseRowView>;
           result.rows.replace(valueDes);
           break;
         case r'count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.count = valueDes;
           break;
         case r'next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.nextCursor = valueDes;
           break;
         case r'as_of':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.asOf = valueDes;
           break;
         case r'policy_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.policyVersion = valueDes;
           break;
         default:

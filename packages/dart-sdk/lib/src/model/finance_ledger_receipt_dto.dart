@@ -191,118 +191,88 @@ class _$FinanceLedgerReceiptDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'settlement_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.settlementId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FinanceLedgerReceiptDtoStateEnum,
-                    ),
-                  )
-                  as FinanceLedgerReceiptDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FinanceLedgerReceiptDtoStateEnum),
+          ) as FinanceLedgerReceiptDtoStateEnum;
           result.state = valueDes;
           break;
         case r'is_settled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.isSettled = valueDes;
           break;
         case r'currency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.currency = valueDes;
           break;
         case r'amount':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.amount = valueDes;
           break;
         case r'allocated':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.allocated = valueDes;
           break;
         case r'returned':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.returned = valueDes;
           break;
         case r'reserved':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reserved = valueDes;
           break;
         case r'unallocated':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.unallocated = valueDes;
           break;
         case r'allocation_policy':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.allocationPolicy = valueDes;
           break;
         case r'origin':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FinanceLedgerReceiptDtoOriginEnum,
-                    ),
-                  )
-                  as FinanceLedgerReceiptDtoOriginEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FinanceLedgerReceiptDtoOriginEnum),
+          ) as FinanceLedgerReceiptDtoOriginEnum;
           result.origin = valueDes;
           break;
         case r'label':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FinanceLedgerReceiptDtoLabelEnum,
-                    ),
-                  )
-                  as FinanceLedgerReceiptDtoLabelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FinanceLedgerReceiptDtoLabelEnum),
+          ) as FinanceLedgerReceiptDtoLabelEnum;
           result.label = valueDes;
           break;
         default:

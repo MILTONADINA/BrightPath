@@ -110,39 +110,31 @@ class _$BoardingResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'event':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(CustodyEventDto),
-                  )
-                  as CustodyEventDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CustodyEventDto),
+          ) as CustodyEventDto;
           result.event.replace(valueDes);
           break;
         case r'duplicate':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.duplicate = valueDes;
           break;
         case r'physicalHeadcountRequired':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.physicalHeadcountRequired = valueDes;
           break;
         case r'headcountPrompt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.headcountPrompt = valueDes;
           break;
         default:

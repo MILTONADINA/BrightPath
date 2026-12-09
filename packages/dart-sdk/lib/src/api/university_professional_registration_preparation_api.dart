@@ -120,12 +120,11 @@ class UniversityProfessionalRegistrationPreparationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    UniversityProfessionalRegistrationControllerBindEvidence200Response,
-                  ),
-                )
-                as UniversityProfessionalRegistrationControllerBindEvidence200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityProfessionalRegistrationControllerBindEvidence200Response,
+              ),
+            ) as UniversityProfessionalRegistrationControllerBindEvidence200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -230,12 +229,11 @@ class UniversityProfessionalRegistrationPreparationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    UniversityProfessionalRegistrationControllerCreateCase200Response,
-                  ),
-                )
-                as UniversityProfessionalRegistrationControllerCreateCase200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityProfessionalRegistrationControllerCreateCase200Response,
+              ),
+            ) as UniversityProfessionalRegistrationControllerCreateCase200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -326,12 +324,11 @@ class UniversityProfessionalRegistrationPreparationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    UniversityProfessionalRegistrationControllerReadiness200Response,
-                  ),
-                )
-                as UniversityProfessionalRegistrationControllerReadiness200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityProfessionalRegistrationControllerReadiness200Response,
+              ),
+            ) as UniversityProfessionalRegistrationControllerReadiness200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

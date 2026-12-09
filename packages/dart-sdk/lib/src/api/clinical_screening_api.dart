@@ -46,18 +46,17 @@ class ClinicalScreeningApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path =
-        r'/api/v1/clinical/screening-observations/{observation_group_id}/corrections'
-            .replaceAll(
-              '{'
-              r'observation_group_id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                observationGroupId,
-                const FullType(String),
-              ).toString(),
-            );
+    final _path = r'/api/v1/clinical/screening-observations/{observation_group_id}/corrections'
+        .replaceAll(
+          '{'
+          r'observation_group_id'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            observationGroupId,
+            const FullType(String),
+          ).toString(),
+        );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -104,12 +103,11 @@ class ClinicalScreeningApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ClinicalScreeningControllerRecord201Response,
-                  ),
-                )
-                as ClinicalScreeningControllerRecord201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalScreeningControllerRecord201Response,
+              ),
+            ) as ClinicalScreeningControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -203,12 +201,11 @@ class ClinicalScreeningApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ClinicalScreeningControllerRecord201Response,
-                  ),
-                )
-                as ClinicalScreeningControllerRecord201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalScreeningControllerRecord201Response,
+              ),
+            ) as ClinicalScreeningControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

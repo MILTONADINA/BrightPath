@@ -86,12 +86,10 @@ class _$CountryProfileValidateNameDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'value':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.value = valueDes;
           break;
         default:

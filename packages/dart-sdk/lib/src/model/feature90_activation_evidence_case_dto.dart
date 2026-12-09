@@ -146,70 +146,54 @@ class _$Feature90ActivationEvidenceCaseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.code = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      Feature90ActivationEvidenceCaseDtoStatusEnum,
-                    ),
-                  )
-                  as Feature90ActivationEvidenceCaseDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              Feature90ActivationEvidenceCaseDtoStatusEnum,
+            ),
+          ) as Feature90ActivationEvidenceCaseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'detail':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.detail = valueDes;
           break;
         case r'expected':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.expected = valueDes;
           break;
         case r'signal':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.signal = valueDes;
           break;
         case r'containment':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.containment = valueDes;
           break;
         case r'recovery':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      Feature90ActivationCaseRecoveryDto,
-                    ),
-                  )
-                  as Feature90ActivationCaseRecoveryDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Feature90ActivationCaseRecoveryDto),
+          ) as Feature90ActivationCaseRecoveryDto;
           result.recovery.replace(valueDes);
           break;
         default:

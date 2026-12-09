@@ -110,32 +110,26 @@ class _$PrivacyPrepareRightsExportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'appeal_path':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.appealPath = valueDes;
           break;
         case r'withholdings':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PrivacyRightsExportWithholdingDto),
-                    ]),
-                  )
-                  as BuiltList<PrivacyRightsExportWithholdingDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PrivacyRightsExportWithholdingDto),
+            ]),
+          ) as BuiltList<PrivacyRightsExportWithholdingDto>;
           result.withholdings.replace(valueDes);
           break;
         default:

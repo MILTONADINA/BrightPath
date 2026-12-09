@@ -100,12 +100,11 @@ class AccessRoleGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RoleGrantsControllerCandidates200Response,
-                  ),
-                )
-                as RoleGrantsControllerCandidates200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RoleGrantsControllerCandidates200Response,
+              ),
+            ) as RoleGrantsControllerCandidates200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -199,12 +198,11 @@ class AccessRoleGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RoleGrantsControllerIssue201Response,
-                  ),
-                )
-                as RoleGrantsControllerIssue201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RoleGrantsControllerIssue201Response,
+              ),
+            ) as RoleGrantsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -298,12 +296,11 @@ class AccessRoleGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RoleGrantsControllerIssue201Response,
-                  ),
-                )
-                as RoleGrantsControllerIssue201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RoleGrantsControllerIssue201Response,
+              ),
+            ) as RoleGrantsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -408,12 +405,11 @@ class AccessRoleGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RoleGrantsControllerList200Response,
-                  ),
-                )
-                as RoleGrantsControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RoleGrantsControllerList200Response,
+              ),
+            ) as RoleGrantsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -514,12 +510,11 @@ class AccessRoleGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RoleGrantsControllerIssue201Response,
-                  ),
-                )
-                as RoleGrantsControllerIssue201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RoleGrantsControllerIssue201Response,
+              ),
+            ) as RoleGrantsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -625,12 +620,11 @@ class AccessRoleGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    RoleGrantsControllerIssue201Response,
-                  ),
-                )
-                as RoleGrantsControllerIssue201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                RoleGrantsControllerIssue201Response,
+              ),
+            ) as RoleGrantsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

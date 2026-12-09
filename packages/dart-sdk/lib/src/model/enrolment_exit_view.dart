@@ -172,104 +172,78 @@ class _$EnrolmentExitViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'exit_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.exitId = valueDes;
           break;
         case r'enrolment_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.enrolmentId = valueDes;
           break;
         case r'effective_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.effectiveAt = valueDes;
           break;
         case r'reason_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      EnrolmentExitViewReasonCodeEnum,
-                    ),
-                  )
-                  as EnrolmentExitViewReasonCodeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EnrolmentExitViewReasonCodeEnum),
+          ) as EnrolmentExitViewReasonCodeEnum;
           result.reasonCode = valueDes;
           break;
         case r'reason_text':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.reasonText = valueDes;
           break;
         case r'exit_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      EnrolmentExitViewExitKindEnum,
-                    ),
-                  )
-                  as EnrolmentExitViewExitKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EnrolmentExitViewExitKindEnum),
+          ) as EnrolmentExitViewExitKindEnum;
           result.exitKind = valueDes;
           break;
         case r'implied_decisions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.impliedDecisions.replace(valueDes);
           break;
         case r'closed_memberships':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(EnrolmentExitClosedMembershipView),
-                    ]),
-                  )
-                  as BuiltList<EnrolmentExitClosedMembershipView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(EnrolmentExitClosedMembershipView),
+            ]),
+          ) as BuiltList<EnrolmentExitClosedMembershipView>;
           result.closedMemberships.replace(valueDes);
           break;
         case r'retained_history':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(EnrolmentExitViewRetainedHistoryEnum),
-                    ]),
-                  )
-                  as BuiltList<EnrolmentExitViewRetainedHistoryEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(EnrolmentExitViewRetainedHistoryEnum),
+            ]),
+          ) as BuiltList<EnrolmentExitViewRetainedHistoryEnum>;
           result.retainedHistory.replace(valueDes);
           break;
         case r'recorded_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.recordedAt = valueDes;
           break;
         default:

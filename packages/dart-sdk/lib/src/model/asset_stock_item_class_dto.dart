@@ -83,14 +83,10 @@ class _$AssetStockItemClassDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'classCode':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AssetStockItemClassDtoClassCodeEnum,
-                    ),
-                  )
-                  as AssetStockItemClassDtoClassCodeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetStockItemClassDtoClassCodeEnum),
+          ) as AssetStockItemClassDtoClassCodeEnum;
           result.classCode = valueDes;
           break;
         default:

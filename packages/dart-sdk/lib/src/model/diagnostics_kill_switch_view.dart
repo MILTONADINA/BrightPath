@@ -91,21 +91,17 @@ class _$DiagnosticsKillSwitchViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'environment':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.environment = valueDes;
           break;
         case r'kill_switch':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.killSwitch = valueDes;
           break;
         default:

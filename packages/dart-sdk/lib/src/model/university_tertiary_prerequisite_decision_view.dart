@@ -138,55 +138,49 @@ class _$UniversityTertiaryPrerequisiteDecisionViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'course_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.courseKey = valueDes;
           break;
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum,
-                    ),
-                  )
-                  as UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum,
+            ),
+          ) as UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'ruleVersion':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.ruleVersion = valueDes;
           break;
         case r'catalogueVersion':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.catalogueVersion = valueDes;
           break;
         case r'evidence':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(UniversityTertiaryPrerequisiteEvidenceView),
-                    ]),
-                  )
-                  as BuiltList<UniversityTertiaryPrerequisiteEvidenceView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(UniversityTertiaryPrerequisiteEvidenceView),
+            ]),
+          ) as BuiltList<UniversityTertiaryPrerequisiteEvidenceView>;
           result.evidence.replace(valueDes);
           break;
         case r'correction':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.correction = valueDes;
           break;
         default:

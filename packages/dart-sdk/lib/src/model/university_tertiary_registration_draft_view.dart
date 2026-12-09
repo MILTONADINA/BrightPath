@@ -141,68 +141,50 @@ class _$UniversityTertiaryRegistrationDraftViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityTertiaryRegistrationDraftViewStatusEnum,
-                    ),
-                  )
-                  as UniversityTertiaryRegistrationDraftViewStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityTertiaryRegistrationDraftViewStatusEnum,
+            ),
+          ) as UniversityTertiaryRegistrationDraftViewStatusEnum;
           result.status = valueDes;
           break;
         case r'draft':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      UniversityTertiaryDraftView,
-                    ),
-                  )
-                  as UniversityTertiaryDraftView?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(UniversityTertiaryDraftView),
+          ) as UniversityTertiaryDraftView?;
           if (valueDes == null) continue;
           result.draft.replace(valueDes);
           break;
         case r'advisory_conflicts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(BuiltList, [FullType(String)]),
-                    ]),
-                  )
-                  as BuiltList<BuiltList<String>>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(BuiltList, [FullType(String)]),
+            ]),
+          ) as BuiltList<BuiltList<String>>;
           result.advisoryConflicts.replace(valueDes);
           break;
         case r'timetable_unknown':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.timetableUnknown.replace(valueDes);
           break;
         case r'load':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityTertiaryDraftLoadView,
-                    ),
-                  )
-                  as UniversityTertiaryDraftLoadView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UniversityTertiaryDraftLoadView),
+          ) as UniversityTertiaryDraftLoadView;
           result.load.replace(valueDes);
           break;
         case r'reserves_capacity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.reservesCapacity = valueDes;
           break;
         default:

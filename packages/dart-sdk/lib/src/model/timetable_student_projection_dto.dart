@@ -129,54 +129,42 @@ class _$TimetableStudentProjectionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'allocation_model':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.allocationModel = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TimetableProjectionVersionDto,
-                    ),
-                  )
-                  as TimetableProjectionVersionDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TimetableProjectionVersionDto),
+          ) as TimetableProjectionVersionDto;
           result.version.replace(valueDes);
           break;
         case r'retained':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.retained = valueDes;
           break;
         case r'version_conflicts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TimetableProjectionConflictDto),
-                    ]),
-                  )
-                  as BuiltList<TimetableProjectionConflictDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TimetableProjectionConflictDto),
+            ]),
+          ) as BuiltList<TimetableProjectionConflictDto>;
           result.versionConflicts.replace(valueDes);
           break;
         case r'slots':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TimetableProjectionSlotDto),
-                    ]),
-                  )
-                  as BuiltList<TimetableProjectionSlotDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TimetableProjectionSlotDto),
+            ]),
+          ) as BuiltList<TimetableProjectionSlotDto>;
           result.slots.replace(valueDes);
           break;
         default:

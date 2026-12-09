@@ -203,114 +203,90 @@ class _$CohortProfilesLocaleAdmissionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'surface':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesLocaleAdmissionDtoSurfaceEnum,
-                    ),
-                  )
-                  as CohortProfilesLocaleAdmissionDtoSurfaceEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CohortProfilesLocaleAdmissionDtoSurfaceEnum,
+            ),
+          ) as CohortProfilesLocaleAdmissionDtoSurfaceEnum;
           result.surface = valueDes;
           break;
         case r'script':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.script = valueDes;
           break;
         case r'direction':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesLocaleAdmissionDtoDirectionEnum,
-                    ),
-                  )
-                  as CohortProfilesLocaleAdmissionDtoDirectionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CohortProfilesLocaleAdmissionDtoDirectionEnum,
+            ),
+          ) as CohortProfilesLocaleAdmissionDtoDirectionEnum;
           result.direction = valueDes;
           break;
         case r'translation_key_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.translationKeyVersion = valueDes;
           break;
         case r'untranslated_critical_keys':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.untranslatedCriticalKeys.replace(valueDes);
           break;
         case r'journeys':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CohortProfilesLocaleJourneyDto),
-                    ]),
-                  )
-                  as BuiltList<CohortProfilesLocaleJourneyDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CohortProfilesLocaleJourneyDto),
+            ]),
+          ) as BuiltList<CohortProfilesLocaleJourneyDto>;
           result.journeys.replace(valueDes);
           break;
         case r'review_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesLocaleAdmissionDtoReviewKindEnum,
-                    ),
-                  )
-                  as CohortProfilesLocaleAdmissionDtoReviewKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CohortProfilesLocaleAdmissionDtoReviewKindEnum,
+            ),
+          ) as CohortProfilesLocaleAdmissionDtoReviewKindEnum;
           result.reviewKind = valueDes;
           break;
         case r'review_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reviewRef = valueDes;
           break;
         case r'a11y_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.a11yRef = valueDes;
           break;
         case r'wcag_level':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesLocaleAdmissionDtoWcagLevelEnum,
-                    ),
-                  )
-                  as CohortProfilesLocaleAdmissionDtoWcagLevelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CohortProfilesLocaleAdmissionDtoWcagLevelEnum,
+            ),
+          ) as CohortProfilesLocaleAdmissionDtoWcagLevelEnum;
           result.wcagLevel = valueDes;
           break;
         default:

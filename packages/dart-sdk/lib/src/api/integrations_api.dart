@@ -114,12 +114,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsControllerSaveCredentials201Response,
-                  ),
-                )
-                as IntegrationsControllerSaveCredentials201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsControllerSaveCredentials201Response,
+              ),
+            ) as IntegrationsControllerSaveCredentials201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -224,12 +223,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsConnectionTestResultDto,
-                  ),
-                )
-                as IntegrationsConnectionTestResultDto;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsConnectionTestResultDto,
+              ),
+            ) as IntegrationsConnectionTestResultDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -313,12 +311,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsCountryConfigControllerCountryConfig200Response,
-                  ),
-                )
-                as IntegrationsCountryConfigControllerCountryConfig200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsCountryConfigControllerCountryConfig200Response,
+              ),
+            ) as IntegrationsCountryConfigControllerCountryConfig200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -369,28 +366,27 @@ class IntegrationsApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path =
-        r'/api/v1/integrations/country-config/{tenantId}/reconciliation/{provider}'
-            .replaceAll(
-              '{'
-              r'tenantId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                tenantId,
-                const FullType(String),
-              ).toString(),
-            )
-            .replaceAll(
-              '{'
-              r'provider'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                provider,
-                const FullType(String),
-              ).toString(),
-            );
+    final _path = r'/api/v1/integrations/country-config/{tenantId}/reconciliation/{provider}'
+        .replaceAll(
+          '{'
+          r'tenantId'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            tenantId,
+            const FullType(String),
+          ).toString(),
+        )
+        .replaceAll(
+          '{'
+          r'provider'
+          '}',
+          encodeQueryParameter(
+            _serializers,
+            provider,
+            const FullType(String),
+          ).toString(),
+        );
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{...?headers},
@@ -418,12 +414,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsCountryConfigControllerReconciliation200Response,
-                  ),
-                )
-                as IntegrationsCountryConfigControllerReconciliation200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsCountryConfigControllerReconciliation200Response,
+              ),
+            ) as IntegrationsCountryConfigControllerReconciliation200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -509,12 +504,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsManagementControllerGetByProvider200Response,
-                  ),
-                )
-                as IntegrationsManagementControllerGetByProvider200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsManagementControllerGetByProvider200Response,
+              ),
+            ) as IntegrationsManagementControllerGetByProvider200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -587,12 +581,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsManagementControllerList200Response,
-                  ),
-                )
-                as IntegrationsManagementControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsManagementControllerList200Response,
+              ),
+            ) as IntegrationsManagementControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -756,12 +749,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsManagementControllerGetByProvider200Response,
-                  ),
-                )
-                as IntegrationsManagementControllerGetByProvider200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsManagementControllerGetByProvider200Response,
+              ),
+            ) as IntegrationsManagementControllerGetByProvider200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -855,12 +847,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsWebhooksControllerCreate201Response,
-                  ),
-                )
-                as IntegrationsWebhooksControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsWebhooksControllerCreate201Response,
+              ),
+            ) as IntegrationsWebhooksControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -960,12 +951,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsWebhooksControllerList200Response,
-                  ),
-                )
-                as IntegrationsWebhooksControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsWebhooksControllerList200Response,
+              ),
+            ) as IntegrationsWebhooksControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1063,12 +1053,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsWebhooksControllerRevoke200Response,
-                  ),
-                )
-                as IntegrationsWebhooksControllerRevoke200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsWebhooksControllerRevoke200Response,
+              ),
+            ) as IntegrationsWebhooksControllerRevoke200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1174,12 +1163,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsWebhooksControllerCreate201Response,
-                  ),
-                )
-                as IntegrationsWebhooksControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsWebhooksControllerCreate201Response,
+              ),
+            ) as IntegrationsWebhooksControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1280,12 +1268,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsWebhooksControllerUpdate200Response,
-                  ),
-                )
-                as IntegrationsWebhooksControllerUpdate200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsWebhooksControllerUpdate200Response,
+              ),
+            ) as IntegrationsWebhooksControllerUpdate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1386,12 +1373,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    IntegrationsWebhooksControllerVerify201Response,
-                  ),
-                )
-                as IntegrationsWebhooksControllerVerify201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsWebhooksControllerVerify201Response,
+              ),
+            ) as IntegrationsWebhooksControllerVerify201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1476,12 +1462,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsVideoProviderControllerProfile200Response,
-                  ),
-                )
-                as LmsVideoProviderControllerProfile200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsVideoProviderControllerProfile200Response,
+              ),
+            ) as LmsVideoProviderControllerProfile200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1630,12 +1615,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProviderCustodyControllerDisconnect200Response,
-                  ),
-                )
-                as ProviderCustodyControllerDisconnect200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderCustodyControllerDisconnect200Response,
+              ),
+            ) as ProviderCustodyControllerDisconnect200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1740,12 +1724,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProviderCustodyControllerStart200Response,
-                  ),
-                )
-                as ProviderCustodyControllerStart200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderCustodyControllerStart200Response,
+              ),
+            ) as ProviderCustodyControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1838,12 +1821,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProviderDecisionsControllerListDecisions200Response,
-                  ),
-                )
-                as ProviderDecisionsControllerListDecisions200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderDecisionsControllerListDecisions200Response,
+              ),
+            ) as ProviderDecisionsControllerListDecisions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1950,12 +1932,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProviderWebhookDeliveryControllerHistory200Response,
-                  ),
-                )
-                as ProviderWebhookDeliveryControllerHistory200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderWebhookDeliveryControllerHistory200Response,
+              ),
+            ) as ProviderWebhookDeliveryControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2061,12 +2042,11 @@ class IntegrationsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProviderWebhookDeliveryControllerReplay201Response,
-                  ),
-                )
-                as ProviderWebhookDeliveryControllerReplay201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderWebhookDeliveryControllerReplay201Response,
+              ),
+            ) as ProviderWebhookDeliveryControllerReplay201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

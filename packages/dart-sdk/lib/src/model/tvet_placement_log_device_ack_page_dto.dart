@@ -117,35 +117,33 @@ class _$TvetPlacementLogDeviceAckPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TvetPlacementLogDeviceAckDto),
-                    ]),
-                  )
-                  as BuiltList<TvetPlacementLogDeviceAckDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TvetPlacementLogDeviceAckDto),
+            ]),
+          ) as BuiltList<TvetPlacementLogDeviceAckDto>;
           result.items.replace(valueDes);
           break;
         case r'page':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.page = valueDes;
           break;
         case r'limit':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.limit = valueDes;
           break;
         case r'has_more':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.hasMore = valueDes;
           break;
         default:

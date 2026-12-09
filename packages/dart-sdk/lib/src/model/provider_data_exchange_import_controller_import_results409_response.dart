@@ -113,23 +113,19 @@ class _$ProviderDataExchangeImportControllerImportResults409ResponseSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'success':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.success = valueDes;
           break;
         case r'error':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ProviderDataExchangeImportControllerImportResults409ResponseError,
-                    ),
-                  )
-                  as ProviderDataExchangeImportControllerImportResults409ResponseError;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ProviderDataExchangeImportControllerImportResults409ResponseError,
+            ),
+          ) as ProviderDataExchangeImportControllerImportResults409ResponseError;
           result.error.replace(valueDes);
           break;
         default:

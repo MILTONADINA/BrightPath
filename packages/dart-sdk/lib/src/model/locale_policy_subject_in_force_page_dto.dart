@@ -109,32 +109,26 @@ class _$LocalePolicySubjectInForcePageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LocalePolicySubjectDto),
-                    ]),
-                  )
-                  as BuiltList<LocalePolicySubjectDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LocalePolicySubjectDto),
+            ]),
+          ) as BuiltList<LocalePolicySubjectDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(LocalePolicyPageMetaDto),
-                  )
-                  as LocalePolicyPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LocalePolicyPageMetaDto),
+          ) as LocalePolicyPageMetaDto;
           result.meta.replace(valueDes);
           break;
         case r'on_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.onDate = valueDes;
           break;
         default:

@@ -137,62 +137,48 @@ class _$LmsVideoRecordingStateResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'lesson_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.lessonId = valueDes;
           break;
         case r'recording_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.recordingId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsVideoRecordingStateResponseDtoStateEnum,
-                    ),
-                  )
-                  as LmsVideoRecordingStateResponseDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsVideoRecordingStateResponseDtoStateEnum,
+            ),
+          ) as LmsVideoRecordingStateResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'notice_active':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.noticeActive = valueDes;
           break;
         case r'quarantined':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.quarantined = valueDes;
           break;
         case r'consent':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsVideoRecordingConsentViewDto,
-                    ),
-                  )
-                  as LmsVideoRecordingConsentViewDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LmsVideoRecordingConsentViewDto),
+          ) as LmsVideoRecordingConsentViewDto;
           result.consent.replace(valueDes);
           break;
         default:

@@ -109,32 +109,26 @@ class _$CohortProfilesAdmitManifestDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'manifest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.manifest = valueDes;
           break;
         case r'signatures':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CohortProfilesSignatureDto),
-                    ]),
-                  )
-                  as BuiltList<CohortProfilesSignatureDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CohortProfilesSignatureDto),
+            ]),
+          ) as BuiltList<CohortProfilesSignatureDto>;
           result.signatures.replace(valueDes);
           break;
         default:

@@ -101,23 +101,19 @@ class _$StaffWorkLeaveCaptureCapabilitiesResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.organizationId = valueDes;
           break;
         case r'channels':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(StaffWorkLeaveCaptureChannelDto),
-                    ]),
-                  )
-                  as BuiltList<StaffWorkLeaveCaptureChannelDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(StaffWorkLeaveCaptureChannelDto),
+            ]),
+          ) as BuiltList<StaffWorkLeaveCaptureChannelDto>;
           result.channels.replace(valueDes);
           break;
         default:

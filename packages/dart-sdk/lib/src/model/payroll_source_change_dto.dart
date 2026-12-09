@@ -83,14 +83,12 @@ class _$PayrollSourceChangeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'members':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PayrollMemberDto),
-                    ]),
-                  )
-                  as BuiltList<PayrollMemberDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PayrollMemberDto),
+            ]),
+          ) as BuiltList<PayrollMemberDto>;
           result.members.replace(valueDes);
           break;
         default:

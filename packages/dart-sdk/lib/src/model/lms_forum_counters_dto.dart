@@ -91,15 +91,17 @@ class _$LmsForumCountersDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'views':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.views = valueDes;
           break;
         case r'replies':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.replies = valueDes;
           break;
         default:

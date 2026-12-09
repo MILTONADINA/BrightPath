@@ -100,23 +100,19 @@ class _$IntegrationsSaveCredentialsResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'provider_custody':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      IntegrationsProviderCustodyReportDto,
-                    ),
-                  )
-                  as IntegrationsProviderCustodyReportDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              IntegrationsProviderCustodyReportDto,
+            ),
+          ) as IntegrationsProviderCustodyReportDto?;
           if (valueDes == null) continue;
           result.providerCustody.replace(valueDes);
           break;

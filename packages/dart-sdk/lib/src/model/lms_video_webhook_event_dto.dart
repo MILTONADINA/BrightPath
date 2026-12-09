@@ -133,59 +133,45 @@ class _$LmsVideoWebhookEventDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'event_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.eventId = valueDes;
           break;
         case r'event_type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsVideoWebhookEventDtoEventTypeEnum,
-                    ),
-                  )
-                  as LmsVideoWebhookEventDtoEventTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LmsVideoWebhookEventDtoEventTypeEnum),
+          ) as LmsVideoWebhookEventDtoEventTypeEnum;
           result.eventType = valueDes;
           break;
         case r'provider_session_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.providerSessionRef = valueDes;
           break;
         case r'lesson_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.lessonRef = valueDes;
           break;
         case r'participant_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.participantRef = valueDes;
           break;
         case r'occurred_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.occurredAt = valueDes;
           break;
         default:

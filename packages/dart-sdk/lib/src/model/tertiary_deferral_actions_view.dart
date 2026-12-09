@@ -92,21 +92,17 @@ class _$TertiaryDeferralActionsViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'decide':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.decide = valueDes;
           break;
         case r'read_reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.readReason = valueDes;
           break;
         default:

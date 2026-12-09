@@ -95,23 +95,17 @@ class _$UniversityExamSittingAttendanceReportRowSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'attendance_status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.attendanceStatus = valueDes;
           break;
         case r'count':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityExamSuppressibleCellView,
-                    ),
-                  )
-                  as UniversityExamSuppressibleCellView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UniversityExamSuppressibleCellView),
+          ) as UniversityExamSuppressibleCellView;
           result.count.replace(valueDes);
           break;
         default:

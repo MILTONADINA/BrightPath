@@ -149,69 +149,58 @@ class _$StaffWorkLeaveAssessmentViewResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'staff_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.staffId = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.purpose = valueDes;
           break;
         case r'current_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.currentVersion = valueDes;
           break;
         case r'versions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(StaffWorkLeaveAssessmentVersionDto),
-                    ]),
-                  )
-                  as BuiltList<StaffWorkLeaveAssessmentVersionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(StaffWorkLeaveAssessmentVersionDto),
+            ]),
+          ) as BuiltList<StaffWorkLeaveAssessmentVersionDto>;
           result.versions.replace(valueDes);
           break;
         case r'responses':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(StaffWorkLeaveAssessmentReplySummaryDto),
-                    ]),
-                  )
-                  as BuiltList<StaffWorkLeaveAssessmentReplySummaryDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(StaffWorkLeaveAssessmentReplySummaryDto),
+            ]),
+          ) as BuiltList<StaffWorkLeaveAssessmentReplySummaryDto>;
           result.responses.replace(valueDes);
           break;
         case r'appeals':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(StaffWorkLeaveAssessmentAppealSummaryDto),
-                    ]),
-                  )
-                  as BuiltList<StaffWorkLeaveAssessmentAppealSummaryDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(StaffWorkLeaveAssessmentAppealSummaryDto),
+            ]),
+          ) as BuiltList<StaffWorkLeaveAssessmentAppealSummaryDto>;
           result.appeals.replace(valueDes);
           break;
         default:

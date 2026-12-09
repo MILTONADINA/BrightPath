@@ -101,23 +101,19 @@ class _$PlacementResultHistoryResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PlacementResultVersionResponseDto),
-                    ]),
-                  )
-                  as BuiltList<PlacementResultVersionResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PlacementResultVersionResponseDto),
+            ]),
+          ) as BuiltList<PlacementResultVersionResponseDto>;
           result.items.replace(valueDes);
           break;
         case r'next_before_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.nextBeforeVersion = valueDes;
           break;

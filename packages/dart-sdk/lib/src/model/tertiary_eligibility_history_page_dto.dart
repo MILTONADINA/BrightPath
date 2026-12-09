@@ -99,23 +99,19 @@ class _$TertiaryEligibilityHistoryPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryEligibilityDecisionViewDto),
-                    ]),
-                  )
-                  as BuiltList<TertiaryEligibilityDecisionViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryEligibilityDecisionViewDto),
+            ]),
+          ) as BuiltList<TertiaryEligibilityDecisionViewDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(TertiaryPageMetaDto),
-                  )
-                  as TertiaryPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TertiaryPageMetaDto),
+          ) as TertiaryPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

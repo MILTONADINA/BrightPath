@@ -107,32 +107,24 @@ class _$CohortProfilesLocaleJourneyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'journey':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.journey = valueDes;
           break;
         case r'checks':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesLocaleChecksDto,
-                    ),
-                  )
-                  as CohortProfilesLocaleChecksDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CohortProfilesLocaleChecksDto),
+          ) as CohortProfilesLocaleChecksDto;
           result.checks.replace(valueDes);
           break;
         case r'evidence_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.evidenceRef = valueDes;
           break;
         default:

@@ -149,73 +149,57 @@ class _$ConductDecisionSupportProposalViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ConductDecisionSupportProposalViewKindEnum,
-                    ),
-                  )
-                  as ConductDecisionSupportProposalViewKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ConductDecisionSupportProposalViewKindEnum,
+            ),
+          ) as ConductDecisionSupportProposalViewKindEnum;
           result.kind = valueDes;
           break;
         case r'decides':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.decides = valueDes;
           break;
         case r'automatic':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.automatic = valueDes;
           break;
         case r'explanation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.explanation = valueDes;
           break;
         case r'sourceFields':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.sourceFields.replace(valueDes);
           break;
         case r'recommendedEffect':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.recommendedEffect = valueDes;
           break;
         case r'visibleTo':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ConductDecisionSupportProposalViewVisibleToEnum,
-                    ),
-                  )
-                  as ConductDecisionSupportProposalViewVisibleToEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ConductDecisionSupportProposalViewVisibleToEnum,
+            ),
+          ) as ConductDecisionSupportProposalViewVisibleToEnum;
           result.visibleTo = valueDes;
           break;
         default:

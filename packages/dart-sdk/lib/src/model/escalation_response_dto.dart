@@ -114,41 +114,33 @@ class _$EscalationResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'escalation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(EscalationRecordDto),
-                  )
-                  as EscalationRecordDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EscalationRecordDto),
+          ) as EscalationRecordDto;
           result.escalation.replace(valueDes);
           break;
         case r'incident':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(EscalatedIncidentDto),
-                  )
-                  as EscalatedIncidentDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EscalatedIncidentDto),
+          ) as EscalatedIncidentDto;
           result.incident.replace(valueDes);
           break;
         case r'outboundContact':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      EscalationResponseDtoOutboundContactEnum,
-                    ),
-                  )
-                  as EscalationResponseDtoOutboundContactEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              EscalationResponseDtoOutboundContactEnum,
+            ),
+          ) as EscalationResponseDtoOutboundContactEnum;
           result.outboundContact = valueDes;
           break;
         case r'duplicate':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.duplicate = valueDes;
           break;
         default:

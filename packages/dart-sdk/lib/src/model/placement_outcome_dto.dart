@@ -124,49 +124,40 @@ class _$PlacementOutcomeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'base_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.baseVersion = valueDes;
           break;
         case r'outcome_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PlacementOutcomeDtoOutcomeKindEnum,
-                    ),
-                  )
-                  as PlacementOutcomeDtoOutcomeKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PlacementOutcomeDtoOutcomeKindEnum),
+          ) as PlacementOutcomeDtoOutcomeKindEnum;
           result.outcomeKind = valueDes;
           break;
         case r'reason':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reason = valueDes;
           break;
         case r'evidence_refs':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(PlacementOutcomeEvidenceRefDto),
-                    ]),
-                  )
-                  as BuiltList<PlacementOutcomeEvidenceRefDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(PlacementOutcomeEvidenceRefDto),
+            ]),
+          ) as BuiltList<PlacementOutcomeEvidenceRefDto>;
           result.evidenceRefs.replace(valueDes);
           break;
         default:

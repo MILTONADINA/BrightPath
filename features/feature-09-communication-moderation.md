@@ -402,6 +402,46 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 ---
 
+### FR-023 bounded implementation evidence 2026-12-06
+
+The current-state gaps recorded in the 2026-11-27 decisions above are historical,
+not authorization to keep the recovered raw-body request contract. The dispatch
+boundary now accepts `message_ref` and `audience_ref` as the API table requires.
+An immutable backend-held `comm_dispatch_audiences` definition binds its sender,
+tenant, leaf school, conversation, purpose and reviewed locale;
+`comm_dispatch_audience_members` names stored purpose-specific relationships.
+No public definition writer or automatic prototype import is introduced.
+Acceptance reads the canonical `conversation_messages` source, checks current
+sender/recipient participation, derives current recipients and commits its
+sanitized `comm_messages` snapshot, recipient operations, audit and outbox in one
+transaction. The snapshot uses the source message id, so the moderation gate
+is exercised through actual acceptance rather than a hand-set outbox id.
+Under INV-DATA-033, reference-dispatch outbox rows MUST retain only content
+references, never a message body. The forward queue-privacy migration makes
+`body` nullable and enforces NULL for rows naming a recipient operation; legacy raw-SMS batches
+retain their separate non-null body contract. Rechecks resolve content from the
+accepted message scoped by tenant, school, sender and purpose; the worker checks
+the current source against that snapshot and sends the resolved content without
+writing it back to the queue. The controlling privacy cases are in the reference
+acceptance suite and `scripts/comm-dispatch-queue-privacy.pglite.test.mjs` (gate
+`[73]`). Its concurrency fixture locks only when the advisory intent-lock SQL
+actually runs; removal of that lock must fail the concurrent replay proof.
+
+The typed catalogue registers `communication.dispatch.accept`; O-09-1 still
+keeps it disabled, with the registered disabled refusal when unadmitted.
+The portal component remains unmounted under ROUTE_CLASSIFICATION's APP
+composition families. Its contradictory generic portal screen paragraph above
+does not widen that boundary. No grant source, provider or profile is enabled.
+
+Local row proofs are
+`backend/src/communication/outbox/comm-dispatch-reference.fr-023.spec.ts`,
+`comm-dispatch-accept.row-proof-feature-09-fr-023.spec.ts` and
+`fr-023-gate-recheck.spec.ts` in that directory. The last still carries
+`NOT_PROVEN (real PostgreSQL and separate-process worker-death evidence not run)`:
+the database/provider doubles and isolated migration fixture are not canonical
+backend, live-provider, graph-convergence or release evidence. Whole-feature
+FR-022/FR-024 coverage is not claimed by this bounded FR-023 change.
+
 ## Testing Strategy & Quality Gates
 
 Test pyramid for this feature. Every acceptance criterion has at least one executable anchor (see Test Coverage Map and `features/anchors/BPA-COMMUNICATION-MODERATION.json`); an anchor is re-pointed to an existing test only when that test is shown to prove the criterion.

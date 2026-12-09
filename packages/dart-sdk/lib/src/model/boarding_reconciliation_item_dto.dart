@@ -218,134 +218,107 @@ class _$BoardingReconciliationItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      BoardingReconciliationItemDtoKindEnum,
-                    ),
-                  )
-                  as BoardingReconciliationItemDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              BoardingReconciliationItemDtoKindEnum,
+            ),
+          ) as BoardingReconciliationItemDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'detail_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.detailKind = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      BoardingReconciliationItemDtoStatusEnum,
-                    ),
-                  )
-                  as BoardingReconciliationItemDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              BoardingReconciliationItemDtoStatusEnum,
+            ),
+          ) as BoardingReconciliationItemDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.version = valueDes;
           break;
         case r'learner_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.learnerId = valueDes;
           break;
         case r'dormitory_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.dormitoryId = valueDes;
           break;
         case r'leave_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.leaveId = valueDes;
           break;
         case r'opened_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.openedAt = valueDes;
           break;
         case r'expected_return_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.expectedReturnAt = valueDes;
           break;
         case r'observations':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(BoardingReconciliationObservationDto),
-                    ]),
-                  )
-                  as BuiltList<BoardingReconciliationObservationDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(BoardingReconciliationObservationDto),
+            ]),
+          ) as BuiltList<BoardingReconciliationObservationDto>;
           result.observations.replace(valueDes);
           break;
         case r'resolution_options':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(
-                        BoardingReconciliationItemDtoResolutionOptionsEnum,
-                      ),
-                    ]),
-                  )
-                  as BuiltList<
-                    BoardingReconciliationItemDtoResolutionOptionsEnum
-                  >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(BoardingReconciliationItemDtoResolutionOptionsEnum),
+            ]),
+          ) as BuiltList<BoardingReconciliationItemDtoResolutionOptionsEnum>;
           result.resolutionOptions.replace(valueDes);
           break;
         case r'latest_resolution':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      BoardingReconciliationLatestResolutionDto,
-                    ),
-                  )
-                  as BoardingReconciliationLatestResolutionDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              BoardingReconciliationLatestResolutionDto,
+            ),
+          ) as BoardingReconciliationLatestResolutionDto?;
           if (valueDes == null) continue;
           result.latestResolution.replace(valueDes);
           break;

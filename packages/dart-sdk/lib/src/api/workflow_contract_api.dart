@@ -92,12 +92,11 @@ class WorkflowContractApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    WorkflowAdmissionControllerEvaluate201Response,
-                  ),
-                )
-                as WorkflowAdmissionControllerEvaluate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                WorkflowAdmissionControllerEvaluate201Response,
+              ),
+            ) as WorkflowAdmissionControllerEvaluate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -191,12 +190,11 @@ class WorkflowContractApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    WorkflowAdmissionControllerEvaluate201Response,
-                  ),
-                )
-                as WorkflowAdmissionControllerEvaluate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                WorkflowAdmissionControllerEvaluate201Response,
+              ),
+            ) as WorkflowAdmissionControllerEvaluate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -305,12 +303,11 @@ class WorkflowContractApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    WorkflowAdmissionControllerList200Response,
-                  ),
-                )
-                as WorkflowAdmissionControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                WorkflowAdmissionControllerList200Response,
+              ),
+            ) as WorkflowAdmissionControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

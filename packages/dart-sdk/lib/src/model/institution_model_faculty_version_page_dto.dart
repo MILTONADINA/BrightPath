@@ -99,25 +99,19 @@ class _$InstitutionModelFacultyVersionPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(InstitutionModelFacultyVersionDto),
-                    ]),
-                  )
-                  as BuiltList<InstitutionModelFacultyVersionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(InstitutionModelFacultyVersionDto),
+            ]),
+          ) as BuiltList<InstitutionModelFacultyVersionDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      InstitutionModelVersionPageMetaDto,
-                    ),
-                  )
-                  as InstitutionModelVersionPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(InstitutionModelVersionPageMetaDto),
+          ) as InstitutionModelVersionPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

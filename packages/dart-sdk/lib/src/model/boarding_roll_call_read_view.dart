@@ -120,44 +120,36 @@ class _$BoardingRollCallReadViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'roll_call':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BoardingRollCallView),
-                  )
-                  as BoardingRollCallView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BoardingRollCallView),
+          ) as BoardingRollCallView;
           result.rollCall.replace(valueDes);
           break;
         case r'entries':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(BoardingRollCallEntryView),
-                    ]),
-                  )
-                  as BuiltList<BoardingRollCallEntryView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(BoardingRollCallEntryView),
+            ]),
+          ) as BuiltList<BoardingRollCallEntryView>;
           result.entries.replace(valueDes);
           break;
         case r'next_after':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextAfter = valueDes;
           break;
         case r'conflicting_submissions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(BoardingRollCallConflictView),
-                    ]),
-                  )
-                  as BuiltList<BoardingRollCallConflictView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(BoardingRollCallConflictView),
+            ]),
+          ) as BuiltList<BoardingRollCallConflictView>;
           result.conflictingSubmissions.replace(valueDes);
           break;
         default:

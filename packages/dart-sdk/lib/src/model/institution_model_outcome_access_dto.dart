@@ -112,34 +112,28 @@ class _$InstitutionModelOutcomeAccessDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      InstitutionModelOutcomeAccessDtoOutcomeEnum,
-                    ),
-                  )
-                  as InstitutionModelOutcomeAccessDtoOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              InstitutionModelOutcomeAccessDtoOutcomeEnum,
+            ),
+          ) as InstitutionModelOutcomeAccessDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'allowed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.allowed = valueDes;
           break;
         case r'refusal':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      InstitutionModelOutcomeAccessDtoRefusalEnum,
-                    ),
-                  )
-                  as InstitutionModelOutcomeAccessDtoRefusalEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              InstitutionModelOutcomeAccessDtoRefusalEnum,
+            ),
+          ) as InstitutionModelOutcomeAccessDtoRefusalEnum?;
           if (valueDes == null) continue;
           result.refusal = valueDes;
           break;

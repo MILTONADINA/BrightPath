@@ -103,30 +103,24 @@ class _$EmploymentRedundancyEffectViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'decisionCommitted':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.decisionCommitted = valueDes;
           break;
         case r'employmentEnded':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.employmentEnded = valueDes;
           break;
         case r'payrollWrite':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.payrollWrite = valueDes;
           break;
         default:

@@ -94,21 +94,17 @@ class _$Feature90ActivationCaseRecoveryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'operator':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.operator_ = valueDes;
           break;
         case r'user':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.user = valueDes;
           break;
         default:

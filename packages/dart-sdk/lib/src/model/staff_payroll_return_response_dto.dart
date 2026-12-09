@@ -129,49 +129,42 @@ class _$StaffPayrollReturnResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'instructionId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.instructionId = valueDes;
           break;
         case r'replay':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.replay = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      StaffPayrollReturnResponseDtoStateEnum,
-                    ),
-                  )
-                  as StaffPayrollReturnResponseDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              StaffPayrollReturnResponseDtoStateEnum,
+            ),
+          ) as StaffPayrollReturnResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'facts':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.facts = valueDes;
           break;
         case r'recovery':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      StaffPayrollRecoveryActionDto,
-                    ),
-                  )
-                  as StaffPayrollRecoveryActionDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              StaffPayrollRecoveryActionDto,
+            ),
+          ) as StaffPayrollRecoveryActionDto?;
           if (valueDes == null) continue;
           result.recovery.replace(valueDes);
           break;

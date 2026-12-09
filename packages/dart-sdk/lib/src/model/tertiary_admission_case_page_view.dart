@@ -114,35 +114,29 @@ class _$TertiaryAdmissionCasePageViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryAdmissionCaseItemView),
-                    ]),
-                  )
-                  as BuiltList<TertiaryAdmissionCaseItemView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryAdmissionCaseItemView),
+            ]),
+          ) as BuiltList<TertiaryAdmissionCaseItemView>;
           result.data.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
         case r'offerings':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryAdmissionOfferingFacetView),
-                    ]),
-                  )
-                  as BuiltList<TertiaryAdmissionOfferingFacetView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryAdmissionOfferingFacetView),
+            ]),
+          ) as BuiltList<TertiaryAdmissionOfferingFacetView>;
           result.offerings.replace(valueDes);
           break;
         default:

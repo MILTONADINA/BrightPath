@@ -145,68 +145,52 @@ class _$TypedOfflinePackResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'envelope':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TypedOfflineEnvelopeSummaryDto,
-                    ),
-                  )
-                  as TypedOfflineEnvelopeSummaryDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TypedOfflineEnvelopeSummaryDto),
+          ) as TypedOfflineEnvelopeSummaryDto;
           result.envelope.replace(valueDes);
           break;
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType(BuiltList, [FullType(JsonObject)]),
-                    ]),
-                  )
-                  as BuiltMap<String, BuiltList<JsonObject>>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType(BuiltList, [FullType(JsonObject)]),
+            ]),
+          ) as BuiltMap<String, BuiltList<JsonObject>>;
           result.data.replace(valueDes);
           break;
         case r'deletes':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType(BuiltList, [FullType(String)]),
-                    ]),
-                  )
-                  as BuiltMap<String, BuiltList<String>>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType(BuiltList, [FullType(String)]),
+            ]),
+          ) as BuiltMap<String, BuiltList<String>>;
           result.deletes.replace(valueDes);
           break;
         case r'lastSync':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.lastSync = valueDes;
           break;
         case r'partial':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.partial = valueDes;
           break;
         case r'failedTables':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.failedTables.replace(valueDes);
           break;
         default:

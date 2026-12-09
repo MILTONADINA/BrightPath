@@ -182,12 +182,11 @@ class AppApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AppVersionControllerVersionCheck200Response,
-                  ),
-                )
-                as AppVersionControllerVersionCheck200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AppVersionControllerVersionCheck200Response,
+              ),
+            ) as AppVersionControllerVersionCheck200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

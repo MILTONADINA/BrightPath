@@ -104,12 +104,11 @@ class EnrolmentBatchesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    EnrolmentBatchControllerCreate201Response,
-                  ),
-                )
-                as EnrolmentBatchControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                EnrolmentBatchControllerCreate201Response,
+              ),
+            ) as EnrolmentBatchControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -214,12 +213,11 @@ class EnrolmentBatchesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    EnrolmentBatchControllerCreate201Response,
-                  ),
-                )
-                as EnrolmentBatchControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                EnrolmentBatchControllerCreate201Response,
+              ),
+            ) as EnrolmentBatchControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -313,12 +311,11 @@ class EnrolmentBatchesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    EnrolmentBatchControllerCreate201Response,
-                  ),
-                )
-                as EnrolmentBatchControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                EnrolmentBatchControllerCreate201Response,
+              ),
+            ) as EnrolmentBatchControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -402,12 +399,11 @@ class EnrolmentBatchesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    EnrolmentBatchControllerCreate201Response,
-                  ),
-                )
-                as EnrolmentBatchControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                EnrolmentBatchControllerCreate201Response,
+              ),
+            ) as EnrolmentBatchControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -511,12 +507,11 @@ class EnrolmentBatchesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LearnerBatchControllerItems200Response,
-                  ),
-                )
-                as LearnerBatchControllerItems200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LearnerBatchControllerItems200Response,
+              ),
+            ) as LearnerBatchControllerItems200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

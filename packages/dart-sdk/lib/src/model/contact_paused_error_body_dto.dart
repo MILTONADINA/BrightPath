@@ -95,23 +95,17 @@ class _$ContactPausedErrorBodyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ContactPausedErrorBodyDtoCodeEnum,
-                    ),
-                  )
-                  as ContactPausedErrorBodyDtoCodeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ContactPausedErrorBodyDtoCodeEnum),
+          ) as ContactPausedErrorBodyDtoCodeEnum;
           result.code = valueDes;
           break;
         case r'message':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.message = valueDes;
           break;
         default:

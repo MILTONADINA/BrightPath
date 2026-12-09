@@ -97,23 +97,19 @@ class _$PrivacyRecordWorkItemAttemptDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'attempt_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.attemptId = valueDes;
           break;
         case r'outcome':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PrivacyRecordWorkItemAttemptDtoOutcomeEnum,
-                    ),
-                  )
-                  as PrivacyRecordWorkItemAttemptDtoOutcomeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              PrivacyRecordWorkItemAttemptDtoOutcomeEnum,
+            ),
+          ) as PrivacyRecordWorkItemAttemptDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         default:

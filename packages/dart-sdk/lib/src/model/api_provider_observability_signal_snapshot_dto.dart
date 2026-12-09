@@ -121,40 +121,35 @@ class _$ApiProviderObservabilitySignalSnapshotDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'signals':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ApiProviderObservabilitySignalSeriesDto),
-                    ]),
-                  )
-                  as BuiltList<ApiProviderObservabilitySignalSeriesDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ApiProviderObservabilitySignalSeriesDto),
+            ]),
+          ) as BuiltList<ApiProviderObservabilitySignalSeriesDto>;
           result.signals.replace(valueDes);
           break;
         case r'refused_total':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.refusedTotal = valueDes;
           break;
         case r'budget_config_status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum,
-                    ),
-                  )
-                  as ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum,
+            ),
+          ) as ApiProviderObservabilitySignalSnapshotDtoBudgetConfigStatusEnum;
           result.budgetConfigStatus = valueDes;
           break;
         case r'budget_config_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.budgetConfigVersion = valueDes;
           break;
         default:

@@ -101,21 +101,24 @@ class _$EnrollmentStatsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'total':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.total = valueDes;
           break;
         case r'active':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.active = valueDes;
           break;
         case r'withdrawn':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.withdrawn = valueDes;
           break;
         default:

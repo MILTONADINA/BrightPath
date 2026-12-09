@@ -92,23 +92,17 @@ class _$AlumniNewsletterItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniNewsletterItemDtoKindEnum,
-                    ),
-                  )
-                  as AlumniNewsletterItemDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AlumniNewsletterItemDtoKindEnum),
+          ) as AlumniNewsletterItemDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'body':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.body = valueDes;
           break;
         default:

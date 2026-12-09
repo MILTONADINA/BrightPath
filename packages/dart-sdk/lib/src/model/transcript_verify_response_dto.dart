@@ -130,56 +130,47 @@ class _$TranscriptVerifyResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'verified':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.verified = valueDes;
           break;
         case r'issuer_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.issuerId = valueDes;
           break;
         case r'key_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.keyVersion = valueDes;
           break;
         case r'algorithm':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.algorithm = valueDes;
           break;
         case r'key_state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TranscriptVerifyResponseDtoKeyStateEnum,
-                    ),
-                  )
-                  as TranscriptVerifyResponseDtoKeyStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TranscriptVerifyResponseDtoKeyStateEnum,
+            ),
+          ) as TranscriptVerifyResponseDtoKeyStateEnum;
           result.keyState = valueDes;
           break;
         case r'digest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.digest = valueDes;
           break;
         default:

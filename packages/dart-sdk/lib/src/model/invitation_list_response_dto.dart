@@ -96,23 +96,19 @@ class _$InvitationListResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(InvitationRowResponseDto),
-                    ]),
-                  )
-                  as BuiltList<InvitationRowResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(InvitationRowResponseDto),
+            ]),
+          ) as BuiltList<InvitationRowResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(OnboardingPageMetaDto),
-                  )
-                  as OnboardingPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(OnboardingPageMetaDto),
+          ) as OnboardingPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

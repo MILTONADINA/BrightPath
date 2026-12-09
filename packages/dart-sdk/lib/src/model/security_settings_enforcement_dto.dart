@@ -144,70 +144,52 @@ class _$SecuritySettingsEnforcementDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'require_mfa':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.requireMfa = valueDes;
           break;
         case r'lockout':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.lockout = valueDes;
           break;
         case r'password_policy':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.passwordPolicy = valueDes;
           break;
         case r'ip_whitelist':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.ipWhitelist = valueDes;
           break;
         case r'session_policy':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.sessionPolicy = valueDes;
           break;
         case r'notes':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.notes.replace(valueDes);
           break;
         case r'supply_chain':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SecurityKeysSupplyChainPostureDto,
-                    ),
-                  )
-                  as SecurityKeysSupplyChainPostureDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SecurityKeysSupplyChainPostureDto),
+          ) as SecurityKeysSupplyChainPostureDto;
           result.supplyChain.replace(valueDes);
           break;
         default:

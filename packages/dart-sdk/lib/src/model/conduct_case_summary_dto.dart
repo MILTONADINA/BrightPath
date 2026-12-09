@@ -139,63 +139,51 @@ class _$ConductCaseSummaryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'incident_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.incidentId = valueDes;
           break;
         case r'allegation_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.allegationId = valueDes;
           break;
         case r'learner_status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.learnerStatus = valueDes;
           break;
         case r'reported_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.reportedAt = valueDes;
           break;
         case r'granted_partitions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ConductCaseSummaryDtoGrantedPartitionsEnum),
-                    ]),
-                  )
-                  as BuiltList<ConductCaseSummaryDtoGrantedPartitionsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ConductCaseSummaryDtoGrantedPartitionsEnum),
+            ]),
+          ) as BuiltList<ConductCaseSummaryDtoGrantedPartitionsEnum>;
           result.grantedPartitions.replace(valueDes);
           break;
         case r'withheld_partitions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ConductCaseSummaryDtoWithheldPartitionsEnum),
-                    ]),
-                  )
-                  as BuiltList<ConductCaseSummaryDtoWithheldPartitionsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ConductCaseSummaryDtoWithheldPartitionsEnum),
+            ]),
+          ) as BuiltList<ConductCaseSummaryDtoWithheldPartitionsEnum>;
           result.withheldPartitions.replace(valueDes);
           break;
         default:

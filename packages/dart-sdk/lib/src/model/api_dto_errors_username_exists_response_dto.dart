@@ -86,12 +86,10 @@ class _$ApiDtoErrorsUsernameExistsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'exists':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.exists = valueDes;
           break;
         default:

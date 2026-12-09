@@ -96,25 +96,19 @@ class _$TimetableDeliveryPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TimetableDeliveryStateDto),
-                    ]),
-                  )
-                  as BuiltList<TimetableDeliveryStateDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TimetableDeliveryStateDto),
+            ]),
+          ) as BuiltList<TimetableDeliveryStateDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TimetableVersionListPageMetaDto,
-                    ),
-                  )
-                  as TimetableVersionListPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TimetableVersionListPageMetaDto),
+          ) as TimetableVersionListPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

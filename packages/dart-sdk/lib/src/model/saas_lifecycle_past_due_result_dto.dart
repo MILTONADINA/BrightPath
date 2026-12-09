@@ -105,29 +105,26 @@ class _$SaasLifecyclePastDueResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'subscription_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.subscriptionId = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SaasLifecyclePastDueResultDtoStatusEnum,
-                    ),
-                  )
-                  as SaasLifecyclePastDueResultDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SaasLifecyclePastDueResultDtoStatusEnum,
+            ),
+          ) as SaasLifecyclePastDueResultDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.version = valueDes;
           break;
         default:

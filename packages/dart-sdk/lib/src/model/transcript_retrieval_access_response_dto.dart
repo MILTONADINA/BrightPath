@@ -110,34 +110,28 @@ class _$TranscriptRetrievalAccessResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'request_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.requestId = valueDes;
           break;
         case r'access':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TranscriptRetrievalAccessResponseDtoAccessEnum,
-                    ),
-                  )
-                  as TranscriptRetrievalAccessResponseDtoAccessEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TranscriptRetrievalAccessResponseDtoAccessEnum,
+            ),
+          ) as TranscriptRetrievalAccessResponseDtoAccessEnum;
           result.access = valueDes;
           break;
         case r'fee_status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TranscriptRetrievalAccessResponseDtoFeeStatusEnum,
-                    ),
-                  )
-                  as TranscriptRetrievalAccessResponseDtoFeeStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TranscriptRetrievalAccessResponseDtoFeeStatusEnum,
+            ),
+          ) as TranscriptRetrievalAccessResponseDtoFeeStatusEnum;
           result.feeStatus = valueDes;
           break;
         default:

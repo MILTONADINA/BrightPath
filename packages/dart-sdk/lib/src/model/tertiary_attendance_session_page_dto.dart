@@ -99,25 +99,19 @@ class _$TertiaryAttendanceSessionPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryAttendanceSessionViewDto),
-                    ]),
-                  )
-                  as BuiltList<TertiaryAttendanceSessionViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryAttendanceSessionViewDto),
+            ]),
+          ) as BuiltList<TertiaryAttendanceSessionViewDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TertiaryAttendancePageMetaDto,
-                    ),
-                  )
-                  as TertiaryAttendancePageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TertiaryAttendancePageMetaDto),
+          ) as TertiaryAttendancePageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

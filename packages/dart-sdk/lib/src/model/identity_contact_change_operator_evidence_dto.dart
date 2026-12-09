@@ -86,12 +86,10 @@ class _$IdentityContactChangeOperatorEvidenceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'callback_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.callbackRef = valueDes;
           break;
         default:

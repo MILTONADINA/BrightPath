@@ -111,33 +111,27 @@ class _$TimetableProjectionConflictDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TimetableProjectionConflictDtoKindEnum,
-                    ),
-                  )
-                  as TimetableProjectionConflictDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TimetableProjectionConflictDtoKindEnum,
+            ),
+          ) as TimetableProjectionConflictDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'published_policy_version_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.publishedPolicyVersionId = valueDes;
           break;
         case r'current_policy_version_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.currentPolicyVersionId = valueDes;
           break;
         default:

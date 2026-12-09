@@ -121,45 +121,35 @@ class _$ResearchAuthorityActionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'action':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ResearchAuthorityActionDtoActionEnum,
-                    ),
-                  )
-                  as ResearchAuthorityActionDtoActionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ResearchAuthorityActionDtoActionEnum),
+          ) as ResearchAuthorityActionDtoActionEnum;
           result.action = valueDes;
           break;
         case r'allowed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.allowed = valueDes;
           break;
         case r'missing':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ResearchAuthorityActionDtoMissingEnum),
-                    ]),
-                  )
-                  as BuiltList<ResearchAuthorityActionDtoMissingEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ResearchAuthorityActionDtoMissingEnum),
+            ]),
+          ) as BuiltList<ResearchAuthorityActionDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;
         case r'pending_decision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      ResearchAuthorityActionDtoPendingDecisionEnum,
-                    ),
-                  )
-                  as ResearchAuthorityActionDtoPendingDecisionEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              ResearchAuthorityActionDtoPendingDecisionEnum,
+            ),
+          ) as ResearchAuthorityActionDtoPendingDecisionEnum?;
           if (valueDes == null) continue;
           result.pendingDecision = valueDes;
           break;

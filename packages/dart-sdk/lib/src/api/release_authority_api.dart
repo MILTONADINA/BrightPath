@@ -93,12 +93,11 @@ class ReleaseAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseAuthorityControlControllerAdmitArtifact201Response,
-                  ),
-                )
-                as ReleaseAuthorityControlControllerAdmitArtifact201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseAuthorityControlControllerAdmitArtifact201Response,
+              ),
+            ) as ReleaseAuthorityControlControllerAdmitArtifact201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -192,12 +191,11 @@ class ReleaseAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseAuthorityControlControllerAdmitArtifact201Response,
-                  ),
-                )
-                as ReleaseAuthorityControlControllerAdmitArtifact201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseAuthorityControlControllerAdmitArtifact201Response,
+              ),
+            ) as ReleaseAuthorityControlControllerAdmitArtifact201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -281,12 +279,11 @@ class ReleaseAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseAuthorityControlControllerLookup200Response,
-                  ),
-                )
-                as ReleaseAuthorityControlControllerLookup200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseAuthorityControlControllerLookup200Response,
+              ),
+            ) as ReleaseAuthorityControlControllerLookup200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -380,12 +377,11 @@ class ReleaseAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseAuthorityControlControllerTransition200Response,
-                  ),
-                )
-                as ReleaseAuthorityControlControllerTransition200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseAuthorityControlControllerTransition200Response,
+              ),
+            ) as ReleaseAuthorityControlControllerTransition200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -479,12 +475,11 @@ class ReleaseAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ReleaseAuthorityControlControllerTransition200Response,
-                  ),
-                )
-                as ReleaseAuthorityControlControllerTransition200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ReleaseAuthorityControlControllerTransition200Response,
+              ),
+            ) as ReleaseAuthorityControlControllerTransition200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

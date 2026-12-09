@@ -28,6 +28,7 @@ function fixture(): {
     binding: 'job:test-child',
     operation_class: 'SCHEDULED_JOB',
     effect_class: 'ZERO_OR_ONE',
+    effect_bound: undefined,
     idempotency: 'INTENT_ID',
     boot_route_kind: undefined,
     boot_rule: undefined,

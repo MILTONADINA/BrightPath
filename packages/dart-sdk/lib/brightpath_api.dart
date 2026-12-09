@@ -1310,7 +1310,10 @@ export 'package:brightpath_api/src/model/collection_rate_analytics_response_dto.
 export 'package:brightpath_api/src/model/comm_create_announcement_dto.dart';
 export 'package:brightpath_api/src/model/comm_create_broadcast_dto.dart';
 export 'package:brightpath_api/src/model/comm_create_message_dto.dart';
+export 'package:brightpath_api/src/model/comm_dispatch_accept_controller_accept200_response.dart';
+export 'package:brightpath_api/src/model/comm_dispatch_dto.dart';
 export 'package:brightpath_api/src/model/comm_dispatch_recipient_state_dto.dart';
+export 'package:brightpath_api/src/model/comm_dispatch_response_dto.dart';
 export 'package:brightpath_api/src/model/comm_dispatch_state_controller_read200_response.dart';
 export 'package:brightpath_api/src/model/comm_dispatch_state_response_dto.dart';
 export 'package:brightpath_api/src/model/comm_emergency_acknowledge_dto.dart';

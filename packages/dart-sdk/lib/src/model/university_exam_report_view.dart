@@ -146,75 +146,60 @@ class _$UniversityExamReportViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'report_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityExamReportViewReportKindEnum,
-                    ),
-                  )
-                  as UniversityExamReportViewReportKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityExamReportViewReportKindEnum,
+            ),
+          ) as UniversityExamReportViewReportKindEnum;
           result.reportKind = valueDes;
           break;
         case r'scope':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityExamReportScopeView,
-                    ),
-                  )
-                  as UniversityExamReportScopeView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UniversityExamReportScopeView),
+          ) as UniversityExamReportScopeView;
           result.scope.replace(valueDes);
           break;
         case r'source_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityExamReportSourceVersionView,
-                    ),
-                  )
-                  as UniversityExamReportSourceVersionView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityExamReportSourceVersionView,
+            ),
+          ) as UniversityExamReportSourceVersionView;
           result.sourceVersion.replace(valueDes);
           break;
         case r'denominator':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.denominator = valueDes;
           break;
         case r'completeness':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityExamReportViewCompletenessEnum,
-                    ),
-                  )
-                  as UniversityExamReportViewCompletenessEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityExamReportViewCompletenessEnum,
+            ),
+          ) as UniversityExamReportViewCompletenessEnum;
           result.completeness = valueDes;
           break;
         case r'suppression':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityExamReportSuppressionView,
-                    ),
-                  )
-                  as UniversityExamReportSuppressionView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UniversityExamReportSuppressionView),
+          ) as UniversityExamReportSuppressionView;
           result.suppression.replace(valueDes);
           break;
         case r'rows':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(UniversityExamReportViewRowsInner),
-                    ]),
-                  )
-                  as BuiltList<UniversityExamReportViewRowsInner>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(UniversityExamReportViewRowsInner),
+            ]),
+          ) as BuiltList<UniversityExamReportViewRowsInner>;
           result.rows.replace(valueDes);
           break;
         default:

@@ -113,43 +113,33 @@ class _$SecurityOpsIncidentActorDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'principal_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.principalId = valueDes;
           break;
         case r'role':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SecurityOpsIncidentActorDtoRoleEnum,
-                    ),
-                  )
-                  as SecurityOpsIncidentActorDtoRoleEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SecurityOpsIncidentActorDtoRoleEnum),
+          ) as SecurityOpsIncidentActorDtoRoleEnum;
           result.role = valueDes;
           break;
         case r'action':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SecurityOpsIncidentActorDtoActionEnum,
-                    ),
-                  )
-                  as SecurityOpsIncidentActorDtoActionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SecurityOpsIncidentActorDtoActionEnum,
+            ),
+          ) as SecurityOpsIncidentActorDtoActionEnum;
           result.action = valueDes;
           break;
         default:

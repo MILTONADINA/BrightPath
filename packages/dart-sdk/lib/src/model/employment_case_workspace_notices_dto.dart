@@ -94,21 +94,17 @@ class _$EmploymentCaseWorkspaceNoticesDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'confidentiality':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.confidentiality = valueDes;
           break;
         case r'retaliation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.retaliation = valueDes;
           break;
         default:

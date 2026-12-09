@@ -106,12 +106,11 @@ class AnnouncementsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AnnouncementVersionsControllerPublish201Response,
-                  ),
-                )
-                as AnnouncementVersionsControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AnnouncementVersionsControllerPublish201Response,
+              ),
+            ) as AnnouncementVersionsControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -211,12 +210,11 @@ class AnnouncementsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AnnouncementVersionsControllerHistory200Response,
-                  ),
-                )
-                as AnnouncementVersionsControllerHistory200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AnnouncementVersionsControllerHistory200Response,
+              ),
+            ) as AnnouncementVersionsControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -316,12 +314,11 @@ class AnnouncementsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AnnouncementVersionsControllerPublish201Response,
-                  ),
-                )
-                as AnnouncementVersionsControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AnnouncementVersionsControllerPublish201Response,
+              ),
+            ) as AnnouncementVersionsControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -428,12 +425,11 @@ class AnnouncementsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AnnouncementVersionsControllerPublish201Response,
-                  ),
-                )
-                as AnnouncementVersionsControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AnnouncementVersionsControllerPublish201Response,
+              ),
+            ) as AnnouncementVersionsControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -540,12 +536,11 @@ class AnnouncementsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    AnnouncementVersionsControllerPublish201Response,
-                  ),
-                )
-                as AnnouncementVersionsControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                AnnouncementVersionsControllerPublish201Response,
+              ),
+            ) as AnnouncementVersionsControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

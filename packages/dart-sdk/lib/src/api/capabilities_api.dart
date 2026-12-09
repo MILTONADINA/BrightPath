@@ -95,12 +95,11 @@ class CapabilitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    UxJourneysCapabilitiesControllerProject200Response,
-                  ),
-                )
-                as UxJourneysCapabilitiesControllerProject200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                UxJourneysCapabilitiesControllerProject200Response,
+              ),
+            ) as UxJourneysCapabilitiesControllerProject200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

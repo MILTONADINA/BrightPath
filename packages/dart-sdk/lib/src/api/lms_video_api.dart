@@ -106,12 +106,11 @@ class LMSVideoApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsVideoLessonsControllerJoin201Response,
-                  ),
-                )
-                as LmsVideoLessonsControllerJoin201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsVideoLessonsControllerJoin201Response,
+              ),
+            ) as LmsVideoLessonsControllerJoin201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -204,12 +203,11 @@ class LMSVideoApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsVideoLessonsControllerList200Response,
-                  ),
-                )
-                as LmsVideoLessonsControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsVideoLessonsControllerList200Response,
+              ),
+            ) as LmsVideoLessonsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -308,12 +306,11 @@ class LMSVideoApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsVideoLessonsControllerSchedule201Response,
-                  ),
-                )
-                as LmsVideoLessonsControllerSchedule201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsVideoLessonsControllerSchedule201Response,
+              ),
+            ) as LmsVideoLessonsControllerSchedule201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -421,12 +418,11 @@ class LMSVideoApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsVideoParticipationControllerList200Response,
-                  ),
-                )
-                as LmsVideoParticipationControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsVideoParticipationControllerList200Response,
+              ),
+            ) as LmsVideoParticipationControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

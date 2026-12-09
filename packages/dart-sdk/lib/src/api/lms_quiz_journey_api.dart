@@ -112,12 +112,11 @@ class LMSQuizJourneyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizJourneyControllerExtend201Response,
-                  ),
-                )
-                as LmsQuizJourneyControllerExtend201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizJourneyControllerExtend201Response,
+              ),
+            ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -226,12 +225,11 @@ class LMSQuizJourneyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizJourneyControllerExtend201Response,
-                  ),
-                )
-                as LmsQuizJourneyControllerExtend201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizJourneyControllerExtend201Response,
+              ),
+            ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -340,12 +338,11 @@ class LMSQuizJourneyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizJourneyControllerExtend201Response,
-                  ),
-                )
-                as LmsQuizJourneyControllerExtend201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizJourneyControllerExtend201Response,
+              ),
+            ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -460,12 +457,11 @@ class LMSQuizJourneyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizJourneyControllerListAttempts200Response,
-                  ),
-                )
-                as LmsQuizJourneyControllerListAttempts200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizJourneyControllerListAttempts200Response,
+              ),
+            ) as LmsQuizJourneyControllerListAttempts200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -565,12 +561,11 @@ class LMSQuizJourneyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizJourneyControllerListQuizzes200Response,
-                  ),
-                )
-                as LmsQuizJourneyControllerListQuizzes200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizJourneyControllerListQuizzes200Response,
+              ),
+            ) as LmsQuizJourneyControllerListQuizzes200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -679,12 +674,11 @@ class LMSQuizJourneyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizJourneyControllerPublish201Response,
-                  ),
-                )
-                as LmsQuizJourneyControllerPublish201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizJourneyControllerPublish201Response,
+              ),
+            ) as LmsQuizJourneyControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -793,12 +787,11 @@ class LMSQuizJourneyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsQuizJourneyControllerExtend201Response,
-                  ),
-                )
-                as LmsQuizJourneyControllerExtend201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizJourneyControllerExtend201Response,
+              ),
+            ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

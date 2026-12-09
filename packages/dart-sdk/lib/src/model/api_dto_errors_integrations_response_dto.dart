@@ -98,20 +98,19 @@ class _$ApiDtoErrorsIntegrationsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'integrations':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ApiDtoErrorsIntegrationStatusDto),
-                    ]),
-                  )
-                  as BuiltList<ApiDtoErrorsIntegrationStatusDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ApiDtoErrorsIntegrationStatusDto),
+            ]),
+          ) as BuiltList<ApiDtoErrorsIntegrationStatusDto>;
           result.integrations.replace(valueDes);
           break;
         case r'sandboxCount':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.sandboxCount = valueDes;
           break;
         default:

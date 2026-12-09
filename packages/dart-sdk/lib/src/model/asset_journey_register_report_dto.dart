@@ -119,45 +119,33 @@ class _$AssetJourneyRegisterReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'cohort':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AssetJourneyRegisterCohortDto,
-                    ),
-                  )
-                  as AssetJourneyRegisterCohortDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetJourneyRegisterCohortDto),
+          ) as AssetJourneyRegisterCohortDto;
           result.cohort.replace(valueDes);
           break;
         case r'completeness':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AssetJourneyRegisterCompletenessDto,
-                    ),
-                  )
-                  as AssetJourneyRegisterCompletenessDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetJourneyRegisterCompletenessDto),
+          ) as AssetJourneyRegisterCompletenessDto;
           result.completeness.replace(valueDes);
           break;
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AssetJourneyRegisterRowDto),
-                    ]),
-                  )
-                  as BuiltList<AssetJourneyRegisterRowDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AssetJourneyRegisterRowDto),
+            ]),
+          ) as BuiltList<AssetJourneyRegisterRowDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AssetJourneyCustodyMetaDto),
-                  )
-                  as AssetJourneyCustodyMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetJourneyCustodyMetaDto),
+          ) as AssetJourneyCustodyMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

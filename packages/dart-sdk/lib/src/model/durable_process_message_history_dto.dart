@@ -100,23 +100,19 @@ class _$DurableProcessMessageHistoryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(DurableProcessMessageVersionDto),
-                    ]),
-                  )
-                  as BuiltList<DurableProcessMessageVersionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(DurableProcessMessageVersionDto),
+            ]),
+          ) as BuiltList<DurableProcessMessageVersionDto>;
           result.data.replace(valueDes);
           break;
         case r'next_before_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.nextBeforeVersion = valueDes;
           break;

@@ -142,58 +142,48 @@ class _$LearnerMembershipReentryRevalidationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'identity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipReentryRevalidationDtoIdentityEnum,
-                    ),
-                  )
-                  as LearnerMembershipReentryRevalidationDtoIdentityEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipReentryRevalidationDtoIdentityEnum,
+            ),
+          ) as LearnerMembershipReentryRevalidationDtoIdentityEnum;
           result.identity = valueDes;
           break;
         case r'school':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipReentryRevalidationDtoSchoolEnum,
-                    ),
-                  )
-                  as LearnerMembershipReentryRevalidationDtoSchoolEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipReentryRevalidationDtoSchoolEnum,
+            ),
+          ) as LearnerMembershipReentryRevalidationDtoSchoolEnum;
           result.school = valueDes;
           break;
         case r'period':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipReentryRevalidationDtoPeriodEnum,
-                    ),
-                  )
-                  as LearnerMembershipReentryRevalidationDtoPeriodEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipReentryRevalidationDtoPeriodEnum,
+            ),
+          ) as LearnerMembershipReentryRevalidationDtoPeriodEnum;
           result.period = valueDes;
           break;
         case r'capacity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipReentryRevalidationDtoCapacityEnum,
-                    ),
-                  )
-                  as LearnerMembershipReentryRevalidationDtoCapacityEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipReentryRevalidationDtoCapacityEnum,
+            ),
+          ) as LearnerMembershipReentryRevalidationDtoCapacityEnum;
           result.capacity = valueDes;
           break;
         case r'relationships':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipReentryRevalidationDtoRelationshipsEnum,
-                    ),
-                  )
-                  as LearnerMembershipReentryRevalidationDtoRelationshipsEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipReentryRevalidationDtoRelationshipsEnum,
+            ),
+          ) as LearnerMembershipReentryRevalidationDtoRelationshipsEnum;
           result.relationships = valueDes;
           break;
         default:

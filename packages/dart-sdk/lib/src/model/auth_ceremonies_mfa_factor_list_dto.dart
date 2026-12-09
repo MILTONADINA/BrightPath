@@ -89,14 +89,12 @@ class _$AuthCeremoniesMfaFactorListDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'factors':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AuthCeremoniesMfaFactorDto),
-                    ]),
-                  )
-                  as BuiltList<AuthCeremoniesMfaFactorDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AuthCeremoniesMfaFactorDto),
+            ]),
+          ) as BuiltList<AuthCeremoniesMfaFactorDto>;
           result.factors.replace(valueDes);
           break;
         default:

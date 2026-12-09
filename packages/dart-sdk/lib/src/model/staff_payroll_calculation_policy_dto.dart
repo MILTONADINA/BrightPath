@@ -118,38 +118,33 @@ class _$StaffPayrollCalculationPolicyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'minorUnits':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.minorUnits = valueDes;
           break;
         case r'roundingMode':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      StaffPayrollCalculationPolicyDtoRoundingModeEnum,
-                    ),
-                  )
-                  as StaffPayrollCalculationPolicyDtoRoundingModeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              StaffPayrollCalculationPolicyDtoRoundingModeEnum,
+            ),
+          ) as StaffPayrollCalculationPolicyDtoRoundingModeEnum;
           result.roundingMode = valueDes;
           break;
         case r'effectiveFrom':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.effectiveFrom = valueDes;
           break;
         case r'effectiveTo':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.effectiveTo = valueDes;
           break;

@@ -104,25 +104,21 @@ class _$LmsUnlockingOverrideHistoryResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LmsUnlockingOverrideRecordResponseDto),
-                    ]),
-                  )
-                  as BuiltList<LmsUnlockingOverrideRecordResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LmsUnlockingOverrideRecordResponseDto),
+            ]),
+          ) as BuiltList<LmsUnlockingOverrideRecordResponseDto>;
           result.items.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      LmsUnlockingOverrideCursorResponseDto,
-                    ),
-                  )
-                  as LmsUnlockingOverrideCursorResponseDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              LmsUnlockingOverrideCursorResponseDto,
+            ),
+          ) as LmsUnlockingOverrideCursorResponseDto?;
           if (valueDes == null) continue;
           result.nextCursor.replace(valueDes);
           break;

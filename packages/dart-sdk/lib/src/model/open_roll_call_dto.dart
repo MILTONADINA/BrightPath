@@ -89,21 +89,17 @@ class _$OpenRollCallDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'dormitory_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.dormitoryId = valueDes;
           break;
         case r'roll_date':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(Date),
-                  )
-                  as Date;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Date),
+          ) as Date;
           result.rollDate = valueDes;
           break;
         default:

@@ -93,21 +93,17 @@ class _$EmploymentTransferResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'transfer':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(EmploymentTransferRowDto),
-                  )
-                  as EmploymentTransferRowDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EmploymentTransferRowDto),
+          ) as EmploymentTransferRowDto;
           result.transfer.replace(valueDes);
           break;
         case r'effect':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(EmploymentTransferEffectDto),
-                  )
-                  as EmploymentTransferEffectDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EmploymentTransferEffectDto),
+          ) as EmploymentTransferEffectDto;
           result.effect.replace(valueDes);
           break;
         default:

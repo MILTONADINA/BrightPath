@@ -102,29 +102,26 @@ class _$ActivityResultRecordViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'result_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.resultId = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.version = valueDes;
           break;
         case r'recognition':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ActivityResultRecordViewDtoRecognitionEnum,
-                    ),
-                  )
-                  as ActivityResultRecordViewDtoRecognitionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ActivityResultRecordViewDtoRecognitionEnum,
+            ),
+          ) as ActivityResultRecordViewDtoRecognitionEnum;
           result.recognition = valueDes;
           break;
         default:

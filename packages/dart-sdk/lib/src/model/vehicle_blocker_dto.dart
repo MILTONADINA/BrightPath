@@ -91,21 +91,17 @@ class _$VehicleBlockerDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(VehicleBlockerDtoCodeEnum),
-                  )
-                  as VehicleBlockerDtoCodeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(VehicleBlockerDtoCodeEnum),
+          ) as VehicleBlockerDtoCodeEnum;
           result.code = valueDes;
           break;
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.kind = valueDes;
           break;
         default:

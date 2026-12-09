@@ -116,12 +116,11 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProgressionBatchesControllerCreate201Response,
-                  ),
-                )
-                as ProgressionBatchesControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProgressionBatchesControllerCreate201Response,
+              ),
+            ) as ProgressionBatchesControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -201,12 +200,11 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProgressionBatchesControllerCreate201Response,
-                  ),
-                )
-                as ProgressionBatchesControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProgressionBatchesControllerCreate201Response,
+              ),
+            ) as ProgressionBatchesControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -299,12 +297,11 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProgressionBatchesControllerList200Response,
-                  ),
-                )
-                as ProgressionBatchesControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProgressionBatchesControllerList200Response,
+              ),
+            ) as ProgressionBatchesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -410,12 +407,11 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProgressionBatchesControllerCreate201Response,
-                  ),
-                )
-                as ProgressionBatchesControllerCreate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProgressionBatchesControllerCreate201Response,
+              ),
+            ) as ProgressionBatchesControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -521,12 +517,11 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProgressionDecisionsControllerCorrect201Response,
-                  ),
-                )
-                as ProgressionDecisionsControllerCorrect201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProgressionDecisionsControllerCorrect201Response,
+              ),
+            ) as ProgressionDecisionsControllerCorrect201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -631,12 +626,11 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProgressionDecisionsControllerHistory200Response,
-                  ),
-                )
-                as ProgressionDecisionsControllerHistory200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProgressionDecisionsControllerHistory200Response,
+              ),
+            ) as ProgressionDecisionsControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -745,12 +739,11 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProgressionDecisionsControllerList200Response,
-                  ),
-                )
-                as ProgressionDecisionsControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProgressionDecisionsControllerList200Response,
+              ),
+            ) as ProgressionDecisionsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -849,12 +842,11 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProgressionDecisionsControllerRecord201Response,
-                  ),
-                )
-                as ProgressionDecisionsControllerRecord201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProgressionDecisionsControllerRecord201Response,
+              ),
+            ) as ProgressionDecisionsControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -953,12 +945,11 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ProgressionDecisionsControllerReenter201Response,
-                  ),
-                )
-                as ProgressionDecisionsControllerReenter201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ProgressionDecisionsControllerReenter201Response,
+              ),
+            ) as ProgressionDecisionsControllerReenter201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1065,12 +1056,11 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransfersControllerAdmit201Response,
-                  ),
-                )
-                as TransfersControllerAdmit201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TransfersControllerAdmit201Response,
+              ),
+            ) as TransfersControllerAdmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1177,12 +1167,9 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransfersControllerOpen201Response,
-                  ),
-                )
-                as TransfersControllerOpen201Response;
+              rawResponse,
+              specifiedType: const FullType(TransfersControllerOpen201Response),
+            ) as TransfersControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1289,12 +1276,9 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransfersControllerOpen201Response,
-                  ),
-                )
-                as TransfersControllerOpen201Response;
+              rawResponse,
+              specifiedType: const FullType(TransfersControllerOpen201Response),
+            ) as TransfersControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1401,12 +1385,11 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransfersControllerExport201Response,
-                  ),
-                )
-                as TransfersControllerExport201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TransfersControllerExport201Response,
+              ),
+            ) as TransfersControllerExport201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1485,12 +1468,9 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransfersControllerGet200Response,
-                  ),
-                )
-                as TransfersControllerGet200Response;
+              rawResponse,
+              specifiedType: const FullType(TransfersControllerGet200Response),
+            ) as TransfersControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1597,12 +1577,9 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransfersControllerOpen201Response,
-                  ),
-                )
-                as TransfersControllerOpen201Response;
+              rawResponse,
+              specifiedType: const FullType(TransfersControllerOpen201Response),
+            ) as TransfersControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1710,12 +1687,9 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransfersControllerList200Response,
-                  ),
-                )
-                as TransfersControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(TransfersControllerList200Response),
+            ) as TransfersControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1813,12 +1787,9 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransfersControllerOpen201Response,
-                  ),
-                )
-                as TransfersControllerOpen201Response;
+              rawResponse,
+              specifiedType: const FullType(TransfersControllerOpen201Response),
+            ) as TransfersControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1925,12 +1896,9 @@ class LearnerMembershipApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TransfersControllerOpen201Response,
-                  ),
-                )
-                as TransfersControllerOpen201Response;
+              rawResponse,
+              specifiedType: const FullType(TransfersControllerOpen201Response),
+            ) as TransfersControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

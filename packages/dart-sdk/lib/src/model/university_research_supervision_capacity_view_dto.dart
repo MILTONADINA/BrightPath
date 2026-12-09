@@ -168,80 +168,67 @@ class _$UniversityResearchSupervisionCapacityViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'project_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.projectId = valueDes;
           break;
         case r'supervisor_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.supervisorId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityResearchSupervisionCapacityViewDtoStateEnum,
-                    ),
-                  )
-                  as UniversityResearchSupervisionCapacityViewDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityResearchSupervisionCapacityViewDtoStateEnum,
+            ),
+          ) as UniversityResearchSupervisionCapacityViewDtoStateEnum;
           result.state = valueDes;
           break;
         case r'rule':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      UniversityResearchSupervisionRuleViewDto,
-                    ),
-                  )
-                  as UniversityResearchSupervisionRuleViewDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              UniversityResearchSupervisionRuleViewDto,
+            ),
+          ) as UniversityResearchSupervisionRuleViewDto?;
           if (valueDes == null) continue;
           result.rule.replace(valueDes);
           break;
         case r'active_count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.activeCount = valueDes;
           break;
         case r'remaining':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.remaining = valueDes;
           break;
         case r'conflicts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      UniversityResearchSupervisionConflictFlagsDto,
-                    ),
-                  )
-                  as UniversityResearchSupervisionConflictFlagsDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UniversityResearchSupervisionConflictFlagsDto,
+            ),
+          ) as UniversityResearchSupervisionConflictFlagsDto;
           result.conflicts.replace(valueDes);
           break;
         case r'as_of':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.asOf = valueDes;
           break;
         default:

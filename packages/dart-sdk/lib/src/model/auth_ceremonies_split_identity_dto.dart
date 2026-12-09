@@ -107,34 +107,26 @@ class _$AuthCeremoniesSplitIdentityDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'evidence_refs':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.evidenceRefs.replace(valueDes);
           break;
         case r'moves':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AuthCeremoniesRecordMoveDto),
-                    ]),
-                  )
-                  as BuiltList<AuthCeremoniesRecordMoveDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AuthCeremoniesRecordMoveDto),
+            ]),
+          ) as BuiltList<AuthCeremoniesRecordMoveDto>;
           result.moves.replace(valueDes);
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         default:

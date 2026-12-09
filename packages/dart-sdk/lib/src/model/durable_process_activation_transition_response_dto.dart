@@ -130,52 +130,40 @@ class _$DurableProcessActivationTransitionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'profile_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.profileId = valueDes;
           break;
         case r'manifest_digest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.manifestDigest = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DurableProcessActivationTransitionResponseDtoStateEnum,
-                    ),
-                  )
-                  as DurableProcessActivationTransitionResponseDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              DurableProcessActivationTransitionResponseDtoStateEnum,
+            ),
+          ) as DurableProcessActivationTransitionResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'receipt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DurableProcessActivationReceiptDto,
-                    ),
-                  )
-                  as DurableProcessActivationReceiptDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DurableProcessActivationReceiptDto),
+          ) as DurableProcessActivationReceiptDto;
           result.receipt.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.replayed = valueDes;
           break;
         default:

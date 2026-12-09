@@ -107,12 +107,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryPrerequisiteEvaluationControllerEvaluate200Response,
-                  ),
-                )
-                as TertiaryPrerequisiteEvaluationControllerEvaluate200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryPrerequisiteEvaluationControllerEvaluate200Response,
+              ),
+            ) as TertiaryPrerequisiteEvaluationControllerEvaluate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -298,12 +297,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryRegistrationControllerCommitRegistration200Response,
-                  ),
-                )
-                as TertiaryRegistrationControllerCommitRegistration200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationControllerCommitRegistration200Response,
+              ),
+            ) as TertiaryRegistrationControllerCommitRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -399,12 +397,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryRegistrationDraftControllerRead200Response,
-                  ),
-                )
-                as TertiaryRegistrationDraftControllerRead200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationDraftControllerRead200Response,
+              ),
+            ) as TertiaryRegistrationDraftControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -509,12 +506,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryRegistrationDraftControllerRead200Response,
-                  ),
-                )
-                as TertiaryRegistrationDraftControllerRead200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationDraftControllerRead200Response,
+              ),
+            ) as TertiaryRegistrationDraftControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -608,12 +604,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryRegistrationDraftControllerRead200Response,
-                  ),
-                )
-                as TertiaryRegistrationDraftControllerRead200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationDraftControllerRead200Response,
+              ),
+            ) as TertiaryRegistrationDraftControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -712,12 +707,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response,
-                  ),
-                )
-                as TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response,
+              ),
+            ) as TertiaryRegistrationEvaluateControllerEvaluateRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -818,12 +812,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryRegistrationTransitionControllerDropRegistration200Response,
-                  ),
-                )
-                as TertiaryRegistrationTransitionControllerDropRegistration200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationTransitionControllerDropRegistration200Response,
+              ),
+            ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -925,12 +918,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryRegistrationTransitionControllerDropRegistration200Response,
-                  ),
-                )
-                as TertiaryRegistrationTransitionControllerDropRegistration200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationTransitionControllerDropRegistration200Response,
+              ),
+            ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1026,12 +1018,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryRegistrationControllerCommitRegistration200Response,
-                  ),
-                )
-                as TertiaryRegistrationControllerCommitRegistration200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationControllerCommitRegistration200Response,
+              ),
+            ) as TertiaryRegistrationControllerCommitRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1132,12 +1123,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryRegistrationTransitionControllerDropRegistration200Response,
-                  ),
-                )
-                as TertiaryRegistrationTransitionControllerDropRegistration200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationTransitionControllerDropRegistration200Response,
+              ),
+            ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1239,12 +1229,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryRegistrationTransitionControllerDropRegistration200Response,
-                  ),
-                )
-                as TertiaryRegistrationTransitionControllerDropRegistration200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationTransitionControllerDropRegistration200Response,
+              ),
+            ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1345,12 +1334,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryRegistrationTransitionControllerDropRegistration200Response,
-                  ),
-                )
-                as TertiaryRegistrationTransitionControllerDropRegistration200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationTransitionControllerDropRegistration200Response,
+              ),
+            ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1458,12 +1446,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryWaitlistResponseControllerRespond200Response,
-                  ),
-                )
-                as TertiaryWaitlistResponseControllerRespond200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryWaitlistResponseControllerRespond200Response,
+              ),
+            ) as TertiaryWaitlistResponseControllerRespond200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1554,12 +1541,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    UniversityTertiaryWaitlistControllerJoin200Response,
-                  ),
-                )
-                as UniversityTertiaryWaitlistControllerJoin200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityTertiaryWaitlistControllerJoin200Response,
+              ),
+            ) as UniversityTertiaryWaitlistControllerJoin200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1653,12 +1639,11 @@ class TertiaryRegistrationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    UniversityTertiaryWaitlistControllerOffer200Response,
-                  ),
-                )
-                as UniversityTertiaryWaitlistControllerOffer200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityTertiaryWaitlistControllerOffer200Response,
+              ),
+            ) as UniversityTertiaryWaitlistControllerOffer200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -332,12 +332,11 @@ class SMSApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SmsBudgetControllerActive200Response,
-                  ),
-                )
-                as SmsBudgetControllerActive200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SmsBudgetControllerActive200Response,
+              ),
+            ) as SmsBudgetControllerActive200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -439,12 +438,11 @@ class SMSApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    SmsBudgetControllerActive200Response,
-                  ),
-                )
-                as SmsBudgetControllerActive200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                SmsBudgetControllerActive200Response,
+              ),
+            ) as SmsBudgetControllerActive200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

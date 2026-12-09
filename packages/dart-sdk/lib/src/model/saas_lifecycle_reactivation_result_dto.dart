@@ -117,41 +117,33 @@ class _$SaasLifecycleReactivationResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'subscription_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.subscriptionId = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SaasLifecycleReactivationResultDtoStatusEnum,
-                    ),
-                  )
-                  as SaasLifecycleReactivationResultDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SaasLifecycleReactivationResultDtoStatusEnum,
+            ),
+          ) as SaasLifecycleReactivationResultDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'term':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(SaasLifecycleTermViewDto),
-                  )
-                  as SaasLifecycleTermViewDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SaasLifecycleTermViewDto),
+          ) as SaasLifecycleTermViewDto;
           result.term.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.replayed = valueDes;
           break;
         default:

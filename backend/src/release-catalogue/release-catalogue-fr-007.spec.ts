@@ -16,6 +16,7 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
   'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
   'enrolment.existing_batch.commit':
     'POST /api/v1/enrolment-batches/:batchId/commit',
@@ -169,6 +170,25 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/academic-publication/grades/:versionId/corrections',
   'publication.grade.withdraw':
     'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
+  // Versioned timetable (G2.1 slice B; release-catalogue-timetable-versions.spec.ts
+  // reads each binding from its controller).
+  'timetable.draft.create': 'POST /api/v1/timetables/drafts',
+  'timetable.draft.read': 'GET /api/v1/timetables/drafts/:id',
+  'timetable.version.list': 'GET /api/v1/timetables/versions',
+  'timetable.version.exceptions_read':
+    'GET /api/v1/timetables/versions/:id/exceptions',
+  'timetable.draft.publish': 'POST /api/v1/timetables/drafts/:id/publish',
+  'timetable.version.deliveries_read':
+    'GET /api/v1/timetables/versions/:id/deliveries',
+  'timetable.version.current_read': 'GET /api/v1/timetables/current',
+  'timetable.version.student_projection_read':
+    'GET /api/v1/timetables/student/:studentId/projection',
+  'timetable.version.withdraw': 'POST /api/v1/timetables/versions/:id/withdraw',
+  'timetable.policy.create': 'POST /api/v1/timetables/policies',
+  'timetable.policy.current_read': 'GET /api/v1/timetables/policies/current',
+  'timetable.version.exception_record':
+    'POST /api/v1/timetables/versions/:id/exceptions',
+  'timetable.utilization.read': 'GET /api/v1/timetables/utilization',
   // Views (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50-54): all NOT_MAPPED,
   // so no id is pinned; release-catalogue-rows-views.spec.ts pins the absence.
 };

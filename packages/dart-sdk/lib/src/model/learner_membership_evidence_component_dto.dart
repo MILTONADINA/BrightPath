@@ -109,32 +109,26 @@ class _$LearnerMembershipEvidenceComponentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.key = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LearnerMembershipEvidenceComponentDtoStateEnum,
-                    ),
-                  )
-                  as LearnerMembershipEvidenceComponentDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LearnerMembershipEvidenceComponentDtoStateEnum,
+            ),
+          ) as LearnerMembershipEvidenceComponentDtoStateEnum;
           result.state = valueDes;
           break;
         case r'version_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.versionRef = valueDes;
           break;
         default:

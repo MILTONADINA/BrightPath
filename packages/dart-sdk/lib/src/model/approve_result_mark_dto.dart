@@ -93,23 +93,19 @@ class _$ApproveResultMarkDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'conflict_check':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ApproveResultMarkDtoConflictCheckEnum,
-                    ),
-                  )
-                  as ApproveResultMarkDtoConflictCheckEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ApproveResultMarkDtoConflictCheckEnum,
+            ),
+          ) as ApproveResultMarkDtoConflictCheckEnum;
           result.conflictCheck = valueDes;
           break;
         default:

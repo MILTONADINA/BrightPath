@@ -112,41 +112,33 @@ class _$CreateLocaleTemplateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'language_code':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.languageCode = valueDes;
           break;
         case r'template_key':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateLocaleTemplateDtoTemplateKeyEnum,
-                    ),
-                  )
-                  as CreateLocaleTemplateDtoTemplateKeyEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CreateLocaleTemplateDtoTemplateKeyEnum,
+            ),
+          ) as CreateLocaleTemplateDtoTemplateKeyEnum;
           result.templateKey = valueDes;
           break;
         case r'body_text':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.bodyText = valueDes;
           break;
         default:

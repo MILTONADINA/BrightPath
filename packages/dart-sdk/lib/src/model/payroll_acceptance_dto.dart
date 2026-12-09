@@ -122,52 +122,38 @@ class _$PayrollAcceptanceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'batchId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.batchId = valueDes;
           break;
         case r'evidenceRef':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.evidenceRef = valueDes;
           break;
         case r'environment':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      PayrollAcceptanceDtoEnvironmentEnum,
-                    ),
-                  )
-                  as PayrollAcceptanceDtoEnvironmentEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PayrollAcceptanceDtoEnvironmentEnum),
+          ) as PayrollAcceptanceDtoEnvironmentEnum;
           result.environment = valueDes;
           break;
         case r'signature':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.signature = valueDes;
           break;
         case r'acceptedInstructionIds':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.acceptedInstructionIds.replace(valueDes);
           break;
         default:

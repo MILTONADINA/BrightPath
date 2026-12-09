@@ -118,43 +118,35 @@ class _$ProviderDataExchangeImportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'connection':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.connection = valueDes;
           break;
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ProviderDataExchangeImportDtoKindEnum,
-                    ),
-                  )
-                  as ProviderDataExchangeImportDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ProviderDataExchangeImportDtoKindEnum,
+            ),
+          ) as ProviderDataExchangeImportDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'records':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(ProviderDataExchangeImportRecordDto),
-                    ]),
-                  )
-                  as BuiltList<ProviderDataExchangeImportRecordDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(ProviderDataExchangeImportRecordDto),
+            ]),
+          ) as BuiltList<ProviderDataExchangeImportRecordDto>;
           result.records.replace(valueDes);
           break;
         default:

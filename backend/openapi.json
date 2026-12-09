@@ -50623,6 +50623,116 @@
         ]
       }
     },
+    "/api/v1/communication/dispatches": {
+      "post": {
+        "operationId": "CommDispatchAcceptController_accept",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommDispatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommDispatchResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommDispatchResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "COMM_CAPABILITY_NOT_GRANTED or a refusal code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Accept a conversation dispatch: commit the message, its audience and outbox rows before any send",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/principal/recipient-counts": {
       "get": {
         "operationId": "PrincipalController_recipientCounts",
@@ -243078,6 +243188,77 @@
           "limit",
           "offset",
           "has_more"
+        ]
+      },
+      "CommDispatchDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency key. A replay by the same sender returns the same message and operation refs."
+          },
+          "message_ref": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stored conversation message owned by the sender"
+          },
+          "audience_ref": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Backend-held audience; school, purpose, locale and relationships are server-resolved"
+          },
+          "channels": {
+            "type": "array",
+            "description": "Channels to dispatch on; each is admitted separately",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sms"
+              ]
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "message_ref",
+          "audience_ref",
+          "channels"
+        ]
+      },
+      "CommDispatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when this intent was accepted earlier and is replayed"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/CommOutboxAudienceDto"
+          },
+          "operation_refs": {
+            "description": "One recipient operation id per recipient and channel",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "message_id",
+          "intent_id",
+          "replayed",
+          "audience",
+          "operation_refs"
         ]
       },
       "PrincipalAssignHodDto": {

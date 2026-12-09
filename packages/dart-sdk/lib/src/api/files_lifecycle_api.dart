@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'dart:typed_data';
+
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/api_file_issuance_controller_confirm200_response.dart';
 import 'package:brightpath_api/src/model/api_file_issuance_controller_reserve200_response.dart';
@@ -110,12 +111,11 @@ class FilesLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiFileIssuanceControllerConfirm200Response,
-                  ),
-                )
-                as ApiFileIssuanceControllerConfirm200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiFileIssuanceControllerConfirm200Response,
+              ),
+            ) as ApiFileIssuanceControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -221,12 +221,11 @@ class FilesLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiFileIssuanceControllerConfirm200Response,
-                  ),
-                )
-                as ApiFileIssuanceControllerConfirm200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiFileIssuanceControllerConfirm200Response,
+              ),
+            ) as ApiFileIssuanceControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -335,12 +334,11 @@ class FilesLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiFileIssuanceControllerConfirm200Response,
-                  ),
-                )
-                as ApiFileIssuanceControllerConfirm200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiFileIssuanceControllerConfirm200Response,
+              ),
+            ) as ApiFileIssuanceControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -434,12 +432,11 @@ class FilesLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiFileIssuanceControllerReserve200Response,
-                  ),
-                )
-                as ApiFileIssuanceControllerReserve200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiFileIssuanceControllerReserve200Response,
+              ),
+            ) as ApiFileIssuanceControllerReserve200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -540,12 +537,11 @@ class FilesLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiFileIssuanceControllerConfirm200Response,
-                  ),
-                )
-                as ApiFileIssuanceControllerConfirm200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiFileIssuanceControllerConfirm200Response,
+              ),
+            ) as ApiFileIssuanceControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -724,12 +720,11 @@ class FilesLifecycleApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiFileIssuanceControllerConfirm200Response,
-                  ),
-                )
-                as ApiFileIssuanceControllerConfirm200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiFileIssuanceControllerConfirm200Response,
+              ),
+            ) as ApiFileIssuanceControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

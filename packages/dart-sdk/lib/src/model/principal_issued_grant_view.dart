@@ -104,32 +104,24 @@ class _$PrincipalIssuedGrantViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'grant':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(PrincipalGrantRowView),
-                  )
-                  as PrincipalGrantRowView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(PrincipalGrantRowView),
+          ) as PrincipalGrantRowView;
           result.grant.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.replayed = valueDes;
           break;
         case r'delivery':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      PrincipalGrantDeliveryView,
-                    ),
-                  )
-                  as PrincipalGrantDeliveryView?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(PrincipalGrantDeliveryView),
+          ) as PrincipalGrantDeliveryView?;
           if (valueDes == null) continue;
           result.delivery.replace(valueDes);
           break;

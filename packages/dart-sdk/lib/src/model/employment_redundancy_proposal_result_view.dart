@@ -96,25 +96,17 @@ class _$EmploymentRedundancyProposalResultViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'proposal':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      EmploymentRedundancyProposalView,
-                    ),
-                  )
-                  as EmploymentRedundancyProposalView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EmploymentRedundancyProposalView),
+          ) as EmploymentRedundancyProposalView;
           result.proposal.replace(valueDes);
           break;
         case r'effect':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      EmploymentRedundancyEffectView,
-                    ),
-                  )
-                  as EmploymentRedundancyEffectView;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EmploymentRedundancyEffectView),
+          ) as EmploymentRedundancyEffectView;
           result.effect.replace(valueDes);
           break;
         default:

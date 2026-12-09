@@ -98,21 +98,17 @@ class _$LmsAssignmentJourneyGraderLearnerDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'studentRef':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.studentRef = valueDes;
           break;
         case r'displayName':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.displayName = valueDes;
           break;

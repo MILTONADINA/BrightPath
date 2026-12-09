@@ -113,34 +113,28 @@ class _$AcademicPublicationHistoryPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AcademicPublicationReviewVersionDto),
-                    ]),
-                  )
-                  as BuiltList<AcademicPublicationReviewVersionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AcademicPublicationReviewVersionDto),
+            ]),
+          ) as BuiltList<AcademicPublicationReviewVersionDto>;
           result.items.replace(valueDes);
           break;
         case r'pagination':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AcademicPublicationHistoryPageDtoPaginationEnum,
-                    ),
-                  )
-                  as AcademicPublicationHistoryPageDtoPaginationEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AcademicPublicationHistoryPageDtoPaginationEnum,
+            ),
+          ) as AcademicPublicationHistoryPageDtoPaginationEnum;
           result.pagination = valueDes;
           break;
         case r'next_before_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.nextBeforeVersion = valueDes;
           break;

@@ -100,30 +100,24 @@ class _$CreateReminderDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'due_work':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(CreateReminderDtoDueWorkEnum),
-                  )
-                  as CreateReminderDtoDueWorkEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CreateReminderDtoDueWorkEnum),
+          ) as CreateReminderDtoDueWorkEnum;
           result.dueWork = valueDes;
           break;
         case r'recipient_user_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.recipientUserId = valueDes;
           break;
         default:

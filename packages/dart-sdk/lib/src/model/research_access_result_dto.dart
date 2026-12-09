@@ -112,40 +112,33 @@ class _$ResearchAccessResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.id = valueDes;
           break;
         case r'proposal_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.proposalVersion = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ResearchAccessResultDtoPurposeEnum,
-                    ),
-                  )
-                  as ResearchAccessResultDtoPurposeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ResearchAccessResultDtoPurposeEnum),
+          ) as ResearchAccessResultDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'relationship':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ResearchAccessResultDtoRelationshipEnum,
-                    ),
-                  )
-                  as ResearchAccessResultDtoRelationshipEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              ResearchAccessResultDtoRelationshipEnum,
+            ),
+          ) as ResearchAccessResultDtoRelationshipEnum;
           result.relationship = valueDes;
           break;
         default:

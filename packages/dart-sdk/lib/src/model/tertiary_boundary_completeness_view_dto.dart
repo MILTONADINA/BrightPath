@@ -107,32 +107,26 @@ class _$TertiaryBoundaryCompletenessViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'operation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.operation = valueDes;
           break;
         case r'complete':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.complete = valueDes;
           break;
         case r'missing':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryBoundaryCompletenessViewDtoMissingEnum),
-                    ]),
-                  )
-                  as BuiltList<TertiaryBoundaryCompletenessViewDtoMissingEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryBoundaryCompletenessViewDtoMissingEnum),
+            ]),
+          ) as BuiltList<TertiaryBoundaryCompletenessViewDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;
         default:

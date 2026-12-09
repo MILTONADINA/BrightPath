@@ -120,38 +120,33 @@ class _$LmsAssignmentJourneyLegacyResultResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'resultId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.resultId = valueDes;
           break;
         case r'resultVersion':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.resultVersion = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsAssignmentJourneyLegacyResultResponseDtoStateEnum,
-                    ),
-                  )
-                  as LmsAssignmentJourneyLegacyResultResponseDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsAssignmentJourneyLegacyResultResponseDtoStateEnum,
+            ),
+          ) as LmsAssignmentJourneyLegacyResultResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'submissionId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.submissionId = valueDes;
           break;

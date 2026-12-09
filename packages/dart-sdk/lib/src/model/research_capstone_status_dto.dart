@@ -129,52 +129,42 @@ class _$ResearchCapstoneStatusDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'project_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.projectId = valueDes;
           break;
         case r'rule_version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.ruleVersion = valueDes;
           break;
         case r'steps':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType(ResearchCapstoneStatusDtoStepsEnum),
-                    ]),
-                  )
-                  as BuiltMap<String, ResearchCapstoneStatusDtoStepsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType(ResearchCapstoneStatusDtoStepsEnum),
+            ]),
+          ) as BuiltMap<String, ResearchCapstoneStatusDtoStepsEnum>;
           result.steps.replace(valueDes);
           break;
         case r'activity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ResearchCapstoneActivityDto),
-                  )
-                  as ResearchCapstoneActivityDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ResearchCapstoneActivityDto),
+          ) as ResearchCapstoneActivityDto;
           result.activity.replace(valueDes);
           break;
         case r'award_contributes':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.awardContributes = valueDes;
           break;
         default:

@@ -97,21 +97,17 @@ class _$ApiDtoErrorsSessionSettingsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'success':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.success = valueDes;
           break;
         case r'settings':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(UpdateSessionSettingsDto),
-                  )
-                  as UpdateSessionSettingsDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(UpdateSessionSettingsDto),
+          ) as UpdateSessionSettingsDto;
           result.settings.replace(valueDes);
           break;
         default:

@@ -114,38 +114,31 @@ class _$SyncDatasetPreloadPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'dataset':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(SyncDatasetDescriptorDto),
-                  )
-                  as SyncDatasetDescriptorDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SyncDatasetDescriptorDto),
+          ) as SyncDatasetDescriptorDto;
           result.dataset.replace(valueDes);
           break;
         case r'page':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.page = valueDes;
           break;
         case r'collections':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SyncDatasetPreloadCollectionsDto,
-                    ),
-                  )
-                  as SyncDatasetPreloadCollectionsDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SyncDatasetPreloadCollectionsDto),
+          ) as SyncDatasetPreloadCollectionsDto;
           result.collections.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

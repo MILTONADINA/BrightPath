@@ -139,65 +139,54 @@ class _$SyncRepairAdvisoryViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'advisory_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.advisoryId = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'repair_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.repairKind = valueDes;
           break;
         case r'unsynced_count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(int))
-                  as int;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
           result.unsyncedCount = valueDes;
           break;
         case r'disclosed_rpo':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.disclosedRpo = valueDes;
           break;
         case r'acknowledged_at':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(DateTime),
-                  )
-                  as DateTime;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DateTime),
+          ) as DateTime;
           result.acknowledgedAt = valueDes;
           break;
         case r'recovery_of_lost_bytes':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      SyncRepairAdvisoryViewRecoveryOfLostBytesEnum,
-                    ),
-                  )
-                  as SyncRepairAdvisoryViewRecoveryOfLostBytesEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              SyncRepairAdvisoryViewRecoveryOfLostBytesEnum,
+            ),
+          ) as SyncRepairAdvisoryViewRecoveryOfLostBytesEnum;
           result.recoveryOfLostBytes = valueDes;
           break;
         default:

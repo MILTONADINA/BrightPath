@@ -109,32 +109,26 @@ class _$AssetJourneyReceiptResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'receipt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AssetJourneyReceiptRowDto),
-                  )
-                  as AssetJourneyReceiptRowDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetJourneyReceiptRowDto),
+          ) as AssetJourneyReceiptRowDto;
           result.receipt.replace(valueDes);
           break;
         case r'lines':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AssetJourneyReceiptLineRowDto),
-                    ]),
-                  )
-                  as BuiltList<AssetJourneyReceiptLineRowDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AssetJourneyReceiptLineRowDto),
+            ]),
+          ) as BuiltList<AssetJourneyReceiptLineRowDto>;
           result.lines.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.replayed = valueDes;
           break;
         default:

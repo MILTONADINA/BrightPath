@@ -93,12 +93,11 @@ class TertiaryCatalogueApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryCataloguePublicationControllerPublish200Response,
-                  ),
-                )
-                as TertiaryCataloguePublicationControllerPublish200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryCataloguePublicationControllerPublish200Response,
+              ),
+            ) as TertiaryCataloguePublicationControllerPublish200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -192,12 +191,11 @@ class TertiaryCatalogueApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryCourseDraftControllerCreateVersion200Response,
-                  ),
-                )
-                as TertiaryCourseDraftControllerCreateVersion200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryCourseDraftControllerCreateVersion200Response,
+              ),
+            ) as TertiaryCourseDraftControllerCreateVersion200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -291,12 +289,11 @@ class TertiaryCatalogueApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    TertiaryProgrammeDraftControllerCreateVersion200Response,
-                  ),
-                )
-                as TertiaryProgrammeDraftControllerCreateVersion200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryProgrammeDraftControllerCreateVersion200Response,
+              ),
+            ) as TertiaryProgrammeDraftControllerCreateVersion200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -137,60 +137,49 @@ class _$IntegrationsProviderCustodyReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'provider':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.provider = valueDes;
           break;
         case r'provider_status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      IntegrationsProviderCustodyReportDtoProviderStatusEnum,
-                    ),
-                  )
-                  as IntegrationsProviderCustodyReportDtoProviderStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              IntegrationsProviderCustodyReportDtoProviderStatusEnum,
+            ),
+          ) as IntegrationsProviderCustodyReportDtoProviderStatusEnum;
           result.providerStatus = valueDes;
           break;
         case r'revalidation_required':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.revalidationRequired = valueDes;
           break;
         case r'binding_changed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.bindingChanged.replace(valueDes);
           break;
         case r'decisions_invalidated':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.decisionsInvalidated = valueDes;
           break;
         case r'operations':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(IntegrationsDependentOperationVerdictDto),
-                    ]),
-                  )
-                  as BuiltList<IntegrationsDependentOperationVerdictDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(IntegrationsDependentOperationVerdictDto),
+            ]),
+          ) as BuiltList<IntegrationsDependentOperationVerdictDto>;
           result.operations.replace(valueDes);
           break;
         default:

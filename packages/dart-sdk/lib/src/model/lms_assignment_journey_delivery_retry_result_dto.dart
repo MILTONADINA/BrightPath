@@ -99,23 +99,19 @@ class _$LmsAssignmentJourneyDeliveryRetryResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'deliveryId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.deliveryId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum,
-                    ),
-                  )
-                  as LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum,
+            ),
+          ) as LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum;
           result.state = valueDes;
           break;
         default:

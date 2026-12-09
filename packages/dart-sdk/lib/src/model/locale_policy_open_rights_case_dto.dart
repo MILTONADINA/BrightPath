@@ -150,72 +150,58 @@ class _$LocalePolicyOpenRightsCaseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'organization_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.organizationId = valueDes;
           break;
         case r'right_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LocalePolicyOpenRightsCaseDtoRightKindEnum,
-                    ),
-                  )
-                  as LocalePolicyOpenRightsCaseDtoRightKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LocalePolicyOpenRightsCaseDtoRightKindEnum,
+            ),
+          ) as LocalePolicyOpenRightsCaseDtoRightKindEnum;
           result.rightKind = valueDes;
           break;
         case r'requester_kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LocalePolicyOpenRightsCaseDtoRequesterKindEnum,
-                    ),
-                  )
-                  as LocalePolicyOpenRightsCaseDtoRequesterKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LocalePolicyOpenRightsCaseDtoRequesterKindEnum,
+            ),
+          ) as LocalePolicyOpenRightsCaseDtoRequesterKindEnum;
           result.requesterKind = valueDes;
           break;
         case r'subject_identifier':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.subjectIdentifier = valueDes;
           break;
         case r'channel':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LocalePolicyOpenRightsCaseDtoChannelEnum,
-                    ),
-                  )
-                  as LocalePolicyOpenRightsCaseDtoChannelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LocalePolicyOpenRightsCaseDtoChannelEnum,
+            ),
+          ) as LocalePolicyOpenRightsCaseDtoChannelEnum;
           result.channel = valueDes;
           break;
         case r'authority_evidence_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.authorityEvidenceRef = valueDes;
           break;
         default:

@@ -132,59 +132,48 @@ class _$GradingScaleSpecResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'input_unit':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.inputUnit = valueDes;
           break;
         case r'resolution_places':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.resolutionPlaces = valueDes;
           break;
         case r'domain_min':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.domainMin = valueDes;
           break;
         case r'domain_max':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.domainMax = valueDes;
           break;
         case r'rounding':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      GradingScaleRoundingDto,
-                    ),
-                  )
-                  as GradingScaleRoundingDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(GradingScaleRoundingDto),
+          ) as GradingScaleRoundingDto?;
           if (valueDes == null) continue;
           result.rounding.replace(valueDes);
           break;
         case r'bands':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(GradingScaleBandDto),
-                    ]),
-                  )
-                  as BuiltList<GradingScaleBandDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(GradingScaleBandDto),
+            ]),
+          ) as BuiltList<GradingScaleBandDto>;
           result.bands.replace(valueDes);
           break;
         default:

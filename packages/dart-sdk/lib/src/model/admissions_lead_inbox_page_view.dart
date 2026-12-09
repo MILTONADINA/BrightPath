@@ -96,23 +96,19 @@ class _$AdmissionsLeadInboxPageViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AdmissionsLeadInboxItemView),
-                    ]),
-                  )
-                  as BuiltList<AdmissionsLeadInboxItemView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AdmissionsLeadInboxItemView),
+            ]),
+          ) as BuiltList<AdmissionsLeadInboxItemView>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AdmissionsPageMetaDto),
-                  )
-                  as AdmissionsPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AdmissionsPageMetaDto),
+          ) as AdmissionsPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

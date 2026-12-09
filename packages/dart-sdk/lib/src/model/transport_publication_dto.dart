@@ -95,23 +95,17 @@ class _$TransportPublicationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TransportPublicationDtoStateEnum,
-                    ),
-                  )
-                  as TransportPublicationDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TransportPublicationDtoStateEnum),
+          ) as TransportPublicationDtoStateEnum;
           result.state = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
           if (valueDes == null) continue;
           result.version = valueDes;
           break;

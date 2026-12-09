@@ -108,33 +108,27 @@ class _$AssetStockCountResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'count':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AssetStockCountRowDto),
-                  )
-                  as AssetStockCountRowDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetStockCountRowDto),
+          ) as AssetStockCountRowDto;
           result.count.replace(valueDes);
           break;
         case r'variance':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      AssetStockCountVarianceRowDto,
-                    ),
-                  )
-                  as AssetStockCountVarianceRowDto?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              AssetStockCountVarianceRowDto,
+            ),
+          ) as AssetStockCountVarianceRowDto?;
           if (valueDes == null) continue;
           result.variance.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.replayed = valueDes;
           break;
         default:

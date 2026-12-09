@@ -141,55 +141,49 @@ class _$AlumniEventModelOperationsItemResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'reservation_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.reservationId = valueDes;
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.state = valueDes;
           break;
         case r'event_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.eventVersion = valueDes;
           break;
         case r'guest_count':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.guestCount = valueDes;
           break;
         case r'accommodations':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AlumniEventModelAccommodationResponseDto),
-                    ]),
-                  )
-                  as BuiltList<AlumniEventModelAccommodationResponseDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AlumniEventModelAccommodationResponseDto),
+            ]),
+          ) as BuiltList<AlumniEventModelAccommodationResponseDto>;
           result.accommodations.replace(valueDes);
           break;
         case r'fee_clearance':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum,
-                    ),
-                  )
-                  as AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum,
+            ),
+          ) as AlumniEventModelOperationsItemResponseDtoFeeClearanceEnum;
           result.feeClearance = valueDes;
           break;
         default:

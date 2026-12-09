@@ -98,23 +98,19 @@ class _$TimetableUtilizationCompletenessDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'complete':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.complete = valueDes;
           break;
         case r'reasons':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TimetableUtilizationCompletenessDtoReasonsEnum),
-                    ]),
-                  )
-                  as BuiltList<TimetableUtilizationCompletenessDtoReasonsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TimetableUtilizationCompletenessDtoReasonsEnum),
+            ]),
+          ) as BuiltList<TimetableUtilizationCompletenessDtoReasonsEnum>;
           result.reasons.replace(valueDes);
           break;
         default:

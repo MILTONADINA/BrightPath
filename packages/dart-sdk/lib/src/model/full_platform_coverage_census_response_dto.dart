@@ -140,63 +140,47 @@ class _$FullPlatformCoverageCensusResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'gate':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FullPlatformCoverageCensusResponseDtoGateEnum,
-                    ),
-                  )
-                  as FullPlatformCoverageCensusResponseDtoGateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              FullPlatformCoverageCensusResponseDtoGateEnum,
+            ),
+          ) as FullPlatformCoverageCensusResponseDtoGateEnum;
           result.gate = valueDes;
           break;
         case r'counts':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      FullPlatformCoverageCountsDto,
-                    ),
-                  )
-                  as FullPlatformCoverageCountsDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FullPlatformCoverageCountsDto),
+          ) as FullPlatformCoverageCountsDto;
           result.counts.replace(valueDes);
           break;
         case r'openReasons':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.openReasons.replace(valueDes);
           break;
         case r'page':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(FullPlatformCoveragePageDto),
-                  )
-                  as FullPlatformCoveragePageDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(FullPlatformCoveragePageDto),
+          ) as FullPlatformCoveragePageDto;
           result.page.replace(valueDes);
           break;
         case r'evaluatedAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.evaluatedAt = valueDes;
           break;
         case r'registerDigest':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.registerDigest = valueDes;
           break;
         default:

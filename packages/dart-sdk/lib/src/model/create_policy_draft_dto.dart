@@ -93,23 +93,17 @@ class _$CreatePolicyDraftDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'configuration':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AttendancePolicyConfigurationDto,
-                    ),
-                  )
-                  as AttendancePolicyConfigurationDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AttendancePolicyConfigurationDto),
+          ) as AttendancePolicyConfigurationDto;
           result.configuration.replace(valueDes);
           break;
         default:

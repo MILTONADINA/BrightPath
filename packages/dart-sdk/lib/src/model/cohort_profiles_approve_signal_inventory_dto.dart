@@ -211,124 +211,102 @@ class _$CohortProfilesApproveSignalInventoryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'inventory_type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum,
-                    ),
-                  )
-                  as CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum,
+            ),
+          ) as CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum;
           result.inventoryType = valueDes;
           break;
         case r'journey':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.journey = valueDes;
           break;
         case r'signal_name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.signalName = valueDes;
           break;
         case r'unit':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CohortProfilesApproveSignalInventoryDtoUnitEnum,
-                    ),
-                  )
-                  as CohortProfilesApproveSignalInventoryDtoUnitEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CohortProfilesApproveSignalInventoryDtoUnitEnum,
+            ),
+          ) as CohortProfilesApproveSignalInventoryDtoUnitEnum;
           result.unit = valueDes;
           break;
         case r'outcome_values':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.outcomeValues.replace(valueDes);
           break;
         case r'fields':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CohortProfilesSignalFieldDto),
-                    ]),
-                  )
-                  as BuiltList<CohortProfilesSignalFieldDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CohortProfilesSignalFieldDto),
+            ]),
+          ) as BuiltList<CohortProfilesSignalFieldDto>;
           result.fields.replace(valueDes);
           break;
         case r'labels':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CohortProfilesSignalLabelDto),
-                    ]),
-                  )
-                  as BuiltList<CohortProfilesSignalLabelDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CohortProfilesSignalLabelDto),
+            ]),
+          ) as BuiltList<CohortProfilesSignalLabelDto>;
           result.labels.replace(valueDes);
           break;
         case r'retention_class':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.retentionClass = valueDes;
           break;
         case r'retention_days':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.retentionDays = valueDes;
           break;
         case r'alert_owner':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.alertOwner = valueDes;
           break;
         case r'runbook_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.runbookRef = valueDes;
           break;
         case r'missing_signal_after_seconds':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.missingSignalAfterSeconds = valueDes;
           break;
         default:

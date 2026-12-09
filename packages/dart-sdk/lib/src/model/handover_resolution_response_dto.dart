@@ -106,32 +106,26 @@ class _$HandoverResolutionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'event':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(CustodyEventDto),
-                  )
-                  as CustodyEventDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CustodyEventDto),
+          ) as CustodyEventDto;
           result.event.replace(valueDes);
           break;
         case r'state':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      HandoverResolutionResponseDtoStateEnum,
-                    ),
-                  )
-                  as HandoverResolutionResponseDtoStateEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              HandoverResolutionResponseDtoStateEnum,
+            ),
+          ) as HandoverResolutionResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'duplicate':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.duplicate = valueDes;
           break;
         default:

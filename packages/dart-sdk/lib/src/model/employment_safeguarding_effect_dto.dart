@@ -103,30 +103,24 @@ class _$EmploymentSafeguardingEffectDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'externalAuthorityContacted':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.externalAuthorityContacted = valueDes;
           break;
         case r'providerCalled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.providerCalled = valueDes;
           break;
         case r'complaintCreated':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.complaintCreated = valueDes;
           break;
         default:

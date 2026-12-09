@@ -126,49 +126,42 @@ class _$LmsQuizOwnAttemptViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'attempt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(LmsQuizOwnAttemptRecordDto),
-                  )
-                  as LmsQuizOwnAttemptRecordDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LmsQuizOwnAttemptRecordDto),
+          ) as LmsQuizOwnAttemptRecordDto;
           result.attempt.replace(valueDes);
           break;
         case r'version_no':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.versionNo = valueDes;
           break;
         case r'deadline_passed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.deadlinePassed = valueDes;
           break;
         case r'questions':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LmsQuizOwnAttemptQuestionDto),
-                    ]),
-                  )
-                  as BuiltList<LmsQuizOwnAttemptQuestionDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LmsQuizOwnAttemptQuestionDto),
+            ]),
+          ) as BuiltList<LmsQuizOwnAttemptQuestionDto>;
           result.questions.replace(valueDes);
           break;
         case r'answers':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LmsQuizOwnAttemptAnswerDto),
-                    ]),
-                  )
-                  as BuiltList<LmsQuizOwnAttemptAnswerDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LmsQuizOwnAttemptAnswerDto),
+            ]),
+          ) as BuiltList<LmsQuizOwnAttemptAnswerDto>;
           result.answers.replace(valueDes);
           break;
         default:

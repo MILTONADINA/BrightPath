@@ -113,41 +113,34 @@ class _$LmsQuizAnswerSaveDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'sequence_no':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.sequenceNo = valueDes;
           break;
         case r'response_type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsQuizAnswerSaveDtoResponseTypeEnum,
-                    ),
-                  )
-                  as LmsQuizAnswerSaveDtoResponseTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(LmsQuizAnswerSaveDtoResponseTypeEnum),
+          ) as LmsQuizAnswerSaveDtoResponseTypeEnum;
           result.responseType = valueDes;
           break;
         case r'response':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltMap, [
-                      FullType(String),
-                      FullType.nullable(JsonObject),
-                    ]),
-                  )
-                  as BuiltMap<String, JsonObject?>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType.nullable(JsonObject),
+            ]),
+          ) as BuiltMap<String, JsonObject?>;
           result.response.replace(valueDes);
           break;
         default:

@@ -111,12 +111,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionUnlockingControllerReport201Response,
-                  ),
-                )
-                as LmsDiscussionUnlockingControllerReport201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -217,12 +216,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionCurationControllerExecute200Response,
-                  ),
-                )
-                as LmsDiscussionCurationControllerExecute200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionCurationControllerExecute200Response,
+              ),
+            ) as LmsDiscussionCurationControllerExecute200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -323,12 +321,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionUnlockingControllerReport201Response,
-                  ),
-                )
-                as LmsDiscussionUnlockingControllerReport201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -429,12 +426,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionUnlockingControllerReport201Response,
-                  ),
-                )
-                as LmsDiscussionUnlockingControllerReport201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -535,12 +531,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionUnlockingControllerReport201Response,
-                  ),
-                )
-                as LmsDiscussionUnlockingControllerReport201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -641,12 +636,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionUnlockingControllerReport201Response,
-                  ),
-                )
-                as LmsDiscussionUnlockingControllerReport201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -747,12 +741,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionUnlockingControllerReport201Response,
-                  ),
-                )
-                as LmsDiscussionUnlockingControllerReport201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -860,12 +853,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionThreadControllerThread200Response,
-                  ),
-                )
-                as LmsDiscussionThreadControllerThread200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionThreadControllerThread200Response,
+              ),
+            ) as LmsDiscussionThreadControllerThread200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -977,12 +969,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionTopicsControllerTopics200Response,
-                  ),
-                )
-                as LmsDiscussionTopicsControllerTopics200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionTopicsControllerTopics200Response,
+              ),
+            ) as LmsDiscussionTopicsControllerTopics200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1087,12 +1078,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionUnlockingControllerReport201Response,
-                  ),
-                )
-                as LmsDiscussionUnlockingControllerReport201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1193,12 +1183,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionUnlockingControllerReport201Response,
-                  ),
-                )
-                as LmsDiscussionUnlockingControllerReport201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1299,12 +1288,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionUnlockingControllerEscalate201Response,
-                  ),
-                )
-                as LmsDiscussionUnlockingControllerEscalate201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerEscalate201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerEscalate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1405,12 +1393,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionUnlockingControllerReport201Response,
-                  ),
-                )
-                as LmsDiscussionUnlockingControllerReport201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1511,12 +1498,11 @@ class LMSDiscussionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    LmsDiscussionUnlockingControllerReport201Response,
-                  ),
-                )
-                as LmsDiscussionUnlockingControllerReport201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

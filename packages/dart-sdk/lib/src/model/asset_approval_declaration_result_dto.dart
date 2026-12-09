@@ -96,23 +96,17 @@ class _$AssetApprovalDeclarationResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'declaration':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AssetApprovalDeclarationRecordDto,
-                    ),
-                  )
-                  as AssetApprovalDeclarationRecordDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AssetApprovalDeclarationRecordDto),
+          ) as AssetApprovalDeclarationRecordDto;
           result.declaration.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.replayed = valueDes;
           break;
         default:

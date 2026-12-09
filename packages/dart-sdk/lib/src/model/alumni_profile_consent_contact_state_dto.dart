@@ -119,40 +119,35 @@ class _$AlumniProfileConsentContactStateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniProfileConsentContactStateDtoKindEnum,
-                    ),
-                  )
-                  as AlumniProfileConsentContactStateDtoKindEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniProfileConsentContactStateDtoKindEnum,
+            ),
+          ) as AlumniProfileConsentContactStateDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.version = valueDes;
           break;
         case r'purpose':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AlumniProfileConsentContactStateDtoPurposeEnum,
-                    ),
-                  )
-                  as AlumniProfileConsentContactStateDtoPurposeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AlumniProfileConsentContactStateDtoPurposeEnum,
+            ),
+          ) as AlumniProfileConsentContactStateDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'verified':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.verified = valueDes;
           break;
         default:

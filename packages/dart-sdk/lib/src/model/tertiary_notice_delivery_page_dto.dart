@@ -99,23 +99,19 @@ class _$TertiaryNoticeDeliveryPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TertiaryNoticeDeliveryDto),
-                    ]),
-                  )
-                  as BuiltList<TertiaryNoticeDeliveryDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TertiaryNoticeDeliveryDto),
+            ]),
+          ) as BuiltList<TertiaryNoticeDeliveryDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(TertiaryPageMetaDto),
-                  )
-                  as TertiaryPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TertiaryPageMetaDto),
+          ) as TertiaryPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

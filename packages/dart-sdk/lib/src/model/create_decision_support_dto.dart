@@ -97,23 +97,19 @@ class _$CreateDecisionSupportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'explanation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.explanation = valueDes;
           break;
         case r'source_fields':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(CreateDecisionSupportDtoSourceFieldsEnum),
-                    ]),
-                  )
-                  as BuiltList<CreateDecisionSupportDtoSourceFieldsEnum>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(CreateDecisionSupportDtoSourceFieldsEnum),
+            ]),
+          ) as BuiltList<CreateDecisionSupportDtoSourceFieldsEnum>;
           result.sourceFields.replace(valueDes);
           break;
         default:

@@ -98,20 +98,19 @@ class _$TvetPlacementAssessmentRecordResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'schema_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.schemaVersion = valueDes;
           break;
         case r'outcomes':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TvetPlacementAssessmentOutcomeRowDto),
-                    ]),
-                  )
-                  as BuiltList<TvetPlacementAssessmentOutcomeRowDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TvetPlacementAssessmentOutcomeRowDto),
+            ]),
+          ) as BuiltList<TvetPlacementAssessmentOutcomeRowDto>;
           result.outcomes.replace(valueDes);
           break;
         default:

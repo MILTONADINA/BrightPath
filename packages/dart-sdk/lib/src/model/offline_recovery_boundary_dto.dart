@@ -137,62 +137,51 @@ class _$OfflineRecoveryBoundaryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'profile_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.profileId = valueDes;
           break;
         case r'profile_generation':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.profileGeneration = valueDes;
           break;
         case r'offline_capable_portion':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      OfflineRecoveryBoundaryDtoOfflineCapablePortion,
-                    ),
-                  )
-                  as OfflineRecoveryBoundaryDtoOfflineCapablePortion;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              OfflineRecoveryBoundaryDtoOfflineCapablePortion,
+            ),
+          ) as OfflineRecoveryBoundaryDtoOfflineCapablePortion;
           result.offlineCapablePortion.replace(valueDes);
           break;
         case r'recovery_point':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      OfflineRecoveryBoundaryDtoRecoveryPointEnum,
-                    ),
-                  )
-                  as OfflineRecoveryBoundaryDtoRecoveryPointEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              OfflineRecoveryBoundaryDtoRecoveryPointEnum,
+            ),
+          ) as OfflineRecoveryBoundaryDtoRecoveryPointEnum;
           result.recoveryPoint = valueDes;
           break;
         case r'attention_states_owner':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum,
-                    ),
-                  )
-                  as OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum,
+            ),
+          ) as OfflineRecoveryBoundaryDtoAttentionStatesOwnerEnum;
           result.attentionStatesOwner = valueDes;
           break;
         case r'evidence_cohort_ids':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.evidenceCohortIds.replace(valueDes);
           break;
         default:

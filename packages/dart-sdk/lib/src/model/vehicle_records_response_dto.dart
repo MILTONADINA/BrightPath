@@ -123,54 +123,40 @@ class _$VehicleRecordsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'vehicleId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.vehicleId = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      VehicleRecordsResponseDtoStatusEnum,
-                    ),
-                  )
-                  as VehicleRecordsResponseDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(VehicleRecordsResponseDtoStatusEnum),
+          ) as VehicleRecordsResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'label':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      VehicleRecordsResponseDtoLabelEnum,
-                    ),
-                  )
-                  as VehicleRecordsResponseDtoLabelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(VehicleRecordsResponseDtoLabelEnum),
+          ) as VehicleRecordsResponseDtoLabelEnum;
           result.label = valueDes;
           break;
         case r'assignable':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.assignable = valueDes;
           break;
         case r'blockers':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(VehicleBlockerDto),
-                    ]),
-                  )
-                  as BuiltList<VehicleBlockerDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(VehicleBlockerDto),
+            ]),
+          ) as BuiltList<VehicleBlockerDto>;
           result.blockers.replace(valueDes);
           break;
         default:

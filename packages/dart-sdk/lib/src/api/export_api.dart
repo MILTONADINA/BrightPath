@@ -86,12 +86,11 @@ class ExportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ExportControllerGetStudentsJson200Response,
-                  ),
-                )
-                as ExportControllerGetStudentsJson200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ExportControllerGetStudentsJson200Response,
+              ),
+            ) as ExportControllerGetStudentsJson200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -182,12 +181,11 @@ class ExportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ExportControllerGetStudentsJson200Response,
-                  ),
-                )
-                as ExportControllerGetStudentsJson200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ExportControllerGetStudentsJson200Response,
+              ),
+            ) as ExportControllerGetStudentsJson200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

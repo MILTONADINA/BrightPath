@@ -96,23 +96,19 @@ class _$LmsMaterialsDetailedPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(LmsMaterialDetailedRowDto),
-                    ]),
-                  )
-                  as BuiltList<LmsMaterialDetailedRowDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(LmsMaterialDetailedRowDto),
+            ]),
+          ) as BuiltList<LmsMaterialDetailedRowDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(CourseMaterialsPageMetaDto),
-                  )
-                  as CourseMaterialsPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(CourseMaterialsPageMetaDto),
+          ) as CourseMaterialsPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

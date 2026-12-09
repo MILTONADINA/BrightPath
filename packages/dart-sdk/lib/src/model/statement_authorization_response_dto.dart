@@ -87,14 +87,12 @@ class _$StatementAuthorizationResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'scope':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      StatementAuthorizationResponseDtoScopeEnum,
-                    ),
-                  )
-                  as StatementAuthorizationResponseDtoScopeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              StatementAuthorizationResponseDtoScopeEnum,
+            ),
+          ) as StatementAuthorizationResponseDtoScopeEnum;
           result.scope = valueDes;
           break;
         default:

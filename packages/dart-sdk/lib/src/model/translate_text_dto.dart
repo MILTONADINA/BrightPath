@@ -101,30 +101,24 @@ class _$TranslateTextDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'text':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.text = valueDes;
           break;
         case r'from':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(TranslateTextDtoFromEnum),
-                  )
-                  as TranslateTextDtoFromEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TranslateTextDtoFromEnum),
+          ) as TranslateTextDtoFromEnum;
           result.from = valueDes;
           break;
         case r'to':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(TranslateTextDtoToEnum),
-                  )
-                  as TranslateTextDtoToEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TranslateTextDtoToEnum),
+          ) as TranslateTextDtoToEnum;
           result.to = valueDes;
           break;
         default:

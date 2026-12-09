@@ -164,78 +164,64 @@ class _$BackupRestoreReconciliationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'snapshotAt':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(DateTime),
-                  )
-                  as DateTime?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
           if (valueDes == null) continue;
           result.snapshotAt = valueDes;
           break;
         case r'complete':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.complete = valueDes;
           break;
         case r'incompleteReasons':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(
-                        BackupRestoreReconciliationDtoIncompleteReasonsEnum,
-                      ),
-                    ]),
-                  )
-                  as BuiltList<
-                    BackupRestoreReconciliationDtoIncompleteReasonsEnum
-                  >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(BackupRestoreReconciliationDtoIncompleteReasonsEnum),
+            ]),
+          ) as BuiltList<BackupRestoreReconciliationDtoIncompleteReasonsEnum>;
           result.incompleteReasons.replace(valueDes);
           break;
         case r'committedAfterSnapshot':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.committedAfterSnapshot = valueDes;
           break;
         case r'internalOnly':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.internalOnly = valueDes;
           break;
         case r'reconciled':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BackupRestoreEffectBucketDto),
-                  )
-                  as BackupRestoreEffectBucketDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BackupRestoreEffectBucketDto),
+          ) as BackupRestoreEffectBucketDto;
           result.reconciled.replace(valueDes);
           break;
         case r'indeterminate':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BackupRestoreEffectBucketDto),
-                  )
-                  as BackupRestoreEffectBucketDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BackupRestoreEffectBucketDto),
+          ) as BackupRestoreEffectBucketDto;
           result.indeterminate.replace(valueDes);
           break;
         case r'reissued':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      BackupRestoreReconciliationDtoReissuedEnum,
-                    ),
-                  )
-                  as BackupRestoreReconciliationDtoReissuedEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              BackupRestoreReconciliationDtoReissuedEnum,
+            ),
+          ) as BackupRestoreReconciliationDtoReissuedEnum;
           result.reissued = valueDes;
           break;
         default:

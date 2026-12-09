@@ -82,12 +82,10 @@ class _$EditConversationMessageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'content':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.content = valueDes;
           break;
         default:

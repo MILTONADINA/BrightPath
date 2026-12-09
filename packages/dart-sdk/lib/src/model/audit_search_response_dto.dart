@@ -93,23 +93,19 @@ class _$AuditSearchResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(AuditSearchItemDto),
-                    ]),
-                  )
-                  as BuiltList<AuditSearchItemDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AuditSearchItemDto),
+            ]),
+          ) as BuiltList<AuditSearchItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(AuditSearchMetaDto),
-                  )
-                  as AuditSearchMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(AuditSearchMetaDto),
+          ) as AuditSearchMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

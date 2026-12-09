@@ -121,44 +121,34 @@ class _$InstitutionModelOperationAccessResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'operation':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.operation = valueDes;
           break;
         case r'allowed':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.allowed = valueDes;
           break;
         case r'refusal':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(
-                      InstitutionModelOperationAccessResponseDtoRefusalEnum,
-                    ),
-                  )
-                  as InstitutionModelOperationAccessResponseDtoRefusalEnum?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              InstitutionModelOperationAccessResponseDtoRefusalEnum,
+            ),
+          ) as InstitutionModelOperationAccessResponseDtoRefusalEnum?;
           if (valueDes == null) continue;
           result.refusal = valueDes;
           break;
         case r'blockers':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(JsonObject),
-                    ]),
-                  )
-                  as BuiltList<JsonObject>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
+          ) as BuiltList<JsonObject>;
           result.blockers.replace(valueDes);
           break;
         default:

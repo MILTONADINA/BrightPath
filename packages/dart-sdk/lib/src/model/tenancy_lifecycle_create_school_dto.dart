@@ -133,52 +133,42 @@ class _$TenancyLifecycleCreateSchoolDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'group_root_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.groupRootId = valueDes;
           break;
         case r'display_name':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.displayName = valueDes;
           break;
         case r'school_type':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TenancyLifecycleCreateSchoolDtoSchoolTypeEnum,
-                    ),
-                  )
-                  as TenancyLifecycleCreateSchoolDtoSchoolTypeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TenancyLifecycleCreateSchoolDtoSchoolTypeEnum,
+            ),
+          ) as TenancyLifecycleCreateSchoolDtoSchoolTypeEnum;
           result.schoolType = valueDes;
           break;
         case r'institution_level':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum,
-                    ),
-                  )
-                  as TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum,
+            ),
+          ) as TenancyLifecycleCreateSchoolDtoInstitutionLevelEnum;
           result.institutionLevel = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         default:

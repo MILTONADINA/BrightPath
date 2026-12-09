@@ -118,40 +118,32 @@ class _$ContactPausedErrorResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'success':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.success = valueDes;
           break;
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(JsonObject),
-                  )
-                  as JsonObject?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(JsonObject),
+          ) as JsonObject?;
           if (valueDes == null) continue;
           result.data = valueDes;
           break;
         case r'error':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ContactPausedErrorBodyDto),
-                  )
-                  as ContactPausedErrorBodyDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ContactPausedErrorBodyDto),
+          ) as ContactPausedErrorBodyDto;
           result.error.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(ContactPausedErrorMetaDto),
-                  )
-                  as ContactPausedErrorMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ContactPausedErrorMetaDto),
+          ) as ContactPausedErrorMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

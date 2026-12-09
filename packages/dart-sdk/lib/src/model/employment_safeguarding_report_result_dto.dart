@@ -96,25 +96,17 @@ class _$EmploymentSafeguardingReportResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'report':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      EmploymentSafeguardingStatusDto,
-                    ),
-                  )
-                  as EmploymentSafeguardingStatusDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EmploymentSafeguardingStatusDto),
+          ) as EmploymentSafeguardingStatusDto;
           result.report.replace(valueDes);
           break;
         case r'effect':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      EmploymentSafeguardingEffectDto,
-                    ),
-                  )
-                  as EmploymentSafeguardingEffectDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EmploymentSafeguardingEffectDto),
+          ) as EmploymentSafeguardingEffectDto;
           result.effect.replace(valueDes);
           break;
         default:

@@ -103,23 +103,19 @@ class _$InstitutionModelAttendancePolicyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'attendance_mode':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      InstitutionModelAttendancePolicyDtoAttendanceModeEnum,
-                    ),
-                  )
-                  as InstitutionModelAttendancePolicyDtoAttendanceModeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              InstitutionModelAttendancePolicyDtoAttendanceModeEnum,
+            ),
+          ) as InstitutionModelAttendancePolicyDtoAttendanceModeEnum;
           result.attendanceMode = valueDes;
           break;
         case r'notify_guardian_of_minor_absence':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.notifyGuardianOfMinorAbsence = valueDes;
           break;
         default:

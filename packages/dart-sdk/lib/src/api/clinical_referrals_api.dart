@@ -91,12 +91,11 @@ class ClinicalReferralsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ClinicalReferralControllerIssue201Response,
-                  ),
-                )
-                as ClinicalReferralControllerIssue201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalReferralControllerIssue201Response,
+              ),
+            ) as ClinicalReferralControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -201,12 +200,11 @@ class ClinicalReferralsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ClinicalReferralControllerIssue201Response,
-                  ),
-                )
-                as ClinicalReferralControllerIssue201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ClinicalReferralControllerIssue201Response,
+              ),
+            ) as ClinicalReferralControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

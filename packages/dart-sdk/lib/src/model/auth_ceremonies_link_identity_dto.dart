@@ -107,32 +107,26 @@ class _$AuthCeremoniesLinkIdentityDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'provider':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      AuthCeremoniesLinkIdentityDtoProviderEnum,
-                    ),
-                  )
-                  as AuthCeremoniesLinkIdentityDtoProviderEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              AuthCeremoniesLinkIdentityDtoProviderEnum,
+            ),
+          ) as AuthCeremoniesLinkIdentityDtoProviderEnum;
           result.provider = valueDes;
           break;
         case r'proof':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.proof = valueDes;
           break;
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         default:

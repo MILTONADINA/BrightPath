@@ -94,23 +94,19 @@ class _$TenantOffersViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(TenantOffersViewStatusEnum),
-                  )
-                  as TenantOffersViewStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TenantOffersViewStatusEnum),
+          ) as TenantOffersViewStatusEnum;
           result.status = valueDes;
           break;
         case r'offers':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(TenantOfferEntryView),
-                    ]),
-                  )
-                  as BuiltList<TenantOfferEntryView>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(TenantOfferEntryView),
+            ]),
+          ) as BuiltList<TenantOfferEntryView>;
           result.offers.replace(valueDes);
           break;
         default:

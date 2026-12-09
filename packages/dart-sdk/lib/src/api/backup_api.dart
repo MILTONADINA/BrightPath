@@ -183,10 +183,9 @@ class BackupApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(BackupRestoreResultDto),
-                )
-                as BackupRestoreResultDto;
+              rawResponse,
+              specifiedType: const FullType(BackupRestoreResultDto),
+            ) as BackupRestoreResultDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

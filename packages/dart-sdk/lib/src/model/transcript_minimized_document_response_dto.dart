@@ -117,40 +117,33 @@ class _$TranscriptMinimizedDocumentResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'issuer_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.issuerId = valueDes;
           break;
         case r'schema_version':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.schemaVersion = valueDes;
           break;
         case r'document':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TranscriptMinimizedDocumentFieldsResponseDto,
-                    ),
-                  )
-                  as TranscriptMinimizedDocumentFieldsResponseDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TranscriptMinimizedDocumentFieldsResponseDto,
+            ),
+          ) as TranscriptMinimizedDocumentFieldsResponseDto;
           result.document.replace(valueDes);
           break;
         case r'omitted_fields':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.omittedFields.replace(valueDes);
           break;
         default:

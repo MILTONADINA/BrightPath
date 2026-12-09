@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'dart:typed_data';
+
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/api_cohort_export_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/api_cohort_export_controller_request201_response.dart';
@@ -83,12 +84,11 @@ class CohortExportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiCohortExportControllerRequest201Response,
-                  ),
-                )
-                as ApiCohortExportControllerRequest201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiCohortExportControllerRequest201Response,
+              ),
+            ) as ApiCohortExportControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -181,12 +181,11 @@ class CohortExportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiCohortExportControllerList200Response,
-                  ),
-                )
-                as ApiCohortExportControllerList200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiCohortExportControllerList200Response,
+              ),
+            ) as ApiCohortExportControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -285,12 +284,11 @@ class CohortExportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiCohortExportControllerRequest201Response,
-                  ),
-                )
-                as ApiCohortExportControllerRequest201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiCohortExportControllerRequest201Response,
+              ),
+            ) as ApiCohortExportControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -396,12 +394,11 @@ class CohortExportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiCohortExportControllerRetrieve201Response,
-                  ),
-                )
-                as ApiCohortExportControllerRetrieve201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiCohortExportControllerRetrieve201Response,
+              ),
+            ) as ApiCohortExportControllerRetrieve201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -507,12 +504,11 @@ class CohortExportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiCohortExportControllerRequest201Response,
-                  ),
-                )
-                as ApiCohortExportControllerRequest201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiCohortExportControllerRequest201Response,
+              ),
+            ) as ApiCohortExportControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -715,12 +711,11 @@ class CohortExportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiCohortExportLifecycleControllerPhysicalIssue200Response,
-                  ),
-                )
-                as ApiCohortExportLifecycleControllerPhysicalIssue200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiCohortExportLifecycleControllerPhysicalIssue200Response,
+              ),
+            ) as ApiCohortExportLifecycleControllerPhysicalIssue200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -826,12 +821,11 @@ class CohortExportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiCohortExportControllerRequest201Response,
-                  ),
-                )
-                as ApiCohortExportControllerRequest201Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiCohortExportControllerRequest201Response,
+              ),
+            ) as ApiCohortExportControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

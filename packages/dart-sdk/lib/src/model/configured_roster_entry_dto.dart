@@ -93,23 +93,17 @@ class _$ConfiguredRosterEntryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'learner_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.learnerId = valueDes;
           break;
         case r'status':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      ConfiguredRosterEntryDtoStatusEnum,
-                    ),
-                  )
-                  as ConfiguredRosterEntryDtoStatusEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(ConfiguredRosterEntryDtoStatusEnum),
+          ) as ConfiguredRosterEntryDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

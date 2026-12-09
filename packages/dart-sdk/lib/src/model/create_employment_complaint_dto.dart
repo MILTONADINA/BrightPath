@@ -107,32 +107,26 @@ class _$CreateEmploymentComplaintDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.intentId = valueDes;
           break;
         case r'category':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      CreateEmploymentComplaintDtoCategoryEnum,
-                    ),
-                  )
-                  as CreateEmploymentComplaintDtoCategoryEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CreateEmploymentComplaintDtoCategoryEnum,
+            ),
+          ) as CreateEmploymentComplaintDtoCategoryEnum;
           result.category = valueDes;
           break;
         case r'allegation_ref':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
           result.allegationRef = valueDes;
           break;
         default:

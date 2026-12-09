@@ -83,14 +83,10 @@ class _$DecideGradeRevisionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'decision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      DecideGradeRevisionDtoDecisionEnum,
-                    ),
-                  )
-                  as DecideGradeRevisionDtoDecisionEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DecideGradeRevisionDtoDecisionEnum),
+          ) as DecideGradeRevisionDtoDecisionEnum;
           result.decision = valueDes;
           break;
         default:

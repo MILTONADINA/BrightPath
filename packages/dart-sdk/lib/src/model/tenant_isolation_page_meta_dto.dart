@@ -145,68 +145,57 @@ class _$TenantIsolationPageMetaDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'consistency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TenantIsolationPageMetaDtoConsistencyEnum,
-                    ),
-                  )
-                  as TenantIsolationPageMetaDtoConsistencyEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TenantIsolationPageMetaDtoConsistencyEnum,
+            ),
+          ) as TenantIsolationPageMetaDtoConsistencyEnum;
           result.consistency = valueDes;
           break;
         case r'limit':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.limit = valueDes;
           break;
         case r'hasMore':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.hasMore = valueDes;
           break;
         case r'nextCursor':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
         case r'cohort':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(TenantIsolationPageCohortDto),
-                  )
-                  as TenantIsolationPageCohortDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(TenantIsolationPageCohortDto),
+          ) as TenantIsolationPageCohortDto;
           result.cohort.replace(valueDes);
           break;
         case r'complete_cohort':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.completeCohort = valueDes;
           break;
         case r'integrity':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      TenantIsolationPageMetaDtoIntegrityEnum,
-                    ),
-                  )
-                  as TenantIsolationPageMetaDtoIntegrityEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              TenantIsolationPageMetaDtoIntegrityEnum,
+            ),
+          ) as TenantIsolationPageMetaDtoIntegrityEnum;
           result.integrity = valueDes;
           break;
         default:

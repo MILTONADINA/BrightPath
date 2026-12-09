@@ -99,25 +99,19 @@ class _$Feature96LearnerBatchItemPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(Feature96LearnerBatchItemViewDto),
-                    ]),
-                  )
-                  as BuiltList<Feature96LearnerBatchItemViewDto>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(Feature96LearnerBatchItemViewDto),
+            ]),
+          ) as BuiltList<Feature96LearnerBatchItemViewDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      Feature96LearnerBatchItemPageMetaDto,
-                    ),
-                  )
-                  as Feature96LearnerBatchItemPageMetaDto;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Feature96LearnerBatchItemPageMetaDto),
+          ) as Feature96LearnerBatchItemPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

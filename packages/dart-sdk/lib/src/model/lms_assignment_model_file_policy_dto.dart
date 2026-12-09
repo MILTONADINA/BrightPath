@@ -135,46 +135,40 @@ class _$LmsAssignmentModelFilePolicyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'allowed_categories':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
           result.allowedCategories.replace(valueDes);
           break;
         case r'max_files':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.maxFiles = valueDes;
           break;
         case r'max_bytes':
-          final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
           result.maxBytes = valueDes;
           break;
         case r'accessibility_text_required':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(bool),
-                  )
-                  as bool;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
           result.accessibilityTextRequired = valueDes;
           break;
         case r'transfer_mode':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(
-                      LmsAssignmentModelFilePolicyDtoTransferModeEnum,
-                    ),
-                  )
-                  as LmsAssignmentModelFilePolicyDtoTransferModeEnum;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              LmsAssignmentModelFilePolicyDtoTransferModeEnum,
+            ),
+          ) as LmsAssignmentModelFilePolicyDtoTransferModeEnum;
           result.transferMode = valueDes;
           break;
         default:

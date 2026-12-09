@@ -89,12 +89,11 @@ class OperationsEvidenceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiProviderObservabilityControllerEvidence200Response,
-                  ),
-                )
-                as ApiProviderObservabilityControllerEvidence200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiProviderObservabilityControllerEvidence200Response,
+              ),
+            ) as ApiProviderObservabilityControllerEvidence200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -167,12 +166,11 @@ class OperationsEvidenceApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-                  rawResponse,
-                  specifiedType: const FullType(
-                    ApiProviderObservabilityControllerSignals200Response,
-                  ),
-                )
-                as ApiProviderObservabilityControllerSignals200Response;
+              rawResponse,
+              specifiedType: const FullType(
+                ApiProviderObservabilityControllerSignals200Response,
+              ),
+            ) as ApiProviderObservabilityControllerSignals200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

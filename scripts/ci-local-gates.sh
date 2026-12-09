@@ -494,6 +494,9 @@ echo "     INV-TENANCY-012: brightpath-no-empty-identity-coercion flags a missin
 echo "     tenant/actor coerced to '' instead of requireTenantId/requireActorId."
 sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-invariants-ratchet.sh
 [ $? -ne 0 ] && fail=1
+# SEC-039 / ADR-005 AC-011 / INV-AUTHZ-059: runtime support custody and live authority.
+node scripts/sec039-support-elevation.pglite.cjs
+[ $? -ne 0 ] && fail=1
 node scripts/check-direct-db-calls.mjs --selftest \
   && node scripts/check-direct-db-calls.mjs
 [ $? -ne 0 ] && fail=1

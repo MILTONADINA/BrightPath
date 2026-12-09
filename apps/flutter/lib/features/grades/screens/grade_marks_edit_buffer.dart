@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Debounces marks independently per student and can synchronously commit all
 /// pending edits before a save reads provider state.

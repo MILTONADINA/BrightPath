@@ -6,7 +6,7 @@
 import 'package:brightpath/features/timetable/data/timetable_cache.dart';
 import 'package:brightpath/features/timetable/screens/timetable_slot_card.dart';
 import 'package:brightpath/features/timetable/timetable_freshness.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'current_view_fakes.dart';

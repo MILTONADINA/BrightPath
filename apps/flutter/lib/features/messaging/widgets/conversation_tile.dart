@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ux/person_initials.dart';
 import '../../../core/ux/person_name_display.dart';

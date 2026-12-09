@@ -12,7 +12,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/features/auth/widgets/logout_discard_dialog.dart';
 import 'package:brightpath/features/auth/widgets/logout_prompt.dart';
 import 'package:brightpath/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;

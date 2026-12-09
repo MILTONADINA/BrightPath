@@ -10,7 +10,7 @@ import 'package:brightpath/features/offline_preload/data/offline_preload_reposit
 import 'package:brightpath/features/offline_preload/providers/offline_preload_providers.dart';
 import 'package:brightpath/features/offline_preload/screens/offline_preload_screen.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

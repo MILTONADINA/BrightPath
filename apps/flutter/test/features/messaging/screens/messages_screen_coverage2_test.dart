@@ -31,7 +31,7 @@ import '../../../core/offline/sync_service_test_helpers.dart'
 //     constructing the production controller (which subscribes to Supabase
 //     Realtime in its constructor).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // flutter_riverpod 3.x does not re-export the `Override` type from its main
 // barrel; it lives in the `misc.dart` sub-library. Import it so the helper

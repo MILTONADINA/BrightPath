@@ -6,7 +6,7 @@ import 'package:brightpath/features/assets/data/asset_journeys_api.dart';
 import 'package:brightpath/features/assets/domain/asset_release_admission.dart';
 import 'package:brightpath/features/assets/models/asset_handover_ack.dart';
 import 'package:brightpath/features/assets/screens/handover_ack_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'asset_test_fakes.dart';

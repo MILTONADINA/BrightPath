@@ -8,7 +8,7 @@ import 'package:brightpath/features/security/models/round_view.dart';
 import 'package:brightpath/features/security/screens/round_progress_header.dart';
 import 'package:brightpath/features/security/widgets/checkpoint_tile.dart';
 import 'package:brightpath/features/security/widgets/manual_procedure_panel.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> _view({Object? state = 'incomplete'}) => {

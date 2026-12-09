@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'l10n/app_localizations.dart';
 import 'i18n/locale_activation_gate.dart';
@@ -57,6 +60,8 @@ class BrightPathApp extends ConsumerWidget {
       highContrastTheme: BrightPathTheme.highContrast,
       highContrastDarkTheme: BrightPathTheme.highContrast,
       themeMode: ThemeMode.system,
+      // routerProvider supplies standalone Material pages for go_router 17,
+      // whose automatic app-type detection still uses Flutter's legacy type.
       routerConfig: router,
       debugShowCheckedModeBanner: false,
       // ── Localization ─────────────────────────────────────────────────────

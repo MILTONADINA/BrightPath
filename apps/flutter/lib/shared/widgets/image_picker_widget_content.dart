@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'image_picker_widget_content_parts.dart';
 import 'image_picker_widget_queued_box.dart';
 import 'image_picker_widget_state.dart';

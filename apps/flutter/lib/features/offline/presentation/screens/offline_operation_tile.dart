@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/offline/native_offline_boundary.dart';
 import '../../../../core/offline/native_operation_catalogue.dart';

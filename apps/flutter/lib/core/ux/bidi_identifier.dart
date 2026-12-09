@@ -5,7 +5,7 @@
 // be announced as the plain identifier. The identifier is first stripped of
 // any embedded bidi control characters so a stored value cannot break out of
 // its isolate and reorder the surrounding sentence (Trojan-Source style).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/locale_rendering.dart';
 

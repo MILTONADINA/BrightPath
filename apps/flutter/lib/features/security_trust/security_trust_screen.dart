@@ -7,7 +7,7 @@
 // is approved): every raw result goes through [BiometricOutcomeView] under the
 // disabled policy and every branch offers password sign-in.
 // Presentation only: nothing here sends, records or decides authority.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

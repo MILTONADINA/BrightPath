@@ -12,7 +12,7 @@ import 'package:brightpath/features/security/screens/visitor_entry_copy.dart';
 import 'package:brightpath/features/security/widgets/manual_procedure_panel.dart';
 import 'package:brightpath/features/security/widgets/security_outage_panel.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';

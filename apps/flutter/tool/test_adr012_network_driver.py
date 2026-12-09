@@ -80,7 +80,7 @@ class DriverTests(unittest.TestCase):
                     command = run.call_args.args[0]
                     self.assertEqual(
                         command[0],
-                        "/Users/milto/development/flutter-3.44.2/bin/flutter",
+                        "flutter",
                     )
                     self.assertIn("--concurrency=2", command)
                     self.assertIn("--dart-define=BP_ADR012_SDK=35", command)

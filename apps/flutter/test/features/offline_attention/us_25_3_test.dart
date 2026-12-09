@@ -2,7 +2,7 @@ import 'package:brightpath/core/api/error_envelope_contract.dart';
 import 'package:brightpath/core/offline/native_side_states.dart';
 import 'package:brightpath/features/offline_attention/offline_attention_states.dart';
 import 'package:brightpath/features/offline_attention/side_state_host_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

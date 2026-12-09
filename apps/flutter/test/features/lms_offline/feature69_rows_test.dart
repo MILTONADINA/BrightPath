@@ -28,7 +28,7 @@ import 'package:brightpath/offline/revoked_entitlement_replay.dart';
 import 'package:brightpath/offline/typed_outbox_author.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,3 +1,14 @@
+// gen-l10n's header-file option keeps the generated delegate list on the
+// standalone design libraries without hand-editing generated output.
+/// Native delegate sources are [GlobalMaterialLocalizations.delegate] and
+/// [GlobalCupertinoLocalizations.delegate], shared by all generated locales.
+library;
+
+import 'package:brightpath/l10n/material_delegate.dart'
+    as GlobalMaterialLocalizations;
+import 'package:brightpath/l10n/cupertino_delegate.dart'
+    as GlobalCupertinoLocalizations;
+
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
 import 'app_localizations.dart';

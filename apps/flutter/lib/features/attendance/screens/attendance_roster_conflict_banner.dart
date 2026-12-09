@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Typed roster-conflict state (FR-002): the server roster changed since this
 /// register was opened. The teacher's marks are kept; reloading re-keys them

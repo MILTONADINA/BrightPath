@@ -6,7 +6,7 @@ import '../../../core/offline/sync_service_test_helpers.dart'
 import '../../../helpers/fake_secure_storage.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/messaging/screens/conversation_detail_screen.dart';

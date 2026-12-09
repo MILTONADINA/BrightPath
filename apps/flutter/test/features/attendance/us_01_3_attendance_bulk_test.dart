@@ -1,7 +1,7 @@
 // Row US-01.3 (BP-ATTENDANCE-BULK-001): with bulk disabled, nothing marks the
 // remaining learners for the teacher. Save stays blocked while anyone is
 // unmarked, and a partial set of marks is never completed with present.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/attendance/data/attendance_configured_commit.dart';
 import 'package:brightpath/features/attendance/data/attendance_configured_roster.dart';

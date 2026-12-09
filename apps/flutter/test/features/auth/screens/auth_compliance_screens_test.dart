@@ -2,7 +2,7 @@ import 'package:brightpath/core/auth/auth_compliance_api.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/auth/screens/mfa_required_screen.dart';
 import 'package:brightpath/features/auth/screens/password_change_required_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;

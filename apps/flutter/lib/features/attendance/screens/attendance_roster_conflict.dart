@@ -4,7 +4,7 @@
 /// in the normal register, where every learner must be marked deliberately.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'attendance_marks.dart';
 import 'attendance_roster_conflict_model.dart';

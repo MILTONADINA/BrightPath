@@ -3,7 +3,7 @@
 import 'package:brightpath/core/auth/unsynced_intent_count.dart';
 import 'package:brightpath/features/auth/widgets/logout_discard_dialog.dart';
 import 'package:brightpath/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<bool?> _open(WidgetTester tester, Future<void> Function() act) async {

@@ -537,3 +537,199 @@ artefact is produced or ready for signature by this continuation.
 DECISIONS TAKEN: record PREREQ-003 verbatim in substance; retain every current
 gate and refusal while the distinct lifecycle prerequisite is unresolved;
 preserve v1, migrations, generated clients and existing signatures unchanged.
+
+## Finish-C preflight: PREREQ-004 recorded; pre-principal sign-in conflict
+
+Status: STOPPED AT D4/E PRE-BUILD PREFLIGHT. This is not a completed runtime,
+working first school, positive E journey or signature-ready/frozen amendment.
+The checkout was clean on arrival at `bd79ae3f8d`; no stopped worker's three
+uncommitted files existed. The current branch was retained.
+
+### Specification-integrity stop, not another purpose decision
+
+PREREQ-004 resolves Finish-B's lifecycle-purpose question. It is recorded as
+point 7 beside PREREQ-003, both explicitly requiring the owner's signature
+after acceptance. The R1 purpose paragraph now acknowledges the first-school
+lifecycle binding. No runtime exception, signed input, existing migration,
+baseline, catalogue, OpenAPI schema or generated client changed here.
+
+The required whole-journey discovery exposed a different, normative conflict:
+
+- Accepted `ADR-007-SIGNED-RELEASE-AUTHORITY.md:682-690` requires sign-in,
+  refresh and logout to be served ONLY by the target's cohort-free ENABLED
+  PUBLICATION baseline. Its `:797-800` expressly puts sign-in BEFORE any
+  credential exists. `git blame` binds both passages to owner receipt commit
+  `e66bf478190` (TRUST-R4), not an agent proposal.
+- Amendment 4 point 6, conditions 2(a)/(b), requires an already authenticated,
+  tenant-less platform web session with live release ownership. Point 7 retains
+  those conditions unchanged. Such a session cannot be presented by the
+  initial anonymous login which is supposed to issue it.
+- PREREQ-004 also requires ceremonies strictly needed to AUTHENTICATE for one
+  of the six operations to be handled before any signed profile exists. The
+  initial operator sign-in is that ceremony. Admitting it without a profile
+  contradicts the baseline-only rule; treating it as an ordinary authenticated
+  prerequisite contradicts the unchanged session condition. Choosing either
+  a new pre-principal exception or an independently pre-installed baseline
+  would silently resolve a normative conflict, not merely implement the
+  operation-to-purpose table.
+
+Exact observed refusal:
+
+    PREREQ004_HTTP step=operator-sign-in POST /api/v1/auth/web-session/login status=503 code=RELEASE_AUTHORITY_UNAVAILABLE reason=NOT_ENABLED
+
+The source decision is `release-authority-decision.helper.ts:78-90`: no trusted
+enabled baseline means NOT_ENABLED before authentication. The operator-session
+source cannot repair this earlier gate. The task permits stopping for a
+contradiction between normative documents; MASTERPIECE_WORKFLOW's specification
+integrity phase precedes implementation conformance. No policy choice or extra
+pre-principal authority was invented. Resolve this conflict before freezing or
+signing the amendment or building v2 authority.
+
+### Executed HTTP discovery and full sibling inventory
+
+The new `release-control-journey-preflight.repo-contract.test.ts` boots the REAL
+production loader with the practice generator's disposable signed inputs,
+records the installation through the real installation store, and reads the
+real profile store on PGlite. Its startup assertion/readback produced:
+
+    PREREQ004_PREFLIGHT practice_boot_verified=true installation_recorded=true admitted_profiles=0
+
+It mounts the shipped controllers and the real ReleaseAdmissionGuard and
+ReleaseOperationGuard in application order. The request-time gate and stores
+are not mocked; spies retain their implementations. Authentication, ceremony,
+abuse-budget and domain success runtimes are deliberately absent: the test
+asserts that the upstream release refusal prevents those paths being reached.
+This is route discovery, not proof of successful authentication, valid DTOs,
+CSRF, provider MFA or the complete E guard-chain journey. Every row below
+returned HTTP 503, `RELEASE_AUTHORITY_UNAVAILABLE`, reason `NOT_ENABLED`.
+
+| Method and exact route (under `/api/v1`) | PREREQ-004 disposition |
+| --- | --- |
+| `POST /auth/web-session/login` (operator) | (i), but the normative conflict above blocks admission |
+| `GET /auth/web-session/status` | Existing session ceremony; no broad controller exemption |
+| `POST /auth/web-session/refresh` | Same baseline-only pre-principal contract as login |
+| `POST /auth/web-session/logout` | Same baseline-only pre-principal contract as login |
+| `GET /auth/web-session/mfa/factors` | Not challenge/verify; no blanket MFA-controller admission |
+| `POST /auth/web-session/mfa/enroll` | (ii), explicitly excluded; not admitted |
+| `POST /auth/web-session/mfa/replace` | (ii), explicitly excluded; not admitted |
+| `POST /auth/web-session/mfa/challenge` | (i), pending-elevation condition still required |
+| `POST /auth/web-session/mfa/verify` | (i), pending-elevation condition still required; not a general enrolment exemption |
+| `POST /auth/web-session/elevate` (release purpose) | (i), operation-bound release-control prerequisite |
+| `POST /auth/web-session/elevate` (lifecycle purpose) | (i), only first-school provisioning under PREREQ-004 |
+| `POST /release-authority/manifests/admit-artifact` | (i), one of the five control operations |
+| `POST /release-authority/manifests/admit-profile` | (i), one of the five control operations |
+| `POST /release-authority/manifests/transitions` | (i), first widening still needs its signed owner receipt |
+| `POST /release-authority/manifests/recover` | (i), one of the five control operations |
+| `GET /release-authority/intents/20000000-0000-4000-8000-0000000000b1` | (i), lookup |
+| `POST /platform/tenants/provision` | (i), first school only |
+| `GET /platform/tenants/provision/20000000-0000-4000-8000-0000000000b1` | (ii), no provisioning-controller exemption |
+| `POST /platform/tenants/20000000-0000-4000-8000-00000000000a/archive` | (ii), not first-school provisioning |
+| `POST /platform/tenants/20000000-0000-4000-8000-00000000000a/restore` | (ii), not first-school provisioning |
+| `POST /platform/tenants/20000000-0000-4000-8000-00000000000a/administrator-invitations` | (ii), outside the six; signed-profile/mail-path blocker |
+| `POST /auth/web-session/setup/complete` | (ii) for the first school administrator; no setup exemption |
+| `POST /auth/web-session/recovery/start` | (ii), explicitly excluded |
+| `POST /auth/web-session/recovery/complete` | (ii), explicitly excluded |
+| `POST /identity/invitations` | (ii), outside the six |
+| `POST /identity/invitations/20000000-0000-4000-8000-0000000000b1/revoke` | (ii), outside the six |
+| `POST /identity/invitations/accept` | (ii), outside the six; first-admin activation blocker |
+| `POST /auth/web-session/login` (first school administrator) | Requires the enabled baseline; no new exception |
+
+Invitation delivery was not reached, so this is NOT evidence of a mail send
+or a separate mail-provider refusal. Its independent Amendment 3 work remains
+outside this class. The (ii) paths are recorded, not admitted. The stop is the
+specific normative conflict for operator login, not any of those (ii) paths.
+
+### Checks actually run in Finish-C
+
+From `backend/`, with `NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules`:
+
+- `npx jest -c jest.repo-contract.config.js --runTestsByPath src/release-authority/release-control-journey-preflight.repo-contract.test.ts --maxWorkers=2`:
+  `Tests:       28 passed, 28 total`,
+  `prereq004-http-preflight-final RESTORED exit_code=0` (the final command also
+  formatted and linted the changed TypeScript first).
+- Mutation: permit empty-profile ingress by guarding the real gate's denial
+  with `trusted.length > 0`. The named operator-sign-in case failed at its
+  NOT_ENABLED assertion: `prereq004-empty-profile-ingress MUTATION exit_code=1`.
+  No source-text-only proof: it is a real HTTP request with a verified practice
+  boot and an empty durable store. The production source was restored exactly
+  (`mutation-source-restored exit_code=0`) before the restored passing run.
+- Existing closed-catalogue/acceptance/runtime-refusal regressions:
+  `npx jest --runTestsByPath src/common/guards/release-operation.guard.spec.ts src/release-authority/release-control-acceptance.helper.spec.ts src/release-authority/release-control-runtime-admission.helper.spec.ts --maxWorkers=2`:
+  `Tests:       52 passed, 52 total`,
+  `release-control-refusal-regressions exit_code=0`.
+- Only NON-SIGNING script cases were selected:
+  `node --test --test-name-pattern='^(pure functions:|show runs end to end)' scripts/sign-adr007-amendment-4.test.mjs`:
+  `signer-non-signing-proofs exit_code=0` (2 passed). The other cases invoke
+  SIGN, even for refusals, and were NOT RUN under this task's absolute ban.
+- The self-check ran: traceability, tenancy, behavioural proofs, ratchet
+  maintenance, gate floors and r122 wiring each returned `SELF_CHECK <name>
+  exit_code=0`. r122 ran 48 tests. `changed-backend-eslint exit_code=0`;
+  `source-size-self-check exit_code=0`. The new suite is automatically
+  registered by gate [84]'s existing `*.repo-contract.test.ts` discovery; no
+  guard, floor, baseline or registry threshold was lowered.
+- `gitleaks detect --log-opts="origin/dev..HEAD" --redact --no-banner`:
+  `gitleaks-branch exit_code=0` before this continuation's commit.
+
+### R4 comparison and explicitly remaining debt
+
+`NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx tsc -p tsconfig.json --noEmit`
+ran in background at incoming HEAD and in separately archived copies of the
+merge base `53b0e7047607585c6148363c22f7169f61ea6f30` and current `origin/dev`
+`0a7baa9069d835c9702be1708b6665c95fc8d4b0`, with each base's own shared package
+sources and the prepared installed dependencies. All returned exit 2. HEAD and
+merge base had the same three diagnostics; all three sites also fail on dev:
+
+- `src/auth/adr007-preprincipal-503.spec-helper.ts(260,37)` TS2345:
+  `readonly BudgetCharge[]` is not assignable to mutable `BudgetCharge[]`.
+- `src/finance-adjustments/rows/referral-fixtures.ts(266,7)` TS2345:
+  broad string capability map is not assignable to the closed capability map.
+- `src/tenancy-lifecycle/tenancy-lifecycle-shape.spec-helper.ts(25,14)` TS2352:
+  fixture conversion to create-delegate record has incompatible `$queryRaw`.
+
+Dev additionally reported TS2353 in
+`src/common/provisioning-custody-fence.helper.ts(47,7),(51,13),(71,7),(112,9),(114,15)`
+for `provisioning_cleanup_claim`/`provisioning_identity_attached`, and TS2339 in
+`src/storage/storage-persistent-read.spec-helper.ts(87,18),(88,43)` for `gt` on
+`Date | DateTimeFilter`. These are the actual diagnostics with the prepared
+client; no fresh dev-client regeneration or attribution beyond that is claimed.
+No installed shared dependency was regenerated in place.
+
+The production-source-only command
+`NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx tsc -p tsconfig.build.json --noEmit`
+returned `backend-build-typecheck exit_code=0`; this is not a full-program PASS
+or a build/image receipt. The new repo-contract suite is excluded by that
+tsconfig and was separately linted and executed.
+
+The earlier branch's prohibited cast/suppression debt is still
+`BRANCH_SELF_CHECK added_prohibited_code_lines=44`, not net zero. This
+continuation's tracked delta adds zero. D4/v2, the PREREQ-003/004 runtime
+class, first-school single-use lifecycle storage and E's positive/negative
+condition-mutation battery are NOT implemented by Finish-C. They remain owed,
+as does the earlier cast repair. Full backend/portal/Flutter suites are NOT RUN
+(orchestrator); no full-suite or code-convergence claim is made.
+
+### Updated unsigned bytes and reserved owner acts
+
+The synchronized script/runtime pin and `show` report the current amendment as
+`sha256:66b9564f67a28232e392a01290101f272dd2bbb149e88d5e780bb075bc7d449f`:
+
+    Amendment sha256: 66b9564f67a28232e392a01290101f272dd2bbb149e88d5e780bb075bc7d449f
+    amendment-show exit_code=0
+
+Commands from the repository root (SIGN only in the owner's terminal, after
+the conflict is resolved and the final bytes reviewed/frozen):
+
+    python3 scripts/sign-adr007-amendment-4.py show
+    python3 scripts/sign-adr007-amendment-4.py SIGN --allowed-signers <absolute path to the owner's allowed-signers file>
+
+The amendment receipt plus `.receipt.sig`, future v2 boot policy with its
+root-signed per-target installation receipt, artifact/profile manifests and
+each root-signed WIDEN receipt remain owner artefacts. No v2 policy exists from
+this continuation. Recovery after loss of the last owner still needs its
+separate owner-signed ceremony. No SIGN mode, migration apply, deployment,
+live-provider action or push was run.
+
+DECISIONS TAKEN: preserve the baseline-only and authenticated-only boundaries;
+record PREREQ-004 without inventing a login exemption; publish the complete
+upstream HTTP route inventory and stop on the normative sign-in conflict, not
+on the already-resolved lifecycle-purpose question or an unrelated mail path.

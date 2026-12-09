@@ -20,8 +20,11 @@ OD-RUNTIME-2). The owner accepted the five answers on 2026-12-08; the CTO, who
 holds the owner's delegated design decisions, ruled R1 and R2 the same day, and
 they are part of the text the owner signs. Decision id
 CTO-RELEASE-CONTROL-PREREQ-003 adds numbered point 6 below after acceptance;
-it needs the owner's signature with the rest. The text is frozen from here:
-any later change is a new amendment.
+CTO-RELEASE-CONTROL-PREREQ-004 generalises it in numbered point 7. Both need
+the owner's signature with the rest. Final freeze and signature readiness are
+blocked by the pre-principal sign-in conflict recorded in
+`docs/evidence/release-control-runtime-20261208.md` (Finish-C preflight).
+Agents do not resolve that conflict by admitting another operation.
 
 ADR-007's own status line still reads "Proposed". Its text is accepted through
 the owner's signed receipts
@@ -78,8 +81,9 @@ step-up authorizes exactly one control operation, the one the operator approved:
   that ONE operation (admit artifact, admit profile, transition, recovery,
   lookup, and, once served, cohort change or key revocation; the issue or
   revocation of a release-owner grant, below, binds its own key and digest the
-  same way). Both are required for this purpose and refused for every other
-  purpose.
+  same way). Both are required for this purpose. Point 7 additionally requires
+  the same binding for first-school `PLATFORM_TENANT_LIFECYCLE` only; every
+  other purpose/operation combination refuses it.
 - The server stores both on the elevation row. They are immutable once
   written.
 - The elevation is spent once: it is consumed in the same transaction as the
@@ -306,6 +310,48 @@ the five accepted answers to another elevation purpose.
 
 This changes boot-policy-pinned authority and therefore acts only under the
 new v2 boot policy (Acceptance, item 3); v1 opens no prerequisite route.
+
+## 7. Operation-keyed prerequisites, including first-school provisioning
+
+**Added after the owner's acceptance; needs the owner's signature with the
+rest.** CTO-RELEASE-CONTROL-PREREQ-004 (2026-12-08, 23:42 CST) generalises
+point 6's purpose-specific rule. The accepted answers put SIX operations on
+the closed control-plane list: the five release-control operations and
+first-school provisioning. A literal table in code, measured by the
+trusted-computing-base closure, maps the bound operation to its required
+step-up purpose and extra server-side condition:
+
+| Bound operation | Required purpose | Extra server-side condition |
+| --- | --- | --- |
+| Each of the five release-control operations in OD-RUNTIME-4 | `PLATFORM_RELEASE_CONTROL` | Live release-owner grant, as in point 6 |
+| First-school provisioning in OD-RUNTIME-5 | `PLATFORM_TENANT_LIFECYCLE` | Still first school by the same server-side test the operation applies; the principal holds that operation's required grant |
+
+Everything else in point 6 applies unchanged to both rows: an authenticated
+tenant-less platform web-session principal; the idempotency key and evidence
+digest of the ONE bound operation carried by the step-up request and stored
+server-side; single use, consumed with the operation; MFA challenge/verify
+only for a pending elevation of this class in that same session;
+server-derived scope; admission/refusal audit; and production refusal without
+the owner's signature receipt.
+
+This class does NOT admit `PLATFORM_TENANT_LIFECYCLE` for restrictions,
+subscription activation, a second school or any other operation. It does not
+admit `PLATFORM_ROLE_GRANT` or an operation absent from the literal table.
+Those remain subject to the signed release profile. The refusal battery must
+include a lifecycle elevation bound to something other than first-school
+provisioning, and one requested after a first school exists.
+
+Before building, walk the whole journey over HTTP through the real guard in
+practice mode: sign-in, MFA, step-up, each of the five release-control
+operations, first-school provisioning, first administrator account/invitation,
+and first school sign-in. List EVERY step refused only because no signed
+profile exists. If it is one of the six operations or a ceremony strictly
+needed to authenticate or step up for one, handle it by this ruling. Anything
+else, including the separate invitation-mail path governed by Amendment 3,
+must NOT be admitted: record its exact route and refusal code and continue
+with the rest. A material contradiction with the unchanged authenticated-only
+conditions or the accepted ADR requires resolution before implementation; it
+is not permission to invent a pre-principal exemption.
 
 ## What the owner signs, and when
 

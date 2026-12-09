@@ -31,7 +31,7 @@ sys.dont_write_bytecode = True
 
 ROOT = Path(__file__).resolve().parents[1]
 AMENDMENT = "docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md"
-AMENDMENT_SHA256 = "b1c9f40bd404be784f4fbabc23978e97f5ab88e7dcf0a240deed070b4b183782"
+AMENDMENT_SHA256 = "66b9564f67a28232e392a01290101f272dd2bbb149e88d5e780bb075bc7d449f"
 DECISION = "CTO-RELEASE-CONTROL-PROPOSAL-001"
 # The fixed repository paths read by
 # backend/src/release-authority/release-control-acceptance.helper.ts.

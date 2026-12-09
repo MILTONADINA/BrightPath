@@ -1,4 +1,4 @@
-> **DEPRECATED** — This document is outdated. For current deployment instructions, see [`docs/deployment/DEPLOYMENT_GUIDE.md`](../deployment/DEPLOYMENT_GUIDE.md).
+> **DEPRECATED** — This document is outdated. The single current deployment sequence is [HOSTED_RUNBOOK.md](../deployment/HOSTED_RUNBOOK.md); [DEPLOYMENT_GUIDE.md](../deployment/DEPLOYMENT_GUIDE.md) is retained configuration reference only.
 
 # Deployment Guide
 

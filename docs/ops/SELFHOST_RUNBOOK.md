@@ -1,5 +1,10 @@
 # Self-hosted production runbook (ADR-009)
 
+> Ordered empty-project bring-up is superseded by
+> [HOSTED_RUNBOOK.md](../deployment/HOSTED_RUNBOOK.md).
+> The numbered material below is retained host/backup/restore reference and
+> historical evidence, not a competing deployment order or a host-selection act.
+
 Status: draft; target deployment not executed. The isolated local bucket
 rehearsal in section 2.5 is recorded in
 `docs/evidence/deploy-a7-bucket-bootstrap-20261208.md`; it is not verification of

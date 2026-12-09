@@ -1,5 +1,10 @@
 # BrightPath — Production Deployment Guide
 
+> Ordered bring-up is superseded by [HOSTED_RUNBOOK.md](HOSTED_RUNBOOK.md).
+> Use that single sequence from an empty project to the first-school smoke.
+> The sections below are retained configuration/hosting references and historical
+> procedures, not an alternative executable deployment order or readiness claim.
+
 > Last updated: 2026-12-08 (portal routing; other readiness gaps remain)
 > Configuration census and cron readiness updated: 2026-12-08 (audit A1).
 > Other deployment sections retain their own evidence; this is not a release approval.

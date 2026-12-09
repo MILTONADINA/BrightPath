@@ -237,7 +237,9 @@ done
 portable_output=""
 portable_status=1
 if [ "${#portable_migration_files[@]}" -gt 0 ]; then
-  portable_output=$(node --test --test-reporter=tap "${portable_migration_files[@]}" 2>&1)
+  # Each file may own several WASM PostgreSQL engines. Keep discovery complete
+  # without letting CPU-count-based fanout exhaust a shared worker's memory.
+  portable_output=$(node --test --test-concurrency=2 --test-reporter=tap "${portable_migration_files[@]}" 2>&1)
   portable_status=$?
 fi
 

@@ -194,7 +194,8 @@ def network_proof(selftest=False):
               ("volumes/api/envoy/envoy.yaml", "volumes/functions/loopback-envoy.yaml")}
     caddies = {name: json.loads(run([
         "docker", "run", "--pull=never", "--rm", "--network", "none",
-        "-v", f"{SELFHOST / name}:/etc/caddy/Caddyfile:ro", "caddy:2.10.2-alpine",
+        "-v", f"{SELFHOST / name}:/etc/caddy/Caddyfile:ro",
+        "caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
         "caddy", "adapt", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile",
     ])) for name in ("Caddyfile", "staging/Caddyfile.staging")}
     for name, model, local in models:
@@ -236,6 +237,10 @@ def network_proof(selftest=False):
             bad = caddies | {name: json.loads(json.dumps(caddies[name]).replace("api-gw:8000", "api-gw:9901"))}
             require(bad != caddies, f"mutation did not apply: {name}")
             mutations.append((f"{name} admin upstream", proxy_problems(envoys, bad)))
+            for upstream in ("unreviewed.example:443", "api-gw:8000"):
+                bad = caddies | {name: json.loads(json.dumps(caddies[name]).replace("backend:3000", upstream))}
+                require(bad != caddies, f"mutation did not apply: {name} {upstream}")
+                mutations.append((f"{name} replaced backend with {upstream}", proxy_problems(envoys, bad)))
         mutations.append(("empty corpus", network_problems({})))
         for label, errors in mutations:
             require(errors, f"network guard accepted mutant: {label}")

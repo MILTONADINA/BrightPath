@@ -570,17 +570,17 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
   Object.freeze([
     'student-enrollment.spec.ts',
     'Student Enrollment Flow (authenticated backend) › add student button is visible on students page',
-    'admin_backend',
+    'admin',
   ]),
   Object.freeze([
     'student-enrollment.spec.ts',
     'Student Enrollment Flow (authenticated backend) › student enrollment form renders required fields',
-    'admin_backend',
+    'admin',
   ]),
   Object.freeze([
     'student-enrollment.spec.ts',
     'Student Enrollment Flow (authenticated backend) › student enrollment form validates required fields',
-    'admin_backend',
+    'admin',
   ]),
   Object.freeze([
     'tenant-isolation.spec.ts',

@@ -1,5 +1,7 @@
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, mkdtempSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { resolve, extname } from 'node:path';
 import { ROOT, SELFHOST_TARGET, portalHeaders } from '../../../scripts/selfhost-portal-policy.mjs';
 
@@ -8,6 +10,26 @@ import { ROOT, SELFHOST_TARGET, portalHeaders } from '../../../scripts/selfhost-
 export async function startHeaderFixture(host) {
   const headers = portalHeaders(readFileSync(resolve(ROOT, host), 'utf8'));
   const dist = resolve(ROOT, 'apps/portal/dist');
+  // Each self-host browser run owns its style build rather than depending on a
+  // manual command or Playwright's cleaned test-results tree.
+  const styleDist = mkdtempSync(resolve(tmpdir(), 'bp-job-selfhost-styles-'));
+  try {
+    execFileSync(
+      process.execPath,
+      [
+        resolve(ROOT, 'apps/portal/node_modules/vite/bin/vite.js'),
+        'build',
+        '--config',
+        'e2e/fixtures/selfhost-styles/vite.config.ts',
+        '--outDir',
+        styleDist,
+      ],
+      { cwd: resolve(ROOT, 'apps/portal'), stdio: 'pipe' }
+    );
+  } catch (error) {
+    rmSync(styleDist, { recursive: true, force: true });
+    throw error;
+  }
   const mime = {
     '.html': 'text/html',
     '.js': 'text/javascript',
@@ -30,9 +52,7 @@ export async function startHeaderFixture(host) {
       delete observed['content-security-policy-report-only'];
     }
     const isStyleFixture = url.pathname.startsWith('/__style-fixture/');
-    const root = isStyleFixture
-      ? resolve(ROOT, 'apps/portal/test-results/selfhost-style-dist')
-      : dist;
+    const root = isStyleFixture ? styleDist : dist;
     const pathname = isStyleFixture ? url.pathname.slice('/__style-fixture'.length) : url.pathname;
     let path = resolve(root, `.${decodeURIComponent(pathname)}`);
     if (!path.startsWith(`${root}/`)) path = resolve(root, 'index.html');
@@ -53,7 +73,11 @@ export async function startHeaderFixture(host) {
     close: () =>
       new Promise((done, reject) => {
         server.closeAllConnections();
-        server.close((error) => (error ? reject(error) : done()));
+        server.close((error) => {
+          rmSync(styleDist, { recursive: true, force: true });
+          if (error) reject(error);
+          else done();
+        });
       }),
   };
 }

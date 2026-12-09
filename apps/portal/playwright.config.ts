@@ -20,8 +20,9 @@ const supabaseTarget = externalStaging ? null : resolveE2ESupabaseTarget(process
 
 export default defineConfig({
   testDir: './e2e',
-  // The per-role suite needs the local stack and its own config (pnpm run e2e:roles).
-  testIgnore: ['roles/**'],
+  // Per-role journeys need the stack; self-host policy trials have their own
+  // production-build lane in gate [71] (playwright.selfhost.config.ts).
+  testIgnore: ['roles/**', 'selfhost-headers.spec.ts'],
   timeout: 30000,
   retries: 0,
   workers: 1,

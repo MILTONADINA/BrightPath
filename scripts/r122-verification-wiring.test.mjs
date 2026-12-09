@@ -241,6 +241,10 @@ test('every current migration semantic suite is pinned at the current file and t
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
   assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1229/);
+  assert.match(
+    migrationRunner,
+    /node --test --test-concurrency=2 --test-reporter=tap "\$\{portable_migration_files\[@\]\}"/
+  );
   for (const file of files) {
     assert.ok(
       migrationRunner.includes(`supabase/migrations/tests/${file}`),
@@ -765,6 +769,19 @@ function assertPortalReportContract(verifier, manifest, config) {
 
 test('portal report verifier binds every identity, category, annotation, and one-attempt policy', () => {
   assertPortalReportContract(portalE2EReportVerifier, portalE2EManifest, portalPlaywrightConfig);
+  assert.match(
+    portalPlaywrightConfig,
+    /testIgnore: \['roles\/\*\*', 'selfhost-headers\.spec\.ts'\]/
+  );
+  const selfhost = gates.split('hr; echo "[71]')[1].split('hr; echo "[72]')[0];
+  assert.match(selfhost, /pnpm --filter @brightpath\/portal build/);
+  assert.match(
+    selfhost,
+    /--config playwright\.selfhost\.config\.ts --workers=2 --reporter=json --fail-on-flaky-tests/
+  );
+  assert.match(selfhost, /assert\.equal\(report\.stats\.expected, 12\)/);
+  assert.match(selfhost, /assert\.equal\(test\.results\.length, 1\)/);
+  assert.match(selfhost, /SELFHOST_BROWSER_STATUS" -ne 0.*SELFHOST_BROWSER_VERIFY_STATUS" -ne 0/);
 });
 
 test('portal report wiring rejects parser, manifest, category, and retry mutations', () => {

@@ -2294,6 +2294,66 @@ else
 fi
 
 hr; echo "[71] Self-host deploy tests run, and the set they run is non-empty (INV-VERIFY-086)."
+SELFHOST_PORTAL_BUILD_OUT=$(env CI=true NODE_ENV=production NO_COLOR=1 FORCE_COLOR=0 \
+  VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
+  VITE_SUPABASE_URL=http://127.0.0.1:54321 VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbG...ting \
+  VITE_SUPABASE_PROJECT_ID=test-project VITE_SENTRY_DSN= VITE_POSTHOG_KEY= \
+  VITE_RECAPTCHA_SITE_PUBLIC_KEY= VITE_ENABLE_ANALYTICS=false VITE_ENABLE_PWA=false \
+  VITE_ENV=production VITE_SANDBOX=1 pnpm --filter @brightpath/portal build 2>&1)
+SELFHOST_PORTAL_BUILD_STATUS=$?
+if [ "$SELFHOST_PORTAL_BUILD_STATUS" -ne 0 ]; then
+  echo "FAIL: self-host portal production build (exit $SELFHOST_PORTAL_BUILD_STATUS)"
+  printf '%s\n' "$SELFHOST_PORTAL_BUILD_OUT"
+  fail=1
+else
+  # These policy trials have a separate Playwright config, not gate [32]'s
+  # credential-free portal inventory. Neither lane may silently omit them.
+  SELFHOST_BROWSER_REPORT=$(mktemp "${TMPDIR:-/tmp}/bp-job-selfhost-browser.XXXXXX")
+  SELFHOST_BROWSER_OUT=$(env PLAYWRIGHT_JSON_OUTPUT_FILE="$SELFHOST_BROWSER_REPORT" \
+    pnpm --filter @brightpath/portal exec playwright test \
+      --config playwright.selfhost.config.ts --workers=2 --reporter=json --fail-on-flaky-tests 2>&1)
+  SELFHOST_BROWSER_STATUS=$?
+  SELFHOST_BROWSER_VERIFY_OUT=$(node --input-type=module - "$SELFHOST_BROWSER_REPORT" <<'JS'
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const report = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+assert.deepEqual(report.errors, []);
+assert.equal(report.config.forbidOnly, true);
+assert.equal(report.config.failOnFlakyTests, true);
+assert.equal(report.stats.expected, 12);
+for (const name of ['unexpected', 'flaky', 'skipped']) assert.equal(report.stats[name], 0);
+const specs = [];
+function walk(suite) {
+  specs.push(...(suite.specs ?? []));
+  for (const child of suite.suites ?? []) walk(child);
+}
+for (const suite of report.suites) walk(suite);
+assert.equal(specs.length, 12);
+for (const spec of specs) {
+  assert.equal(spec.file, 'selfhost-headers.spec.ts');
+  assert.equal(spec.ok, true);
+  assert.equal(spec.tests.length, 1);
+  const test = spec.tests[0];
+  assert.equal(test.status, 'expected');
+  assert.equal(test.expectedStatus, 'passed');
+  assert.equal(test.results.length, 1);
+  assert.equal(test.results[0].retry, 0);
+  assert.equal(test.results[0].status, 'passed');
+  assert.deepEqual(test.results[0].errors, []);
+}
+console.log('PASS: self-host browser policy trials (12/12 passed, no skips or retries)');
+JS
+  )
+  SELFHOST_BROWSER_VERIFY_STATUS=$?
+  rm -f -- "$SELFHOST_BROWSER_REPORT"
+  if [ "$SELFHOST_BROWSER_STATUS" -ne 0 ] || [ "$SELFHOST_BROWSER_VERIFY_STATUS" -ne 0 ]; then
+    echo "FAIL: self-host browser policy trials (Playwright exit $SELFHOST_BROWSER_STATUS, verifier exit $SELFHOST_BROWSER_VERIFY_STATUS)"
+    printf '%s\n' "$SELFHOST_BROWSER_OUT" "$SELFHOST_BROWSER_VERIFY_OUT"
+    fail=1
+  else
+    printf '%s\n' "$SELFHOST_BROWSER_VERIFY_OUT"
+  fi
+fi
 echo "     deploy/selfhost/tests is run by no other gate. Each test file runs here by its"
 echo "     literal path, and a file in the directory that no line below names FAILS, so a"
 echo "     new test cannot sit unrun. A missing or emptied tree FAILS: a find over a missing"

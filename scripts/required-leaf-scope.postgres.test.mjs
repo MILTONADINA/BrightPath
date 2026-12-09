@@ -52,9 +52,15 @@ test('FR-014 migration resolves only own leaves, fails loudly and refuses NULL i
     }
     await bootstrap(db);
     const files = migrationFiles();
-    assert.equal(files.at(-1), migration, 'new migration must follow the entire chain');
-    await replay(db, files.slice(0, -1));
-    await verifyLedger(db, files.slice(0, -1));
+    // The proof replays the chain up to this migration, populates the tables, applies it, then
+    // applies every LATER migration on the populated, constrained tables. It never assumes this
+    // migration is the newest: a later migration must not make this proof fail by existing.
+    const at = files.indexOf(migration);
+    assert.ok(at > 0, 'the leaf-scope migration is part of the tracked chain');
+    const before = files.slice(0, at);
+    const after = files.slice(at + 1);
+    await replay(db, before);
+    await verifyLedger(db, before);
     console.log(`LEAF_WHOLE_CHAIN migrations=${files.length} rc=0`);
 
     const single = randomUUID(),
@@ -172,7 +178,10 @@ test('FR-014 migration resolves only own leaves, fails loudly and refuses NULL i
       slotMulti,
     ]);
     await replay(db, [migration]);
+    await verifyLedger(db, [...before, migration]);
+    await replay(db, after);
     await verifyLedger(db, files);
+    console.log(`LEAF_LATER_MIGRATIONS applied=${after.length} rc=0`);
 
     await t.test('single leaves and scoped invigilator resolve deterministically', async () => {
       for (const [table, id, expected] of [

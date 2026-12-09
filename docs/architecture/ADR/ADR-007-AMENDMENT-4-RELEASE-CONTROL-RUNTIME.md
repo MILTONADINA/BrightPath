@@ -18,8 +18,10 @@ before the text is signed: ruling R1 (an operation-bound, single-use step-up,
 under OD-RUNTIME-1) and ruling R2 (revocable release ownership, under
 OD-RUNTIME-2). The owner accepted the five answers on 2026-12-08; the CTO, who
 holds the owner's delegated design decisions, ruled R1 and R2 the same day, and
-they are part of the text the owner signs. The text is frozen from here: any
-later change is a new amendment.
+they are part of the text the owner signs. Decision id
+CTO-RELEASE-CONTROL-PREREQ-003 adds numbered point 6 below after acceptance;
+it needs the owner's signature with the rest. The text is frozen from here:
+any later change is a new amendment.
 
 ADR-007's own status line still reads "Proposed". Its text is accepted through
 the owner's signed receipts
@@ -256,6 +258,54 @@ Its typed binding:
 **Agrees with.** RBAC.md ("Platform provisioning ... distinct operation
 classes") and the rule that a control-plane operation has a closed catalogue
 class and server-derived scope.
+
+## 6. Authenticated control-plane prerequisites
+
+**Added after acceptance; needs the owner's signature with the rest.**
+CTO-RELEASE-CONTROL-PREREQ-003 (2026-12-08, 22:30 CST) closes the ingress
+gap for obtaining the `PLATFORM_RELEASE_CONTROL` step-up. It does not extend
+the five accepted answers to another elevation purpose.
+
+1. The routes needed to OBTAIN this step-up form the closed class
+   `control_plane_prerequisite`, on the same closed control-plane list as the
+   five control operations. Its literal exact method, path and purpose live in
+   code and are measured by the trusted-computing-base closure; configuration,
+   environment and request values never derive the list.
+2. Admission requires ALL four conditions, with a typed refusal and
+   deny-by-default behaviour otherwise:
+   - an authenticated web session, under the unchanged normal session and CSRF
+     contract;
+   - its principal is the tenant-less platform principal and holds a live,
+     unrevoked release-owner grant, read server-side from the same source the
+     control operations use (including the live operator-grant requirement of
+     OD-RUNTIME-1/2);
+   - for elevation, purpose is exactly `PLATFORM_RELEASE_CONTROL` and the
+     request carries ruling R1's operation binding, both the idempotency key
+     and evidence digest. Every other purpose on that route remains subject to
+     the signed release profile, and answers `RELEASE.OPERATION.DISABLED` when
+     no profile admits it;
+   - MFA routes admit only the challenge/verify steps required by that
+     elevation, for that same session, while an elevation request of this
+     purpose is pending. A pending elevation id or equivalent server state
+     binds them, never a client flag. Enrolment, recovery, factor removal and
+     every other MFA route are outside the class.
+3. Scope is server-derived platform scope. The request supplies no tenant,
+   school or role. A tenant-bound session is refused even if that user also
+   holds the grant.
+4. Every admission and refusal writes the same audit record kind as the control
+   operations, without secrets.
+5. Nothing else is admitted before a signed profile exists. HTTP proof through
+   the real guard in a practice runtime must cover the release owner obtaining
+   this step-up end to end and performing one control operation. It must refuse
+   a non-owner platform principal, revoked owner, tenant principal, different
+   purpose, missing or mismatched operation binding, replay of a consumed
+   step-up, MFA routes outside a pending elevation, enrolment/recovery, and
+   every controller route absent from the literal list. Production without the
+   owner's signature receipt refuses everything, including this class.
+   Removing each of the four admission conditions must make a named test fail.
+
+This changes boot-policy-pinned authority and therefore acts only under the
+new v2 boot policy (Acceptance, item 3); v1 opens no prerequisite route.
 
 ## What the owner signs, and when
 

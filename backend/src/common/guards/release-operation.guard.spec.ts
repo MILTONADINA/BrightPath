@@ -135,35 +135,41 @@ describe('FR-010 legacy generic sync routes are denied in the release artifact',
 });
 
 describe('FR-008 unmapped bindings are denied by the closed catalogue', () => {
-  it('Amendment 4 blocker: the real platform step-up route is refused over HTTP before the ceremony can run', async () => {
-    production();
-    const closed = guard();
-    const moduleRef = await Test.createTestingModule({
-      controllers: [ElevationCeremonyController],
-      providers: [
-        Reflector,
-        SupabaseGuard,
-        { provide: WEB_CEREMONIES_RUNTIME, useValue: null },
-      ],
-    }).compile();
-    const app = moduleRef.createNestApplication({ logger: false });
-    app.setGlobalPrefix('api/v1');
-    app.useGlobalGuards(closed.g);
-    try {
-      await app.init();
-      const res = await request(app.getHttpServer())
-        .post('/api/v1/auth/web-session/elevate')
-        .send({ purpose: 'PLATFORM_RELEASE_CONTROL' });
-      expect(res.status).toBe(404);
-      expect(res.body.code).toBe('RELEASE.OPERATION.DISABLED');
-      expect(closed.admission.admittedOperationIds).not.toHaveBeenCalled();
-      console.log(
-        `RELEASE_CONTROL_BOOTSTRAP_BLOCKER POST /api/v1/auth/web-session/elevate status=${res.status} code=${res.body.code}`,
-      );
-    } finally {
-      await app.close();
-    }
-  });
+  it.each(['PLATFORM_RELEASE_CONTROL', 'PLATFORM_TENANT_LIFECYCLE'])(
+    'Amendment 4 ingress: %s is refused over HTTP by the existing closed catalogue before the ceremony can run',
+    async (purpose) => {
+      production();
+      const closed = guard();
+      const moduleRef = await Test.createTestingModule({
+        controllers: [ElevationCeremonyController],
+        providers: [
+          Reflector,
+          SupabaseGuard,
+          { provide: WEB_CEREMONIES_RUNTIME, useValue: null },
+        ],
+      }).compile();
+      const app = moduleRef.createNestApplication({ logger: false });
+      app.setGlobalPrefix('api/v1');
+      app.useGlobalGuards(closed.g);
+      try {
+        await app.init();
+        const res = await request(app.getHttpServer())
+          .post('/api/v1/auth/web-session/elevate')
+          .send({ purpose });
+        expect(res.status).toBe(404);
+        expect(res.body.code).toBe('RELEASE.OPERATION.DISABLED');
+        expect(closed.admission.admittedOperationIds).not.toHaveBeenCalled();
+        console.log(
+          `RELEASE_CONTROL_BOOTSTRAP_BLOCKER POST /api/v1/auth/web-session/elevate status=${res.status} code=${res.body.code}`,
+        );
+        process.stdout.write(
+          `PLATFORM_ELEVATION_INGRESS purpose=${purpose} status=${res.status} code=${res.body.code}\n`,
+        );
+      } finally {
+        await app.close();
+      }
+    },
+  );
 
   it('FR-008 an uncatalogued route answers 404 RELEASE.OPERATION.DISABLED in a restricted runtime', async () => {
     production();

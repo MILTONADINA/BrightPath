@@ -425,3 +425,115 @@ manifests and each root-signed WIDEN receipt. Recovery after loss of the last
 release owner remains a separate owner-signed ceremony, not an implemented path.
 No SIGN mode, owner signature, migration apply, production action, push or
 deployment was performed.
+
+## Finish-B: prerequisite ruling recorded; provisioning prerequisite unresolved
+
+Status: STOPPED AT D4/E (provisioning step-up ingress). This continuation does
+not implement PREREQ-003's runtime class, v2 boot policy or the positive journey.
+It records the new ruling in the unsigned amendment and exposes the separate
+provisioning-purpose gap rather than adding another authority exemption.
+
+### Specification-integrity boundary
+
+CTO-RELEASE-CONTROL-PREREQ-003 is now numbered point 6 of the final amendment,
+explicitly marked "Added after acceptance; needs the owner's signature with the
+rest." Its four admission conditions, server-derived scope, audit obligation,
+HTTP negatives, mutation requirement and production refusal are retained.
+
+There is a separate unresolved prerequisite for the task's first-tenant/school
+journey:
+
+- Amendment 4 OD-RUNTIME-5 requires a fresh
+  `PLATFORM_TENANT_LIFECYCLE` elevation for provisioning (line 252), not a
+  release-control elevation. Its line 244 explicitly adds no profile scope.
+- PREREQ-003, now point 6 condition 2(c) (lines 281-285), admits only
+  `PLATFORM_RELEASE_CONTROL`. Other purposes must remain behind signed-profile
+  admission. Substituting release-control elevation or extending that exception
+  to lifecycle would change an explicit approved requirement.
+- ADR-007 section 6 (lines 640-644) has only PUBLICATION, TENANT and SCHOOL
+  profile scopes. Section 7's authenticated conjunction (lines 720-727) requires
+  the exact tenant/school relationship. It provides no tenant-less platform
+  scope for this other elevation purpose. Adding one would contradict
+  OD-RUNTIME-5's no-new-profile-scope decision.
+- The source matches that gap: principal MFA/elevation is still unmodelled at
+  `backend/src/release-catalogue/release-catalogue.entries.ts:3154-3156`.
+  `release-authority-execution-registry.helper.ts:46-55,157-158` cannot model
+  such a tenant-less platform operation under an ordinary profile.
+- There is also an implementation gap, not a decision to weaken: the current
+  provisioning controller (`TenantPlatformLifecycleController.provision`) has
+  no lifecycle elevation check. The new OD-RUNTIME-5 binding must add it, not
+  take the absence as permission to provision without step-up.
+
+Decision needed before the complete journey can be implemented: either name
+the exact purpose-bound provisioning elevation prerequisite on the closed list,
+with its own principal/binding contract, or name an approved profile/scope
+contract that can admit that tenant-less principal's lifecycle elevation.
+Nothing in this continuation chooses either option. Signing this text alone
+does not resolve this journey blocker.
+
+### Executed evidence (this continuation only)
+
+The incoming checkout was clean at `a5f6707d12`; there were no three uncommitted
+files to recover. The existing HTTP regression now executes both purposes
+through the real `ReleaseOperationGuard`, real catalogue and real elevation
+controller. Authentication/ceremony runtime remains deliberately absent: this
+is an upstream refusal proof, not a positive authenticated guard-chain proof.
+
+- Restored targeted Jest command:
+  `npx jest --runTestsByPath src/common/guards/release-operation.guard.spec.ts src/release-authority/release-control-acceptance.helper.spec.ts src/release-authority/release-control-runtime-admission.helper.spec.ts --maxWorkers=2`
+  (from backend): `Tests:       52 passed, 52 total`,
+  `platform-prerequisite-and-receipt RESTORED exit_code=0`.
+- HTTP result:
+  `PLATFORM_ELEVATION_INGRESS purpose=PLATFORM_TENANT_LIFECYCLE status=404 code=RELEASE.OPERATION.DISABLED`.
+  The release-control purpose returned the same status/code.
+- Mutation: a temporary route-specific early return removed the closed-catalogue
+  check. The two ingress tests failed (expected 404, received 500):
+  `platform-prerequisite-ingress MUTATION exit_code=1`. Production guard source
+  was restored before the passing run. No assertion was deleted or weakened.
+- Full-program backend type check at incoming HEAD:
+  `NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx tsc -p tsconfig.json --noEmit`
+  ran in the background and returned `backend-full-typecheck exit_code=1`.
+  Its three diagnostics are the source sites listed in the prior R4 section;
+  this continuation does not claim a fresh merge-base type-check comparison.
+- Changed backend files were formatted and linted:
+  `changed-backend-eslint exit_code=0`.
+- The requested self-check ran, not a DONE claim:
+  `source-self-check traceability=0 tenancy=0 behavioural=0` and
+  `registration-self-check ratchet=0 floors=0 wiring=0`.
+  The latter includes all 48 r122 wiring tests. No new test file or script was
+  added; the existing HTTP case was expanded to two purposes.
+- The branch suppression check still finds
+  `BRANCH_SELF_CHECK added_prohibited_code_lines=44` in the earlier commits.
+  The present delta adds none:
+  `CURRENT_CHANGE_SELF_CHECK added_prohibited_lines=0`.
+  This is unresolved task debt, not a net-zero or completed self-check claim.
+- `gitleaks detect --log-opts="origin/dev..HEAD" --redact --no-banner` returned
+  `gitleaks-branch exit_code=0` before this continuation's commit.
+
+Full backend, portal and Flutter suites are NOT RUN (orchestrator). PREREQ-003's
+positive HTTP journey, its four condition-removal mutations, v2 generation and
+freshness, the full E battery and the net-zero cast repair are NOT DONE here.
+No deployment, live system write, migration apply or SIGN mode was run.
+
+### Updated unsigned bytes and reserved owner acts
+
+`python3 scripts/sign-adr007-amendment-4.py show` returned
+`Amendment sha256: b1c9f40bd404be784f4fbabc23978e97f5ab88e7dcf0a240deed070b4b183782`
+and `amendment-show exit_code=0`. The signer script and runtime verifier now
+agree on `sha256:b1c9f40bd404be784f4fbabc23978e97f5ab88e7dcf0a240deed070b4b183782`.
+No acceptance receipt exists; production refusal tests remain passing.
+
+Owner commands (the worker executed only show):
+
+    python3 scripts/sign-adr007-amendment-4.py show
+    python3 scripts/sign-adr007-amendment-4.py SIGN --allowed-signers <absolute path to the owner's allowed-signers file>
+
+Reserved owner artefacts remain the amendment receipt plus detached signature,
+the future v2 boot policy and root-signed per-target boot-installation receipt,
+artifact/profile manifests and each root-signed WIDEN receipt. Recovery after
+loss of the last owner remains a separate owner-signed ceremony. No v2 policy
+artefact is produced or ready for signature by this continuation.
+
+DECISIONS TAKEN: record PREREQ-003 verbatim in substance; retain every current
+gate and refusal while the distinct lifecycle prerequisite is unresolved;
+preserve v1, migrations, generated clients and existing signatures unchanged.

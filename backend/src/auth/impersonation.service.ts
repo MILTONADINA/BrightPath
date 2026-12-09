@@ -70,7 +70,9 @@ export class ImpersonationService {
         RETURNING id
       `;
       const sessionId = result?.[0]?.id;
-      emitSupportElevationStartedAlert(this.logger, sessionId, expiresAt);
+      // The start signal is emitted before the session is handed out; with a bound
+      // delivery seam a failed delivery fails the request (FR-011), never silently.
+      await emitSupportElevationStartedAlert(this.logger, sessionId, expiresAt);
       return {
         session: {
           id: sessionId,

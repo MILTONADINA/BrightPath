@@ -2023,7 +2023,7 @@ model comm_recipient_operations {
   lease_expires_at          DateTime?     @db.Timestamptz(6)
   created_at                DateTime      @default(now()) @db.Timestamptz(6)
   updated_at                DateTime      @default(now()) @db.Timestamptz(6)
-  message                   comm_messages @relation(fields: [message_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict)
+  message                   comm_messages @relation(fields: [message_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([message_id, recipient_principal_id, channel], map: "comm_recipient_operations_recipient_key")
   @@unique([id, tenant_id, organization_id, message_id], map: "comm_recipient_operations_scope_key")

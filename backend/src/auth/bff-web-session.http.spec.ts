@@ -1182,9 +1182,13 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
 
     it('CTO-LOGIN-BUDGET-001: successful sign-ins never consume the strict budget', async () => {
       await build(liveRuntime(), [], [], true);
+      const statuses: number[] = [];
       for (let i = 0; i < 8; i += 1) {
-        await login('teacher@school.example', password).expect(200);
+        const response = await login('teacher@school.example', password);
+        statuses.push(response.status);
       }
+      // Eight successes in a row from one address: none may be refused by the strict budget.
+      expect(statuses).toEqual([200, 200, 200, 200, 200, 200, 200, 200]);
     });
   });
   // ADR-007 §7 (TRUST-R4): "A response of any of the three carries nothing

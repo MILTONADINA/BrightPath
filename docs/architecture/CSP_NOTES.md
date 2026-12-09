@@ -16,9 +16,10 @@ rollout.
 
 | File | Role |
 |------|------|
-| repository-root `vercel.json` | **The only portal header layer.** Template for the generated effective Vercel configuration; carries every portal response header, both CSP headers included, unchanged by generation. |
+| repository-root `vercel.json` | **The only Vercel portal header layer.** Template for the generated effective Vercel configuration; carries every portal response header, both CSP headers included, unchanged by generation. |
 | `apps/portal/vercel.json` | Non-authoritative build/routing template. It MUST define no header (gate `[29]`), so two layers can never intersect. Do not repoint the project root here. |
 | `apps/portal/cloudflare/_headers` | Byte-for-byte copy of the root rules for the Cloudflare Pages host (INV-SEC-048 parity test). It is not a separate policy. |
+| `deploy/selfhost/Caddyfile`, `deploy/selfhost/staging/Caddyfile.staging` | Alternative self-hosted origins, not an extra layer in front of Vercel. The `portal_headers` snippet alone owns portal policy, for both assets and SPA fallbacks; `/api` keeps backend policy. |
 
 The checked-in files are inventory, not evidence. Release evidence comes from
 the deployed responses, captured and evaluated by
@@ -54,7 +55,7 @@ would block.
 
 | Header | Policy |
 |--------|--------|
-| `Content-Security-Policy` (enforced) | The legacy policy, frozen and narrowed. Gate `[29]` lets it lose sources and never gain one (`LEGACY_ENFORCED_SOURCES`). INV-SEC-085 removed `cdn.jsdelivr.net`, the unused Flutterwave, Paystack, Safaricom, MTN, Africa's Talking, Resend and Meta Graph origins, and replaced `https://*.supabase.co` with the exact production project origin (`SUPABASE_PROJECT_ORIGIN`), which the portal still needs to PUT bytes to backend-issued Storage upload capabilities. It still lists Stripe (the routed `StripePaymentsManager` / `StripePaymentDialog` code loads Stripe.js), Google Fonts (`index.html`), `img-src https:` (server-supplied image URLs) and `style-src 'unsafe-inline'`. The deployed-response evidence fails it, so it is a step-6 release blocker. |
+| `Content-Security-Policy` (enforced) | The legacy policy, frozen and narrowed. Gate `[29]` lets it lose sources and never gain one (`LEGACY_ENFORCED_SOURCES`). INV-SEC-085 removed `cdn.jsdelivr.net`, the unused Flutterwave, Paystack, Safaricom, MTN, Africa's Talking, Resend and Meta Graph origins, and replaced `https://*.supabase.co` with the exact production project origin (`SUPABASE_PROJECT_ORIGIN`), which the portal still needs to PUT bytes to backend-issued Storage upload capabilities. It still lists Stripe (the routed `StripePaymentsManager` / `StripePaymentDialog` code loads Stripe.js), Google Fonts (unused legacy allowances; the shared HTML no longer requests them), `img-src https:` (server-supplied image URLs) and `style-src 'unsafe-inline'`. The deployed-response evidence fails it, so it is a step-6 release blocker. |
 | `Content-Security-Policy-Report-Only` (target) | `default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://brightpath-backend-delta.vercel.app; frame-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` |
 
 The target policy differs from the legacy one in these ways:
@@ -68,9 +69,9 @@ The target policy differs from the legacy one in these ways:
   non-conformance, and it must be gone before step 6.
 - `https://cdn.jsdelivr.net` is removed. No portal source loads from it.
 - Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`) is removed. It is
-  a third-party origin that the profile does not list. Until the fonts are
-  self-hosted, browsers fall back to the system font stack. See the open
-  question below.
+  a third-party origin that the profile does not list. The portal no longer
+  requests either endpoint, including its noscript fallback. It uses the existing
+  system font stacks; no new font bytes or licence approval are assumed.
 - `img-src https:` is removed. No profile-approved image origin exists.
 - `style-src 'unsafe-inline'` is replaced by the empty-sheet hash (see the
   next section).
@@ -89,14 +90,17 @@ Make one reviewed change:
    `LEGACY_ENFORCED_SOURCES`. The gate then requires the enforced policy to be
    the profile-exact target and forbids a report-only header.
 4. Update this file (`docs/architecture/CSP_NOTES.md`).
+5. Promote both self-hosted snippets together, including the self-hosted
+   inventory switch/checks. Do not independently enforce the target there.
 
 Do not switch until all of these preconditions hold:
 
 - the report-only window has shown no open first-party violation;
-- the `index.html` loading-shell `<style>` block no longer ships inline (it
-  moved to a `'self'` stylesheet);
+- the production-built loading shell uses the same-origin `/shell.css` and
+  its real-browser preservation tests pass;
 - the portal makes no browser call to Supabase (ADR-005 BFF);
-- the web fonts are self-hosted, or the profile lists their origins.
+- font/resource preservation is proved using system fallbacks, reviewed local
+  font bytes, or profile-approved origins.
 
 Step 7 (HSTS preload) stays deferred until LB-29 approves the domain
 lifecycle. The current HSTS value has no `preload`.
@@ -118,11 +122,56 @@ not a nonce. The portal therefore uses hashes:
   parsed `style="…"` attribute stays refused.
 - `App.tsx` provides that cache above every route. `DirectionProvider`'s
   LTR and RTL caches must also come from `createCspEmotionCache`.
-- The one remaining inline `<style>` is the pre-React loading shell in
-  `index.html`. Vite rewrites inline HTML styles at build time, so a source
-  hash would not match the built bytes. The shell styles move to a `'self'`
-  stylesheet before step 6. Until then, the report-only policy reports the
-  shell.
+- The pre-React loading shell uses `/shell.css`, with the same color-scheme
+  and reduced-motion rules. It needs no inline-style exception.
+
+## Self-hosted rollout and local browser fixture
+
+Both Caddy hosts remain at feature 79 step 5. Their report-only target is the
+reviewed hash-only target above with `connect-src 'self'` (the API is under
+`/api` on the same origin), and `frame-src 'none'` (preserving the existing
+self-hosted framing restriction). `scripts/selfhost-portal-policy.mjs` records
+the exact target. The legacy enforced policy cannot gain sources; its remaining
+`style-src 'unsafe-inline'` is a step-6 release blocker, not a decision receipt
+or a claim that MUI requires unsafe inline CSS.
+
+Self-hosted enforced policies also remove both unused Google font origins.
+The Vercel and Pages report-only targets already omit them. Their legacy
+enforced policies still admit them: narrowing repository-root `vercel.json`
+(and its Pages mirror together, INV-SEC-048) is outside this worker's allowed
+write paths. That inventory cleanup needs a scope-authorized follow-up; no
+external font request remains in the shared portal artifact.
+
+CTO T03 resolves static portal COEP to the root host's `credentialless` value,
+with no approved host exception found in SECURITY §1.1 or feature 79. Both
+Caddy snippets emit it only for static portal responses (including SPA
+fallbacks and assets); they do not change the proxied JSON API/Auth/Storage
+policy. The response evaluator checks portal applicability and includes COEP
+in cross-environment drift evidence; absence is not equivalence to
+`credentialless`. Native-client behavior is not a reason to disable browser
+isolation. Browser font/resource preservation uses system fallback and
+same-origin resources before this host value is admitted. No `require-corp`
+policy or cross-origin-isolated/SharedArrayBuffer product requirement is added.
+
+Authorized local-only checks (no shared Supabase or deployed target):
+
+    pnpm --filter @brightpath/portal build
+    pnpm --filter @brightpath/portal exec vite build --config e2e/fixtures/selfhost-styles/vite.config.ts
+    node --test apps/portal/e2e/selfhost-headers-contract.check.mjs
+    pnpm --filter @brightpath/portal exec playwright test --config playwright.selfhost.config.ts --workers=2
+
+The loopback HTTP fixture serves production-built HTML/assets with each real
+host's parsed policy. It records observed step-5 response headers and separately
+trials target enforcement; it never changes host rollout state. Browser cases
+exercise the pre-JavaScript shell, login, actual DirectionProvider LTR/RTL caches
+(the isolated fixture does not activate Arabic for the release profile), and
+denial of injected nonempty CSS. The JSON reporter at
+`apps/portal/test-results/selfhost-headers-report.json` retains local observed
+headers; `docs/audit/SELFHOST_PORTAL_HEADERS_LOCAL_20261206.json` retains a
+source-bound extract. The isolated style fixture builds under `test-results`,
+never into the production `dist` artifact.
+These are preservation evidence only, not a deployed report-only window,
+FR-011 signed release evidence, or permission to promote to step 6.
 
 If a per-request layer is ever added, `createCspEmotionCache({ nonce })`
 accepts its nonce, and the policy can use `'nonce-…'` instead of the hash.

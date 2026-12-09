@@ -73,6 +73,7 @@ describe('securityContentHeadersPolicy', () => {
       requireCsp: true,
     });
     const headers = {
+      'cross-origin-embedder-policy': 'credentialless',
       'content-security-policy':
         "default-src 'self'; script-src 'self' https://js.stripe.com; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
       'strict-transport-security':

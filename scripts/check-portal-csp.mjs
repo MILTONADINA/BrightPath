@@ -23,6 +23,8 @@ import { createServer } from 'node:http';
 import process from 'node:process';
 import { basename, dirname, extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { inventoryErrors } from './selfhost-portal-policy.mjs';
 
 export const AUTHORITATIVE_CONFIG = 'vercel.json';
 export const NON_AUTHORITATIVE_CONFIGS = ['apps/portal/vercel.json'];
@@ -519,6 +521,7 @@ async function main() {
     nonAuthoritative.push({ path, config: await readJson(path, errors) });
   }
   if (authoritative) errors.push(...auditPortalCsp({ authoritative, nonAuthoritative }));
+  errors.push(...inventoryErrors());
 
   for (const headerPath of [
     AUTHORITATIVE_CONFIG,
@@ -659,6 +662,22 @@ if (process.argv[1] && basename(process.argv[1]) === 'check-portal-csp.mjs') {
     for (const name of failures) console.error(`portal-csp: SELFTEST FAIL ${name}`);
     if (failures.length > 0) process.exit(1);
     console.log('portal-csp: SELFTEST PASS 15 hostile and clean header layers classified');
+    const selfhost = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./selfhost-portal-policy-selftest.mjs', import.meta.url))],
+      { stdio: 'inherit', timeout: 90000 }
+    );
+    if (selfhost.status !== 0) process.exit(1);
+    const inputs = spawnSync(
+      process.execPath,
+      [
+        '--test',
+        '--test-concurrency=1',
+        fileURLToPath(new URL('./selfhost-portal-policy-inputs.test.mjs', import.meta.url)),
+      ],
+      { stdio: 'inherit', timeout: 180000 }
+    );
+    if (inputs.status !== 0) process.exit(1);
   } else {
     await main();
   }

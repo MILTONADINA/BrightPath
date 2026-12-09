@@ -23,6 +23,7 @@ const CSP =
   "default-src 'self'; script-src 'self' 'sha256-abc='; style-src 'self' 'sha256-def='; connect-src 'self' https://api.example.org; " +
   "frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
 const BASE = {
+  'cross-origin-embedder-policy': 'credentialless',
   'content-security-policy': CSP,
   'strict-transport-security': 'max-age=86400',
   'x-content-type-options': 'nosniff',
@@ -92,6 +93,30 @@ const PLAN: CapturePlan = {
 const NOW = new Date('2026-11-10T00:00:00Z');
 
 describe('FR-011 deployed-response evidence capture', () => {
+  it('T03 missing portal COEP changes the retained digest and fails every response class', async () => {
+    const good = await captureResponsePolicy(PLAN, fetcher, NOW);
+    const missing: Fetcher = async (url) => {
+      const response = RESPONSES[url];
+      const headers = { ...response.headers };
+      delete headers['cross-origin-embedder-policy'];
+      return { ...response, headers };
+    };
+    const bad = await captureResponsePolicy(PLAN, missing, NOW);
+    expect(bad.outcome).toBe('fail');
+    for (const [index, record] of bad.records.entries()) {
+      expect(record.headersDigest).not.toBe(good.records[index].headersDigest);
+      expect(record.decision).toEqual({
+        outcome: 'fail',
+        violations: [
+          {
+            header: 'cross-origin-embedder-policy',
+            reason: 'portal_policy_mismatch',
+          },
+        ],
+      });
+    }
+  });
+
   it('passes when every required kind is captured and conforms', async () => {
     const report = await captureResponsePolicy(PLAN, fetcher, NOW);
     expect(report.outcome).toBe('pass');

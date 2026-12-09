@@ -3,7 +3,7 @@
 # Same routes and header policy as ../Caddyfile, served over local TLS so the backend can reach its own
 # public origin: the BFF provider exchange requires https (backend/src/auth/bff-provider-exchange.helper.ts).
 # The leaf certificate is issued by the private CA in ./certs (gen-staging-certs.sh); the backend trusts ca.pem only.
-# The production ../Caddyfile is unchanged. Keep the two route tables in step when either changes.
+# Keep the two route tables in step when either changes.
 
 # Redaction shared with ../Caddyfile: no credential-bearing header and no query string reaches the log.
 (log_redaction) {
@@ -23,9 +23,12 @@
 	}
 }
 
-# Portal SPA policy, identical to ../Caddyfile.
+# Portal SPA policy, identical to ../Caddyfile: feature 79 step 5, not step-6 release approval.
 (portal_headers) {
-	header Content-Security-Policy "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+	# CTO T03: static portal only; the backend owns isolation policy on /api.
+	header Cross-Origin-Embedder-Policy "credentialless"
+	header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
 	header Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()"
 }
 

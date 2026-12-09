@@ -32,6 +32,17 @@ on the actual Vercel path, including its proxy/CDN behavior:
   isolation/resource policy. COOP, COEP and CORP are not enabled or weakened
   merely because a native client exists—native HTTP clients do not depend on
   browser cross-origin resource policy;
+- the static portal host policy is `Cross-Origin-Embedder-Policy:
+  credentialless`, matching repository-root `vercel.json` on both self-hosted
+  origins (CTO T03 decision). It applies to portal HTML, SPA fallbacks, assets
+  and portal-host error/service-worker responses, not proxied JSON API, Auth
+  or Storage responses. No broader `require-corp` requirement is inferred.
+  Enforced by the FR-009/FR-012 evaluator and drift tests in
+  `backend/src/common/security-content/fr-009-header-policy.spec.ts`, the
+  self-hosted inventory in gate `[29]`, real Caddy portal response probes in
+  `deploy/selfhost/tests/regression.sh`, and local browser preservation cases
+  in `apps/portal/e2e/selfhost-headers.spec.ts`. This is policy, not deployed
+  release evidence;
 - HSTS is enabled only for approved HTTPS hostnames. `includeSubDomains` and
   preload eligibility require evidence that every affected hostname is HTTPS
   owned and recoverable; sending a header is not proof of preload enrollment;

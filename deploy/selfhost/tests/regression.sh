@@ -27,7 +27,7 @@ trap cleanup EXIT
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
 NETWORK_TESTS="test_network_posture"
 HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_p7_fixtures_idempotent test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_reaches_db_without_a_host_name test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_backup_drill_ignores_foreign_containers test_backup_drill_signal_removes_own_containers test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name test_data013_restore_refuses_odd_attributes"
-PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
+PORTAL_TESTS="test_portal_csp_rollout_contract test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
 
 # ---- helpers -------------------------------------------------------------
 
@@ -1174,6 +1174,11 @@ assert re.search(r"root \* /srv/portal", open(sys.argv[2]).read()), "Caddyfile d
 PY2
 }
 
+test_portal_csp_rollout_contract() {
+  # Requires a real production build; this is not the marker-only routing fixture below.
+  node --test "$REPO_ROOT/apps/portal/e2e/selfhost-headers-contract.check.mjs"
+}
+
 test_portal_csp_same_origin_only() {
   trap portal_probe_stop EXIT
   portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
@@ -1182,6 +1187,14 @@ test_portal_csp_same_origin_only() {
   local r csp
   for r in csp-index csp-fallback; do
     csp="$(portal_header "$r" Content-Security-Policy)"
+    local target
+    target="$(portal_header "$r" Content-Security-Policy-Report-Only)"
+    node --input-type=module - "$csp" "$target" "$REPO_ROOT" "$(portal_header "$r" Cross-Origin-Embedder-Policy)" <<'JS'
+import { pathToFileURL } from 'node:url';
+const { policyErrors } = await import(pathToFileURL(`${process.argv[4]}/scripts/selfhost-portal-policy.mjs`));
+const errors = policyErrors({ 'content-security-policy': process.argv[2], 'content-security-policy-report-only': process.argv[3], 'cross-origin-embedder-policy': process.argv[5] });
+if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
+JS
     case "$csp" in
       *"connect-src 'self';"*) ;;
       *) echo "CSP on $r lacks connect-src 'self': '$csp'" >&2; return 1 ;;
@@ -1191,13 +1204,13 @@ test_portal_csp_same_origin_only() {
       *) echo "CSP on $r lacks a self-only script-src: '$csp'" >&2; return 1 ;;
     esac
     case "$csp" in
-      *posthog*|*stripe*|*sentry*|*unsafe-eval*|*"*.supabase.co"*)
+      *posthog*|*stripe*|*sentry*|*unsafe-eval*|*fonts.googleapis.com*|*fonts.gstatic.com*|*"*.supabase.co"*)
         echo "CSP on $r admits a host or keyword v1 forbids: '$csp'" >&2; return 1 ;;
     esac
     case "$csp" in *"frame-ancestors 'none'"*) ;; *) echo "CSP on $r lacks frame-ancestors 'none'" >&2; return 1 ;; esac
     local d
     for d in "default-src 'self'" "object-src 'none'" "base-uri 'self'" "form-action 'self'" "frame-src 'none'" \
-             "img-src 'self' data: blob:" "font-src 'self' https://fonts.gstatic.com data:" "script-src-attr 'none'"; do
+             "img-src 'self' data: blob:" "font-src 'self' data:" "script-src-attr 'none'"; do
       case "$csp" in *"$d"*) ;; *) echo "CSP on $r lacks \"$d\": '$csp'" >&2; return 1 ;; esac
     done
     local pp
@@ -1244,6 +1257,8 @@ test_portal_headers_present() {
   portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
   portal_get / hdr-index
   portal_get /api/v1/health hdr-api
+  expect_portal_header hdr-index Cross-Origin-Embedder-Policy credentialless
+  expect_portal_header hdr-api Cross-Origin-Embedder-Policy ""
   for r in hdr-index hdr-api; do
     expect_portal_header "$r" X-Frame-Options DENY
     expect_portal_header "$r" X-Content-Type-Options nosniff

@@ -8343,7 +8343,10 @@ it. Checked-in header files are inventory only. Deployed-response evidence
 (feature 79 FR-011) is separate release evidence, and this clause does not
 replace it.
 
-**Enforced by:** gate `[29]`
+**Enforced by:** gate `[29]` (`scripts/check-portal-csp.mjs`, including the
+self-hosted inventory in `scripts/selfhost-portal-policy.mjs` and guard-removal
+proofs in `scripts/selfhost-portal-policy-selftest.mjs`); and
+`deploy/selfhost/tests/regression.sh` portal response probes.
 
 ### INV-SEC-085 — An enforced CSP MUST NOT admit a source an attacker can publish to
 

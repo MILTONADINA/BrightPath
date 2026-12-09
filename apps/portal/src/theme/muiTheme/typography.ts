@@ -10,9 +10,9 @@
  *    grotesque with full Latin-Extended coverage (English + French accents) that
  *    stays crisp at small sizes inside dense data tables and forms.
  *
- * Fonts are loaded in index.html with preconnect + `display=swap`, so the
- * system-font fallback below paints instantly and the web fonts swap in without
- * blocking first render. The service worker caches them for offline use.
+ * FIRST_SCHOOL_PORTAL_V1 uses the system-font fallback stacks below. Named
+ * faces may be used if installed on the device; no font stylesheet or bytes
+ * are downloaded. Local font assets need reviewed licensing/profile approval.
  */
 
 import { ThemeOptions } from '@mui/material/styles';

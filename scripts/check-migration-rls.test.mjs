@@ -571,14 +571,34 @@ test('round 34: ALTER TABLE x * RENAME follows the table', () => {
   assert.deepEqual(problems(swap), ['dup_old:no-rls']);
 });
 
-test('round 34: the real chain leaves conv_participants_insert bound to an active participant of the conversation', async () => {
+test('round 34: the real chain retires participant-bound browser inserts in favour of deny-direct', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   const dir = new URL('../supabase/migrations/', import.meta.url);
-  const files = readdirSync(dir).filter((f) => /^\d{14}_.+\.sql$/.test(f))
+  const files = readdirSync(dir)
+    .filter((f) => /^\d{14}_.+\.sql$/.test(f))
     .map((name) => ({ name, sql: readFileSync(new URL(name, dir), 'utf8') }));
-  const check = replayChain(files).get('conversation_participants').defs.get('conv_participants_insert').check;
+  const boundary = '20261209095800_conversation_participants_deny_browser_writes.sql';
+  const before = replayChain(files.filter(({ name }) => name < boundary)).get(
+    'conversation_participants'
+  );
+  const check = before.defs.get('conv_participants_insert').check;
   assert.match(check, /is_active_conversation_participant\(conversation_id\)/);
   assert.match(check, /tenant_id\s*=\s*public\.get_user_tenant_id\(\)/);
+  const current = replayChain(files).get('conversation_participants');
+  assert.equal(current.rls, true);
+  assert.equal(current.defs.has('conv_participants_insert'), false);
+  const deny = current.defs.get('conversation_participants_deny_direct');
+  assert.ok(deny, 'the final chain must retain the deny-direct policy');
+  assert.equal(deny.using, 'false');
+  assert.equal(deny.check, 'false');
+  assert.deepEqual(
+    deny.roles
+      .trim()
+      .split(/\s*,\s*/)
+      .sort(),
+    ['anon', 'authenticated']
+  );
+  assert.equal(current.defs.get('conv_participants_service_role').check, 'true');
 });
 
 test('round 36 (R-A): CREATE FOREIGN TABLE and IMPORT FOREIGN SCHEMA are refused in every spelling', () => {

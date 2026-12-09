@@ -261,7 +261,19 @@ if require_files "portal src" "$portal_count" 500; then
 fi
 
 hr; echo "[4] Flutter lib <=200 lines"
-python3 scripts/code-quality-subgates.py flutter-god-files
+G4_PROOF_OUT=$(python3 -B -m unittest scripts.test_code_quality_subgates.GodFileTests 2>&1)
+G4_PROOF_STATUS=$?
+G4_PROOF_COUNT=$(printf '%s\n' "$G4_PROOF_OUT" | awk '/^Ran [0-9]+ tests? in / {print $2}')
+G4_PROOF_COUNT=${G4_PROOF_COUNT:-0}
+if [ "$G4_PROOF_STATUS" -ne 0 ] || [ "$G4_PROOF_COUNT" -lt 7 ]; then
+  printf '%s\n' "$G4_PROOF_OUT"
+  echo "FAIL: god-file hostile/control proof (exit $G4_PROOF_STATUS, $G4_PROOF_COUNT tests, floor 7)"
+  fail=1
+else
+  echo "PASS: god-file hostile/control proof ($G4_PROOF_COUNT tests, floor 7)"
+fi
+python3 scripts/code-quality-subgates.py unbounded-queries --selftest && \
+  python3 scripts/code-quality-subgates.py flutter-god-files
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[5] No unbounded findMany (honors prisma-scan-allow-unbounded marker)"

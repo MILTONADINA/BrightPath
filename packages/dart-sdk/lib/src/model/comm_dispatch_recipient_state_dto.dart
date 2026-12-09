@@ -23,6 +23,8 @@ part 'comm_dispatch_recipient_state_dto.g.dart';
 /// * [reason] - Registered reason code
 /// * [notBefore]
 /// * [updatedAt]
+/// * [costMinor] - Verified operation cost in exact integer minor units; null when unknown
+/// * [currency] - ISO 4217 currency of cost_minor; null when the cost is unverified
 @BuiltValue()
 abstract class CommDispatchRecipientStateDto
     implements
@@ -67,6 +69,14 @@ abstract class CommDispatchRecipientStateDto
 
   @BuiltValueField(wireName: r'updated_at')
   DateTime get updatedAt;
+
+  /// Verified operation cost in exact integer minor units; null when unknown
+  @BuiltValueField(wireName: r'cost_minor')
+  String? get costMinor;
+
+  /// ISO 4217 currency of cost_minor; null when the cost is unverified
+  @BuiltValueField(wireName: r'currency')
+  String? get currency;
 
   CommDispatchRecipientStateDto._();
 
@@ -163,6 +173,20 @@ class _$CommDispatchRecipientStateDtoSerializer
       object.updatedAt,
       specifiedType: const FullType(DateTime),
     );
+    yield r'cost_minor';
+    yield object.costMinor == null
+        ? null
+        : serializers.serialize(
+            object.costMinor,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'currency';
+    yield object.currency == null
+        ? null
+        : serializers.serialize(
+            object.currency,
+            specifiedType: const FullType.nullable(String),
+          );
   }
 
   @override
@@ -270,6 +294,22 @@ class _$CommDispatchRecipientStateDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.updatedAt = valueDes;
+          break;
+        case r'cost_minor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.costMinor = valueDes;
+          break;
+        case r'currency':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.currency = valueDes;
           break;
         default:
           unhandled.add(key);

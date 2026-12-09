@@ -243144,6 +243144,19 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "cost_minor": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d+$",
+            "description": "Verified operation cost in exact integer minor units; null when unknown",
+            "example": "80"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 currency of cost_minor; null when the cost is unverified"
           }
         },
         "required": [
@@ -243157,7 +243170,9 @@
           "read_acknowledged",
           "reason",
           "not_before",
-          "updated_at"
+          "updated_at",
+          "cost_minor",
+          "currency"
         ]
       },
       "CommDispatchStateResponseDto": {

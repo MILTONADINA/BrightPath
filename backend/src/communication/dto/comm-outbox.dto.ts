@@ -242,6 +242,25 @@ export class CommDispatchRecipientStateDto {
   not_before!: Date | null;
 
   @ApiProperty({ type: String, format: 'date-time' }) updated_at!: Date;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    pattern: '^\\d+$',
+    description:
+      'Verified operation cost in exact integer minor units; null when unknown',
+    example: '80',
+  })
+  cost_minor!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    pattern: '^[A-Z]{3}$',
+    description:
+      'ISO 4217 currency of cost_minor; null when the cost is unverified',
+  })
+  currency!: string | null;
 }
 
 export class CommDispatchStateResponseDto {

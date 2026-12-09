@@ -1,0 +1,897 @@
+{
+  "schema": "brightpath.train-contracts-local-evidence/v1",
+  "scope": {
+    "branch": "fix/train-20261209",
+    "input_head": "d5dcc5bced232aaecef834e1a9ba1172a5b3056a",
+    "dev_comparison": "2e456586982a3d591b2623a23ca203b8b59878e3",
+    "authority": "Local diagnostics only; not graph admission, canonical suite evidence, release approval or a live-state claim."
+  },
+  "counts": {
+    "new_causes_fixed": 3,
+    "pre_existing_groups_listed": 5,
+    "pre_existing_checks_still_red": 4,
+    "blocked": 0,
+    "platform_checker_commands": 65,
+    "platform_checker_commands_passing": 61
+  },
+  "counting_note": "Wire checking has both a new field-debt cause and a pre-existing inventory-staleness component, so it appears in both classification groups. Four inherited checker failures remain red.",
+  "new_causes_fixed": [
+    {
+      "cause": "unmapped recipient-operation money",
+      "classification": "NEW ON THIS BRANCH",
+      "command": "node scripts/check-wire-contract-roundtrip.mjs",
+      "branch_before_exit_code": 1,
+      "branch_before_line": "FAIL: new unmapped field not in baseline: comm_recipient_operations.cost_minor",
+      "dev_before_exit_code": 1,
+      "dev_before_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "comparison_note": "Mixed checker: this field debt is new; the separate inventory-staleness finding already exists on dev.",
+      "branch_after_exit_code": 0,
+      "branch_after_line": "PASS: wire-contract inventory 484 fields (199 Decimal, 285 Date), 34 mapped, 450 unmapped (baseline 450), 22 known mismatches"
+    },
+    {
+      "cause": "real-chain assertion dereferences retired browser INSERT policy",
+      "classification": "NEW ON THIS BRANCH",
+      "command": "node --test --test-concurrency=2 scripts/check-migration-rls.test.mjs",
+      "branch_before_exit_code": 1,
+      "branch_before_line": "  TypeError [Error]: Cannot read properties of undefined (reading 'check')",
+      "dev_before_exit_code": 0,
+      "dev_before_line": "ℹ pass 70",
+      "branch_after_exit_code": 0,
+      "branch_after_line": [
+        "ℹ pass 71",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ]
+    },
+    {
+      "cause": "Flutter size checker precedes its mutation proof",
+      "classification": "NEW ON THIS BRANCH",
+      "command": "node scripts/check-gate-mutation-proofs.mjs",
+      "branch_before_exit_code": 1,
+      "branch_before_line": "  gate [4] scripts/code-quality-subgates.py: its mutation proof never runs in the gate battery, so the detector has not been observed failing (INV-VERIFY-001)",
+      "dev_before_exit_code": 0,
+      "dev_before_line": "PASS: INV-VERIFY-001 — 103 gates, 175 checker invocations, 80 mutation proofs run before the checkers they certify, no masked status",
+      "branch_after_exit_code": 0,
+      "branch_after_line": "PASS: INV-VERIFY-001 — 104 gates, 180 checker invocations, 80 mutation proofs run before the checkers they certify, no masked status"
+    }
+  ],
+  "pre_existing_on_dev": [
+    {
+      "command": "node scripts/check-domain-persistence-contract.mjs",
+      "classification": "PRE-EXISTING ON DEV",
+      "branch_exit_code": 1,
+      "dev_exit_code": 1,
+      "branch_result_line": "domain persistence contract: 556 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=228); 554 recorded debt",
+      "dev_result_line": "domain persistence contract: 556 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=228); 554 recorded debt",
+      "shared_findings": [
+        "NEW   FR-014 NULLABLE_LEAF_ORGANIZATION batch_operations - organization_id is nullable; a NULL leaf is never a wildcard (ADR-006)",
+        "NEW   FR-014 NULLABLE_LEAF_ORGANIZATION exam_timetable_slots - organization_id is nullable; a NULL leaf is never a wildcard (ADR-006)"
+      ],
+      "additional_dev_findings": []
+    },
+    {
+      "command": "node scripts/check-endpoint-dto-binding.mjs",
+      "classification": "PRE-EXISTING ON DEV",
+      "branch_exit_code": 1,
+      "dev_exit_code": 1,
+      "branch_result_line": "FAIL: unvalidated endpoint bindings 1 > baseline 0",
+      "dev_result_line": "FAIL: unvalidated endpoint bindings 1 > baseline 0",
+      "shared_findings": [
+        "backend/src/attendance/tertiary-feature-phone.controller.ts:30  PHANTOM_BODY  — POST /api/v1/integrations/{provider}/attendance publishes a requestBody the handler never reads"
+      ],
+      "additional_dev_findings": []
+    },
+    {
+      "command": "node scripts/check-migration-only-ddl.mjs",
+      "classification": "PRE-EXISTING ON DEV",
+      "branch_exit_code": 1,
+      "dev_exit_code": 1,
+      "branch_result_line": "FAIL: executable SQL bypasses the tracked migration chain:",
+      "dev_result_line": "FAIL: executable SQL bypasses the tracked migration chain:",
+      "shared_findings": [
+        "scripts/run-w2-01a-r10-postgres.mjs:107: direct DDL through .query()",
+        "scripts/run-w2-01a-r10-postgres.mjs:123: direct DDL through .query()"
+      ],
+      "additional_dev_findings": [
+        "scripts/lib/postgres-migration-replay.mjs:106: direct DDL through .query()"
+      ]
+    },
+    {
+      "command": "node scripts/check-role-rank-gates.mjs",
+      "classification": "PRE-EXISTING ON DEV",
+      "branch_exit_code": 1,
+      "dev_exit_code": 1,
+      "branch_result_line": "FAIL: a role rank is being asked the SENIOR-ENOUGH question outside a",
+      "dev_result_line": "FAIL: a role rank is being asked the SENIOR-ENOUGH question outside a",
+      "shared_findings": [
+        "backend/src/auth/browser-support-elevation.service.ts:75: Math.min( ...authority.targetRoles.map((r) => getRoleLevel(r.role)), Infinity, ) <= Math.min( ...aut"
+      ],
+      "additional_dev_findings": []
+    },
+    {
+      "command": "node scripts/check-wire-contract-roundtrip.mjs",
+      "classification": "PRE-EXISTING ON DEV",
+      "finding": "committed wire-contract inventory is stale",
+      "branch_before_exit_code": 1,
+      "branch_before_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "dev_before_exit_code": 1,
+      "dev_before_line": "FAIL: committed scripts/wire-contract-inventory.json is stale: run node scripts/check-wire-contract-roundtrip.mjs --write",
+      "branch_after_exit_code": 0,
+      "resolution": "Regenerated by the checker --write mode; the new-field debt was fixed rather than recorded."
+    }
+  ],
+  "platform_checker_results": [
+    {
+      "command": "node scripts/check-applied-schema-deps.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-applied-schema-deps.log"
+    },
+    {
+      "command": "node scripts/check-attendance-day-resolution.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: INV-TIME-003 — 4 editor library files; 1 tenant-day resolution in attendance_marking_loader.dart:20, captured as \"_loadedCalendarDay\" and referenced in 3 files",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-attendance-day-resolution.log"
+    },
+    {
+      "command": "node scripts/check-backend-build-hermetic.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: backend-only build context (15256 files, 2 verifiers, 3 scripts, 8 static targets)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-backend-build-hermetic.log"
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 6833 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-backend-jest-mount-scope.log"
+    },
+    {
+      "command": "node scripts/check-behavioural-proofs.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-behavioural-proofs.log"
+    },
+    {
+      "command": "node scripts/check-browser-supabase-resolved-errors.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "INV-CONC-005 browser resolved-error scan: PASS",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-browser-supabase-resolved-errors.log"
+    },
+    {
+      "command": "node scripts/check-browser-supabase-zero-witness.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "INV-CONC-005 independent zero-population witness: PASS",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-browser-supabase-zero-witness.log"
+    },
+    {
+      "command": "node scripts/check-conflict-markers.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: no conflict markers (35486 text files scanned, 0 allowlisted)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-conflict-markers.log"
+    },
+    {
+      "command": "node scripts/check-container-iac-scan.mjs --trivy-report /Users/milto/.hermes/cache/scratch/train-contracts-1209/trivy-config.json --trivy-status 0 --threshold HIGH",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "container-iac-scan: PASS population=44 scanned=44 findings_below_threshold_or_excepted=7 excepted=1",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-container-iac-scan.log"
+    },
+    {
+      "command": "node scripts/check-controller-dto-bindings.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 2215 whole request-object bindings across 1090 controllers use validated DTO classes",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-controller-dto-bindings.log"
+    },
+    {
+      "command": "node scripts/check-cross-surface-source-proofs.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-cross-surface-source-proofs.log"
+    },
+    {
+      "command": "node scripts/check-direct-db-calls.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 5756 portal/marketing/Flutter source files contain no direct Supabase business transport calls",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-direct-db-calls.log"
+    },
+    {
+      "command": "node scripts/check-domain-persistence-contract.mjs",
+      "label": "branch",
+      "exit_code": 1,
+      "result": "domain persistence contract: 556 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=228); 554 recorded debt",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-domain-persistence-contract.log"
+    },
+    {
+      "command": "node scripts/check-dto-column-bounds.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 94 DTO->column bounds across 1186 DTO files, 4063 bounded decorators, and 1300 Prisma models",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-dto-column-bounds.log"
+    },
+    {
+      "command": "node scripts/check-edge-control-plane-rows.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "edge-control-plane-rows: checked=74 failures=0",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-edge-control-plane-rows.log"
+    },
+    {
+      "command": "node scripts/check-emailed-link-inventory.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: INV-SEC-185 message-link census (7916 source files, 11 sites, 0 problems)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-emailed-link-inventory.log"
+    },
+    {
+      "command": "node scripts/check-endpoint-dto-binding.mjs",
+      "label": "branch",
+      "exit_code": 1,
+      "result": "FAIL: unvalidated endpoint bindings 1 > baseline 0",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-endpoint-dto-binding.log"
+    },
+    {
+      "command": "node scripts/check-export-formula-guard.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 13844 source files scanned; 45 spreadsheet/CSV producers: 41 import the formula guard, 4 listed exceptions (INV-SEC-111)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-export-formula-guard.log"
+    },
+    {
+      "command": "node scripts/check-first-release-no-edge.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: first-release no-Edge guard (7908 modules scanned)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-first-release-no-edge.log"
+    },
+    {
+      "command": "node scripts/check-flutter-async-test-waits.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "cross-surface async-test wait ratchet: PASS (0 frozen finding(s), 0 resolved identity/identities)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-flutter-async-test-waits.log"
+    },
+    {
+      "command": "node scripts/check-flutter-transport-trust.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: Flutter uses platform TLS only (800 Dart files plus Android/iOS policy inputs)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-flutter-transport-trust.log"
+    },
+    {
+      "command": "node scripts/check-gate-floors.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: all 106 gates parsed and 458 active gate sources scanned (367 JS, 41 Python, 21 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-gate-floors.log"
+    },
+    {
+      "command": "node scripts/check-gate-mutation-proofs.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: INV-VERIFY-001 — 104 gates, 180 checker invocations, 80 mutation proofs run before the checkers they certify, no masked status",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-gate-mutation-proofs.log"
+    },
+    {
+      "command": "node scripts/check-governance-bootstrap-source.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: governance bootstrap source, unfiltered job, and required context",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-governance-bootstrap-source.log"
+    },
+    {
+      "command": "node scripts/check-grant-before-rls.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 720 migrations replayed; 1469 public tables, 1928 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-grant-before-rls.log"
+    },
+    {
+      "command": "node scripts/check-guard-preservation.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 34 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof.",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-guard-preservation.log"
+    },
+    {
+      "command": "node scripts/check-masterpiece-lifecycle.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: masterpiece lifecycle contract brightpath-masterpiece-lifecycle-v2 sha256=88a1ea72f1726b305cba07ff84e76aa312b987ab938259973d55a384ef62f5f9",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-masterpiece-lifecycle.log"
+    },
+    {
+      "command": "node scripts/check-migration-only-ddl.mjs",
+      "label": "branch",
+      "exit_code": 1,
+      "result": "FAIL: executable SQL bypasses the tracked migration chain:",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-migration-only-ddl.log"
+    },
+    {
+      "command": "node scripts/check-migration-order.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "check-migration-order: PASS (720 migrations at HEAD, 6 added vs merge base, base newest 20261208091534)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-migration-order.log"
+    },
+    {
+      "command": "node scripts/check-migration-review.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: migration review - 951 reviewed tables, 0 baselined findings, 42 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-migration-review.log"
+    },
+    {
+      "command": "node scripts/check-migration-rls.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: migration RLS lint — 1462 public tables in 720 migrations, 122 control-plane exemptions, 0 baselined violations",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-migration-rls.log"
+    },
+    {
+      "command": "node scripts/check-mutation-score.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-mutation-score.log"
+    },
+    {
+      "command": "node scripts/check-openapi-breaking.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-openapi-breaking.log"
+    },
+    {
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/openapi-freshness-final.log"
+    },
+    {
+      "command": "node scripts/check-openapi-response-schemas.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 3197 operations / 3148 success responses; 1360 schema omissions (exact baseline sealed)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-openapi-response-schemas.log"
+    },
+    {
+      "command": "node scripts/check-outcome-claims.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS outcome-claims: 15 corpora; no unsupported outcome/adoption claims in the closed vocabulary",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-outcome-claims.log"
+    },
+    {
+      "command": "node scripts/check-override-consistency.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "override-consistency: PASS overrides=111",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-override-consistency.log"
+    },
+    {
+      "command": "node scripts/check-override-runtime-compat.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: exact override maps/locks, all active direct imports, and 8 representative consumer smokes",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-override-runtime-compat.log"
+    },
+    {
+      "command": "node scripts/check-portal-csp.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: portal CSP is singular in vercel.json (rollout step 5), the target policy matches profile FIRST_SCHOOL_PORTAL_V1, and no other portal header layer exists",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-portal-csp.log"
+    },
+    {
+      "command": "node scripts/check-portal-csv-encoding.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-portal-csv-encoding.log"
+    },
+    {
+      "command": "node scripts/check-portal-money-currency.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-portal-money-currency.log"
+    },
+    {
+      "command": "node scripts/check-portal-orphan-tests.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 613 Flutter test files — 0 orphans",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-portal-orphan-tests.log"
+    },
+    {
+      "command": "node scripts/check-portal-self-mocks.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: no self-mocks in 3297 portal test files.",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-portal-self-mocks.log"
+    },
+    {
+      "command": "node scripts/check-prisma-applied-native-types.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 3084 Prisma date/money native types match 474 applied tables",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-prisma-applied-native-types.log"
+    },
+    {
+      "command": "node scripts/check-production-env-census.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: production env census (7911 source files, 215 names in template AND backend table)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-production-env-census.log"
+    },
+    {
+      "command": "node scripts/check-public-secret-prefix.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "public-secret-prefix: PASS files=8359 names=40",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-public-secret-prefix.log"
+    },
+    {
+      "command": "node scripts/check-ratchet-maintenance-policy.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 31 maintenance/proposal paths are registered and shrink-only",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-ratchet-maintenance-policy.log"
+    },
+    {
+      "command": "node scripts/check-react-router-rsc-exposure.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: GHSA-qwww-vcr4-c8h2 applicability guard found no React Router RSC APIs or runtime dependencies (8337 source files scanned)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-react-router-rsc-exposure.log"
+    },
+    {
+      "command": "node scripts/check-release-authority-readiness.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: release security verdict BLOCKED (fail-closed, no profile approved or named): artifact_digest_missing(-), profile_missing(-), requirements_missing(-)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-release-authority-readiness.log"
+    },
+    {
+      "command": "node scripts/check-release-catalogue.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "release-catalogue: entries=124 failures=0 catalogue_unmapped_binding_total=3110 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-release-catalogue.log"
+    },
+    {
+      "command": "node scripts/check-repo-root-layout.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: repository root layout (68 tracked entries, all reviewed KEEP)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-repo-root-layout.log"
+    },
+    {
+      "command": "node scripts/check-role-rank-gates.mjs",
+      "label": "branch",
+      "exit_code": 1,
+      "result": "FAIL: a role rank is being asked the SENIOR-ENOUGH question outside a",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-role-rank-gates.log"
+    },
+    {
+      "command": "node scripts/check-role-reachability.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 3995 @Roles(...) arguments across 1088 controllers grant 59 canonical roles; all 55 assignable staff roles are reachable (1 blanket staff-list grant not counted); 8 Edge role gates across 282 sources resolve canonical aliases (0 baselined)",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-role-reachability.log"
+    },
+    {
+      "command": "node scripts/check-security-txt-expiry.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: security.txt Expires is at least 60 days away",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-security-txt-expiry.log"
+    },
+    {
+      "command": "node scripts/check-semgrep-money-patterns.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 59 money-spelling cases match the shipped Semgrep patterns",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-semgrep-money-patterns.log"
+    },
+    {
+      "command": "node scripts/check-shared-portal-consumption.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: portal consumes @brightpath/shared for authenticated API construction and RBAC",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-shared-portal-consumption.log"
+    },
+    {
+      "command": "node scripts/check-skip-ratchet.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-skip-ratchet.log"
+    },
+    {
+      "command": "node scripts/check-spec-traceability.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-spec-traceability.log"
+    },
+    {
+      "command": "node scripts/check-supply-chain-exceptions.mjs --pnpm-audit /Users/milto/.hermes/cache/scratch/train-contracts-1209/pnpm-audit.json --audit-status 1 --threshold HIGH",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "supply-chain-exceptions: PASS exceptions=1 evidence=1",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-supply-chain-exceptions.log"
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "tenancy invariants: 530 findings (TENANCY-001=523, TENANCY-002=7); 207 current / 207 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 311 triaged BASELINE; 9306 tenant-scoped calls scanned",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-tenancy-invariants.log"
+    },
+    {
+      "command": "node scripts/check-test-double-reimplementation.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: no suite mocks its own subject and no invoke double branches on the request payload.",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-test-double-reimplementation.log"
+    },
+    {
+      "command": "node scripts/check-third-party-source-text.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: no third-party source text in 1273 tracked Markdown files (floor 200); no reference names in tracked text or paths",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-third-party-source-text.log"
+    },
+    {
+      "command": "node scripts/check-vendored-baseline-freshness.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums).",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-vendored-baseline-freshness.log"
+    },
+    {
+      "command": "node scripts/check-web-mui-only.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: 2755 web TSX files; 61 grandfathered Tailwind initializers did not grow",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-web-mui-only.log"
+    },
+    {
+      "command": "node scripts/check-wire-contract-roundtrip.mjs",
+      "label": "branch",
+      "exit_code": 0,
+      "result": "PASS: wire-contract inventory 484 fields (199 Decimal, 285 Date), 34 mapped, 450 unmapped (baseline 450), 22 known mismatches",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/branch-final-check-wire-contract-roundtrip.log"
+    }
+  ],
+  "dev_recheck_results": [
+    {
+      "command": "node scripts/check-domain-persistence-contract.mjs",
+      "label": "dev",
+      "exit_code": 1,
+      "result": "domain persistence contract: 556 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=228); 554 recorded debt",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/dev-final-check-domain-persistence-contract.log"
+    },
+    {
+      "command": "node scripts/check-endpoint-dto-binding.mjs",
+      "label": "dev",
+      "exit_code": 1,
+      "result": "FAIL: unvalidated endpoint bindings 1 > baseline 0",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/dev-final-check-endpoint-dto-binding.log"
+    },
+    {
+      "command": "node scripts/check-migration-only-ddl.mjs",
+      "label": "dev",
+      "exit_code": 1,
+      "result": "FAIL: executable SQL bypasses the tracked migration chain:",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/dev-final-check-migration-only-ddl.log"
+    },
+    {
+      "command": "node scripts/check-role-rank-gates.mjs",
+      "label": "dev",
+      "exit_code": 1,
+      "result": "FAIL: a role rank is being asked the SENIOR-ENOUGH question outside a",
+      "log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/dev-final-check-role-rank-gates.log"
+    }
+  ],
+  "additional_verification": [
+    {
+      "command": "./node_modules/.bin/jest --runTestsByPath src/communication/outbox/comm-dispatch-state.cov.spec.ts src/communication/outbox/comm-dispatch-state.controller.delegation.spec.ts src/communication/outbox/fr-013-provider-channel.spec.ts src/communication/outbox/fr-013-provider-channel-cross.spec.ts src/communication/outbox/us-09.4.spec.ts src/communication/outbox/comm-dispatch-reference.fr-023.spec.ts src/communication/outbox/comm-recipient-operation-sync.spec.ts --maxWorkers=2 --coverage=false --colors=false",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_lines": [
+        "Test Suites: 7 passed, 7 total",
+        "Tests:       71 passed, 71 total"
+      ],
+      "raw_log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/communication-jest.log"
+    },
+    {
+      "command": "./node_modules/.bin/jest --runTestsByPath src/common/controller-dto-swagger-coverage.spec.ts src/common/errors/error-contract-rows.spec.ts src/common/security-content/fr-001-route-inventory.spec.ts src/common/security-content/fr-005-endpoint-conformance.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/validation/controller-response-schema-invariant.spec.ts src/release-authority/tcb-import-closure.spec.ts src/main.spec.ts --maxWorkers=2 --coverage=false --colors=false",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_lines": [
+        "Test Suites: 8 passed, 8 total",
+        "Tests:       89 passed, 89 total"
+      ],
+      "raw_log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/platform-jest-final.log"
+    },
+    {
+      "command": "./node_modules/.bin/jest --config jest.repo-contract.config.js --runTestsByPath src/common/validation/wire-contract-roundtrip.repo-contract.test.ts --maxWorkers=2 --coverage=false --colors=false",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       6 passed, 6 total"
+      ],
+      "raw_log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/wire-repo-contract.log"
+    },
+    {
+      "command": "./node_modules/.bin/jest --config jest.repo-contract.config.js --runTestsByPath src/common/surface-repo-conformance.repo-contract.test.ts --maxWorkers=2 --coverage=false --colors=false",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       18 passed, 18 total"
+      ],
+      "raw_log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/surface-repo-contract.log"
+    },
+    {
+      "command": "node --test --test-concurrency=2 scripts/check-migration-rls.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_lines": [
+        "ℹ tests 71",
+        "ℹ pass 71",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "raw_log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/rls-standalone-final.log"
+    },
+    {
+      "command": "node --test --test-concurrency=2 scripts/check-wire-contract-roundtrip.test.mjs scripts/r122-verification-wiring.test.mjs scripts/script-tests-registered.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_lines": [
+        "ℹ tests 81",
+        "ℹ pass 81",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "raw_log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/script-guards-standalone-final.log"
+    },
+    {
+      "command": "node --test --test-concurrency=2 supabase/migrations/tests/r55_conversation_and_deny_policies.test.mjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_lines": [
+        "ℹ tests 6",
+        "ℹ pass 6",
+        "ℹ fail 0",
+        "ℹ skipped 0"
+      ],
+      "raw_log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/rls-runtime-pglite.log"
+    },
+    {
+      "command": "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_lines": [
+        "PASS: legacy Dart SDK runtime surface has 192 APIs, 5195 models, and 5398 generated sources for 3197 OpenAPI operations"
+      ],
+      "raw_log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/dart-legacy-check.log"
+    },
+    {
+      "command": "bash scripts/mobile-dart-sdk.sh --check",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_lines": [
+        "PASS: mobile Dart SDK matches backend/openapi.json (OpenAPI Generator 7.20.0 + build_runner)"
+      ],
+      "raw_log": "/Users/milto/.hermes/cache/scratch/train-contracts-1209/dart-mobile-check.log"
+    }
+  ],
+  "other_successful_executions": [
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=12288 ./node_modules/.bin/nest build",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "BACKEND_BUILD_RESTORED exit=0 log=/Users/milto/.hermes/cache/scratch/train-contracts-1209/backend-build-restored.log"
+    },
+    {
+      "command": "SWAGGER_EXPORT=true NODE_ENV=test [task-supplied public placeholder environment] node dist/main",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "SWAGGER_EXPORT exit=0 log=/Users/milto/.hermes/cache/scratch/train-contracts-1209/swagger-export.log"
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 ./node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "BACKEND_TYPECHECK exit=0 log=/Users/milto/.hermes/cache/scratch/train-contracts-1209/backend-typecheck.log"
+    },
+    {
+      "command": "eslint changed backend TypeScript files --max-warnings=0",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "BACKEND_CHANGED_ESLINT exit=0 log=/Users/milto/.hermes/cache/scratch/train-contracts-1209/backend-eslint.log"
+    },
+    {
+      "command": "./backend/node_modules/.bin/eslint --config scripts/agent-tool-eslint.config.mjs scripts/check-migration-rls.test.mjs scripts/lib/wire-contract-inventory.mjs scripts/lib/wire-contract-selftest.mjs --max-warnings=0",
+      "cwd": ".",
+      "exit_code": 0,
+      "evidence_log_line": "SCRIPTS_ESLINT_FINAL_SOURCE exit=0"
+    },
+    {
+      "command": "node scripts/shared-ts-projection.mjs --check",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json"
+    },
+    {
+      "command": "node scripts/check-wire-contract-roundtrip.mjs --selftest",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: wire-contract selftest — 18/18 cases (14 reject, 4 accept)"
+    },
+    {
+      "command": "bash /Users/milto/.hermes/cache/scratch/train-contracts-1209/gate4-proof.sh",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: god-file hostile/control proof (7 tests, floor 7)"
+    },
+    {
+      "command": "gitleaks detect --log-opts=\"origin/dev..HEAD\" --redact --no-banner",
+      "exit_code": 0,
+      "evidence_log_line": "GITLEAKS_BRANCH_HISTORY exit=0"
+    }
+  ],
+  "mutation_proofs": [
+    {
+      "kind": "mutation",
+      "boundary": "cost serialization",
+      "change": "Temporary exact Decimal -> IEEE number -> text conversion, then restored",
+      "command": "backend Jest comm-dispatch-state.cov.spec.ts --maxWorkers=2",
+      "expected_exit_code": 1,
+      "actual_exit_code": 1,
+      "evidence_log_lines": [
+        "    -   \"cost_minor\": \"90071992547409931234\",",
+        "    +   \"cost_minor\": \"90071992547409936384\",",
+        "      103 |       cost_minor: '90071992547409931234',",
+        "Tests:       1 failed, 12 passed, 13 total"
+      ],
+      "restored_exit_code": 0,
+      "restored_result_line": "Tests:       13 passed, 13 total"
+    },
+    {
+      "kind": "mutation",
+      "boundary": "RLS assertion",
+      "change": "Omitted only the deny-browser-writes migration from a symlinked replay of the actual migration chain; restored afterwards. No migration file edited.",
+      "expected_exit_code": 1,
+      "actual_exit_code": 1,
+      "evidence_log_line": "RLS_CURRENT_ASSERTION_MUTATION exit=1 (expected assertion failure)",
+      "restored_exit_code": 0,
+      "restored_result_line": "RLS_CURRENT_ASSERTION_RESTORED exit=0"
+    }
+  ],
+  "ratchet_transition": {
+    "command": "node scripts/check-wire-contract-roundtrip.mjs --update",
+    "inventory_floor_before": 483,
+    "inventory_floor_after": 484,
+    "mapped_floor_before": 31,
+    "mapped_floor_after": 34,
+    "unmapped_before": 452,
+    "unmapped_after": 450,
+    "removed_unmapped": [
+      "commercial_offers.price_amount",
+      "commercial_offers.tax_rate"
+    ],
+    "added_unmapped": [],
+    "known_mismatches_unchanged": 22
+  },
+  "decisions_taken": [
+    "Use the existing capability-gated, tenant/school/dispatch-scoped state view for cost text and currency (feature-09 FR-013/FR-026; INV-MONEY-002 and INV-MONEY-009). No new endpoint or authority.",
+    "Nested inventory mappings require both runtime ApiProperty projection metadata and the matching published child reference; examples alone do not count. Record Decimal scale so integer columns receive integer wire fixtures (INV-VERIFY-078).",
+    "Run the existing god-file hostile/control suite with its measured floor of seven before the live Flutter size scan; do not change the 200-line source cap (INV-VERIFY-001/002).",
+    "Do not repair inherited nullable-scope, endpoint-binding, runner-mutation or role-rank findings in this bounded branch-regression task.",
+    "The pinned full Dart regeneration and --check passed before measuring the reviewed Dart digest. The measured legacy FILES-based digest still equals its existing pin, so do not invent a different pin or hand-edit the generated FILES inventory."
+  ],
+  "reviewed_dart_pin": {
+    "command": "backend ts-node --transpile-only readProjectionIdentity(repositoryRoot, dart)",
+    "after_full_freshness_pass": true,
+    "measured": "sha256:9d0695544d73d0b9d0f4eec0dd36ee7e9d4cf75ef916ea18814631f94a484599",
+    "existing_pin_matches": true,
+    "legacy_digest_input_count": 802,
+    "pin_action": "unchanged measured value; no pin rewrite",
+    "coverage_limit": "Legacy FILES pin covers 802 entries; the separate pinned full-surface freshness check covers 5398 generated sources, including the changed DTO."
+  },
+  "assertion_change": {
+    "path": "scripts/check-migration-rls.test.mjs:574",
+    "before": "Dereference conv_participants_insert at the chain tip and require participant/tenant binding.",
+    "after": "Retain both old binding assertions before the containment migration; at the tip require RLS, retired INSERT policy absent, false anon/authenticated deny predicates, and retained service-role check."
+  },
+  "same_shape_sweep": {
+    "new_money_field": "scripts/wire-contract-inventory.json:105",
+    "mapped_dto": "CommDispatchRecipientStateDto.cost_minor",
+    "existing_private_debt_not_changed": "comm_outbox.cost_minor remains existing baseline debt; no debt entry added.",
+    "remaining_inherited_sites": [
+      "backend/prisma/schema.prisma:10196",
+      "backend/prisma/schema.prisma:10903",
+      "backend/src/attendance/tertiary-feature-phone.controller.ts:30",
+      "scripts/run-w2-01a-r10-postgres.mjs:107",
+      "scripts/run-w2-01a-r10-postgres.mjs:123",
+      "backend/src/auth/browser-support-elevation.service.ts:75"
+    ]
+  },
+  "self_check": {
+    "ran": true,
+    "evidence_log_lines": [
+      "DIFF_WHITESPACE exit=0",
+      "LOCAL_NEW_SUPPRESSIONS_AND_CASTS=0",
+      "INHERITED_COMBINED_BRANCH_SUPPRESSION_AND_CAST_LINES=0",
+      "SIZE_CAP backend/src/communication/outbox/comm-dispatch-state.controller.ts lines=57 limit=150",
+      "SIZE_CAP backend/src/communication/outbox/comm-dispatch-state.service.ts lines=98 limit=200",
+      "SELF_CHECK_RAN: local additions, inherited delta, source caps and whitespace inspected"
+    ],
+    "new_test_files": [],
+    "migration_files_changed": []
+  },
+  "not_run": [
+    "Full backend suite — orchestrator-owned",
+    "Full portal suite — orchestrator-owned",
+    "Full Flutter suite — orchestrator-owned",
+    "Full merge battery / ci-local-gates.sh — orchestrator-owned"
+  ],
+  "proof_input_hashes": {
+    "backend/openapi.json": "sha256:d80b0f6436cfc21f9ba568f3c30f13562833e5300752c23a8850f37c579a5911",
+    "backend/package-lock.json": "sha256:f7678d55f34e03202f320a33890fba7a5b42ed6ae8f38454f1d1abb2e91aab35",
+    "backend/prisma/schema.prisma": "sha256:045f4e7d2e492d30b6ede88da294b30b0850f5537a35cc447a8d4d207a00e29b",
+    "backend/src/common/surface-repo-conformance.baseline.json": "sha256:394ff97e88ab6eaf1ab6ca8ed56bb684622440a0309316758ad5416d5ec8c579",
+    "backend/src/common/validation/wire-contract-roundtrip.repo-contract.test.ts": "sha256:5f65dd2b853a9ea0780580a2916ade943e1cf6ace546aef9a59afcc06e02b615",
+    "backend/src/communication/dto/comm-outbox.dto.ts": "sha256:1c9e1aac8a5a176c80907ff869e0dba675a488f07a20b43547cbbb7142041fc7",
+    "backend/src/communication/outbox/comm-dispatch-state.controller.ts": "sha256:281bb30b997c2ee58ee175c475101fcd83e6db5734aa7781219fc0f436ff3442",
+    "backend/src/communication/outbox/comm-dispatch-state.cov.spec.ts": "sha256:857bc7ece1ba47368df301e5e8dbb0af6b68324675a39d6008f87a855795dac6",
+    "backend/src/communication/outbox/comm-dispatch-state.helper.ts": "sha256:dd8f8acf8f9b3cbd11bbedf22cc8b4db82492dfa228c85079f330252dd5c9934",
+    "backend/src/communication/outbox/comm-dispatch-state.service.ts": "sha256:0b4620708f725653f067c7de6959eba54f01595f3c3c6177376f89273b0f5d59",
+    "features/feature-09-communication-moderation.md": "sha256:02d8f9a23af3fc684af99a32b6e3d76b349faf47fc428641af1c4ee95bcf682e",
+    "packages/dart-sdk/.openapi-generator/FILES": "sha256:1253b7790461d6e0f30edd1f6e19d17dba6e0f4b44b4b8be7153858799977aa6",
+    "packages/dart-sdk/lib/src/model/comm_dispatch_recipient_state_dto.dart": "sha256:d98754c48891fc4f83e8543a7ac9d752c6e384178621b200a1d34a408b82d94c",
+    "packages/dart-sdk/tool/regenerate_contract_apis.sh": "sha256:629f7e5132a02e25ddb15ea65804c12c7b5ff9b1d722506dc0e5cb3423eafc1e",
+    "pnpm-lock.yaml": "sha256:28d7c21386ac3b8420b3aac884aa19075d3d2ef0860db4af392faa54f3e97cd1",
+    "scripts/check-migration-rls.test.mjs": "sha256:ff848236363b6268faea690b8582cb33518f1fa430942e2040b01201d424f502",
+    "scripts/ci-local-gates.sh": "sha256:1443d8d034afd92d0bdf35c7fcb047320d69ddfb47c9d2fe4a694335d60f33a1",
+    "scripts/lib/wire-contract-inventory.mjs": "sha256:871222c628ad58bcd2d5c26422d011ac5e1be799ab9c24a9cf43104a392f0be2",
+    "scripts/lib/wire-contract-selftest.mjs": "sha256:ad301c50348f62a48b408e737ccaf62e4581f3c16d38a23e4f05887b758505f4",
+    "scripts/mobile-dart-sdk.sh": "sha256:bf4961c931f702421858d613bfad2636e493750c8e160fdb37baae9224a65d8d",
+    "scripts/wire-contract-baseline.json": "sha256:a10a54d99cde6509759029b40115e870d531f2105153850a7ef270892c4ce6a7",
+    "scripts/wire-contract-inventory.json": "sha256:cee6a135daef3067c90de48dcd2f80d796b9807205d5b361be0fd52cd54c2454"
+  },
+  "changed_files": [
+    "backend/openapi.json",
+    "backend/src/common/validation/wire-contract-roundtrip.repo-contract.test.ts",
+    "backend/src/communication/dto/comm-outbox.dto.ts",
+    "backend/src/communication/outbox/comm-dispatch-state.controller.ts",
+    "backend/src/communication/outbox/comm-dispatch-state.cov.spec.ts",
+    "backend/src/communication/outbox/comm-dispatch-state.helper.ts",
+    "backend/src/communication/outbox/comm-dispatch-state.service.ts",
+    "features/feature-09-communication-moderation.md",
+    "packages/dart-sdk/lib/src/model/comm_dispatch_recipient_state_dto.dart",
+    "scripts/check-migration-rls.test.mjs",
+    "scripts/ci-local-gates.sh",
+    "scripts/lib/wire-contract-inventory.mjs",
+    "scripts/lib/wire-contract-selftest.mjs",
+    "scripts/wire-contract-baseline.json",
+    "scripts/wire-contract-inventory.json",
+    "docs/evidence/train-contracts-20261209-gate-recheck.json"
+  ],
+  "open_questions": []
+}

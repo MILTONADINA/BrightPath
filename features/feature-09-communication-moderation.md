@@ -213,7 +213,7 @@ All operations are NestJS-only with class-validator DTOs and OpenAPI; mutations 
 | `POST` | `/moderation/decisions/{id}/restorations` | `RestoreDto {remedies[]}` | `201` | `moderation.restore`; rechecks audience, file access and purpose |
 | `PUT` | `/communication/preferences` | `PreferenceDto {purpose, channel, state, effective_at, base_version}` | `200` | the person (or authorized relationship) |
 | `POST` | `/communication/dispatches` | `DispatchDto {message_ref, audience_ref, channels[], intent_id}` | `202 {operation_refs[]}` | `communication.dispatch` per channel; entitlement and budget |
-| `GET` | `/communication/dispatches/{id}` | none | `200 {states per recipient and channel}` | sender or authorized reviewer |
+| `GET` | `/communication/dispatches/{id}` | none | `200 {states per recipient and channel; verified cost_minor as exact integer text with ISO currency, both null when unverified}` | sender or authorized reviewer |
 | `POST` | `/emergency/incidents` and `/emergency/incidents/{id}/{escalate\|acknowledge\|cancel\|close}` | `IncidentDto` etc. | `201`/`200` | `emergency.initiate` etc.; two-person confirmation or recorded exception |
 | `POST` | `/internal/communication/provider-callback/{provider}` | provider payload | `200` | provider signature, account provenance and replay protection only |
 

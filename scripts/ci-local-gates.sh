@@ -425,6 +425,11 @@ node_test_floor 'first-release no-Edge source guard' scripts/check-first-release
 [ $? -ne 0 ] && fail=1
 node scripts/check-first-release-no-edge.mjs
 [ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-138: build verifiers resolve from the backend-only Docker context, never the checkout parent."
+node_test_floor 'backend-only build verifier hermeticity' scripts/check-backend-build-hermetic.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node scripts/check-backend-build-hermetic.mjs
+[ $? -ne 0 ] && fail=1
 echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.baseline fails, and a"
 echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
 node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 8

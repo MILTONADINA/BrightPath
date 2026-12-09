@@ -15914,6 +15914,40 @@ turning a mail credential into authorization or blindly resending an unknown eff
 `scripts/ci-local-gates.sh`; the backend build runs the same detector before
 artifact verification.
 
+### INV-VERIFY-138 — Backend build verifiers MUST resolve within the backend-only build context
+
+**Applies to:** `backend/package.json` build scripts, their verifier dependency
+closure, `backend/Dockerfile.selfhost` and repository build gates.
+
+**Normative:** Backend install, build and start MUST NOT require repository files
+outside `backend/`. Build-owned guards MUST live under `backend/scripts/` and
+resolve packages from the backend package; repository entry points may delegate
+inward. An absent guard MUST fail, never skip or pass. The cheap hermeticity gate
+MUST copy only the backend build context to an isolated temporary directory,
+honour `backend/.dockerignore`, reject escaping symlinks and never open credential
+files. It MUST statically resolve the build command's Node verifier entry points,
+their local literal require/import/export targets, statically evaluable
+createRequire anchors and spawned Node script targets against that copy. Package
+targets MUST be backend-declared and present in its lockfile. Unknown spawn
+targets, missing local targets and outside paths MUST fail closed. The verifier
+walk MUST assert at least two entry points and a nonempty copied context.
+Unsupported ignore syntax MUST fail, not silently widen the copy. This cheap
+proof does not install packages, compile TypeScript or execute the computed dist
+module graph: the real backend build and its artifact/catalogue verifiers own
+those checks. A backend-context Docker build is the integration proof.
+
+**Falsified by:** a build verifier spawning a repository-root guard, a dependency
+available only from the workspace, an ignored target rescued by the original
+checkout, or an outside-path mutation accepted by the cheap gate.
+
+**Why:** The first-release no-Edge build guard escaped the self-hosted Docker
+context, blocking image rebuilds despite passing in a complete checkout.
+
+**Enforced by:** `scripts/check-backend-build-hermetic.mjs` and its mutation suite
+`scripts/check-backend-build-hermetic.test.mjs`, registered with an eight-test
+floor in gate `[6]` of `scripts/ci-local-gates.sh`. The existing no-Edge guard
+suite retains its five-test floor and legacy-refusal mutations.
+
 Clauses marked `UNENFORCED` are found by detection agents each round rather than
 by a mechanical check. That is not a failure — some of these shapes are
 genuinely semantic — but the count is tracked and gate `[41]` refuses to let it

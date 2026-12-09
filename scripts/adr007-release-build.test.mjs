@@ -13,12 +13,23 @@ const { verifyReleaseBuild } = req(resolve(root, 'backend/src/release-catalogue/
 const { RELEASE_CATALOGUE_ENTRIES } = req(resolve(root, 'backend/src/release-catalogue/release-catalogue.entries.ts'));
 
 function fixture() {
-  const entry = RELEASE_CATALOGUE_ENTRIES[0];
+  // Catalogue order is not authority: the compiled probe below is /health,
+  // even when a newly catalogued dispatch operation precedes it.
+  const entry = RELEASE_CATALOGUE_ENTRIES.find(
+    (candidate) => candidate.catalogue_operation_id === 'meta.health.liveness'
+  );
+  assert.ok(entry, 'the health probe must remain explicitly catalogued');
   return {
-    contract: { entries: [entry], allowlist: [entry.catalogue_operation_id], artifactMembers: ['backend'] },
+    contract: {
+      entries: [entry],
+      allowlist: [entry.catalogue_operation_id],
+      artifactMembers: ['backend'],
+    },
     observed: {
       compiled: [{ binding: entry.binding, artifact_member: 'backend' }],
-      router: [entry.binding], discovery: [entry.catalogue_operation_id], published: [entry.catalogue_operation_id],
+      router: [entry.binding],
+      discovery: [entry.catalogue_operation_id],
+      published: [entry.catalogue_operation_id],
     },
   };
 }

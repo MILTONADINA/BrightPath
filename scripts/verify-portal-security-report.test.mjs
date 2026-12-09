@@ -246,11 +246,13 @@ function fileSpecs(report, file) {
   return allSpecs(wrapped);
 }
 
-test('accepts the exact 31-file, 135-test, and 14/7 security contract', () => {
+// The combined tree adds 12 measured selfhost cases; retain the exact contract,
+// including every old pass/skip identity and the unchanged 14/7 security split.
+test('accepts the exact 32-file, 147-test, and 14/7 security contract', () => {
   assert.deepEqual(verifyPortalSecurityReport(validReport()), {
-    files: 31,
-    tests: 135,
-    passed: 74,
+    files: 32,
+    tests: 147,
+    passed: 86,
     skipped: 61,
     securityPassed: 14,
     securitySkipped: 7,
@@ -284,7 +286,7 @@ test('rejects a narrowed file or altered per-file outcome allocation', () => {
             .suites[0].specs.pop();
         })
       ),
-    /expected 135 test records/
+    /expected 147 test records/
   );
   assert.throws(
     () =>
@@ -695,7 +697,7 @@ test('CLI propagates exact valid and invalid report verdicts', () => {
       encoding: 'utf8',
     });
     assert.equal(accepted.status, 0, accepted.stderr);
-    assert.match(accepted.stdout, /binds 135 tests in 31 files/);
+    assert.match(accepted.stdout, /binds 147 tests in 32 files/);
 
     const invalid = mutate((report) => {
       report.config.grep = { r: 'security' };

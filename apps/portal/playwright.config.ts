@@ -27,6 +27,8 @@ export default defineConfig({
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   reporter: 'html',
+  // Keep prebuilt sibling fixtures intact when Playwright clears its outputs.
+  outputDir: './test-results/portal',
   use: {
     baseURL: process.env.APP_URL || 'http://localhost:8080',
     trace: 'on-first-retry',

@@ -1583,7 +1583,7 @@ hr; echo "[32] Portal full Chromium E2E executes against a fresh production buil
 # `if (!response) continue` when the API was unreachable, so all four probes
 # skipped their expect() and Playwright reported PASS — on the production
 # deploy path. Retain that mutation-sensitive contract check, then run the
-# complete 31-file Chromium suite. API- and credential-backed probes are
+# complete 32-file Chromium suite. API- and credential-backed probes are
 # deliberately given no live service or secrets and may skip only with the
 # verifier's exact NOT VERIFIED allocation. The PWA case likewise runs here
 # but is NOT VERIFIED because gate [40] separately rebuilds with PWA enabled
@@ -1612,7 +1612,10 @@ PORTAL_SECURITY_BUILD_OUT=$(env \
   VITE_ENABLE_PWA=false \
   VITE_ENV=production \
   VITE_SANDBOX=1 \
-  pnpm --filter @brightpath/portal build 2>&1)
+  pnpm --filter @brightpath/portal build 2>&1 &&
+  env -i PATH="$PATH" HOME="$HOME" NODE_OPTIONS=--max-old-space-size=8192 \
+    pnpm --filter @brightpath/portal exec vite build \
+      --config e2e/fixtures/selfhost-styles/vite.config.ts 2>&1)
 PORTAL_SECURITY_BUILD_STATUS=$?
 if [ "$PORTAL_SECURITY_BUILD_STATUS" -ne 0 ]; then
   echo "FAIL: portal full-E2E production build (exit $PORTAL_SECURITY_BUILD_STATUS):"

@@ -34,6 +34,9 @@ export const EXPECTED_E2E_FILE_OUTCOMES = Object.freeze({
   'pwa-offline-boundary.spec.ts': Object.freeze({ tests: 2, passed: 2, skipped: 0 }),
   'role-boundary.spec.ts': Object.freeze({ tests: 5, passed: 5, skipped: 0 }),
   'security.spec.ts': Object.freeze({ tests: 21, passed: 14, skipped: 7 }),
+  // The incoming header suite is part of default Chromium discovery too.
+  // Its built style fixture is now prepared by gate [32]; none may be skipped.
+  'selfhost-headers.spec.ts': Object.freeze({ tests: 12, passed: 12, skipped: 0 }),
   'session-expiry.spec.ts': Object.freeze({ tests: 3, passed: 2, skipped: 1 }),
   'student-enrollment.spec.ts': Object.freeze({ tests: 8, passed: 1, skipped: 7 }),
   'tenant-isolation.spec.ts': Object.freeze({ tests: 3, passed: 1, skipped: 2 }),

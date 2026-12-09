@@ -33,7 +33,7 @@ export function tricklingProvider() {
           idle = setTimeout(() => {
             inactivity();
             req.emit('timeout');
-          }, Number(options.timeout));
+          }, options.timeout);
         };
         respond(res);
         resetIdle();

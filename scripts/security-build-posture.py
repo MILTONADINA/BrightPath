@@ -178,7 +178,10 @@ def proxy_problems(envoys, caddies):
     for name, model in caddies.items():
         if model.get("admin", {}).get("disabled") is not True:
             errors.append(f"{name}: Caddy administration not disabled")
-        if sorted(upstreams(model)) != ["api-gw:8000", "backend:3000"]:
+        # SEC-060 splits public Auth into separate read/write/storage routes.
+        # Repeated uses of a reviewed destination are not a new destination;
+        # the exact set must still contain both and no other upstream.
+        if sorted(set(upstreams(model))) != ["api-gw:8000", "backend:3000"]:
             errors.append(f"{name}: unreviewed proxy upstream")
     return errors
 

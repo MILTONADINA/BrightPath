@@ -662,4 +662,66 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
     'BPA-UX-ACCESSIBILITY D3 real portal routes (responsive) › public sign-in page reflows at every approved width and text scale',
     'pass_ux_responsive_report',
   ]),
+  // Both real host policies, with the same identities exercised by the
+  // isolated selfhost lane. The full lane must not silently omit this suite.
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/Caddyfile › T01 observed step-5 response retains both policies',
+    'pass',
+  ]),
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/Caddyfile › T01 enforced-target loading shell remains styled before JavaScript',
+    'pass',
+  ]),
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/Caddyfile › T01 login and hash-compatible Emotion CSSOM styles survive target enforcement',
+    'pass',
+  ]),
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/Caddyfile › T01 real LTR/RTL caches preserve mirrored styles and deny injected nonempty style',
+    'pass',
+  ]),
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/Caddyfile › T02 adverse font network still renders readable login without Google requests',
+    'pass',
+  ]),
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/Caddyfile › T02 noscript shell is readable with fonts unavailable',
+    'pass',
+  ]),
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/staging/Caddyfile.staging › T01 observed step-5 response retains both policies',
+    'pass',
+  ]),
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/staging/Caddyfile.staging › T01 enforced-target loading shell remains styled before JavaScript',
+    'pass',
+  ]),
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/staging/Caddyfile.staging › T01 login and hash-compatible Emotion CSSOM styles survive target enforcement',
+    'pass',
+  ]),
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/staging/Caddyfile.staging › T01 real LTR/RTL caches preserve mirrored styles and deny injected nonempty style',
+    'pass',
+  ]),
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/staging/Caddyfile.staging › T02 adverse font network still renders readable login without Google requests',
+    'pass',
+  ]),
+  Object.freeze([
+    'selfhost-headers.spec.ts',
+    'deploy/selfhost/staging/Caddyfile.staging › T02 noscript shell is readable with fonts unavailable',
+    'pass',
+  ]),
 ]);

@@ -588,6 +588,8 @@ function assertPortalSecurityLane(section) {
   assert.match(section, /PLAYWRIGHT_JSON_OUTPUT_FILE="\$PORTAL_SECURITY_REPORT"/);
   assert.match(section, /PORTAL_SECURITY_REPORT=\$\(mktemp /);
   assert.match(section, /PORTAL_SECURITY_BUILD_STATUS=\$\?/);
+  assert.match(section, /pnpm --filter @brightpath\/portal build 2>&1 &&\s+env -i/);
+  assert.match(section, /--config e2e\/fixtures\/selfhost-styles\/vite\.config\.ts/);
   assert.match(section, /if \[ "\$PORTAL_SECURITY_BUILD_STATUS" -ne 0 \]; then/);
   assert.match(section, /PORTAL_SECURITY_STATUS=\$\?/);
   assert.match(section, /PORTAL_SECURITY_VERIFY_STATUS=\$\?/);
@@ -618,6 +620,17 @@ test('portal security wiring proof rejects build and process-status mutations', 
   const section = portalSecuritySection(gates);
   for (const [label, mutant] of [
     ['fresh build removed', section.replace('pnpm --filter @brightpath/portal build', 'true')],
+    [
+      'style fixture build removed',
+      section.replace(
+        '--config e2e/fixtures/selfhost-styles/vite.config.ts',
+        '--config missing.ts'
+      ),
+    ],
+    [
+      'portal build failure masked by fixture success',
+      section.replace('build 2>&1 &&', 'build 2>&1;'),
+    ],
     [
       'build status forged',
       section.replace('PORTAL_SECURITY_BUILD_STATUS=$?', 'PORTAL_SECURITY_BUILD_STATUS=0'),
@@ -732,8 +745,8 @@ test('portal full-suite wiring rejects production-mode and suite-narrowing mutat
 function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
     manifest.match(/^ {2}Object\.freeze\(\[/gm)?.length,
-    135,
-    'the exact portal E2E manifest must bind all 135 tests'
+    147,
+    'the exact portal E2E manifest must bind all 147 tests, including the 12 selfhost cases'
   );
   assert.match(verifier, /import \{ EXPECTED_E2E_TESTS \} from '\.\/portal-e2e-manifest\.mjs'/);
   assert.match(
@@ -747,6 +760,7 @@ function assertPortalReportContract(verifier, manifest, config) {
   assert.match(verifier, /report\.config\?\.failOnFlakyTests === true/);
   assert.match(verifier, /results\.length === 1/);
   assert.match(config, /retries: 0/);
+  assert.match(config, /outputDir: '\.\/test-results\/portal'/);
 }
 
 test('portal report verifier binds every identity, category, annotation, and one-attempt policy', () => {
@@ -785,6 +799,14 @@ test('portal report wiring rejects parser, manifest, category, and retry mutatio
       portalE2EReportVerifier,
       portalE2EManifest,
       portalPlaywrightConfig.replace('retries: 0', 'retries: 1'),
+    ],
+    [
+      portalE2EReportVerifier,
+      portalE2EManifest,
+      portalPlaywrightConfig.replace(
+        "outputDir: './test-results/portal'",
+        "outputDir: './test-results'"
+      ),
     ],
   ];
   for (const [verifier, manifest, config] of mutations) {

@@ -118,7 +118,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       throw new Error(
         'Usage: probe-provider-auth.mjs ORIGIN --confirm-origin=ORIGIN (publishable key on stdin)'
       );
-    const publishableKey = readFileSync(0, 'utf8').trim();
+    const publishableKey = readFileSync(0).toString('utf8').trim();
     const result = await probeProviderAuth({ origin, publishableKey });
     console.log(`PASS provider settings; wrong-password throttle at attempt ${result.throttleAt}`);
   } catch {

@@ -3470,7 +3470,7 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Why:** the unmerged start-now-30 inventory identified a reusable signup resume query token and a dormant unproved password-reset template slot. Current HTML escaping renamed two anchor expressions; escaping prevents HTML injection but does not make a reusable query token single-use.
 
-**Enforced by:** `backend/src/common/emailed-link-inventory.spec.ts` (non-empty source census, inventory comparison, classification checks, executable signup URL/message-builder proof and stale-site mutation); gate `[84]` of `scripts/ci-local-gates.sh` executes the focused suite. The regex census covers its declared expression shapes, not arbitrary dynamically constructed URLs.
+**Enforced by:** gate `[84]` of `scripts/ci-local-gates.sh` runs `scripts/check-emailed-link-inventory.mjs` and its registered test (non-empty source census, missing/stale/duplicate entries, reasons and frozen findings), separately from `backend/src/common/emailed-link-inventory.spec.ts` (executed ceremony and invitation builders, issuer-to-message token continuity, fragment-only delivery, secret-free messages and the preserved signup finding). The regex census covers its declared expression shapes, not arbitrary dynamically constructed URLs; source matching is not behavioural proof.
 
 ## INV-AUTHZ — who may do what
 

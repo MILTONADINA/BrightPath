@@ -2574,6 +2574,11 @@ jest_repo_contract_floor 346
 
 # Forgotten-branch regressions: INV-TENANCY-061, INV-SEC-185 and preservation
 # of the existing school-role, machine-credential and session boundaries.
+# INV-SEC-185: the source census is separate from executable message proofs.
+node scripts/check-emailed-link-inventory.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'emailed link inventory census' scripts/check-emailed-link-inventory.test.mjs 10
+[ $? -ne 0 ] && fail=1
 (cd backend && npx jest --runTestsByPath \
   src/files/files-management-scope.az-012.spec.ts \
   src/sync/sync-upsert-role-union.AZ-019.spec.ts \

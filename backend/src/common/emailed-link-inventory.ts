@@ -11,8 +11,9 @@
  * - FINDING: a link that carries, or is a slot for, a long-lived or reusable
  *   secret. Reported, never silently fixed; the set is frozen by the spec.
  *
- * Shrink-only: `emailed-link-inventory.spec.ts` fails on an unlisted site, on
- * an entry whose site no longer exists and on a new FINDING.
+ * Shrink-only: `scripts/check-emailed-link-inventory.mjs` fails on an unlisted
+ * or stale site and on a new FINDING. `emailed-link-inventory.spec.ts` executes
+ * the classified builders and inspects their delivered URLs and messages.
  */
 export type EmailedLinkClass =
   'CEREMONY_LINK' | 'INVITATION' | 'NO_SECRET' | 'FINDING';

@@ -1,170 +1,453 @@
-import { readdirSync, readFileSync } from 'fs';
-import { join, relative } from 'path';
+import { Test } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
+import { PrismaService } from '../prisma/prisma.service';
+import { CeremonyLinkStore } from '../auth/web-ceremonies/ceremony-link.store';
+import { RecoveryCeremony } from '../auth/web-ceremonies/recovery-ceremony.helper';
+import { DisabledWebCeremonyProvider } from '../auth/web-ceremonies/ceremony-provider.port';
+import { GoTrueCeremonyProvider } from '../auth/web-ceremonies/gotrue-ceremony-provider.helper';
+import { BffMfaCustody } from '../auth/web-ceremonies/bff-mfa-custody.helper';
+import { BffSessionCrypto } from '../auth/bff-session-crypto.helper';
+import { SetupLinkInvitationDelivery } from '../identity/invitation-setup-link-delivery.adapter';
+import * as identityTokens from '../identity/identity-invitation-token.helper';
+import * as invitationTokens from '../onboarding/invitation-token.helper';
+import { OnboardingService } from '../onboarding/onboarding.service';
+import { OnboardingOtpService } from '../onboarding/onboarding-otp.service';
+import { deliverReissuedInvitation } from '../onboarding/invitation-reissue-delivery.helper';
+import { RedirectAllowlistService } from './security-content/redirect-allowlist.service';
+import { assignPrincipalHod } from '../principal/principal-hod-assignment.helper';
+import {
+  EmailService,
+  type EmailOptions,
+  type EmailResult,
+} from '../communication/email/email.service';
+import { EmailSenderService } from '../communication/email/email-sender.service';
+import { EmailTemplatesService } from '../communication/email/email-templates.service';
 import {
   signupResumeLinkContent,
   signupResumeLinkUrl,
 } from '../communication/email/system-email/resolvers/signup-resume-link.template';
-import {
-  EMAILED_LINK_INVENTORY,
-  type EmailedLinkEntry,
-} from './emailed-link-inventory';
+import { resetPurposeKeysForTest } from './purpose-keys.helper';
+import { EMAILED_LINK_INVENTORY } from './emailed-link-inventory';
 
-/**
- * INV-SEC-185: every place the backend builds a URL that goes into an email,
- * SMS, push or in-app message is listed in EMAILED_LINK_INVENTORY with an
- * honest class. The scan reads only files under backend/src.
- */
-const SRC = join(__dirname, '..');
+const ORIGIN = 'https://portal.example.test';
+const USER = '11111111-1111-4111-8111-111111111111';
+const LINK = '22222222-2222-4222-8222-222222222222';
+const NOW = 1_800_000_000_000;
 
-/** A file that hands content to a message channel. */
-const SENDER =
-  /\.(sendEmail|sendSMS|sendSms|sendLink|deliverLink|sendPush|sendTemplateEmail)\(|notifications\.create(Many)?\(/;
-/** Rendering modules whose output a sender mails. */
-const RENDERER =
-  /(\.template\.ts$|\/resolvers\/|\/email-templates\.service\.ts$)/;
-
-/** `${origin|base|url|frontend|portal}` then a path, query or fragment. */
-const BUILT_URL = /`([^`]*?\$\{([^}]+)\}(?:\$\{[^}]+\})?[/?#][^`]*)`/g;
-const LINK_BASE = /(origin|base|url|frontend|portal)/i;
-/** An anchor whose target is interpolated by code or by a template slot. */
-const HREF = /href="(\$\{[^}]+\}|\{\{\s*\w+\s*\}\})"/g;
-/** An in-app notification deep link written as a literal. */
-const LINK_URL = /link_url:\s*(['"`][^'"`]*['"`])/g;
-
-/** A query/fragment parameter or path segment that carries a credential. */
-const SECRET_PARAM =
-  /[?&#](token|t|code|otp|key|sig|signature|secret|access_token|jwt)=/i;
-const SECRET_SEGMENT =
-  /\/(\$\{[^}]*(token|code|otp|key|sig|secret)[^}]*\}|(token|code|key|signature)\/)/i;
-
-function sourceFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...sourceFiles(full));
-    else if (
-      entry.name.endsWith('.ts') &&
-      !/\.(spec|test)\.ts$|spec-helper|fixture|\.d\.ts$/.test(entry.name)
-    )
-      out.push(full);
-  }
-  return out;
+function fragmentToken(value: string, name: string, token: string) {
+  const url = new URL(value);
+  expect(url.origin).toBe(ORIGIN);
+  expect(url.search).toBe('');
+  expect(new URLSearchParams(url.hash.slice(1)).get(name)).toBe(token);
+  expect(url.pathname).not.toContain(token);
 }
 
-function sitesIn(text: string): string[] {
-  const sites: string[] = [];
-  for (const m of text.matchAll(BUILT_URL))
-    if (LINK_BASE.test(m[2])) sites.push(m[1]);
-  for (const m of text.matchAll(HREF)) sites.push(`href=${m[1]}`);
-  for (const m of text.matchAll(LINK_URL)) sites.push(`link_url=${m[1]}`);
-  return sites;
+function noSecret(value: string) {
+  const url = new URL(value, ORIGIN);
+  expect(url.search).toBe('');
+  expect(url.hash).toBe('');
+  expect(value).not.toMatch(
+    /(?:token|code|otp|key|sig|signature|secret|access_token|jwt)=/i,
+  );
 }
 
-/** `file::site` for every message link site found in backend/src. */
-function scanMessageLinkSites(root: string = SRC): string[] {
-  const found: string[] = [];
-  for (const full of sourceFiles(root)) {
-    const file = relative(root, full).split('\\').join('/');
-    const text = readFileSync(full, 'utf8');
-    if (!SENDER.test(text) && !RENDERER.test(`/${file}`)) continue;
-    for (const site of sitesIn(text)) found.push(`${file}::${site}`);
-  }
-  return found.sort();
+function href(html: string | undefined): string {
+  expect(html).toEqual(expect.any(String));
+  const matches = [...(html ?? '').matchAll(/href="([^"]+)"/g)];
+  expect(matches).toHaveLength(1);
+  return matches[0][1].replaceAll('&amp;', '&');
 }
 
-function carriesSecret(site: string): boolean {
-  return SECRET_PARAM.test(site) || SECRET_SEGMENT.test(site);
+async function mailFixture(prisma: object = {}) {
+  const sendEmail = jest
+    .fn<Promise<EmailResult>, [EmailOptions]>()
+    .mockResolvedValue({ success: true });
+  const module = await Test.createTestingModule({
+    providers: [
+      OnboardingService,
+      EmailTemplatesService,
+      { provide: PrismaService, useValue: prisma },
+      { provide: EmailService, useValue: { sendEmail } },
+      { provide: EmailSenderService, useValue: { sendEmail } },
+      { provide: OnboardingOtpService, useValue: {} },
+      {
+        provide: ConfigService,
+        useValue: new ConfigService({
+          FRONTEND_URL: ORIGIN,
+          SCHOOL_NAME: 'BrightPath',
+        }),
+      },
+      {
+        provide: RedirectAllowlistService,
+        useValue: {
+          assertRedirectAllowed: jest.fn(async (target: string) => target),
+        },
+      },
+    ],
+  }).compile();
+  return { module, sendEmail };
 }
 
-const key = (e: EmailedLinkEntry) => `${e.file}::${e.site}`;
+/** INV-SEC-185: execute every classified builder; the source census lives in scripts/. */
+describe('INV-SEC-185 emailed/messaged link behaviour', () => {
+  beforeEach(() => {
+    process.env.ENCRYPTION_KEY = 'emailed-link-inventory-fixture-root';
+    resetPurposeKeysForTest();
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    delete process.env.ENCRYPTION_KEY;
+    resetPurposeKeysForTest();
+  });
 
-/**
- * The FINDING set is frozen: a link carrying a long-lived or reusable secret
- * may leave this list once fixed, never join it.
- */
-const ACKNOWLEDGED_FINDINGS: readonly string[] = [
-  'communication/email/email-templates.service.ts::href={{resetUrl}}',
-  'communication/email/system-email/resolvers/signup-resume-link.template.ts::${admittedBase}?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}',
-  'communication/email/system-email/resolvers/signup-resume-link.template.ts::href=${safeResumeUrl}',
-];
-
-describe('INV-SEC-185 emailed/messaged link inventory', () => {
-  const found = scanMessageLinkSites();
-  const listed = EMAILED_LINK_INVENTORY.map(key);
-
-  it('finds the known ceremony and invitation link sites (scanner is live)', () => {
-    expect(sourceFiles(SRC).length).toBeGreaterThanOrEqual(3000);
-    expect(found).toEqual(
-      expect.arrayContaining([
-        'auth/web-ceremonies/recovery-ceremony.helper.ts::${this.deps.origin}${LINK_PATHS[purpose]}#token=${issued.token}',
-        'identity/invitation-setup-link-delivery.adapter.ts::${origin}${INVITATION_SETUP_PATH}#t=${token}&purpose=setup',
-      ]),
+  it('keeps executable coverage for every CEREMONY_LINK, INVITATION and NO_SECRET site', () => {
+    expect(
+      EMAILED_LINK_INVENTORY.filter((entry) => entry.class !== 'FINDING')
+        .map((entry) => `${entry.class}:${entry.file}`)
+        .sort(),
+    ).toEqual(
+      [
+        'CEREMONY_LINK:auth/web-ceremonies/recovery-ceremony.helper.ts',
+        'INVITATION:identity/invitation-setup-link-delivery.adapter.ts',
+        'INVITATION:onboarding/onboarding.service.ts',
+        'INVITATION:onboarding/invitation-reissue-delivery.helper.ts',
+        'INVITATION:onboarding/invitation-email.template.ts',
+        'NO_SECRET:auth/web-ceremonies/gotrue-ceremony-provider.helper.ts',
+        'NO_SECRET:principal/principal-hod-assignment.helper.ts',
+        'NO_SECRET:communication/email/email-templates.service.ts',
+      ].sort(),
     );
   });
 
-  it('every message link site is listed in the inventory', () => {
-    expect(found.filter((s) => !listed.includes(s))).toEqual([]);
-  });
-
-  it('the inventory is shrink-only: no entry outlives its site, none repeats', () => {
-    expect(listed.filter((s) => !found.includes(s))).toEqual([]);
-    expect(new Set(listed).size).toBe(listed.length);
-  });
-
-  it('every entry carries a reason', () => {
-    expect(EMAILED_LINK_INVENTORY.length).toBeGreaterThan(0);
-    for (const e of EMAILED_LINK_INVENTORY)
-      expect([key(e), e.reason.trim().length >= 20]).toEqual([key(e), true]);
-  });
-
-  it('a NO_SECRET entry carries no token, code, key or signature', () => {
-    const leaking = EMAILED_LINK_INVENTORY.filter(
-      (e) => e.class === 'NO_SECRET' && carriesSecret(e.site),
-    ).map(key);
-    expect(leaking).toEqual([]);
-  });
-
-  it('a CEREMONY_LINK or INVITATION token rides in the fragment, from its issuer', () => {
-    let checked = 0;
-    for (const e of EMAILED_LINK_INVENTORY) {
-      if (e.class !== 'CEREMONY_LINK' && e.class !== 'INVITATION') continue;
-      // An href entry renders a URL whose builder is listed and checked here.
-      if (e.site.startsWith('href=')) continue;
-      const text = readFileSync(join(SRC, e.file), 'utf8');
-      const issuer =
-        e.class === 'CEREMONY_LINK'
-          ? /ceremony-link\.store/
-          : /invitation-token\.helper/;
-      checked += 1;
-      expect([key(e), issuer.test(text), /#[^?]*=/.test(e.site)]).toEqual([
-        key(e),
-        true,
-        true,
+  it.each(['RECOVERY', 'SETUP'])(
+    'delivers the %s token returned by the ceremony-link store, only in the fragment',
+    async (purpose) => {
+      const db = new PrismaService();
+      const links = new CeremonyLinkStore(db, null);
+      const token = `ceremony-${purpose}-fixture`;
+      const issue = jest
+        .spyOn(links, 'issue')
+        .mockResolvedValue({ token, linkId: LINK });
+      const provider = new DisabledWebCeremonyProvider();
+      const delivered = jest
+        .spyOn(provider, 'deliverLink')
+        .mockResolvedValue(undefined);
+      const ceremony = new RecoveryCeremony({
+        db,
+        links,
+        provider,
+        sessions: { revokeAll: jest.fn() },
+        revokeBearerSessions: jest.fn(),
+        revokeProviderSessions: jest.fn(),
+        reconcileProviderSessions: jest.fn(),
+        signals: { emit: jest.fn() },
+        origin: ORIGIN,
+        now: () => NOW,
+      });
+      if (purpose === 'RECOVERY') {
+        jest.spyOn(db, '$queryRaw').mockResolvedValue([{ id: USER }]);
+        await ceremony.startRecovery('recipient@example.test');
+      } else {
+        await ceremony.issueSetupLink(USER);
+      }
+      expect(issue).toHaveBeenCalledWith(
+        USER,
+        purpose === 'RECOVERY' ? 'PASSWORD_RECOVERY' : 'ACCOUNT_SETUP',
+        ORIGIN,
+        NOW,
+        undefined,
+      );
+      expect(delivered).toHaveBeenCalledTimes(1);
+      const [userId, deliveredPurpose, url, issuanceId] =
+        delivered.mock.calls[0];
+      expect([userId, deliveredPurpose, issuanceId]).toEqual([
+        USER,
+        purpose,
+        LINK,
       ]);
-      expect([key(e), /\?[^#]*(token|t)=/.test(e.site)]).toEqual([
-        key(e),
-        false,
-      ]);
+      fragmentToken(url ?? '', 'token', token);
+      expect(new URL(url ?? '').pathname).toBe(
+        `/auth/${purpose.toLowerCase()}`,
+      );
+    },
+  );
+
+  it('mails the identity invitation helper token in the fragment after checking its persisted digest', async () => {
+    const token = identityTokens.issueInvitationToken();
+    const args = {
+      invitationId: LINK,
+      tenantId: 'tenant',
+      organizationId: 'school',
+      contactEmail: 'recipient@example.test',
+      token,
+      expiresAt: new Date(NOW),
+    };
+    const findFirst = jest.fn().mockResolvedValue({
+      id: LINK,
+      tenant_id: 'tenant',
+      organization_id: 'school',
+      issued_by: USER,
+      version: 1,
+    });
+    const f = await mailFixture({
+      identity_invitations: { findFirst },
+      schools: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school' }),
+      },
+    });
+    try {
+      const delivery = new SetupLinkInvitationDelivery(
+        { sendEmail: f.sendEmail },
+        f.module.get(PrismaService),
+        ORIGIN,
+      );
+      await expect(delivery.deliver(args)).resolves.toBe('sent');
+      expect(findFirst).toHaveBeenCalledWith({
+        where: {
+          id: LINK,
+          tenant_id: 'tenant',
+          organization_id: 'school',
+          state: 'pending',
+          token_hash: identityTokens.hashInvitationToken(token),
+          intended_contact_digest: identityTokens.digestInvitationContact(
+            args.contactEmail,
+          ),
+          expires_at: args.expiresAt,
+        },
+      });
+      expect(f.sendEmail).toHaveBeenCalledTimes(1);
+      const message = f.sendEmail.mock.calls[0][0];
+      const url = message.text?.split('Accept your invitation: ')[1] ?? '';
+      fragmentToken(url, 't', token);
+      expect(
+        new URLSearchParams(new URL(url).hash.slice(1)).get('purpose'),
+      ).toBe('setup');
+      expect(message.to).toBe(args.contactEmail);
+    } finally {
+      await f.module.close();
     }
-    // At least one emailed link of these classes exists and was checked.
-    expect(checked).toBeGreaterThan(0);
   });
 
-  it('FINDING entries never grow beyond the acknowledged set', () => {
-    const findings = EMAILED_LINK_INVENTORY.filter(
-      (e) => e.class === 'FINDING',
-    ).map(key);
-    expect(findings.filter((f) => !ACKNOWLEDGED_FINDINGS.includes(f))).toEqual(
-      [],
+  it('creates and mails the onboarding helper token in a fragment and stores only its keyed digest', async () => {
+    const token = invitationTokens.issueInvitationToken();
+    const issuer = jest
+      .spyOn(invitationTokens, 'issueInvitationToken')
+      .mockReturnValue(token);
+    const create = jest.fn().mockResolvedValue({ id: LINK });
+    const f = await mailFixture({
+      profiles: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ organization_id: 'school', school_id: null }),
+      },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'school' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'owner', organization_id: null }]),
+      },
+      user_invitations_v2: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create,
+      },
+    });
+    try {
+      const result = await f.module
+        .get(OnboardingService)
+        .createInvitation('tenant', USER, {
+          email: 'recipient@example.test',
+          role: 'org_admin',
+        });
+      expect(issuer).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            invitation_token: invitationTokens.hashInvitationToken(token),
+          }),
+        }),
+      );
+      expect(f.sendEmail).toHaveBeenCalledTimes(1);
+      const html = f.sendEmail.mock.calls[0][0].html;
+      fragmentToken(href(html), 't', token);
+      expect(html).toContain(`${ORIGIN}/accept#t=${token}`);
+      expect(JSON.stringify(result)).not.toContain(token);
+    } finally {
+      await f.module.close();
+    }
+  });
+
+  it('renders and mails a reissued invitation helper token in the fragment', async () => {
+    const token = invitationTokens.issueInvitationToken();
+    const f = await mailFixture();
+    try {
+      await expect(
+        deliverReissuedInvitation(
+          f.module.get(EmailService),
+          f.module.get(ConfigService),
+          {
+            email: 'recipient@example.test',
+            username: 'recipient',
+            display_name: 'Recipient',
+            phone: null,
+            department_id: null,
+            class_id: null,
+          },
+          'org_admin',
+          token,
+        ),
+      ).resolves.toBe(true);
+      expect(f.sendEmail).toHaveBeenCalledTimes(1);
+      fragmentToken(href(f.sendEmail.mock.calls[0][0].html), 't', token);
+    } finally {
+      await f.module.close();
+    }
+  });
+
+  it('a NO_SECRET welcome message carries only the public login URL, no token, code, key or signature', async () => {
+    const secrets = {
+      token: 'fixture-token-canary',
+      code: 'fixture-code-canary',
+      key: 'fixture-key-canary',
+      signature: 'fixture-signature-canary',
+    };
+    const f = await mailFixture();
+    try {
+      await expect(
+        f.module.get(EmailTemplatesService).sendTemplateEmail(
+          'recipient@example.test',
+          'welcome',
+          {
+            name: 'Recipient',
+            schoolName: 'BrightPath',
+            loginUrl: `${ORIGIN}/login`,
+            ...secrets,
+          },
+          'Welcome',
+        ),
+      ).resolves.toEqual({ success: true });
+      expect(f.sendEmail).toHaveBeenCalledTimes(1);
+      const message = f.sendEmail.mock.calls[0][0];
+      expect(href(message.html)).toBe(`${ORIGIN}/login`);
+      noSecret(href(message.html));
+      expect(message.html).not.toMatch(
+        /(?:token|code|otp|key|sig|signature|secret|access_token|jwt)=/i,
+      );
+      for (const secret of Object.values(secrets))
+        expect(JSON.stringify(message)).not.toContain(secret);
+    } finally {
+      await f.module.close();
+    }
+  });
+
+  it('the NO_SECRET provider admin URL carries no credential and is never sent as a message link', async () => {
+    const db = new PrismaService();
+    const crypto = new BffSessionCrypto('fixture', [
+      {
+        id: 'fixture',
+        handleKey: Buffer.alloc(32, 1),
+        encryptionKey: Buffer.alloc(32, 2),
+      },
+    ]);
+    const custody = new BffMfaCustody(db, crypto, []);
+    const transport = jest
+      .fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ email: 'recipient@example.test' })),
+      );
+    const sendLink = jest.fn().mockResolvedValue(undefined);
+    const provider = new GoTrueCeremonyProvider(
+      'https://identity.example.test',
+      'fixture-anon',
+      custody,
+      { validateProviderAccessToken: jest.fn() },
+      { serviceRoleKey: 'fixture-admin', mail: { sendLink } },
+      transport,
     );
+    const link = `${ORIGIN}/auth/setup#token=ceremony-fixture`;
+    await provider.deliverLink(USER, 'SETUP', link, LINK);
+    expect(transport).toHaveBeenCalledTimes(1);
+    const adminUrl = String(transport.mock.calls[0][0]);
+    expect(adminUrl).toBe(
+      `https://identity.example.test/auth/v1/admin/users/${USER}`,
+    );
+    noSecret(adminUrl);
+    expect(adminUrl).not.toContain('fixture-admin');
+    expect(sendLink).toHaveBeenCalledWith({
+      to: 'recipient@example.test',
+      purpose: 'SETUP',
+      url: link,
+      issuanceId: LINK,
+    });
+    expect(JSON.stringify(sendLink.mock.calls)).not.toContain(adminUrl);
+    expect(JSON.stringify(sendLink.mock.calls)).not.toContain('fixture-admin');
   });
 
-  it('carriesSecret recognises token-bearing queries, fragments and segments', () => {
-    expect(carriesSecret('${base}/reset?token=${t}')).toBe(true);
-    expect(carriesSecret('${base}/accept#t=${t}')).toBe(true);
-    expect(carriesSecret('${base}/files/${signedKey}/x')).toBe(true);
-    expect(carriesSecret('${base}/login')).toBe(false);
-    expect(carriesSecret("link_url='/hod'")).toBe(false);
+  it('a NO_SECRET HOD notification has a fixed page link and no secret in its message', async () => {
+    const create = jest.fn().mockResolvedValue({ id: 'notification' });
+    const tx = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([
+          {
+            id: 'department',
+            name: 'Science',
+            organization_id: 'school',
+            school_id: null,
+            head_of_department_id: null,
+          },
+        ])
+        .mockResolvedValueOnce([{ id: 'staff', user_id: USER }]),
+      user_roles: { findFirst: jest.fn().mockResolvedValue({ id: 'role' }) },
+      hod_assignments: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        upsert: jest
+          .fn()
+          .mockResolvedValue({ id: 'assignment', user_id: USER }),
+      },
+      departments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit' }) },
+      notifications: { create },
+    };
+    const f = await mailFixture({
+      $transaction: async (work: (client: typeof tx) => Promise<unknown>) =>
+        work(tx),
+    });
+    try {
+      await expect(
+        assignPrincipalHod(f.module.get(PrismaService), {
+          tenantId: 'tenant',
+          departmentId: 'department',
+          userId: USER,
+          actorUserId: 'actor',
+          actorScope: { tenantWide: false, organizationIds: ['school'] },
+          localDate: '2026-12-09',
+        }),
+      ).resolves.toMatchObject({ id: 'assignment' });
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledWith({
+        data: {
+          tenant_id: 'tenant',
+          recipient_id: USER,
+          subject: 'Head of Department assignment',
+          body: 'You have been assigned as Head of Science.',
+          type: 'hod_assignment',
+          channel: 'in_app',
+          status: 'pending',
+          link_url: '/hod',
+          metadata: { department_id: 'department' },
+        },
+      });
+      const message: { data: { link_url: string; body: string } } =
+        create.mock.calls[0][0];
+      noSecret(message.data.link_url);
+      expect(message.data.body).not.toMatch(
+        /(?:token|code|otp|key|sig|signature|secret|jwt)=/i,
+      );
+    } finally {
+      await f.module.close();
+    }
   });
 
   it('executes the signup message builder and preserves its unsafe-link finding after HTML escaping', () => {

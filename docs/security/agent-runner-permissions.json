@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "744c0648c6eae4f773729a9765290713aed15eec",
+  "sourceCommit": "3e0cb84defff25f06534e7b8dfe488b9f8d66b4b",
   "reviewStatus": "inventory-only-not-authorization",
   "sources": [
     {
@@ -121,11 +121,11 @@
     },
     {
       "path": ".codex/config.toml",
-      "sha256": "76672e14c830da2d2f215c1e84de5274a58c38e1d135f6174eea7f0d02812b07"
+      "sha256": "b87f9d3d9c8fbbd9e6f32d9ddcdbee2f2a9a8c47cd101cc1a40294e104321596"
     },
     {
       "path": ".codex/hooks.json",
-      "sha256": "91d50114cfdbbc3d1a91fb8fd13b0599e48540a3b90f37c64d0e3ac0aafab39c"
+      "sha256": "9575ea19056219bbe822c60a7fcfa92a9bbf570c46a729ff2d28483737684d9e"
     },
     {
       "path": ".deno-version",
@@ -133,7 +133,7 @@
     },
     {
       "path": ".mcp.json",
-      "sha256": "5a052cfb7a6ff8cc736e7e76aae259ed741555e4eb258f4ad5fe2a2815b08971"
+      "sha256": "ce7e5fd18cc39b5df93d7e6ec1de2721f936c3d3a336af12227778bd3ea5ddb3"
     },
     {
       "path": "docs/ops/LOCAL_ACTIONS_RUNNER.md",
@@ -165,7 +165,7 @@
     },
     {
       "path": "scripts/test-edge-functions.sh",
-      "sha256": "f1219ba7aea83af15922324e533cf57b3dae583952ddeac6f1e19ce845be1bcd"
+      "sha256": "b6c8026410fa2fb0d89aa849a7a736095f75cbae359c7f04d41174bf9cd5449e"
     }
   ],
   "agents": [
@@ -369,37 +369,21 @@
   "mcp": [
     {
       "source": ".mcp.json",
-      "name": "supabase",
-      "type": "http",
-      "url": "https://mcp.supabase.com/mcp",
-      "decision": "blocked-pending-owner-review",
-      "risk": "provider-auth-and-tool-grants-inherited; no-project-or-read-only-restriction-declared"
-    },
-    {
-      "source": ".mcp.json",
       "name": "context7",
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp"],
+      "args": ["-y", "@upstash/context7-mcp@4.9.6"],
       "decision": "blocked-pending-owner-review",
-      "risk": "unpinned-package-executes-as-launcher-user; transitive-egress-not-declared"
-    },
-    {
-      "source": ".codex/config.toml",
-      "name": "supabase",
-      "type": "http",
-      "url": "https://mcp.supabase.com/mcp",
-      "decision": "blocked-pending-owner-review",
-      "risk": "provider-auth-and-tool-grants-inherited; no-project-or-read-only-restriction-declared"
+      "risk": "version-pinned-package-executes-as-launcher-user; transitive-egress-not-declared"
     },
     {
       "source": ".codex/config.toml",
       "name": "context7",
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp"],
+      "args": ["-y", "@upstash/context7-mcp@4.9.6"],
       "decision": "blocked-pending-owner-review",
-      "risk": "unpinned-package-executes-as-launcher-user; transitive-egress-not-declared"
+      "risk": "version-pinned-package-executes-as-launcher-user; transitive-egress-not-declared"
     }
   ],
   "runners": [

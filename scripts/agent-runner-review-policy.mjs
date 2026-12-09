@@ -127,24 +127,42 @@ export const RUNNERS = [
   },
 ];
 
-export const MCP = [
-  ...['.mcp.json', '.codex/config.toml'].flatMap((source) => [
-    {
-      source,
-      name: 'supabase',
-      type: 'http',
-      url: 'https://mcp.supabase.com/mcp',
-      decision: 'blocked-pending-owner-review',
-      risk: 'provider-auth-and-tool-grants-inherited; no-project-or-read-only-restriction-declared',
-    },
-    {
-      source,
-      name: 'context7',
-      type: 'stdio',
-      command: 'npx',
-      args: ['-y', '@upstash/context7-mcp'],
-      decision: 'blocked-pending-owner-review',
-      risk: 'unpinned-package-executes-as-launcher-user; transitive-egress-not-declared',
-    },
-  ]),
-];
+export const MCP = ['.mcp.json', '.codex/config.toml'].map((source) => ({
+  source,
+  name: 'context7',
+  type: 'stdio',
+  command: 'npx',
+  args: ['-y', '@upstash/context7-mcp@4.9.6'],
+  decision: 'blocked-pending-owner-review',
+  risk: 'version-pinned-package-executes-as-launcher-user; transitive-egress-not-declared',
+}));
+
+// Exact reviewed event/matcher/command bindings, independent of source digests.
+export const HOOKS = {
+  hooks: {
+    PreToolUse: [
+      {
+        matcher: 'Edit|Write',
+        hooks: [
+          { type: 'command', command: 'node ./.codex/hooks/god-files-guard.mjs' },
+          { type: 'command', command: 'node ./.codex/hooks/guard-invariants.mjs' },
+        ],
+      },
+      {
+        matcher: 'Bash',
+        hooks: [{ type: 'command', command: 'node ./.codex/hooks/guard-dangerous-bash.mjs' }],
+      },
+    ],
+    PostToolUse: [
+      {
+        matcher: 'Edit|Write',
+        hooks: [
+          { type: 'command', command: 'node ./.codex/hooks/lint-on-edit.mjs' },
+          { type: 'command', command: 'node ./.codex/hooks/openapi-staleness.mjs' },
+          { type: 'command', command: 'node ./.codex/hooks/module-spec-runner.mjs', timeout: 45 },
+        ],
+      },
+    ],
+    Stop: [{ hooks: [{ type: 'command', command: 'node ./.codex/hooks/coverage-floor.mjs' }] }],
+  },
+};

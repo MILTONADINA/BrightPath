@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { RUNNERS, MCP } from './agent-runner-review-policy.mjs';
+import { RUNNERS, MCP, HOOKS } from './agent-runner-review-policy.mjs';
 
 const BASE = [
   '.claude/settings.json',
@@ -110,8 +110,7 @@ function checkTools(document, sources) {
 function checkMcp(document, sources) {
   const declared = JSON.parse(sources['.mcp.json']).mcpServers;
   const expected = {
-    supabase: { type: 'http', url: 'https://mcp.supabase.com/mcp' },
-    context7: { command: 'npx', args: ['-y', '@upstash/context7-mcp'] },
+    context7: { command: 'npx', args: ['-y', '@upstash/context7-mcp@4.9.6'] },
   };
   // Exact reviewed declaration bytes: whitespace inside a token is not syntax to normalize.
   const codex = sources['.codex/config.toml'];
@@ -119,15 +118,18 @@ function checkMcp(document, sources) {
 command = "npx"
 args = [
     "-y",
-    "@upstash/context7-mcp",
+    "@upstash/context7-mcp@4.9.6",
 ]
-
-[mcp_servers.supabase]
-url = "https://mcp.supabase.com/mcp"
 `;
   return equal(document.mcp, MCP) && equal(declared, expected) && codex === reviewed
     ? []
     : ['mcp: unreviewed tool server, destination, executable, arguments or approval'];
+}
+
+function checkHooks(_document, sources) {
+  return equal(JSON.parse(sources['.codex/hooks.json']), HOOKS)
+    ? []
+    : ['hooks: unreviewed hook event, matcher, command, script or timeout'];
 }
 
 function runnerField(document, field) {
@@ -163,6 +165,7 @@ const GUARDS = {
   provenance: checkProvenance,
   tools: checkTools,
   mcp: checkMcp,
+  hooks: checkHooks,
   mounts: checkMounts,
   outbound: checkOutbound,
   boundary: checkBoundary,

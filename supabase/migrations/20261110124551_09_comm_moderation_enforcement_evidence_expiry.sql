@@ -4,7 +4,7 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261206210000_comm_dispatch_messages).
+--   (20261209100100_comm_dispatch_messages).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   First it undoes the changes to earlier objects: remove index

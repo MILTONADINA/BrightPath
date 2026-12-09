@@ -27,7 +27,7 @@ test('FR-023 BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 audience 
       INSERT INTO public.conversations VALUES ('${conversation}', '${tenant}');
       INSERT INTO public.comm_recipient_relationships VALUES ('${relationship}', '${tenant}'), ('${otherRelationship}', '${tenant}');
     `);
-    for (const file of ['20261206210000_comm_dispatch_messages.sql', '20261206220000_comm_dispatch_reference_contract.sql']) {
+    for (const file of ['20261209100100_comm_dispatch_messages.sql', '20261209100200_comm_dispatch_reference_contract.sql']) {
       await db.exec(await readFile(new URL(`../${file}`, import.meta.url), 'utf8'));
     }
     await db.exec(`INSERT INTO public.comm_dispatch_audiences (id, tenant_id, organization_id, sender_principal_id, conversation_id, purpose, locale)

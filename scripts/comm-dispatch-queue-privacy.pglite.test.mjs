@@ -5,7 +5,7 @@ import { URL } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 
 const migration = new URL(
-  '../supabase/migrations/20261208053000_comm_dispatch_reference_queue_privacy.sql',
+  '../supabase/migrations/20261209100300_comm_dispatch_reference_queue_privacy.sql',
   import.meta.url
 );
 const operation = '55555555-5555-4555-8555-555555555555';

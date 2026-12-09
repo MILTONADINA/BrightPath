@@ -14,7 +14,7 @@ log/status/diff/untracked inventory and local fetch were run. After fetch,
 cherry-picking, including no patch-equivalent commits to replay. The material
 was five tracked-file patches plus the source's untracked implementation,
 portal, test and historical evidence files. The source migration was recovered
-as a new migration, `20261206210000_comm_dispatch_messages.sql`, later than all
+as a new migration, `20261209100100_comm_dispatch_messages.sql`, later than all
 dev migration timestamps; no existing migration was edited.
 
 Status: partial implementation salvage, locally checked; not whole-row

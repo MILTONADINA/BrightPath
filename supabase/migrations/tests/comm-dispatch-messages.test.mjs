@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 
-const migration = new URL('../20261206210000_comm_dispatch_messages.sql', import.meta.url);
+const migration = new URL('../20261209100100_comm_dispatch_messages.sql', import.meta.url);
 const tenant = '11111111-1111-4111-8111-111111111111';
 const school = '22222222-2222-4222-8222-222222222222';
 const otherSchool = '22222222-2222-4222-8222-222222222223';

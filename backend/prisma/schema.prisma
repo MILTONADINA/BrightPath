@@ -1913,7 +1913,7 @@ model comm_outbox {
   channel                   String    @db.Text
   purpose                   String    @db.Text
   recipient_relationship_id String    @db.Uuid
-  /// Legacy raw SMS only; reference dispatch rows require NULL (migration 20261208053000).
+  /// Legacy raw SMS only; reference dispatch rows require NULL (migration 20261209100300).
   body                      String?   @db.Text
   reserved_segments         Int
   budget_version            Int
@@ -1939,7 +1939,7 @@ model comm_outbox {
   cost_currency             String?   @db.Char(3)
   /// FR-010: conversation message this row delivers (nullable; set by the conversation dispatch).
   message_id                String?   @db.Uuid
-  /// FR-023: recipient operation this row's outcome is written back to (migration 20261206210000).
+  /// FR-023: recipient operation this row's outcome is written back to (migration 20261209100100).
   recipient_operation_id    String?   @db.Uuid
 
   @@unique([tenant_id, batch_intent_id, recipient_relationship_id], map: "comm_outbox_batch_recipient_key")
@@ -1948,7 +1948,7 @@ model comm_outbox {
   @@schema("public")
 }
 
-/// Accepted conversation message (migration 20261206210000, FR-023). Committed with its
+/// Accepted conversation message (migration 20261209100100, FR-023). Committed with its
 /// audience, audit and outbox rows before any dispatch; a replay of the intent returns it.
 model comm_messages {
   id                   String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -2002,7 +2002,7 @@ model comm_dispatch_audience_members {
   @@schema("public")
 }
 
-/// One recipient and channel of one accepted message (migration 20261206210000, FR-023).
+/// One recipient and channel of one accepted message (migration 20261209100100, FR-023).
 model comm_recipient_operations {
   id                        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                 String        @db.Uuid

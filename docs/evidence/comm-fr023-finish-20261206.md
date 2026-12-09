@@ -126,7 +126,7 @@ tests:
 - Portal composer/transport tests: opaque selectors and matching retry header;
   isolated component tests only, not a mounted production journey.
 
-The new migration is `20261206220000_comm_dispatch_reference_contract.sql`;
+The new migration is `20261209100200_comm_dispatch_reference_contract.sql`;
 origin/dev's latest direct timestamped migration is
 `20261204090000_batch_operations_organization_scope.sql`. No pre-existing
 migration is edited. New tables carry tenant_id/organization_id, deny-direct

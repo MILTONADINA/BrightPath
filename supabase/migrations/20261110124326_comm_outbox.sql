@@ -17,7 +17,7 @@
 --   Revert first the later migrations that mention these objects
 --   (20261110124516_09_comm_moderation_emergency_dispatch,
 --   20261110124551_09_comm_moderation_enforcement_evidence_expiry,
---   20261206210000_comm_dispatch_messages, 20261208053000_comm_dispatch_reference_queue_privacy).
+--   20261209100100_comm_dispatch_messages, 20261209100300_comm_dispatch_reference_queue_privacy).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

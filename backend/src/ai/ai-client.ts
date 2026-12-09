@@ -1,5 +1,6 @@
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import Anthropic from '@anthropic-ai/sdk';
+import { withProviderEgressDeadline } from '../common/provider-egress-deadline.helper';
 
 export const AI_MODEL = 'claude-haiku-4-5';
 export const AI_MAX_TOKENS = 2048;
@@ -40,7 +41,9 @@ export class AiClient {
   ): Promise<Anthropic.Message> {
     const client = this.getClient();
     try {
-      return await client.messages.create(params);
+      return await withProviderEgressDeadline(600000, async (signal) =>
+        client.messages.create(params, { signal }),
+      );
     } catch (err) {
       if (err instanceof ServiceUnavailableException) throw err;
       this.logger.warn(

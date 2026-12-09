@@ -9181,6 +9181,77 @@ claiming sliding-window enforcement.
 
 **Enforced by:** `backend/src/common/egress-guard.refusal-classes.spec.ts` (one case set per refusal class through the real guard: scheme, userinfo, non-public IPv4 and IPv6 literals, decimal/octal/hex host forms, a name resolving to a non-public address, redirect to a refused address, DNS rebinding via the pinned lookup, and the import worker refusing a metadata-resolving name and a redirect with no bare `fetch`) and `scripts/egress-census.test.mjs` (repo level, since it reads backend/src and supabase/functions; every outbound call site is guard or allowlisted with a reason; per-file site counts are pinned; guarded consumers hold zero raw sites). Mutation-proved: deleting the `169.254.0.0/16` refusal in `ssrf-guard.ts` fails nine refusal cases; deleting the redirect refusal in `providerEgressGet` fails five; dropping the pinned lookup from `vetProviderEgress` fails the rebinding case; adding a bare `fetch` to a new file or to the import worker fails the census.
 
+### INV-SEC-125 — Tenant- or provider-influenced outbound HTTP calls MUST have an absolute time bound
+
+**Applies to:** backend outbound HTTP calls to tenant- or provider-influenced
+destinations, including payment status queries, request-to-pay and import
+downloads through the provider egress helpers.
+
+**Normative:** Each call MUST have an absolute deadline covering destination
+resolution, connection and the entire consumed response body, in addition to
+any socket inactivity timeout. Receiving bytes MUST NOT reset that deadline.
+The absolute budget MUST NOT exceed the call's existing timeout budget. For
+connection-test and Meta-ownership paths with no previous timeout, the absolute
+budget is 10000 ms under CTO-EGRESS-CONNTEST-BUDGET-001; this does not raise an
+existing budget. Webhook destination resolution and POST MUST share the same
+attempt budget, not receive independent full budgets. Expiry MUST abort an
+already dispatched request, prevent late DNS completion from
+dispatching a new request, and release the deadline timer on every settlement
+path. Destination vetting, pinned transport, redirect refusal and existing byte
+ceilings MUST remain intact. An indeterminate provider answer MUST NOT mark a
+payment paid, completed or failed; a dispatched collection retains its stable
+reference and unknown outcome for reconciliation.
+
+The Anthropic non-streaming SDK call has its existing 600000 ms as one absolute
+budget across retries and response parsing, with cancellation forwarded into
+the SDK. Refusing a redirect or invalid status MUST destroy the pinned request;
+Meta ownership rejection MUST abort any unconsumed body before releasing its
+deadline. A settled promise is not evidence that its transport has settled.
+
+**Falsified by:** a response sending small chunks more frequently than the
+inactivity timeout keeping a call open past its absolute budget; an expired
+call leaving its request or timer alive; a late DNS answer dispatching after
+expiry; or timeout alone causing a terminal payment or invoice transition.
+
+**Why:** SEC-015 follow-up: the import download deadline fix left MTN and Airtel
+tenant collection status GETs with only an 8000 ms inactivity timeout. The
+INV-VERIFY-013 sweep also found the shared request-to-pay POST had only its
+15000 ms axios timeout. A trickling response could indefinitely retain a worker
+without providing authoritative payment evidence.
+
+**Enforced by:** `backend/src/finance/payment-provider-status-deadline.spec.ts`
+(each MTN/Airtel status call aborts a never-ending trickle with the typed timeout,
+destroys the request, clears timers and preserves pending payment/invoice state
+through the real query service and cleanup resolver),
+`backend/src/finance/momo-request-deadline.spec.ts` (MTN/Airtel POST trickles are
+aborted with an unknown reconcilable outcome, late DNS never dispatches and
+successful completion clears the timer),
+`backend/src/common/provider-egress-deadline.helper.spec.ts` (GET timer cleanup
+and DNS expiry), and
+`backend/src/queues/processors/import.processor.egress.spec.ts` (bounded import
+trickle with no import progress),
+`backend/src/finance/finance-http-deadline.spec.ts` (real Axios gateway, M-Pesa,
+Stripe intent/recovery/refund/subscription trickles and conservative outcomes),
+`backend/src/integrations/integrations-http-deadline.spec.ts` (provider and HTTP
+messaging connection-test trickles),
+`backend/src/settings/settings-meta-deadline.spec.ts` (real fetch body consumption
+and late-response refusal), and
+`backend/src/queues/webhook-http-deadline.spec.ts` (pinned POST trickle abort,
+shared DNS/POST budget, DNS expiry at each caller and indeterminate outcomes).
+`backend/src/ai/ai-client-deadline.spec.ts` exercises the installed SDK parser
+against a never-ending local HTTP body. The local HTTP refusal regressions in
+`backend/src/finance/provider-egress-refusal-deadline.spec.ts` and
+`backend/src/settings/settings-meta-refusal-deadline.spec.ts` prove teardown on
+early refusal; `backend/src/finance/momo-http-deadline.spec.ts` and
+`backend/src/common/provider-http-deadline.helper.spec.ts` prove the real
+Axios/Nest abort path. The INV-SEC-098 census detects both provider wrappers at
+each caller (including generic calls), separately reviews the shared transport,
+and pins each file's inventory rather than treating the wrapper as destination
+authority.
+`bash backend/scripts/check-provider-deadlines.sh` runs this diagnostic battery
+and the existing outcome/SSRF/idempotency preservation suites with bounded
+parallelism; it does not replace canonical backend coverage verification.
+
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
 **Applies to:** every JavaScript production workspace and its installed

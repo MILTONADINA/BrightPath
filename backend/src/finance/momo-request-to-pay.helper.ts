@@ -2,6 +2,12 @@ import axios from 'axios';
 import { Prisma } from '@prisma/client';
 import { currencyFractionDigits } from './payment-plan-money.helper';
 import { vetProviderEgress } from './provider-egress.helper';
+import {
+  ProviderEgressTimeoutError,
+  withProviderEgressDeadline,
+} from '../common/provider-egress-deadline.helper';
+
+const REQUEST_TO_PAY_TIMEOUT_MS = 15000;
 
 /** Result of FinanceMomoService.initiate. */
 export type MoMoResult = {
@@ -115,28 +121,38 @@ export async function raiseMomoRequestToPay(
   // answer public) BEFORE anything is sent, so a refusal is a definite
   // failure. The request is pinned to the vetted address, bypasses any env
   // proxy and never follows a redirect (a 3xx surfaces as a rejection).
-  const egress = await vetProviderEgress(args.collectionUrl);
+  let dispatched = false;
   try {
-    const res = await axios.post(
-      args.collectionUrl,
-      {
-        amount: args.amount,
-        currency: args.currency,
-        phone: args.phone,
-        externalId: args.reference,
-        payerMessage: 'Fee payment',
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${args.apiKey}`,
-          ...(args.subscriptionKey
-            ? { 'Ocp-Apim-Subscription-Key': args.subscriptionKey }
-            : {}),
-        },
-        timeout: 15000,
-        maxRedirects: 0,
-        proxy: false,
-        httpsAgent: egress.agent,
+    const res = await withProviderEgressDeadline(
+      REQUEST_TO_PAY_TIMEOUT_MS,
+      async (signal) => {
+        const egress = await vetProviderEgress(args.collectionUrl);
+        // A late DNS answer must not dispatch after the overall deadline.
+        signal.throwIfAborted();
+        dispatched = true;
+        return axios.post(
+          args.collectionUrl,
+          {
+            amount: args.amount,
+            currency: args.currency,
+            phone: args.phone,
+            externalId: args.reference,
+            payerMessage: 'Fee payment',
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${args.apiKey}`,
+              ...(args.subscriptionKey
+                ? { 'Ocp-Apim-Subscription-Key': args.subscriptionKey }
+                : {}),
+            },
+            timeout: REQUEST_TO_PAY_TIMEOUT_MS,
+            signal,
+            maxRedirects: 0,
+            proxy: false,
+            httpsAgent: egress.agent,
+          },
+        );
       },
     );
     return {
@@ -144,6 +160,10 @@ export async function raiseMomoRequestToPay(
       providerOutcome: 'accepted',
     };
   } catch (error) {
+    if (!dispatched) throw error;
+    if (error instanceof ProviderEgressTimeoutError) {
+      return { reference: args.reference, providerOutcome: 'unknown' };
+    }
     // Once axios has attempted the POST, no-response transport failures cannot
     // prove rejection. Return the stable externalId so the caller persists the
     // webhook-reconcilable pending row and retains its invoice reservation.

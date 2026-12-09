@@ -1,4 +1,6 @@
-import axios from 'axios';
+import { providerAxios } from '../common/provider-http-deadline.helper';
+
+const STRIPE_REQUEST_TIMEOUT_MS = 15000;
 
 interface StripePaymentIntentRequest {
   secretKey: string;
@@ -18,7 +20,7 @@ export async function requestStripePaymentIntent(
     // The webhook uses this exact snake_case metadata key for reconciliation.
     'metadata[invoice_id]': request.invoiceId,
   });
-  const response = await axios.post(
+  const response = await providerAxios.post(
     'https://api.stripe.com/v1/payment_intents',
     body.toString(),
     {
@@ -27,7 +29,7 @@ export async function requestStripePaymentIntent(
         'Content-Type': 'application/x-www-form-urlencoded',
         'Idempotency-Key': request.reservationToken,
       },
-      timeout: 15000,
+      timeout: STRIPE_REQUEST_TIMEOUT_MS,
     },
   );
   const data = response.data as { client_secret?: string; id?: string };

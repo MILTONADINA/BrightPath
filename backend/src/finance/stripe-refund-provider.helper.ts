@@ -1,6 +1,8 @@
-import axios from 'axios';
+import { providerAxios } from '../common/provider-http-deadline.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+
+const STRIPE_REQUEST_TIMEOUT_MS = 15000;
 
 export type RefundResult = {
   success: boolean;
@@ -168,7 +170,7 @@ export async function issueStripeRefund(args: {
   body: string;
   idempotencyKey: string;
 }): Promise<RefundResult> {
-  const response = await axios.post(
+  const response = await providerAxios.post(
     'https://api.stripe.com/v1/refunds',
     args.body,
     {
@@ -177,7 +179,7 @@ export async function issueStripeRefund(args: {
         'Content-Type': 'application/x-www-form-urlencoded',
         'Idempotency-Key': args.idempotencyKey,
       },
-      timeout: 15000,
+      timeout: STRIPE_REQUEST_TIMEOUT_MS,
     },
   );
   return mapStripeRefundResult(response.data);

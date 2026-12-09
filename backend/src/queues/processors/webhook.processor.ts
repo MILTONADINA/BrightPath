@@ -147,10 +147,12 @@ export class WebhookProcessor {
       });
       return;
     }
+    const deadlineAt = Date.now() + WEBHOOK_ATTEMPT_TIMEOUT_MS;
     const decision = await resolveAndVet(
       sub.url,
       this.resolver,
       sub.verified_at !== null,
+      deadlineAt,
     );
     if (!decision.allow) {
       this.logger.warn(
@@ -219,6 +221,7 @@ export class WebhookProcessor {
       headers,
       body,
       timeoutMs: WEBHOOK_ATTEMPT_TIMEOUT_MS,
+      deadlineAt,
     });
     await this.record(
       d,

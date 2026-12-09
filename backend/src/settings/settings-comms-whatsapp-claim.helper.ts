@@ -5,6 +5,10 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  ProviderEgressTimeoutError,
+  withProviderEgressDeadline,
+} from '../common/provider-egress-deadline.helper';
 
 /**
  * WhatsApp inbound-routing-key ownership guard for the BACKEND write path.
@@ -43,6 +47,7 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 
 const GRAPH_API_VERSION = 'v18.0';
+const META_OWNERSHIP_TIMEOUT_MS = 10000;
 const CLAIM_TAKEN = 'This WhatsApp phone number is already registered';
 const LOOKUP_UNAVAILABLE = 'Unable to verify WhatsApp number ownership';
 const VERIFY_UNAVAILABLE =
@@ -57,7 +62,7 @@ export const WHATSAPP_META_FETCH = 'WHATSAPP_META_FETCH';
 /** Minimal structural view of the fetch used for Meta verification. */
 export type MetaFetch = (
   url: string,
-  init: { headers: Record<string, string> },
+  init: { headers: Record<string, string>; signal: AbortSignal },
 ) => Promise<{
   ok: boolean;
   status: number;
@@ -144,6 +149,36 @@ export async function assertMetaOwnership(
   args: { phoneNumberId: string; accessToken: string },
   fetchImpl: MetaFetch,
 ): Promise<void> {
+  try {
+    await withProviderEgressDeadline(
+      META_OWNERSHIP_TIMEOUT_MS,
+      async (signal) => {
+        const controller = new AbortController();
+        try {
+          await verifyMetaOwnership(
+            args,
+            fetchImpl,
+            AbortSignal.any([signal, controller.signal]),
+          );
+        } finally {
+          // Error statuses leave an unread body: abort before releasing the deadline.
+          controller.abort();
+        }
+      },
+    );
+  } catch (error) {
+    if (error instanceof ProviderEgressTimeoutError) {
+      throw new ServiceUnavailableException(VERIFY_UNAVAILABLE);
+    }
+    throw error;
+  }
+}
+
+async function verifyMetaOwnership(
+  args: { phoneNumberId: string; accessToken: string },
+  fetchImpl: MetaFetch,
+  signal: AbortSignal,
+): Promise<void> {
   const { phoneNumberId, accessToken } = args;
   if (!accessToken) throw new BadRequestException(TOKEN_REQUIRED);
 
@@ -153,8 +188,9 @@ export async function assertMetaOwnership(
       `https://graph.facebook.com/${GRAPH_API_VERSION}/${encodeURIComponent(
         phoneNumberId,
       )}?fields=id`,
-      { headers: { Authorization: `Bearer ${accessToken}` } },
+      { headers: { Authorization: `Bearer ${accessToken}` }, signal },
     );
+    signal.throwIfAborted();
   } catch {
     // Provider unreachable: retryable, and nothing is written.
     throw new ServiceUnavailableException(VERIFY_UNAVAILABLE);

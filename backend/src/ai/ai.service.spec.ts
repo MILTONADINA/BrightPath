@@ -531,6 +531,7 @@ describe('AiService', () => {
       expect(result).not.toHaveProperty('confidence');
       expect(mockCreate).toHaveBeenCalledWith(
         expect.objectContaining({ model: 'claude-haiku-4-5' }),
+        { signal: expect.any(AbortSignal) },
       );
     });
 
@@ -567,6 +568,7 @@ describe('AiService', () => {
             format: { type: 'json_schema', schema: HOMEWORK_RESPONSE_SCHEMA },
           },
         }),
+        { signal: expect.any(AbortSignal) },
       );
     });
 

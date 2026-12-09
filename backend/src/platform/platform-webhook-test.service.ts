@@ -39,10 +39,8 @@ export interface WebhookTestResult {
 
 const WEBHOOK_TEST_TIMEOUT_MS = 5000;
 const SETTINGS_KEY = 'webhooks';
-
 /**
  * Server-side webhook delivery test.
- *
  * The portal's "Test" button previously faked a 200 OK without ever calling the
  * URL, giving platform admins false confidence in broken integrations. This
  * service performs a REAL signed POST to the configured URL and returns the
@@ -112,6 +110,7 @@ export class PlatformWebhookTestService {
       webhook.url,
       systemWebhookResolver,
       false,
+      startedAt + WEBHOOK_TEST_TIMEOUT_MS,
     );
     if (!decision.allow) {
       this.logger.warn(
@@ -154,6 +153,7 @@ export class PlatformWebhookTestService {
       headers,
       body,
       timeoutMs: WEBHOOK_TEST_TIMEOUT_MS,
+      deadlineAt: startedAt + WEBHOOK_TEST_TIMEOUT_MS,
     });
     const latencyMs = Date.now() - startedAt;
     if (result.kind === 'response') {

@@ -11210,36 +11210,6 @@ controls and negative credentials), registered in gate `[28]`;
 **Enforced by:** `backend/src/common/guards/app-throttler-aggregate.spec.ts`, `backend/src/common/filters/refusal-log.spec.ts`, `backend/src/common/security-signals/enumeration-signal.spec.ts`, `backend/src/teacher/teacher-parents.controller.spec.ts`, `backend/src/teacher/teacher-parents-page.helper.spec.ts`
 
 
-### INV-SEC-165 — Credential-changing ceremony completion MUST be exclusive per account and purpose
-
-**Applies to:** recovery and account-setup link claims before credential-changing provider calls (Feature 42 FR-016)
-
-**Normative:** A credential-changing ceremony completion MUST reserve exclusivity
-per account and purpose before calling the provider. Under the same per-account
-and purpose lock used for issuance, a claim MUST refuse when another link holds
-an unexpired claim lease or was consumed at or after this link's issuance. The
-refusal MUST retain the existing typed concurrent-claim outcome, without spending
-an attempt or entering the provider. Completion MUST retire live siblings; a
-consumed sibling MUST block claims even if retirement has not finished or fails.
-A crashed claim MAY be retried after the existing 30-second claim lease expires;
-that lease exceeds the provider's 10-second timeout. Recovery and setup MUST use
-the same exclusion rule. Issuance budgets and live-link bounds MUST NOT change.
-
-**Falsified by:** two different live recovery links for one account concurrently
-entering the password provider; a claim admitted while a sibling lease is live;
-a sibling admitted after a completed recovery; or an expired lease permanently
-preventing an otherwise valid claim.
-
-**Why:** Several live links protect mailbox owners from outsider issuance, but
-leasing only one link allowed a second link to overwrite the first recovery's
-password before sibling retirement.
-
-**Enforced by:** `backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts`
-(sibling lease, expiry and completed-sibling cases for recovery and setup) and
-`backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts`
-(`INV-SEC-165 concurrent sibling completions call setPassword exactly once`, real
-PostgreSQL execution through its PGlite runner), executed by the backend unit and
-repository-contract gates in `scripts/ci-local-gates.sh`.
 ### INV-SEC-127 — Tracked agent tools MUST be local-only for database access and exact-pinned when fetched
 
 **Applies to:** tracked `.mcp.json` files, JSON/TOML/YAML configuration under
@@ -11325,6 +11295,36 @@ Retirement effects and pin provenance are recorded in
 `scripts/check-direct-db-calls.mjs` gate, its `scripts/agent-tool-config.mjs`
 tracked-configuration check and `scripts/agent-tool-config.test.mjs` hostile and
 preservation self-tests.
+### INV-SEC-165 — Credential-changing ceremony completion MUST be exclusive per account and purpose
+
+**Applies to:** recovery and account-setup link claims before credential-changing provider calls (Feature 42 FR-016)
+
+**Normative:** A credential-changing ceremony completion MUST reserve exclusivity
+per account and purpose before calling the provider. Under the same per-account
+and purpose lock used for issuance, a claim MUST refuse when another link holds
+an unexpired claim lease or was consumed at or after this link's issuance. The
+refusal MUST retain the existing typed concurrent-claim outcome, without spending
+an attempt or entering the provider. Completion MUST retire live siblings; a
+consumed sibling MUST block claims even if retirement has not finished or fails.
+A crashed claim MAY be retried after the existing 30-second claim lease expires;
+that lease exceeds the provider's 10-second timeout. Recovery and setup MUST use
+the same exclusion rule. Issuance budgets and live-link bounds MUST NOT change.
+
+**Falsified by:** two different live recovery links for one account concurrently
+entering the password provider; a claim admitted while a sibling lease is live;
+a sibling admitted after a completed recovery; or an expired lease permanently
+preventing an otherwise valid claim.
+
+**Why:** Several live links protect mailbox owners from outsider issuance, but
+leasing only one link allowed a second link to overwrite the first recovery's
+password before sibling retirement.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts`
+(sibling lease, expiry and completed-sibling cases for recovery and setup) and
+`backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts`
+(`INV-SEC-165 concurrent sibling completions call setPassword exactly once`, real
+PostgreSQL execution through its PGlite runner), executed by the backend unit and
+repository-contract gates in `scripts/ci-local-gates.sh`.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

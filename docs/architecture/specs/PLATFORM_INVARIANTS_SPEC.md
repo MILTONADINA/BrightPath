@@ -8029,7 +8029,10 @@ by `scripts/portal-typecheck-source-membership.mjs` and mutation-proved in
 
 **Normative:** Security overrides MUST agree between every active
 package-manager manifest and lockfile, and an advisory's applicability guard
-MUST be evaluated rather than assumed. Every tracked standalone package
+MUST be evaluated rather than assumed. Exact root `package.json` dependency
+pins MUST agree with `deno.lock`'s `workspace.packageJson.dependencies`, even
+when the package is not imported by the Edge test graph; missing or unreadable
+lock metadata MUST fail closed. Every tracked standalone package
 manifest or lockfile MUST either be governed by the declared workspace or be
 explicitly classified and verified; an orphaned historical service MUST NOT
 silently retain a second dependency or runtime architecture.
@@ -8044,7 +8047,7 @@ or orphan package. Divergent resolution paths can quietly restore a vulnerable
 version or keep an obsolete production surface alive outside the audited
 workspace.
 
-**Enforced by:** gates `[7]`, `[7b]`, `[7c]`, and `[78]` (Feature 80 FR-021: `scripts/check-override-consistency.mjs` compares `package.json` `pnpm.overrides` with `backend/package.json` `overrides` and fails on an emptied manifest block)
+**Enforced by:** gates `[7]`, `[7b]`, `[7c]`, and `[78]` (Feature 80 FR-021: `scripts/check-override-consistency.mjs` compares `package.json` `pnpm.overrides` with `backend/package.json` `overrides`, fails on an emptied manifest block, and rejects exact root dependency pins that drift from Deno workspace metadata)
 
 ### INV-STRUCT-006 — A refactor MUST NOT change dispatch semantics
 

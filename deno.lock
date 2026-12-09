@@ -624,7 +624,7 @@
         "npm:@lhci/cli@0.15.1",
         "npm:husky@^9.1.7",
         "npm:knip@^5.88.1",
-        "npm:pg@8.22.0",
+        "npm:pg@8.23.1",
         "npm:supabase@^2.111.0",
         "npm:tsx@^4.23.1",
         "npm:typescript@5.9.3"

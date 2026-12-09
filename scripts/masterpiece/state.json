@@ -5696,7 +5696,7 @@
       "regression_test": {
         "path": "backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts",
         "body_sha256": "57fe93eda2029569a9c4b69d5c7b8f2737f58fc0dd152430a971f9694aed4cff",
-        "revert_proof": "PR #478 body revert->fail->restore->pass evidence (Audit write swallows errors | 3 failed; Profile organization / name overwritten | 2 / 2 failed; Expiry predicate removed | 2 failed; Raw code stored | 3 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-integrity.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L137 mutant: onboarding-invitation-acceptance.service.ts] Tests:       2 failed, 3 passed, 5 total; [L139 mutant: onboarding-invitation-acceptance.service.ts] Tests:       2 failed, 3 passed, 5 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
+        "revert_proof": "2026-12-08: revert acceptance audit to best-effort outside transaction in onboarding-invitation-acceptance.service.ts; reverted: Tests:       2 failed, 3 passed, 5 total (exit 1, repeated alone); restored: Tests:       5 passed, 5 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L137."
       },
       "owner_decision_id": null
     },
@@ -5710,7 +5710,7 @@
       "regression_test": {
         "path": "backend/src/onboarding/onboarding-invitation-inviter-ceiling.spec.ts",
         "body_sha256": "df09dedef20cb27d45b46283cfd113414b0303b5158a5b1d73deff33e85f3105",
-        "revert_proof": "PR #514 (merged) revert->fail->restore->pass, re-run by the CTO: revert `onboarding-invitation-acceptance.service.ts` | 1 failed; revert `onboarding.service.ts` | 2 failed. Pinned spec: backend/src/onboarding/onboarding-invitation-inviter-ceiling.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-24-35.json): mutation backend/src/onboarding/onboarding-invitation-acceptance.service.ts; reverted: [L138 mutant] Tests:       1 failed, 1 passed, 2 total; restored 3x in fresh processes: [L138 pass1] Tests:       2 passed, 2 total. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L138 mutant: onboarding-invitation-acceptance.service.ts] Tests:       1 failed, 1 passed, 2 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
+        "revert_proof": "2026-12-08: remove inviter ceiling recheck in onboarding-invitation-acceptance.service.ts; reverted: Tests:       1 failed, 1 passed, 2 total (exit 1, repeated alone); restored: Tests:       2 passed, 2 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L138."
       },
       "owner_decision_id": null
     },
@@ -5724,7 +5724,7 @@
       "regression_test": {
         "path": "backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts",
         "body_sha256": "57fe93eda2029569a9c4b69d5c7b8f2737f58fc0dd152430a971f9694aed4cff",
-        "revert_proof": "PR #478 body revert->fail->restore->pass evidence (Audit write swallows errors | 3 failed; Profile organization / name overwritten | 2 / 2 failed; Expiry predicate removed | 2 failed; Raw code stored | 3 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-integrity.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L137 mutant: onboarding-invitation-acceptance.service.ts] Tests:       2 failed, 3 passed, 5 total; [L139 mutant: onboarding-invitation-acceptance.service.ts] Tests:       2 failed, 3 passed, 5 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
+        "revert_proof": "2026-12-08: restore unconditional invitation profile overwrite in onboarding-invitation-profile.helper.ts (extracted from acceptance service); reverted: Tests:       3 failed, 2 passed, 5 total (exit 1, repeated alone); restored: Tests:       5 passed, 5 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L139."
       },
       "owner_decision_id": null
     },
@@ -5738,7 +5738,7 @@
       "regression_test": {
         "path": "backend/src/onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts",
         "body_sha256": "541312bc2c0b3337434a3eeccdac689a31448a394c7abb9d62e46866103c0fba",
-        "revert_proof": "PR #484 body revert->fail->restore->pass evidence (Reissue no longer writes `school_id: null`. The applied schema dropped `user_invitations_v2.school_id`, so that write would have failed on every reissue.; Invitations page returns bare rows | 4 failed; try/catch re-added | 1 failed; `@IsIn` removed | 1 failed; Guard fallback reverted | 1 failed). Pinned spec: onboarding/onboarding-invitation-acceptance-legacy-school.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L140 mutant: onboarding-invitation-acceptance.guard.ts] Tests:       1 failed, 1 passed, 2 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
+        "revert_proof": "2026-12-08: restore unconditional legacy school fallback in onboarding-invitation-acceptance.guard.ts; reverted: Tests:       1 failed, 1 passed, 2 total (exit 1, repeated alone); restored: Tests:       2 passed, 2 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L140."
       },
       "owner_decision_id": null
     },
@@ -6273,8 +6273,8 @@
       "artifact": "pre-fix finding @ 91054e441: backend/src/users/users-deprovision.helper.ts:138 [91054e441] Tenant-A school admin deprovisioning a user re-points profiles.tenant_id to tenant t2 (cross-tenant write). Code comment calls the re-point deliberate; owner decides. | evidence: users-convergence.repro.spec.ts:364 fails: \"expect(data.tenant_id).not.toBe('t2');\" (Received 't2'). Code: users-deprovision.helper.ts:142 orderBy id asc, no tenant predicate. | fixed by merged PR #509",
       "regression_test": {
         "path": "backend/src/users/users-tenancy-convergence.spec.ts",
-        "body_sha256": "5c1e1111f0d60d8b0477fae2a63b558c0f0498380a5fa10ef235bceb82ef7dca",
-        "revert_proof": "PR #509 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users-deprovision.helper.ts` \u2192 users-tenancy-convergence: 1 failed / 2 passed. Restore \u2192 3/3.; Revert `user-role-grant.helper.ts` \u2192 1 failed. Restore \u2192 3/3.. Pinned spec: backend/src/users/users-tenancy-convergence.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-36-47.json): mutation backend/src/users/users-deprovision.helper.ts; reverted: Tests:       1 failed, 2 passed, 3 total (\u25cf ... a tenant-A school admin deprovisioning a user never re-points the profile to another tenant; Received: \"t2\"); restored 3x in fresh processes: run 1: Tests:       3 passed, 3 total."
+        "body_sha256": "f0af9dcab6d75c0eae1246c60b072951451ead3c65739957605e458f1f1cf6a3",
+        "revert_proof": "2026-12-08: reverse SEC-020 survivor context in users-deprovision.helper.ts to foreign-survivor null clearing (CTO-TENANT-BIND-002 accepted replacement outcome); reverted: Tests:       1 failed, 2 passed, 3 total (exit 1, repeated alone); restored: Tests:       3 passed, 3 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L180."
       },
       "owner_decision_id": null
     },
@@ -6301,8 +6301,8 @@
       "artifact": "pre-fix finding @ 91054e441: backend/src/users/user-role-grant.helper.ts:60 [91054e441] POST grant lets a school-A admin grant to a school-B user; PUT path returns 404. Invariant inferred from replacement helper comment; owner to confirm. | evidence: users-convergence.repro.spec.ts:213 fails: Received promise resolved instead of rejected (71: > 213 |). Code :60 assertRoleTargetInTenant checks tenant only. | fixed by merged PR #509",
       "regression_test": {
         "path": "backend/src/users/users-tenancy-convergence.spec.ts",
-        "body_sha256": "5c1e1111f0d60d8b0477fae2a63b558c0f0498380a5fa10ef235bceb82ef7dca",
-        "revert_proof": "PR #509 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users-deprovision.helper.ts` \u2192 users-tenancy-convergence: 1 failed / 2 passed. Restore \u2192 3/3.; Revert `user-role-grant.helper.ts` \u2192 1 failed. Restore \u2192 3/3.. Pinned spec: backend/src/users/users-tenancy-convergence.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-36-47.json): mutation backend/src/users/user-role-grant.helper.ts; reverted: Tests:       1 failed, 2 passed, 3 total (\u25cf role grant target scope (INV-TENANCY-002) \u203a a school-A admin cannot grant a role to a user who has no school-A profile; Received promise resolved instead of rejected); restored 3x in fresh processes: run 1: Tests:       3 passed, 3 total."
+        "body_sha256": "f0af9dcab6d75c0eae1246c60b072951451ead3c65739957605e458f1f1cf6a3",
+        "revert_proof": "2026-12-08: remove target school predicate in user-role-grant.helper.ts; reverted: Tests:       1 failed, 2 passed, 3 total (exit 1, repeated alone); restored: Tests:       3 passed, 3 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L182."
       },
       "owner_decision_id": null
     },
@@ -6315,8 +6315,8 @@
       "artifact": "pre-fix finding @ 91054e441: backend/src/users/users.service.ts:72 [91054e441] School-scoped admin's new profile has NULL school and is hidden from its creator (404 on read-back). Invariant inferred; owner to confirm. | evidence: users-convergence.repro.spec.ts:488 fails: Received promise rejected instead of resolved (200: > 488 |). create() writes no organization_id. | fixed by merged PR #509",
       "regression_test": {
         "path": "backend/src/users/users-tenancy-convergence.spec.ts",
-        "body_sha256": "5c1e1111f0d60d8b0477fae2a63b558c0f0498380a5fa10ef235bceb82ef7dca",
-        "revert_proof": "PR #509 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users-deprovision.helper.ts` \u2192 users-tenancy-convergence: 1 failed / 2 passed. Restore \u2192 3/3.; Revert `user-role-grant.helper.ts` \u2192 1 failed. Restore \u2192 3/3.. Pinned spec: backend/src/users/users-tenancy-convergence.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPIN_OK; docs/evidence/gate66/proofs-36-47.json): mutation backend/src/users/users-create-school.helper.ts; reverted: Tests:       1 failed, 2 passed, 3 total (\u25cf school-scoped create is readable by its creator (INV-TENANCY-002) \u203a a school-A admin can read back a profile it just created; Received promise rejected instead of resolved); restored 3x in fresh processes: run 1: Tests:       3 passed, 3 total."
+        "body_sha256": "f0af9dcab6d75c0eae1246c60b072951451ead3c65739957605e458f1f1cf6a3",
+        "revert_proof": "2026-12-08: omit creator school on profile create in users-create-school.helper.ts; reverted: Tests:       1 failed, 2 passed, 3 total (exit 1, repeated alone); restored: Tests:       3 passed, 3 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L183."
       },
       "owner_decision_id": null
     },
@@ -6330,7 +6330,7 @@
       "regression_test": {
         "path": "backend/src/users/users-identity-email-binding.spec.ts",
         "body_sha256": "980ee9cb76c037bd28b6f710899ccd97d9baee8f892c996fd69d5e539f8b62f1",
-        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-identity-email-binding.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L184 mutant: users.service.ts] Tests:       1 failed, 5 passed, 6 total; [L185 mutant: users.service.ts] Tests:       1 failed, 5 passed, 6 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
+        "revert_proof": "2026-12-08: restore admin-typed create email in users.service.ts instead of identity resolver; reverted: Tests:       2 failed, 4 passed, 6 total (exit 1, repeated alone); restored: Tests:       6 passed, 6 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L184."
       },
       "owner_decision_id": null
     },
@@ -6344,7 +6344,7 @@
       "regression_test": {
         "path": "backend/src/users/users-identity-email-binding.spec.ts",
         "body_sha256": "980ee9cb76c037bd28b6f710899ccd97d9baee8f892c996fd69d5e539f8b62f1",
-        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-identity-email-binding.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L184 mutant: users.service.ts] Tests:       1 failed, 5 passed, 6 total; [L185 mutant: users.service.ts] Tests:       1 failed, 5 passed, 6 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
+        "revert_proof": "2026-12-08: restore directory-supplied email on replacement in user-role-set-replacement.helper.ts instead of unchanged-identity check; reverted: Tests:       2 failed, 4 passed, 6 total (exit 1, repeated alone); restored: Tests:       6 passed, 6 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L185."
       },
       "owner_decision_id": null
     },
@@ -6378,7 +6378,7 @@
       "regression_test": {
         "path": "backend/src/users/users-attach-invitation-gate.spec.ts",
         "body_sha256": "e1e38fb63c5cf0398000545cdcb8b84a3630cdde6c09e7ef6e045f0a45749e47",
-        "revert_proof": "PR #510 (merged) revert->fail->restore->pass, re-run by the CTO: Revert `users.service.ts` \u2192 10 failed / 3 passed.; Revert `user-role-set-replacement.helper.ts` \u2192 2 failed.. Pinned spec: backend/src/users/users-attach-invitation-gate.spec.ts. | re-pinned 2026-12-08 on batch 67 after reviewed fixture-only edits (assertions unchanged; new mock rows for the provider-confirmed address): revert->fail->restore->pass replayed on this tree (REPIN_OK): [L188 mutant: users-create-identity.helper.ts] Tests:       6 failed, 1 passed, 7 total; restored, 3x in fresh processes: Tests: 22 passed (5 specs run together)."
+        "revert_proof": "2026-12-08: remove missing-invitation refusal in users-create-identity.helper.ts (extracted from users.service.ts); reverted: Tests:       6 failed, 1 passed, 7 total (exit 1, repeated alone); restored: Tests:       7 passed, 7 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L188."
       },
       "owner_decision_id": null
     },

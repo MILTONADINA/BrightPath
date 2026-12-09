@@ -10,6 +10,8 @@
 > commands need `FLUTTER_SUPPRESS_ANALYTICS=true` on this machine. Heavy suites
 > are marked ⏱.
 
+Before running the gates, put the Deno version pinned in `.deno-version` first on PATH; for example, `export PATH="/opt/homebrew/Cellar/deno/2.9.0/bin:$PATH"` on this Homebrew host.
+
 Contract reviewed: 2026-09-04. This file defines current commands and objective
 expectations; it is not evidence that they passed. Volatile file, test, route,
 finding, and coverage counts are read from the named machine source or retained
